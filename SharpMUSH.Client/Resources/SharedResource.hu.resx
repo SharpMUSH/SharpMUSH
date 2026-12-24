@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Megnyitás</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Csempekészlet</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>A csempekészlet képként rajzolja meg a térkép helyeit. Válassz egyet, hogy alkalmazás előtt lásd a térképen.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Nincs telepített csempekészlet. Telepíts egy csempetérkép-csomagot, hogy a térkép helyei képként jelenjenek meg.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Mint a körülötte lévő térkép</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Egyszerű</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Színek</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>A készlet saját színei</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Softcode dönti el</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Egy paletta azonosítóját adja minden nézőnek, például night. A %# a néző.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Új megjelenés</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Az új megjelenés ugyanazokat a helyeket rajzolja újra, máshová tett fákkal, házakkal és virágokkal.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Megrajzolva mint</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>A készlet dönt</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Csempetérkép</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>A csempekészletei eltűnnek a térképbeállításokból, és az ezeket használó térképek egyszerűen jelennek meg.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Csempekészletek ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>A csomag által telepített csempekészletek. A térkép beállításai ezeket kínálják a helyek megrajzolásához.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Csempekészlet</value>
+  </data>
 </root>

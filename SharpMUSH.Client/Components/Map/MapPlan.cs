@@ -276,7 +276,8 @@ public sealed partial class MapPlan(MapDto map)
 	/// How the legend draws <paramref name="type"/>: its label, a <c>tone()</c> colour's name and an icon name or a
 	/// character or two. An empty value clears that part.
 	/// </summary>
-	public void SetLegend(string type, string label, string tone, string icon)
+	/// <param name="tile">The ground or way of the map's tile set it is drawn as; empty leaves that to the set, and null is not set.</param>
+	public void SetLegend(string type, string label, string tone, string icon, string? tile = null)
 	{
 		var id = Map.Map.Id;
 		var key = type.Trim().ToUpperInvariant();
@@ -285,8 +286,39 @@ public sealed partial class MapPlan(MapDto map)
 			Set(id, $"{MapAttributes.Legend}`{key}`LABEL", label.Trim()),
 			Set(id, $"{MapAttributes.Legend}`{key}`TONE", tone.Trim()),
 			Set(id, $"{MapAttributes.Legend}`{key}`ICON", icon.Trim()),
+			.. tile is null ? (MapStep[])[] : [Set(id, $"{MapAttributes.Legend}`{key}`TILE", tile.Trim())],
 		])
 		{ Other = label.Trim() });
+	}
+
+	/// <summary>
+	/// The tile set the map's places are drawn with, <c>package/set</c>; <see cref="NoTiles"/> draws them plain, and empty
+	/// leaves it to the map around this one.
+	/// </summary>
+	public void SetTiles(string set) => SetMap("tiles", MapAttributes.Tiles, set.Trim());
+
+	/// <summary>The palette those pictures are shown in: its id, or softcode that gives one; empty for the set's own colours.</summary>
+	public void SetPalette(string palette) => SetMap("palette", MapAttributes.Palette, palette.Trim());
+
+	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
+	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
+
+	/// <summary>The tile set of a map that is drawn plain whatever the map around it uses.</summary>
+	public const string NoTiles = "none";
+
+	/// <summary>The tile set settings once the plan has run.</summary>
+	private MapTilesDto? PlannedTiles()
+	{
+		if (Map.Tiles is not { } tiles) return null;
+		var own = Changed("map:tiles") is { } set ? NullIfEmpty(Value(set)) : tiles.OwnSet;
+		var drawn = own ?? tiles.InheritedSet;
+		return tiles with
+		{
+			OwnSet = own,
+			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
+			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Value(palette)) : tiles.OwnPalette,
+			Seed = Changed("map:seed") is { } seed ? int.Parse(Value(seed), CultureInfo.InvariantCulture) : tiles.Seed,
+		};
 	}
 
 	private void SetMap(string key, string attribute, string value)
@@ -526,6 +558,7 @@ public sealed partial class MapPlan(MapDto map)
 				? int.TryParse(Value(opening), CultureInfo.InvariantCulture, out var number) ? number : null
 				: Map.Level,
 			Legend = PlannedLegend(),
+			Tiles = PlannedTiles(),
 		};
 	}
 
@@ -764,13 +797,15 @@ public sealed partial class MapPlan(MapDto map)
 		{
 			var (label, tone, icon) = (Value(change), Value(change, 1), Value(change, 2));
 			var type = change.Name.ToUpperInvariant();
-			if (label.Length == 0 && tone.Length == 0 && icon.Length == 0)
+			var tile = change.Steps.Count > 3 ? Value(change, 3) : legend.GetValueOrDefault(type) is { Inherited: false } own ? own.Tile ?? "" : "";
+			if (label.Length == 0 && tone.Length == 0 && icon.Length == 0 && tile.Length == 0)
 			{
 				if (legend.GetValueOrDefault(type) is { } stored && (stored.Inherited ? stored : stored.Parent) is { } above) legend[type] = above;
 				else legend.Remove(type);
 			}
 			else legend[type] = new MapLegendDto(legend.GetValueOrDefault(type)?.Type ?? change.Name.ToLowerInvariant(),
-				label.Length > 0 ? label : change.Name, NullIfEmpty(tone.ToLowerInvariant()), NullIfEmpty(icon));
+				label.Length > 0 ? label : change.Name, NullIfEmpty(tone.ToLowerInvariant()), NullIfEmpty(icon))
+			{ Tile = NullIfEmpty(tile.ToLowerInvariant()) };
 		}
 		return [.. legend.Values];
 	}
@@ -820,4 +855,7 @@ public static class MapAttributes
 	public const string Height = "MAP`SIZE`H";
 	public const string Level = "MAP`LEVEL";
 	public const string Legend = "MAP`LEGEND";
+	public const string Tiles = "MAP`TILES";
+	public const string Palette = "MAP`PALETTE";
+	public const string Seed = "MAP`SEED";
 }

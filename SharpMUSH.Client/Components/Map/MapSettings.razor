@@ -4,12 +4,13 @@
 @using SharpMUSH.Library.Authorization
 @using SharpMUSH.Library.DiscriminatedUnions
 @inject WikiAssetService Library
+@inject WorldMapService Api
 @inject IAuthorizationService Authorization
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> Loc
 
 @* The map object itself, in builder mode: its name, the map it sits inside, the level it opens on, its picture and
-   size, and its legend. Each change joins the plan as the command a builder would type. *@
+   size, the tile set its places are drawn with, and its legend. Each change joins the plan as the command a builder would type. *@
 <div class="map-settings">
     <div class="map-builder-row">
         <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapSettingsName"]" Variant="Variant.Outlined" Immediate="true" />
@@ -88,6 +89,49 @@
         <MudButton Variant="Variant.Outlined" Disabled="@(_width is not > 0 || _height is not > 0)" OnClick="SizeAsync">@Loc["NavMapSettingsSet"]</MudButton>
     </div>
 
+    @if (Shown.Tiles is { } tiles)
+    {
+        <h4 class="map-builder-subtitle">@Loc["NavMapTiles"]</h4>
+        <p class="map-note">@Loc[_sets is { Count: 0 } ? "NavMapTilesNone" : "NavMapTilesHelp"]</p>
+        @if (_sets is { Count: > 0 })
+        {
+            <div class="map-settings-sets" role="group" aria-label="@Loc["NavMapTiles"]">
+                @if (tiles.InheritedSet is not null)
+                {
+                    @SetTile("", Loc["NavMapTilesInherited"], tiles.OwnSet is null)
+                }
+                @SetTile(tiles.InheritedSet is null ? "" : MapPlan.NoTiles, Loc["NavMapTilesPlain"], tiles.Set is null)
+                @foreach (var set in _sets)
+                {
+                    @SetTile(set.Key, set.Name, Is(set.Key, tiles.OwnSet), set.Preview)
+                }
+            </div>
+        }
+        @if (_sets?.FirstOrDefault(set => Is(set.Key, tiles.Set)) is { } used)
+        {
+            <div class="map-builder-row">
+                <MudSelect T="string" Value="@PaletteChoice(used, tiles)" ValueChanged="PaletteAsync" Label="@Loc["NavMapPalette"]" Variant="Variant.Outlined" Dense="true">
+                    <MudSelectItem T="string" Value="@("")">@Loc["NavMapPaletteOwn"]</MudSelectItem>
+                    @foreach (var palette in used.Palettes.Skip(1))
+                    {
+                        <MudSelectItem T="string" Value="@palette.Id">@palette.Name</MudSelectItem>
+                    }
+                    <MudSelectItem T="string" Value="@Softcode">@Loc["NavMapPaletteCode"]</MudSelectItem>
+                </MudSelect>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Casino" OnClick="NewLookAsync">@Loc["NavMapNewLook"]</MudButton>
+            </div>
+            @if (PaletteChoice(used, tiles) == Softcode)
+            {
+                <div class="map-builder-row">
+                    <MudTextField T="string" @bind-Value="_palette" Label="@Loc["NavMapPaletteCodeLabel"]" HelperText="@Loc["NavMapPaletteCodeHelp"]"
+                                  Variant="Variant.Outlined" Immediate="true" />
+                    <MudButton Variant="Variant.Outlined" Disabled="@(_palette.Trim() == (tiles.OwnPalette ?? ""))" OnClick="PaletteCodeAsync">@Loc["NavMapSettingsSet"]</MudButton>
+                </div>
+            }
+            <p class="map-note">@Loc["NavMapNewLookHelp"]</p>
+        }
+    }
+
     <h4 class="map-builder-subtitle">@Loc["NavMapSettingsLegend"]</h4>
     <p class="map-note">@Loc["NavMapSettingsLegendHelp"]</p>
     @if (Shown.Legend.Count > 0)
@@ -129,6 +173,16 @@
                 <MudSelectItem T="string" Value="@icon"><MudIcon Icon="@MapLegendStyle.Svg(icon)" Size="Size.Small" /> @icon</MudSelectItem>
             }
         </MudSelect>
+        @if (UsedSet is { } drawing)
+        {
+            <MudSelect T="string" @bind-Value="_tile" Label="@Loc["NavMapSettingsTile"]" Variant="Variant.Outlined" Dense="true">
+                <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoTile"]</MudSelectItem>
+                @foreach (var ground in drawing.Grounds)
+                {
+                    <MudSelectItem T="string" Value="@ground.Id">@ground.Id</MudSelectItem>
+                }
+            </MudSelect>
+        }
         <MudButton Variant="Variant.Outlined" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapSettingsSetType"]</MudButton>
     </div>
     @if (_type.Length > 0 && TypeProblem is { } problem)
@@ -162,7 +216,13 @@
     private int? _level;
     private string _backdrop = "";
     private double? _width, _height;
-    private string _type = "", _label = "", _tone = "", _icon = "";
+    private string _type = "", _label = "", _tone = "", _icon = "", _tile = "";
+    private IReadOnlyList<TileMapSummaryDto>? _sets;
+    private string _palette = "";
+    private bool _paletteCode;
+
+    /// <summary>The palette choice that is a line of softcode.</summary>
+    private const string Softcode = "[]";
     private List<LibraryAssetInfo>? _library;
     private bool _canUpload, _uploading;
     private string? _problem;
@@ -172,6 +232,11 @@
         var shown = Shown;
         (_name, _parent, _level, _backdrop) = (shown.Map.Name, shown.Map.Parent ?? None, shown.Level, shown.Backdrop ?? "");
         (_width, _height) = shown.Size is [var width, var height] ? (width, height) : ((double?)null, (double?)null);
+        if (shown.Tiles is { } tiles)
+        {
+            _palette = tiles.OwnPalette ?? "";
+            _sets = await Api.TileSetsAsync() is TileMapsResponse installed ? installed.Sets : [];
+        }
         if (AuthState is not null)
             _canUpload = (await Authorization.AuthorizeAsync((await AuthState).User, PortalPermission.MediaUpload)).Succeeded;
     }
@@ -183,7 +248,61 @@
         : null;
 
     private void EditLegend(MapLegendDto entry) =>
-        (_type, _label, _tone, _icon) = (entry.Type, entry.Label == entry.Type ? "" : entry.Label, entry.Tone ?? "", entry.Icon ?? "");
+        (_type, _label, _tone, _icon, _tile) = (entry.Type, entry.Label == entry.Type ? "" : entry.Label, entry.Tone ?? "", entry.Icon ?? "", entry.Tile ?? "");
+
+    private static bool Is(string set, string? named) => string.Equals(set, named, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The installed tile set the map is drawn with once the plan has run.</summary>
+    private TileMapSummaryDto? UsedSet => Shown.Tiles?.Set is { } used ? _sets?.FirstOrDefault(set => Is(set.Key, used)) : null;
+
+    /// <summary>One choice of tile set, with a small picture of land drawn with it.</summary>
+    private RenderFragment SetTile(string value, string name, bool chosen, string? preview = null) => __builder =>
+    {
+        <button type="button" class="map-settings-set" aria-pressed="@(chosen ? "true" : "false")" @onclick="() => TilesAsync(value)">
+            @if (preview is not null)
+            {
+                <img src="@ApiUrl.Resolve(preview)" alt="" loading="lazy" />
+            }
+            else
+            {
+                <span class="map-settings-set-plain" aria-hidden="true"></span>
+            }
+            <span>@name</span>
+        </button>
+    };
+
+    private string PaletteChoice(TileMapSummaryDto set, MapTilesDto tiles) =>
+        _paletteCode ? Softcode
+        : tiles.OwnPalette is not { } own ? ""
+        : set.Palettes.FirstOrDefault(palette => Is(palette.Id, own)) is { } known ? known.Id == set.Palettes[0].Id ? "" : known.Id
+        : Softcode;
+
+    private Task TilesAsync(string set)
+    {
+        Plan.SetTiles(set);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task PaletteAsync(string? palette)
+    {
+        _paletteCode = palette == Softcode;
+        if (_paletteCode) return Task.CompletedTask;
+        _palette = palette ?? "";
+        return PaletteCodeAsync();
+    }
+
+    private Task PaletteCodeAsync()
+    {
+        Plan.SetPalette(_palette);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>Another seed: the map shows it at once, so a builder can go through several before applying one.</summary>
+    private Task NewLookAsync()
+    {
+        Plan.SetSeed(Random.Shared.Next(1, 1_000_000));
+        return OnChanged.InvokeAsync();
+    }
 
     private Task RenameAsync()
     {
@@ -220,8 +339,9 @@
     private Task LegendAsync()
     {
         if (TypeProblem is not null) return Task.CompletedTask;
-        Plan.SetLegend(_type, _label, _tone, _icon);
-        (_type, _label, _tone, _icon) = ("", "", "", "");
+        // Without a tile set to choose from, a TILE already set stays as it is.
+        Plan.SetLegend(_type, _label, _tone, _icon, UsedSet is null ? null : _tile);
+        (_type, _label, _tone, _icon, _tile) = ("", "", "", "", "");
         return OnChanged.InvokeAsync();
     }
 

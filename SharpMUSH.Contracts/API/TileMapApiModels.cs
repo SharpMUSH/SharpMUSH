@@ -34,7 +34,14 @@ public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets);
 /// <param name="Palette">The one the map asks for, for this viewer.</param>
 /// <param name="Types">The terrain types the set draws on this map: a place of any other type keeps the map's plain drawing.</param>
 public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames, IReadOnlyList<MapPaletteDto> Palettes, string Palette,
-	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures);
+	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures)
+{
+	/// <summary><see cref="Side"/> of every picture: 32 square places.</summary>
+	public const int PictureSide = 512;
+
+	/// <summary>The most pictures one read lists: those over the widest window of cells, on a square or a hex map.</summary>
+	public const int MaxPictures = 48;
+}
 
 /// <summary>One picture and where it goes.</summary>
 /// <param name="X">Pictures east of the one whose left edge is the middle of place 0, 0's column.</param>

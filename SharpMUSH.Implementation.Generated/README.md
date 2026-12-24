@@ -7,7 +7,7 @@ Roslyn source generators for C# SharpMUSH plugins. This package generates
 Reference this package alongside `SharpMUSH.Library`, using matching versions:
 
 ```xml
-<PackageReference Include="SharpMUSH.Implementation.Generated" Version="4.2.0"
+<PackageReference Include="SharpMUSH.Implementation.Generated" Version="4.3.0"
                   PrivateAssets="all" />
 ```
 

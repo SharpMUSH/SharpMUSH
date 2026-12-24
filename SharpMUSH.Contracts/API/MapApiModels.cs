@@ -218,7 +218,24 @@ public static class MapSpaces
 /// </summary>
 /// <param name="Kind">One of <see cref="MapSpaces"/>.</param>
 /// <param name="Levels">The levels that hold a place, lowest first.</param>
-public sealed record MapSpaceDto(string Kind, int Left, int Bottom, int Right, int Top, IReadOnlyList<int> Levels);
+public sealed record MapSpaceDto(string Kind, int Left, int Bottom, int Right, int Top, IReadOnlyList<int> Levels)
+{
+	/// <summary>
+	/// On a hex space, the least value of any place's <see cref="Lean"/>. A hex map's x and y lean, so the box of them
+	/// reaches far past the places at two of its corners; this and <see cref="LeanMost"/> say where the places end. Null
+	/// for the other spaces, and from a source that does not say.
+	/// </summary>
+	public int? LeanLeast { get; init; }
+
+	/// <summary>On a hex space, the greatest value of any place's <see cref="Lean"/>.</summary>
+	public int? LeanMost { get; init; }
+
+	/// <summary>
+	/// How far along the direction a hex map leans in the place at (x, y) is, in halves of a hexagon: north on a
+	/// flat-topped one, east on a pointy one.
+	/// </summary>
+	public static int Lean(string kind, int x, int y) => kind == MapSpaces.PointyHex ? 2 * x + y : 2 * y + x;
+}
 
 /// <summary>
 /// The places of one level of a stored map inside a window, from <see cref="Left"/>, <see cref="Bottom"/> to

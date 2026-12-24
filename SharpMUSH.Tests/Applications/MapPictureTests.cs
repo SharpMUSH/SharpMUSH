@@ -186,7 +186,7 @@ public sealed class MapPictureTests : IDisposable
 
 	/// <summary>The pictures over the whole of <see cref="Land"/> and two past it.</summary>
 	private static async Task<MapPicturesDto> ListAsync(Scene scene, AnySharpObject viewer) =>
-		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, 0, -2, -4, 3, 1, default)).Expect<MapPicturesDto>();
+		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, 0, -2, -4, 3, 1, default, default)).Expect<MapPicturesDto>();
 
 	[Test]
 	public async Task PicturesCoverTheLandAndNothingPastIt()

@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Otwórz</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Zestaw kafelków</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Zestaw kafelków rysuje miejsca na mapie jako obrazki. Wybierz jeden, aby zobaczyć go na mapie przed zastosowaniem.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Nie zainstalowano żadnego zestawu kafelków. Zainstaluj pakiet mapy kafelkowej, aby rysować miejsca tej mapy jako obrazki.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Tak jak otaczająca mapa</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Prosty</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Kolory</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Własne zestawu</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Ustalane przez softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Podaje identyfikator palety dla każdej osoby, na przykład night. %# to osoba oglądająca.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nowy wygląd</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nowy wygląd rysuje te same miejsca jeszcze raz, z drzewami, domami i kwiatami w innych punktach.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Rysowane jako</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Decyduje zestaw</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Mapa kafelkowa</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Jego zestawy kafelków znikają z ustawień mapy, a mapy, które ich używają, są rysowane prosto.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Zestawy kafelków ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Zestawy kafelków instalowane przez pakiet. Ustawienia mapy oferują je do rysowania jej miejsc.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Zestaw kafelków</value>
+  </data>
 </root>

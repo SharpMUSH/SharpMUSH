@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Plugins.Storage;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
@@ -164,6 +165,32 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 			? record with { Painted = false, Left = 0, Bottom = 0, Right = 0, Top = 0, Levels = [] }
 			: record with { Painted = true, Left = left, Bottom = bottom, Right = right, Top = top, Levels = [.. levels] };
 	}
+
+	/// <summary>
+	/// The least and greatest <see cref="MapSpaceDto.Lean"/> of the painted places of <paramref name="map"/>, a hex map;
+	/// null when nothing is painted. Only a tile that could reach past what is already found is read through.
+	/// </summary>
+	public (int Least, int Most)? Lean(DBRef map, string space) => _store.Read(tx =>
+	{
+		const int last = WorldGrid.TileSide - 1;
+		var (least, most) = (int.MaxValue, int.MinValue);
+		foreach (var (key, tile) in tx.Range(_tiles, Keys.Dbref(map.Number)))
+		{
+			var (_, tileX, tileY) = WorldGrid.ReadTileKey(key);
+			var (x, y) = (tileX * WorldGrid.TileSide, tileY * WorldGrid.TileSide);
+			if (MapSpaceDto.Lean(space, x, y) >= least && MapSpaceDto.Lean(space, x + last, y + last) <= most) continue;
+			for (var column = 0; column <= last; column++)
+			{
+				for (var row = 0; row <= last; row++)
+				{
+					if (WorldGrid.Terrain(tile, column, row) == 0) continue;
+					var lean = MapSpaceDto.Lean(space, x + column, y + row);
+					(least, most) = (Math.Min(least, lean), Math.Max(most, lean));
+				}
+			}
+		}
+		return least > most ? ((int, int)?)null : (least, most);
+	});
 
 	/// <summary>Stores a tile, or drops it when no place in it has a terrain or an edge.</summary>
 	private void PutTile(ITx tx, byte[] key, byte[] tile)

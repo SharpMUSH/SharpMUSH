@@ -9,6 +9,7 @@
   "sections": [
     {"id": "world-create", "heading": "Making a world map", "lookup": "@world create", "aliases": ["@world/create"]},
     {"id": "world-paint", "heading": "Painting places", "lookup": "@world paint", "aliases": ["@world/paint"]},
+    {"id": "world-tiles", "heading": "Tile pictures", "lookup": "world tiles", "aliases": ["map`tiles", "map`palette", "map`seed"]},
     {"id": "world-wall", "heading": "Walls and ways", "lookup": "@world wall", "aliases": ["@world/wall"]},
     {"id": "world-lock", "heading": "Locks", "lookup": "@world lock", "aliases": ["@world/lock"]},
     {"id": "world-link", "heading": "Ways on a graph map", "lookup": "@world link", "aliases": ["@world/link"]},
@@ -30,6 +31,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 
 - [@world create]: make an object a world map
 - [@world paint]: paint places with a terrain type, or erase them
+- [world tiles]: draw the places as pictures in the portal
 - [@world wall]: walls, one-way sides and locks
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
@@ -82,6 +84,26 @@ What a type looks like comes from the map's legend, as for any map: `` MAP`LEGEN
 ```
 
 Output: Painted 100 places as forest.
+
+## Tile pictures
+
+A tile set draws the places of a square or hex map as pictures on the portal's World map: water that moves, coasts, forests, mountains, roads and towns. Sets come in tile map packages, installed as any package is. Text clients see the map as before.
+
+- `` MAP`TILES ``: the set, `<package>/<set>`. A map without one takes that of the map it is in; `none` draws it plain.
+- `` MAP`PALETTE ``: the colours the set is shown in, by the name of one of its palettes, such as `night`. It is evaluated for each player who looks, who is `%#`, as the map, so it can follow the time or what they know. Empty is the set's own colours.
+- `` MAP`SEED ``: a number that decides where single trees, houses and flowers stand. The same number always gives the same picture; another one places them elsewhere, on the same land.
+- `` MAP`LEGEND`<type>`TILE ``: what a terrain type of yours is drawn as, by its name in the set, when the set does not know the type. A type it cannot draw stays plain.
+
+The map settings on the World map's edit page offer the sets and palettes, and show each choice on the map before it is applied.
+
+```sharp
+> &MAP`TILES Wilds=tiles-overworld/overworld
+> &MAP`LEGEND`MARSH`TILE Wilds=grass
+> &MAP`PALETTE Wilds=if(or(lt(timefmt($H),6),gte(timefmt($H),20)),night)
+> &MAP`SEED Wilds=41
+```
+
+Output: ``Wilds/MAP`SEED - Set.``
 
 ## Walls and ways
 

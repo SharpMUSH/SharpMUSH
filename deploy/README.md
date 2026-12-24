@@ -595,6 +595,10 @@ and **Inside file** are byte figures, without a bar: live data filling the curre
 reusable pages, not that the database has reached its capacity. **On disk** remains the physical
 allocation, which may be smaller for a sparse file.
 
+Pictures of World maps drawn with a tile set are kept beside the world, in `<world>.map-pictures`
+(`SHARPMUSH_MAP_PICTURES_PATH`). The folder stops at 512 MiB (`SHARPMUSH_MAP_PICTURES_MB`), dropping the
+pictures nobody has looked at for longest. Nothing in it needs a backup: the game draws a missing picture again.
+
 Three rules follow from this:
 
 - **Deleting records never shrinks the file.** LMDB puts the freed pages on its free list and the

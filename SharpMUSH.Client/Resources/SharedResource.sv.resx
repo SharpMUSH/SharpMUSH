@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Öppna</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Rutuppsättning</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>En rutuppsättning ritar kartans platser som bilder. Välj en för att se den på kartan innan du använder den.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Ingen rutuppsättning är installerad. Installera ett rutkartspaket för att rita den här kartans platser som bilder.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Som kartan runt omkring</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Enkel</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Färger</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Uppsättningens egna</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Bestäms av softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Ger en paletts id för varje person, till exempel night. %# är den som tittar.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nytt utseende</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nytt utseende ritar samma platser igen med träd, hus och blommor på andra ställen.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Ritad som</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Uppsättningen avgör</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Rutkarta</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Dess rutuppsättningar försvinner från kartinställningarna, och kartor som använder dem ritas enkelt.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Rutuppsättningar ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Rutuppsättningar som paketet installerar. En kartas inställningar erbjuder dem för att rita dess platser.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Rutuppsättning</value>
+  </data>
 </root>

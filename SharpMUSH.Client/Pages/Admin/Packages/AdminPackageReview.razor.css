@@ -91,3 +91,25 @@
     display: block;
     margin-top: var(--space-2);
 }
+
+.pkg-tile-map-list {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-5);
+    list-style: none;
+}
+
+.pkg-tile-map-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-4);
+}
+
+.pkg-tile-map-preview {
+    width: min(320px, 100%);
+    height: auto;
+    border-radius: 6px;
+    image-rendering: pixelated;
+}

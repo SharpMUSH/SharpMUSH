@@ -117,6 +117,10 @@ else
     {
         <MudAlert Severity="Severity.Error" Class="pkg-style-choice-blocked">@Loc["PkgStyleChoiceBlocked"] <b>@blocked.Label</b>: @blocked.Detail</MudAlert>
     }
+    @foreach (var blocked in (_plan.Changeset.TileMaps ?? []).Where(s => s.Action == PackageThemeAction.Blocked))
+    {
+        <MudAlert Severity="Severity.Error" Class="pkg-tile-map-blocked">@Loc["PkgTileMapBlocked"] <b>@blocked.Name</b>: @blocked.Detail</MudAlert>
+    }
     @switch (_plan.Changeset.Compatibility)
     {
         case { Fit: PackageServerFit.BelowMinimum } below:
@@ -495,6 +499,32 @@ else
         </KitCard>
     }
 
+    @* ── Tile sets ────────────────────────────────────────────────────── *@
+    @if (_plan.Changeset.TileMaps is { Count: > 0 } packageTileMaps)
+    {
+        <KitCard Title="@Loc["PkgTileMapsCount", packageTileMaps.Count]" Sub="@Loc["PkgTileMapsSub"]" Class="pkg-tile-maps">
+            <ul class="pkg-tile-map-list" id="pkg-tile-maps">
+                @foreach (var set in packageTileMaps)
+                {
+                    <li>
+                        @if (set.Preview is { } preview)
+                        {
+                            <img class="pkg-tile-map-preview" src="@preview" alt="" />
+                        }
+                        <div>
+                            <b>@set.Name</b> <code>@set.Id</code>
+                            <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(set.Action)">@ThemeAction(set.Action)</MudChip>
+                            @if (set.Detail is not null)
+                            {
+                                <MudText Typo="Typo.caption">@set.Detail</MudText>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </KitCard>
+    }
+
     @* ── Wiki pages ───────────────────────────────────────────────────── *@
     @if (_plan.Changeset.Wiki is { Count: > 0 } wikiPages)
     {
@@ -862,7 +892,7 @@ else
     private bool IsPlugin => _plan?.Kind is PackageKind.Plugin or PackageKind.Ui;
 
     /// <summary>
-    /// A content pack ships wiki pages, or portal themes, layout styles, sounds or theme style choices, and nothing else,
+    /// A content pack ships wiki pages, or portal themes, layout styles, sounds, theme style choices or tile sets, and nothing else,
     /// so it has no objects or attributes to show.
     /// </summary>
     private bool IsContentPack =>

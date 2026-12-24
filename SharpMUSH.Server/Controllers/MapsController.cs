@@ -91,19 +91,20 @@ public class MapsController(
 
 	/// <summary>
 	/// The pictures that cover a window of a stored map drawn with a tile set, counted in pictures from the middle of place
-	/// 0, 0, south down. Each is served by <see cref="MapPicturesController"/>.
+	/// 0, 0, south down. Each is served by <see cref="MapPicturesController"/>. <paramref name="tiles"/> and
+	/// <paramref name="seed"/> show a builder of the map how it would look with them.
 	/// </summary>
 	[HttpGet("{dbref:int}/pictures")]
 	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int top,
-		[FromQuery] int right, [FromQuery] int bottom, CancellationToken ct)
+		[FromQuery] int right, [FromQuery] int bottom, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		const int far = int.MaxValue / MapPictureService.Side / 2;
 		if (right < left || bottom < top || left < -far || top < -far || right > far || bottom > far
-			|| ((long)right - left + 1) * ((long)bottom - top + 1) > MapPictureService.MaxPictures)
-			return BadRequest(new ApiErrorDto($"A window is at most {MapPictureService.MaxPictures} pictures, with right at least left and bottom at least top."));
+			|| ((long)right - left + 1) * ((long)bottom - top + 1) > MapPicturesDto.MaxPictures)
+			return BadRequest(new ApiErrorDto($"A window is at most {MapPicturesDto.MaxPictures} pictures, with right at least left and bottom at least top."));
 		Response.Headers.CacheControl = "no-store";
-		return await pictures.ListAsync(Reader, viewer, dbref, level, left, top, right, bottom, ct) switch
+		return await pictures.ListAsync(Reader, viewer, dbref, level, left, top, right, bottom, new(tiles, seed), ct) switch
 		{
 			MapPicturesDto found => Ok(found),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))

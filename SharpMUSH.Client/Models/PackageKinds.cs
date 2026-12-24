@@ -9,7 +9,7 @@ public static class PackageKinds
 {
 	/// <summary>The order the tags are listed in.</summary>
 	public static IReadOnlyList<PackageContents> Order { get; } =
-		[PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle];
+		[PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.TileMap];
 
 	/// <summary>What an installed package ships, from its kind and what it installed: objects or attributes are softcode.</summary>
 	public static PackageContents Of(PackageKind kind, int objectCount, int attributeCount, int wikiPageCount) =>
@@ -24,12 +24,13 @@ public static class PackageKinds
 			PackageKind.LayoutStyle => PackageContents.LayoutStyle,
 			PackageKind.SoundPack => PackageContents.SoundPack,
 			PackageKind.ThemeStyle => PackageContents.ThemeStyle,
+			PackageKind.TileMap => PackageContents.TileMap,
 			_ => PackageContents.None
 		};
 
 	/// <summary>The one kind a package's icon shows: what it mainly is.</summary>
 	public static PackageContents Primary(PackageContents contents) =>
-		new[] { PackageContents.Plugin, PackageContents.Application, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.Softcode, PackageContents.Wiki }
+		new[] { PackageContents.Plugin, PackageContents.Application, PackageContents.Ui, PackageContents.Theme, PackageContents.LayoutStyle, PackageContents.SoundPack, PackageContents.ThemeStyle, PackageContents.TileMap, PackageContents.Softcode, PackageContents.Wiki }
 			.FirstOrDefault(kind => contents.HasFlag(kind), PackageContents.Softcode);
 
 	public static string Icon(PackageContents kind) => kind switch
@@ -42,6 +43,7 @@ public static class PackageKinds
 		PackageContents.LayoutStyle => Icons.Material.Outlined.ViewQuilt,
 		PackageContents.SoundPack => Icons.Material.Outlined.LibraryMusic,
 		PackageContents.ThemeStyle => Icons.Material.Outlined.AutoAwesome,
+		PackageContents.TileMap => Icons.Material.Outlined.Landscape,
 		_ => Icons.Material.Outlined.Code
 	};
 
@@ -55,6 +57,7 @@ public static class PackageKinds
 		PackageContents.LayoutStyle => localizer["PkgKindLayoutStyle"],
 		PackageContents.SoundPack => localizer["PkgKindSoundPack"],
 		PackageContents.ThemeStyle => localizer["PkgKindThemeStyle"],
+		PackageContents.TileMap => localizer["PkgKindTileMap"],
 		_ => localizer["PkgKindSoftcode"]
 	};
 }

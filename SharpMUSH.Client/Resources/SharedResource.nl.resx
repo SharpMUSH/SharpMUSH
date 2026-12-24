@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Openen</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Tegelset</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Een tegelset tekent de plaatsen van de kaart als plaatjes. Kies er een om die op de kaart te zien voordat je hem toepast.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Er is geen tegelset geïnstalleerd. Installeer een tegelkaartpakket om de plaatsen van deze kaart als plaatjes te tekenen.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Zoals de kaart eromheen</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Eenvoudig</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Kleuren</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Die van de set</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Bepaald door softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Geeft voor elke kijker het id van een palet, zoals night. %# is de kijker.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nieuw uiterlijk</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nieuw uiterlijk tekent dezelfde plaatsen opnieuw, met bomen, huizen en bloemen op andere plekken.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Getekend als</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>De set bepaalt het</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Tegelkaart</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>De tegelsets verdwijnen uit de kaartinstellingen, en kaarten die ze gebruiken worden eenvoudig getekend.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Tegelsets ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Tegelsets die het pakket installeert. De instellingen van een kaart bieden ze aan om de plaatsen mee te tekenen.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Tegelset</value>
+  </data>
 </root>

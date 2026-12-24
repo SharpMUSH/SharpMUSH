@@ -194,12 +194,14 @@ public sealed class MapLayout
 			? (Left: double.MaxValue, Top: double.MaxValue, Right: double.MinValue, Bottom: double.MinValue)
 			: (Left: rooms.Min(r => r.X), Top: rooms.Min(r => r.Y), Right: Right(rooms), Bottom: Bottom(rooms));
 		if (Space is not { } space || !includePlaces) return box;
+		var (least, most) = (space.LeanLeast ?? MapSpaceDto.Lean(space.Kind, space.Left, space.Bottom),
+			space.LeanMost ?? MapSpaceDto.Lean(space.Kind, space.Right, space.Top));
 		var places = IsPointy
-			? (Left: (space.Left + Math.Min(space.Bottom, space.Top) / 2d) * HexHeight - HexHeight / 2, Top: -1.5 * HexSide * space.Top - HexSide,
-				Right: (space.Right + Math.Max(space.Bottom, space.Top) / 2d) * HexHeight + HexHeight / 2, Bottom: -1.5 * HexSide * space.Bottom + HexSide)
+			? (Left: (least - 1) / 2d * HexHeight, Top: -1.5 * HexSide * space.Top - HexSide,
+				Right: (most + 1) / 2d * HexHeight, Bottom: -1.5 * HexSide * space.Bottom + HexSide)
 			: IsHex
-			? (Left: 1.5 * HexSide * space.Left - HexSide, Top: -(space.Top + Math.Max(space.Left, space.Right) / 2d) * HexHeight - HexHeight / 2,
-				Right: 1.5 * HexSide * space.Right + HexSide, Bottom: -(space.Bottom + Math.Min(space.Left, space.Right) / 2d) * HexHeight + HexHeight / 2)
+			? (Left: 1.5 * HexSide * space.Left - HexSide, Top: -(most + 1) / 2d * HexHeight,
+				Right: 1.5 * HexSide * space.Right + HexSide, Bottom: -(least - 1) / 2d * HexHeight)
 			: (Left: space.Left * Cell, Top: -(space.Top + 1d) * Cell, Right: (space.Right + 1d) * Cell, Bottom: -space.Bottom * Cell);
 		return (Math.Min(box.Left, places.Left), Math.Min(box.Top, places.Top), Math.Max(box.Right, places.Right), Math.Max(box.Bottom, places.Bottom));
 	}
@@ -232,6 +234,29 @@ public sealed class MapLayout
 		: IsHex
 		? (1.5 * HexSide * x, -(y + x / 2d) * HexHeight)
 		: ((x + 0.5) * Cell, -(y + 0.5) * Cell);
+
+	/// <summary>
+	/// Where a tile set's pictures fall in the drawing: the point their pixel 0, 0 is at, which is the middle of place 0, 0,
+	/// and how many drawing units one of their pixels takes each way. A tile is 16 pixels, and a hex map's rows and columns 14
+	/// apart, so each is stretched by a hundredth or so to the hexagons drawn here.
+	/// </summary>
+	public (double X, double Y, double Across, double Down) Pictures => IsPointy
+		? (0, 0, HexHeight / 16, 1.5 * HexSide / 14)
+		: IsHex
+		? (0, 0, 1.5 * HexSide / 14, HexHeight / 16)
+		: (Cell / 2, -Cell / 2, Cell / 16, Cell / 16);
+
+	/// <summary>The pictures, <paramref name="side"/> pixels each way, that hold any of the places in <paramref name="window"/>.</summary>
+	public (int Left, int Top, int Right, int Bottom) PicturesOver((int Left, int Bottom, int Right, int Top) window, int side)
+	{
+		var (x0, y0, across, down) = Pictures;
+		var boxes = new[] { (window.Left, window.Bottom), (window.Left, window.Top), (window.Right, window.Bottom), (window.Right, window.Top) }
+			.Select(place => PlaceBox(place.Item1, place.Item2)).ToList();
+		return (At(boxes.Min(box => box.Left) - x0, across), At(boxes.Min(box => box.Top) - y0, down),
+			At(boxes.Max(box => box.Left + box.Width) - x0 - 1, across), At(boxes.Max(box => box.Top + box.Height) - y0 - 1, down));
+
+		int At(double units, double scale) => (int)Math.Floor(units / scale / side);
+	}
 
 	/// <summary>The box around the place at (x, y), in drawing units: its cell, or the box its hexagon fits in.</summary>
 	public (double Left, double Top, double Width, double Height) PlaceBox(int x, int y)

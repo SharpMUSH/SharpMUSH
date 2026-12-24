@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Åpne</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Flissett</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Et flissett tegner stedene på kartet som bilder. Velg et for å se det på kartet før du tar det i bruk.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Ingen flissett er installert. Installer en fliskartpakke for å tegne stedene på dette kartet som bilder.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Som kartet rundt</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Enkel</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Farger</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Settets egne</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Bestemt av softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Gir id-en til en palett for hver person, for eksempel night. %# er den som ser på.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Nytt utseende</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Nytt utseende tegner de samme stedene på nytt, med trær, hus og blomster andre steder.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Tegnet som</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Settet bestemmer</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Fliskart</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Flissettene forsvinner fra kartinnstillingene, og kart som bruker dem, tegnes enkelt.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Flissett ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Flissett som pakken installerer. Innstillingene til et kart tilbyr dem for å tegne stedene.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Flissett</value>
+  </data>
 </root>

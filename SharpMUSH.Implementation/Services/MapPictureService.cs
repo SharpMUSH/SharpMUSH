@@ -27,11 +27,8 @@ public sealed class MapPictureService(
 	IOptionsWrapper<SharpMUSHOptions> options,
 	ILogger<MapPictureService> logger)
 {
-	/// <summary>The width and height of a picture's frame, in pixels: 32 square places.</summary>
-	public const int Side = 32 * TileSet.Side;
-
-	/// <summary>The most pictures one read lists.</summary>
-	public const int MaxPictures = 48;
+	/// <summary>The width and height of a picture's frame, in pixels.</summary>
+	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
 	private const int DrawingVersion = 1;
@@ -50,10 +47,11 @@ public sealed class MapPictureService(
 	/// <paramref name="number"/>, leaving out those with nothing to draw. NotFound when it is no map of places
 	/// <paramref name="viewer"/> may see, or no installed tile set draws it.
 	/// </summary>
+	/// <param name="look">What a builder is trying on the map before setting it.</param>
 	public async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, int level,
-		int left, int top, int right, int bottom, CancellationToken ct)
+		int left, int top, int right, int bottom, MapLook look, CancellationToken ct)
 	{
-		if (await reader.TiledAsync(viewer, number, ct) is not TiledMap map || TileLattice.For(map.Space.Kind) is not { } lattice
+		if (await reader.TiledAsync(viewer, number, look, ct) is not TiledMap map || TileLattice.For(map.Space.Kind) is not { } lattice
 			|| await tiles.FindAsync(map.Set) is not TileSet set) return new NotFound();
 
 		var pictures = new List<MapPictureDto>();

@@ -58,7 +58,8 @@ public class TileMapService(IMediator mediator, IExpandedObjectDataService data,
 			if (Ready(stored) is not TileSet set) continue;
 			sets.Add(new(stored.Key, stored.Set.Name, stored.Package, $"/api/tile-maps/{stored.Key}/preview.webp?v={set.Version[..12]}",
 				[.. stored.Set.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types)),
-					.. stored.Set.Ways.Select(way => new TileGroundDto(way.Id, way.Types))],
+					// A road and the bridge that carries it over water are one kind of way, listed by the first.
+					.. stored.Set.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types))],
 				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits));
 		}
 

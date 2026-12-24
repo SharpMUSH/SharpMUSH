@@ -80,7 +80,26 @@
 	stroke: color-mix(in srgb, var(--room-tone) 45%, var(--surface));
 }
 
-.map-place--selected {
+/* Drawn by the map's tile set: the picture behind shows, and the sides of the places only while they are edited. */
+.map-figure[data-pictured] .map-place--pictured {
+	fill: none;
+	stroke: none;
+}
+
+.map-frame--editing .map-figure[data-pictured] .map-place--pictured {
+	stroke: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.map-figure[data-pictured] .map-place-icon--pictured {
+	display: none;
+}
+
+.map-figure[data-pictured] .map-grid {
+	stroke: none;
+}
+
+.map-place--selected,
+.map-frame .map-figure[data-pictured] .map-place--selected {
 	stroke: var(--text);
 	stroke-width: 2.5;
 }

@@ -205,6 +205,10 @@
         {
             @Loc["PkgUninstallSoundPackBody"]
         }
+        else if (_uninstallTarget?.Package.Kind == PackageKind.TileMap)
+        {
+            @Loc["PkgUninstallTileMapBody"]
+        }
         else if (_uninstallTarget?.Package.Kind == PackageKind.ThemeStyle)
         {
             @Loc["PkgUninstallThemeStyleBody"]

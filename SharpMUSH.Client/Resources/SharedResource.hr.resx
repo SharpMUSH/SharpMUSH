@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Otvori</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Skup pločica</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Skup pločica crta mjesta na karti kao slike. Odaberite jedan da ga vidite na karti prije nego što ga primijenite.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Nijedan skup pločica nije instaliran. Instalirajte paket karte s pločicama da se mjesta ove karte crtaju kao slike.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Kao karta oko nje</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Jednostavno</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Boje</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Vlastite boje skupa</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Određuje softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Daje id palete za svakog gledatelja, na primjer night. %# je gledatelj.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Novi izgled</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Novi izgled ponovno crta ista mjesta, s drvećem, kućama i cvijećem na drugim točkama.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Crta se kao</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Odlučuje skup</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Karta s pločicama</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Njegovi skupovi pločica nestaju iz postavki karte, a karte koje ih koriste crtaju se jednostavno.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Skupovi pločica ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Skupovi pločica koje paket instalira. Postavke karte nude ih za crtanje njezinih mjesta.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Skup pločica</value>
+  </data>
 </root>

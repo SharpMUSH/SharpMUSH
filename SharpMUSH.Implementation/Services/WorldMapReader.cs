@@ -242,12 +242,15 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// nearest map around it names, its seed and what its legend draws each terrain as. NotFound when it is no map they may
 	/// see, no source stores its places, or it is drawn plain.
 	/// </summary>
-	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, CancellationToken ct)
+	/// <param name="look">What a builder is trying on the map before setting it; for anyone else it changes nothing.</param>
+	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, MapLook look, CancellationToken ct)
 	{
-		if (await MapAsync(viewer, number, ct) is not { } map || await SourceAsync(map, ct) is not var (source, space)
-			|| await InheritedAsync(map, TilesAttribute, ct) is not var (set, _) || IsPlain(set)) return new NotFound();
+		if (await MapAsync(viewer, number, ct) is not { } map || await SourceAsync(map, ct) is not var (source, space)) return new NotFound();
+		if (look != default && !await permissions.Controls(viewer, map)) look = default;
+		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, ct))?.Value;
+		if (set is null || IsPlain(set)) return new NotFound();
 		return new TiledMap(map, source, space, set, (await InheritedAsync(map, PaletteAttribute, ct))?.Holder,
-			Seed(await OwnValueAsync(map, map, SeedAttribute)),
+			look.Seed ?? Seed(await OwnValueAsync(map, map, SeedAttribute)),
 			(await LegendAsync(map, ct)).Where(entry => entry.Tile is not null)
 				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal));
 	}
@@ -680,6 +683,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	private static int Number(string dbref) => int.Parse(dbref.AsSpan(1), CultureInfo.InvariantCulture);
 }
+
+/// <summary>A tile set and seed to draw a map with in place of its own; null for either leaves the map's.</summary>
+public readonly record struct MapLook(string? Set, int? Seed);
 
 /// <summary>A stored map drawn with a tile set.</summary>
 /// <param name="Set">The set it names, <c>package/set</c>, installed or not.</param>

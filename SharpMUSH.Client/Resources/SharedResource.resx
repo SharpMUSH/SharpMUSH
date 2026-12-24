@@ -16368,4 +16368,61 @@
   <data name="AdmDbSepAnnounce" xml:space="preserve">
     <value>If the separators were {0}: {1} attributes renamed.</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Tile set</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>A tile set draws the map's places as pictures. Choose one to see it on the map before you apply it.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>No tile set is installed. Install a tile map package to draw this map's places as pictures.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>Same as the map around it</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Plain</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Colours</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>The set's own</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Decided by softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Gives a palette's id for each viewer, such as night. %# is the viewer.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>New look</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>New look draws the same places again with trees, houses and flowers in other spots.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Drawn as</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>The set decides</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Tile map</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Its tile sets leave the map settings, and maps that use them are drawn plain.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Tile sets ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Tile sets the package installs. A map's settings offer them to draw its places with.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Tile set</value>
+  </data>
 </root>

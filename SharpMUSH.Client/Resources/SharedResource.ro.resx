@@ -10683,4 +10683,61 @@
   <data name="NavPlayOpen" xml:space="preserve">
     <value>Deschide</value>
   </data>
+  <data name="NavMapTiles" xml:space="preserve">
+    <value>Set de dale</value>
+  </data>
+  <data name="NavMapTilesHelp" xml:space="preserve">
+    <value>Un set de dale desenează locurile hărții ca imagini. Alege unul ca să îl vezi pe hartă înainte să îl aplici.</value>
+  </data>
+  <data name="NavMapTilesNone" xml:space="preserve">
+    <value>Nu este instalat niciun set de dale. Instalează un pachet de hartă din dale pentru a desena locurile acestei hărți ca imagini.</value>
+  </data>
+  <data name="NavMapTilesInherited" xml:space="preserve">
+    <value>La fel ca harta din jur</value>
+  </data>
+  <data name="NavMapTilesPlain" xml:space="preserve">
+    <value>Simplu</value>
+  </data>
+  <data name="NavMapPalette" xml:space="preserve">
+    <value>Culori</value>
+  </data>
+  <data name="NavMapPaletteOwn" xml:space="preserve">
+    <value>Cele ale setului</value>
+  </data>
+  <data name="NavMapPaletteCode" xml:space="preserve">
+    <value>Decise de softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeLabel" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapPaletteCodeHelp" xml:space="preserve">
+    <value>Dă id-ul unei palete pentru fiecare privitor, de exemplu night. %# este privitorul.</value>
+  </data>
+  <data name="NavMapNewLook" xml:space="preserve">
+    <value>Aspect nou</value>
+  </data>
+  <data name="NavMapNewLookHelp" xml:space="preserve">
+    <value>Aspect nou desenează din nou aceleași locuri, cu copaci, case și flori în alte puncte.</value>
+  </data>
+  <data name="NavMapSettingsTile" xml:space="preserve">
+    <value>Desenat ca</value>
+  </data>
+  <data name="NavMapSettingsNoTile" xml:space="preserve">
+    <value>Setul decide</value>
+  </data>
+  <data name="PkgKindTileMap" xml:space="preserve">
+    <value>Hartă din dale</value>
+  </data>
+  <data name="PkgUninstallTileMapBody" xml:space="preserve">
+    <value>Seturile lui de dale dispar din setările hărții, iar hărțile care le folosesc sunt desenate simplu.</value>
+  </data>
+  <data name="PkgTileMapsCount" xml:space="preserve">
+    <value>Seturi de dale ({0})</value>
+  </data>
+  <data name="PkgTileMapsSub" xml:space="preserve">
+    <value>Seturi de dale pe care le instalează pachetul. Setările unei hărți le oferă pentru desenarea locurilor ei.</value>
+  </data>
+  <data name="PkgTileMapBlocked" xml:space="preserve">
+    <value>Set de dale</value>
+  </data>
 </root>
