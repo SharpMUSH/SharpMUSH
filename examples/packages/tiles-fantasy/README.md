@@ -26,7 +26,7 @@ Coasts, forests, hills and mountains with towns, castles and roads, in four seas
 
 Palettes: Autumn, Winter, Night.
 
-For a sky layer: Gulls, Crows, Falling leaves, Snow.
+For a sky effect: Gulls, Crows, Falling leaves, Snow.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -50,7 +50,7 @@ Painted land in full colour that blends from one ground into the next, for a map
 
 Palettes: Autumn, Winter, Night.
 
-For a sky layer: Gulls, Crows, Dragon, Falling leaves.
+For a sky effect: Gulls, Crows, Dragon, Falling leaves.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -73,7 +73,7 @@ Caves with torches, lava, crystals and glowing mushrooms.
 
 ![Caves with torches, lava, crystals and glowing mushrooms.](shots/cavern.webp)
 
-For a sky layer: Bats, Dripping water.
+For a sky effect: Bats, Dripping water.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -97,7 +97,7 @@ Rooms and passages of stone, with torches, tombs, cells, a treasury and a throne
 
 Palettes: Torchlight, Frozen halls, Otherworld.
 
-For a sky layer: Bats, Wisps.
+For a sky effect: Bats, Wisps.
 
 Four places in a square are drawn as one large picture for: `throne`.
 
@@ -134,7 +134,7 @@ Rice fields, bamboo, blossom trees, pagodas and a red gate by the sea.
 
 Palettes: Night, Otherworld.
 
-For a sky layer: Petals, Cranes.
+For a sky effect: Petals, Cranes.
 
 Four places in a square are drawn as one large picture for: `castle`.
 
@@ -169,7 +169,7 @@ Islands in the void with floating rocks, spiral houses and an eye on a tower.
 
 Palettes: Night, Fever, Otherworld.
 
-For a sky layer: Sky whales, Lanterns.
+For a sky effect: Sky whales, Lanterns.
 
 Four places in a square are drawn as one large picture for: `watcher`, `island`.
 
@@ -196,7 +196,7 @@ Four places in a square are drawn as one large picture for: `watcher`, `island`.
 
 ## Light, weather and air
 
-The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+The package adds these to the kinds of effect in a map's settings, for any map, painted with these sets or others:
 
 | Kind | What it shows |
 |---|---|
@@ -207,7 +207,7 @@ The package adds these to the kinds of layer in a map's settings, for any map, p
 In the game:
 
 ```
-&MAP`LAYERS`AIR Westmarch={"kind":"tiles-fantasy/petals"}
+&MAP`EFFECT`AIR Westmarch={"kind":"tiles-fantasy/petals"}
 ```
 
 The pictures are original to this package.

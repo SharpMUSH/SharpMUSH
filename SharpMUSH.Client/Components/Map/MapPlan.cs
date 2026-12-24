@@ -305,16 +305,16 @@ public sealed partial class MapPlan(MapDto map)
 		SetMap($"{OwnPaletteKey}{id}", $"{MapAttributes.Palettes}`{id.ToUpperInvariant()}", palette?.Write() ?? "");
 
 	/// <summary>
-	/// A layer over the map's pictures: JSON for <see cref="MapLayerSpec"/>, softcode that gives it, or <see cref="MapLayerSpec.None"/> to
+	/// An effect over the map's pictures: JSON for <see cref="MapEffectSpec"/>, softcode that gives it, or <see cref="MapEffectSpec.None"/> to
 	/// leave out one of the map around it; empty takes it away.
 	/// </summary>
-	public void SetLayer(string id, string text) =>
-		SetMap($"{LayerKey}{id}", $"{MapAttributes.Layers}`{id.ToUpperInvariant()}", OneLine(text));
+	public void SetEffect(string id, string text) =>
+		SetMap($"{EffectKey}{id}", $"{MapAttributes.Effects}`{id.ToUpperInvariant()}", OneLine(text));
 
 	/// <summary>Softcode or JSON typed over several lines as the one line a command takes.</summary>
 	private static string OneLine(string text) => string.Join(' ', text.Split((char[])['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
-	private const string OwnPaletteKey = "palettes:", LayerKey = "layers:";
+	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:";
 
 	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
 	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
@@ -334,7 +334,7 @@ public sealed partial class MapPlan(MapDto map)
 			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
 			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Value(palette)) : tiles.OwnPalette,
 			OwnPalettes = Planned(OwnPaletteKey, tiles.OwnPalettes, own => own.Id, (id, text) => new(id, text)),
-			OwnLayers = Planned(LayerKey, tiles.OwnLayers, own => own.Id, (id, text) => new(id, text)),
+			OwnEffects = Planned(EffectKey, tiles.OwnEffects, own => own.Id, (id, text) => new(id, text)),
 			Seed = Changed("map:seed") is { } seed ? int.Parse(Value(seed), CultureInfo.InvariantCulture) : tiles.Seed,
 		};
 	}
@@ -888,7 +888,7 @@ public static class MapAttributes
 	public const string Legend = "MAP`LEGEND";
 	public const string Tiles = "MAP`TILES";
 	public const string Palette = "MAP`PALETTE";
-	public const string Palettes = "MAP`PALETTES";
-	public const string Layers = "MAP`LAYERS";
+	public const string Palettes = "MAP`PALETTE";
+	public const string Effects = "MAP`EFFECT";
 	public const string Seed = "MAP`SEED";
 }

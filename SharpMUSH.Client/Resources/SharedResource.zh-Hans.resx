@@ -10812,172 +10812,172 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>删除此配色</value>
   </data>
-  <data name="NavMapLayers" xml:space="preserve">
+  <data name="NavMapEffects" xml:space="preserve">
     <value>光照、天气与天空</value>
   </data>
-  <data name="NavMapLayersHelp" xml:space="preserve">
-    <value>图层覆盖在地图图片之上。每个图层可用于所有层，或仅用于你指定的层。</value>
+  <data name="NavMapEffectsHelp" xml:space="preserve">
+    <value>效果覆盖在地图图片之上。每个效果可用于所有层，或仅用于你指定的层。</value>
   </data>
-  <data name="NavMapLayerLight" xml:space="preserve">
+  <data name="NavMapEffectLight" xml:space="preserve">
     <value>光源</value>
   </data>
-  <data name="NavMapLayerFog" xml:space="preserve">
+  <data name="NavMapEffectFog" xml:space="preserve">
     <value>雾</value>
   </data>
-  <data name="NavMapLayerDark" xml:space="preserve">
+  <data name="NavMapEffectDark" xml:space="preserve">
     <value>黑暗</value>
   </data>
-  <data name="NavMapLayerSky" xml:space="preserve">
+  <data name="NavMapEffectSky" xml:space="preserve">
     <value>空中</value>
   </data>
-  <data name="NavMapLayerCode" xml:space="preserve">
+  <data name="NavMapEffectCode" xml:space="preserve">
     <value>软代码</value>
   </data>
-  <data name="NavMapLayerCodeHelp" xml:space="preserve">
-    <value>为每位查看者给出图层的 JSON，或 none。%# 是查看者，%0 是层。</value>
+  <data name="NavMapEffectCodeHelp" xml:space="preserve">
+    <value>为每位查看者给出效果的 JSON，或 none。%# 是查看者，%0 是层。</value>
   </data>
-  <data name="NavMapLayerKind" xml:space="preserve">
+  <data name="NavMapEffectKind" xml:space="preserve">
     <value>类型</value>
   </data>
-  <data name="NavMapLayerName" xml:space="preserve">
-    <value>新图层的名称</value>
+  <data name="NavMapEffectName" xml:space="preserve">
+    <value>新效果的名称</value>
   </data>
-  <data name="NavMapLayerNew" xml:space="preserve">
-    <value>添加图层</value>
+  <data name="NavMapEffectNew" xml:space="preserve">
+    <value>添加效果</value>
   </data>
-  <data name="NavMapLayerTaken" xml:space="preserve">
-    <value>此地图已有名为 {0} 的图层。</value>
+  <data name="NavMapEffectTaken" xml:space="preserve">
+    <value>此地图已有名为 {0} 的效果。</value>
   </data>
-  <data name="NavMapLayerUnread" xml:space="preserve">
+  <data name="NavMapEffectUnread" xml:space="preserve">
     <value>无法读取 {0}：{1}</value>
   </data>
-  <data name="NavMapLayerDelete" xml:space="preserve">
-    <value>删除图层</value>
+  <data name="NavMapEffectDelete" xml:space="preserve">
+    <value>删除效果</value>
   </data>
-  <data name="NavMapLayerInherited" xml:space="preserve">
+  <data name="NavMapEffectInherited" xml:space="preserve">
     <value>来自外围地图</value>
   </data>
-  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+  <data name="NavMapEffectLeaveOut" xml:space="preserve">
     <value>在此去除</value>
   </data>
-  <data name="NavMapLayerLeftOut" xml:space="preserve">
+  <data name="NavMapEffectLeftOut" xml:space="preserve">
     <value>已在此去除</value>
   </data>
-  <data name="NavMapLayerPutBack" xml:space="preserve">
+  <data name="NavMapEffectPutBack" xml:space="preserve">
     <value>恢复</value>
   </data>
-  <data name="NavMapLayerNoSky" xml:space="preserve">
+  <data name="NavMapEffectNoSky" xml:space="preserve">
     <value>此图块集没有可放在空中的内容。</value>
   </data>
-  <data name="NavMapLayerOn" xml:space="preserve">
+  <data name="NavMapEffectOn" xml:space="preserve">
     <value>位于这些类型的地点</value>
   </data>
-  <data name="NavMapLayerAt" xml:space="preserve">
+  <data name="NavMapEffectAt" xml:space="preserve">
     <value>位于这些地点</value>
   </data>
-  <data name="NavMapLayerChoose" xml:space="preserve">
+  <data name="NavMapEffectChoose" xml:space="preserve">
     <value>在地图上选择一个地点来添加。</value>
   </data>
-  <data name="NavMapLayerAddPlace" xml:space="preserve">
+  <data name="NavMapEffectAddPlace" xml:space="preserve">
     <value>添加 {0}</value>
   </data>
-  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+  <data name="NavMapEffectRemovePlace" xml:space="preserve">
     <value>移除 {0}</value>
   </data>
-  <data name="NavMapLayerArea" xml:space="preserve">
+  <data name="NavMapEffectArea" xml:space="preserve">
     <value>覆盖一片区域</value>
   </data>
-  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+  <data name="NavMapEffectAreaHelp" xml:space="preserve">
     <value>两个对角，例如 0,0:9,4。</value>
   </data>
-  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+  <data name="NavMapEffectAreaWrong" xml:space="preserve">
     <value>这不是像 0,0:9,4 这样的两个角。</value>
   </data>
-  <data name="NavMapLayerEverywhere" xml:space="preserve">
+  <data name="NavMapEffectEverywhere" xml:space="preserve">
     <value>未指定类型、地点或区域时，遍布全图。</value>
   </data>
-  <data name="NavMapLayerNowhere" xml:space="preserve">
+  <data name="NavMapEffectNowhere" xml:space="preserve">
     <value>选择光源所在的类型或地点。</value>
   </data>
-  <data name="NavMapLayerWind" xml:space="preserve">
+  <data name="NavMapEffectWind" xml:space="preserve">
     <value>风（自西向东）</value>
   </data>
-  <data name="NavMapLayerRain" xml:space="preserve">
+  <data name="NavMapEffectRain" xml:space="preserve">
     <value>雨</value>
   </data>
-  <data name="NavMapLayerStorm" xml:space="preserve">
+  <data name="NavMapEffectStorm" xml:space="preserve">
     <value>雷暴</value>
   </data>
-  <data name="NavMapLayerSnow" xml:space="preserve">
+  <data name="NavMapEffectSnow" xml:space="preserve">
     <value>雪</value>
   </data>
-  <data name="NavMapLayerHail" xml:space="preserve">
+  <data name="NavMapEffectHail" xml:space="preserve">
     <value>冰雹</value>
   </data>
-  <data name="NavMapLayerSand" xml:space="preserve">
+  <data name="NavMapEffectSand" xml:space="preserve">
     <value>沙尘暴</value>
   </data>
-  <data name="NavMapLayerAsh" xml:space="preserve">
+  <data name="NavMapEffectAsh" xml:space="preserve">
     <value>落灰</value>
   </data>
-  <data name="NavMapLayerEmbers" xml:space="preserve">
+  <data name="NavMapEffectEmbers" xml:space="preserve">
     <value>余烬</value>
   </data>
-  <data name="NavMapLayerFireflies" xml:space="preserve">
+  <data name="NavMapEffectFireflies" xml:space="preserve">
     <value>萤火虫</value>
   </data>
-  <data name="NavMapLayerMotes" xml:space="preserve">
+  <data name="NavMapEffectMotes" xml:space="preserve">
     <value>发光微粒</value>
   </data>
-  <data name="NavMapLayerColour" xml:space="preserve">
+  <data name="NavMapEffectColour" xml:space="preserve">
     <value>颜色</value>
   </data>
-  <data name="NavMapLayerStrength" xml:space="preserve">
+  <data name="NavMapEffectStrength" xml:space="preserve">
     <value>强度</value>
   </data>
-  <data name="NavMapLayerReach" xml:space="preserve">
+  <data name="NavMapEffectReach" xml:space="preserve">
     <value>范围（地点数）</value>
   </data>
-  <data name="NavMapLayerFlicker" xml:space="preserve">
+  <data name="NavMapEffectFlicker" xml:space="preserve">
     <value>闪烁</value>
   </data>
-  <data name="NavMapLayerDrift" xml:space="preserve">
+  <data name="NavMapEffectDrift" xml:space="preserve">
     <value>飘动</value>
   </data>
-  <data name="NavMapLayerSprite" xml:space="preserve">
+  <data name="NavMapEffectSprite" xml:space="preserve">
     <value>空中的内容</value>
   </data>
-  <data name="NavMapLayerCount" xml:space="preserve">
+  <data name="NavMapEffectCount" xml:space="preserve">
     <value>视野内最多</value>
   </data>
-  <data name="NavMapLayerGround" xml:space="preserve">
+  <data name="NavMapEffectGround" xml:space="preserve">
     <value>地形</value>
   </data>
-  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+  <data name="NavMapEffectPictureWrong" xml:space="preserve">
     <value>图片地址以 https:// 或 / 开头。</value>
   </data>
-  <data name="NavMapLayerPicture" xml:space="preserve">
+  <data name="NavMapEffectPicture" xml:space="preserve">
     <value>图片地址</value>
   </data>
-  <data name="NavMapLayerBottom" xml:space="preserve">
+  <data name="NavMapEffectBottom" xml:space="preserve">
     <value>底部颜色</value>
   </data>
-  <data name="NavMapLayerTop" xml:space="preserve">
+  <data name="NavMapEffectTop" xml:space="preserve">
     <value>顶部颜色</value>
   </data>
-  <data name="NavMapLayerEdge" xml:space="preserve">
+  <data name="NavMapEffectEdge" xml:space="preserve">
     <value>边缘之外</value>
   </data>
-  <data name="NavMapLayerBackdrop" xml:space="preserve">
+  <data name="NavMapEffectBackdrop" xml:space="preserve">
     <value>地图背后</value>
   </data>
-  <data name="NavMapLayerLevels" xml:space="preserve">
+  <data name="NavMapEffectLevels" xml:space="preserve">
     <value>层</value>
   </data>
-  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+  <data name="NavMapEffectLevelsHelp" xml:space="preserve">
     <value>单个层或范围，例如 -1、-3:-1 或 0:。留空表示所有层。</value>
   </data>
-  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+  <data name="NavMapEffectLevelsWrong" xml:space="preserve">
     <value>这不是层，也不是像 -3:-1 这样的范围。</value>
   </data>
   <data name="NavMapNewLook" xml:space="preserve">
@@ -11007,19 +11007,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>图块集</value>
   </data>
-  <data name="PkgKindMapLayers" xml:space="preserve">
-    <value>地图图层</value>
+  <data name="PkgKindMapEffects" xml:space="preserve">
+    <value>地图效果</value>
   </data>
-  <data name="PkgMapLayersCount" xml:space="preserve">
-    <value>地图图层（{0}）</value>
+  <data name="PkgMapEffectsCount" xml:space="preserve">
+    <value>地图效果（{0}）</value>
   </data>
-  <data name="PkgMapLayersSub" xml:space="preserve">
-    <value>地图设置中可铺在各地点之上的图层种类。</value>
+  <data name="PkgMapEffectsSub" xml:space="preserve">
+    <value>地图设置中可铺在各地点之上的效果种类。</value>
   </data>
-  <data name="PkgMapLayerSettings" xml:space="preserve">
+  <data name="PkgMapEffectSettings" xml:space="preserve">
     <value>设置：{0}</value>
   </data>
-  <data name="NavMapLayerPackage" xml:space="preserve">
+  <data name="NavMapEffectPackage" xml:space="preserve">
     <value>来自软件包</value>
   </data>
 </root>

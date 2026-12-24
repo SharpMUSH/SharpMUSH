@@ -23,11 +23,11 @@ public static class EngineSlots
 		new("map-view", PackageSlotKind.List, PackageSlotForm.Type, new PackageVersion(4, 2, 0),
 			"Ways of drawing the World map, each offered beside the flat map at /map.",
 			Interface: "SharpMUSH.Library.Plugins.IMapViewSource"),
-		new("map-effect", PackageSlotKind.List, PackageSlotForm.Type, new PackageVersion(4, 3, 0),
-			"Kinds of map layer that a script of the plugin draws, over every view of a map with tile pictures.",
-			Interface: "SharpMUSH.Library.Plugins.IMapEffectSource"),
-		new("map-layer", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
-			"Layers for maps with tile pictures, run for each viewer: %0 is the level and %1 the map. Give one layer as JSON, a list of them, or nothing.")
+		new("map-effect-kind", PackageSlotKind.List, PackageSlotForm.Type, new PackageVersion(4, 3, 0),
+			"Kinds of map effect that a script of the plugin draws, over every view of a map with tile pictures.",
+			Interface: "SharpMUSH.Library.Plugins.IMapEffectKindSource"),
+		new("map-effect", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
+			"Effects for maps with tile pictures, run for each viewer: %0 is the level and %1 the map. Give one effect as JSON, a list of them, or nothing.")
 	];
 }
 

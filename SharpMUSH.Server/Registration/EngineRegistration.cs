@@ -340,8 +340,8 @@ internal static class EngineRegistration
 		services.AddSingleton<Implementation.TileMaps.ITilePictureCodec, Services.TilePictureCodec>();
 		services.AddSingleton<Implementation.Services.TileMapService>();
 		services.AddSingleton<Implementation.Services.MapPictureStore>();
+		services.AddSingleton<Implementation.Services.PluginMapEffectCatalog>();
 		services.AddSingleton<Implementation.Services.MapEffectCatalog>();
-		services.AddSingleton<Implementation.Services.MapLayerCatalog>();
 		services.AddSingleton<Implementation.Services.MapPictureService>();
 		services.AddSingleton<ILayoutThemeService, Implementation.Services.LayoutThemeService>();
 		services.AddSingleton<IHouseLookService, Implementation.Services.HouseLookService>();

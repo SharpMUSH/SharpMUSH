@@ -53,8 +53,8 @@ public sealed record PackageChangeset(
 	/// <summary>What happens to the tile sets a tile map package ships or shipped (format 1.33); a blocked one blocks the apply.</summary>
 	public IReadOnlyList<PackageTileMapChange>? TileMaps { get; init; }
 
-	/// <summary>What happens to the kinds of map layer the package brings or brought (<c>map_layers:</c>, format 1.34); null for none.</summary>
-	public IReadOnlyList<PackageMapLayerChange>? MapLayers { get; init; }
+	/// <summary>What happens to the kinds of map effect the package brings or brought (<c>map_effects:</c>, format 1.34); null for none.</summary>
+	public IReadOnlyList<PackageMapEffectChange>? MapEffects { get; init; }
 
 	/// <summary>What happens to the pictures the package's wiki pages show or showed (<c>images:</c>, format 1.26); null for none.</summary>
 	public IReadOnlyList<PackageImageChange>? Images { get; init; }

@@ -1,9 +1,9 @@
-// The layers over a map's tile pictures, for every view that draws them with WebGL 2. The game says what each layer draws and
-// which places it lies on (MapLayersDto). A layer is made of parts, and each kind of part is drawn one way: `glow` lights the
+// The effects over a map's tile pictures, for every view that draws them with WebGL 2. The game says what each effect draws and
+// which places it lies on (MapEffectsDto). An effect is made of parts, and each kind of part is drawn one way: `glow` lights the
 // places it is on, `haze` lies on the ground as fog does, `tint` gives the land a colour, `particles`, `plume` and `flock` are in the
 // air (particles.js, flock.js), `flash` is lightning, `backdrop` is behind the whole drawing, and `script` is a plugin's (scripts.js).
 //
-// Light, and how much of each layer lies on a place, are drawn small into two textures over the part of the map that has any,
+// Light, and how much of each effect lies on a place, are drawn small into two textures over the part of the map that has any,
 // and the shader that draws the land looks them up there, so a hundred torches cost no more than one. Places are in
 // sixteenths of a tile, as air.js has them.
 
@@ -14,11 +14,11 @@ import { lightning } from './lightning.js';
  * @typedef {{ sheet: string, cut: { left: number, top: number, width: number, height: number, frames: number }, variants: number, motion: string, speed: number, height: number }} Sprite
  * @typedef {{ address: string, width: number, height: number, frames: number, speed: number }} Picture
  * @typedef {{ draw: string, settings: Record<string, any>, sprite?: Sprite | null, picture?: Picture | null, script?: string | null }} Part
- * @typedef {{ parts: Part[], places?: number[] | null, points?: number[] | null }} Layer
- * @typedef {{ step: number[], layers: Layer[] }} Layers
+ * @typedef {{ parts: Part[], places?: number[] | null, points?: number[] | null }} Effect
+ * @typedef {{ step: number[], effects: Effect[] }} Effects
  */
 
-/** The most layers of a level that lie on some of its places, light aside, and the most hazes and tints among all of them. */
+/** The most effects of a level that lie on some of its places, light aside, and the most hazes and tints among all of them. */
 const COVERS = 8, HAZES = 4, TINTS = 8;
 /** How many puffs a column of smoke is made of. */
 const PUFFS = 9;
@@ -29,7 +29,7 @@ const FLASH = 'vec3(1.1, 1.16, 1.28)';
 
 /**
  * GLSL for any shader that asks what lies on a place: `lampOn(place)` is the light there, its colour as strong as it is and its
- * strength; `coversOn(place)` how much of each layer lies there, for `lies` to give one of; and `tinted` what the land's colour
+ * strength; `coversOn(place)` how much of each effect lies there, for `lies` to give one of; and `tinted` what the land's colour
  * is multiplied by.
  */
 export const LYING = `
@@ -50,9 +50,9 @@ vec3 tinted(Covers c) {
 
 /**
  * GLSL for a shader that draws the land, after AIR: `lampAt(place, soft)` is lampOn in the steps of pixel art unless `soft`, and
- * `layered(colour, place, soft, lamp, height)` a colour with every layer over it. `height` is how far over the ground it is.
+ * `layered(colour, place, soft, lamp, height)` a colour with every effect over it. `height` is how far over the ground it is.
  */
-export const LAYERS = `${LYING}
+export const EFFECTS = `${LYING}
 uniform vec4 hazes[${HAZES}]; uniform float hazeMove[${HAZES}], hazePale; uniform int hazeOn[${HAZES}], hazeMany;
 vec4 lampAt(vec2 place, float soft) {
     vec2 p = mix(floor(place) + .5, place, soft);
@@ -89,8 +89,8 @@ vec3 layered(vec3 colour, vec2 place, float soft, vec4 lamp, float height) {
 const phase = (x, y) => Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 * 6.2832;
 
 /**
- * The middles of the places or points a layer lies on, in the pictures' pixels; null for everywhere.
- * @param {Layer} layer
+ * The middles of the places or points an effect lies on, in the pictures' pixels; null for everywhere.
+ * @param {Effect} effect
  */
 function spots({ places, points }, step) {
     const [ax, ay, bx, by] = step;
@@ -104,12 +104,12 @@ function spots({ places, points }, step) {
 }
 
 /**
- * A level's layers ready to draw: `to` says where the pictures' pixels fall, their corner 0, 0 at place (x, y) and each
- * `across` by `down`. `box` is the part of the map that any light or layer lies on, or null when each is everywhere or nowhere.
+ * A level's effects ready to draw: `to` says where the pictures' pixels fall, their corner 0, 0 at place (x, y) and each
+ * `across` by `down`. `box` is the part of the map that any light or effect lies on, or null when each is everywhere or nowhere.
  * `on` is which cover a haze, a tint or particles lie on, -1 for everywhere.
- * @param {Layers} layers
+ * @param {Effects} effects
  */
-export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
+export function laid({ step, effects }, { x = 0, y = 0, across, down }) {
     const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }, lights = [], covers = [], plumes = [];
     const made = { tint: [1, 1, 1], tints: [], hazes: [], particles: [], scripts: [], flocks: [], flash: 0, wind: 0, wavers: false, backdrop: false };
     let coverMany = 0;
@@ -117,10 +117,10 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
         box.left = Math.min(box.left, px - reach); box.right = Math.max(box.right, px + reach);
         box.top = Math.min(box.top, py - reach); box.bottom = Math.max(box.bottom, py + reach);
     };
-    for (const layer of layers) {
-        const lying = spots(layer, step);
+    for (const effect of effects) {
+        const lying = spots(effect, step);
         let cover = null;
-        /** Which cover this layer lies on: its own, made for the first part that asks. */
+        /** Which cover this effect lies on: its own, made for the first part that asks. */
         const on = () => {
             if (cover !== null || !lying) return cover ?? -1;
             for (const [px, py] of lying) {
@@ -130,7 +130,7 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
             }
             return cover = coverMany++;
         };
-        for (const { draw, settings, sprite, picture, script } of layer.parts) {
+        for (const { draw, settings, sprite, picture, script } of effect.parts) {
             const strength = settings.strength / 100;
             switch (draw) {
                 case 'glow':
@@ -195,10 +195,10 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
     };
 }
 
-/** Whether a level's layers have anything that particles.js draws. */
+/** Whether a level's effects have anything that particles.js draws. */
 export const falls = made => made !== null && made.particles.length + made.plumes.length + made.scripts.length > 0;
 
-/** Whether a level's layers have lightning in them. */
+/** Whether a level's effects have lightning in them. */
 export const flashes = made => made !== null && made.flash > 0;
 
 /** Whether a level's light or haze moves. */
@@ -232,7 +232,7 @@ const COVER_INK = `#version 300 es
 precision highp float; in vec2 way; flat in vec4 which; out vec4 shown;
 void main() { float near = max(0., 1. - length(way)); shown = which * min(1., near * near * (3. - 2. * near) * .62); }`;
 
-/** Gives a shader with LAYERS or LYING a level that has none, on texture units `unit` and the next. */
+/** Gives a shader with EFFECTS or LYING a level that has none, on texture units `unit` and the next. */
 export function bare(gl, at, unit = 2) {
     // What a shader is not told is 0, but no two kinds of texture may share a unit.
     gl.uniform1i(at.lamps, unit);
@@ -244,8 +244,8 @@ export function bare(gl, at, unit = 2) {
 }
 
 /**
- * Where a level's layers are looked up. `show(made)` takes what laid() gives, or null for none; `waver(now)` draws the lights
- * as they are at a time in milliseconds, 0 for still; `set(at, pale, unit)` gives a shader with LAYERS or LYING what it reads,
+ * Where a level's effects are looked up. `show(made)` takes what laid() gives, or null for none; `waver(now)` draws the lights
+ * as they are at a time in milliseconds, 0 for still; `set(at, pale, unit)` gives a shader with EFFECTS or LYING what it reads,
  * in texture units `unit` and the next. show() and waver() leave another framebuffer bound. Null when the browser cannot.
  */
 export function fields(gl) {

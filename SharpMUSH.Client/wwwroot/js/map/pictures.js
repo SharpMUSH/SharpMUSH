@@ -3,7 +3,7 @@
 // A picture holds palette numbers, not colours: red is a pixel's number, green how much lamp light reaches it, 0 to 4, and
 // its frames stand two to a row. The colours are looked up as it is drawn, so water moves and evening falls without another
 // picture. Each pixel of a tile keeps a sharp edge at any zoom. The palette's light (air.js, stage.js) and the level's
-// layers (layers.js) go over them. Without WebGL the first frame is coloured once and stands still,
+// effects (effects.js) go over them. Without WebGL the first frame is coloured once and stands still,
 // with nothing over it.
 //
 // A smooth set's pictures hold colours, with the lamp light in what is missing from their alpha, and a palette holds what
@@ -11,7 +11,7 @@
 
 import { AIR_MS, drifts, lightBetween, lightOf, unlit } from './air.js';
 import { Flock } from './flock.js';
-import { falls, flashes, laid, stirs } from './layers.js';
+import { falls, flashes, laid, stirs } from './effects.js';
 import { lightning } from './lightning.js';
 import { painted, shaded } from './painter.js';
 import { between, paletteRows } from './palette.js';
@@ -59,7 +59,7 @@ export const overlaps = (place, box) =>
  * Draws a map's pictures on a canvas in its figure. `update` takes what to draw: the pictures ({ x, y, address }) with
  * their side and frames, the size of a tile in them and whether they are smooth, the palette to show, and where they go: the drawing unit (originX, originY) their corner 0, 0 is
  * at, the units a pixel of them takes (scaleX, scaleY), the units at the figure's corner (left, top), and the zoom; and
- * `layers`, the level's (MapLayersDto) or null.
+ * `effects`, the level's (MapEffectsDto) or null.
  * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
  * picture it listed: the list it then gives has another address for it.
  */
@@ -269,9 +269,9 @@ export function mount(canvas, dotNet) {
                 if (picture?.failed && picture.tries < TRIES) fetchInto(entry.address, picture);
             }
         }
-        if (next.layers !== state?.layers || next.size !== state?.size) {
-            const { layers } = next;
-            laidOver = layers && !unlit() ? laid(layers, { across: 16 / next.size, down: 16 / next.size }) : null;
+        if (next.effects !== state?.effects || next.size !== state?.size) {
+            const { effects } = next;
+            laidOver = effects && !unlit() ? laid(effects, { across: 16 / next.size, down: 16 / next.size }) : null;
             flock = laidOver?.flocks.length ? Flock.over(laidOver.flocks, flock) : null;
         }
         const cutFrom = laidOver?.flocks[0]?.sheet ?? null, dyed = state?.smooth === next.smooth;

@@ -26,7 +26,7 @@ Streets with crossings and lamps, office towers, shops, houses, parks and a harb
 
 Palettes: Night, Noir.
 
-For a sky layer: Pigeons.
+For a sky effect: Pigeons.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -59,7 +59,7 @@ The rooms of a great house and its garden: a library, a dining room, a grand sta
 
 Palettes: Evening, Old photograph, Otherworld.
 
-For a sky layer: Moths, Dust in the light.
+For a sky effect: Moths, Dust in the light.
 
 Four places in a square are drawn as one large picture for: `dining`, `stairs`.
 
@@ -86,7 +86,7 @@ Four places in a square are drawn as one large picture for: `dining`, `stairs`.
 
 ## Light, weather and air
 
-The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+The package adds these to the kinds of effect in a map's settings, for any map, painted with these sets or others:
 
 | Kind | What it shows |
 |---|---|
@@ -97,7 +97,7 @@ The package adds these to the kinds of layer in a map's settings, for any map, p
 In the game:
 
 ```
-&MAP`LAYERS`AIR Westmarch={"kind":"tiles-modern/dusk-haze"}
+&MAP`EFFECT`AIR Westmarch={"kind":"tiles-modern/dusk-haze"}
 ```
 
 The pictures are original to this package.

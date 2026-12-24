@@ -26,7 +26,7 @@ Jungle, a stepped temple, ruins, huts and a volcano.
 
 Palettes: Night, Otherworld.
 
-For a sky layer: Parrots, Butterflies.
+For a sky effect: Parrots, Butterflies.
 
 Four places in a square are drawn as one large picture for: `pyramid`, `volcano`.
 
@@ -59,7 +59,7 @@ Cracked desert, ruined towers, scrap towns and wrecks on a broken road.
 
 Palettes: Night, Fallout, Otherworld.
 
-For a sky layer: Vultures, Tumbleweed.
+For a sky effect: Vultures, Tumbleweed.
 
 Four places in a square are drawn as one large picture for: `fort`.
 
@@ -88,7 +88,7 @@ Four places in a square are drawn as one large picture for: `fort`.
 
 ## Light, weather and air
 
-The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+The package adds these to the kinds of effect in a map's settings, for any map, painted with these sets or others:
 
 | Kind | What it shows |
 |---|---|
@@ -98,7 +98,7 @@ The package adds these to the kinds of layer in a map's settings, for any map, p
 In the game:
 
 ```
-&MAP`LAYERS`AIR Westmarch={"kind":"tiles-adventure/dust-storm"}
+&MAP`EFFECT`AIR Westmarch={"kind":"tiles-adventure/dust-storm"}
 ```
 
 The pictures are original to this package.

@@ -13,8 +13,8 @@ using SharpMUSH.Tests.Server;
 
 namespace SharpMUSH.Tests.Plugins;
 
-/// <summary>The map effects plugins add (the <c>engine/map-effect</c> slot), with <c>examples/plugins/map-aurora</c> loaded from disk as the server does.</summary>
-public class MapEffectCatalogTests
+/// <summary>The map effects plugins add (the <c>engine/map-effect-kind</c> slot), with <c>examples/plugins/map-aurora</c> loaded from disk as the server does.</summary>
+public class PluginMapEffectCatalogTests
 {
 	private readonly List<DirectoryInfo> _directories = [];
 
@@ -24,14 +24,14 @@ public class MapEffectCatalogTests
 		foreach (var directory in _directories) directory.Delete(recursive: true);
 	}
 
-	private MapEffectCatalog Load(bool shipped, bool browserCode)
+	private PluginMapEffectCatalog Load(bool shipped, bool browserCode)
 	{
 		var root = Directory.CreateTempSubdirectory("sharpmush-map-effect-");
 		_directories.Add(root);
 		var (builtIn, installed) = (Path.Combine(root.FullName, "built-in"), Path.Combine(root.FullName, "installed"));
 		var folder = Directory.CreateDirectory(Path.Combine(shipped ? builtIn : installed, "map-aurora")).FullName;
 		foreach (var file in Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "plugins-unit", "map-aurora"))) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
-		return new(PluginCatalog.Build(new ServiceCollection(), new PluginDirectories(builtIn, installed), NullLogger.Instance), Options(browserCode), NullLogger<MapEffectCatalog>.Instance);
+		return new(PluginCatalog.Build(new ServiceCollection(), new PluginDirectories(builtIn, installed), NullLogger.Instance), Options(browserCode), NullLogger<PluginMapEffectCatalog>.Instance);
 	}
 
 	private static TestSharpMushOptions.FixedWrapper Options(bool browserCode) => new(TestSharpMushOptions.Create(allowBrowserCode: browserCode));

@@ -61,7 +61,7 @@
                 size = Pictures.Size,
                 smooth = Pictures.Smooth,
                 pictures = Pictures.Pictures.Select(picture => new { x = picture.X, y = picture.Y, address = ApiUrl.Resolve(picture.Address) }),
-                layers = Pictures.Layers?.Resolved(),
+                effects = Pictures.Effects?.Resolved(),
                 palette = Palette ?? Pictures.Palettes[0],
                 originX,
                 originY,

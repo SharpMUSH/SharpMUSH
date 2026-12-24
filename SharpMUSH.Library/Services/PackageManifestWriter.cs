@@ -52,7 +52,7 @@ public static class PackageManifestWriter
 		WriteWiki(yaml, manifest.WikiPages);
 		WriteSlots(yaml, manifest.DeclaredSlots);
 		WriteContributions(yaml, manifest.Contributions);
-		WriteMapLayers(yaml, manifest.PackagedMapLayers);
+		WriteMapEffects(yaml, manifest.PackagedMapEffects);
 		if (manifest.PinOrder is { Count: > 0 } pinOrder)
 		{
 			yaml.AppendLine();
@@ -93,8 +93,8 @@ public static class PackageManifestWriter
 			case PackageKind.Plugin when manifest.Binary is { } binary:
 				WriteBinaries(yaml, binary);
 				break;
-			// A content pack is its wiki pages or its kinds of map layer alone, and reads back without an objects: block.
-			case PackageKind.Softcode when manifest.Objects.Count == 0 && manifest.WikiPages.Count + manifest.PackagedMapLayers.Count > 0:
+			// A content pack is its wiki pages or its kinds of map effect alone, and reads back without an objects: block.
+			case PackageKind.Softcode when manifest.Objects.Count == 0 && manifest.WikiPages.Count + manifest.PackagedMapEffects.Count > 0:
 				break;
 			// A wiki package owns no objects.
 			case PackageKind.Wiki:
@@ -574,7 +574,7 @@ public static class PackageManifestWriter
 	}
 
 	/// <summary>Each kind as the JSON it is stored as, which is YAML as well: only what is not as it would be anyway.</summary>
-	private static void WriteMapLayers(StringBuilder yaml, IReadOnlyList<MapLayerKind> kinds)
+	private static void WriteMapEffects(StringBuilder yaml, IReadOnlyList<MapEffectKind> kinds)
 	{
 		if (kinds.Count == 0)
 		{
@@ -582,10 +582,10 @@ public static class PackageManifestWriter
 		}
 
 		yaml.AppendLine();
-		yaml.AppendLine("map_layers:");
+		yaml.AppendLine("map_effects:");
 		foreach (var kind in kinds)
 		{
-			yaml.Append("  - ").AppendLine(MapLayerKindJson.Write(kind, pictures: false).ToJsonString());
+			yaml.Append("  - ").AppendLine(MapEffectKindJson.Write(kind, pictures: false).ToJsonString());
 		}
 	}
 

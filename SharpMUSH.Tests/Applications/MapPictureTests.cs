@@ -154,8 +154,8 @@ public sealed class MapPictureTests : IDisposable
 
 	private Task<Scene> SceneAsync(params (string Id, string Text)[] palettes) => SceneAsync(palettes, null);
 
-	/// <summary>What the game knows of map layers with <paramref name="installed"/>, whose objects are all #60.</summary>
-	private static MapLayerCatalog Catalog(IReadOnlyList<InstalledPackageRecord> installed, params IPlugin[] plugins)
+	/// <summary>What the game knows of map effects with <paramref name="installed"/>, whose objects are all #60.</summary>
+	private static MapEffectCatalog Catalog(IReadOnlyList<InstalledPackageRecord> installed, params IPlugin[] plugins)
 	{
 		var registry = Substitute.For<IPackageRegistryService>();
 		registry.GetInstalledPackagesAsync().Returns(Task.FromResult(installed));
@@ -169,11 +169,11 @@ public sealed class MapPictureTests : IDisposable
 		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<AnyOptionalSharpObject>(holder));
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
-		return new(registry, mediator, new(PluginCatalog.ForPlugins(plugins), options, NullLogger<MapEffectCatalog>.Instance));
+		return new(registry, mediator, new(PluginCatalog.ForPlugins(plugins), options, NullLogger<PluginMapEffectCatalog>.Instance));
 	}
 
-	/// <param name="layers">The map's layers. With any, its tile set has light and birds of its own.</param>
-	private async Task<Scene> SceneAsync((string Id, string Text)[] palettes, (string Id, string Text)[]? layers, MapLayerCatalog? brought = null)
+	/// <param name="effects">The map's effects. With any, its tile set has light and birds of its own.</param>
+	private async Task<Scene> SceneAsync((string Id, string Text)[] palettes, (string Id, string Text)[]? effects, MapEffectCatalog? brought = null)
 	{
 		var objects = new TestObjectFactory();
 		var start = objects.CreateRoom(1, "Elsewhere");
@@ -199,7 +199,7 @@ public sealed class MapPictureTests : IDisposable
 				: new None()));
 		attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), WorldMapReader.PaletteAttribute,
 			Arg.Any<Dictionary<string, CallState>>()).Returns(ValueTask.FromResult(MarkupText.Plain("Autumn")));
-		foreach (var (tree, leaves) in new[] { (WorldMapReader.PalettesAttribute, palettes), (WorldMapReader.LayersAttribute, layers ?? []) })
+		foreach (var (tree, leaves) in new[] { (WorldMapReader.PalettesAttribute, palettes), (WorldMapReader.EffectsAttribute, effects ?? []) })
 		{
 			attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{tree}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
 				.Returns(ValueTask.FromResult<SharpAttributesOrError>(leaves.Select(leaf =>
@@ -207,7 +207,7 @@ public sealed class MapPictureTests : IDisposable
 		}
 
 		var tiles = TileMapPackageTests.TileMapsInMemory();
-		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await (layers is null ? TileMapFixture.LoadedAsync()
+		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await (effects is null ? TileMapFixture.LoadedAsync()
 			: TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))).PackagedTileMaps.Single() }]);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
@@ -330,18 +330,18 @@ public sealed class MapPictureTests : IDisposable
 			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
 	}
 
-	// ── Layers ──────────────────────────────────────────────────────────────
+	// ── Effects ──────────────────────────────────────────────────────────────
 
-	private Task<Scene> LayeredAsync(params (string Id, string Text)[] layers) => SceneAsync([], layers);
+	private Task<Scene> LayeredAsync(params (string Id, string Text)[] effects) => SceneAsync([], effects);
 
 	/// <summary>What of a level draws one way, each with where it lies.</summary>
-	private static List<(MapLaidLayerDto Layer, MapPartDto Part)> Drawn(MapLayersDto layers, MapDrawing drawing) =>
-		[.. from layer in layers.Layers from part in layer.Parts where part.Draw == drawing.Id select (layer, part)];
+	private static List<(MapLaidEffectDto Effect, MapPartDto Part)> Drawn(MapEffectsDto effects, MapDrawing drawing) =>
+		[.. from effect in effects.Effects from part in effect.Parts where part.Draw == drawing.Id select (effect, part)];
 
 	private static double Number(MapPartDto part, string setting) => part.Settings[setting].Number;
 
 	[Test]
-	public async Task ALayerLiesOnThePlacesItNames()
+	public async Task AnEffectLiesOnThePlacesItNames()
 	{
 		var scene = await LayeredAsync(
 			("fog", """{"kind":"fog","on":"swamp","at":[[7,5],[8,5]],"area":[20,20,29,21],"colour":"#a0b0c0"}"""),
@@ -349,13 +349,13 @@ public sealed class MapPictureTests : IDisposable
 			("birds", """{"kind":"sky","sprite":"bird","count":5}"""), ("gone", """{"kind":"sky","sprite":"whale"}"""),
 			("deep", """{"kind":"dark","strength":80,"levels":"-3:-1"}"""), ("dusk", """{"kind":"dark","strength":30}"""));
 
-		var layers = (await ListAsync(scene, scene.Viewer)).Layers!;
+		var effects = (await ListAsync(scene, scene.Viewer)).Effects!;
 
-		await Assert.That(Drawn(layers, MapDrawing.Haze).Single().Layer.Places!).IsEquivalentTo([5, 5, 1, 7, 5, 2, 20, 20, 10, 20, 21, 10]);
-		var (lit, lamp) = Drawn(layers, MapDrawing.Glow).Single();
+		await Assert.That(Drawn(effects, MapDrawing.Haze).Single().Effect.Places!).IsEquivalentTo([5, 5, 1, 7, 5, 2, 20, 20, 10, 20, 21, 10]);
+		var (lit, lamp) = Drawn(effects, MapDrawing.Glow).Single();
 		await Assert.That((lamp.Settings["colour"].Text, Number(lamp, "reach"), Number(lamp, "flicker"))).IsEqualTo(("#ffee88", 2.5, 20));
 		await Assert.That(lit.Places!).IsEquivalentTo([3, 4, 1]);
-		var (dusk, birds) = (Drawn(layers, MapDrawing.Tint).Single().Part, Drawn(layers, MapDrawing.Flock).Single().Part);
+		var (dusk, birds) = (Drawn(effects, MapDrawing.Tint).Single().Part, Drawn(effects, MapDrawing.Flock).Single().Part);
 		await Assert.That((Number(dusk, "strength"), Number(birds, "count"))).IsEqualTo((30, 5)).Because("the deep is on other levels, and the set has no whale");
 		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(birds.Sprite!.Sheet), default)) is byte[]).IsTrue();
 	}
@@ -367,13 +367,13 @@ public sealed class MapPictureTests : IDisposable
 			("a", """{"kind":"storm","wind":-50,"strength":40}"""), ("b", """{"kind":"fireflies","at":[3,4],"colour":"#ffee88"}"""),
 			("c", """{"kind":"snow","on":"nowhere"}"""), ("d", """{"kind":"ash","strength":0}"""));
 
-		var weathers = (await ListAsync(scene, scene.Viewer)).Layers!.Layers;
+		var weathers = (await ListAsync(scene, scene.Viewer)).Effects!.Effects;
 
 		await Assert.That(weathers.Count).IsEqualTo(2);
 		var (storm, flies) = (weathers[0].Parts.ToDictionary(part => part.Draw), weathers[1].Parts.Single());
 		var streaks = storm["particles"];
 		await Assert.That((streaks.Settings["shape"].Text, Number(streaks, "strength"), Number(streaks, "wind"), streaks.Settings["splash"].Value, weathers[0].Places)).IsEqualTo(("streak", 40, -50, (object?)true, (IReadOnlyList<int>?)null));
-		await Assert.That((Number(storm["flash"], "strength"), Number(storm["tint"], "strength"))).IsEqualTo((40, 30)).Because("each part is as strong as the layer makes it");
+		await Assert.That((Number(storm["flash"], "strength"), Number(storm["tint"], "strength"))).IsEqualTo((40, 30)).Because("each part is as strong as the effect makes it");
 		await Assert.That((flies.Settings["shape"].Text, flies.Settings["colour"].Text)).IsEqualTo(("spark", "#ffee88"));
 		await Assert.That(weathers[1].Places!).IsEquivalentTo([3, 4, 1]);
 	}
@@ -391,7 +391,7 @@ public sealed class MapPictureTests : IDisposable
 		var side = listed.Size;
 		await Assert.That(bare.Edge).IsNull();
 		await Assert.That(listed.Edge!).IsEquivalentTo([-side / 2 - reach * side, -69 * side - side / 2 - reach * side, 69 * side + side / 2 + reach * side, side / 2 + reach * side]);
-		await Assert.That(listed.Layers).IsNull().Because("it is in the pictures");
+		await Assert.That(listed.Effects).IsNull().Because("it is in the pictures");
 		await Assert.That(listed.Stamp).IsNotEqualTo(bare.Stamp);
 		var corner = listed.Pictures.Single(picture => (picture.X, picture.Y) == (-1, 0));
 		var drawn = new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Name(corner), default)).Expect<byte[]>()).Expect<TilePicture>();
@@ -405,9 +405,9 @@ public sealed class MapPictureTests : IDisposable
 	[Test]
 	public async Task ALevelDrawsNoMoreOfEachKindThanItsLimit()
 	{
-		var scene = await LayeredAsync([.. MapLayerKinds.BuiltIn.All.Where(kind => kind.Parts.Any(part => part.Drawing == MapDrawing.Particles)).Select(kind => (kind.Id, $$"""{"kind":"{{kind.Id}}"}"""))]);
+		var scene = await LayeredAsync([.. MapEffectKinds.BuiltIn.All.Where(kind => kind.Parts.Any(part => part.Drawing == MapDrawing.Particles)).Select(kind => (kind.Id, $$"""{"kind":"{{kind.Id}}"}"""))]);
 
-		await Assert.That(Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Particles).Count).IsEqualTo(MapDrawing.Particles.Most);
+		await Assert.That(Drawn((await ListAsync(scene, scene.Viewer)).Effects!, MapDrawing.Particles).Count).IsEqualTo(MapDrawing.Particles.Most);
 	}
 
 	[Test]
@@ -415,11 +415,11 @@ public sealed class MapPictureTests : IDisposable
 	{
 		var scene = await LayeredAsync(("lamps", """{"kind":"light","on":"village"}"""), ("smoke", """{"kind":"fog","on":"village"}"""));
 
-		var told = (await ListAsync(scene, scene.Builder)).Layers!;
-		var viewer = (await ListAsync(scene, scene.Viewer)).Layers;
+		var told = (await ListAsync(scene, scene.Builder)).Effects!;
+		var viewer = (await ListAsync(scene, scene.Viewer)).Effects;
 
-		await Assert.That(Drawn(told, MapDrawing.Glow).Count).IsEqualTo(2).Because("the layer's lamp and the flame of the house");
-		await Assert.That(Drawn(told, MapDrawing.Haze).Single().Layer.Places!).IsEquivalentTo([60, 60, 1]);
+		await Assert.That(Drawn(told, MapDrawing.Glow).Count).IsEqualTo(2).Because("the effect's lamp and the flame of the house");
+		await Assert.That(Drawn(told, MapDrawing.Haze).Single().Effect.Places!).IsEquivalentTo([60, 60, 1]);
 		await Assert.That(viewer).IsNull();
 	}
 
@@ -450,7 +450,7 @@ public sealed class MapPictureTests : IDisposable
 		var thing = TileDrawing.Things(set, lattice, grid, 0, -64, -64, 128, 128).Single();
 
 		var smoke = TileDrawing.Smokes(set, lattice, grid, 0, -64, -64, 128, 128).Single();
-		var plume = MapLayers.Of([], set, lattice, [], [], [smoke], () => "", _ => null).Layers.Single();
+		var plume = MapEffects.Of([], set, lattice, [], [], [smoke], () => "", _ => null).Effects.Single();
 
 		await Assert.That((smoke.X, smoke.Y, smoke.From)).IsEqualTo((thing.X + 3, thing.Y, 16.0 / set.Side));
 		await Assert.That(TileDrawing.Smokes(set, lattice, grid, 0, thing.X + 1, -64, 64, 128)).IsEmpty().Because("it goes with the picture its house stands in");
@@ -460,7 +460,7 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
-	public async Task SoftcodeGivesALayerForEachViewerWithTheLevelAsItsArgument()
+	public async Task SoftcodeGivesAnEffectForEachViewerWithTheLevelAsItsArgument()
 	{
 		var scene = await LayeredAsync(("night", "u(me/night,%0)"));
 		string? level = null;
@@ -476,55 +476,55 @@ public sealed class MapPictureTests : IDisposable
 		Answers(scene, _ => "#-1 NO SUCH NIGHT");
 		var wrong = await ListAsync(scene, scene.Viewer);
 
-		await Assert.That((level, Number(Drawn(dark.Layers!, MapDrawing.Tint).Single().Part, "strength"))).IsEqualTo(("0", 55));
-		await Assert.That(none.Layers).IsNull();
-		await Assert.That(wrong.Layers).IsNull();
-		await Assert.That(none.Stamp).IsNotEqualTo(dark.Stamp).Because("a page left open reads the pictures again when a layer changes");
+		await Assert.That((level, Number(Drawn(dark.Effects!, MapDrawing.Tint).Single().Part, "strength"))).IsEqualTo(("0", 55));
+		await Assert.That(none.Effects).IsNull();
+		await Assert.That(wrong.Effects).IsNull();
+		await Assert.That(none.Stamp).IsNotEqualTo(dark.Stamp).Because("a page left open reads the pictures again when an effect changes");
 	}
 
 	[Test]
-	public async Task ABuilderTriesLayersBeforeTheMapHasThem()
+	public async Task ABuilderTriesEffectsBeforeTheMapHasThem()
 	{
 		var scene = await LayeredAsync(("old", """{"kind":"dark"}"""), ("code", "u(me/night)"));
 		Answers(scene, call => call.ArgAt<string>(3).EndsWith("`CODE", StringComparison.Ordinal) ? """{"kind":"fog"}""" : """{"kind":"dark","strength":99}""");
-		var asked = new MapLayersRequest(0, 0, 0, 69, 69, 16, null, new Dictionary<string, string>
+		var asked = new MapEffectsRequest(0, 0, 0, 69, 69, 16, null, new Dictionary<string, string>
 		{
 			["new"] = """{"kind":"light","at":[1,1]}""", ["code"] = "u(me/night)", ["other"] = "u(me/anything)",
 		});
 
-		var tried = (await scene.Pictures.TryLayersAsync(scene.Reader, scene.Builder, 50, asked, default)).Expect<MapLayersDto>();
+		var tried = (await scene.Pictures.TryEffectsAsync(scene.Reader, scene.Builder, 50, asked, default)).Expect<MapEffectsDto>();
 
 		await Assert.That(Drawn(tried, MapDrawing.Tint)).IsEmpty().Because("the old one is gone from the plan, and softcode the map does not hold is not run");
-		await Assert.That((Drawn(tried, MapDrawing.Haze).Count, Drawn(tried, MapDrawing.Glow).Single(light => Number(light.Part, "reach") == 3).Layer.Places!.Count)).IsEqualTo((1, 3));
-		await Assert.That(await scene.Pictures.TryLayersAsync(scene.Reader, scene.Viewer, 50, asked, default) is NotFound).IsTrue();
+		await Assert.That((Drawn(tried, MapDrawing.Haze).Count, Drawn(tried, MapDrawing.Glow).Single(light => Number(light.Part, "reach") == 3).Effect.Places!.Count)).IsEqualTo((1, 3));
+		await Assert.That(await scene.Pictures.TryEffectsAsync(scene.Reader, scene.Viewer, 50, asked, default) is NotFound).IsTrue();
 	}
 
-	/// <summary>What the map's layers written as softcode answer.</summary>
+	/// <summary>What the map's effects written as softcode answer.</summary>
 	private static InstalledPackageRecord Package(string id) =>
 		new(id, "1.0.0", "https://example.org/repo", null, "abc", null, DateTimeOffset.UnixEpoch, 1);
 
 	private static InstalledPackageRecord Filler(string id) => Package(id) with
 	{
-		Contributions = [new(MapLayerCatalog.LayerSlot, PackageSlotForm.Attribute, "store", $"LAYER`{id}")],
+		Contributions = [new(MapEffectCatalog.EffectSlot, PackageSlotForm.Attribute, "store", $"EFFECT`{id}")],
 	};
 
 	/// <summary>What each package's own attribute gives.</summary>
 	private static void Gives(Scene scene, Func<string, Dictionary<string, CallState>, string> answer) =>
 		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Is<AnySharpObject>(holder => holder.Object().DBRef.Number == 60),
-			Arg.Is<string>(name => name.StartsWith("LAYER`")), Arg.Any<Dictionary<string, CallState>>())
-			.Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call.ArgAt<string>(3)["LAYER`".Length..], call.ArgAt<Dictionary<string, CallState>>(4)))));
+			Arg.Is<string>(name => name.StartsWith("EFFECT`")), Arg.Any<Dictionary<string, CallState>>())
+			.Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call.ArgAt<string>(3)["EFFECT`".Length..], call.ArgAt<Dictionary<string, CallState>>(4)))));
 
 	[Test]
 	public async Task AKindFromAPackageIsDrawnWithItsOwnPicture()
 	{
-		var petals = MapLayerKindJson.Read((JsonObject)JsonNode.Parse($$$"""
+		var petals = MapEffectKindJson.Read((JsonObject)JsonNode.Parse($$$"""
 			{"id":"petals","lies":"anywhere","fields":["strength"],"parts":[{"draw":"particles","set":{"size":4},
 				"picture":{"file":"art/petal.png","frames":2,"speed":3,"content":"{{{Convert.ToBase64String(TileMapFixture.Png(8, 12, (_, _) => 0xF0A0B0))}}}"}}]}
-			""")!).Expect<MapLayerKind>();
-		var catalog = Catalog([Package("spring") with { MapLayers = PackageMapLayersJson.ToJson([petals]) }]);
+			""")!).Expect<MapEffectKind>();
+		var catalog = Catalog([Package("spring") with { MapEffects = PackageMapEffectsJson.ToJson([petals]) }]);
 		var scene = await SceneAsync([], [("fall", """{"kind":"spring/petals","strength":80}"""), ("other", """{"kind":"spring/leaves"}""")], catalog);
 
-		var part = Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Particles).Single().Part;
+		var part = Drawn((await ListAsync(scene, scene.Viewer)).Effects!, MapDrawing.Particles).Single().Part;
 
 		await Assert.That((part.Picture!.Width, part.Picture.Height, part.Picture.Frames, part.Picture.Speed, Number(part, "strength"))).IsEqualTo((8, 6, 2, 3, 80));
 		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(part.Picture.Address), default)) is byte[]).IsTrue();
@@ -532,7 +532,7 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
-	public async Task SoftcodeOfAPackagePutsLayersOnEveryMapUnlessTheMapLeavesItOut()
+	public async Task SoftcodeOfAPackagePutsEffectsOnEveryMapUnlessTheMapLeavesItOut()
 	{
 		var scene = await SceneAsync([], [("quiet", "none"), ("own", """{"kind":"dark","strength":20}""")], Catalog([Filler("quiet"), Filler("tides"), Filler("broken")]));
 		(string? Level, string? Map) told = default;
@@ -547,24 +547,24 @@ public sealed class MapPictureTests : IDisposable
 			};
 		});
 
-		var layers = (await ListAsync(scene, scene.Viewer)).Layers!;
+		var effects = (await ListAsync(scene, scene.Viewer)).Effects!;
 
 		await Assert.That(told).IsEqualTo(("0", "#50:0"));
-		await Assert.That(Number(Drawn(layers, MapDrawing.Haze).Single().Part, "strength")).IsEqualTo(33).Because("the map leaves out the package it names");
-		await Assert.That(Drawn(layers, MapDrawing.Particles)).IsEmpty().Because("the rain is on another level");
-		await Assert.That(Drawn(layers, MapDrawing.Tint).Count).IsEqualTo(1);
+		await Assert.That(Number(Drawn(effects, MapDrawing.Haze).Single().Part, "strength")).IsEqualTo(33).Because("the map leaves out the package it names");
+		await Assert.That(Drawn(effects, MapDrawing.Particles)).IsEmpty().Because("the rain is on another level");
+		await Assert.That(Drawn(effects, MapDrawing.Tint).Count).IsEqualTo(1);
 	}
 
-	private sealed class Aurora : PluginBase, IMapEffectSource
+	private sealed class Aurora : PluginBase, IMapEffectKindSource
 	{
 		public override string Id => "aurora";
 		public override string Version => "1.2.0";
 
 		public IEnumerable<MapEffect> GetMapEffects() =>
 		[
-			new(new("veil", MapLayerGround.Anywhere, [MapField.Number("strength", 0, 100, 60)], [new(MapDrawing.Script)]) { Name = "Aurora" }, "aurora.js"),
-			new(new("away", MapLayerGround.Anywhere, [], [new(MapDrawing.Script)]), "../aurora.js"),
-			new(new("plain", MapLayerGround.Anywhere, [], [new(MapDrawing.Tint)]), "aurora.js"),
+			new(new("veil", MapEffectGround.Anywhere, [MapField.Number("strength", 0, 100, 60)], [new(MapDrawing.Script)]) { Name = "Aurora" }, "aurora.js"),
+			new(new("away", MapEffectGround.Anywhere, [], [new(MapDrawing.Script)]), "../aurora.js"),
+			new(new("plain", MapEffectGround.Anywhere, [], [new(MapDrawing.Tint)]), "aurora.js"),
 		];
 	}
 
@@ -572,13 +572,13 @@ public sealed class MapPictureTests : IDisposable
 	public async Task AnEffectOfAPluginIsSentAsTheAddressOfItsScriptAndItsSettings()
 	{
 		var plugins = PluginCatalog.ForPlugins([new Aurora()]);
-		MapEffectCatalog Effects(bool browserCode) => new(plugins, new TestSharpMushOptions.FixedWrapper(TestSharpMushOptions.Create(allowBrowserCode: browserCode)), NullLogger<MapEffectCatalog>.Instance);
+		PluginMapEffectCatalog Effects(bool browserCode) => new(plugins, new TestSharpMushOptions.FixedWrapper(TestSharpMushOptions.Create(allowBrowserCode: browserCode)), NullLogger<PluginMapEffectCatalog>.Instance);
 		var registry = Substitute.For<IPackageRegistryService>();
 		registry.GetInstalledPackagesAsync().Returns(Task.FromResult<IReadOnlyList<InstalledPackageRecord>>([]));
 		var scene = await SceneAsync([], [("lights", """{"kind":"aurora/veil","strength":25,"at":[3,4]}""")], new(registry, Substitute.For<IMediator>(), Effects(true)));
 
 		await Assert.That(Effects(true).Offered.Select(kind => (kind.Id, kind.Name))).IsEquivalentTo(new (string, string?)[] { ("aurora/veil", "Aurora") }).Because("the others name no script of the plugin's, or draw nothing with it");
-		var (laid, part) = Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Script).Single();
+		var (laid, part) = Drawn((await ListAsync(scene, scene.Viewer)).Effects!, MapDrawing.Script).Single();
 
 		await Assert.That((part.Script, Number(part, "strength"))).IsEqualTo(("/api/plugins/aurora/map/aurora.js?v=1.2.0", 25));
 		await Assert.That(laid.Places!).IsEquivalentTo([3, 4, 1]);
@@ -588,7 +588,7 @@ public sealed class MapPictureTests : IDisposable
 
 	private static void Answers(Scene scene, Func<NSubstitute.Core.CallInfo, string> answer) =>
 		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
-			Arg.Is<string>(name => name.StartsWith(WorldMapReader.LayersAttribute)), Arg.Any<Dictionary<string, CallState>>()).Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call))));
+			Arg.Is<string>(name => name.StartsWith(WorldMapReader.EffectsAttribute)), Arg.Any<Dictionary<string, CallState>>()).Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call))));
 
 	private static string Name(MapPictureDto picture) => Path.GetFileNameWithoutExtension(picture.Address);
 }

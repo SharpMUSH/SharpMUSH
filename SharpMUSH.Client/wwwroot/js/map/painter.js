@@ -6,7 +6,7 @@
 import { AIR, setAir } from './air.js';
 import { dyer } from './dye.js';
 import { program, release, target, texture } from './gl.js';
-import { LAYERS, bare, fields } from './layers.js';
+import { EFFECTS, bare, fields } from './effects.js';
 import { DRAWN, NUMBERS, STEPS, coloured } from './palette.js';
 import { particles } from './particles.js';
 import { stage } from './stage.js';
@@ -24,7 +24,7 @@ const FRAGMENT = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D sheet, colours; uniform ivec2 frame; uniform float side, fade, unit; uniform vec2 texels, corner0;
 in vec2 at; out vec4 shown;
-${AIR}${LAYERS}
+${AIR}${EFFECTS}
 float lamplight = 0.;
 vec4 tile(ivec2 p) {
     vec2 s = texelFetch(sheet, clamp(p, ivec2(0), ivec2(int(side) - 1)) + frame, 0).rg * 255. + .5;
@@ -62,7 +62,7 @@ const SMOOTH = `#version 300 es
 precision highp float; precision highp int; precision highp sampler3D;
 uniform sampler2D sheet; uniform sampler3D colours; uniform vec4 frame; uniform float side, fade, melt; uniform vec2 texels, corner0; uniform float unit;
 in vec2 at; out vec4 shown;
-${AIR}${LAYERS}
+${AIR}${EFFECTS}
 vec3 graded(vec3 c, float row) {
     vec3 p = c.bgr * ${STEPS - 1}. + .5;
     return texture(colours, vec3(p.xy, p.z + row * ${STEPS}.) / vec3(${STEPS}., ${STEPS}., ${STEPS * 4}.)).rgb;
@@ -111,7 +111,7 @@ void main() { at = cut.xy + corner * cut.zw; gl_Position = vec4(box.xy + corner 
 const FLYER_INK = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D colours; uniform vec4 cut; uniform vec2 whole, over; uniform float height, shows, shade, soft; in vec2 at; out vec4 shown;
-${AIR}${LAYERS}
+${AIR}${EFFECTS}
 void main() {
     vec2 step1 = fwidth(at), low = min(cut.xy, cut.xy + cut.zw), first = floor(at - .5) + .5, p = at;
     if (soft < .5 && max(step1.x, step1.y) < 1.) p = first + clamp((at - first - .5) / max(step1, vec2(.0001)) + .5, 0., 1.);
@@ -125,7 +125,7 @@ void main() {
 export function shaded(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
     if (!gl) return null;
-    // The stage that lets the picture glow is made the first time a palette asks for it, and what the layers and the creatures
+    // The stage that lets the picture glow is made the first time a palette asks for it, and what the effects and the creatures
     // need the first time a level has them; null where the browser cannot.
     let lit, field, kept = null, flyers, falling, rows = null;
     const styles = {};
@@ -168,7 +168,7 @@ export function shaded(canvas) {
         return kept;
     }
 
-    /** Gives a shader the level's layers, or none. */
+    /** Gives a shader the level's effects, or none. */
     function over(uniforms, light) {
         if (field) field.set(uniforms, light.haze[2]);
         else bare(gl, uniforms);
@@ -223,14 +223,14 @@ export function shaded(canvas) {
             else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, both);
         },
         /**
-         * Draws the land. `step` is the frame to show, and how far it has gone towards the next; `layers` what laid() gives for the
+         * Draws the land. `step` is the frame to show, and how far it has gone towards the next; `effects` what laid() gives for the
          * level, or null. With `under` it is kept for fly() to put on the canvas.
          */
-        draw(items, { side, smooth }, step, fade, light, now, layers, under) {
+        draw(items, { side, smooth }, step, fade, light, now, effects, under) {
             const { width, height } = canvas, glows = light.glow > 0 && items.length > 0 && (lit ??= stage(gl));
             const uniforms = style(smooth), onto = under ? keep(width, height) : null;
-            if (layers) field ??= fields(gl);
-            field?.show(layers);
+            if (effects) field ??= fields(gl);
+            field?.show(effects);
             field?.waver(now);
             if (glows) glows.begin(width, height);
             else gl.bindFramebuffer(gl.FRAMEBUFFER, onto?.buffer ?? null);

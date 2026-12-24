@@ -32,7 +32,7 @@ public sealed class PluginCatalog
 	private readonly List<IEndpointContributor> _endpointContributors = [];
 	private readonly List<IApplicationSource> _applicationSources = [];
 	private readonly List<(IPlugin Plugin, IMapViewSource Source)> _mapViewSources = [];
-	private readonly List<(IPlugin Plugin, IMapEffectSource Source)> _mapEffectSources = [];
+	private readonly List<(IPlugin Plugin, IMapEffectKindSource Source)> _mapEffectKindSources = [];
 	private readonly List<ICommandInterceptor> _commandInterceptors = [];
 	private readonly List<IConnectionHook> _connectionHooks = [];
 	private readonly List<IObjectLifecycleHook> _objectLifecycleHooks = [];
@@ -71,8 +71,8 @@ public sealed class PluginCatalog
 	/// <summary>World map views from plugins implementing <see cref="IMapViewSource"/>, in load order, each with the plugin that adds them.</summary>
 	public IReadOnlyList<(IPlugin Plugin, IMapViewSource Source)> MapViewSources => _mapViewSources;
 
-	/// <summary>Kinds of map layer from plugins implementing <see cref="IMapEffectSource"/>, in load order, each with the plugin that adds them.</summary>
-	public IReadOnlyList<(IPlugin Plugin, IMapEffectSource Source)> MapEffectSources => _mapEffectSources;
+	/// <summary>Kinds of map effect from plugins implementing <see cref="IMapEffectKindSource"/>, in load order, each with the plugin that adds them.</summary>
+	public IReadOnlyList<(IPlugin Plugin, IMapEffectKindSource Source)> MapEffectKindSources => _mapEffectKindSources;
 
 	/// <summary>Phase 2b: command interceptors from plugins implementing <see cref="ICommandInterceptor"/>, in load order.</summary>
 	public IReadOnlyList<ICommandInterceptor> CommandInterceptors => _commandInterceptors;
@@ -145,9 +145,9 @@ public sealed class PluginCatalog
 					catalog._mapViewSources.Add((plugin, mapViewSource));
 				}
 
-				if (plugin is IMapEffectSource mapEffectSource)
+				if (plugin is IMapEffectKindSource mapEffectKindSource)
 				{
-					catalog._mapEffectSources.Add((plugin, mapEffectSource));
+					catalog._mapEffectKindSources.Add((plugin, mapEffectKindSource));
 				}
 
 				// Phase 2b: engine-extension hooks (the C# analog of softcode @hook).
@@ -213,7 +213,7 @@ public sealed class PluginCatalog
 			if (plugin is IEndpointContributor endpointContributor) catalog._endpointContributors.Add(endpointContributor);
 			if (plugin is IApplicationSource applicationSource) catalog._applicationSources.Add(applicationSource);
 			if (plugin is IMapViewSource mapViewSource) catalog._mapViewSources.Add((plugin, mapViewSource));
-			if (plugin is IMapEffectSource mapEffectSource) catalog._mapEffectSources.Add((plugin, mapEffectSource));
+			if (plugin is IMapEffectKindSource mapEffectKindSource) catalog._mapEffectKindSources.Add((plugin, mapEffectKindSource));
 			if (plugin is ICommandInterceptor commandInterceptor) catalog._commandInterceptors.Add(commandInterceptor);
 			if (plugin is IConnectionHook connectionHook) catalog._connectionHooks.Add(connectionHook);
 			if (plugin is IObjectLifecycleHook objectLifecycleHook) catalog._objectLifecycleHooks.Add(objectLifecycleHook);

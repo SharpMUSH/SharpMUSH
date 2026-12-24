@@ -2,7 +2,7 @@ namespace SharpMUSH.Client.Components.Map;
 
 public static class MapNames
 {
-	/// <summary>The id a name gives a palette or a layer, for softcode to call it by: null while there is no letter or digit in it.</summary>
+	/// <summary>The id a name gives a palette or an effect, for softcode to call it by: null while there is no letter or digit in it.</summary>
 	public static string? Id(string name)
 	{
 		var lower = name.ToLowerInvariant();

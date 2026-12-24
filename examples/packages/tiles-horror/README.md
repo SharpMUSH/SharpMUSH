@@ -26,7 +26,7 @@ Moors, bare woods, graveyards and a manor on the hill.
 
 Palettes: Night, Blood moon, Otherworld.
 
-For a sky layer: Bats, Will-o'-the-wisps.
+For a sky effect: Bats, Will-o'-the-wisps.
 
 Four places in a square are drawn as one large picture for: `manor`.
 
@@ -51,7 +51,7 @@ Four places in a square are drawn as one large picture for: `manor`.
 
 ## Light, weather and air
 
-The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+The package adds these to the kinds of effect in a map's settings, for any map, painted with these sets or others:
 
 | Kind | What it shows |
 |---|---|
@@ -61,7 +61,7 @@ The package adds these to the kinds of layer in a map's settings, for any map, p
 In the game:
 
 ```
-&MAP`LAYERS`AIR Westmarch={"kind":"tiles-horror/grave-mist"}
+&MAP`EFFECT`AIR Westmarch={"kind":"tiles-horror/grave-mist"}
 ```
 
 The pictures are original to this package.

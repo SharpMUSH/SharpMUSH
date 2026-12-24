@@ -160,7 +160,7 @@ public sealed record PackageManifest(
 	public PackageContents Contents =>
 		(Objects.Count > 0 ? PackageContents.Softcode : PackageContents.None)
 		| (WikiPages.Count > 0 ? PackageContents.Wiki : PackageContents.None)
-		| (PackagedMapLayers.Count > 0 ? PackageContents.MapLayers : PackageContents.None)
+		| (PackagedMapEffects.Count > 0 ? PackageContents.MapEffects : PackageContents.None)
 		| Kind switch
 		{
 			PackageKind.Application => PackageContents.Application,
@@ -220,13 +220,13 @@ public sealed record PackageManifest(
 	public IReadOnlyList<PackageTileMapSpec> PackagedTileMaps => TileMaps ?? [];
 
 	/// <summary>
-	/// The kinds of layer the package brings for the World map (<c>map_layers:</c>, format 1.34), each known on a map as
-	/// <c>package/id</c>; null for none (see <see cref="PackagedMapLayers"/>).
+	/// The kinds of effect the package brings for the World map (<c>map_effects:</c>, format 1.34), each known on a map as
+	/// <c>package/id</c>; null for none (see <see cref="PackagedMapEffects"/>).
 	/// </summary>
-	public IReadOnlyList<MapLayerKind>? MapLayers { get; init; }
+	public IReadOnlyList<MapEffectKind>? MapEffects { get; init; }
 
-	/// <summary>The kinds of layer the package brings; never null.</summary>
-	public IReadOnlyList<MapLayerKind> PackagedMapLayers => MapLayers ?? [];
+	/// <summary>The kinds of effect the package brings; never null.</summary>
+	public IReadOnlyList<MapEffectKind> PackagedMapEffects => MapEffects ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -289,8 +289,8 @@ public enum PackageContents
 	/// <summary>Tile sets for the World map.</summary>
 	TileMap = 512,
 
-	/// <summary>Kinds of layer for the World map: weather, light and the like.</summary>
-	MapLayers = 1024
+	/// <summary>Kinds of effect for the World map: weather, light and the like.</summary>
+	MapEffects = 1024
 }
 
 /// <summary>
@@ -307,7 +307,7 @@ public enum PackageContents
 public enum PackageKind
 {
 	/// <summary>
-	/// Objects and attributes (the default). Requires <c>objects:</c>, unless it ships wiki pages (a content pack) or kinds of map layer;
+	/// Objects and attributes (the default). Requires <c>objects:</c>, unless it ships wiki pages (a content pack) or kinds of map effect;
 	/// forbids <c>application:</c>/<c>binaries:</c>.
 	/// </summary>
 	Softcode,

@@ -441,29 +441,29 @@ a script inside its assembly.
 
 ### An effect over the World map
 
-A map with tile pictures can have layers: light, fog, rain. A plugin adds a kind of layer that a script of its own
-draws through the `engine/map-effect` slot (plugin contract 4.3.0, so `"minServerVersion": ">=4.3.0"` in `plugin.json`).
+A map with tile pictures can have effects: light, fog, rain. A plugin adds a kind of effect that a script of its own
+draws through the `engine/map-effect-kind` slot (plugin contract 4.3.0, so `"minServerVersion": ">=4.3.0"` in `plugin.json`).
 A package without code can already bring kinds made of the drawings the portal has, with its own pictures; write a plugin
 when none of those will do.
 
 ```csharp
 [SharpPlugin]
-public sealed class Plugin : PluginBase, IMapEffectSource
+public sealed class Plugin : PluginBase, IMapEffectKindSource
 {
 	public override string Id => "map-aurora";
 	public override string Version => "1.0.0";
 
 	public IEnumerable<MapEffect> GetMapEffects() =>
 	[
-		new(new MapLayerKind("lights", MapLayerGround.Level,
+		new(new MapEffectKind("lights", MapEffectGround.Level,
 			[MapField.Colour("colour", "#50ffb0"), MapField.Number("strength", 0, 100, 60)],
-			[new MapLayerPart(MapDrawing.Script)]) { Name = "Northern lights" },
+			[new MapEffectPart(MapDrawing.Script)]) { Name = "Northern lights" },
 			"aurora.js"),
 	];
 }
 ```
 
-The fields are the controls a builder gets in the map's settings. The map keeps the layer as
+The fields are the controls a builder gets in the map's settings. The map keeps the effect as
 `{"kind":"map-aurora/lights","strength":80}`. A kind may have other parts beside the script, such as a `MapDrawing.Tint`.
 
 The script is a module in the plugin's folder, listed under the package's `binaries` for an installed plugin. Its default
@@ -483,7 +483,7 @@ export default function start(gl) {
   `base` is how high the ground of the level is.
 - `middle` and `reach` are what is in view: its middle, east and south, and how many tiles it is across or down.
   `bounds` is the land: left, top, right and bottom.
-- `settings` has every field of the layer by its id. `places` has the middles of the places the layer names, two numbers
+- `settings` has every field of the effect by its id. `places` has the middles of the places the effect names, two numbers
   each, or is null when it is on the whole level.
 - `now` is the time in milliseconds, `canvas` the size in pixels and `alpha` how solid the level is drawn.
 

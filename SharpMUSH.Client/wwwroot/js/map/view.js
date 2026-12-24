@@ -3,13 +3,13 @@
 //
 // A picture is not in its colours yet: they depend on the palette, on its frame and on the lamps. dyer() puts them into plain
 // textures, small copies and all, which a view then lays on whatever it likes. The light over them is air.js's and stage.js's,
-// and the layers over a level are layers.js's.
+// and the effects over a level are effects.js's.
 
 export { AIR, drifts, lightBetween, lightOf, setAir, unlit } from './air.js';
 export { dyer } from './dye.js';
 export { Flock } from './flock.js';
 export { program } from './gl.js';
-export { LAYERS, bare, falls, fields, flashes, laid, stirs } from './layers.js';
+export { EFFECTS, bare, falls, fields, flashes, laid, stirs } from './effects.js';
 export { lightning } from './lightning.js';
 export { between, paletteRows } from './palette.js';
 export { particles } from './particles.js';

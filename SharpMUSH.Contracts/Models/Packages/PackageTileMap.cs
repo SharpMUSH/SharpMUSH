@@ -44,7 +44,7 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>The light over the pictures in their own colours (<c>light:</c>); null for none.</summary>
 	public MapLightDto? Light { get; init; }
 
-	/// <summary>What may fly or fall over the land (<c>sky:</c>): a map's sky layer names one.</summary>
+	/// <summary>What may fly or fall over the land (<c>sky:</c>): a map's sky effect names one.</summary>
 	public IReadOnlyList<TileSkySpec> Sky { get; init; } = [];
 
 	/// <summary>Every picture the set names, each once, with its bytes once they have been read.</summary>
@@ -201,7 +201,7 @@ public sealed record TileSmokeSpec(IReadOnlyList<TilePoint?> At, int Colour, int
 public sealed record TilePoint(int X, int Y);
 
 /// <summary>Something that flies or falls over the land.</summary>
-/// <param name="Id">Its id within the set, a lower-case slug: what a sky layer's <c>sprite</c> names.</param>
+/// <param name="Id">Its id within the set, a lower-case slug: what a sky effect's <c>sprite</c> names.</param>
 /// <param name="Name">The name the map settings list it by.</param>
 /// <param name="File">Its picture, heading right: <see cref="Variants"/> side by side, with a row for each frame.</param>
 public sealed record TileSkySpec(string Id, string Name, string File)
