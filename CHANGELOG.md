@@ -54,6 +54,11 @@ Two version numbers matter:
   kinds of layer, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
+- A World map can differ between realities (`@reality`): places, walls, names and data painted for one alone, and tile
+  sets, colours, layers and legend of its own under ``MAP`REALITY`<reality>``. The World map draws one reality at a time
+  with a switch between those the player sees, outlines places that differ in another, and fades people who are only
+  there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
+  `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 

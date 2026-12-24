@@ -1,7 +1,7 @@
 format: "1.25"
 package: world-map
 title: "World map"
-version: 1.5.0
+version: 1.5.1
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
@@ -54,16 +54,16 @@ objects:
           think setqm(here,room(%#),map,u(%!/FUN`MAP,room(%#))); @assert isdbref(%q<map>)=@pemit %#=notice(MAP,You are not on a map.,warn); @select/inline hasattr(%q<here>,MAP`PLACE)=1,{@include %!/INC`PLACES=%q<here>,%q<map>},{@include %!/INC`ROOMS=%q<here>,%q<map>}
         flags: [cmdsyntax]
       # %0 the room, %1 its map: the places within DATA`RADIUS`PLACES, drawn as the player sees them, @ where they stand,
-      # and the key of the types drawn.
+      # and the key of the types drawn. On a map in several realities it is the one the player looks at.
       INC`PLACES:
         value: |-
-          think setqm(x,worldplace(%0,x),y,worldplace(%0,y),z,worldplace(%0,z),radius,v(DATA`RADIUS`[if(strmatch(worldmap(%1),hex),HEX,PLACES)])); @pemit %#=u(%!/FUN`TITLE,%1,%q<z>)%r[objeval(%#,worlddraw(%1,%q<x>,%q<y>,%q<z>,%q<radius>,@))]%r[u(%!/FUN`KEY,u(%!/FUN`PLACES`KEY,%1,%q<x>,%q<y>,%q<z>,%q<radius>,%#))]
+          think setqm(x,worldplace(%0,x),y,worldplace(%0,y),z,worldplace(%0,z),radius,v(DATA`RADIUS`[if(strmatch(worldmap(%1),hex),HEX,PLACES)]),reality,objeval(%#,worldmap(%1,reality)),land,%1/%q<reality>); @pemit %#=u(%!/FUN`TITLE,%1,%q<z>,if(gt(words(objeval(%#,worldmap(%1,realities))),1),%q<reality>))%r[objeval(%#,worlddraw(%q<land>,%q<x>,%q<y>,%q<z>,%q<radius>,@))]%r[u(%!/FUN`KEY,u(%!/FUN`PLACES`KEY,%q<land>,%q<x>,%q<y>,%q<z>,%q<radius>,%#))]
         flags: [cmdsyntax]
       # %0 the room, %1 its map: the rooms the player may see, drawn as mapdraw() has them for the player, @ where they stand,
       # the key of the kinds drawn, and what the drawing leaves out. The title, the key and what is left out take four lines.
       INC`ROOMS:
         value: |-
-          think setqm(width,max(3,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setqm(drawing,mapinfo(%#,%0,%q<width>,%q<height>,,json)); @assert json_query(%q<drawing>,exists,map)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,json_query(%q<drawing>,get,level))%r[mapdraw(%#,%0,%q<width>,%q<height>,,@)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,json_query(%q<drawing>,get,hidden),ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,json_query(%q<drawing>,get,exits),EXIT,Exits not drawn))]
+          think setqm(width,max(3,min(width(%#),v(DATA`WIDTH))),height,max(3,sub(v(DATA`HEIGHT),4))); think setqm(drawing,mapinfo(%#,%0,%q<width>,%q<height>,,json)); @assert json_query(%q<drawing>,exists,map)=@pemit %#=notice(MAP,[name(%0)] has no place on [name(%1)].,warn); @pemit %#=u(%!/FUN`TITLE,%1,json_query(%q<drawing>,get,level),if(json_query(%q<drawing>,exists,reality),json_query(%q<drawing>,get,reality)))%r[mapdraw(%#,%0,%q<width>,%q<height>,,@)]%r[u(%!/FUN`KEY,u(%!/FUN`ROOMS`KEY,%q<drawing>))][u(%!/FUN`LEFT,json_query(%q<drawing>,get,hidden),ROOM,Not drawn)][if(strmatch(get(%1/MAP`KIND),compass),u(%!/FUN`LEFT,json_query(%q<drawing>,get,exits),EXIT,Exits not drawn))]
         flags: [cmdsyntax]
       # ---- reads ----------------------------------------------------------------
       # %0 a room: the map it is on, its zone when that holds its own MAP`KIND.
@@ -71,10 +71,11 @@ objects:
         value: |-
           [setq(map,num(zone(%0)))][if(cand(isdbref(%q<map>),hasattr(%q<map>,MAP`KIND)),%q<map>)]
         flags: [funsyntax]
-      # %0 a map, %1 a level: the map's name, then the level's MAP`LEVEL`<level> name, else its number when it is not 0.
+      # %0 a map, %1 a level, %2 a reality of it or nothing: the map's name, then the reality's name for players, then the
+      # level's MAP`LEVEL`<level> name, else its number when it is not 0.
       FUN`TITLE:
         value: |-
-          [name(%0)][if(strlen(setr(level,if(isnum(%1),strfirstof(get(%0/MAP`LEVEL`%1),if(neq(%1,0),Level %1))))),%b·%b%q<level>)]
+          [name(%0)][if(strlen(%2),%b·%b[strfirstof(get(%0/MAP`REALITY`%2),%2)])][if(strlen(setr(level,if(isnum(%1),strfirstof(get(%0/MAP`LEVEL`%1),if(neq(%1,0),Level %1))))),%b·%b%q<level>)]
         flags: [funsyntax]
       # %0 what mapinfo() tells as JSON: <character> <label> for each kind drawn, | between, and what braces mean when any are.
       FUN`ROOMS`KEY:
@@ -104,7 +105,7 @@ objects:
         value: |-
           Key: @ you[iter(%0,%b·%b%i0,|,[null()])]
         flags: [funsyntax]
-      # %0 a map, %1 %2 %3 a place, %4 the radius, %5 the viewer: <character> <label> for each type worlddraw() draws there, as
+      # %0 a map, or <map>/<reality>, %1 %2 %3 a place, %4 the radius, %5 the viewer: <character> <label> for each type worlddraw() draws there, as
       # the viewer reads it, | between. Each list holds every place drawn, one a line, so a place's type, character and label
       # stand at the same position.
       FUN`PLACES`KEY:

@@ -125,6 +125,8 @@ Wizard flags and ownership do not bypass them. Internal database maintenance is 
 
 The web portal and the object API follow the same rules. Room events go only to signed-in characters whose current location and RX set let them perceive the sender. While reality is enabled, an event with no full sender identity is not broadcast. An old room subscription or an unlinked character cannot reveal hidden events. System messages with no sender in the world are still delivered.
 
+A world map in several realities is drawn in one at a time, with a switch between those the character receives. See [world realities].
+
 ## Persistence
 
 The configuration and each object's settings are kept in the world database and travel with its backups. A change takes effect once it is saved. After a restart the saved configuration is loaded before reality is applied.

@@ -54,7 +54,7 @@
 mapdraw() draws a map as text, north up, with what `<target>` may see. `mapdraw(%#)` is the map where the player is, as large as their screen. [mapinfo()] tells what is on it.
 
 - `<target>`: who the map is drawn for, you by default. For anyone else, you must control them or have See_All.
-- `<where>`: the room to draw around, the one `<target>` is in by default, or `<map>/<x> <y> <z>`: a position on a map. `<z>` is 0 by default. A room's map is its zone. The drawing shows one level, that of `<where>`.
+- `<where>`: the room to draw around, the one `<target>` is in by default, or `<map>/<x> <y> <z>`: a position on a map. `<z>` is 0 by default. A room's map is its zone. On a map that differs between realities, `<room>/<reality>` or `<map>/<reality>/<x> <y> <z>` names the one to draw; without one it is the one `<target>` last chose on the World map (see [world realities]). The drawing shows one level, that of `<where>`.
 - `<width>` and `<height>`: the most characters across and lines down, from 3 to 500 each. By default the [width()] and [height()] of `<target>`. A map that fits is drawn whole; a larger one is cut around `<where>`.
 - `<kind>`: how to draw the map: `compass`, `coordinates`, `graph` or `places`. By default the map says. See [mapdraw() kinds].
 - `<mark>`: the character drawn at `<where>`. Without one, or with one not one column wide, it has its own.
@@ -94,6 +94,7 @@ Errors:
 - `#-1 NO PLACE ON THE MAP`: the map is a grid and the room is not on it.
 - `#-1 NOT A ROOM`: `<where>` is something else, with no position after it.
 - `#-1 BAD PLACE`: the position is not two or three numbers.
+- `#-1 NO SUCH REALITY`: `<target>` does not receive that reality on the map, or there is none of that name.
 - `#-1 PERMISSION DENIED`: you may not draw a map for that target.
 - `#-1 BAD WIDTH`, `#-1 BAD HEIGHT`: not a number from 3 to 500.
 - `#-1 BAD KIND`: a word that is not a kind.
