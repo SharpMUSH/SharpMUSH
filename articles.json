@@ -20854,15 +20854,15 @@
         "aliases": []
       },
       {
-        "id": "layers",
-        "lookup": "world tile layers",
-        "heading": "Layers",
+        "id": "effects",
+        "lookup": "world tile effects",
+        "heading": "Effects",
         "aliases": [
-          "map\u0060layers"
+          "map\u0060effect"
         ]
       },
       {
-        "id": "light-layers",
+        "id": "light-effects",
         "lookup": "world tile light",
         "heading": "Light and darkness",
         "aliases": [
@@ -20870,13 +20870,13 @@
         ]
       },
       {
-        "id": "fog-layers",
+        "id": "fog-effects",
         "lookup": "world fog",
         "heading": "Fog",
         "aliases": []
       },
       {
-        "id": "weather-layers",
+        "id": "weather-effects",
         "lookup": "world weather",
         "heading": "Weather",
         "aliases": [
@@ -20885,13 +20885,13 @@
         ]
       },
       {
-        "id": "sky-layers",
+        "id": "sky-effects",
         "lookup": "world sky",
         "heading": "Birds, bats and snow",
         "aliases": []
       },
       {
-        "id": "edge-layers",
+        "id": "edge-effects",
         "lookup": "world tile edge",
         "heading": "Past the edge",
         "aliases": [
@@ -20899,15 +20899,15 @@
         ]
       },
       {
-        "id": "code-layers",
-        "lookup": "world tile layers softcode",
-        "heading": "Layers from softcode",
+        "id": "code-effects",
+        "lookup": "world tile effects softcode",
+        "heading": "Effects from softcode",
         "aliases": []
       },
       {
-        "id": "package-layers",
-        "lookup": "world tile layers packages",
-        "heading": "Layers from packages",
+        "id": "package-effects",
+        "lookup": "world tile effects packages",
+        "heading": "Effects from packages",
         "aliases": []
       },
       {

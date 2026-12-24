@@ -13,14 +13,14 @@
     {"id": "own-palettes", "heading": "Your own palettes", "lookup": "world own palettes", "aliases": ["map`palettes"]},
     {"id": "colours", "heading": "Single colours", "lookup": "world palette colours"},
     {"id": "light", "heading": "Light", "lookup": "world light"},
-    {"id": "layers", "heading": "Layers", "lookup": "world tile layers", "aliases": ["map`layers"]},
-    {"id": "light-layers", "heading": "Light and darkness", "lookup": "world tile light", "aliases": ["world darkness"]},
-    {"id": "fog-layers", "heading": "Fog", "lookup": "world fog"},
-    {"id": "weather-layers", "heading": "Weather", "lookup": "world weather", "aliases": ["world rain", "world snow"]},
-    {"id": "sky-layers", "heading": "Birds, bats and snow", "lookup": "world sky"},
-    {"id": "edge-layers", "heading": "Past the edge", "lookup": "world tile edge", "aliases": ["world backdrop"]},
-    {"id": "code-layers", "heading": "Layers from softcode", "lookup": "world tile layers softcode"},
-    {"id": "package-layers", "heading": "Layers from packages", "lookup": "world tile layers packages"},
+    {"id": "effects", "heading": "Effects", "lookup": "world tile effects", "aliases": ["map`effect"]},
+    {"id": "light-effects", "heading": "Light and darkness", "lookup": "world tile light", "aliases": ["world darkness"]},
+    {"id": "fog-effects", "heading": "Fog", "lookup": "world fog"},
+    {"id": "weather-effects", "heading": "Weather", "lookup": "world weather", "aliases": ["world rain", "world snow"]},
+    {"id": "sky-effects", "heading": "Birds, bats and snow", "lookup": "world sky"},
+    {"id": "edge-effects", "heading": "Past the edge", "lookup": "world tile edge", "aliases": ["world backdrop"]},
+    {"id": "code-effects", "heading": "Effects from softcode", "lookup": "world tile effects softcode"},
+    {"id": "package-effects", "heading": "Effects from packages", "lookup": "world tile effects packages"},
     {"id": "views", "heading": "3D and 2.5D", "lookup": "world tiles 3d", "aliases": ["world 3d", "2.5d"]},
     {"id": "sets", "heading": "Kinds of tile set", "lookup": "world tile sets"}
   ]
@@ -45,7 +45,7 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 - [world tile types]: which picture a terrain type gets
 - [world palettes], [world own palettes]: seasons, night, your own
 - [world light]: glow, clouds, mist and blur
-- [world tile layers]: torches, fog, darkness, weather and birds
+- [world tile effects]: torches, fog, darkness, weather and birds
 - [world tiles 3d]: the same pictures in the 3D view
 - [world tile sets]: pixel and smooth sets, and making one
 
@@ -117,7 +117,7 @@ A name that the set and the map do not have shows the set's own colours. Open ma
 
 ## Your own palettes
 
-A map can define palettes of its own. The portal's Map settings has sliders and colour pickers for them, under Your own colours. Each is kept in `` MAP`PALETTES`<name> `` as a JSON object, so softcode can write one too. A map inside another may use the palettes of the map around it.
+A map can define palettes of its own. The portal's Map settings has sliders and colour pickers for them, under Your own colours. Each is kept in `` MAP`PALETTE`<name> `` as a JSON object, so softcode can write one too. A map inside another may use the palettes of the map around it.
 
 - `name`: what the menu calls it
 - `from`: the set's palette it starts from; left out, the set's own colours
@@ -129,13 +129,13 @@ A map can define palettes of its own. The portal's Map settings has sliders and 
 - `light`: see [world light]
 
 ```sharp
-> &MAP`PALETTES`BLOOD-MOON Isle={"name":"Blood Moon","from":"night","shadows":"#3a0a1a","highlights":"#ff8a6a","strength":60}
+> &MAP`PALETTE`BLOOD-MOON Isle={"name":"Blood Moon","from":"night","shadows":"#3a0a1a","highlights":"#ff8a6a","strength":60}
 > &MAP`PALETTE Isle=blood-moon
 ```
 
 Output:
 ```
-Isle/MAP`PALETTES`BLOOD-MOON - Set.
+Isle/MAP`PALETTE`BLOOD-MOON - Set.
 Isle/MAP`PALETTE - Set.
 ```
 
@@ -149,14 +149,14 @@ Two parts of a palette of your own change colours one by one. They are for pixel
 - `only`: a list of at most 256 colours. Every colour on the map becomes the nearest of them.
 
 ```sharp
-> &MAP`PALETTES`HANDHELD Isle={"name":"Handheld","only":["#0f380f","#306230","#8bac0f","#9bbc0f"]}
-> &MAP`PALETTES`TEAL-SEA Isle={"swap":{"#397bd6":"#2a7a78","#295abd":"#1d5c62"}}
+> &MAP`PALETTE`HANDHELD Isle={"name":"Handheld","only":["#0f380f","#306230","#8bac0f","#9bbc0f"]}
+> &MAP`PALETTE`TEAL-SEA Isle={"swap":{"#397bd6":"#2a7a78","#295abd":"#1d5c62"}}
 ```
 
 Output:
 ```
-Isle/MAP`PALETTES`HANDHELD - Set.
-Isle/MAP`PALETTES`TEAL-SEA - Set.
+Isle/MAP`PALETTE`HANDHELD - Set.
+Isle/MAP`PALETTE`TEAL-SEA - Set.
 ```
 
 Map settings lists the colours of each ground under Change single colours.
@@ -173,16 +173,16 @@ The `light` of a palette adds light over the pictures. Each part is 0, for none,
 A palette with no `light` has that of the palette it starts from. A set may have some of its own.
 
 ```sharp
-> &MAP`PALETTES`FOGGY Isle={"from":"night","light":{"glow":70,"mist":60,"blur":40}}
+> &MAP`PALETTE`FOGGY Isle={"from":"night","light":{"glow":70,"mist":60,"blur":40}}
 ```
 
-Output: ``Isle/MAP`PALETTES`FOGGY - Set.``
+Output: ``Isle/MAP`PALETTE`FOGGY - Set.``
 
 Clouds and mist stand still for a player who has Reduce motion on, as water and trees do.
 
-## Layers
+## Effects
 
-A layer lies over the tile pictures. In the portal, open Map settings and find Light, weather and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
+An effect lies over the tile pictures. In the portal, open Map settings and find Light, weather and sky. Each effect is kept in `` MAP`EFFECT`<name> `` as a JSON object with a `kind`:
 
 - `light`: places that give off light, see [world tile light]
 - `dark`: darkness, over a level or some places, see [world tile light]
@@ -190,7 +190,7 @@ A layer lies over the tile pictures. In the portal, open Map settings and find L
 - `rain`, `snow`, `sand` and others: the weather, see [world weather]
 - `sky`: birds, bats, leaves or snow, see [world sky]
 - `edge`, `backdrop`: what lies past the map, see [world tile edge]
-- `<package>/<kind>`: a kind that a package brings, see [world tile layers packages]
+- `<package>/<kind>`: a kind that a package brings, see [world tile effects packages]
 
 Each kind may have:
 
@@ -198,18 +198,18 @@ Each kind may have:
 - `levels`: the levels it is on, such as `-1`, `"-3:-1"`, `"0:"` or `":-1"`; left out, every level
 
 ```sharp
-> &MAP`LAYERS`DEEP Isle={"kind":"dark","strength":80,"levels":":-1"}
+> &MAP`EFFECT`DEEP Isle={"kind":"dark","strength":80,"levels":":-1"}
 ```
 
-Output: ``Isle/MAP`LAYERS`DEEP - Set.``
+Output: ``Isle/MAP`EFFECT`DEEP - Set.``
 
-A map has the layers of the map around it too. A layer of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile layers softcode]. A layer with a mistake is not drawn, and Map settings says what is wrong.
+A map has the effects of the map around it too. An effect of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile effects softcode]. An effect with a mistake is not drawn, and Map settings says what is wrong.
 
 With Reduce motion on, light and fog stand still and nothing is in the air.
 
 ## Light and darkness
 
-A `light` layer lights the ground around places:
+A `light` effect lights the ground around places:
 
 - `on`: a terrain type, or a list of them
 - `at`, `area`: the places, as for [world fog]
@@ -218,26 +218,26 @@ A `light` layer lights the ground around places:
 - `reach`: how many places far, 0.5 to 20; 3 when left out
 - `flicker`: how much it wavers, as a flame does, 0 to 100; 0 when left out
 
-A `dark` layer has a `colour` and a `strength`. It lies on the places it names with `on`, `at` or `area`, or on the whole level when it names none. Light opens the darkness where it falls.
+A `dark` effect has a `colour` and a `strength`. It lies on the places it names with `on`, `at` or `area`, or on the whole level when it names none. Light opens the darkness where it falls.
 
 ```sharp
-> &MAP`LAYERS`DUSK Isle={"kind":"dark","strength":60}
-> &MAP`LAYERS`HEARTHS Isle={"kind":"light","on":"village","reach":2.5,"flicker":30}
-> &MAP`LAYERS`BEACON Isle={"kind":"light","at":[3,3],"colour":"#bfe6ff","reach":6}
+> &MAP`EFFECT`DUSK Isle={"kind":"dark","strength":60}
+> &MAP`EFFECT`HEARTHS Isle={"kind":"light","on":"village","reach":2.5,"flicker":30}
+> &MAP`EFFECT`BEACON Isle={"kind":"light","at":[3,3],"colour":"#bfe6ff","reach":6}
 ```
 
 Output:
 ```
-Isle/MAP`LAYERS`DUSK - Set.
-Isle/MAP`LAYERS`HEARTHS - Set.
-Isle/MAP`LAYERS`BEACON - Set.
+Isle/MAP`EFFECT`DUSK - Set.
+Isle/MAP`EFFECT`HEARTHS - Set.
+Isle/MAP`EFFECT`BEACON - Set.
 ```
 
-A tile set can bring light of its own: torches with a flame, lava, glowing crystals. It can bring smoke too, which leans with the wind of the weather. They need no layer.
+A tile set can bring light of its own: torches with a flame, lava, glowing crystals. It can bring smoke too, which leans with the wind of the weather. They need no effect.
 
 ## Fog
 
-A `fog` layer lies on the places it names, or on the whole level when it names none:
+A `fog` effect lies on the places it names, or on the whole level when it names none:
 
 - `on`: a terrain type, or a list of them
 - `at`: a place as `[x,y]`, or a list of them
@@ -247,14 +247,14 @@ A `fog` layer lies on the places it names, or on the whole level when it names n
 - `drift`: how fast it moves, 0 to 100; 30 when left out
 
 ```sharp
-> &MAP`LAYERS`HILLFOG Isle={"kind":"fog","on":"mountain","strength":60}
-> &MAP`LAYERS`SEAFOG Isle={"kind":"fog","area":[0,0,8,4],"colour":"#b8c8d0","drift":60}
+> &MAP`EFFECT`HILLFOG Isle={"kind":"fog","on":"mountain","strength":60}
+> &MAP`EFFECT`SEAFOG Isle={"kind":"fog","area":[0,0,8,4],"colour":"#b8c8d0","drift":60}
 ```
 
 Output:
 ```
-Isle/MAP`LAYERS`HILLFOG - Set.
-Isle/MAP`LAYERS`SEAFOG - Set.
+Isle/MAP`EFFECT`HILLFOG - Set.
+Isle/MAP`EFFECT`SEAFOG - Set.
 ```
 
 At most four fogs are drawn on a level. Fog hides the picture, not the place: a player can still select what is under it. To hide a place, give it `hidden`, see [@world data].
@@ -276,21 +276,21 @@ Each takes:
 - `colour`: the kind's own when left out
 
 ```sharp
-> &MAP`LAYERS`RAIN Isle={"kind":"rain","wind":40}
-> &MAP`LAYERS`PEAKS Isle={"kind":"snow","on":"mountain"}
+> &MAP`EFFECT`RAIN Isle={"kind":"rain","wind":40}
+> &MAP`EFFECT`PEAKS Isle={"kind":"snow","on":"mountain"}
 ```
 
 Output:
 ```
-Isle/MAP`LAYERS`RAIN - Set.
-Isle/MAP`LAYERS`PEAKS - Set.
+Isle/MAP`EFFECT`RAIN - Set.
+Isle/MAP`EFFECT`PEAKS - Set.
 ```
 
-At most four are drawn on a level. Softcode can choose the weather, see [world tile layers softcode].
+At most four are drawn on a level. Softcode can choose the weather, see [world tile effects softcode].
 
 ## Birds, bats and snow
 
-A `sky` layer puts something in the air. Birds cross the map with their shadow on the ground below them, and snow and leaves come down.
+A `sky` effect puts something in the air. Birds cross the map with their shadow on the ground below them, and snow and leaves come down.
 
 - `sprite`: one of the tile set's sky pictures; Map settings lists them
 - `count`: how many are in view at the most, 1 to 60; 3 when left out
@@ -298,80 +298,80 @@ A `sky` layer puts something in the air. Birds cross the map with their shadow o
 `tiles-fantasy/overworld` has `gull`, `crow`, `leaf` and `snow`, for example, and `tiles-fantasy/cavern` has `bat` and `drop`.
 
 ```sharp
-> &MAP`LAYERS`WINTER Isle={"kind":"sky","sprite":"snow","count":40}
+> &MAP`EFFECT`WINTER Isle={"kind":"sky","sprite":"snow","count":40}
 ```
 
-Output: ``Isle/MAP`LAYERS`WINTER - Set.``
+Output: ``Isle/MAP`EFFECT`WINTER - Set.``
 
 ## Past the edge
 
-An `edge` layer puts ground in every place the map leaves empty, and carries it past the outermost ones to a straight edge, on a hex map too:
+An `edge` effect puts ground in every place the map leaves empty, and carries it past the outermost ones to a straight edge, on a hex map too:
 
 - `ground`: a terrain type, or a ground of the tile set
 - `reach`: how many places past the map it goes, 0 to 20; 1 when left out
 
-A `backdrop` layer shows behind the map, where there is no ground:
+A `backdrop` effect shows behind the map, where there is no ground:
 
 - `top`, `bottom`: two colours, one going over into the other
 - `picture`: a picture over them, as large as the view, from `https://` or from the game's own `/` addresses
 
 ```sharp
-> &MAP`LAYERS`SEA Isle={"kind":"edge","ground":"water","reach":4}
-> &MAP`LAYERS`HEAVEN Isle={"kind":"backdrop","top":"#5f93c4","bottom":"#cfdfe6"}
+> &MAP`EFFECT`SEA Isle={"kind":"edge","ground":"water","reach":4}
+> &MAP`EFFECT`HEAVEN Isle={"kind":"backdrop","top":"#5f93c4","bottom":"#cfdfe6"}
 ```
 
 Output:
 ```
-Isle/MAP`LAYERS`SEA - Set.
-Isle/MAP`LAYERS`HEAVEN - Set.
+Isle/MAP`EFFECT`SEA - Set.
+Isle/MAP`EFFECT`HEAVEN - Set.
 ```
 
 A place the player may not see is filled like an empty one. A level takes one of each: the first by name.
 
-## Layers from softcode
+## Effects from softcode
 
-A layer can be softcode that gives the JSON object. It is evaluated for each player who looks: `%#` is that player, `%0` is the level, and the map is the executor. No text, or `none`, is no layer.
+An effect can be softcode that gives the JSON object. It is evaluated for each player who looks: `%#` is that player, `%0` is the level, and the map is the executor. No text, or `none`, is no effect.
 
 Fog that lifts for a player who has a `LANTERN` attribute:
 
 ```sharp
-> &MAP`LAYERS`SEAFOG Isle=if(hasattr(%#,LANTERN),none,json(object,kind,json(string,fog),strength,85))
+> &MAP`EFFECT`SEAFOG Isle=if(hasattr(%#,LANTERN),none,json(object,kind,json(string,fog),strength,85))
 ```
 
-Output: ``Isle/MAP`LAYERS`SEAFOG - Set.``
+Output: ``Isle/MAP`EFFECT`SEAFOG - Set.``
 
 Weather from an attribute that the rest of the game uses too, `clear` for none:
 
 ```sharp
 > &WEATHER Isle=storm
-> &MAP`LAYERS`WEATHER Isle=if(strmatch(v(WEATHER),clear),none,json(object,kind,json(string,v(WEATHER))))
+> &MAP`EFFECT`WEATHER Isle=if(strmatch(v(WEATHER),clear),none,json(object,kind,json(string,v(WEATHER))))
 ```
 
 Output:
 ```
 Isle/WEATHER - Set.
-Isle/MAP`LAYERS`WEATHER - Set.
+Isle/MAP`EFFECT`WEATHER - Set.
 ```
 
 Open maps ask again every minute.
 
-## Layers from packages
+## Effects from packages
 
-A package can bring kinds of layer of its own, with settings of their own. Map settings lists them with the others; the packages of [world tile list] bring petals, sunbeams, falling leaves, neon rain, grave mist, smog, dust storms and more. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the layer is not drawn, and Map settings says so.
-
-```sharp
-> &MAP`LAYERS`SPRING Isle={"kind":"tiles-fantasy/petals","strength":80}
-```
-
-Output: ``Isle/MAP`LAYERS`SPRING - Set.``
-
-A package can also put layers on every map by itself, such as one weather for the whole game. Map settings lists it as From a package. To leave it out on one map, set a layer with the package's name to `none`. A layer of that name takes its place.
+A package can bring kinds of effect of its own, with settings of their own. Map settings lists them with the others; the packages of [world tile list] bring petals, sunbeams, falling leaves, neon rain, grave mist, smog, dust storms and more. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the effect is not drawn, and Map settings says so.
 
 ```sharp
-> &MAP`LAYERS`MAP-WEATHER Isle=none
+> &MAP`EFFECT`SPRING Isle={"kind":"tiles-fantasy/petals","strength":80}
 ```
 
-Output: ``Isle/MAP`LAYERS`MAP-WEATHER - Set.``
+Output: ``Isle/MAP`EFFECT`SPRING - Set.``
+
+A package can also put effects on every map by itself, such as one weather for the whole game. Map settings lists it as From a package. To leave it out on one map, set an effect with the package's name to `none`. An effect of that name takes its place.
+
+```sharp
+> &MAP`EFFECT`MAP-WEATHER Isle=none
+```
+
+Output: ``Isle/MAP`EFFECT`MAP-WEATHER - Set.``
 
 The package format reference in the SharpMUSH docs says how to write either.
 
