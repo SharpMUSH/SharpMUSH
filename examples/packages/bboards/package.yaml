@@ -1,14 +1,14 @@
 format: "1.28"
 package: bboards
 title: "Bulletin boards"
-version: 1.13.0
+version: 1.14.0
 authors: [SharpMUSH]
 description: "BBoards: bulletin boards that nest, with posts, comments and replies, pinned posts and per-reader unread tracking, using the +bbread/+bbpost commands Myrddin's board players know."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [bboards, bulletin, boards, forum, myrddin]
 category: Community
-requires_server: ">=1.1.2"
+requires_server: ">=1.3.0"
 
 # http-handler owns the GET/POST verb routers the portal routes hang off. bboards-help and bboards-config put the
 # topics into +help and the settings into +config.
@@ -50,7 +50,7 @@ roles:
     permissions:
       softcode.bboards.moderate: allow
 
-# Every character's BBOARD tree holds what they have read: only wizards write it, anyone reads it, and
+# Every character's BBOARD tree holds where they are reading, their draft and what they chose: only wizards write it, anyone reads it, and
 # it is never a command. A game that already has a BBOARD entry keeps its own.
 attributes:
   BBOARD:
@@ -538,45 +538,68 @@ objects:
       FUN`MESSAGE`INFO: |-
         setqm(said,%0,
         said_how,info)[notice(BBOARDS,%0)]
-      # Starts the cleanup pass on every boot.
+      # Defines the package's id sets, which are this object's, and starts the cleanup pass, on every boot.
       STARTUP: |-
-        &DATA`TICK`ID {{bboards}}=secs()[rand(100000)];@trigger {{bboards}}/INC`TICK`PASS=get({{bboards}}/DATA`TICK`ID)
+        @include {{bboards}}/INC`SETS`DEFINE;&DATA`TICK`ID {{bboards}}=secs()[rand(100000)];@trigger {{bboards}}/INC`TICK`PASS=get({{bboards}}/DATA`TICK`ID)
+      # The id sets (help id sets), all of sequence numbers: bboards_posts, the posts on a board;
+      # bboards_comments, the comments on a post, and on a board those of every post on it; bboards_seen, the
+      # posts and comments a reader has read; and bboards_followed, the posts they follow. A number is never
+      # used twice, so what a reader has seen needs no clearing when a post or board goes.
+      INC`SETS`DEFINE: |-
+        @dolist/inline bboards_posts bboards_comments bboards_seen bboards_followed=@ids/define/quiet ##={{bboards}}
       # Runs once, on first install, as God: puts the commands in the master room, starts the cleanup pass,
-      # and makes the starting boards and their locks when the store holds no board yet.
+      # and makes the starting boards and their locks when the store holds no board yet. Numbers start from 1
+      # again then, so sets an earlier install left behind go first.
       AINSTALL: |-
-        @teleport {{bboards}}=#2;@trigger {{bboards}}/STARTUP;@break words(get({{store}}/ORDER));@include {{bboards}}/INC`SEED`RUN
-      # Runs after an update: starts the cleanup pass again, so a pass started by the
-      # version before stops at its next turn, and copies read marks kept on characters to their accounts
-      # once (INC`MARKS`TOACCOUNTS).
+        @teleport {{bboards}}=#2;@trigger {{bboards}}/STARTUP;@break words(get({{store}}/ORDER));@dolist/inline bboards_posts bboards_comments bboards_seen bboards_followed=@ids/undefine/quiet ##;@include {{bboards}}/INC`SEED`RUN
+      # Runs after an update: starts the cleanup pass again, so a pass started by the version before stops at
+      # its next turn. Its first turn moves read marks kept in attributes into the id sets (INC`MARKS`CHECK).
       AUPDATE: |-
-        @trigger {{bboards}}/STARTUP;@include {{bboards}}/INC`MARKS`TOACCOUNTS
-      # Once, when DATA`CONFIG`READ-STORE is account: what each character on an account has read, left,
-      # follows and chose is copied to the account, so a game that kept them on characters keeps them when
-      # it moves to accounts. Each player is copied in queue entries of their own, a batch of attributes at
-      # a time (INC`MARKS`COPYONE), so a game with many marks stays within an entry's function limit and
-      # holds at most one entry per player in the queue. DATA`MARKS`COPIED records that it ran, so a later
-      # update does not copy back what a player has changed since.
-      INC`MARKS`TOACCOUNTS: |-
-        @break cor(strlen(get({{bboards}}/DATA`MARKS`COPIED)),not(strmatch(get({{bboards}}/DATA`CONFIG`READ-STORE),account)));&DATA`MARKS`COPIED {{bboards}}=secs();@dolist/inline lsearch(all,type,player)={@trigger {{bboards}}/INC`MARKS`COPYONE=##,0}
-      # Copies 100 of player %0's BBOARD attributes, from the %1th, to their account when they are on one,
-      # then queues the next 100.
-      INC`MARKS`COPYONE: |-
-        think setqm(copy_player,%0,
-          copy_from,add(%1,0),
-          copy_self,u({{bboards}}/FUN`READER`SELF,%0),
-          copy_account,account(%0));@break not(strlen(%q<copy_account>));think setq(copy_names,extract(lattr(%q<copy_self>/BBOARD`**),add(%q<copy_from>,1),100));@dolist/inline %q<copy_names>={@include/nobreak/args {{bboards}}/INC`MARKS`COPYATTR=self,%q<copy_self>,account,%q<copy_account>,attribute,##};@break lt(words(%q<copy_names>),100);@trigger {{bboards}}/INC`MARKS`COPYONE=%q<copy_player>,add(%q<copy_from>,100)
-      # Copies attribute %<attribute> from %<self> to %<account>, when FUN`READING`HOLDER keeps it and it has
-      # a value.
-      INC`MARKS`COPYATTR: |-
-        @break cor(not(u({{bboards}}/FUN`MARKS`KEPT,%<attribute>)),not(strlen(get(%<self>/%<attribute>))));&%<attribute> %<account>=u({{bboards}}/FUN`MARKS`MERGED,%<attribute>,get(%<self>/%<attribute>),get(%<account>/%<attribute>))
-      # 1 when BBOARD attribute %0 is one FUN`READING`HOLDER keeps: never BBOARD`HERE, BBOARD`READER,
-      # BBOARD`DRAFT or a board's LISTED, which stay with the character.
-      FUN`MARKS`KEPT: |-
-        not(cor(strmatch(%0,BBOARD`HERE*),strmatch(%0,BBOARD`READER*),strmatch(%0,BBOARD`DRAFT*),strmatch(%0,*`LISTED)))
-      # Attribute %0's value on the account, given the character's %1 and the account's %2: for a board's or
-      # a post's mark (BBOARD`B<key>, BBOARD`P<seq>), the furthest read; else the account's, if it has one.
-      FUN`MARKS`MERGED: |-
-        if(cand(not(strmatch(after(%0,BBOARD`),*`*)),isint(%1),isint(%2)),max(%1,%2),if(strlen(%2),%2,%1))
+        @trigger {{bboards}}/STARTUP
+      # Read marks: moving what versions before 1.14.0 kept in attributes into the id sets, and a reader's
+      # marks from the character to its account. Both are done once, one player at a time, each in queue
+      # entries of its own, after a pass has put the numbers of every post and comment in the sets. A
+      # restart carries on from the last player done (DATA`MARKS`AT).
+      # 
+      # The old marks, on a player or an account: BBOARD`B<board key> holds the number up to which the board
+      # is read, BBOARD`P<post number> the number up to which that post's thread is, with FOLLOW under it
+      # when the post is followed.
+      # DATA`MARKS`MOVED is when the old marks were all moved, DATA`MARKS`COPIED when characters' marks were
+      # copied to their accounts. Starts whichever has not been done.
+      INC`MARKS`CHECK: |-
+        @assert cor(not(strlen(get({{bboards}}/DATA`MARKS`MOVED))),u({{bboards}}/FUN`MARKS`COPIES));@trigger {{bboards}}/INC`MARKS`NEXT
+      # Post %<post>, before old marks are moved: where it is by its number, for FUN`MARKS`THREADSEEN; and
+      # everyone's own comments on it are read, which the old marks did not say.
+      INC`MARKS`POST: |-
+        &DATA`MARKS`POST`[get(%<post>/SEQ)] {{bboards}}=%<post>;@dolist/inline setunion(squish(iter(u({{bboards}}/FUN`STORE`COMMENTKEYS,%<post>),if(isdbref(get(%<post>/C`%i0`BY)),get(%<post>/C`%i0`BY)))),)={@ids/add/quiet [u({{bboards}}/FUN`READING`HOLDER,##)]/bboards_seen=u({{bboards}}/FUN`STORE`VIEWERCOMMENTS,%<post>,##)}
+      # 1 while characters' marks are still to be copied to their accounts, which is where the game keeps them.
+      FUN`MARKS`COPIES: |-
+        cand(strmatch(get(%!/DATA`CONFIG`READ-STORE),account),not(strlen(get(%!/DATA`MARKS`COPIED))))
+      # The next player: 100 of their old marks and 100 of their account's, and again until none are left;
+      # then the copy to the account when that is due; then the player after them.
+      INC`MARKS`NEXT: |-
+        think setq(marks_player,first(lsearch(all,type,player,mindb,inc(firstof(get({{bboards}}/DATA`MARKS`AT),0)))));@assert strlen(%q<marks_player>)={@include {{bboards}}/INC`MARKS`DONE};think setqm(marks_self,u({{bboards}}/FUN`READER`SELF,%q<marks_player>),
+        marks_account,account(%q<marks_player>));@dolist/inline %q<marks_self> %q<marks_account>={@include/nobreak/args {{bboards}}/INC`MARKS`MOVE=holder,##};@break words(iter(%q<marks_self> %q<marks_account>,u({{bboards}}/FUN`MARKS`THREADS,%i0)))={@trigger {{bboards}}/INC`MARKS`NEXT};@include/nobreak {{bboards}}/INC`MARKS`COPY;&DATA`MARKS`AT {{bboards}}=after(%q<marks_player>,#);@trigger {{bboards}}/INC`MARKS`NEXT
+      # The names of the old thread marks on %0, at most 100.
+      FUN`MARKS`THREADS: |-
+        extract(lattr(%0/BBOARD`P*),1,100)
+      # The old marks on %<holder>: those of boards, and up to 100 of threads, which go once they are moved.
+      INC`MARKS`MOVE: |-
+        think setq(marks_threads,u({{bboards}}/FUN`MARKS`THREADS,%<holder>));@dolist/inline lattr(%<holder>/BBOARD`B*)={@include/nobreak/args {{bboards}}/INC`MARKS`MOVEBOARD=holder,%<holder>,attribute,##};@break not(words(%q<marks_threads>));@ids/add/quiet %<holder>/bboards_seen=iter(%q<marks_threads>,u({{bboards}}/FUN`MARKS`THREADSEEN,after(%i0,`P),get(%<holder>/%i0)));@ids/add/quiet %<holder>/bboards_followed=iter(%q<marks_threads>,if(strlen(get(%<holder>/%i0`FOLLOW)),after(%i0,`P)));@dolist/inline %q<marks_threads>=@wipe %<holder>/##
+      # The old mark %<attribute> on %<holder>: everything on that board up to its number is read. It is 0 from then on.
+      INC`MARKS`MOVEBOARD: |-
+        think setqm(marks_board,get({{bboards}}/DATA`MARKS`BOARD`[after(%<attribute>,`B)]),
+        marks_up_to,get(%<holder>/%<attribute>));@assert cand(isint(%q<marks_up_to>),gt(%q<marks_up_to>,0));&%<attribute> %<holder>=0;@assert strlen(%q<marks_board>);@include/args {{bboards}}/INC`DO`SEEBOARD=holder,%<holder>,board,%q<marks_board>,last,%q<marks_up_to>
+      # What an old mark of %1 on post number %0 says is read: the post, and its comments up to %1.
+      FUN`MARKS`THREADSEEN: |-
+        if(cand(isint(%1),gte(%1,%0)),%0 [if(strlen(get(%!/DATA`MARKS`POST`%0)),ids(get(%!/DATA`MARKS`POST`%0)/bboards_comments,:%1))])
+      # What %q<marks_self> has read, follows, left and chose, copied to %q<marks_account> when that is due. What
+      # the account chose itself stays.
+      INC`MARKS`COPY: |-
+        @assert cand(strlen(%q<marks_account>),u({{bboards}}/FUN`MARKS`COPIES));@dolist/inline bboards_seen bboards_followed={@ids/add/quiet %q<marks_account>/##=ids(%q<marks_self>/##)};@dolist/inline BBOARD`NOTIFY BBOARD`FORMAT [lattr(%q<marks_self>/BBOARD`B*)] [lattr(%q<marks_self>/BBOARD`B*`LEFT)] [lattr(%q<marks_self>/BBOARD`B*`NOTIFY)]={@if cand(strlen(get(%q<marks_self>/##)),not(strlen(get(%q<marks_account>/##))))={&## %q<marks_account>=get(%q<marks_self>/##)}}
+      # Every player is done: records it, and clears what the move needed (INC`TICK`POST, INC`TICK`BOARD).
+      INC`MARKS`DONE: |-
+        @if u({{bboards}}/FUN`MARKS`COPIES)={&DATA`MARKS`COPIED {{bboards}}=secs()};&DATA`MARKS`MOVED {{bboards}}=secs();@dolist/inline AT POST BOARD=@wipe {{bboards}}/DATA`MARKS`##
       # The starting boards. Two categories at the top; Public holds two boards of its own.
       INC`SEED`RUN: |-
         @include {{bboards}}/INC`SEED`CATEGORIES;@include/args {{bboards}}/INC`SEED`OFFICIAL=category,%q<seed_official_category>;@include/args {{bboards}}/INC`SEED`COMMUNITY=category,%q<seed_community_category>;@include/args {{bboards}}/INC`SEED`PUBLIC=board,%q<seed_public_board>
@@ -599,11 +622,14 @@ objects:
       # 1 when %0 is a post.
       FUN`IS`POST: |-
         cand(isdbref(%0),strmatch(objid(parent(%0)),{{post_proto}}))
-      # What viewer %0 has read, left, follows and chose (BBOARD`B<key>, BBOARD`P<seq>, BBOARD`NOTIFY,
+      # What viewer %0 has read, follows, left and chose (bboards_seen, bboards_followed, BBOARD`B<key>, BBOARD`NOTIFY,
       # BBOARD`FORMAT): their account (#acct:<key>) when DATA`CONFIG`READ-STORE is account and they are on one,
       # so every character on it shares them; else where FUN`READER`SELF keeps the rest.
       FUN`READING`HOLDER: |-
         if(cand(strmatch(get(%!/DATA`CONFIG`READ-STORE),account),strlen(setr(reading_account,account(%0)))),%q<reading_account>,u(%!/FUN`READER`SELF,%0))
+      # The id set of what viewer %0 has read.
+      FUN`READING`SEENSET: |-
+        u(%!/FUN`READING`HOLDER,%0)/bboards_seen
       # Every account a player is on, for clearing marks: whatever DATA`CONFIG`READ-STORE says now, since
       # marks left from an earlier setting stay on the account. A search never finds an account, so they
       # are found through their characters.
@@ -774,94 +800,68 @@ objects:
         path_comment_number,%0,
         path_kind,comment,
         path_label,%q<path_label>/%0),setq(path_error,if(words(%q<comment_keys>),%q<path_label> has no comment %0%; it has [words(%q<comment_keys>)].,%q<path_label> has no comments.)))]
-      # Viewer %1's catch-up mark on board %0: every item numbered at or below it is read.
-      FUN`READING`BOARDMARK: |-
-        firstof(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`B[get(%0/KEY)]),0)
-      # Viewer %1 has read everything on post %0 numbered at or below this; %2 is their mark on its board.
-      FUN`READING`THREADMARK: |-
-        max(%2,firstof(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`P[get(%0/SEQ)]),0))
-      # How many comments on post %0 are numbered above %1 and not by viewer %2. Comment numbers rise in
-      # the order written, so both counts come from halving a sorted list.
+      # The id sets of everything on boards %0: their posts and comments.
+      FUN`STORE`ITEMSETS: |-
+        iter(%0,%i0/bboards_posts %i0/bboards_comments)
+      # The comments on post %0, or on every post of board %0, that viewer %1 has not read, oldest first.
+      FUN`READING`NEWCOMMENTKEYS: |-
+        idscan(%0/bboards_comments,without,u(%!/FUN`READING`SEENSET,%1),,list)
+      # How many those are.
       FUN`READING`NEWCOMMENTS: |-
-        sub(u(%!/FUN`LIST`COUNTABOVE,u(%!/FUN`STORE`COMMENTKEYS,%0),%1),u(%!/FUN`LIST`COUNTABOVE,u(%!/FUN`STORE`VIEWERCOMMENTS,%0,%2),%1))
-      # The numbers of viewer %1's comments on post %0, oldest first.
+        idscan(%0/bboards_comments,without,u(%!/FUN`READING`SEENSET,%1),,count)
+      # The numbers of player %1's comments on post %0, oldest first.
       FUN`STORE`VIEWERCOMMENTS: |-
         sort(edit(edit(wildgrep(%0,C`*`BY,objid(%1)),C`,),`BY,),n)
-      # How many numbers in ascending list %0 are above %1. Halves the list: 2,000 numbers take 11 steps.
-      FUN`LIST`COUNTABOVE: |-
-        setqm(list_bisect_items,%0,
-        list_bisect_low,1,
-        list_bisect_high,inc(words(%0)))[null(iter(lnum(1,40),if(gte(%q<list_bisect_low>,%q<list_bisect_high>),ibreak(),setq(list_bisect_middle,div(add(%q<list_bisect_low>,%q<list_bisect_high>),2))[if(gt(extract(%q<list_bisect_items>,%q<list_bisect_middle>,1),%1),setq(list_bisect_high,%q<list_bisect_middle>),setq(list_bisect_low,inc(%q<list_bisect_middle>)))])))][sub(inc(words(%q<list_bisect_items>)),%q<list_bisect_low>)]
-      # New items on post %0 for viewer %1 with mark %2: 1 when the post is unread, plus its new comments.
-      FUN`READING`NEWONPOST: |-
-        setq(reader_thread_mark,u(%!/FUN`READING`THREADMARK,%0,%1,%2))[add(gt(get(%0/SEQ),%q<reader_thread_mark>),if(gt(firstof(get(%0/LAST),0),%q<reader_thread_mark>),u(%!/FUN`READING`NEWCOMMENTS,%0,%q<reader_thread_mark>,%1),0))]
-      # New items on board %0's own posts for viewer %1: unread posts plus new comments not by them.
-      # Nothing to count when nothing on the board or below it is past the viewer's mark.
+      # New items for viewer %1 on boards %0 themselves: unread posts and comments.
       FUN`READING`NEWONBOARD: |-
-        setq(reader_board_mark,u(%!/FUN`READING`BOARDMARK,%0,%1))[if(lte(firstof(get(%0/LAST),0),%q<reader_board_mark>),0,u(%!/FUN`READING`COUNTS,%0,%1,%q<reader_board_mark>)[add(%q<unread_post_count>,%q<unread_comment_count>)])]
-      # Viewer %1's unread posts and new comments on board %0, with mark %2. Sets %q<unread_post_count> and %q<unread_comment_count>
-      # (how many), %q<unread_first_post> (the first unread post in number order), %q<unread_post_seqs> (the sequence
-      # numbers of the oldest unread posts) and %q<unread_comment_posts> (the posts with new comments).
-      # Posts after the pins are in creation order and SEQ rises with it, so the unread ones are those
-      # from the first SEQ above the mark, found by halving; the reader's own P leaves, few by design,
-      # take out the ones read out of order. HOT holds the posts most recently commented on, by LAST, so
-      # new comments are found walking it back to the mark; when HOT is full and all of it is new, every
-      # post is checked.
+        if(words(%0),idscan(u(%!/FUN`STORE`ITEMSETS,%0),without,u(%!/FUN`READING`SEENSET,%1),,count),0)
+      # What is new on board %0 for viewer %1. Sets %q<unread_post_count> and %q<unread_comment_count> (how many),
+      # %q<reading_pins> (every pin), %q<board_unread_pins> (the unread ones), %q<board_items> (the posts after the
+      # pins), %q<unread_first_post> (the first unread post in number order) and %q<unread_comment_posts> (the posts
+      # with new comments).
       FUN`READING`COUNTS: |-
-        u(%!/FUN`READING`COUNTS`PINS,%0,%1,%2)[u(%!/FUN`READING`COUNTS`PLACES,%0,%1,%2)][setqm(unread_post_count,add(words(%q<board_unread_pins>),sub(inc(%q<board_item_count>),%q<board_first_new_index>),-[words(%q<reader_read_places>)]),
-        unread_first_post,firstof(first(%q<board_unread_pins>),%q<board_first_unread>),
-        unread_post_seqs,squish(iter(%q<board_unread_pins>,get(%i0/SEQ)) [if(strlen(%q<board_first_unread>),get(%q<board_first_unread>/SEQ))]),
-        unread_comment_posts,,
-        board_hot_posts,get(%0/HOT))][u(%!/FUN`READING`COUNTS`COMMENTS,%0,%1,%2)]
-      # The pins on board %0 viewer %1 has not read all of, with mark %2. Sets %q<reading_pins> (every pin) and
-      # %q<board_unread_pins> (the unread ones).
-      FUN`READING`COUNTS`PINS: |-
         setqm(reading_pins,u(%!/FUN`STORE`PINS,%0),
-        board_unread_pins,)[null(iter(%q<reading_pins>,if(gt(get(%i0/SEQ),u(%!/FUN`READING`THREADMARK,%i0,%1,%2)),setq(board_unread_pins,%q<board_unread_pins> %i0))))]
-      # The unread posts after the pins on board %0 for viewer %1, with mark %2. Sets %q<board_items> and %q<board_item_count>
-      # (the posts after the pins), %q<board_first_new_index> (the first place above the mark), %q<reader_mark_holder>,
-      # %q<reader_read_places> (places above it already read) and %q<board_first_unread> (the first unread post).
-      FUN`READING`COUNTS`PLACES: |-
-        setqm(board_items,setdiff(lcon(%0),%q<reading_pins>,%b,d),
-        board_item_count,words(%q<board_items>),
-        board_first_new_index,u(%!/FUN`READING`FIRSTNEWER,1,inc(%q<board_item_count>),%2),
-        reader_mark_holder,u(%!/FUN`READING`HOLDER,%1),
-        reader_read_places,squish(iter(lattr(%q<reader_mark_holder>/BBOARD`P*),setq(reader_mark_seq,after(%i0,`P))[if(cand(gt(%q<reader_mark_seq>,%2),gte(get(%q<reader_mark_holder>/%i0),%q<reader_mark_seq>)),setq(reader_mark_place,u(%!/FUN`STORE`PLACEOFSEQ,%q<reader_mark_seq>))[if(gte(%q<reader_mark_place>,%q<board_first_new_index>),%q<reader_mark_place>)])])),
-        board_first_unread,)[null(iter(lnum(%q<board_first_new_index>,%q<board_item_count>),if(member(%q<reader_read_places>,%i0),,setq(board_first_unread,extract(%q<board_items>,%i0,1))[ibreak()])))]
-      # The posts on board %0 with comments viewer %1 has not read, with mark %2, walking %q<board_hot_posts> back to
-      # the mark. Sets %q<board_hot_sufficient>, %q<unread_comment_posts> and %q<unread_comment_count>.
+        board_unread_pins,squish(iter(%q<reading_pins>,if(u(%!/FUN`READING`ISUNREAD,%i0,%1),%i0))),
+        board_items,setdiff(lcon(%0),%q<reading_pins>,%b,d),
+        unread_post_count,idscan(%0/bboards_posts,without,u(%!/FUN`READING`SEENSET,%1),,count),
+        unread_comment_count,u(%!/FUN`READING`NEWCOMMENTS,%0,%1),
+        unread_first_post,if(words(%q<board_unread_pins>),first(%q<board_unread_pins>),if(%q<unread_post_count>,extract(%q<board_items>,u(%!/FUN`STORE`PLACEOFSEQ,idscan(%0/bboards_posts,without,u(%!/FUN`READING`SEENSET,%1),,first),%0),1))),
+        unread_comment_posts,)[if(%q<unread_comment_count>,u(%!/FUN`READING`COUNTS`COMMENTS,%0,%1))]
+      # The posts on board %0 with comments viewer %1 has not read, in %q<unread_comment_posts>. HOT holds the
+      # posts most recently commented on, so it is walked back until every new comment is accounted for;
+      # only then the posts not in it.
       FUN`READING`COUNTS`COMMENTS: |-
-        setq(board_hot_sufficient,not(cand(gte(words(%q<board_hot_posts>),u(%!/FUN`HOT`SIZE)),gt(get(first(%q<board_hot_posts>)/LAST),%2))))[if(not(%q<board_hot_sufficient>),setq(board_hot_posts,u(%!/FUN`STORE`POSTS,%0)))][null(iter(revwords(%q<board_hot_posts>),if(gt(firstof(get(%i0/LAST),0),%2),setq(reader_hot_thread_mark,u(%!/FUN`READING`THREADMARK,%i0,%1,%2))[if(gt(firstof(get(%i0/LAST),0),%q<reader_hot_thread_mark>),if(u(%!/FUN`READING`NEWCOMMENTS,%i0,%q<reader_hot_thread_mark>,%1),setq(unread_comment_posts,%q<unread_comment_posts> %i0)))],if(%q<board_hot_sufficient>,ibreak()))))][setqm(unread_comment_posts,squish(%q<unread_comment_posts>),
-        unread_comment_count,lmath(add,0 [iter(%q<unread_comment_posts>,u(%!/FUN`READING`NEWCOMMENTS,%i0,u(%!/FUN`READING`THREADMARK,%i0,%1,%2),%1))]))]
-      # The first place from %0 up to %1 in %q<board_items> (posts in creation order) whose SEQ is above %2;
-      # %1 when there is none. Halves the range, so a board of 2,000 posts takes 11 reads.
-      FUN`READING`FIRSTNEWER: |-
-        setqm(board_bisect_low,%0,
-        board_bisect_high,%1)[null(iter(lnum(1,40),if(gte(%q<board_bisect_low>,%q<board_bisect_high>),ibreak(),setq(board_bisect_middle,div(add(%q<board_bisect_low>,%q<board_bisect_high>),2))[if(gt(get(extract(%q<board_items>,%q<board_bisect_middle>,1)/SEQ),%2),setq(board_bisect_high,%q<board_bisect_middle>),setq(board_bisect_low,inc(%q<board_bisect_middle>)))])))]%q<board_bisect_low>
-      # The place in %q<board_items> of the post whose SEQ is %0, or 0.
+        setqm(unread_comments_left,%q<unread_comment_count>,
+        board_hot_posts,get(%0/HOT))[null(iter(revwords(%q<board_hot_posts>) [setdiff(u(%!/FUN`STORE`POSTS,%0),%q<board_hot_posts>,%b,d)],if(gt(%q<unread_comments_left>,0),setq(post_unread_comments,u(%!/FUN`READING`NEWCOMMENTS,%i0,%1))[if(%q<post_unread_comments>,setqm(unread_comment_posts,%q<unread_comment_posts> %i0,
+        unread_comments_left,sub(%q<unread_comments_left>,%q<post_unread_comments>)))],ibreak())))][setq(unread_comment_posts,squish(%q<unread_comment_posts>))]
+      # The place of post number %0 among board %1's posts after the pins, which are in the order of their
+      # numbers. %q<reading_pins> holds the pins.
       FUN`STORE`PLACEOFSEQ: |-
-        setq(post_place,u(%!/FUN`READING`FIRSTNEWER,1,inc(words(%q<board_items>)),dec(%0)))[if(cand(lte(%q<post_place>,words(%q<board_items>)),eq(get(extract(%q<board_items>,%q<post_place>,1)/SEQ),%0)),%q<post_place>,0)]
+        sub(ids(%1/bboards_posts,:%0,count),words(squish(iter(%q<reading_pins>,if(lte(get(%i0/SEQ),%0),x)))))
       # How many posts a board's HOT list holds.
       FUN`HOT`SIZE: |-
         300
       # New items for viewer %1 on board %0 (or under the top level) and the boards below it that they
-      # read and have not left. The registers it sets (board_*, reader_*, unread_*, children_*,
-      # descendants_*) are scratch no caller reads, so a row loop calls it with u(), not ulocal().
+      # read and have not left. The registers it sets (children_*, descendants_*) are scratch no caller
+      # reads, so a row loop calls it with u(), not ulocal().
       FUN`READING`NEWBELOW: |-
-        lmath(add,0 [if(u(%!/FUN`IS`TOP,%0),,u(%!/FUN`READING`NEWONBOARD,%0,%1))] [iter(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0),u(%!/FUN`READING`NEWONBOARD,first(%i0,~),%1))])
+        u(%!/FUN`READING`NEWONBOARD,squish([if(not(u(%!/FUN`IS`TOP,%0)),%0)] [iter(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0),first(%i0,~))]),%1)
       # 1 when viewer %1 has left board %0.
       FUN`READING`HASLEFT: |-
         t(strlen(get(u(%!/FUN`READING`HOLDER,%1)/BBOARD`B[get(%0/KEY)]`LEFT)))
       # 1 when post %0 is unread for viewer %1.
       FUN`READING`ISUNREAD: |-
-        gt(get(%0/SEQ),u(%!/FUN`READING`THREADMARK,%0,%1,u(%!/FUN`READING`BOARDMARK,u(%!/FUN`STORE`PARENT,%0),%1)))
+        not(ids(u(%!/FUN`READING`SEENSET,%1),get(%0/SEQ),count))
+      # 1 when viewer %1 follows post %0.
+      FUN`READING`FOLLOWS: |-
+        ids(u(%!/FUN`READING`HOLDER,%1)/bboards_followed,get(%0/SEQ),count)
       # A category named %<name> at level %<parent>, last. Sets %q<category_new_id> to its key.
       INC`DO`NEWCATEGORY: |-
         think setq(category_new_id,inc(get({{store}}/SEQ)));&SEQ {{store}}=%q<category_new_id>;&CAT`%q<category_new_id> %<parent>=%<name>;&CATS %<parent>=trim(get(%<parent>/CATS) %q<category_new_id>);&RENUM %<parent>=%q<category_new_id>
       # A board named %<name> at level %<parent> (the store or a board), in category %<category> (a key, or
       # empty), last. Sets %q<board_new_object> to its objid. Every hook starts as its comment.
       INC`DO`NEWBOARD: |-
-        think setq(board_new_seq,inc(get({{store}}/SEQ)));&SEQ {{store}}=%q<board_new_seq>;think setq(board_new_object,objid(create(%<name>)));@parent %q<board_new_object>={{board_proto}};@set %q<board_new_object>=NO_COMMAND;&KEY %q<board_new_object>=%q<board_new_seq>;&AT %q<board_new_object>=secs();&ACTIVE %q<board_new_object>=secs();&LAST %q<board_new_object>=%q<board_new_seq>;&CATEGORY %q<board_new_object>=%<category>;@dolist/inline get({{bboards}}/DATA`HOOKS)=&ON`%i0 %q<board_new_object>=get({{bboards}}/DATA`HOOKDOC`%i0);@tel %q<board_new_object>={{store}};&UP %q<board_new_object>=%<parent>;&ORDER %<parent>=trim(get(%<parent>/ORDER) %q<board_new_object>);&RENUM %<parent>=%q<board_new_seq>
+        think setq(board_new_seq,inc(get({{store}}/SEQ)));&SEQ {{store}}=%q<board_new_seq>;think setq(board_new_object,objid(create(%<name>)));@parent %q<board_new_object>={{board_proto}};@set %q<board_new_object>=NO_COMMAND;&KEY %q<board_new_object>=%q<board_new_seq>;&AT %q<board_new_object>=secs();&ACTIVE %q<board_new_object>=secs();&CATEGORY %q<board_new_object>=%<category>;@dolist/inline get({{bboards}}/DATA`HOOKS)=&ON`%i0 %q<board_new_object>=get({{bboards}}/DATA`HOOKDOC`%i0);@tel %q<board_new_object>={{store}};&UP %q<board_new_object>=%<parent>;&ORDER %<parent>=trim(get(%<parent>/ORDER) %q<board_new_object>);&RENUM %<parent>=%q<board_new_seq>
       # Path %<path> must name a post or comment the reader may change, as an author or moderator.
       # Sets the path_ registers and %q<item_moderator_acting> (1 when only a moderator may make the change).
       INC`NEED`ITEM: |-
@@ -939,10 +939,9 @@ objects:
       # Clears the text and author of post %q<path_post>, keeping its place for the comments under it.
       INC`DO`BLANKPOST: |-
         @dolist/inline TITLE TEXT SOURCE BY NAME ANON=&## %q<path_post>
-      # Takes post %<post> off board %<board> and destroys it; the readers' leaves for it are cleared one
-      # character per queue entry.
+      # Takes post %<post> off board %<board>, with its comments, and destroys it.
       INC`DO`DESTROYPOST: |-
-        think setq(post_destroy_sequence,get(%<post>/SEQ));&PINS %<board>=remove(get(%<board>/PINS),%<post>);&HOT %<board>=remove(get(%<board>/HOT),%<post>);@tel %<post>={{bboards}};@nuke %<post>;@nuke %<post>;&RENUM %<board>=get({{store}}/SEQ);@dolist lsearch(all,type,player,elock,BBOARD`P%q<post_destroy_sequence>:*) {{readers}} [u({{bboards}}/FUN`READING`ACCOUNTS)]=@wipe ##/BBOARD`P%q<post_destroy_sequence>
+        @ids/remove/quiet %<board>/bboards_posts=get(%<post>/SEQ);@ids/remove/quiet %<board>/bboards_comments=ids(%<post>/bboards_comments);&PINS %<board>=remove(get(%<board>/PINS),%<post>);&HOT %<board>=remove(get(%<board>/HOT),%<post>);@tel %<post>={{bboards}};@nuke %<post>;@nuke %<post>;&RENUM %<board>=get({{store}}/SEQ)
       # Removes comment %q<path_comment_key> on post %q<path_post>: with replies under it, it keeps its place
       # marked removed; otherwise it leaves the thread and the comments after it move up one.
       INC`REMOVE`COMMENT: |-
@@ -964,7 +963,7 @@ objects:
         remove_previous_comment,extract(%q<remove_thread>,dec(match(%q<remove_thread>,%q<path_comment_key>)),1));&THREAD %q<path_post>=remove(%q<remove_thread>,%q<path_comment_key>);@if cand(not(strmatch(%q<remove_thread_root>,%q<path_comment_key>)),strmatch(get(%q<path_post>/C`%q<remove_thread_root>`END),%q<path_comment_key>))={&C`%q<remove_thread_root>`END %q<path_post>=%q<remove_previous_comment>}
       # Removes comment %q<path_comment_key> from post %q<path_post>, with its leaves.
       INC`REMOVECOMMENT`CLEAR: |-
-        @wipe %q<path_post>/C`%q<path_comment_key>
+        @wipe %q<path_post>/C`%q<path_comment_key>;@dolist/inline %q<path_post> %q<path_current>=@ids/remove/quiet ##/bboards_comments=%q<path_comment_key>
       # Tells the reader the comment is gone and which numbers moved up, and runs the board's ON`REMOVE hook.
       INC`REMOVECOMMENT`ANNOUNCE: |-
         @pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Removed [if(%q<item_moderator_acting>,%q<remove_author_display>'s,your)] comment %[%q<path_comment_number>%] on %q<remove_post_path>.[switch(sub(%q<remove_total_count>,%q<path_comment_number>),0,,1,%b%[%q<remove_total_count>%] is now %[%q<path_comment_number>%].,%b%[[inc(%q<path_comment_number>)]%]-%[%q<remove_total_count>%] are now %[%q<path_comment_number>%]-%[[dec(%q<remove_total_count>)]%].)]);@trigger/args %q<path_current>/ON`REMOVE=0,%q<path_post>,1,%q<viewer_objid>,2,%q<path_comment_key>,3,get(%q<path_post>/TITLE),post,%q<path_post>,actor,%q<viewer_objid>,comment,%q<path_comment_key>,title,get(%q<path_post>/TITLE)
@@ -1033,10 +1032,10 @@ objects:
       INC`MOVE`SOURCE: |-
         @include/args {{bboards}}/INC`NEED`MODERATEDPOST=path,%q<move_source_path>;@assert not(strmatch(%q<path_current>,%q<move_destination>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_label> is already on %q<move_destination_label>.);think setqm(move_origin,%q<path_current>,
         move_origin_label,%q<path_label>)
-      # Takes post %q<path_post> off %q<move_origin>'s pins and HOT list, puts it on %q<move_destination>, brings
-      # that board's HOT list and the LAST of it and the boards above it up to date, and renumbers both boards.
+      # Takes post %q<path_post> off %q<move_origin>'s id sets, pins and HOT list, puts it on %q<move_destination>, brings
+      # that board's id sets and HOT list up to date, and renumbers both boards.
       INC`MOVE`TRANSFER: |-
-        &PINS %q<move_origin>=remove(get(%q<move_origin>/PINS),%q<path_post>);&HOT %q<move_origin>=remove(get(%q<move_origin>/HOT),%q<path_post>);@tel %q<path_post>=%q<move_destination>;&HOT %q<move_destination>=u({{bboards}}/FUN`HOT`SORT,squish(get(%q<move_destination>/HOT) [if(words(u({{bboards}}/FUN`STORE`COMMENTKEYS,%q<path_post>)),%q<path_post>)]));@dolist/inline u({{bboards}}/FUN`STORE`ANCESTRY,%q<move_destination>)={@if gt(get(%q<path_post>/LAST),firstof(get(##/LAST),0))={&LAST ##=get(%q<path_post>/LAST)}};&RENUM %q<move_origin>=get({{store}}/SEQ);&RENUM %q<move_destination>=get({{store}}/SEQ)
+        @ids/remove/quiet %q<move_origin>/bboards_posts=get(%q<path_post>/SEQ);@ids/remove/quiet %q<move_origin>/bboards_comments=ids(%q<path_post>/bboards_comments);&PINS %q<move_origin>=remove(get(%q<move_origin>/PINS),%q<path_post>);&HOT %q<move_origin>=remove(get(%q<move_origin>/HOT),%q<path_post>);@tel %q<path_post>=%q<move_destination>;@ids/add/quiet %q<move_destination>/bboards_posts=get(%q<path_post>/SEQ);@ids/add/quiet %q<move_destination>/bboards_comments=ids(%q<path_post>/bboards_comments);&HOT %q<move_destination>=u({{bboards}}/FUN`HOT`SORT,squish(get(%q<move_destination>/HOT) [if(words(u({{bboards}}/FUN`STORE`COMMENTKEYS,%q<path_post>)),%q<path_post>)]));&RENUM %q<move_origin>=get({{store}}/SEQ);&RENUM %q<move_destination>=get({{store}}/SEQ)
       # Tells the moderator where the post went, and runs ON`MOVE on both boards.
       INC`MOVE`ANNOUNCE: |-
         @pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Moved %q<move_origin_label> to [u({{bboards}}/FUN`PATH`OFPOST,%q<path_post>)]%, comments and all.);@trigger/args %q<move_origin>/ON`MOVE=0,%q<path_post>,1,%q<viewer_objid>,2,%q<move_origin>,3,%q<move_destination>,post,%q<path_post>,actor,%q<viewer_objid>,from,%q<move_origin>,to,%q<move_destination>;@trigger/args %q<move_destination>/ON`MOVE=0,%q<path_post>,1,%q<viewer_objid>,2,%q<move_origin>,3,%q<move_destination>,post,%q<path_post>,actor,%q<viewer_objid>,from,%q<move_origin>,to,%q<move_destination>
@@ -1148,7 +1147,7 @@ objects:
         @assert %q<reader_at_post>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,e needs a post or comment.);think u({{bboards}}/FUN`COMMAND`PARSE,edit,,u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>)[if(strlen(%q<reader_comment>),/[u({{bboards}}/FUN`STORE`COMMENTNUMBER,%q<reader_place>,%q<reader_comment>)])]=%q<reader_key_rest>);@include {{bboards}}/INC`CMD`EDIT
       # f: follows this post, or stops following it.
       INC`READER`KEY`FOLLOW: |-
-        @assert %q<reader_at_post>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,f needs a post.);think setq(reader_follow_action,if(strlen(get(%q<reader_holder>/BBOARD`P[get(%q<reader_place>/SEQ)]`FOLLOW)),unfollow,follow))[u({{bboards}}/FUN`COMMAND`PARSE,%q<reader_follow_action>,,u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>))];@include {{bboards}}/INC`CMD`[ucstr(%q<reader_follow_action>)]
+        @assert %q<reader_at_post>=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,f needs a post.);think setq(reader_follow_action,if(u({{bboards}}/FUN`READING`FOLLOWS,%q<reader_place>,%q<viewer_objid>),unfollow,follow))[u({{bboards}}/FUN`COMMAND`PARSE,%q<reader_follow_action>,,u({{bboards}}/FUN`PATH`OFPOST,%q<reader_place>))];@include {{bboards}}/INC`CMD`[ucstr(%q<reader_follow_action>)]
       # m: marks this board read, or the board of the post the reader is on.
       INC`READER`KEY`MARK: |-
         @assert cor(%q<reader_at_post>,%q<reader_at_board>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,m needs a board.);think u({{bboards}}/FUN`COMMAND`PARSE,catchup,,u({{bboards}}/FUN`PATH`OFBOARD,if(%q<reader_at_post>,u({{bboards}}/FUN`STORE`PARENT,%q<reader_place>),%q<reader_place>)));@include {{bboards}}/INC`CMD`CATCHUP
@@ -1278,15 +1277,10 @@ objects:
         page_last_index,sub(words(%q<board_unpinned_posts>),mul(sub(%q<page_count>,%q<screen_page_number>),%q<page_size>)),
         page_first_index,max(1,inc(sub(%q<page_last_index>,%q<page_size>))),
         board_shown_posts,%q<screen_pins> [if(gt(%q<page_last_index>,0),extract(%q<board_unpinned_posts>,%q<page_first_index>,inc(sub(%q<page_last_index>,%q<page_first_index>))))])
-      # What is new on board %0 for viewer %1, counted only when something on it is newer than their
-      # mark. Sets %q<reader_board_mark> (the mark), %q<unread_count> (unread posts), %q<board_new_comments> (new comments) and %q<unread_comment_posts> (the
-      # posts with new comments).
+      # What is new on board %0 for viewer %1. Sets %q<unread_count> (unread posts) and %q<board_new_comments> (new comments).
       FUN`SCREEN`BOARD`COUNTS: |-
-        setqm(unread_count,0,
-        board_new_comments,0,
-        unread_comment_posts,,
-        reader_board_mark,u(%!/FUN`READING`BOARDMARK,%0,%1))[if(gt(firstof(get(%0/LAST),0),%q<reader_board_mark>),u(%!/FUN`READING`COUNTS,%0,%1,%q<reader_board_mark>)[setqm(unread_count,%q<unread_post_count>,
-        board_new_comments,%q<unread_comment_count>)])]
+        setqm(unread_count,idscan(%0/bboards_posts,without,u(%!/FUN`READING`SEENSET,%1),,count),
+        board_new_comments,u(%!/FUN`READING`NEWCOMMENTS,%0,%1))
       # The post table for the posts on this page of board %0 (number path %2), as viewer %1: %q<table_column_1> to
       # %q<table_column_6>, a heading then one cell a line. Sets %q<board_post_marks> to the rows' marks.
       FUN`SCREEN`BOARD`ROWS: |-
@@ -1300,21 +1294,20 @@ objects:
       # Post %0's row for viewer %1 on the board at number path %2, each cell added to its column: mark,
       # number, title, author, comments (and how many are new), last active.
       FUN`SCREEN`BOARD`ROW: |-
-        setqm(post_thread_mark,u(%!/FUN`READING`THREADMARK,%0,%1,%q<reader_board_mark>),
-        post_number,add(%q<board_count>,match(%q<board_post_list>,%0)),
-        post_mark,u(%!/FUN`SCREEN`BOARD`MARK,%0,%q<post_thread_mark>),
+        setqm(post_number,add(%q<board_count>,match(%q<board_post_list>,%0)),
+        post_mark,u(%!/FUN`SCREEN`BOARD`MARK,%0,%1),
         board_post_marks,%q<board_post_marks> %q<post_mark>,
-        post_new_comments,if(member(%q<unread_comment_posts>,%0),u(%!/FUN`READING`NEWCOMMENTS,%0,%q<post_thread_mark>,%1),0),
+        post_new_comments,if(%q<board_new_comments>,u(%!/FUN`READING`NEWCOMMENTS,%0,%1),0),
         table_column_1,%q<table_column_1>%r[switch(%q<post_mark>,U,tone(info,U),P,standin(📌,P),%q<post_mark>)],
         table_column_2,%q<table_column_2>%r%q<post_number>,
         table_column_3,%q<table_column_3>%r[u(%!/FUN`DISPLAY`LINK,firstof(get(%0/TITLE),%(removed%)),+bbread %2/%q<post_number>)],
         table_column_4,%q<table_column_4>%r[u(%!/FUN`DISPLAY`AUTHOR,%0,,%q<viewer_objid>)],
         table_column_5,%q<table_column_5>%r[words(u(%!/FUN`STORE`COMMENTKEYS,%0))][if(%q<post_new_comments>,%b[tone(info,+%q<post_new_comments>)])],
         table_column_6,%q<table_column_6>%r[u(%!/FUN`DISPLAY`TIME,get(%0/ACTIVE))])
-      # Post %0's mark in the post table, for a reader who has read it up to %1: U unread, P pinned (shown
+      # Post %0's mark in the post table, for viewer %1: U unread, P pinned (shown
       # as a pin, P where the client has no emoji), T times out within three days, or nothing.
       FUN`SCREEN`BOARD`MARK: |-
-        setq(post_timeout_at,u(%!/FUN`STORE`TIMEOUTAT,%0))[cond(gt(get(%0/SEQ),%1),U,member(%q<screen_pins>,%0),P,cand(strlen(%q<post_timeout_at>),lt(sub(%q<post_timeout_at>,secs()),259200)),T,)]
+        setq(post_timeout_at,u(%!/FUN`STORE`TIMEOUTAT,%0))[cond(u(%!/FUN`READING`ISUNREAD,%0,%1),U,member(%q<screen_pins>,%0),P,cand(strlen(%q<post_timeout_at>),lt(sub(%q<post_timeout_at>,secs()),259200)),T,)]
       # The closing rule's title: how many boards and posts, what is new, and which page.
       FUN`SCREEN`BOARD`SUMMARY: |-
         squish(if(words(%q<board_visible_boards>),u(%!/FUN`DISPLAY`PLURAL,words(%q<board_visible_boards>),board)%,) [u(%!/FUN`DISPLAY`PLURAL,%q<board_post_count>,post)][if(%q<unread_count>,%, %q<unread_count> unread)][if(%q<board_new_comments>,%, [u(%!/FUN`DISPLAY`PLURAL,%q<board_new_comments>,new comment)])][if(gt(%q<page_count>,1),%, page %q<screen_page_number> of %q<page_count>)])
@@ -1349,10 +1342,10 @@ objects:
         setqm(comment_number,match(%q<thread_comment_keys>,%1),
         comment_reply_key,get(%0/C`%1`RE),
         comment_reply_number,if(cand(strlen(%q<comment_reply_key>),not(strmatch(%q<comment_reply_key>,%2))),match(%q<thread_comment_keys>,%q<comment_reply_key>)))[if(strlen(get(%0/C`%1`REMOVED)),tone(muted,%[%q<comment_number>%] [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/C`%1`REMOVED))]),tone(if(%3,info,muted),%[%q<comment_number>%]) [tone(strong,u(%!/FUN`DISPLAY`AUTHOR,%0,%1,%q<viewer_objid>))][tone(if(%3,info,muted),%, [u(%!/FUN`DISPLAY`TIMESTAMP,get(%0/C`%1))][if(strlen(%q<comment_reply_number>),%, re %[%q<comment_reply_number>%])][if(get(%0/C`%1`EDITED),%, edited)])][if(%3,%b%b[tone(info,%(new%))])])]
-      # Comment %<comment> on post %<post>, whose conversation starts at %<root>, as %<viewer> who has read
-      # up to %<mark>: the head line and the text, two spaces in when it is a reply, with a * when %<marked> is 1.
+      # Comment %<comment> on post %<post>, whose conversation starts at %<root>, as %<viewer>,
+      # with %q<thread_new_keys> the comments they have not read: the head line and the text, two spaces in when it is a reply, with a * when %<marked> is 1.
       FUN`DISPLAY`COMMENT: |-
-        setqm(comment_is_new,cand(gt(%<comment>,%<mark>),not(strmatch(get(%<post>/C`%<comment>`BY),objid(%<viewer>)))),
+        setqm(comment_is_new,t(member(%q<thread_new_keys>,%<comment>)),
         comment_block,u(%!/FUN`DISPLAY`COMMENTHEAD,%<post>,%<comment>,%<root>,%q<comment_is_new>)[if(not(strlen(get(%<post>/C`%<comment>`REMOVED))),%r[u(%!/FUN`DISPLAY`BODY,%<post>,%<comment>)])])[if(cor(%<marked>,not(strmatch(%<comment>,%<root>))),flex(json(object,gap,0),item(if(%<marked>,tone(info,*)),2),item(%q<comment_block>)),%q<comment_block>)]
       # Post %0's comments in the order a thread shows them: each conversation's top comment, then the
       # replies under it in the order written. Commenting keeps that order on the post (THREAD, and each
@@ -1385,29 +1378,29 @@ objects:
         post_board_path,if(gt(words(%q<post_ancestry>),3),u(%!/FUN`DISPLAY`BOARDNAME,first(%q<post_ancestry>)) / ... / [u(%!/FUN`DISPLAY`BOARDNAME,extract(%q<post_ancestry>,dec(words(%q<post_ancestry>)),1))] / [u(%!/FUN`DISPLAY`BOARDNAME,last(%q<post_ancestry>))],u(%!/FUN`DISPLAY`BOARDNAMES,u(%!/FUN`STORE`PARENT,%0))))][flex(lit({"justify":"between"}),item(%q<post_byline>),item(%q<post_board_path>,>auto))][if(get(%0/CLOSED),%rClosed to comments by [name(get(%0/CLOSED`BY))]%, [u(%!/FUN`DISPLAY`TIME,get(%0/CLOSED))].)]
       # Post %0 (number path %2) and its comments, as viewer %1, page %3 (1 when empty). A page holds
       # FUN`THREAD`PAGESIZE comments in thread order; a page that starts inside a conversation quotes its top
-      # comment first. Sets %q<thread_last_seen> to what reading this page marks read: the post's LAST on the
-      # last page, else 0.
+      # comment first. Sets %q<thread_shown> to what reading this page marks read: the numbers of
+      # its comments, and on the first page the post's.
       FUN`SCREEN`THREAD: |-
         u(%!/FUN`SCREEN`THREAD`PAGE,%0,%1,%3)[rule(%2)]%r[u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)]%r[if(eq(%q<thread_page_number>,1),%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))]%r)][rule(u(%!/FUN`SCREEN`THREAD`SUMMARY,%0,%1),,u(%!/FUN`DISPLAY`THINRULE))]%r[if(words(%q<thread_page_comments>),u(%!/FUN`SCREEN`THREAD`COMMENTS,%0,%1)%r)][rule(end of %2%, page %q<thread_page_number> of %q<thread_page_count>)]%r[u(%!/FUN`SCREEN`THREAD`HINTS,%0,%1,%2)]
-      # Which comments of post %0 viewer %1 sees on page %2 (1 when empty). Sets %q<thread_mark> (what they have
-      # read up to), the FUN`THREAD`ORDER registers, %q<thread_page_number> and %q<thread_page_count> (this page and how many),
-      # %q<thread_page_comments> (the comments on it) and %q<thread_last_seen>.
+      # Which comments of post %0 viewer %1 sees on page %2 (1 when empty). Sets %q<thread_new_keys> (the
+      # comments they have not read), the FUN`THREAD`ORDER registers, %q<thread_page_number> and %q<thread_page_count> (this page and how many),
+      # %q<thread_page_comments> (the comments on it) and %q<thread_shown>.
       FUN`SCREEN`THREAD`PAGE: |-
-        setq(thread_mark,u(%!/FUN`READING`THREADMARK,%0,%1,u(%!/FUN`READING`BOARDMARK,u(%!/FUN`STORE`PARENT,%0),%1)))[u(%!/FUN`THREAD`ORDER,%0)][setqm(thread_page_size,u(%!/FUN`THREAD`PAGESIZE),
+        setq(thread_new_keys,u(%!/FUN`READING`NEWCOMMENTKEYS,%0,%1))[u(%!/FUN`THREAD`ORDER,%0)][setqm(thread_page_size,u(%!/FUN`THREAD`PAGESIZE),
         thread_page_count,max(1,ceil(fdiv(words(%q<thread_order>),%q<thread_page_size>))),
         thread_page_number,if(cand(isint(%2),gt(%2,0)),min(%2,%q<thread_page_count>),1),
         thread_page_first,inc(mul(dec(%q<thread_page_number>),%q<thread_page_size>)),
         thread_page_last,min(words(%q<thread_order>),mul(%q<thread_page_number>,%q<thread_page_size>)),
         thread_page_comments,if(words(%q<thread_order>),extract(%q<thread_order>,%q<thread_page_first>,inc(sub(%q<thread_page_last>,%q<thread_page_first>)))),
-        thread_last_seen,if(eq(%q<thread_page_number>,%q<thread_page_count>),firstof(get(%0/LAST),get(%0/SEQ)),0))]
-      # The comments rule's title for post %0 and viewer %1: how many, how many new, which page.
+        thread_shown,if(eq(%q<thread_page_number>,1),get(%0/SEQ)) %q<thread_page_comments>)]
+      # The comments rule's title for post %0: how many, how many new, which page.
       FUN`SCREEN`THREAD`SUMMARY: |-
-        setq(thread_new_comments,u(%!/FUN`READING`NEWCOMMENTS,%0,%q<thread_mark>,%1))[if(words(%q<thread_comment_keys>),u(%!/FUN`DISPLAY`PLURAL,words(%q<thread_comment_keys>),comment)[if(%q<thread_new_comments>,%, %q<thread_new_comments> new)][if(gt(%q<thread_page_count>,1),%, page %q<thread_page_number> of %q<thread_page_count>)],No comments)]
+        setq(thread_new_comments,words(%q<thread_new_keys>))[if(words(%q<thread_comment_keys>),u(%!/FUN`DISPLAY`PLURAL,words(%q<thread_comment_keys>),comment)[if(%q<thread_new_comments>,%, %q<thread_new_comments> new)][if(gt(%q<thread_page_count>,1),%, page %q<thread_page_number> of %q<thread_page_count>)],No comments)]
       # The comments on this page of post %0 for viewer %1, a blank line between them, under a quote of
       # the first one's conversation when it started on an earlier page.
       FUN`SCREEN`THREAD`COMMENTS: |-
         setqm(thread_first_comment,first(%q<thread_page_comments>),
-        thread_first_root,u(%!/FUN`THREAD`ROOTOF,%q<thread_first_comment>))[if(not(strmatch(%q<thread_first_root>,%q<thread_first_comment>)),u(%!/FUN`DISPLAY`QUOTE,%0,%q<thread_first_root>)%r)][iter(%q<thread_page_comments>,uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,u(%!/FUN`THREAD`ROOTOF,%i0),viewer,%1,mark,%q<thread_mark>,marked,0),%b,%r%r)]
+        thread_first_root,u(%!/FUN`THREAD`ROOTOF,%q<thread_first_comment>))[if(not(strmatch(%q<thread_first_root>,%q<thread_first_comment>)),u(%!/FUN`DISPLAY`QUOTE,%0,%q<thread_first_root>)%r)][iter(%q<thread_page_comments>,uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,u(%!/FUN`THREAD`ROOTOF,%i0),viewer,%1,marked,0),%b,%r%r)]
       # The commands under post %0 (number path %2) for viewer %1: the next page, comment and reply, or
       # back to the board when it takes no comments from them.
       FUN`SCREEN`THREAD`HINTS: |-
@@ -1415,8 +1408,8 @@ objects:
       # Comment %3 on post %0 (number path %2) and the rest of its conversation, as viewer %1, with %3
       # marked. The way to read one conversation of a long thread on its own.
       FUN`SCREEN`CONVERSATION: |-
-        setq(thread_mark,u(%!/FUN`READING`THREADMARK,%0,%1,u(%!/FUN`READING`BOARDMARK,u(%!/FUN`STORE`PARENT,%0),%1)))[u(%!/FUN`THREAD`ORDER,%0)][setqm(conversation_root,u(%!/FUN`THREAD`ROOTOF,%3),
-        conversation_keys,u(%!/FUN`THREAD`CONVERSATION,%q<conversation_root>))][rule(%2/[match(%q<thread_comment_keys>,%3)]%b%bon: [get(%0/TITLE)])]%r[iter(%q<conversation_keys>,uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,%q<conversation_root>,viewer,%1,mark,%q<thread_mark>,marked,strmatch(%i0,%3)),%b,%r%r)]%r[rule(conversation %[[match(%q<thread_comment_keys>,%q<conversation_root>)]%]%, [u(%!/FUN`DISPLAY`PLURAL,words(%q<conversation_keys>),comment)])]%r[if(cand(not(get(%0/CLOSED)),u(%!/FUN`PERMISSION`CAN,u(%!/FUN`STORE`PARENT,%0),comment,%1)),+bbreply %2/[match(%q<thread_comment_keys>,%3)]=<text> answers it.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
+        setq(thread_new_keys,u(%!/FUN`READING`NEWCOMMENTKEYS,%0,%1))[u(%!/FUN`THREAD`ORDER,%0)][setqm(conversation_root,u(%!/FUN`THREAD`ROOTOF,%3),
+        conversation_keys,u(%!/FUN`THREAD`CONVERSATION,%q<conversation_root>))][rule(%2/[match(%q<thread_comment_keys>,%3)]%b%bon: [get(%0/TITLE)])]%r[iter(%q<conversation_keys>,uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,%q<conversation_root>,viewer,%1,marked,strmatch(%i0,%3)),%b,%r%r)]%r[rule(conversation %[[match(%q<thread_comment_keys>,%q<conversation_root>)]%]%, [u(%!/FUN`DISPLAY`PLURAL,words(%q<conversation_keys>),comment)])]%r[if(cand(not(get(%0/CLOSED)),u(%!/FUN`PERMISSION`CAN,u(%!/FUN`STORE`PARENT,%0),comment,%1)),+bbreply %2/[match(%q<thread_comment_keys>,%3)]=<text> answers it.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
       INC`NEED`ADMIN: |-
         @assert u({{bboards}}/FUN`PERMISSION`ISADMIN,%q<viewer_objid>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`ERROR,Only board admins may do that.)
       # What is wrong with %1 as the name of a board at level %0 (%2: a board to leave out of the check
@@ -1460,10 +1453,10 @@ objects:
       # Takes board %q<path_current> off %q<group_parent>'s ORDER, marks the level for renumbering, and destroys the
       # board and its posts %q<group_posts>.
       INC`CLEARGROUP`REMOVE: |-
-        &ORDER %q<group_parent>=remove(get(%q<group_parent>/ORDER),%q<path_current>);@tel %q<path_current>={{bboards}};&RENUM %q<group_parent>=get({{store}}/SEQ);@dolist %q<group_posts> %q<path_current>={@nuke ##; @nuke ##}
-      # Clears every reader's marks for the removed board, kept under BBOARD`B%q<group_key>.
+        &ORDER %q<group_parent>=remove(get(%q<group_parent>/ORDER),%q<path_current>);@tel %q<path_current>={{bboards}};&RENUM %q<group_parent>=get({{store}}/SEQ);@dolist/inline %q<group_posts> %q<path_current>={@nuke ##; @nuke ##}
+      # Clears what every reader chose for the removed board, kept under BBOARD`B%q<group_key>.
       INC`CLEARGROUP`READERS: |-
-        @dolist lsearch(all,type,player,elock,BBOARD`B%q<group_key>:*) {{readers}} [u({{bboards}}/FUN`READING`ACCOUNTS)]=@wipe ##/BBOARD`B%q<group_key>
+        @dolist/inline lsearch(all,type,player,elock,BBOARD`B%q<group_key>:*) {{readers}} [u({{bboards}}/FUN`READING`ACCOUNTS)]=@wipe ##/BBOARD`B%q<group_key>
       # How board %0's %1 lock (read, post, comment, moderate) reads: the lock, or where it comes from.
       FUN`DISPLAY`LOCK: |-
         setq(lock_nearest_holder,u(%!/FUN`PERMISSION`NEARESTLOCK,%0,bb%1))[cond(not(strlen(%q<lock_nearest_holder>)),if(strmatch(%1,moderate),%(none%),everyone),strmatch(%q<lock_nearest_holder>,%0),lock(%0/bb%1),lock(%q<lock_nearest_holder>/bb%1)%b%b%(from [u(%!/FUN`PATH`OFBOARD,%q<lock_nearest_holder>)] [name(%q<lock_nearest_holder>)]%))]
@@ -1672,9 +1665,9 @@ objects:
       INC`PARENT`FITS: |-
         @assert lt(words(get(%q<level_object>/ORDER)),200)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,A level holds at most 200 boards.);@assert lte(add(words(u({{bboards}}/FUN`STORE`ANCESTRY,%q<level_object>)),1,u({{bboards}}/FUN`STORE`SUBTREEDEPTH,%q<parent_moved_board>,%q<viewer_objid>)),u({{bboards}}/FUN`STORE`MAXDEPTH))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,Boards nest at most [u({{bboards}}/FUN`STORE`MAXDEPTH)] deep%, and that would put one deeper.)
       # Moves board %q<parent_moved_board> from level %q<parent_old_level> to the end of level %q<level_object>, out of
-      # any category; the boards above it take its last activity, and both levels are marked for renumbering.
+      # any category; both levels are marked for renumbering.
       INC`PARENT`MOVE: |-
-        &ORDER %q<parent_old_level>=remove(get(%q<parent_old_level>/ORDER),%q<parent_moved_board>);&UP %q<parent_moved_board>=%q<level_object>;&ORDER %q<level_object>=squish(get(%q<level_object>/ORDER) %q<parent_moved_board>);&CATEGORY %q<parent_moved_board>;@dolist/inline u({{bboards}}/FUN`STORE`ANCESTRY,%q<level_object>)={@if gt(get(%q<parent_moved_board>/LAST),firstof(get(##/LAST),0))={&LAST ##=get(%q<parent_moved_board>/LAST)}};&RENUM %q<parent_old_level>=get({{store}}/SEQ);&RENUM %q<level_object>=get({{store}}/SEQ)
+        &ORDER %q<parent_old_level>=remove(get(%q<parent_old_level>/ORDER),%q<parent_moved_board>);&UP %q<parent_moved_board>=%q<level_object>;&ORDER %q<level_object>=squish(get(%q<level_object>/ORDER) %q<parent_moved_board>);&CATEGORY %q<parent_moved_board>;&RENUM %q<parent_old_level>=get({{store}}/SEQ);&RENUM %q<level_object>=get({{store}}/SEQ)
       # +bblock <board>[/read|post|comment|moderate]=<lock>; an empty lock clears it.
       INC`CMD`LOCK: |-
         @include {{bboards}}/INC`NEED`ADMIN;think setqm(lock_kind,lcstr(last(%q<cmd_left_side>,/)),
@@ -1692,14 +1685,24 @@ objects:
       # +bbwritelock <board>=<lock>: Myrddin's name for the post lock.
       INC`CMD`WRITELOCK: |-
         @include {{bboards}}/INC`NEED`ADMIN;think setq(lock_kind,post);@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;@include {{bboards}}/INC`DO`LOCK
-      # Every DATA`CONFIG`CLEANUP-EVERY seconds while %0 is the current DATA`TICK`ID: one queue entry per post, removing the
-      # posts past their timeout and the orphans a post that stopped halfway left in BBoards.
+      # Every DATA`CONFIG`CLEANUP-EVERY seconds while %0 is the current DATA`TICK`ID: every post and then every
+      # board, removing the posts past their timeout and the orphans a post that stopped halfway left in
+      # BBoards, and setting the id sets of posts and boards to what is there. Old read marks are moved
+      # after that, once.
       INC`TICK`PASS: |-
-        @assert strmatch(%0,get({{bboards}}/DATA`TICK`ID));@dolist lsearch(all,parent,{{post_proto}})=@trigger {{bboards}}/INC`TICK`POST=##;@wait get({{bboards}}/DATA`CONFIG`CLEANUP-EVERY)=@trigger {{bboards}}/INC`TICK`PASS=%0
+        @assert strmatch(%0,get({{bboards}}/DATA`TICK`ID));@trigger {{bboards}}/INC`TICK`NEXT=%0,post,-1;@wait get({{bboards}}/DATA`CONFIG`CLEANUP-EVERY)=@trigger {{bboards}}/INC`TICK`PASS=%0
+      # For pass %0, the first %1 (post or board) after object number %2, and then the one after it. Each gets a
+      # queue entry of its own and queues the next, so only one waits at a time however many there are.
+      INC`TICK`NEXT: |-
+        @assert strmatch(%0,get({{bboards}}/DATA`TICK`ID));think setq(tick_object,lsearch(all,parent,if(strmatch(%1,post),{{post_proto}},{{board_proto}}),mindb,inc(%2),start,1,count,1));@break words(%q<tick_object>)={@trigger {{bboards}}/INC`TICK`NEXT=%0,%1,after(%q<tick_object>,#);@include {{bboards}}/INC`TICK`%1=%q<tick_object>};@break strmatch(%1,post)={@trigger {{bboards}}/INC`TICK`NEXT=%0,board,-1};@trigger {{bboards}}/INC`MARKS`CHECK
       # One post %0 for the daily pass.
       INC`TICK`POST: |-
         think setqm(tick_post,objid(%0),
-        tick_board,u({{bboards}}/FUN`STORE`PARENT,%0));@assert not(cand(strmatch(%q<tick_board>,{{bboards}}),gt(sub(secs(),firstof(get(%0/AT),0)),3600)))={@nuke %0; @nuke %0};@assert u({{bboards}}/FUN`IS`BOARD,%q<tick_board>);think setq(post_timeout_at,u({{bboards}}/FUN`STORE`TIMEOUTAT,%0));@assert cand(strlen(%q<post_timeout_at>),lt(%q<post_timeout_at>,secs()));think setq(tick_title,get(%0/TITLE));@include/args {{bboards}}/INC`DO`DESTROYPOST=post,%q<tick_post>,board,%q<tick_board>;@trigger/args %q<tick_board>/ON`REMOVE=0,%q<tick_post>,1,{{bboards}},2,,3,%q<tick_title>,post,%q<tick_post>,actor,{{bboards}},comment,,title,%q<tick_title>
+        tick_board,u({{bboards}}/FUN`STORE`PARENT,%0));@assert not(cand(strmatch(%q<tick_board>,{{bboards}}),gt(sub(secs(),firstof(get(%0/AT),0)),3600)))={@nuke %0; @nuke %0};@assert u({{bboards}}/FUN`IS`BOARD,%q<tick_board>);@ids/quiet %0/bboards_comments=u({{bboards}}/FUN`STORE`COMMENTKEYS,%0);@ids/add/quiet %q<tick_board>/bboards_posts=get(%0/SEQ);@ids/add/quiet %q<tick_board>/bboards_comments=ids(%0/bboards_comments);@if not(strlen(get({{bboards}}/DATA`MARKS`MOVED)))={@include/args {{bboards}}/INC`MARKS`POST=post,%q<tick_post>};think setq(post_timeout_at,u({{bboards}}/FUN`STORE`TIMEOUTAT,%0));@assert cand(strlen(%q<post_timeout_at>),lt(%q<post_timeout_at>,secs()));think setq(tick_title,get(%0/TITLE));@include/args {{bboards}}/INC`DO`DESTROYPOST=post,%q<tick_post>,board,%q<tick_board>;@trigger/args %q<tick_board>/ON`REMOVE=0,%q<tick_post>,1,{{bboards}},2,,3,%q<tick_title>,post,%q<tick_post>,actor,{{bboards}},comment,,title,%q<tick_title>
+      # One board %0 for the pass, after its posts have put themselves in its sets: when those hold more than is on
+      # the board, they are set to what is.
+      INC`TICK`BOARD: |-
+        @assert u({{bboards}}/FUN`IS`BOARD,%0);@if not(strlen(get({{bboards}}/DATA`MARKS`MOVED)))={&DATA`MARKS`BOARD`[get(%0/KEY)] {{bboards}}=objid(%0)};think setq(tick_posts,u({{bboards}}/FUN`STORE`POSTS,%0));@break eq(ids(%0/bboards_posts,,count),words(%q<tick_posts>));@ids/quiet %0/bboards_posts=iter(%q<tick_posts>,get(%i0/SEQ));@ids/quiet %0/bboards_comments=iter(%q<tick_posts>,ids(%i0/bboards_comments))
       # Path %<path> must name a board viewer %q<viewer_objid> reads. Sets the path_ registers.
       INC`NEED`BOARD: |-
         think u({{bboards}}/FUN`PATH`RESOLVE,%<path>,%q<viewer_objid>);@assert not(strlen(%q<path_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_error>);@assert strmatch(%q<path_kind>,board)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,if(strlen(%q<path_label>),%q<path_label> is not a board.,Name a board%, such as 5 or public.))
@@ -1715,34 +1718,33 @@ objects:
       FUN`SCAN`NEXT: |-
         setqm(next_post,,
         next_total,0)[null(iter(revwords(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,1)) [if(u(%!/FUN`IS`TOP,%0),,%0)],setqm(scan_board,first(%i0,~),
-        reader_board_mark,u(%!/FUN`READING`BOARDMARK,%q<scan_board>,%1))[if(gt(firstof(get(%q<scan_board>/LAST),0),%q<reader_board_mark>),u(%!/FUN`READING`COUNTS,%q<scan_board>,%1,%q<reader_board_mark>)[setq(next_total,add(%q<next_total>,%q<unread_post_count>,%q<unread_comment_count>))][if(not(strlen(%q<next_post>)),setq(scan_unread_items,squish(%q<unread_first_post> %q<unread_comment_posts>))[if(words(%q<scan_unread_items>),setqm(scan_board_posts,u(%!/FUN`STORE`POSTS,%q<scan_board>),
-        next_post,first(sortby(%!/FUN`LIST`BYPLACE,%q<scan_unread_items>))))])])]))]
+        scan_board_total,u(%!/FUN`READING`NEWONBOARD,%q<scan_board>,%1),
+        next_total,add(%q<next_total>,%q<scan_board_total>))[if(cand(%q<scan_board_total>,not(strlen(%q<next_post>))),u(%!/FUN`READING`COUNTS,%q<scan_board>,%1)[setq(scan_unread_items,squish(%q<unread_first_post> %q<unread_comment_posts>))[if(words(%q<scan_unread_items>),setqm(scan_board_posts,u(%!/FUN`STORE`POSTS,%q<scan_board>),
+        next_post,first(sortby(%!/FUN`LIST`BYPLACE,%q<scan_unread_items>))))]])]))]
       # sortby() comparison: posts %0 and %1 by their place in %q<scan_board_posts>.
       FUN`LIST`BYPLACE: |-
         sub(match(%q<scan_board_posts>,%0),match(%q<scan_board_posts>,%1))
       # +bbnext's screen for post %0 (number path %2) as viewer %1, with %3 new items in all: the post
       # when it is unread, then its oldest FUN`THREAD`PAGESIZE new comments, each conversation under a quote of
-      # its first comment when that is not among them. Sets %q<thread_last_seen> to what this marks read: the
-      # last comment shown when more are new, else the post's LAST.
+      # its first comment when that is not among them. Sets %q<thread_shown> to what this marks read: the
+      # numbers of the post and the comments shown.
       FUN`SCREEN`NEXT: |-
-        u(%!/FUN`SCREEN`NEXT`PICK,%0,%1,%3)[rule(%2%b%b[squish(if(%q<unread_count>,new post[if(words(%q<new_items_shown>),%,)]) [if(words(%q<next_new_comments>),u(%!/FUN`DISPLAY`PLURAL,words(%q<next_new_comments>),new comment))])])]%r[if(%q<unread_count>,u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)%r%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))],tone(strong,get(%0/TITLE)))][if(words(%q<new_items_shown>),%r[u(%!/FUN`SCREEN`NEXT`COMMENTS,%0,%1)],%r)]%r[rule(cond(%q<next_more_here>,%q<next_more_here> more new here,%q<next_left_elsewhere>,%q<next_left_elsewhere> more new,nothing more new))]%r[if(cor(%q<next_more_here>,%q<next_left_elsewhere>),u(%!/FUN`DISPLAY`LINK,+bbnext,+bbnext) for the next.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
-      # What +bbnext shows viewer %1 of post %0, with %2 new items in all. Sets %q<thread_mark> (what they have
-      # read up to), %q<unread_count> (1 when the post is unread), the FUN`THREAD`ORDER registers, %q<next_new_comments> (the
-      # new comments not theirs), %q<new_items_shown> (the ones shown) in %q<next_sorted_comments> thread order, %q<next_more_here> (new
-      # here and not shown), %q<next_left_elsewhere> (new elsewhere) and %q<thread_last_seen>.
+        u(%!/FUN`SCREEN`NEXT`PICK,%0,%1,%3)[rule(%2%b%b[squish(if(%q<unread_count>,new post[if(words(%q<new_items_shown>),%,)]) [if(words(%q<thread_new_keys>),u(%!/FUN`DISPLAY`PLURAL,words(%q<thread_new_keys>),new comment))])])]%r[if(%q<unread_count>,u(%!/FUN`DISPLAY`POSTHEAD,%0,%1)%r%r[if(strlen(get(%0/REMOVED)),tone(muted,%(This post was [u(%!/FUN`DISPLAY`REMOVEDBY,get(%0/REMOVED))].%)),u(%!/FUN`DISPLAY`BODY,%0))],tone(strong,get(%0/TITLE)))][if(words(%q<new_items_shown>),%r[u(%!/FUN`SCREEN`NEXT`COMMENTS,%0,%1)],%r)]%r[rule(cond(%q<next_more_here>,%q<next_more_here> more new here,%q<next_left_elsewhere>,%q<next_left_elsewhere> more new,nothing more new))]%r[if(cor(%q<next_more_here>,%q<next_left_elsewhere>),u(%!/FUN`DISPLAY`LINK,+bbnext,+bbnext) for the next.%b·%b)][u(%!/FUN`DISPLAY`LINK,+bbread %2,+bbread %2)] for the whole thread.
+      # What +bbnext shows viewer %1 of post %0, with %2 new items in all. Sets %q<unread_count> (1 when the post
+      # is unread), the FUN`THREAD`ORDER registers, %q<thread_new_keys> (the comments they have not read),
+      # %q<new_items_shown> (the ones shown) in %q<next_sorted_comments> thread order, %q<next_more_here> (new here and
+      # not shown), %q<next_left_elsewhere> (new elsewhere) and %q<thread_shown>.
       FUN`SCREEN`NEXT`PICK: |-
-        setqm(thread_mark,u(%!/FUN`READING`THREADMARK,%0,%1,u(%!/FUN`READING`BOARDMARK,u(%!/FUN`STORE`PARENT,%0),%1)),
-        unread_count,gt(get(%0/SEQ),%q<thread_mark>))[u(%!/FUN`THREAD`ORDER,%0)][setqm(next_new_total,u(%!/FUN`LIST`COUNTABOVE,%q<thread_comment_keys>,%q<thread_mark>),
-        next_new_comments,setdiff(extract(%q<thread_comment_keys>,inc(sub(words(%q<thread_comment_keys>),%q<next_new_total>)),%q<next_new_total>),u(%!/FUN`STORE`VIEWERCOMMENTS,%0,%1),%b,n),
-        new_items_shown,extract(%q<next_new_comments>,1,u(%!/FUN`THREAD`PAGESIZE)),
-        next_more_here,sub(words(%q<next_new_comments>),words(%q<new_items_shown>)),
-        thread_last_seen,if(%q<next_more_here>,last(%q<new_items_shown>),firstof(get(%0/LAST),get(%0/SEQ))),
+        setqm(unread_count,u(%!/FUN`READING`ISUNREAD,%0,%1),
+        thread_new_keys,u(%!/FUN`READING`NEWCOMMENTKEYS,%0,%1))[u(%!/FUN`THREAD`ORDER,%0)][setqm(new_items_shown,extract(%q<thread_new_keys>,1,u(%!/FUN`THREAD`PAGESIZE)),
+        next_more_here,sub(words(%q<thread_new_keys>),words(%q<new_items_shown>)),
+        thread_shown,get(%0/SEQ) %q<new_items_shown>,
         next_left_elsewhere,max(0,sub(%2,%q<unread_count>,words(%q<new_items_shown>))),
         next_sorted_comments,iter(sort(iter(%q<new_items_shown>,rjust(match(%q<thread_order>,u(%!/FUN`THREAD`ROOTOF,%i0)),6,0)[rjust(match(%q<thread_order>,%i0),6,0)]~%i0),a),after(%i0,~)))]
       # The new comments +bbnext shows on post %0 for viewer %1, under a rule, a blank line between them,
       # each conversation under a quote of its top comment when that is not shown.
       FUN`SCREEN`NEXT`COMMENTS: |-
-        rule(if(%q<next_more_here>,u(%!/FUN`DISPLAY`PLURAL,words(%q<new_items_shown>),new comment) of [words(%q<next_new_comments>)],u(%!/FUN`DISPLAY`PLURAL,words(%q<new_items_shown>),new comment)),,u(%!/FUN`DISPLAY`THINRULE))%r[setq(next_last_root,)][iter(%q<next_sorted_comments>,setq(next_root,u(%!/FUN`THREAD`ROOTOF,%i0))[if(cand(not(strmatch(%q<next_root>,%q<next_last_root>)),not(strmatch(%q<next_root>,%i0))),u(%!/FUN`DISPLAY`QUOTE,%0,%q<next_root>)%r)][setq(next_last_root,%q<next_root>)][uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,%q<next_root>,viewer,%1,mark,%q<thread_mark>,marked,0)],%b,%r%r)]
+        rule(if(%q<next_more_here>,u(%!/FUN`DISPLAY`PLURAL,words(%q<new_items_shown>),new comment) of [words(%q<thread_new_keys>)],u(%!/FUN`DISPLAY`PLURAL,words(%q<new_items_shown>),new comment)),,u(%!/FUN`DISPLAY`THINRULE))%r[setq(next_last_root,)][iter(%q<next_sorted_comments>,setq(next_root,u(%!/FUN`THREAD`ROOTOF,%i0))[if(cand(not(strmatch(%q<next_root>,%q<next_last_root>)),not(strmatch(%q<next_root>,%i0))),u(%!/FUN`DISPLAY`QUOTE,%0,%q<next_root>)%r)][setq(next_last_root,%q<next_root>)][uargs(%!/FUN`DISPLAY`COMMENT,post,%0,comment,%i0,root,%q<next_root>,viewer,%1,marked,0)],%b,%r%r)]
       # +bbnext [<board>] (and +bbnew): the next post with something new, on the boards followed.
       INC`CMD`NEXT: |-
         @assert not(strlen(%q<cmd_argument>))={@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>; @include/args {{bboards}}/INC`NEXT`SHOW=level,%q<path_current>};@include/args {{bboards}}/INC`NEXT`SHOW=level,{{store}}
@@ -1750,24 +1752,31 @@ objects:
       INC`NEXT`SHOW: |-
         think u({{bboards}}/FUN`SCAN`NEXT,%<level>,%q<viewer_objid>);@assert strlen(%q<next_post>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`INFO,Nothing new. [u({{bboards}}/FUN`DISPLAY`LINK,+bbread,+bbread)] lists the boards.);think setqm(path_post,%q<next_post>,
         path_current,u({{bboards}}/FUN`STORE`PARENT,%q<next_post>),
-        path_label,u({{bboards}}/FUN`PATH`OFPOST,%q<next_post>));@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`NEXT,%q<next_post>,%q<viewer_objid>,%q<path_label>,%q<next_total>);@include/nobreak/args {{bboards}}/INC`DO`READ=seen,%q<thread_last_seen>;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
+        path_label,u({{bboards}}/FUN`PATH`OFPOST,%q<next_post>));@pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`NEXT,%q<next_post>,%q<viewer_objid>,%q<path_label>,%q<next_total>);@include/nobreak/args {{bboards}}/INC`DO`READ=seen,%q<thread_shown>;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
       # Every board viewer %1 follows below level %0, in number order (each board before the boards
       # inside it).
       FUN`SCAN`BOARDS: |-
         squish(iter(u(%!/FUN`STORE`DESCENDANTS,%0,%1,0,,0),first(%i0,~)))
       # Board %0's +bbscan line for viewer %1, or nothing when nothing on it is new: how many posts are
       # unread, by number in runs (1-40, 45), and the posts with new comments, at most FUN`SCAN`MAXITEMS of
-      # each listed. Built from FUN`READING`COUNTS, so a board of thousands of unread posts costs a few reads.
+      # each listed.
       FUN`SCAN`LINE: |-
-        setq(scan_board_mark,u(%!/FUN`READING`BOARDMARK,%0,%1))[if(gt(firstof(get(%0/LAST),0),%q<scan_board_mark>),u(%!/FUN`READING`COUNTS,%0,%1,%q<scan_board_mark>)[if(cor(%q<unread_post_count>,words(%q<unread_comment_posts>)),u(%!/FUN`SCAN`LINE`NUMBERS,%0)[u(%!/FUN`SCAN`LINE`TEXT,%0)])])]
-      # The numbers board %0's +bbscan line lists, from what FUN`READING`COUNTS set. Sets %q<scan_board_path>,
+        if(u(%!/FUN`READING`NEWONBOARD,%0,%1),u(%!/FUN`READING`COUNTS,%0,%1)[u(%!/FUN`SCAN`LINE`NUMBERS,%0,%1)][u(%!/FUN`SCAN`LINE`TEXT,%0)])
+      # The numbers board %0's +bbscan line lists for viewer %1, from what FUN`READING`COUNTS set. Sets %q<scan_board_path>,
       # %q<scan_board_count>, %q<scan_pin_count>, %q<scan_unread_numbers> (the unread posts, in runs) and %q<scan_new_comment_posts>.
       FUN`SCAN`LINE`NUMBERS: |-
         setqm(scan_board_path,u(%!/FUN`PATH`OFBOARD,%0),
         scan_board_count,words(u(%!/FUN`STORE`BOARDS,%0)),
         scan_pin_count,words(%q<reading_pins>),
-        scan_unread_numbers,squish(iter(%q<board_unread_pins>,add(%q<scan_board_count>,match(%q<reading_pins>,%i0))) [u(%!/FUN`LIST`MISSINGRUNS,%q<board_first_new_index>,%q<board_item_count>,sort(%q<reader_read_places>,n),add(%q<scan_board_count>,%q<scan_pin_count>))]),
+        scan_unread_numbers,squish(iter(%q<board_unread_pins>,add(%q<scan_board_count>,match(%q<reading_pins>,%i0))) [u(%!/FUN`SCAN`UNREADRUNS,%0,%1,add(%q<scan_board_count>,%q<scan_pin_count>))]),
         scan_new_comment_posts,sort(iter(%q<unread_comment_posts>,add(%q<scan_board_count>,match(%q<reading_pins> %q<board_items>,%i0))),n))
+      # The places of the posts after the pins on board %0 that viewer %1 has not read, each plus %2, as
+      # runs. Worked out from the unread posts, or from the read ones after the first unread, whichever are
+      # fewer: a board with thousands of one has few of the other, as a rule.
+      FUN`SCAN`UNREADRUNS: |-
+        setqm(scan_seen_set,u(%!/FUN`READING`SEENSET,%1),
+        scan_pin_seqs,iter(%q<reading_pins>,get(%i0/SEQ)),
+        scan_first_unread,idscan(%0/bboards_posts,without,%q<scan_seen_set>,,first))[if(strlen(%q<scan_first_unread>),if(lte(%q<unread_post_count>,idscan(%0/bboards_posts,with,%q<scan_seen_set>,%q<scan_first_unread>:,count)),u(%!/FUN`LIST`RUNS,iter(setdiff(idscan(%0/bboards_posts,without,%q<scan_seen_set>,,list),%q<scan_pin_seqs>,%b,n),add(u(%!/FUN`STORE`PLACEOFSEQ,%i0,%0),%2))),u(%!/FUN`LIST`MISSINGRUNS,max(1,u(%!/FUN`STORE`PLACEOFSEQ,%q<scan_first_unread>,%0)),words(%q<board_items>),iter(setdiff(idscan(%0/bboards_posts,with,%q<scan_seen_set>,%q<scan_first_unread>:,list),%q<scan_pin_seqs>,%b,n),u(%!/FUN`STORE`PLACEOFSEQ,%i0,%0)),%2)))]
       # Board %0's +bbscan line itself, from the FUN`SCAN`LINE`NUMBERS registers: its name and path, then
       # the unread posts and the posts with new comments.
       FUN`SCAN`LINE`TEXT: |-
@@ -1817,7 +1826,20 @@ objects:
         descendants_stack,%q<descendants_stack> [if(%4,%q<descendants_children>,revwords(%q<descendants_children>))]),ibreak())))][squish(%q<descendants_output>)]
       # Marks boards %<boards> read for the reader. Sets %q<catchup_new_count> to how many items that was.
       INC`DO`CATCHUP: |-
-        think setq(catchup_new_count,lmath(add,0 [iter(%<boards>,u({{bboards}}/FUN`READING`NEWONBOARD,%i0,%q<viewer_objid>))]));@dolist/inline %<boards>={@include/nobreak/args {{bboards}}/INC`DO`READINGBRANCH=board,##; &BBOARD`B[get(##/KEY)] %q<reader_holder>=firstof(get(##/LAST),0); @dolist/inline u({{bboards}}/FUN`READING`POSTLEAVES,##,999999999)=&## %q<reader_holder>}
+        think setq(catchup_new_count,u({{bboards}}/FUN`READING`NEWONBOARD,%<boards>,%q<viewer_objid>));@dolist/inline %<boards>={@include/nobreak/args {{bboards}}/INC`DO`SEEBOARD=holder,%q<reader_holder>,board,##,last,get({{store}}/SEQ)}
+      # Everything on board %<board> numbered up to %<last> is read by %<holder>.
+      INC`DO`SEEBOARD: |-
+        @dolist/inline u({{bboards}}/FUN`STORE`SPANS,%<last>)={@ids/add/quiet %<holder>/bboards_seen=u({{bboards}}/FUN`STORE`ITEMSIN,%<board>,##)}
+      # Nothing on board %<board> is read by %<holder>.
+      INC`DO`UNSEEBOARD: |-
+        @dolist/inline u({{bboards}}/FUN`STORE`SPANS,get({{store}}/SEQ))={@ids/remove/quiet %<holder>/bboards_seen=u({{bboards}}/FUN`STORE`ITEMSIN,%<board>,##)}
+      # The numbers up to %0 in ranges of 10,000, so that ids() never has more to write than it may
+      # (help id set errors).
+      FUN`STORE`SPANS: |-
+        iter(lnum(0,div(%0,10000)),mul(%i0,10000):[min(%0,add(mul(%i0,10000),9999))])
+      # The posts and comments on board %0 with numbers in %1.
+      FUN`STORE`ITEMSIN: |-
+        ids(%0/bboards_posts,%1) [ids(%0/bboards_comments,%1)]
       # +bbcatchup <board> marks a board and the boards below it read; +bbcatchup all marks every board.
       INC`CMD`CATCHUP: |-
         @assert strlen(%q<cmd_argument>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbcatchup <board> marks a board read%, +bbcatchup all every board.);@assert not(strmatch(%q<cmd_argument>,all))={@include/args {{bboards}}/INC`DO`CATCHUP=boards,squish(iter(u({{bboards}}/FUN`STORE`VISIBLEBOARDS,{{store}},%q<viewer_objid>,1),u({{bboards}}/FUN`STORE`ALLBELOW,%i0,%q<viewer_objid>))); @pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Marked every board read %(%q<catchup_new_count>%).)};@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;think setq(catchup_boards,u({{bboards}}/FUN`STORE`ALLBELOW,%q<path_current>,%q<viewer_objid>));@include/args {{bboards}}/INC`DO`CATCHUP=boards,%q<catchup_boards>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Marked %q<path_label> [name(%q<path_current>)][if(gt(words(%q<catchup_boards>),1),%band its boards)] read %(%q<catchup_new_count>%).)
@@ -1826,7 +1848,7 @@ objects:
         @include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;@assert not(u({{bboards}}/FUN`READING`HASLEFT,%q<path_current>,%q<viewer_objid>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You already left %q<path_label> [name(%q<path_current>)].);@include/nobreak/args {{bboards}}/INC`DO`READINGBRANCH=board,%q<path_current>;&BBOARD`B[get(%q<path_current>/KEY)]`LEFT %q<reader_holder>=secs();@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Left %q<path_label> [name(%q<path_current>)]. +bbjoin %q<path_label> brings it back.)
       # +bbjoin <board>: follows a left board again, with nothing on it read.
       INC`CMD`JOIN: |-
-        @include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;@assert u({{bboards}}/FUN`READING`HASLEFT,%q<path_current>,%q<viewer_objid>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You already follow %q<path_label> [name(%q<path_current>)].);think setq(join_attribute,BBOARD`B[get(%q<path_current>/KEY)]);&%q<join_attribute>`LEFT %q<reader_holder>;&%q<join_attribute> %q<reader_holder>=0;@dolist/inline u({{bboards}}/FUN`READING`POSTLEAVES,%q<path_current>,999999999)=&## %q<reader_holder>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Following %q<path_label> [name(%q<path_current>)] again. Everything on it counts as new.)
+        @include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_argument>;@assert u({{bboards}}/FUN`READING`HASLEFT,%q<path_current>,%q<viewer_objid>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You already follow %q<path_label> [name(%q<path_current>)].);&BBOARD`B[get(%q<path_current>/KEY)]`LEFT %q<reader_holder>;@include/args {{bboards}}/INC`DO`UNSEEBOARD=holder,%q<reader_holder>,board,%q<path_current>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Following %q<path_label> [name(%q<path_current>)] again. Everything on it counts as new.)
       # +bbnotify <board>=on|off: new post and comment notices for one board. +bbnotify on|off: for every board.
       INC`CMD`NOTIFY: |-
         @assert %q<cmd_has_equals>={@include {{bboards}}/INC`NOTIFY`ALL};@assert match(on off,%q<cmd_right_side>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbnotify <board>=on or off.);@include/args {{bboards}}/INC`NEED`BOARD=path,%q<cmd_left_side>;@include/nobreak/args {{bboards}}/INC`DO`READINGBRANCH=board,%q<path_current>;@include {{bboards}}/INC`NOTIFY`BOARD
@@ -1838,10 +1860,10 @@ objects:
         &BBOARD`B[get(%q<path_current>/KEY)]`NOTIFY %q<reader_holder>=if(strmatch(%q<cmd_right_side>,off),off);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,if(strmatch(%q<cmd_right_side>,off),No new-post notices for %q<path_label> [name(%q<path_current>)]. It still counts as new.,New-post notices for %q<path_label> [name(%q<path_current>)] are on.))
       # +bbfollow [<post>]: hear about every comment on a post.
       INC`CMD`FOLLOW: |-
-        think setq(follow_path,if(strlen(%q<cmd_argument>),%q<cmd_argument>,if(strlen(u({{bboards}}/FUN`READING`LASTPOST)),u({{bboards}}/FUN`PATH`OFPOST,u({{bboards}}/FUN`READING`LASTPOST)))));@assert strlen(%q<follow_path>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbfollow <post> follows a post.);@include/args {{bboards}}/INC`NEED`POST=path,%q<follow_path>;think setq(follow_attribute,BBOARD`P[get(%q<path_post>/SEQ)]);@assert not(strlen(get(%q<reader_holder>/%q<follow_attribute>`FOLLOW)))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You already follow %q<path_label>.);&%q<follow_attribute> %q<reader_holder>=u({{bboards}}/FUN`READING`THREADMARK,%q<path_post>,%q<viewer_objid>,u({{bboards}}/FUN`READING`BOARDMARK,%q<path_current>,%q<viewer_objid>));&%q<follow_attribute>`FOLLOW %q<reader_holder>=secs();@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Following %q<path_label>. You'll hear about every comment.)
+        think setq(follow_path,if(strlen(%q<cmd_argument>),%q<cmd_argument>,if(strlen(u({{bboards}}/FUN`READING`LASTPOST)),u({{bboards}}/FUN`PATH`OFPOST,u({{bboards}}/FUN`READING`LASTPOST)))));@assert strlen(%q<follow_path>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbfollow <post> follows a post.);@include/args {{bboards}}/INC`NEED`POST=path,%q<follow_path>;@assert not(u({{bboards}}/FUN`READING`FOLLOWS,%q<path_post>,%q<viewer_objid>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You already follow %q<path_label>.);@ids/add/quiet %q<reader_holder>/bboards_followed=get(%q<path_post>/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,Following %q<path_label>. You'll hear about every comment.)
       # +bbunfollow [<post>]: stop following a post.
       INC`CMD`UNFOLLOW: |-
-        think setq(follow_path,if(strlen(%q<cmd_argument>),%q<cmd_argument>,if(strlen(u({{bboards}}/FUN`READING`LASTPOST)),u({{bboards}}/FUN`PATH`OFPOST,u({{bboards}}/FUN`READING`LASTPOST)))));@assert strlen(%q<follow_path>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbunfollow <post> stops following a post.);@include/args {{bboards}}/INC`NEED`POST=path,%q<follow_path>;think setq(follow_attribute,BBOARD`P[get(%q<path_post>/SEQ)]);@assert strlen(get(%q<reader_holder>/%q<follow_attribute>`FOLLOW))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You don't follow %q<path_label>.);&%q<follow_attribute>`FOLLOW %q<reader_holder>;@dolist/inline if(lte(get(%q<reader_holder>/%q<follow_attribute>),u({{bboards}}/FUN`READING`BOARDMARK,%q<path_current>,%q<viewer_objid>)),%q<follow_attribute>)=&## %q<reader_holder>;@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,No longer following %q<path_label>.)
+        think setq(follow_path,if(strlen(%q<cmd_argument>),%q<cmd_argument>,if(strlen(u({{bboards}}/FUN`READING`LASTPOST)),u({{bboards}}/FUN`PATH`OFPOST,u({{bboards}}/FUN`READING`LASTPOST)))));@assert strlen(%q<follow_path>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,+bbunfollow <post> stops following a post.);@include/args {{bboards}}/INC`NEED`POST=path,%q<follow_path>;@assert u({{bboards}}/FUN`READING`FOLLOWS,%q<path_post>,%q<viewer_objid>)=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,You don't follow %q<path_label>.);@ids/remove/quiet %q<reader_holder>/bboards_followed=get(%q<path_post>/SEQ);@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`OK,No longer following %q<path_label>.)
       # +bboptions shows your settings; +bboptions format=md|mush and notify=on|off change them.
       INC`CMD`OPTIONS: |-
         @assert %q<cmd_has_equals>={@include {{bboards}}/INC`OPTIONS`SHOW};think setqm(option_key,lcstr(%q<cmd_left_side>),
@@ -2100,10 +2122,11 @@ objects:
         reader_self,u({{bboards}}/FUN`READER`SELF,%<viewer>),
         message_target,%!)[u({{bboards}}/FUN`PATH`RESOLVE,%q<form.at>,%<viewer>)];@assert not(strlen(%q<path_error>));@include/nobreak {{bboards}}/INC`DO`FIRSTUSE;@include {{bboards}}/WEB`READ`%q<path_kind>
       WEB`READ`BOARD: |-
-        @include/nobreak/args {{bboards}}/INC`DO`COMPACTMARK=board,%q<path_current>;@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_current>,comment,
-      # The web thread shows every conversation, a page at a time; the last page marks the post read.
+        @include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_current>,comment,
+      # The web thread shows conversations a page at a time (%q<thread_page_roots>); a page marks the post and
+      # those conversations read.
       WEB`READ`POST: |-
-        @include/nobreak/args {{bboards}}/INC`DO`READ=seen,if(gte(firstof(%q<form.page>,1),u({{bboards}}/WEB`PAGING`THREADPAGES,%q<path_post>)),firstof(get(%q<path_post>/LAST),get(%q<path_post>/SEQ)),0);@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
+        @include/nobreak/args {{bboards}}/INC`DO`READ=seen,get(%q<path_post>/SEQ) [iter(%q<thread_page_roots>,u({{bboards}}/FUN`THREAD`CONVERSATION,%i0))];@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
       WEB`READ`COMMENT: |-
         @include/nobreak {{bboards}}/INC`DO`READCONVERSATION;@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,%q<path_comment_key>
       # Viewer %0, address %1, page %2.
@@ -2184,28 +2207,25 @@ objects:
       WEB`DATA`BOARD: |-
         u({{bboards}}/WEB`DATA`BOARD`PAGE,%0,%1,%2,%3)[u({{bboards}}/WEB`DATA`BOARD`ROWS,%0,%1,%2,%3)][json(object,fields,json(object,boards,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`TABLE`BOARDROWS,%1,%0,%2)),posts,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,%q<board_post_rows>))))]
       # Which posts board %1 shows viewer %0 on page %3. Sets %q<board_page>, %q<board_posts>, %q<board_pins>,
-      # %q<board_child_count>, %q<board_unpinned_posts>, %q<board_page_posts> and %q<board_read_mark>.
+      # %q<board_child_count>, %q<board_unpinned_posts> and %q<board_page_posts>.
       WEB`DATA`BOARD`PAGE: |-
         setqm(board_page,min(max(1,firstof(%3,1)),u({{bboards}}/WEB`PAGING`BOARDPAGES,%1)),
         board_posts,u({{bboards}}/FUN`STORE`POSTS,%1),
         board_pins,u({{bboards}}/FUN`STORE`PINS,%1),
         board_child_count,words(u({{bboards}}/FUN`STORE`BOARDS,%1)),
         board_unpinned_posts,revwords(if(words(%q<board_pins>),ldelete(%q<board_posts>,lnum(1,words(%q<board_pins>))),%q<board_posts>)),
-        board_page_posts,extract(%q<board_unpinned_posts>,inc(mul(dec(%q<board_page>),u({{bboards}}/WEB`PAGING`POSTS))),u({{bboards}}/WEB`PAGING`POSTS)),
-        board_read_mark,u({{bboards}}/FUN`READING`BOARDMARK,%1,%0))
+        board_page_posts,extract(%q<board_unpinned_posts>,inc(mul(dec(%q<board_page>),u({{bboards}}/WEB`PAGING`POSTS))),u({{bboards}}/WEB`PAGING`POSTS)))
       # The pins, then the page of posts, as rows for viewer %0 (board path %2), from the registers
       # WEB`DATA`BOARD`PAGE sets. Sets %q<board_post_rows>.
       WEB`DATA`BOARD`ROWS: |-
-        setq(board_post_rows,iter(%q<board_pins>,uargs({{bboards}}/WEB`TABLE`POSTROW,post,%i0,viewer,%0,path,%2,number,add(%q<board_child_count>,inum(0)),group,Pinned,mark,%q<board_read_mark>),%b,%r)[if(cand(words(%q<board_pins>),words(%q<board_page_posts>)),%r)][iter(%q<board_page_posts>,uargs({{bboards}}/WEB`TABLE`POSTROW,post,%i0,viewer,%0,path,%2,number,add(%q<board_child_count>,match(%q<board_posts>,%i0)),group,if(words(%q<board_pins>),Posts),mark,%q<board_read_mark>),%b,%r)])
+        setq(board_post_rows,iter(%q<board_pins>,uargs({{bboards}}/WEB`TABLE`POSTROW,post,%i0,viewer,%0,path,%2,number,add(%q<board_child_count>,inum(0)),group,Pinned),%b,%r)[if(cand(words(%q<board_pins>),words(%q<board_page_posts>)),%r)][iter(%q<board_page_posts>,uargs({{bboards}}/WEB`TABLE`POSTROW,post,%i0,viewer,%0,path,%2,number,add(%q<board_child_count>,match(%q<board_posts>,%i0)),group,if(words(%q<board_pins>),Posts)),%b,%r)])
       DATA`TEMPLATE`WEB`TABLE`POSTROW: |-
         {"num":"","path":"","key":"","title":"","group":"","mark":"","mark_color":"","author":"","comments":"","last":""}
-      # Post %<post> for %<viewer> as a row: board path %<path>, number %<number>, row group %<group>, the
-      # viewer's mark on the board %<mark>.
+      # Post %<post> for %<viewer> as a row: board path %<path>, number %<number>, row group %<group>.
       WEB`TABLE`POSTROW: |-
-        setqm(post_read_mark,u({{bboards}}/FUN`READING`THREADMARK,%<post>,%<viewer>,%<mark>),
-        post_new_comments,if(gt(firstof(get(%<post>/LAST),0),%q<post_read_mark>),u({{bboards}}/FUN`READING`NEWCOMMENTS,%<post>,%q<post_read_mark>,%<viewer>),0),
+        setqm(post_new_comments,u({{bboards}}/FUN`READING`NEWCOMMENTS,%<post>,%<viewer>),
         post_timeout_at,u({{bboards}}/FUN`STORE`TIMEOUTAT,%<post>),
-        post_mark_and_color,cond(cand(gt(get(%<post>/SEQ),%q<post_read_mark>),not(strmatch(get(%<post>/BY),%<viewer>))),Unread|info,%q<post_new_comments>,%q<post_new_comments> new|warning,get(%<post>/CLOSED),Closed|default,cand(strlen(%q<post_timeout_at>),lt(sub(%q<post_timeout_at>,secs()),259200)),Times out soon|warning,|default))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`POSTROW),/num,%<number>,/path,%<path>/%<number>,/key,%<post>,/title,firstof(get(%<post>/TITLE),%(removed%)),/group,%<group>,/mark,before(%q<post_mark_and_color>,|),/mark_color,after(%q<post_mark_and_color>,|),/author,u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,,%<viewer>),/comments,words(u({{bboards}}/FUN`STORE`COMMENTKEYS,%<post>)),/last,u({{bboards}}/FUN`DISPLAY`TIME,get(%<post>/ACTIVE)))]
+        post_mark_and_color,cond(u({{bboards}}/FUN`READING`ISUNREAD,%<post>,%<viewer>),Unread|info,%q<post_new_comments>,%q<post_new_comments> new|warning,get(%<post>/CLOSED),Closed|default,cand(strlen(%q<post_timeout_at>),lt(sub(%q<post_timeout_at>,secs()),259200)),Times out soon|warning,|default))[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TABLE`POSTROW),/num,%<number>,/path,%<path>/%<number>,/key,%<post>,/title,firstof(get(%<post>/TITLE),%(removed%)),/group,%<group>,/mark,before(%q<post_mark_and_color>,|),/mark_color,after(%q<post_mark_and_color>,|),/author,u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,,%<viewer>),/comments,words(u({{bboards}}/FUN`STORE`COMMENTKEYS,%<post>)),/last,u({{bboards}}/FUN`DISPLAY`TIME,get(%<post>/ACTIVE)))]
       # Conversations on one page of a thread.
       WEB`PAGING`CONVERSATIONS: |-
         15
@@ -2235,7 +2255,7 @@ objects:
         setqm(post_board,u({{bboards}}/FUN`STORE`PARENT,%0),
         post_can_moderate,u({{bboards}}/FUN`PERMISSION`CAN,%q<post_board>,moderate,%1),
         post_can_edit,cand(not(strlen(get(%0/REMOVED))),u({{bboards}}/FUN`PERMISSION`CANEDIT,%0,,%1)),
-        post_is_followed,strlen(get(u({{bboards}}/FUN`READING`HOLDER,%1)/BBOARD`P[get(%0/SEQ)]`FOLLOW)))[squish(u({{bboards}}/WEB`ELEMENT`BUTTON,if(%q<post_is_followed>,Unfollow,Follow),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS),/op,if(%q<post_is_followed>,unfollow,follow),/post,%0))%r[if(%q<post_can_edit>,u({{bboards}}/WEB`ELEMENT`BUTTON,Edit,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS`2),/post,%0)))]%r[if(%q<post_can_moderate>,u({{bboards}}/WEB`ELEMENT`POSTBUTTONS`MODERATE,%0))]%r[if(%q<post_can_edit>,u({{bboards}}/WEB`ELEMENT`BUTTON,Remove,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS`3),/post,%0),error,Remove this post?))],%r)]
+        post_is_followed,u({{bboards}}/FUN`READING`FOLLOWS,%0,%1))[squish(u({{bboards}}/WEB`ELEMENT`BUTTON,if(%q<post_is_followed>,Unfollow,Follow),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS),/op,if(%q<post_is_followed>,unfollow,follow),/post,%0))%r[if(%q<post_can_edit>,u({{bboards}}/WEB`ELEMENT`BUTTON,Edit,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS`2),/post,%0)))]%r[if(%q<post_can_moderate>,u({{bboards}}/WEB`ELEMENT`POSTBUTTONS`MODERATE,%0))]%r[if(%q<post_can_edit>,u({{bboards}}/WEB`ELEMENT`BUTTON,Remove,json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS`3),/post,%0),error,Remove this post?))],%r)]
       # The moderator buttons on post %0: pin or unpin, and close or open to comments. Reads %q<post_board>.
       WEB`ELEMENT`POSTBUTTONS`MODERATE: |-
         u({{bboards}}/WEB`ELEMENT`BUTTON,if(member(get(%q<post_board>/PINS),%0),Unpin,Pin),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS),/op,if(member(get(%q<post_board>/PINS),%0),unpin,pin),/post,%0))%r[u({{bboards}}/WEB`ELEMENT`BUTTON,if(get(%0/CLOSED),Open to comments,Close to comments),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`ELEMENT`POSTBUTTONS),/op,if(get(%0/CLOSED),open,close),/post,%0))]
@@ -2264,33 +2284,34 @@ objects:
       # Post %1 (number path %2) for viewer %0, page %3: its conversations on that page, each top
       # comment with its first replies and a link to the rest.
       WEB`DATA`THREAD: |-
-        setq(thread_read_mark,u({{bboards}}/FUN`READING`THREADMARK,%1,%0,u({{bboards}}/FUN`READING`BOARDMARK,u({{bboards}}/FUN`STORE`PARENT,%1),%0)))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setqm(thread_root_comments,squish(iter(%q<thread_order>,if(strmatch(firstof(get(%1/C`%i0`ROOT),%i0),%i0),%i0))),
+        setq(thread_new_keys,u({{bboards}}/FUN`READING`NEWCOMMENTKEYS,%1,%0))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setqm(thread_root_comments,squish(iter(%q<thread_order>,if(strmatch(firstof(get(%1/C`%i0`ROOT),%i0),%i0),%i0))),
         thread_page,min(max(1,firstof(%3,1)),max(1,ceil(fdiv(words(%q<thread_root_comments>),u({{bboards}}/WEB`PAGING`CONVERSATIONS))))),
         thread_page_roots,extract(%q<thread_root_comments>,inc(mul(dec(%q<thread_page>),u({{bboards}}/WEB`PAGING`CONVERSATIONS))),u({{bboards}}/WEB`PAGING`CONVERSATIONS)),
-        thread_may_moderate,u({{bboards}}/FUN`PERMISSION`CAN,u({{bboards}}/FUN`STORE`PARENT,%1),moderate,%0))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<thread_page_roots>,uargs({{bboards}}/WEB`TIMELINE`CONVERSATION,post,%1,root,%i0,viewer,%0,path,%2,mark,%q<thread_read_mark>,shown,u({{bboards}}/WEB`PAGING`REPLIESSHOWN)),%b,%r)))))]
+        thread_may_moderate,u({{bboards}}/FUN`PERMISSION`CAN,u({{bboards}}/FUN`STORE`PARENT,%1),moderate,%0))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(%q<thread_page_roots>,uargs({{bboards}}/WEB`TIMELINE`CONVERSATION,post,%1,root,%i0,viewer,%0,path,%2,shown,u({{bboards}}/WEB`PAGING`REPLIESSHOWN)),%b,%r)))))]
       # Top comment %<root> of post %<post> and up to %<shown> of its replies as timeline rows for %<viewer>
-      # (post path %<path>, read up to %<mark>); the last one shown links to the rest when there are more.
+      # (post path %<path>); the last one shown links to the rest when there are more.
       WEB`TIMELINE`CONVERSATION: |-
         setqm(conversation_comments,u({{bboards}}/FUN`THREAD`CONVERSATION,%<root>),
         conversation_reply_count,dec(words(%q<conversation_comments>)),
         conversation_hidden_count,max(0,sub(%q<conversation_reply_count>,%<shown>)),
-        conversation_slice,extract(%q<conversation_comments>,1,inc(min(%q<conversation_reply_count>,%<shown>))))[iter(%q<conversation_slice>,uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%<post>,comment,%i0,root,%<root>,viewer,%<viewer>,path,%<path>,mark,%<mark>,hidden,if(cand(%q<conversation_hidden_count>,eq(inum(0),words(%q<conversation_slice>))),%q<conversation_hidden_count>,0)),%b,%r)]
+        conversation_slice,extract(%q<conversation_comments>,1,inc(min(%q<conversation_reply_count>,%<shown>))))[iter(%q<conversation_slice>,uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%<post>,comment,%i0,root,%<root>,viewer,%<viewer>,path,%<path>,hidden,if(cand(%q<conversation_hidden_count>,eq(inum(0),words(%q<conversation_slice>))),%q<conversation_hidden_count>,0)),%b,%r)]
       DATA`TEMPLATE`WEB`TIMELINE`COMMENT: |-
         {"author":"","time":0,"body":null,"format":"","group":"","anchor":"","reply_to":"","unread":false,"tag":"","children_hidden":0,"more":"","links":[{"label":"Reply","href":""}],"actions":null}
       # Comment %<comment> on post %<post> (top comment of its conversation %<root>) as a timeline row for
-      # %<viewer>: post path %<path>, read up to %<mark>, %<hidden> replies left out after it.
+      # %<viewer>: post path %<path>, %<hidden> replies left out after it.
       WEB`TIMELINE`COMMENT: |-
-        uargs({{bboards}}/WEB`TIMELINE`COMMENT`STATE,post,%<post>,comment,%<comment>,root,%<root>,viewer,%<viewer>,mark,%<mark>)[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TIMELINE`COMMENT),/author,if(%q<comment_is_removed>,\[%q<comment_number>\],\[%q<comment_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<comment>,%<viewer>)]),/time,firstof(get(%<post>/C`%<comment>),0),/body,u({{bboards}}/WEB`TIMELINE`COMMENT`BODY,%<post>,%<comment>),/format,if(cand(not(%q<comment_is_removed>),strmatch(get(%<post>/C`%<comment>`FORMAT),mush)),mstring,markdown),/group,%<root>,/anchor,c%q<comment_number>,/reply_to,if(strlen(%q<comment_reply_number>),re \[%q<comment_reply_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%q<comment_reply_key>,%<viewer>)]),/unread,if(%q<comment_is_new>,true,false),/tag,if(get(%<post>/C`%<comment>`EDITED),edited),/children_hidden,%<hidden>,/more,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/[match(%q<thread_comment_keys>,%<root>)]),/links/0/href,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/%q<comment_number>),/actions,u({{bboards}}/WEB`JSON`ARRAY,%q<comment_actions>))]
+        uargs({{bboards}}/WEB`TIMELINE`COMMENT`STATE,post,%<post>,comment,%<comment>,root,%<root>,viewer,%<viewer>)[json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TIMELINE`COMMENT),/author,if(%q<comment_is_removed>,\[%q<comment_number>\],\[%q<comment_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%<comment>,%<viewer>)]),/time,firstof(get(%<post>/C`%<comment>),0),/body,u({{bboards}}/WEB`TIMELINE`COMMENT`BODY,%<post>,%<comment>),/format,if(cand(not(%q<comment_is_removed>),strmatch(get(%<post>/C`%<comment>`FORMAT),mush)),mstring,markdown),/group,%<root>,/anchor,c%q<comment_number>,/reply_to,if(strlen(%q<comment_reply_number>),re \[%q<comment_reply_number>\] [u({{bboards}}/FUN`DISPLAY`AUTHOR,%<post>,%q<comment_reply_key>,%<viewer>)]),/unread,if(%q<comment_is_new>,true,false),/tag,if(get(%<post>/C`%<comment>`EDITED),edited),/children_hidden,%<hidden>,/more,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/[match(%q<thread_comment_keys>,%<root>)]),/links/0/href,u({{bboards}}/WEB`ADDRESS`OFPATH,%<path>/%q<comment_number>),/actions,u({{bboards}}/WEB`JSON`ARRAY,%q<comment_actions>))]
       DATA`TEMPLATE`WEB`TIMELINE`COMMENT`STATE: |-
         {"label":"Remove","action":"act","values":{"op":"remove","post":"","comment":""},"confirm":""}
-      # Comment %<comment> on post %<post> (top comment %<root>) for %<viewer>, read up to %<mark>. Sets %q<comment_number>,
+      # Comment %<comment> on post %<post> (top comment %<root>) for %<viewer>, with %q<thread_new_keys> the
+      # comments they have not read. Sets %q<comment_number>,
       # %q<comment_reply_key>, %q<comment_is_removed>, %q<comment_reply_number>, %q<comment_is_new> and %q<comment_actions>.
       WEB`TIMELINE`COMMENT`STATE: |-
         setqm(comment_number,match(%q<thread_comment_keys>,%<comment>),
         comment_reply_key,get(%<post>/C`%<comment>`RE),
         comment_is_removed,strlen(get(%<post>/C`%<comment>`REMOVED)),
         comment_reply_number,if(cand(strlen(%q<comment_reply_key>),not(strmatch(%q<comment_reply_key>,%<root>))),match(%q<thread_comment_keys>,%q<comment_reply_key>)),
-        comment_is_new,cand(gt(%<comment>,%<mark>),not(strmatch(get(%<post>/C`%<comment>`BY),%<viewer>))),
+        comment_is_new,member(%q<thread_new_keys>,%<comment>),
         comment_actions,squish(if(cand(not(%q<comment_is_removed>),u({{bboards}}/FUN`PERMISSION`CANEDIT,%<post>,%<comment>,%<viewer>)),json_fill(get({{bboards}}/DATA`TEMPLATE`WEB`TIMELINE`COMMENT`STATE),/values/post,%<post>,/values/comment,%<comment>,/confirm,Remove comment %q<comment_number>?)),%r))
       # Comment %1 on post %0 as a JSON body value: who removed it when %q<comment_is_removed>, else its text.
       WEB`TIMELINE`COMMENT`BODY: |-
@@ -2301,7 +2322,7 @@ objects:
         conv_header_section,u({{bboards}}/WEB`ELEMENT`MARKDOWN,u({{bboards}}/WEB`ELEMENT`CRUMBS,%1) / \[[last(%2,/)] [get(%1/TITLE)]\]\([u({{bboards}}/WEB`ADDRESS`OFPATH,%2)]\)%b·%b[u({{bboards}}/WEB`ELEMENT`COMMAND,%2/%q<comment_number>)]),
         conv_timeline_section,u({{bboards}}/WEB`ELEMENT`SECTION,Conversation,2,lit({"kind":"timeline","rows_field":"comments","empty":""})))][u({{bboards}}/WEB`ELEMENT`DOCUMENT,form,Comment %q<comment_number> on [get(%1/TITLE)],squish(u({{bboards}}/WEB`ELEMENT`SECTION,,1,%q<conv_header_section>)%r%q<conv_timeline_section>%r[u({{bboards}}/WEB`ELEMENT`COMMENTBOX,%1,%0,%3,Reply to comment %q<comment_number>)]%r[u({{bboards}}/WEB`ELEMENT`SECTION,,10,u({{bboards}}/WEB`ELEMENT`HIDDEN,at,%2/%q<comment_number>))],%r),u({{bboards}}/WEB`ELEMENT`ACTIONS))]
       WEB`DATA`CONVERSATION: |-
-        setq(thread_read_mark,u({{bboards}}/FUN`READING`THREADMARK,%1,%0,u({{bboards}}/FUN`READING`BOARDMARK,u({{bboards}}/FUN`STORE`PARENT,%1),%0)))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setq(conversation_root,u({{bboards}}/FUN`THREAD`ROOTOF,%3))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`THREAD`CONVERSATION,%q<conversation_root>),uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%1,comment,%i0,root,%q<conversation_root>,viewer,%0,path,%2,mark,%q<thread_read_mark>,hidden,0),%b,%r)))))]
+        setq(thread_new_keys,u({{bboards}}/FUN`READING`NEWCOMMENTKEYS,%1,%0))[u({{bboards}}/FUN`THREAD`ORDER,%1)][setq(conversation_root,u({{bboards}}/FUN`THREAD`ROOTOF,%3))][json(object,fields,json(object,comments,u({{bboards}}/WEB`JSON`DATUM,u({{bboards}}/WEB`JSON`ARRAY,iter(u({{bboards}}/FUN`THREAD`CONVERSATION,%q<conversation_root>),uargs({{bboards}}/WEB`TIMELINE`COMMENT,post,%1,comment,%i0,root,%q<conversation_root>,viewer,%0,path,%2,hidden,0),%b,%r)))))]
       # The new-post form for viewer %0, on board %1 (a number path) when given, else a choice of boards.
       # The new-post form for viewer %0, the board at path %1 chosen. Someone who may not post on that
       # board, or on any board, gets why instead of a form.
@@ -2480,7 +2501,8 @@ objects:
       # The first time a character uses the boards, BBOARD records when.
       INC`DO`FIRSTUSE: |-
         @break strlen(get(%q<reader_holder>/BBOARD));&BBOARD %q<reader_holder>=secs()
-      # Makes sure board %<board>'s branch on the reader holds a number before a leaf goes under it.
+      # Makes sure board %<board>'s branch on the reader has a value before a leaf goes under it, so that a
+      # search finds it (INC`CLEARGROUP`READERS).
       INC`DO`READINGBRANCH: |-
         @break strlen(get(%q<reader_holder>/BBOARD`B[get(%<board>/KEY)]));&BBOARD`B[get(%<board>/KEY)] %q<reader_holder>=0
       # The reader has seen board %<board>'s numbers as they are now.
@@ -2490,23 +2512,6 @@ objects:
       # sequence number or empty.
       INC`DO`REMEMBERHERE: |-
         &BBOARD`HERE %q<reader_self>=%<place>;&BBOARD`HERE`C %q<reader_self>=%<comment>
-      # The sequence number just below the oldest item on board %0's own posts that viewer %1 has not
-      # read, or the board's LAST when everything is read. The mark can rise this far.
-      FUN`READING`OLDESTUNREAD: |-
-        setq(unread_board_mark,u(%!/FUN`READING`BOARDMARK,%0,%1))[if(lte(firstof(get(%0/LAST),0),%q<unread_board_mark>),%q<unread_board_mark>,u(%!/FUN`READING`COUNTS,%0,%1,%q<unread_board_mark>)[setq(unread_thread_starts,squish(%q<unread_post_seqs> [iter(%q<unread_comment_posts>,setq(unread_thread_mark,u(%!/FUN`READING`THREADMARK,%i0,%1,%q<unread_board_mark>))[first(squish(iter(u(%!/FUN`STORE`COMMENTKEYS,%i0),if(gt(%i0,%q<unread_thread_mark>),if(strmatch(get(%i1/C`%i0`BY),%1),,ibreak()%i0)))))])]))][max(%q<unread_board_mark>,if(words(%q<unread_thread_starts>),dec(lmath(min,%q<unread_thread_starts>)),firstof(get(%0/LAST),0)))])]
-      # Listing board %<board>: its mark rises to just below the oldest unread item, and the reader's
-      # per-post leaves for this board at or below it go, unless the post is followed.
-      INC`DO`COMPACTMARK: |-
-        think setqm(mark_attribute_name,BBOARD`B[get(%<board>/KEY)],
-        mark_oldest_unread,u({{bboards}}/FUN`READING`OLDESTUNREAD,%<board>,%q<viewer_objid>));&%q<mark_attribute_name> %q<reader_holder>=%q<mark_oldest_unread>;@dolist/inline u({{bboards}}/FUN`READING`POSTLEAVES,%<board>,%q<mark_oldest_unread>)=&## %q<reader_holder>
-      # The reader's BBOARD`P leaves for posts on board %0 holding %1 or less and not followed.
-      FUN`READING`POSTLEAVES: |-
-        setq(board_items,u(%!/FUN`STORE`POSTS,%0))[squish(iter(lattr(%q<reader_holder>/BBOARD`P*),if(cand(lte(get(%q<reader_holder>/%i0),%1),not(strlen(get(%q<reader_holder>/%i0`FOLLOW))),member(%q<board_items>,u(%!/FUN`STORE`POSTOFSEQ,after(%i0,`P)))),%i0)))]
-      # The post in %q<board_items> (a board's posts) whose SEQ is %0, or nothing. Pins first, then by halving.
-      FUN`STORE`POSTOFSEQ: |-
-        setq(store_seq_post,first(squish(iter(u(%!/FUN`STORE`PINS,u(%!/FUN`STORE`PARENT,first(%q<board_items>))),if(eq(get(%i0/SEQ),%0),%i0)))))[if(strlen(%q<store_seq_post>),%q<store_seq_post>,setqm(store_seq_saved_list,%q<board_items>,
-        board_items,setdiff(%q<board_items>,u(%!/FUN`STORE`PINS,u(%!/FUN`STORE`PARENT,first(%q<board_items>))),%b,d),
-        store_seq_place,u(%!/FUN`STORE`PLACEOFSEQ,%0))[if(%q<store_seq_place>,extract(%q<board_items>,%q<store_seq_place>,1))][setq(board_items,%q<store_seq_saved_list>)])]
       # +bbread [<path>]: the index, a board, a thread or a conversation. /all lists every board.
       INC`CMD`READ: |-
         @assert not(strmatch(%q<cmd_switch>,all))={@include {{bboards}}/INC`READ`ALL};think u({{bboards}}/FUN`PATH`SHORTFORM,%q<cmd_argument>);@assert not(strlen(%q<path_short_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_short_error>);think u({{bboards}}/FUN`PATH`RESOLVE,%q<path_short_result>,%q<viewer_objid>);@assert not(strlen(%q<path_error>))=@pemit %q<message_target>=u({{bboards}}/FUN`MESSAGE`WARNING,%q<path_error>);@include {{bboards}}/INC`READ`%q<path_kind>
@@ -2515,24 +2520,17 @@ objects:
       INC`READ`LEVEL: |-
         @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`INDEX,%q<viewer_objid>);@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,,comment,
       INC`READ`BOARD: |-
-        @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`BOARD,%q<path_current>,%q<viewer_objid>,%q<path_label>,%q<page_number>);@include/args {{bboards}}/INC`DO`COMPACTMARK=board,%q<path_current>;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_current>,comment,
+        @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`BOARD,%q<path_current>,%q<viewer_objid>,%q<path_label>,%q<page_number>);@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_current>,comment,
       INC`READ`POST: |-
-        @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`THREAD,%q<path_post>,%q<viewer_objid>,%q<path_label>,%q<page_number>);@include/nobreak/args {{bboards}}/INC`DO`READ=seen,%q<thread_last_seen>;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
+        @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`THREAD,%q<path_post>,%q<viewer_objid>,%q<path_label>,%q<page_number>);@include/nobreak/args {{bboards}}/INC`DO`READ=seen,%q<thread_shown>;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
       INC`READ`COMMENT: |-
         @pemit %q<message_target>=u({{bboards}}/FUN`SCREEN`CONVERSATION,%q<path_post>,%q<viewer_objid>,before(%q<path_label>,/%q<path_comment_number>),%q<path_comment_key>);@include/nobreak {{bboards}}/INC`DO`READCONVERSATION;@include/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,%q<path_comment_key>
-      # The conversation of comment %q<path_comment_key> on post %q<path_post> was shown: it counts as read as
-      # far as the post's comments run unbroken from the reader's mark through that conversation.
+      # The conversation of comment %q<path_comment_key> on post %q<path_post> was shown: its comments are read.
       INC`DO`READCONVERSATION: |-
-        think u({{bboards}}/FUN`THREAD`ORDER,%q<path_post>)[setq(read_conversation_keys,u({{bboards}}/FUN`THREAD`CONVERSATION,u({{bboards}}/FUN`THREAD`ROOTOF,%q<path_comment_key>)))];@include/args {{bboards}}/INC`DO`READ=seen,u({{bboards}}/FUN`READING`CONVERSATIONSEEN,%q<path_post>,%q<viewer_objid>,%q<read_conversation_keys>,u({{bboards}}/FUN`READING`THREADMARK,%q<path_post>,%q<viewer_objid>,u({{bboards}}/FUN`READING`BOARDMARK,%q<path_current>,%q<viewer_objid>)))
-      # Viewer %1's new mark on post %0, read up to mark %3 before, once comments %2 were shown: the
-      # mark moves past each comment above it that was shown or is theirs, up to the first that is
-      # neither. A post not yet read keeps its mark.
-      FUN`READING`CONVERSATIONSEEN: |-
-        setqm(seen_mark,%3,
-        seen_going,gte(%3,get(%0/SEQ)))[null(iter(u(%!/FUN`STORE`COMMENTKEYS,%0),if(gt(%i0,%3),if(cand(%q<seen_going>,cor(member(%2,%i0),strmatch(get(%0/C`%i0`BY),objid(%1)))),setq(seen_mark,%i0),setq(seen_going,0)[ibreak()]))))]%q<seen_mark>
-      # Post %q<path_post> was shown whole: everything in it up to %<seen> is read.
+        think u({{bboards}}/FUN`THREAD`ORDER,%q<path_post>);@include/args {{bboards}}/INC`DO`READ=seen,u({{bboards}}/FUN`THREAD`CONVERSATION,u({{bboards}}/FUN`THREAD`ROOTOF,%q<path_comment_key>))
+      # The reader has read the posts and comments numbered %<seen>.
       INC`DO`READ: |-
-        think setq(read_post_attribute,BBOARD`P[get(%q<path_post>/SEQ)]);@break lte(%<seen>,u({{bboards}}/FUN`READING`THREADMARK,%q<path_post>,%q<viewer_objid>,u({{bboards}}/FUN`READING`BOARDMARK,%q<path_current>,%q<viewer_objid>)));&%q<read_post_attribute> %q<reader_holder>=%<seen>
+        @ids/add/quiet %q<reader_holder>/bboards_seen=%<seen>
       # The short forms of a +bbread path: + and - the next and previous post on the board read last,
       # .. the level above it, or above the path given after it. Sets %q<path_short_result> and %q<path_short_error>.
       FUN`PATH`SHORTFORM: |-
@@ -2600,9 +2598,9 @@ objects:
       # Writes post %q<post_object>'s leaves and puts it on board %<board>.
       INC`DO`POST`STORE: |-
         &SEQ %q<post_object>=%q<post_seq>;&TITLE %q<post_object>=%<title>;&BY %q<post_object>=%q<viewer_objid>;&NAME %q<post_object>=name(%q<viewer_objid>);&ANON %q<post_object>=get(%<board>/CFG`ANONYMOUS);&AT %q<post_object>=%q<post_time>;&FORMAT %q<post_object>=%<format>;&TEXT %q<post_object>=%<text>;&SOURCE %q<post_object>=if(strmatch(%<format>,mush),%<source>);&ACTIVE %q<post_object>=%q<post_time>;&LAST %q<post_object>=%q<post_seq>;&C %q<post_object>=Comments%, one branch per comment%, by sequence number.;@tel %q<post_object>=%<board>
-      # Board %<board> and every board above it were last active now, and the poster has read their own post.
+      # Board %<board> has the post, it and every board above it were last active now, and the poster has read their own post.
       INC`DO`POST`ACTIVITY: |-
-        @dolist/inline u({{bboards}}/FUN`STORE`ANCESTRY,%<board>)={&LAST ##=%q<post_seq>; &ACTIVE ##=%q<post_time>};&BBOARD`P%q<post_seq> %q<reader_holder>=%q<post_seq>
+        @dolist/inline u({{bboards}}/FUN`STORE`ANCESTRY,%<board>)={&ACTIVE ##=%q<post_time>};@ids/add/quiet %<board>/bboards_posts=%q<post_seq>;@ids/add/quiet %q<reader_holder>/bboards_seen=%q<post_seq>
       # Tells the poster it worked, tells the board's listeners, and runs the board's ON`POST hook. Sets
       # %q<post_label>.
       INC`DO`POST`ANNOUNCE: |-
@@ -2696,11 +2694,10 @@ objects:
       INC`DO`COMMENT`THREAD: |-
         think setqm(comment_thread_root,if(strlen(%<reply>),firstof(get(%<post>/C`%<reply>`ROOT),%<reply>),%q<comment_key>),
         comment_thread_list,get(%<post>/THREAD));&C`%q<comment_key>`ROOT %<post>=%q<comment_thread_root>;&THREAD %<post>=if(strlen(%<reply>),u({{bboards}}/FUN`LIST`INSERT,%q<comment_thread_list>,inc(match(%q<comment_thread_list>,firstof(get(%<post>/C`%q<comment_thread_root>`END),%q<comment_thread_root>))),%q<comment_key>),trim(%q<comment_thread_list> %q<comment_key>));&C`%q<comment_thread_root>`END %<post>=%q<comment_key>
-      # Post %<post> and every board above it were last active now; the post goes to the end of its
-      # board's HOT list. A commenter who had read everything on the post before still has.
+      # Post %<post> and its board have the comment, and they and every board above were last active now; the
+      # post goes to the end of its board's HOT list. The commenter has read their own comment.
       INC`DO`COMMENT`ACTIVITY: |-
-        think setqm(comment_old_last,firstof(get(%<post>/LAST),get(%<post>/SEQ)),
-        comment_reader_mark,u({{bboards}}/FUN`READING`THREADMARK,%<post>,%q<viewer_objid>,u({{bboards}}/FUN`READING`BOARDMARK,%<board>,%q<viewer_objid>)));&LAST %<post>=%q<comment_key>;&ACTIVE %<post>=%q<comment_time>;@dolist/inline u({{bboards}}/FUN`STORE`ANCESTRY,%<board>)={&LAST ##=%q<comment_key>; &ACTIVE ##=%q<comment_time>};&HOT %<board>=u({{bboards}}/FUN`HOT`ADD,get(%<board>/HOT),%<post>);@if gte(%q<comment_reader_mark>,%q<comment_old_last>)={&BBOARD`P[get(%<post>/SEQ)] %q<reader_holder>=%q<comment_key>}
+        &LAST %<post>=%q<comment_key>;&ACTIVE %<post>=%q<comment_time>;@dolist/inline u({{bboards}}/FUN`STORE`ANCESTRY,%<board>)={&ACTIVE ##=%q<comment_time>};&HOT %<board>=u({{bboards}}/FUN`HOT`ADD,get(%<board>/HOT),%<post>);@dolist/inline %<post> %<board>=@ids/add/quiet ##/bboards_comments=%q<comment_key>;@ids/add/quiet %q<reader_holder>/bboards_seen=%q<comment_key>
       # Tells the commenter it worked, tells the board's listeners (as a new post does), whoever follows
       # the post and whoever was answered, and runs the board's ON`COMMENT hook.
       INC`DO`COMMENT`ANNOUNCE: |-
@@ -2717,8 +2714,7 @@ objects:
       # Who hears about a comment on post %0 by %1 answering %2: the post's author, the author answered and
       # the post's followers, if connected and still able to read it.
       FUN`NOTIFY`COMMENTLISTENERS: |-
-        setqm(notify_post_seq,get(%0/SEQ),
-        notify_board,u(%!/FUN`STORE`PARENT,%0))[squish(iter(lwho(),if(cand(not(strmatch(objid(%i0),%1)),cor(strmatch(objid(%i0),get(%0/BY)),strmatch(objid(%i0),%2),strlen(get(u(%!/FUN`READING`HOLDER,%i0)/BBOARD`P%q<notify_post_seq>`FOLLOW))),u(%!/FUN`PERMISSION`CANREAD,%q<notify_board>,%i0)),%i0)))]
+        setq(notify_board,u(%!/FUN`STORE`PARENT,%0))[squish(iter(lwho(),if(cand(not(strmatch(objid(%i0),%1)),cor(strmatch(objid(%i0),get(%0/BY)),strmatch(objid(%i0),%2),u(%!/FUN`READING`FOLLOWS,%0,%i0)),u(%!/FUN`PERMISSION`CANREAD,%q<notify_board>,%i0)),%i0)))]
 
   # The SEQ counter (every board, post and comment takes the next number, never reused), the
   # top-level boards in order (ORDER, objids) and the top level's categories (CATS keys in order,

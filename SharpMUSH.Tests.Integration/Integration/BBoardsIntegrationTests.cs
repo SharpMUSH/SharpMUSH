@@ -270,11 +270,11 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
-	/// Removing a post, tossing a draft and clearing a board take the readers' leaves for them away, not
-	/// leave them behind empty.
+	/// Tossing a draft and clearing a board take the readers' leaves for them away, not leave them behind
+	/// empty, and a removed post leaves its board's id sets.
 	/// </summary>
 	[Test]
-	public async Task RemovedPostsDraftsAndBoardsLeaveNoEmptyReadingLeaves()
+	public async Task RemovedPostsDraftsAndBoardsLeaveNothingBehind()
 	{
 		var admin = await Player("BbLfAdm", "bboard-admin");
 		var mira = await Player("BbLfMira");
@@ -282,10 +282,11 @@ public partial class BBoardsIntegrationTests
 		var post = await Post(admin, board, "Followed", "Follow me.");
 
 		await Assert.That(await As(mira, $"+bbfollow {post}")).Contains("Following");
-		await Assert.That(await God($"think [words(lattr(#{mira.DbRef.Number}/BBOARD`P**))]")).IsNotEqualTo("0");
+		var (_, key) = await BoardRow(admin, board);
+		await Assert.That(await God($"think [ids({key}/bboards_posts,,count)]")).IsEqualTo("1");
 		await As(admin, $"+bbremove {post}");
-		await Assert.That(await God($"think [lattr(#{mira.DbRef.Number}/BBOARD`P**)]")).IsEmpty()
-			.Because("a removed post's reading leaves are wiped, not emptied");
+		await Assert.That(await God($"think [ids({key}/bboards_posts,,count)]")).IsEqualTo("0")
+			.Because("a removed post is nobody's to read");
 
 		await As(mira, $"+bbpost {board}/A draft");
 		await As(mira, "+bbwrite A line.");
@@ -579,15 +580,11 @@ public partial class BBoardsIntegrationTests
 
 			await Assert.That(await As(second, "+bbscan")).DoesNotContain(board).Because("the account has read it");
 			await Assert.That(await As(loner, "+bbscan")).Contains(board).Because("a player on no account keeps their own marks");
-			await Assert.That(await God($"think [lattr({holder}/BBOARD`P*)]")).IsNotEqualTo(string.Empty);
+			await Assert.That(await God($"think [ids({holder}/bboards_seen,,count)]")).IsNotEqualTo("0");
+			await Assert.That(await God($"think [ids(#{first.DbRef.Number}/bboards_seen,,count)]")).IsEqualTo("0");
 			await Assert.That(await God($"think [get(#{first.DbRef.Number}/BBOARD`HERE)]")).IsNotEqualTo(string.Empty)
 				.Because("where a character is reading stays with the character");
 			await Assert.That(await God($"think [hasattr({holder},BBOARD`HERE)]")).IsEqualTo("0");
-
-			await God($"&DATA`CONFIG`READ-STORE {commands}=character");
-			await As(admin, $"+bbremove {post}");
-			await Assert.That(await God($"think [lattr({holder}/BBOARD`P*)]")).IsEqualTo(string.Empty)
-				.Because("a removed post's marks are cleared from accounts, even after the game went back to characters");
 		}
 		finally
 		{
@@ -596,34 +593,110 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
-	/// Runs the package's AUPDATE as an upgrade does and waits for the copy it queues: each player's batches queue
-	/// the next, so one barrier per level of the chain.
+	/// Runs the package's AUPDATE as an upgrade does and waits until every player's marks are moved: each queue entry
+	/// of the move queues the next, so one barrier per entry.
 	/// </summary>
 	private async Task Update(string commands)
 	{
 		await God($"@trigger {commands}/AUPDATE");
-		for (var level = 0; level < 6; level++)
+		for (var entry = 0; entry < 5000 && await God($"think [hasattr({commands},DATA`MARKS`MOVED)]") != "1"; entry++)
 			await WebAppFactoryArg.QueueBarrierAsync();
 	}
 
+	/// <summary>The bboards object, a board admin, two characters on one new account, and that account's ref.</summary>
+	private async Task<(string Commands, TestIsolationHelpers.TestPlayer Admin, TestIsolationHelpers.TestPlayer First,
+		TestIsolationHelpers.TestPlayer Second, string Holder)> SharedAccount(string prefix)
+	{
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		var admin = await Player($"{prefix}A", "bboard-admin");
+		var first = await Player($"{prefix}F");
+		var second = await Player($"{prefix}S");
+		var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
+		var account = (await accounts.CreateAccountAsync(TestIsolationHelpers.GenerateUniqueName(prefix).ToLowerInvariant(), null,
+			"correct horse battery")).Expect<SharpAccount>();
+		foreach (var player in new[] { first, second })
+			await accounts.AttachCharacterAsync(account.Id!, (await Mediator.Send(new GetObjectNodeQuery(player.DbRef))).Expect<SharpPlayer>());
+		return (objects.Single(o => o.Ref == "bboards").Objid, admin, first, second, AccountHolders.RefOf(account.Id));
+	}
+
 	/// <summary>
-	/// A game that kept read marks on characters keeps them when an update moves it to accounts: the update copies
-	/// each character's marks to its account once, so a later update does not bring back what changed since.
+	/// Marks kept in attributes, as before 1.14.0, say the same once an update has moved them into id sets: a board
+	/// read up to a number, a thread read up to a comment, a followed post and a reader's own comments.
+	/// </summary>
+	[Test]
+	public async Task AnUpdateMovesOldReadMarksIntoIdSets()
+	{
+		var (commands, admin, first, _, holder) = await SharedAccount("BbMove");
+		var board = await Board(admin, "BbMove");
+		var (_, key) = await BoardRow(admin, board);
+		await Post(admin, board, "Read with the board", "One.");
+		var two = await Post(admin, board, "Read to its first comment", "Two.");
+		await Post(admin, board, "Not read", "Three.");
+		await As(admin, $"+bbcomment {two}=Seen.");
+		await As(admin, $"+bbcomment {two}=Not seen.");
+		await As(first, $"+bbcomment {two}=My own.");
+		var posts = (await God($"think [ids({key}/bboards_posts,,list)]")).Split(' ');
+		var comments = (await God($"think [ids({key}/bboards_comments,,list)]")).Split(' ');
+		await Assert.That((posts.Length, comments.Length)).IsEqualTo((3, 3));
+
+		// The world as the version before left it: marks in attributes, and no id sets.
+		await God("@dolist/inline bboards_posts bboards_comments bboards_seen bboards_followed=@ids/undefine/quiet ##");
+		var boardKey = await God($"think [get({key}/KEY)]");
+		await God($"&BBOARD`B{boardKey} {holder}={posts[0]}");
+		await God($"&BBOARD`P{posts[1]} {holder}={comments[0]}");
+		await God($"&BBOARD`P{posts[1]}`FOLLOW {holder}=1");
+		await God($"@dolist/inline lnum(900001,900250)=&BBOARD`P## {holder}=##");
+		await God($"@wipe {commands}/DATA`MARKS`MOVED");
+		await Update(commands);
+
+		await Assert.That(await God($"think [idscan({key}/bboards_posts,without,{holder}/bboards_seen)]")).IsEqualTo(posts[2]);
+		await Assert.That(await God($"think [idscan({key}/bboards_comments,without,{holder}/bboards_seen)]")).IsEqualTo(comments[1])
+			.Because("the first comment was read and the third is the reader's own");
+		await Assert.That(await God($"think [ids({holder}/bboards_followed)]")).IsEqualTo(posts[1]);
+		await Assert.That(await God($"think [ids({holder}/bboards_seen,900001:,count)]")).IsEqualTo("250")
+			.Because("more marks than one batch are all moved");
+		await Assert.That(await God($"think [lattr({holder}/BBOARD`P**)]")).IsEmpty();
+		await Assert.That(await God($"think [lattr({commands}/DATA`MARKS`**)]")).DoesNotContain("POST").And.DoesNotContain("BOARD");
+
+		var next = await As(first, $"+bbnext {board}");
+		await Assert.That(next).Contains("Not seen.").And.DoesNotContain("My own.");
+		await Assert.That(await As(first, "+bbscan")).Contains("1 unread");
+	}
+
+	/// <summary>
+	/// An update goes through more posts than an owner may have queue entries waiting, and a board's set comes to hold
+	/// what is there, without a post destroyed by hand.
+	/// </summary>
+	[Test]
+	public async Task AnUpdateReachesEveryPostOfABigBoard()
+	{
+		var (commands, admin, _, _, _) = await SharedAccount("BbBig");
+		var board = await Board(admin, "BbBig");
+		var (_, key) = await BoardRow(admin, board);
+		for (var topic = 1; topic <= 120; topic++)
+			await As(admin, $"+bbpost {board}/Topic {topic}=Text.");
+		var posts = (await God($"think [ids({key}/bboards_posts,,list)]")).Split(' ');
+		await Assert.That(posts.Length).IsEqualTo(120);
+
+		var destroyed = await God($"think [squish(iter(lcon({key}),if(eq(get(%i0/SEQ),{posts[60]}),%i0)))]");
+		await God($"@dolist/inline 1 2=@nuke {destroyed}");
+		await God($"@ids/remove/quiet {key}/bboards_posts={posts[0]}");
+		await God($"@wipe {commands}/DATA`MARKS`MOVED");
+		await Update(commands);
+
+		await Assert.That(await God($"think [ids({key}/bboards_posts,,list)]"))
+			.IsEqualTo(string.Join(' ', posts.Where((_, place) => place != 60)));
+		await Assert.That(await God($"think [hasflag({commands},HALT)]")).IsEqualTo("0");
+	}
+
+	/// <summary>
+	/// A game that kept read marks on characters keeps them when it moves to accounts: each character's are copied to
+	/// its account once, so a later update does not bring back what changed since.
 	/// </summary>
 	[Test]
 	public async Task AnUpdateCopiesCharacterMarksToTheAccountOnce()
 	{
-		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
-		var commands = objects.Single(o => o.Ref == "bboards").Objid;
-		var admin = await Player("BbCopyA", "bboard-admin");
-		var first = await Player("BbCopyF");
-		var second = await Player("BbCopyS");
-		var accounts = WebAppFactoryArg.Services.GetRequiredService<IAccountService>();
-		var account = (await accounts.CreateAccountAsync(TestIsolationHelpers.GenerateUniqueName("bbcopy").ToLowerInvariant(), null,
-			"correct horse battery")).Expect<SharpAccount>();
-		foreach (var player in new[] { first, second })
-			await accounts.AttachCharacterAsync(account.Id!, (await Mediator.Send(new GetObjectNodeQuery(player.DbRef))).Expect<SharpPlayer>());
-		var holder = AccountHolders.RefOf(account.Id);
+		var (commands, admin, first, second, holder) = await SharedAccount("BbCopy");
 
 		await God($"&DATA`CONFIG`READ-STORE {commands}=character");
 		try
@@ -633,23 +706,22 @@ public partial class BBoardsIntegrationTests
 				await As(reader, "+bbcatchup all");
 			var post = await Post(admin, board, "Kept", "Read before the move.");
 			await As(first, $"+bbread {post}");
+			await As(first, "+bbnotify off");
 			await Assert.That(await As(second, "+bbscan")).Contains(board);
-			await God($"@dolist/inline lnum(900001,900250)=&BBOARD`P## #{first.DbRef.Number}=##");
 
 			await God($"&DATA`CONFIG`READ-STORE {commands}=account");
-			await God($"&DATA`MARKS`COPIED {commands}=");
+			await God($"@dolist/inline COPIED MOVED=@wipe {commands}/DATA`MARKS`##");
 			await Update(commands);
 
 			await Assert.That(await As(second, "+bbscan")).DoesNotContain(board).Because("the first character's mark is now the account's");
-			await Assert.That(await God($"think [words(lattr({holder}/BBOARD`P900*))]")).IsEqualTo("250")
-				.Because("a character with more marks than one batch has all of them copied");
+			await Assert.That(await God($"think [get({holder}/BBOARD`NOTIFY)]")).IsEqualTo("off");
 			await Assert.That(await God($"think [hasattr({holder},BBOARD`HERE)]")).IsEqualTo("0")
 				.Because("where a character is reading stays with the character");
 
-			await God($"@wipe {holder}/BBOARD`P*");
+			await God($"@ids/quiet {holder}/bboards_seen=");
+			await God($"@wipe {commands}/DATA`MARKS`MOVED");
 			await Update(commands);
-			await Assert.That(await God($"think [lattr({holder}/BBOARD`P*)]")).IsEqualTo(string.Empty)
-				.Because("the copy runs once");
+			await Assert.That(await God($"think [ids({holder}/bboards_seen)]")).IsEmpty().Because("the copy runs once");
 		}
 		finally
 		{
