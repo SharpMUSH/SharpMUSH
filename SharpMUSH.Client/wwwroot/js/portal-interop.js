@@ -131,8 +131,8 @@
         var drag = null;
         function onPointerDown(e) {
             if (e.pointerType !== "mouse" || e.button !== 0) return;
-            // A room or corner a builder may drag moves that, not the view.
-            if (e.target && e.target.closest && e.target.closest("[data-map-drag], [data-map-handle]")) return;
+            // A room or corner a builder may drag moves that, not the view, and the wall pen draws.
+            if (e.target && e.target.closest && e.target.closest("[data-map-drag], [data-map-handle], [data-map-pen]")) return;
             drag = { x: e.clientX, y: e.clientY, left: frame.scrollLeft, top: frame.scrollTop, moved: false };
             window.addEventListener("pointermove", onPointerMove);
             window.addEventListener("pointerup", onPointerUp);

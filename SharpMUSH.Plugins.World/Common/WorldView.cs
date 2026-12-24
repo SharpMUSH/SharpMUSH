@@ -1,4 +1,6 @@
 using System.Globalization;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Plugins.World.Storage;
 
@@ -60,18 +62,60 @@ public enum WorldPlaceField
 
 	/// <summary>The ways out of it <c>worldway()</c> takes.</summary>
 	Ways,
+
+	/// <summary>Where it is, as <c>x,y,z</c>.</summary>
+	Coords,
+
+	/// <summary>What its type does to sight: <c>clear</c>, <c>near</c> or <c>blocked</c>.</summary>
+	Sight,
+
+	/// <summary>How high its type's ground is.</summary>
+	Height,
+
+	/// <summary>Its sides sight does not pass, by letter.</summary>
+	Screens,
+
+	/// <summary>Its sides where sight is set apart from the map's rules, each as <c>&lt;side&gt;:&lt;clear or blocked&gt;</c>.</summary>
+	Panes,
 }
 
 /// <summary>What there is to know of a <see cref="WorldPlaceField"/>.</summary>
 public static class WorldPlaceFields
 {
-	/// <summary>What <c>json</c> alone gives of a place: every field but its ways, which are the same for most places of a map.</summary>
-	public static readonly IReadOnlyList<WorldPlaceField> All = [.. Enum.GetValues<WorldPlaceField>().Where(field => field != WorldPlaceField.Ways)];
+	/// <summary>
+	/// What <c>json</c> alone gives of a place: every field but its ways, which are the same for most places of a map, its
+	/// position a second time, and what it does to sight.
+	/// </summary>
+	public static readonly IReadOnlyList<WorldPlaceField> All = [.. Enum.GetValues<WorldPlaceField>().Where(field => field < WorldPlaceField.Ways)];
 
 	/// <summary>Whether the field is read from, or hidden by, what is kept about a place beyond its terrain.</summary>
 	public static bool NeedsRecords(WorldPlaceField field) => field is WorldPlaceField.Icon or WorldPlaceField.Tone
 		or WorldPlaceField.Image or WorldPlaceField.Name or WorldPlaceField.Room or WorldPlaceField.Walls or WorldPlaceField.Data
-		or WorldPlaceField.Permanent;
+		or WorldPlaceField.Permanent or WorldPlaceField.Screens or WorldPlaceField.Panes;
+}
+
+/// <summary>How the World plugin's sides are given to <see cref="MapSight"/>.</summary>
+public static class WorldSight
+{
+	/// <summary>What stands on an edge, as <see cref="MapWallKinds"/>; null for an open one.</summary>
+	public static string? Kind(WorldEdge edge) => edge switch
+	{
+		WorldEdge.Wall => MapWallKinds.Wall,
+		WorldEdge.Lock => MapWallKinds.Lock,
+		WorldEdge.OneWayOut or WorldEdge.OneWayIn => MapWallKinds.OneWay,
+		_ => null,
+	};
+
+	/// <summary>The side of a place in <paramref name="space"/> that the step (dx, dy) leads through.</summary>
+	public static WorldSide Side(string space, int dx, int dy) => (dx, dy) switch
+	{
+		(0, 1) => space == MapSpaces.PointyHex ? WorldSide.PointyNorthEast : WorldSide.North,
+		(0, -1) => space == MapSpaces.PointyHex ? WorldSide.PointySouthWest : WorldSide.South,
+		(1, 0) => space == MapSpaces.Hex ? WorldSide.NorthEast : WorldSide.East,
+		(-1, 0) => space == MapSpaces.Hex ? WorldSide.SouthWest : WorldSide.West,
+		(1, -1) => WorldSide.SouthEast,
+		_ => WorldSide.NorthWest,
+	};
 }
 
 /// <summary>
@@ -167,6 +211,58 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 			.Select(side => (Side: side, State: State(at, side)))
 			.Where(entry => entry.State is not null && !Hidden(at.Toward(entry.Side)))
 			.Select(entry => (WorldGrid.Letter(entry.Side), entry.State!))];
+
+	/// <summary>
+	/// The place's sides, but up and down, that sight does not pass, given the map's rules for walls and locked sides. As
+	/// with <see cref="Walls"/>, nothing is told of a side a hidden place shares.
+	/// </summary>
+	public IReadOnlyList<string> Screens(WorldPosition at, (string? Wall, string? Lock) rules) => Hidden(at)
+		? []
+		: [.. WorldGrid.Sides(record.Space)
+			.Where(side => side is not (WorldSide.Up or WorldSide.Down) && Shut(at, side, rules) && !Hidden(at.Toward(side)))
+			.Select(WorldGrid.Letter)];
+
+	/// <summary>
+	/// The place's sides where <c>@world/sight</c> says what sight does, and what. As with <see cref="Walls"/>, nothing is
+	/// told of a side a hidden place shares.
+	/// </summary>
+	public IReadOnlyList<(string Side, string Sight)> Panes(WorldPosition at)
+	{
+		if (Hidden(at)) return [];
+		var panes = new List<(string, string)>();
+		foreach (var side in WorldGrid.Sides(record.Space))
+		{
+			var (x, y, z, owned, _) = WorldGrid.Owner(at.X, at.Y, at.Z, side);
+			if (z == at.Z && Record(new WorldPosition(x, y, z))?.Sight?.GetValueOrDefault(WorldGrid.Letter(owned)) is { } sight && !Hidden(at.Toward(side)))
+				panes.Add((WorldGrid.Letter(side), sight));
+		}
+		return panes;
+	}
+
+	/// <summary>Whether sight does not pass a side of the place, whoever asks.</summary>
+	private bool Shut(WorldPosition at, WorldSide side, (string? Wall, string? Lock) rules)
+	{
+		var (x, y, z, owned, _) = WorldGrid.Owner(at.X, at.Y, at.Z, side);
+		var owner = new WorldPosition(x, y, z);
+		return MapSight.Shut(WorldSight.Kind(WorldGrid.Edge(Cell(owner).Edges, owned)),
+			Record(owner)?.Sight?.GetValueOrDefault(WorldGrid.Letter(owned)), rules.Wall, rules.Lock);
+	}
+
+	/// <summary>
+	/// What can be seen on one level of the view, which must have been read with its records. It answers for the places as
+	/// they are, hidden ones too: a wall no one is told of still hides what is behind it.
+	/// </summary>
+	public async ValueTask<MapSight> SightAsync(WorldLegend legend, int level)
+	{
+		var kinds = new Dictionary<ushort, MapSightPlace>();
+		foreach (var terrain in (Level(level)?.Cells.Values ?? []).Select(cell => cell.Terrain).Distinct())
+		{
+			if (record.Type(terrain) is { } type) kinds[terrain] = await legend.SightAsync(type);
+		}
+		var rules = await legend.SightRulesAsync();
+		return new MapSight(record.Space, (x, y) => kinds.GetValueOrDefault(Cell(new WorldPosition(x, y, level)).Terrain),
+			(x, y, dx, dy) => Shut(new WorldPosition(x, y, level), WorldSight.Side(record.Space, dx, dy), rules));
+	}
 
 	private string? State(WorldPosition at, WorldSide side)
 	{

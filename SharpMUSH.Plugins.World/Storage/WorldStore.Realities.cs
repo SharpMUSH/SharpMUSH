@@ -131,13 +131,17 @@ public sealed partial class WorldStore
 
 	/// <summary>
 	/// What is kept about a place with what is set for a reality over it: its name in place of the other (<c>none</c> for no name), its data merged
-	/// into the other's, and the reasons and keys of the <paramref name="sides"/> it sets.
+	/// into the other's, the reasons and keys of the <paramref name="sides"/> it sets, and what sight does at each side it says so of.
 	/// </summary>
 	private static WorldPlaceRecord? Over(WorldPlaceRecord? under, WorldPlaceRecord? own, IEnumerable<string> sides)
 	{
 		var set = sides.ToList();
 		if (under is null || (own is null && set.Count == 0)) return MapRealities.IsNone(own?.Name) ? own! with { Name = null } : own ?? under;
-		return new WorldPlaceRecord(MapRealities.IsNone(own?.Name) ? null : own?.Name ?? under.Name, Data(), Sides(under.Reasons, own?.Reasons)) { Keys = Sides(under.Keys, own?.Keys) };
+		return new WorldPlaceRecord(MapRealities.IsNone(own?.Name) ? null : own?.Name ?? under.Name, Data(), Sides(under.Reasons, own?.Reasons))
+		{
+			Keys = Sides(under.Keys, own?.Keys),
+			Sight = Sight(),
+		};
 
 		string? Data() => (WorldPlaceData.Parse(under.Data), WorldPlaceData.Parse(own?.Data)) switch
 		{
@@ -145,6 +149,14 @@ public sealed partial class WorldStore
 			(null, _) => own!.Data,
 			var (ordinary, patch) => WorldPlaceData.Merge(ordinary, patch).ToJsonString(),
 		};
+
+		Dictionary<string, string>? Sight()
+		{
+			if (own?.Sight is not { } given) return under.Sight;
+			var sight = new Dictionary<string, string>(under.Sight ?? []);
+			foreach (var (side, state) in given) sight[side] = state;
+			return sight;
+		}
 
 		Dictionary<string, string>? Sides(Dictionary<string, string>? ordinary, Dictionary<string, string>? given)
 		{

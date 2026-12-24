@@ -11208,4 +11208,151 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Gräns</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Använd kartans inställning</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Sikt genom den här sidan</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Går att se igenom</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Skymmer sikten</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Ange sikt</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Skugga det som inte syns härifrån</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Hur långt, i platser</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Planerad terräng räknas först när den har tillämpats.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Skymmer inte sikten</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Döljer det bakom</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Döljer sig själv och det bakom</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Sikt</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Om väggar och låsta sidor stoppar sikten. Välj platsen på kartan för en enskild sida.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Markens höjd</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Väggar</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Låsta sidor</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Sikt vid sida {0}: {1}</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Vad som ritas</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Så ritas det</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>Vänd enkelriktade dörrar</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Ångra {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Sluta rita</value>
+  </data>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Välj platser</value>
+  </data>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Följ linjerna</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rektangel</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellips</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Runt terräng</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Markera väggar</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: dra en ram för att rita längs dess kontur. Håll ned Skift för en kvadrat. Klicka på en plats för att rita på alla dess sidor.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: dra en ram för att rita ellipsen som ryms i den. Håll ned Skift för en cirkel.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klicka på en plats för att rita runt den och alla platser med samma terräng som hänger ihop med den.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klicka på en vägg för att markera den eller dra en ram runt flera. Håll ned Skift för att lägga till i markeringen. Dubbelklicka på en vägg för att markera alla väggar som hänger ihop med den.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Markerade väggar: {0}. Välj en ikon för att ändra dem eller tryck på Delete för att sudda dem.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Terrängen fortsätter utanför den inlästa delen av kartan och konturen slutar där. Rulla kartan åt det hållet och klicka på terrängen igen för att rita resten.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Inget att ångra</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klicka på en plats för att redigera den eller välj en ikon för att rita väggar.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: dra längs linjerna mellan platserna eller klicka på en linje.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Låst dörr</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Enkelriktad dörr</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Sudda</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Fönster</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Gardin</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Ingen kan gå igenom. Den skymmer också sikten, om inte kartans inställningar låter folk se genom väggar.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Ingen går igenom, men det går att se igenom.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Bara den som har nyckeln går igenom. Ange nyckeln i spelet med @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Det går bara att gå igenom åt ett håll, det som pilen visar.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Det går fritt att gå igenom, men inte att se igenom.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Tar bort det som finns på en sida: väggar, lås, fönster och gardiner.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Återställer en sida till hur den är i alla andra verkligheter.</value>
+  </data>
 </root>

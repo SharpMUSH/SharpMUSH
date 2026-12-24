@@ -11208,4 +11208,151 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limiet</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Instelling van de kaart gebruiken</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Zicht door deze zijde</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Je kunt erdoor kijken</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Houdt het zicht tegen</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Zicht instellen</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Verduister wat hiervandaan niet te zien is</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Hoe ver, in plaatsen</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Gepland terrein telt pas mee als het is toegepast.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Houdt het zicht niet tegen</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Verbergt wat erachter ligt</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Verbergt zichzelf en wat erachter ligt</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Zicht</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Of muren en vergrendelde zijden het zicht tegenhouden. Kies voor één zijde de plaats op de kaart.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Hoogte van de grond</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Muren</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Vergrendelde zijden</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Zicht bij zijde {0}: {1}</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Wat je tekent</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Manier van tekenen</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>Eenrichtingsdeuren omdraaien</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>{0} ongedaan maken</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Stoppen met tekenen</value>
+  </data>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Plaatsen kiezen</value>
+  </data>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>De lijnen volgen</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rechthoek</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellips</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Rond terrein</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Muren selecteren</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: sleep een kader om langs de omtrek te tekenen. Houd Shift ingedrukt voor een vierkant. Klik op een plaats om op alle zijden te tekenen.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: sleep een kader om de ellips te tekenen die erin past. Houd Shift ingedrukt voor een cirkel.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klik op een plaats om te tekenen rond die plaats en alle plaatsen met hetzelfde terrein die ermee verbonden zijn.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klik op een muur om die te selecteren of sleep een kader om meerdere. Houd Shift ingedrukt om aan de selectie toe te voegen. Dubbelklik op een muur om alle muren te selecteren die ermee verbonden zijn.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Geselecteerde muren: {0}. Kies een pictogram om ze te wijzigen of druk op Delete om ze te wissen.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Dit terrein loopt door buiten het geladen deel van de kaart en de omtrek stopt daar. Schuif de kaart die kant op en klik opnieuw op het terrein om de rest te tekenen.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Niets om ongedaan te maken</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klik op een plaats om die te bewerken of kies een pictogram om muren te tekenen.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: sleep langs de lijnen tussen de plaatsen of klik op één lijn.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Deur op slot</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Eenrichtingsdeur</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Gummen</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Raam</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Gordijn</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Niemand kan erdoor. Hij houdt ook het zicht tegen, tenzij je volgens de instellingen van de kaart door muren kunt kijken.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Niemand loopt erdoor, maar je kunt erdoor kijken.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Alleen wie de sleutel heeft, komt erdoor. Stel de sleutel in het spel in met @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Je kunt er maar in één richting door, die van de pijl.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Je loopt er vrij door, maar kunt er niet doorheen kijken.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Haalt weg wat op een zijde staat: muren, sloten, ramen en gordijnen.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Zet een zijde terug zoals die in elke andere realiteit is.</value>
+  </data>
 </root>

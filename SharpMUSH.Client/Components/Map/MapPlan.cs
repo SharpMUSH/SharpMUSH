@@ -25,7 +25,15 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 
 	/// <summary>For a legend entry of one reality, how it is drawn there.</summary>
 	public MapLegendDto? Legend { get; init; }
+
+	/// <summary>What it does to the sides of places.</summary>
+	public IReadOnlyList<MapSideChange> Sides { get; init; } = [];
 }
+
+/// <summary>A change to one side of a place.</summary>
+/// <param name="State">The state it gets, as <see cref="MapPlan.Side"/> takes it; null leaves it.</param>
+/// <param name="Sight">Whether it can be seen through, as <see cref="MapPlan.SideSight"/> takes it; null leaves it.</param>
+public sealed record MapSideChange(MapSide At, int Z, string? State, string? Reason, string? Sight);
 
 public enum MapChangeKind
 {
@@ -50,6 +58,8 @@ public enum MapChangeKind
 	OpenWays,
 	Paint,
 	Side,
+	SideSight,
+	Walls,
 	NamePlace,
 	HidePlace,
 	PlaceRoom,
@@ -307,13 +317,15 @@ public sealed partial class MapPlan(MapDto map)
 	/// character or two. An empty value clears that part. For one reality only what it has otherwise than now is written.
 	/// </summary>
 	/// <param name="tile">The ground or way of the map's tile set it is drawn as; empty leaves that to the set, and null is not set.</param>
-	public void SetLegend(string type, string label, string tone, string icon, string? tile = null)
+	/// <param name="sight">How it affects the view, as <see cref="MapSight.Kind"/> reads it; empty when it does not block the view, and null is not set.</param>
+	/// <param name="height">How high its ground is, as a number; empty for none, and null is not set.</param>
+	public void SetLegend(string type, string label, string tone, string icon, string? tile = null, string? sight = null, string? height = null)
 	{
 		var id = Map.Map.Id;
 		var key = type.Trim().ToUpperInvariant();
 		if (Reality is not null)
 		{
-			SetRealityLegend(key, type.Trim(), label.Trim(), tone.Trim(), icon.Trim(), tile?.Trim());
+			SetRealityLegend(key, type.Trim(), label.Trim(), tone.Trim(), icon.Trim(), tile?.Trim(), sight, height);
 			return;
 		}
 		Upsert(new($"legend:{key}", MapChangeKind.Legend, id, type.Trim(),
@@ -322,11 +334,13 @@ public sealed partial class MapPlan(MapDto map)
 			Set(id, $"{MapAttributes.Legend}`{key}`TONE", tone.Trim()),
 			Set(id, $"{MapAttributes.Legend}`{key}`ICON", icon.Trim()),
 			.. tile is null ? (MapStep[])[] : [Set(id, $"{MapAttributes.Legend}`{key}`TILE", tile.Trim())],
+			.. sight is null ? (MapStep[])[] : [Set(id, $"{MapAttributes.Legend}`{key}`{MapSight.LegendSight}", sight)],
+			.. height is null ? (MapStep[])[] : [Set(id, $"{MapAttributes.Legend}`{key}`{MapSight.LegendHeight}", height)],
 		])
 		{ Other = label.Trim() });
 	}
 
-	private void SetRealityLegend(string key, string type, string label, string tone, string icon, string? tile)
+	private void SetRealityLegend(string key, string type, string label, string tone, string icon, string? tile, string? sight, string? height)
 	{
 		var id = Map.Map.Id;
 		var stored = Map.Legend.FirstOrDefault(entry => string.Equals(entry.Type, type, StringComparison.OrdinalIgnoreCase));
@@ -337,6 +351,8 @@ public sealed partial class MapPlan(MapDto map)
 		Differ("TONE", tone, stored?.Tone ?? "");
 		Differ("ICON", icon, stored?.Icon ?? "");
 		if (tile is not null) Differ("TILE", tile, stored?.Tile ?? "");
+		if (sight is not null) Differ(MapSight.LegendSight, sight, stored?.Sight ?? "");
+		if (height is not null) Differ(MapSight.LegendHeight, height, HeightText(stored?.Height));
 		var change = Scoped($"legend:{key}");
 		if (steps.Count == 0)
 		{
@@ -351,6 +367,8 @@ public sealed partial class MapPlan(MapDto map)
 			{
 				Char = stored?.Char,
 				Tile = tile is null ? stored?.Tile : NullIfEmpty(tile.ToLowerInvariant()),
+				Sight = sight is null ? stored?.Sight : NullIfEmpty(sight),
+				Height = height is null ? stored?.Height : HeightOf(height),
 			},
 		});
 
@@ -362,6 +380,11 @@ public sealed partial class MapPlan(MapDto map)
 				steps.Add(Set(id, MapRealities.Branch(Reality, setting), Cleared(value)));
 		}
 	}
+
+	/// <summary>A kind's height as its setting is written: empty for none.</summary>
+	public static string HeightText(int? height) => height?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+	private static int? HeightOf(string text) => text.Length == 0 ? null : MapSight.Height(text);
 
 	/// <summary>
 	/// Takes away what <see cref="Reality"/> alone has for <paramref name="setting"/>, named as the ordinary attribute, so that counts there
@@ -391,6 +414,8 @@ public sealed partial class MapPlan(MapDto map)
 			"TONE" => planned with { Tone = stored?.Tone },
 			"ICON" => planned with { Icon = stored?.Icon },
 			"TILE" => planned with { Tile = stored?.Tile },
+			MapSight.LegendSight => planned with { Sight = stored?.Sight },
+			MapSight.LegendHeight => planned with { Height = stored?.Height },
 			_ => planned,
 		};
 	}
@@ -425,6 +450,12 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>A picture the map brings itself, for places to name <c>own/&lt;id&gt;</c>; null takes it away.</summary>
 	public void SetOwnPicture(string id, MapPictureSpec? picture) =>
 		SetMap($"{OwnPictureKey}{id}", $"{MapAttributes.Pictures}`{id.ToUpperInvariant()}", picture?.Write() ?? Cleared(""));
+
+	/// <summary>Whether the map's walls can be seen through, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
+	public void SetWallSight(string sight) => SetMap("sight:wall", MapSight.WallAttribute, sight);
+
+	/// <summary>Whether the map's locked sides can be seen through, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
+	public void SetLockSight(string sight) => SetMap("sight:lock", MapSight.LockAttribute, sight);
 
 	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:", OwnPictureKey = "pictures:";
 
@@ -526,14 +557,181 @@ public sealed partial class MapPlan(MapDto map)
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
 		var value = state == OrdinarySide ? "" : reason.Trim().Length > 0 ? $"{state},{reason.Trim()}" : state;
-		var way = $"{x},{y},{z},{side}";
-		var (check, expected) = state == OrdinarySide
+		Last(new(Scoped($"side:{at}/{side}"), MapChangeKind.Side, id, $"{at}/{side}",
+			[new($"@world/wall {Land}/{at}/{side}={value}", StateCheck(x, y, z, side, state), "1")])
+		{ Other = state, Reality = Reality, Sides = [new(new(x, y, side), z, state, NullIfEmpty(reason.Trim()), null)] });
+	}
+
+	/// <summary>Whether side <paramref name="side"/> of place (x, y, z) has been set to <paramref name="state"/>, as softcode that gives 1.</summary>
+	private string StateCheck(int x, int y, int z, string side, string state)
+	{
+		var (id, way) = (Map.Map.Id, $"{x},{y},{z},{side}");
+		return state == OrdinarySide
 			// Where only this reality has a place or a way, there is no ordinary one to be the same as.
-			? ($"cor(strmatch(worldway({id},{way}),none),not(comp(worldway({Land},{way}),worldway({id},{way}))))", "1")
-			: ($"t(match({state} none closed,worldway({Land},{way})))", "1");
-		Upsert(new(Scoped($"side:{at}/{side}"), MapChangeKind.Side, id, $"{at}/{side}",
-			[new($"@world/wall {Land}/{at}/{side}={value}", check, expected)])
-		{ Other = state, Reality = Reality });
+			? $"cor(strmatch(worldway({id},{way}),none),not(comp(worldway({Land},{way}),worldway({id},{way}))))"
+			: $"t(match({state} none closed,worldway({Land},{way})))";
+	}
+
+	/// <summary>
+	/// Whether side <paramref name="side"/> of place (x, y, z) can be seen through, whether or not a wall is there: <see cref="MapSight.Clear"/> or
+	/// <see cref="MapSight.Blocked"/>. Empty leaves it to the map's rules or, for one reality, to what the side ordinarily does.
+	/// </summary>
+	public void SideSight(int x, int y, int z, string side, string sight)
+	{
+		var at = Place(x, y, z);
+		var (check, expected) = SightCheck(x, y, z, side, sight);
+		Last(new(Scoped($"sight:{at}/{side}"), MapChangeKind.SideSight, Map.Map.Id, $"{at}/{side}",
+			[new($"@world/sight {Land}/{at}/{side}={sight}", check, expected)])
+		{ Other = sight, Reality = Reality, Sides = [new(new(x, y, side), z, null, null, sight)] });
+	}
+
+	/// <summary>The softcode that checks a side's view setting was saved, and the result it should give.</summary>
+	private (string Check, string Expected) SightCheck(int x, int y, int z, string side, string sight)
+	{
+		string Now(string land) => $"grab(worldcell({land},{x},{y},{z},panes),{side}:*)";
+		return sight.Length > 0 ? (Now(Land), $"{side}:{sight}")
+			: Reality is null ? (Now(Land), "")
+			: ($"comp({Now(Land)},{Now(Map.Map.Id)})", "0");
+	}
+
+	/// <summary>
+	/// Draws <paramref name="brush"/> on <paramref name="sides"/> of places on level <paramref name="z"/>, as one change: a command for each
+	/// straight run of them. A side that is that way already is left out; false when that is all of them.
+	/// </summary>
+	/// <param name="reason">What a mover refused there is told; empty keeps the reason a side has.</param>
+	public bool DrawSides(IEnumerable<MapSide> sides, int z, MapWallBrush brush, string reason)
+	{
+		var now = Stored is { } read && read.Level == z ? Preview(read) : null;
+		var walls = now is null ? [] : WallsBySide(now);
+		var panes = now?.Panes.ToDictionary(pane => new MapSide(pane.X, pane.Y, pane.Side), pane => pane.Sight) ?? [];
+		var why = brush.Refuses ? reason.Trim() : "";
+		var changes = new List<MapSideChange>();
+		foreach (var side in sides)
+		{
+			var sight = panes.GetValueOrDefault(Owner(side)) ?? "";
+			var states = !Stands(side);
+			var sees = brush.Sight is not null && (brush.State == OrdinarySide || sight != brush.Sight);
+			if (states || sees) changes.Add(new(side, z, states ? brush.State : null, states ? NullIfEmpty(why) : null, sees ? brush.Sight : null));
+		}
+		if (changes.Count == 0) return false;
+
+		var value = why.Length > 0 ? $"{brush.State},{why}" : brush.State == OrdinarySide ? "" : brush.State;
+		var steps = new List<MapStep>();
+		foreach (var (box, side) in Runs(changes.Where(change => change.State is not null), z))
+			steps.Add(new($"@world/wall {Land}/{box.Text}/{side}={value}", StateCheck(box.X, box.Y, z, side, brush.State), "1"));
+		foreach (var (box, side) in Runs(changes.Where(change => change.Sight is not null), z))
+		{
+			var (check, expected) = SightCheck(box.X, box.Y, z, side, brush.Sight!);
+			steps.Add(new($"@world/sight {Land}/{box.Text}/{side}={brush.Sight}", check, expected));
+		}
+		Upsert(new($"walls:{++_next}", MapChangeKind.Walls, Map.Map.Id, changes.Count.ToString(CultureInfo.InvariantCulture), steps)
+		{ Other = brush.Key, Reality = Reality, Sides = changes });
+		return true;
+
+		bool Stands(MapSide side)
+		{
+			// Whether one reality has something of its own there is not known from what stands there.
+			if (brush.State == OrdinarySide || now is null || !Known(now, side)) return false;
+			if (walls.GetValueOrDefault(Owner(side)) is not { } wall) return brush.State == "open";
+			return wall.Kind == brush.State && (why.Length == 0 || why == wall.Reason)
+				&& (wall.Kind != MapWallKinds.OneWay || (wall.X, wall.Y, wall.Side) == (side.X, side.Y, side.Side));
+		}
+	}
+
+	/// <summary>The one-way doors among <paramref name="sides"/> of level <paramref name="z"/>, each with the place it leads out of.</summary>
+	public IReadOnlyList<MapSide> OneWays(IReadOnlySet<MapSide> sides, int z) =>
+		sides.Count == 0 || Stored is not { } read || read.Level != z ? [] :
+		[.. Preview(read).Walls.Where(wall => wall.Kind == MapWallKinds.OneWay).Select(wall => new MapSide(wall.X, wall.Y, wall.Side)).Where(wall => sides.Contains(Owner(wall)))];
+
+	/// <summary>Makes <paramref name="sides"/>, which are selected on level <paramref name="z"/>, what <paramref name="brush"/> draws. A one-way door there keeps its direction.</summary>
+	public bool ChangeSides(IReadOnlySet<MapSide> sides, int z, MapWallBrush brush, string reason)
+	{
+		var leads = OneWays(sides, z);
+		return DrawSides(leads.Concat(sides.Except(leads.Select(Owner))), z, brush, reason);
+	}
+
+	/// <summary>Makes the one-way doors among <paramref name="sides"/> lead the other way.</summary>
+	public bool TurnSides(IReadOnlySet<MapSide> sides, int z) =>
+		DrawSides(OneWays(sides, z).Select(side => MapSides.Beyond(SpaceKind, side.X, side.Y, side.Side)).Select(side => new MapSide(side.X, side.Y, side.Side)),
+			z, MapWallBrush.OneWay with { Sight = null }, "");
+
+	/// <summary>The last change to walls on level <paramref name="z"/>, in the reality planned for; null when there is none.</summary>
+	public MapChange? LastWalls(int z) =>
+		_changes.LastOrDefault(change => change.Kind == MapChangeKind.Walls && change.Reality == Reality && change.Sides[0].Z == z);
+
+	private string SpaceKind => Map.Space?.Kind ?? MapSpaces.Square;
+
+	private MapSide Owner(MapSide side)
+	{
+		var (x, y, owned) = MapSides.Owner(SpaceKind, side.X, side.Y, side.Side);
+		return new(x, y, owned);
+	}
+
+	/// <summary>Whether <paramref name="cells"/> reach the side: what stands beyond the window read is not known.</summary>
+	private bool Known(MapCellsDto cells, MapSide side)
+	{
+		var (beyondX, beyondY, _) = MapSides.Beyond(SpaceKind, side.X, side.Y, side.Side);
+		return Within(side.X, side.Y) || Within(beyondX, beyondY);
+
+		bool Within(int x, int y) => x >= cells.Left && x <= cells.Right && y >= cells.Bottom && y <= cells.Top;
+	}
+
+	private Dictionary<MapSide, MapWallDto> WallsBySide(MapCellsDto cells) =>
+		cells.Walls.GroupBy(wall => Owner(new(wall.X, wall.Y, wall.Side))).ToDictionary(group => group.Key, group => group.First());
+
+	/// <summary>
+	/// <paramref name="changes"/> as the fewest straight runs of places with the same side set, along x or along y: a drag along
+	/// a row of places is one command.
+	/// </summary>
+	private IEnumerable<((int X, int Y, string Text) Box, string Side)> Runs(IEnumerable<MapSideChange> changes, int z)
+	{
+		// A side set both ways is the same but for a one-way's, which leads out of the place it is drawn on.
+		var sides = changes.Select(change => change.State == MapWallKinds.OneWay ? change.At : Owner(change.At)).Distinct();
+		foreach (var group in sides.GroupBy(side => side.Side))
+		{
+			var (along, up) = (Row(group, side => (side.Y, side.X)), Row(group, side => (side.X, side.Y)));
+			foreach (var run in along.Count <= up.Count ? along : up)
+			{
+				var (from, to) = (run[0], run[^1]);
+				var text = run.Count == 1 ? Place(from.X, from.Y, z) : $"{Place(from.X, from.Y, z)}:{to.X},{to.Y}";
+				yield return ((from.X, from.Y, text), group.Key);
+			}
+		}
+
+		static List<List<MapSide>> Row(IEnumerable<MapSide> sides, Func<MapSide, (int Line, int Step)> along)
+		{
+			var runs = new List<List<MapSide>>();
+			foreach (var side in sides.OrderBy(along))
+			{
+				var (line, step) = along(side);
+				if (runs.Count > 0 && along(runs[^1][^1]) == (line, step - 1)) runs[^1].Add(side);
+				else runs.Add([side]);
+			}
+			return runs;
+		}
+	}
+
+	/// <summary>
+	/// <paramref name="cells"/> with the sides of their places as the plan leaves them, each change over the ones before it. What a side
+	/// put back as it ordinarily is will have there is not known, so it keeps what it has on show.
+	/// </summary>
+	private MapCellsDto PlannedSides(MapCellsDto cells)
+	{
+		// A graph map's ways are links, not sides.
+		if (SpaceKind == MapSpaces.Graph) return cells;
+		var planned = _changes.Where(change => change.Reality == Reality).SelectMany(change => change.Sides).Where(side => side.Z == cells.Level).ToList();
+		if (planned.Count == 0) return cells;
+		var walls = WallsBySide(cells);
+		var panes = cells.Panes.ToDictionary(pane => new MapSide(pane.X, pane.Y, pane.Side));
+		foreach (var (at, _, state, reason, sight) in planned)
+		{
+			var owner = Owner(at);
+			if (state == "open") walls.Remove(owner);
+			else if (state is not (null or OrdinarySide)) walls[owner] = new(at.X, at.Y, at.Side, state, reason);
+			if (sight is { Length: 0 }) panes.Remove(owner);
+			else if (sight is not null) panes[owner] = new(owner.X, owner.Y, owner.Side, sight);
+		}
+		return cells with { Walls = [.. walls.Values], Panes = [.. panes.Values] };
 	}
 
 	/// <summary>
@@ -668,9 +866,10 @@ public sealed partial class MapPlan(MapDto map)
 	public IReadOnlyList<MapItemSpot> Items(int z) =>
 		[.. _items.Where(item => item.Key.Reality == Reality && item.Key.Z == z && Changed($"{ItemKey}{Place(item.Key.X, item.Key.Y, z)}") is not null).Select(item => item.Value)];
 
-	/// <summary><paramref name="cells"/> with the items and names the plan puts on them.</summary>
+	/// <summary><paramref name="cells"/> with the items and names the plan puts on them, and what it does to sight at their sides.</summary>
 	public MapCellsDto Preview(MapCellsDto cells)
 	{
+		cells = PlannedSides(cells);
 		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
 		var names = _changes.Where(change => change is { Kind: MapChangeKind.NamePlace, Other: not null } && change.Reality == Reality).ToDictionary(change => change.Name, change => change.Other!, StringComparer.Ordinal);
 		if (items.Count == 0 && names.Count == 0) return cells;
@@ -811,6 +1010,10 @@ public sealed partial class MapPlan(MapDto map)
 				: Map.Level,
 			Legend = PlannedLegend(),
 			Tiles = PlannedTiles(),
+			Sight = Map.Sight is { } sight
+				? new(Changed("map:sight:wall") is { } wall ? NullIfEmpty(Own(Value(wall))) : sight.Wall,
+					Changed("map:sight:lock") is { } locked ? NullIfEmpty(Own(Value(locked))) : sight.Lock)
+				: null,
 		};
 	}
 
@@ -997,6 +1200,13 @@ public sealed partial class MapPlan(MapDto map)
 	}
 
 	/// <summary>Adds <paramref name="change"/>, in place of an earlier one with its key, so a room moved twice moves once.</summary>
+	/// <summary>Plans <paramref name="change"/> after every other, so that it counts over what was drawn on the same side before.</summary>
+	private void Last(MapChange change)
+	{
+		_changes.RemoveAll(existing => existing.Key == change.Key);
+		Upsert(change);
+	}
+
 	private void Upsert(MapChange change)
 	{
 		// What is set again after it was reset stays set.
@@ -1060,17 +1270,24 @@ public sealed partial class MapPlan(MapDto map)
 			}
 			var (label, tone, icon) = (Value(change), Value(change, 1), Value(change, 2));
 			var type = change.Name.ToUpperInvariant();
-			var tile = change.Steps.Count > 3 ? Value(change, 3) : legend.GetValueOrDefault(type) is { Inherited: false } own ? own.Tile ?? "" : "";
-			if (label.Length == 0 && tone.Length == 0 && icon.Length == 0 && tile.Length == 0)
+			var own = legend.GetValueOrDefault(type) is { Inherited: false } stands ? stands : null;
+			var tile = Field(change, "TILE") ?? own?.Tile ?? "";
+			var sight = Field(change, MapSight.LegendSight) ?? own?.Sight ?? "";
+			var height = Field(change, MapSight.LegendHeight) ?? HeightText(own?.Height);
+			if (label.Length == 0 && tone.Length == 0 && icon.Length == 0 && tile.Length == 0 && sight.Length == 0 && height.Length == 0)
 			{
 				if (legend.GetValueOrDefault(type) is { } stored && (stored.Inherited ? stored : stored.Parent) is { } above) legend[type] = above;
 				else legend.Remove(type);
 			}
 			else legend[type] = new MapLegendDto(legend.GetValueOrDefault(type)?.Type ?? change.Name.ToLowerInvariant(),
 				label.Length > 0 ? label : change.Name, NullIfEmpty(tone.ToLowerInvariant()), NullIfEmpty(icon))
-			{ Tile = NullIfEmpty(tile.ToLowerInvariant()) };
+			{ Tile = NullIfEmpty(tile.ToLowerInvariant()), Sight = NullIfEmpty(sight), Height = HeightOf(height) };
 		}
 		return [.. legend.Values];
+
+		// A field that was not offered has no step of its own.
+		static string? Field(MapChange change, string field) =>
+			change.Steps.FirstOrDefault(step => step.Check.EndsWith($"`{field})", StringComparison.Ordinal))?.Expect;
 	}
 
 	private MapRoomDto? Room(string id) =>

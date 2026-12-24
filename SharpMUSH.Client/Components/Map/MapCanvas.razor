@@ -94,15 +94,31 @@
                     @SvgText("map-place-badge", px + pw - (Layout.IsHex ? MapLayout.HexSide / 2 : 0) - Inset, py + Inset, badge)
                 }
             }
+            @if (_unseen.Length > 0)
+            {
+                <path class="map-unseen" d="@_unseen" />
+            }
             @if (_elsewhereLine.Length > 0)
             {
                 @* What another reality has here is otherwise, or only there. *@
                 <path class="map-elsewhere-under" d="@_elsewhereLine" />
                 <path class="map-elsewhere" d="@_elsewhereLine" />
             }
+            @* A line in the page's own colour under each wall, so it shows over any picture. *@
+            @foreach (var wall in _walls)
+            {
+                @Wall(wall, under: true)
+            }
             @foreach (var wall in _walls)
             {
                 @Wall(wall)
+            }
+            @if (Editing)
+            {
+                @foreach (var pane in _panes)
+                {
+                    @Pane(pane)
+                }
             }
             @foreach (var link in _links)
             {
@@ -298,6 +314,11 @@
                 }
             }
         </div>
+        @if (Editing && Pen is not null && Layout.Space is not null)
+        {
+            <MapWallPen Tool="Pen" Layout="Layout" Left="_left" Top="_top" Width="_width" Height="_height" Zoom="Zoom"
+                        Cells="@(Cells?.Level == Level ? Cells : null)" OnDrawn="OnDrawn" OnSelected="OnWallsSelected" />
+        }
     </figure>
 </div>
 
@@ -307,6 +328,15 @@
 
     /// <summary>Pixels per drawing unit.</summary>
     [Parameter] public double Zoom { get; set; } = 1;
+
+    /// <summary>What a builder is drawing on the sides of places; null when they are not.</summary>
+    [Parameter] public MapWallTool? Pen { get; set; }
+
+    /// <summary>The builder drew on these sides. Each is given with the place a one-way side there leads out of.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<MapSide>> OnDrawn { get; set; }
+
+    /// <summary>The builder selected other sides, kept in <see cref="Pen"/>.</summary>
+    [Parameter] public EventCallback OnWallsSelected { get; set; }
 
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
@@ -345,6 +375,9 @@
 
     /// <summary>A builder moved what stands on a place, by pointer or keys, to the place at (x, y).</summary>
     [Parameter] public EventCallback<(MapCellDto From, int X, int Y)> OnMoveItem { get; set; }
+
+    /// <summary>The places that can be seen from the builder's chosen place; the others are shaded. Null shades none.</summary>
+    [Parameter] public IReadOnlySet<(int X, int Y)>? InSight { get; set; }
 
     /// <summary>The place chosen for its panel, by position.</summary>
     [Parameter] public (int X, int Y)? SelectedPlace { get; set; }
@@ -410,10 +443,14 @@
     private Dictionary<string, MapLegendDto> _legend = [];
     private IReadOnlyList<MapCellDto> _places = [];
     private IReadOnlyList<MapWallDto> _walls = [];
+    private IReadOnlyList<MapPaneDto> _panes = [];
 
     /// <summary>The places another reality the reader perceives has otherwise.</summary>
     private IReadOnlyList<MapElsewhereDto> _elsewhere = [];
     private string _elsewhereLine = "";
+
+    /// <summary>The ground of the places out of sight, as one shape.</summary>
+    private string _unseen = "";
 
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
@@ -437,15 +474,25 @@
     /// <summary>The places on show by where they are, to name a way's ends.</summary>
     private Dictionary<(int X, int Y), MapCellDto> _placeAt = [];
 
+    /// <summary>A place's ground as a path.</summary>
+    private string Ground(MapCellDto place)
+    {
+        if (Layout.IsHex)
+            return $"M{string.Join('L', Layout.HexCorners(place.X, place.Y).Select(corner => $"{Num(corner.X)} {Num(corner.Y)}"))}z";
+        var (left, top, width, height) = Layout.PlaceBox(place.X, place.Y);
+        return $"M{Num(left)} {Num(top)}h{Num(width)}v{Num(height)}h{Num(-width)}z";
+    }
+
     protected override void OnParametersSet()
     {
         _rooms = [.. Layout.On(Level), .. Layout.Unplaced(Level)];
         _legend = Layout.Map.Legend.ToDictionary(entry => entry.Type);
-        (_places, _walls) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls) : ([], []);
+        (_places, _walls, _panes) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls, cells.Panes) : ([], [], []);
         _pictured = _places.Count > 0 && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
             .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));
+        _unseen = InSight is { } seen ? string.Concat(_places.Where(place => !seen.Contains((place.X, place.Y))).Select(Ground)) : "";
         var ways = Layout.HasWays && Cells is { } read && read.Level == Level ? read.Links : [];
         _links = [.. ways.Where(link => link.ToZ == Level)];
         _climbs = [.. ways.Where(link => link.ToZ != Level)];
@@ -936,27 +983,40 @@
     /// A wall or a locked way along its side of its cell, or, for a one-way edge, an arrow across the side pointing
     /// the way it may be passed. A wall between levels has no side on a drawing of one level.
     /// </summary>
-    private RenderFragment Wall(MapWallDto wall) => __builder =>
+    private RenderFragment Wall(MapWallDto wall, bool under = false) => __builder =>
     {
-        var (left, top) = (wall.X * MapLayout.Cell, -(wall.Y + 1) * MapLayout.Cell);
-        var (right, bottom) = (left + MapLayout.Cell, top + MapLayout.Cell);
-        var side = Layout.IsHex ? Layout.HexEdge(wall.X, wall.Y, wall.Side) : wall.Side switch
-        {
-            "n" => (left, top, right, top, 0, -1),
-            "e" => (right, top, right, bottom, 1, 0),
-            "s" => (left, bottom, right, bottom, 0, 1),
-            "w" => (left, top, left, bottom, -1, 0),
-            _ => null,
-        };
-        if (side is not var (x1, y1, x2, y2, dx, dy)) return;
+        if (Layout.SideLine(wall.X, wall.Y, wall.Side) is not var (x1, y1, x2, y2, dx, dy)) return;
         if (wall.Kind == MapWallKinds.OneWay)
         {
             var (mx, my) = ((x1 + x2) / 2, (y1 + y2) / 2);
-            <line class="map-oneway" x1="@Num(mx - dx * 16)" y1="@Num(my - dy * 16)" x2="@Num(mx + dx * 16)" y2="@Num(my + dy * 16)"
-                  marker-end="@($"url(#{ArrowId})")" />
+            <line class="@(under ? "map-wall-under" : "map-oneway")" x1="@Num(mx - dx * 16)" y1="@Num(my - dy * 16)" x2="@Num(mx + dx * 16)" y2="@Num(my + dy * 16)"
+                  marker-end="@(under ? null : $"url(#{ArrowId})")" />
             return;
         }
-        <line class="map-wall @(wall.Kind == MapWallKinds.Lock ? "map-wall--lock" : null)" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+        <line class="@(under ? "map-wall-under" : wall.Kind == MapWallKinds.Lock ? "map-wall map-wall--lock" : "map-wall")" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+        @if (!under && wall.Kind == MapWallKinds.Lock)
+        {
+            <g class="map-padlock" transform="translate(@Num((x1 + x2) / 2) @Num((y1 + y2) / 2))">
+                <circle r="11" />
+                <path d="M-5 -1h10v7h-10zM-3 -1v-2a3 3 0 0 1 6 0v2" />
+            </g>
+        }
+    };
+
+    /// <summary>
+    /// For a builder, a side with a view setting of its own: a light gap where it can be seen through, such as a
+    /// window, and dots where it cannot.
+    /// </summary>
+    private RenderFragment Pane(MapPaneDto pane) => __builder =>
+    {
+        if (Layout.SideLine(pane.X, pane.Y, pane.Side) is not var (x1, y1, x2, y2, _, _)) return;
+        // Drawn in from the corners, so the wall it stands in shows at both ends.
+        var (inX, inY) = ((x2 - x1) * 0.2, (y2 - y1) * 0.2);
+        if (pane.Sight == MapSight.Blocked)
+        {
+            <line class="map-wall-under" x1="@Num(x1 + inX)" y1="@Num(y1 + inY)" x2="@Num(x2 - inX)" y2="@Num(y2 - inY)" />
+        }
+        <line class="map-pane map-pane--@pane.Sight" x1="@Num(x1 + inX)" y1="@Num(y1 + inY)" x2="@Num(x2 - inX)" y2="@Num(y2 - inY)" />
     };
 
     /// <summary>

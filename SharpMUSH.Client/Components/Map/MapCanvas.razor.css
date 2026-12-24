@@ -134,10 +134,53 @@
 	stroke-linecap: round;
 }
 
+.map-wall-under {
+	stroke: var(--surface);
+	stroke-width: 7;
+	stroke-linecap: round;
+}
+
 /* A locked way: passable for some, so broken rather than solid. */
 .map-wall--lock {
 	stroke: var(--accent);
 	stroke-dasharray: 8 6;
+}
+
+/* A click or a key moves focus to the frame, which is no tab stop. */
+.map-frame:focus {
+	outline: none;
+}
+
+/* The padlock in the middle of a locked way. */
+.map-padlock circle {
+	fill: var(--surface);
+	stroke: var(--accent);
+	stroke-width: 1.5;
+}
+
+.map-padlock path {
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 1.8;
+	stroke-linejoin: round;
+}
+
+/* Where sight is set apart from what stands on a side: a window's light gap, or a curtain's dots. */
+.map-pane {
+	stroke: var(--surface);
+	stroke-width: 2;
+}
+
+.map-pane--clear {
+	stroke: var(--info);
+	stroke-width: 6;
+}
+
+.map-pane--blocked {
+	stroke: var(--text);
+	stroke-width: 5;
+	stroke-dasharray: 0.1 9;
+	stroke-linecap: round;
 }
 
 /* A graph map's way between two places. */
@@ -600,6 +643,13 @@ span.map-room-icon {
 	stroke-linecap: round;
 	pointer-events: none;
 	opacity: 0.8;
+}
+
+/* Out of sight of the place a builder chose. */
+.map-unseen {
+	fill: var(--bg);
+	opacity: 0.72;
+	pointer-events: none;
 }
 
 /* Someone in the room only in another reality. */

@@ -34,6 +34,28 @@ public readonly record struct WorldPosition(int X, int Y, int Z)
 	}
 }
 
+/// <summary>The places from one corner to another on one level; a place on its own is both.</summary>
+public readonly record struct WorldBox(WorldPosition From, WorldPosition To)
+{
+	public static implicit operator WorldBox(WorldPosition place) => new(place, place);
+
+	/// <summary>How many places it covers.</summary>
+	public long Count => (Math.Abs((long)To.X - From.X) + 1) * (Math.Abs((long)To.Y - From.Y) + 1);
+
+	/// <summary>Its places, from the lower left.</summary>
+	public IEnumerable<WorldPosition> Places
+	{
+		get
+		{
+			var (right, top) = (Math.Max(From.X, To.X), Math.Max(From.Y, To.Y));
+			for (var y = Math.Min(From.Y, To.Y); y <= top; y++)
+			{
+				for (var x = Math.Min(From.X, To.X); x <= right; x++) yield return new WorldPosition(x, y, From.Z);
+			}
+		}
+	}
+}
+
 /// <summary>Finds the map an argument names, as the executor sees it.</summary>
 public static class WorldMaps
 {

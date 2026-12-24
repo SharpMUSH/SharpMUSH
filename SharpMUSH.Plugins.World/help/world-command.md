@@ -33,6 +33,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [world tiles]: draw the places as pictures in the portal
 - [world realities]: places and settings of one reality alone
 - [@world wall]: walls, one-way sides and locks
+- [world sight]: which places can be seen from a place, and [@world sight] to make a window or a curtain
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
 - [@world terrain]: locks on moving into a terrain type
@@ -87,24 +88,30 @@ Output: Painted 100 places as forest.
 
 ## Walls and ways
 
-`@world/wall <map>/<x>,<y>[,<z>]/<side>=<state>[,<reason>]`
+`@world/wall <map>/<x>,<y>[,<z>][:<x2>,<y2>]/<side>=<state>[,<reason>]`
 
 Sets one side of a place, by its letters or the word, from the sides its space has (see [@world create]). The place on the other side shares it. The state is `open`, `wall`, `oneway` (a mover may leave this way but not come back) or `lock` (see [@world lock]). The reason is what a refused mover is told, and what the World map shows. A locked side keeps its key; any other state drops it.
 
 ```sharp
 > @world/wall Wilds/4,4/n=wall,A fallen oak blocks the path.
 > @world/wall Steppe/0,0/sw=wall,A thorn hedge.
+> @world/wall Wilds/0,9:9,9/n=wall,A cliff.
 ```
 
 Output:
 ```
 The north side of 4,4,0 is now a wall.
 The southwest side of 0,0,0 is now a wall.
+The north sides of 10 places are now walls.
 ```
+
+With `:<x2>,<y2>`, sets that side of every place in the box between the two corners, at most 4096 places. `@world/lock` and [@world sight] can also be given a box.
+
+In the portal, pick Edit map and use the icons over the map to draw walls.
 
 ## Locks
 
-`@world/lock <map>/<x>,<y>[,<z>]/<side>=[<key>]`
+`@world/lock <map>/<x>,<y>[,<z>][:<x2>,<y2>]/<side>=[<key>]`
 
 Locks one side of a place with a lock key, as `@lock` locks an exit: a mover who passes the key goes through, with the map as the locked object. The reason set with `@world/wall ...=lock,<reason>` stays. With no key, the side is open again and its reason goes. A side set to `lock` with `@world/wall` and given no key lets nobody through.
 

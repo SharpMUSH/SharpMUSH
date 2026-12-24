@@ -104,6 +104,76 @@ public class WorldCommandIntegrationTests
 	}
 
 	[Test]
+	public async Task WoodsWallsAndHighGroundDecideWhatIsSeen()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Vale");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:8,2=grass", "Painted");
+		await God($"@world/paint {map}/4,0:4,2=wood", "Painted");
+		await God($"@world/wall {map}/1,1/e=wall,A garden wall.", "1,1,0");
+		await Assert.That(await Eval($"worldline({map},2 1,6 1)/[worldline({map},0 1,2 1)]")).IsEqualTo("1/0");
+
+		await God($"&MAP`LEGEND`WOOD`SIGHT {map}=near", map);
+		await Assert.That(await Eval($"worldline({map},2 1,6 1,clear stop distance)")).IsEqualTo("0|4,1,0|4");
+		await Assert.That(await Eval($"worldline({map},6 1,2 1,places)")).IsEqualTo("5,1,0 4,1,0 3,1,0 2,1,0");
+		await Assert.That(await Eval($"worldsight({map},2 1,2,x y,%b,/)")).IsEqualTo("1/2 2/2 3/2 4/2 2/1 3/1 4/1 1/0 2/0 3/0 4/0").Because("one looks past the ends of the wall");
+		await Assert.That(await Eval($"worldsight({map},2 1,1,json coords type)")).Contains("""{"coords":"2,2,0","type":"grass"}""");
+
+		await God($"@world/paint {map}/2,2=tower", "Painted");
+		await God($"&MAP`LEGEND`TOWER`HEIGHT {map}=3", map);
+		await Assert.That(await Eval($"worldline({map},2 1,6 1)/[worldline({map},2 2,6 2)]/[worldcell({map},2,2,0,sight height)]")).IsEqualTo("0/1/clear|3");
+
+		await Assert.That(await God($"@world/sight {map}/1,1/e=clear", "see through")).Contains("People can now see through the east side of 1,1,0.");
+		await Assert.That(await Eval($"worldline({map},0 1,2 1)/[worldcell({map},2,1,0,panes)]/[worldcell({map},2,1,0,screens)]")).IsEqualTo("1/w:clear/");
+		await Assert.That(string.Join('\n', await God($"@world {map}/1,1", "Sight"))).Contains("Sight east: clear");
+
+		var reader = ActivatorUtilities.CreateInstance<SharpMUSH.Implementation.Services.WorldMapReader>(WebAppFactoryArg.Services);
+		var mediator = WebAppFactoryArg.Services.GetRequiredService<IMediator>();
+		var number = int.Parse((await Eval($"num({map})")).TrimStart('#'));
+		var god = (await mediator.Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>();
+		await God($"&MAP`SIGHT`LOCK {map}=clear", map);
+		var drawn = (await reader.ReadAsync(god, number, default)).Expect<MapDto>();
+		await Assert.That(drawn.Sight).IsEqualTo(new MapSightRulesDto(null, "clear"));
+		await Assert.That(drawn.Legend.Select(entry => (entry.Type, entry.Sight, entry.Height))).IsEquivalentTo([("tower", (string?)null, (int?)3), ("wood", "near", null)]);
+		var window = new MapWindow(0, 0, 0, 8, 2);
+		await Assert.That((await reader.CellsAsync(god, number, window, default)).Expect<MapCellsDto>().Panes).IsEquivalentTo([new MapPaneDto(1, 1, "e", "clear")]);
+
+		var player = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services, mediator, "Watcher");
+		var watcher = (await mediator.Send(new GetObjectNodeQuery(new DBRef(player.Number)))).Expect<AnySharpObject>();
+		await Assert.That((await reader.ReadAsync(watcher, number, default)).Expect<MapDto>().Sight).IsNull();
+		await Assert.That((await reader.CellsAsync(watcher, number, window, default)).Expect<MapCellsDto>().Panes).IsEmpty().Because("a player learns what a side does by looking");
+
+		await Assert.That(await Eval($"worldline({map},0 0,200 0)/[worldsight({map},0 0,99)]/[worldsight({map},nowhere)]")).IsEqualTo("#-1 TOO FAR/#-1 BAD RADIUS/#-1 BAD PLACE");
+		await Assert.That(await God($"@world/sight {map}/1,1/e=dim", "own setting")).Contains("Give clear or blocked after =, or nothing there to use the map's own setting.");
+	}
+
+	[Test]
+	public async Task TheSidesOfABoxOfPlacesAreSetAtOnce()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Fort");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:9,9=grass", "Painted");
+
+		await Assert.That(await God($"@world/wall {map}/2,4:6,4/n=wall,A palisade.", "north sides")).Contains("The north sides of 5 places are now walls.");
+		await Assert.That(await Eval($"worldway({map},4,5,0,s,reason)")).IsEqualTo("A palisade.");
+		await Assert.That(await Eval($"iter(2 3 4 5 6,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("1 1 1 1 1");
+		await Assert.That(await Eval($"iter(1 7,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("0 0");
+
+		await Assert.That(await God($"@world/sight {map}/6,4:3,4,/n=clear", "corner")).Contains("3,4, is not a corner: give it as <x2>,<y2>.");
+		await Assert.That(await God($"@world/sight {map}/6,4:3,4/n=clear", "see through")).Contains("People can now see through the north sides of 4 places.");
+		await Assert.That(await Eval($"worldline({map},4 3,4 6)/[worldline({map},2 4,2 5)]")).IsEqualTo("1/0");
+		await Assert.That(await God($"@world/lock {map}/3,4:4,4/n=#TRUE", "north sides")).Contains("The north sides of 2 places are now locked.");
+		await Assert.That(await God($"@world/lock {map}/3,4:4,4/n=", "north sides")).Contains("The north sides of 2 places are now open.");
+		await Assert.That(await Eval($"iter(2 3 4 5,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("1 0 0 1");
+
+		await Assert.That(await God($"@world/wall {map}/0,0:99,99/n=wall", "at once")).Contains("That is 10000 places, more than 4096 at once; set their sides in parts.");
+		await Assert.That(await God($"@world/wall {map}/x:3,4/n=wall", "Which places")).Contains("Which places? Give them as <map>/<x>,<y>[,<z>][:<x2>,<y2>].");
+		await Assert.That(await God($"@world/place {map}/1,1:3,3=Fort", "is not a place")).Contains("1,1:3,3 is not a place: give it as <x>,<y> or <x>,<y>,<z>.");
+	}
+
+	[Test]
 	public async Task ARowAndAWindowOfPlacesAreReadAtOnce()
 	{
 		var map = TestIsolationHelpers.GenerateUniqueName("Hill");
@@ -281,7 +351,7 @@ public class WorldCommandIntegrationTests
 			await Assert.That(await Eval($"strlen({call})")).IsEqualTo(ErrorMessages.Returns.OutputTooLarge).Because(call);
 
 		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,18)])")).StartsWith("grass|grass");
-		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,19)])")).IsEqualTo("#-1 BAD FIELD");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,24)])")).IsEqualTo("#-1 BAD FIELD");
 
 		// JSON gives a field named twice once, so it counts once.
 		await God($"&MAP`LEGEND`GRASS`LABEL {map}={new string('x', 10000)}", map);

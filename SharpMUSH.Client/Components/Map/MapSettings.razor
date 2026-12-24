@@ -250,6 +250,15 @@
                 }
             </MudSelect>
         }
+        @if (Shown.Sight is not null)
+        {
+            <MudSelect T="string" @bind-Value="_sight" Label="@Loc["NavMapSettingsSight"]" Variant="Variant.Outlined" Dense="true">
+                <MudSelectItem T="string" Value="@("")">@Loc["NavMapTypeSightclear"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@MapSight.Near">@Loc["NavMapTypeSightnear"]</MudSelectItem>
+                <MudSelectItem T="string" Value="@MapSight.Blocked">@Loc["NavMapTypeSightblocked"]</MudSelectItem>
+            </MudSelect>
+            <MudNumericField T="int?" @bind-Value="_ground" Label="@Loc["NavMapSettingsGround"]" Min="-MapSight.MostHeight" Max="MapSight.MostHeight" Variant="Variant.Outlined" Immediate="true" />
+        }
         <div class="map-builder-row">
             @if (UsedSet is not null)
             {
@@ -267,6 +276,16 @@
     @if (_type.Length > 0 && TypeProblem is { } problem)
     {
         <p class="map-builder-warning">@problem</p>
+    }
+
+    @if (Shown.Sight is { } rules)
+    {
+        <h4 class="map-builder-subtitle">@Loc["NavMapSettingsSight"]</h4>
+        <p class="map-note">@Loc["NavMapSettingsSightHelp"]</p>
+        <div class="map-builder-row">
+            @SightRule("NavMapSettingsWalls", rules.Wall, Plan.SetWallSight)
+            @SightRule("NavMapSettingsLocks", rules.Lock, Plan.SetLockSight)
+        </div>
     }
 
     @if (Plan.OwnSettings.ToList() is { Count: > 0 } alone && Plan.Map.Realities.FirstOrDefault(reality => reality.Layer == Plan.Reality) is { } here)
@@ -331,7 +350,8 @@
     private int? _level;
     private string _backdrop = "";
     private double? _width, _height;
-    private string _type = "", _label = "", _tone = "", _icon = "", _tile = "";
+    private string _type = "", _label = "", _tone = "", _icon = "", _tile = "", _sight = "";
+    private int? _ground;
     private IReadOnlyList<TileMapSummaryDto>? _sets;
     private MapEffectKinds _kinds = MapEffectKinds.BuiltIn;
     private string _palette = "";
@@ -375,8 +395,26 @@
     /// <summary>The terrain type is drawn with a picture of another set, or one of the map's own.</summary>
     private void Borrow(MapPictureChoice picture) => (_tile, _borrowing) = (picture.Name, false);
 
-    private void EditLegend(MapLegendDto entry) =>
+    private void EditLegend(MapLegendDto entry)
+    {
+        (_sight, _ground) = (MapSight.Kind(entry.Sight) switch
+        {
+            MapSightKind.Near => MapSight.Near,
+            MapSightKind.Blocked => MapSight.Blocked,
+            _ => "",
+        }, entry.Height);
         (_type, _label, _tone, _icon, _tile) = (entry.Type, entry.Label == entry.Type ? "" : entry.Label, entry.Tone ?? "", entry.Icon ?? "", entry.Tile ?? "");
+    }
+
+    /// <summary>Whether walls, or locked sides, can be seen through on this map; saved as soon as it is chosen.</summary>
+    private RenderFragment SightRule(string label, string? rule, Action<string> set) => __builder =>
+    {
+        <MudSelect T="string" Value="@(MapSight.Kind(rule) == MapSightKind.Clear && rule is not null ? MapSight.Clear : MapSight.Blocked)" Label="@Loc[label]"
+                   ValueChanged="sight => { set(sight!); return OnChanged.InvokeAsync(); }" Variant="Variant.Outlined" Dense="true">
+            <MudSelectItem T="string" Value="@MapSight.Blocked">@Loc["NavMapSightblocked"]</MudSelectItem>
+            <MudSelectItem T="string" Value="@MapSight.Clear">@Loc["NavMapSightclear"]</MudSelectItem>
+        </MudSelect>
+    };
 
     private static bool Is(string set, string? named) => string.Equals(set, named, StringComparison.OrdinalIgnoreCase);
 
@@ -539,8 +577,9 @@
     {
         if (TypeProblem is not null) return Task.CompletedTask;
         // Without a tile set to choose from, a TILE already set stays as it is.
-        Plan.SetLegend(_type, _label, _tone, _icon, UsedSet is null ? null : _tile);
-        (_type, _label, _tone, _icon, _tile) = ("", "", "", "", "");
+        Plan.SetLegend(_type, _label, _tone, _icon, UsedSet is null ? null : _tile,
+            Shown.Sight is null ? null : _sight, Shown.Sight is null ? null : MapPlan.HeightText(_ground));
+        (_type, _label, _tone, _icon, _tile, _sight, _ground) = ("", "", "", "", "", "", null);
         return OnChanged.InvokeAsync();
     }
 

@@ -11208,4 +11208,151 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limite</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Usar a configuração do mapa</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Visão através deste lado</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Dá para ver através</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Tapa a visão</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Definir visão</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Escurecer o que não se vê daqui</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Distância, em lugares</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>O terreno planejado conta depois de aplicado.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Não tapa a visão</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Esconde o que está atrás</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Esconde a si e o que está atrás</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Visão</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Se paredes e lados trancados impedem a visão. Para um único lado, escolha o lugar dele no mapa.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Altura do solo</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Paredes</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Lados trancados</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Visão no lado {0}: {1}</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>O que desenhar</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Como desenhar</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>Virar as portas de mão única</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Desfazer {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Parar de desenhar</value>
+  </data>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Escolher lugares</value>
+  </data>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Seguir as linhas</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Retângulo</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Elipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Em volta do terreno</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Selecionar paredes</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: arraste uma caixa para desenhar ao longo do contorno dela. Segure Shift para um quadrado. Clique em um lugar para desenhar em todos os lados dele.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: arraste uma caixa para desenhar a elipse que cabe nela. Segure Shift para um círculo.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: clique em um lugar para desenhar em volta dele e de todos os lugares do mesmo terreno ligados a ele.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Clique em uma parede para selecioná-la ou arraste uma caixa em volta de várias. Segure Shift para adicionar à seleção. Clique duas vezes em uma parede para selecionar todas as paredes ligadas a ela.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Paredes selecionadas: {0}. Escolha um ícone para mudá-las ou pressione Delete para apagá-las.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Este terreno continua além da parte carregada do mapa, e o contorno para ali. Role o mapa para aquele lado e clique de novo no terreno para desenhar o resto.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nada para desfazer</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Clique em um lugar para editá-lo ou escolha um ícone para desenhar paredes.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: arraste ao longo das linhas entre os lugares ou clique em uma linha.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Porta trancada</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Porta de mão única</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Apagar</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Janela</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Cortina</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Ninguém pode atravessar. Ela também tapa a visão, a menos que as configurações do mapa deixem ver através das paredes.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Ninguém passa, mas dá para ver através dela.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Só passa quem tem a chave. Defina a chave no jogo com @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Só se passa em um sentido, o da seta.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Passa-se livremente, mas não dá para ver através dela.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Remove o que há em um lado: paredes, trancas, janelas e cortinas.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Deixa um lado como ele é em todas as outras realidades.</value>
+  </data>
 </root>

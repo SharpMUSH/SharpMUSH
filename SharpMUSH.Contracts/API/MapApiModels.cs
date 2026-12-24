@@ -93,6 +93,9 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// </summary>
 	public IReadOnlyList<MapRoomDto> Nearby { get; init; } = [];
 
+	/// <summary>For a viewer who <see cref="CanEdit"/>: the map's settings for seeing through walls and locked sides.</summary>
+	public MapSightRulesDto? Sight { get; init; }
+
 	/// <summary>
 	/// For a viewer who <see cref="CanEdit"/>: how many more objects their quota lets them build, each room and each exit
 	/// one; null when no quota limits them.
@@ -152,6 +155,12 @@ public sealed record MapLegendDto(string Type, string Label, string? Tone, strin
 
 	/// <summary>The ground or way of the map's tile set the kind is drawn as: its <c>TILE</c>; null when the set decides by the kind's name.</summary>
 	public string? Tile { get; init; }
+
+	/// <summary>How the kind affects the view on this map, as its <c>SIGHT</c> has it: <c>clear</c>, <c>near</c> or <c>blocked</c>; null when unset, or on a map around this one.</summary>
+	public string? Sight { get; init; }
+
+	/// <summary>How high the kind's ground is on this map: its <c>HEIGHT</c>; null when unset, or on a map around this one.</summary>
+	public int? Height { get; init; }
 
 	/// <summary>Whether the entry comes from a map this one is zoned to, rather than the map itself.</summary>
 	public bool Inherited { get; init; }
@@ -288,9 +297,22 @@ public sealed record MapCellsDto(int Level, int Left, int Bottom, int Right, int
 	/// <summary>On a graph map, the ways out of these cells.</summary>
 	public IReadOnlyList<MapLinkDto> Links { get; init; } = [];
 
+	/// <summary>For a viewer who may examine the map: the sides with a view setting of their own.</summary>
+	public IReadOnlyList<MapPaneDto> Panes { get; init; } = [];
+
 	/// <summary>The places that are painted, walled, named or joined otherwise in another reality the viewer perceives the map in, by row from the north.</summary>
 	public IReadOnlyList<MapElsewhereDto> Elsewhere { get; init; } = [];
 }
+
+/// <summary>A side of the place at <see cref="X"/>, <see cref="Y"/> that has a view setting of its own.</summary>
+/// <param name="Side">The side, by the letters of <see cref="MapWallDto.Side"/>, on the place that owns it.</param>
+/// <param name="Sight"><c>clear</c> or <c>blocked</c>.</param>
+public sealed record MapPaneDto(int X, int Y, string Side, string Sight);
+
+/// <summary>A map's settings for seeing through walls and locked sides, as written.</summary>
+/// <param name="Wall">Its <c>MAP`SIGHT`WALL</c>; null when unset.</param>
+/// <param name="Lock">Its <c>MAP`SIGHT`LOCK</c>; null when unset.</param>
+public sealed record MapSightRulesDto(string? Wall, string? Lock);
 
 /// <summary>A place that is otherwise in other realities than the one on show; nothing may be there in this one.</summary>
 /// <param name="Realities">Their layers, of <see cref="MapDto.Realities"/>.</param>

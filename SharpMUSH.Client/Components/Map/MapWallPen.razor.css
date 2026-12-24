@@ -1,0 +1,60 @@
+.map-pen {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	cursor: crosshair;
+	/* One finger draws; two still zoom and move the map. */
+	touch-action: none;
+	user-select: none;
+}
+
+/* The sheet itself takes the pointer, so where a press lands is always measured from its corner. */
+.map-pen > * {
+	pointer-events: none;
+}
+
+.map-pen :is(line, path) {
+	vector-effect: non-scaling-stroke;
+}
+
+.map-pen-under {
+	stroke: var(--surface);
+	stroke-width: 11;
+	stroke-linecap: round;
+}
+
+.map-pen-line {
+	stroke: var(--accent);
+	stroke-width: 7;
+	stroke-linecap: round;
+}
+
+.map-pen-line--next {
+	opacity: 0.6;
+}
+
+.map-pen-way {
+	stroke: var(--accent);
+	stroke-width: 3;
+}
+
+.map-pen-arrow {
+	fill: var(--accent);
+}
+
+.map-pen-box {
+	fill: var(--accent);
+	fill-opacity: 0.08;
+	stroke: var(--accent);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 5;
+	vector-effect: non-scaling-stroke;
+}
+
+.map-pen-selected {
+	stroke: var(--info);
+	stroke-width: 13;
+	stroke-linecap: round;
+	opacity: 0.6;
+}

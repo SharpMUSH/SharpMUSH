@@ -11208,4 +11208,151 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Grense</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Bruk kartets innstilling</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Sikt gjennom denne siden</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Kan ses gjennom</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Sperrer utsikten</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Sett sikt</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Skyggelegg det som ikke kan ses herfra</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Hvor langt, i steder</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Planlagt terreng teller først når det er tatt i bruk.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Sperrer ikke utsikten</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Skjuler det bak seg</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Skjuler seg selv og det bak seg</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Sikt</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Om vegger og låste sider stopper sikten. Velg stedet på kartet for én enkelt side.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Bakkens høyde</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Vegger</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Låste sider</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Sikt ved side {0}: {1}</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Hva som tegnes</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Slik tegnes det</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>Snu enveisdører</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Angre {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Slutt å tegne</value>
+  </data>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Velg steder</value>
+  </data>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Følg linjene</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rektangel</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Rundt terreng</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Velg vegger</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: dra en ramme for å tegne langs omrisset. Hold Shift for et kvadrat. Klikk på et sted for å tegne på alle sidene.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: dra en ramme for å tegne ellipsen som passer i den. Hold Shift for en sirkel.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klikk på et sted for å tegne rundt det og alle steder med samme terreng som henger sammen med det.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klikk på en vegg for å velge den, eller dra en ramme rundt flere. Hold Shift for å legge til i utvalget. Dobbeltklikk på en vegg for å velge alle vegger som henger sammen med den.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Valgte vegger: {0}. Velg et ikon for å endre dem, eller trykk Delete for å viske dem ut.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Dette terrenget fortsetter utenfor den innlastede delen av kartet, og omrisset stopper der. Rull kartet den veien og klikk på terrenget igjen for å tegne resten.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Ingenting å angre</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klikk på et sted for å redigere det, eller velg et ikon for å tegne vegger.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: dra langs linjene mellom stedene, eller klikk på en linje.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Låst dør</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Enveisdør</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Visk ut</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Vindu</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Gardin</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Ingen kan gå gjennom. Den sperrer også for utsikten, med mindre kartets innstillinger lar folk se gjennom vegger.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Ingen går gjennom, men man kan se gjennom.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Bare den som har nøkkelen, går gjennom. Sett nøkkelen i spillet med @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Man kan bare gå gjennom den ene veien, som pilen viser.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Man går fritt gjennom, men kan ikke se gjennom.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Fjerner det som er på en side: vegger, låser, vinduer og gardiner.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Setter en side tilbake slik den er i alle andre virkeligheter.</value>
+  </data>
 </root>

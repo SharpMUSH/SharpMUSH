@@ -11208,4 +11208,151 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>限制</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>使用地图的设置</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>透过此边的视线</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>可以看穿</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>挡住视线</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>设置视线</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>将此处看不到的地方变暗</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>距离（格）</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>计划中的地形在应用后才会计入。</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>不挡视线</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>遮住后面的东西</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>自身和后面都看不到</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>视线</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>墙和锁住的边是否阻挡视线。要单独设置一条边，请在地图上选择它所在的地点。</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>地面高度</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>墙</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>锁住的边</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>边{0}的视线：{1}</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>画什么</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>绘制方式</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>调转单向门</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>撤销{0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>停止绘制</value>
+  </data>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>选择地点</value>
+  </data>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>沿线绘制</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>矩形</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>椭圆</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>围绕地形</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>选择墙</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}：拖出一个方框，沿其轮廓绘制。按住 Shift 可画正方形。点击一个地点，在它的所有边上绘制。</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}：拖出一个方框，绘制其中的椭圆。按住 Shift 可画圆。</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}：点击一个地点，围绕它以及与它相连的所有同类地形绘制。</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>点击一面墙即可选中，或拖出方框选中多面。按住 Shift 可加入选择。双击一面墙可选中与它相连的所有墙。</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>已选中的墙：{0}。选择一个图标来更改它们，或按 Delete 擦除。</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>这片地形延伸到地图已加载部分之外，轮廓在那里中断。请将地图滚动到那边，再次点击该地形以绘制其余部分。</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>没有可撤销的操作</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>点击一个地点进行编辑，或选择一个图标来绘制墙。</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}：沿着地点之间的线拖动，或点击一条线。</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>上锁的门</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>单向门</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>擦除</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>窗</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>帘</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>谁也无法穿过。它也会挡住视线，除非地图设置允许透过墙看。</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>无法通过，但可以看穿。</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>只有持有钥匙的人才能通过。请在游戏中用 @world/lock 设置钥匙。</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>只能单向通过，箭头指示方向。</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>可以自由通过，但看不穿。</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>移除边上的一切：墙、锁、窗和帘。</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>将此边恢复为与其他所有现实相同。</value>
+  </data>
 </root>

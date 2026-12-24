@@ -121,6 +121,29 @@ public class WorldRealityIntegrationTests
 	}
 
 	[Test]
+	public async Task TheUmbraSeesThroughWallsAndAWardStopsIt()
+	{
+		var (map, number) = await WildsAsync();
+		await God($"@world/wall {map}/1,1/e=wall");
+		await God($"&MAP`REALITY`UMBRA`SIGHT`WALL {map}=clear");
+		var mortal = await PlayerAsync("normal", "normal");
+		var seer = await PlayerAsync("normal umbra", "normal");
+
+		async Task<string> Sees(string land, DBRef? viewer = null) =>
+			await Eval($"worldline({land},0 1,3 1{(viewer is { } who ? $",,,#{who.Number}" : "")})");
+		await Assert.That((await Sees(map), await Sees($"{map}/umbra"))).IsEqualTo(("0", "1"));
+		await Assert.That((await Sees(map, mortal), await Sees(map, seer))).IsEqualTo(("0", "1")).Because("a viewer sees with every reality they perceive");
+		await Assert.That(await Eval($"worldsight(#{number},0 1,3,type,%b)", seer)).DoesNotContain("mire").Because("without a viewer it is the ordinary land that is asked about");
+
+		await Assert.That(await God($"@world/sight {map}/umbra/1,1/e=blocked", "see through")).Contains("People can no longer see through the east side of 1,1,0 in umbra.");
+		await Assert.That((await Sees($"{map}/umbra"), await Sees(map, seer))).IsEqualTo(("0", "0"));
+		await God($"@world/sight {map}/1,1/e=clear");
+		await Assert.That((await Sees(map), await Sees($"{map}/umbra"))).IsEqualTo(("1", "0")).Because("the ward is the umbra's own");
+		await Assert.That(await God($"@world/sight {map}/umbra/1,1/e=", "view setting")).Contains("Removed the view setting of the east side of 1,1,0 in umbra. The setting for every reality applies there.");
+		await Assert.That(await Sees($"{map}/umbra")).IsEqualTo("1");
+	}
+
+	[Test]
 	public async Task SomeoneWhoDoesNotPerceiveARealityIsToldOfNone()
 	{
 		var (map, number) = await WildsAsync();

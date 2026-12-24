@@ -11208,4 +11208,151 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limit</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Einstellung der Karte verwenden</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Sicht durch diese Seite</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Durchsichtig</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Versperrt die Sicht</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Sicht setzen</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Abdunkeln, was von hier nicht zu sehen ist</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Wie weit, in Orten</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Geplantes Gelände zählt erst, wenn es angewendet ist.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Versperrt die Sicht nicht</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Verdeckt, was dahinter liegt</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Verdeckt sich und was dahinter liegt</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Sicht</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Ob Wände und verschlossene Seiten die Sicht versperren. Für eine einzelne Seite den Ort auf der Karte wählen.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Höhe des Bodens</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Wände</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Verschlossene Seiten</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Sicht an Seite {0}: {1}</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Was gezeichnet wird</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>So wird gezeichnet</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>Einwegtüren umdrehen</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>{0} zurücknehmen</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Zeichnen beenden</value>
+  </data>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Orte auswählen</value>
+  </data>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Den Linien folgen</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rechteck</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Um ein Gelände</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Wände auswählen</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: Ziehe einen Rahmen auf, um entlang seines Umrisses zu zeichnen. Halte die Umschalttaste für ein Quadrat gedrückt. Klicke auf einen Ort, um an allen seinen Seiten zu zeichnen.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: Ziehe einen Rahmen auf, um die Ellipse zu zeichnen, die hineinpasst. Halte die Umschalttaste für einen Kreis gedrückt.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: Klicke auf einen Ort, um ihn und alle mit ihm verbundenen Orte desselben Geländes zu umranden.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klicke auf eine Wand, um sie auszuwählen, oder ziehe einen Rahmen um mehrere. Halte die Umschalttaste gedrückt, um weitere hinzuzufügen. Doppelklicke auf eine Wand, um alle mit ihr verbundenen Wände auszuwählen.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Ausgewählte Wände: {0}. Wähle ein Symbol, um sie zu ändern, oder drücke Entf, um sie zu löschen.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Dieses Gelände reicht über den geladenen Teil der Karte hinaus, und der Umriss endet dort. Verschiebe die Karte in diese Richtung und klicke erneut auf das Gelände, um den Rest zu zeichnen.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nichts zurückzunehmen</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klicke auf einen Ort, um ihn zu bearbeiten, oder wähle ein Symbol, um Wände zu zeichnen.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: Ziehe an den Linien zwischen den Orten entlang oder klicke auf eine Linie.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Verschlossene Tür</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Einwegtür</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Radieren</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Fenster</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Vorhang</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Niemand kommt hindurch. Sie versperrt auch die Sicht, es sei denn, die Einstellungen der Karte lassen durch Wände sehen.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Niemand kommt hindurch, aber man kann hindurchsehen.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Nur wer den Schlüssel hat, kommt hindurch. Den Schlüssel legst du im Spiel mit @world/lock fest.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Nur in eine Richtung begehbar. Der Pfeil zeigt, in welche.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Frei begehbar, aber man kann nicht hindurchsehen.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Entfernt, was an einer Seite ist: Wände, Schlösser, Fenster und Vorhänge.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Setzt eine Seite auf das zurück, was sie in jeder anderen Realität ist.</value>
+  </data>
 </root>
