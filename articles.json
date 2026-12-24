@@ -7144,6 +7144,81 @@
     "since": "0.9.0"
   },
   {
+    "id": "mapdraw-function",
+    "lookup": "mapdraw()",
+    "title": "mapdraw()",
+    "aliases": [
+      "mapdraw"
+    ],
+    "sections": [
+      {
+        "id": "drawing",
+        "lookup": "mapdraw() drawing",
+        "heading": "Reading the drawing",
+        "aliases": []
+      },
+      {
+        "id": "clients",
+        "lookup": "mapdraw() clients",
+        "heading": "What each client gets",
+        "aliases": []
+      },
+      {
+        "id": "kinds",
+        "lookup": "mapdraw() kinds",
+        "heading": "Kinds of map",
+        "aliases": [
+          "mapdraw() places",
+          "mapdraw() coordinates"
+        ]
+      },
+      {
+        "id": "rooms",
+        "lookup": "mapdraw() rooms",
+        "heading": "Drawing rooms yourself",
+        "aliases": []
+      },
+      {
+        "id": "exits",
+        "lookup": "mapdraw() exits",
+        "heading": "Drawing exits yourself",
+        "aliases": []
+      },
+      {
+        "id": "layouts",
+        "lookup": "mapdraw() layouts",
+        "heading": "In a layout",
+        "aliases": []
+      },
+      {
+        "id": "beside-text",
+        "lookup": "mapdraw() beside text",
+        "heading": "Beside other text",
+        "aliases": []
+      }
+    ],
+    "file": "mapdraw-function.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "mapinfo-function",
+    "lookup": "mapinfo()",
+    "title": "mapinfo()",
+    "aliases": [
+      "mapinfo"
+    ],
+    "sections": [
+      {
+        "id": "json",
+        "lookup": "mapinfo() json",
+        "heading": "As JSON",
+        "aliases": []
+      }
+    ],
+    "file": "mapinfo-function.md",
+    "since": "unreleased"
+  },
+  {
     "id": "mapsql-command",
     "lookup": "@mapsql",
     "title": "@mapsql",
