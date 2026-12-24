@@ -1772,11 +1772,12 @@ objects:
         scan_new_comment_posts,sort(iter(%q<unread_comment_posts>,add(%q<scan_board_count>,match(%q<reading_pins> %q<board_items>,%i0))),n))
       # The places of the posts after the pins on board %0 that viewer %1 has not read, each plus %2, as
       # runs. Worked out from the unread posts, or from the read ones after the first unread, whichever are
-      # fewer: a board with thousands of one has few of the other, as a rule.
+      # fewer: a board with thousands of one has few of the other, as a rule. A pin has no place of its own
+      # here, so when it is the first unread the runs start at the place after it.
       FUN`SCAN`UNREADRUNS: |-
         setqm(scan_seen_set,u(%!/FUN`READING`SEENSET,%1),
         scan_pin_seqs,iter(%q<reading_pins>,get(%i0/SEQ)),
-        scan_first_unread,idscan(%0/bboards_posts,without,%q<scan_seen_set>,,first))[if(strlen(%q<scan_first_unread>),if(lte(%q<unread_post_count>,idscan(%0/bboards_posts,with,%q<scan_seen_set>,%q<scan_first_unread>:,count)),u(%!/FUN`LIST`RUNS,iter(setdiff(idscan(%0/bboards_posts,without,%q<scan_seen_set>,,list),%q<scan_pin_seqs>,%b,n),add(u(%!/FUN`STORE`PLACEOFSEQ,%i0,%0),%2))),u(%!/FUN`LIST`MISSINGRUNS,max(1,u(%!/FUN`STORE`PLACEOFSEQ,%q<scan_first_unread>,%0)),words(%q<board_items>),iter(setdiff(idscan(%0/bboards_posts,with,%q<scan_seen_set>,%q<scan_first_unread>:,list),%q<scan_pin_seqs>,%b,n),u(%!/FUN`STORE`PLACEOFSEQ,%i0,%0)),%2)))]
+        scan_first_unread,idscan(%0/bboards_posts,without,%q<scan_seen_set>,,first))[if(strlen(%q<scan_first_unread>),if(lte(%q<unread_post_count>,idscan(%0/bboards_posts,with,%q<scan_seen_set>,%q<scan_first_unread>:,count)),u(%!/FUN`LIST`RUNS,iter(setdiff(idscan(%0/bboards_posts,without,%q<scan_seen_set>,,list),%q<scan_pin_seqs>,%b,n),add(u(%!/FUN`STORE`PLACEOFSEQ,%i0,%0),%2))),u(%!/FUN`LIST`MISSINGRUNS,add(u(%!/FUN`STORE`PLACEOFSEQ,%q<scan_first_unread>,%0),if(member(%q<scan_pin_seqs>,%q<scan_first_unread>),1,0)),words(%q<board_items>),iter(setdiff(idscan(%0/bboards_posts,with,%q<scan_seen_set>,%q<scan_first_unread>:,list),%q<scan_pin_seqs>,%b,n),u(%!/FUN`STORE`PLACEOFSEQ,%i0,%0)),%2)))]
       # Board %0's +bbscan line itself, from the FUN`SCAN`LINE`NUMBERS registers: its name and path, then
       # the unread posts and the posts with new comments.
       FUN`SCAN`LINE`TEXT: |-
@@ -2124,9 +2125,9 @@ objects:
       WEB`READ`BOARD: |-
         @include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_current>,comment,
       # The web thread shows conversations a page at a time (%q<thread_page_roots>); a page marks the post and
-      # those conversations read.
+      # the comments it shows read. A long conversation's later replies are read on its own page.
       WEB`READ`POST: |-
-        @include/nobreak/args {{bboards}}/INC`DO`READ=seen,get(%q<path_post>/SEQ) [iter(%q<thread_page_roots>,u({{bboards}}/FUN`THREAD`CONVERSATION,%i0))];@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
+        @include/nobreak/args {{bboards}}/INC`DO`READ=seen,get(%q<path_post>/SEQ) [iter(%q<thread_page_roots>,extract(u({{bboards}}/FUN`THREAD`CONVERSATION,%i0),1,inc(u({{bboards}}/WEB`PAGING`REPLIESSHOWN))))];@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,
       WEB`READ`COMMENT: |-
         @include/nobreak {{bboards}}/INC`DO`READCONVERSATION;@include/nobreak/args {{bboards}}/INC`DO`SEENNUMBERS=board,%q<path_current>;@include/args {{bboards}}/INC`DO`REMEMBERHERE=place,%q<path_post>,comment,%q<path_comment_key>
       # Viewer %0, address %1, page %2.

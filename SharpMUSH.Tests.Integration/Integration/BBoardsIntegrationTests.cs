@@ -664,6 +664,26 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
+	/// A pinned post is listed first whatever its number, so when it is the oldest unread post the posts written
+	/// before it are not called unread with it.
+	/// </summary>
+	[Test]
+	public async Task ScanNamesTheUnreadPostsAroundAnUnreadPin()
+	{
+		var admin = await Player("BbPinA", "bboard-admin");
+		var mira = await Player("BbPinM");
+		var board = await Board(admin, "BbPin");
+		foreach (var title in new[] { "A", "B", "C", "D", "E", "F" })
+			await Post(admin, board, title, "Text.");
+		await As(admin, $"+bbpin {board}/2");
+		await As(mira, $"+bbread {board}/2");
+		await As(mira, $"+bbread {board}/6");
+
+		await Assert.That(await As(mira, "+bbscan")).Contains("4 unread (1, 3-5)")
+			.Because("the pin is 1, and A and F, now 2 and 6, are read");
+	}
+
+	/// <summary>
 	/// An update goes through more posts than an owner may have queue entries waiting, and a board's set comes to hold
 	/// what is there, without a post destroyed by hand.
 	/// </summary>
