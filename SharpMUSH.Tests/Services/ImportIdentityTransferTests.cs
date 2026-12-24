@@ -5,6 +5,7 @@ using SharpMUSH.Database.Lightning.Records;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.IdSets;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services.Imports;
@@ -290,6 +291,27 @@ public class ImportIdentityTransferTests
 		var xp = await promoted.GetAttributeAsync(holder, ["XP"]).ToListAsync();
 		await Assert.That(xp.Single().Value.ToPlainText()).IsEqualTo("10");
 		await Assert.That(await promoted.GetAttributeAsync(holder, ["STALE"]).ToListAsync()).IsEmpty();
+	}
+
+	[Test]
+	public async Task AnAccountsIdSetsTravelWithTheAccountAndTheWorldTakesTheirFormat()
+	{
+		var (journal, session) = await Prepare();
+		IdSetRef seen;
+		await using (var source = Open(journal.LiveWorldPath))
+		{
+			seen = new IdSetRef(AccountHolders.ForAccount((await source.CreateAccountAsync("reader", null, "password")).Id)!.Value, "SEEN");
+			await source.ChangeIdSetAsync(seen, IdText.Parse("1:5").Expect<IdSelection>(), IdSetChange.Add);
+		}
+		// Staged by a server of an older format.
+		await using (var target = Open(session.WorldPath))
+			await target.Store.WriteAsync(tx => tx.Put(Tables.Meta, LightningDatabase.WorldFormatKey.ToArray(), [0, 0, 0, 4]));
+
+		journal.RequestPromotion(session.Id);
+		journal.ApplyPendingBeforeHostConstruction();
+		await using var promoted = Open(journal.LiveWorldPath);
+		await Assert.That(IdText.Format((await promoted.ScanIdSetsAsync(IdSetScan.Of(seen, IdSelection.All, 10))).Boxes)).IsEqualTo("1:5");
+		await Assert.That(promoted.Store.Read(LightningDatabase.ReadWorldFormat)).IsEqualTo(LightningDatabase.WorldFormat);
 	}
 
 	[Test]

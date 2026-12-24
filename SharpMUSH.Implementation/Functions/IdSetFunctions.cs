@@ -43,13 +43,8 @@ public partial class Functions
 
 	private async ValueTask<CallState> ReadableSetNamesAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
 	{
-		var names = new List<string>();
-		foreach (var (name, _) in await Mediator.Send(new GetIdSetsQuery(holder.Object().DBRef), ExecutionBudget.CurrentToken))
-		{
-			if (await IdSets.ReadableAsync(parser, executor, holder, name) is IdSetRef) names.Add(name);
-		}
-
-		return new CallState(string.Join(' ', names));
+		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
+		return new CallState(string.Join(' ', readable.Select(set => set.Name)));
 	}
 
 	/// <summary>

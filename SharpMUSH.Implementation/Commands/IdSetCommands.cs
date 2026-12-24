@@ -114,11 +114,7 @@ public partial class Commands
 
 	private async ValueTask<CallState> ListIdSetsAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
 	{
-		var readable = new List<IdSetSummary>();
-		foreach (var set in await Mediator.Send(new GetIdSetsQuery(holder.Object().DBRef), ExecutionBudget.CurrentToken))
-		{
-			if (await IdSets.ReadableAsync(parser, executor, holder, set.Name) is IdSetRef) readable.Add(set);
-		}
+		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
 
 		var names = new CallState(string.Join(' ', readable.Select(set => set.Name)));
 		if (readable.Count == 0)

@@ -13,6 +13,15 @@ public class ChangeIdSetCommandHandler(IIdSetStore store) : ICommandHandler<Chan
 		=> store.ChangeIdSetAsync(command.Set, command.Ids, command.Change, cancellationToken);
 }
 
+public class RenameIdSetCommandHandler(IIdSetStore store) : ICommandHandler<RenameIdSetCommand>
+{
+	public async ValueTask<Unit> Handle(RenameIdSetCommand command, CancellationToken cancellationToken)
+	{
+		await store.RenameIdSetAsync(command.Set, command.Name, cancellationToken);
+		return Unit.Value;
+	}
+}
+
 public class ScanIdSetsQueryHandler(IIdSetStore store) : IQueryHandler<ScanIdSetsQuery, IdSetScanResult>
 {
 	public ValueTask<IdSetScanResult> Handle(ScanIdSetsQuery query, CancellationToken cancellationToken)

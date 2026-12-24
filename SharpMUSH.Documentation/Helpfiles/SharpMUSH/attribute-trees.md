@@ -112,7 +112,7 @@ STAT`STR
 
 Names are always stored with \`, and listed with it unless `attribute_tree_display` says otherwise; see [attribute trees display]. The extra characters apply wherever a name is typed: attribute commands, functions such as get(), u() and lattr(), `@search` and `@wait` semaphores. A regular expression, as in reglattr(), is never changed, since `.` means something there.
 
-When the setting changes, attributes already stored with a new character in their names are renamed to use \`. One whose new name is taken keeps its name, and is still reached by that name in full. See [@dbconfig set].
+When the setting changes, attributes already stored with a new character in their names are renamed to use \`. One whose new name is taken keeps its name, and is still reached by that name in full. [Id sets] are renamed too, and one whose new name is taken joins the set of that name. See [@dbconfig set].
 
 ## Showing trees with another character
 

@@ -123,7 +123,7 @@ The order does not matter, and naming an id twice is the same as once. Only ids 
 
 ## Places such as x/y/z
 
-A place is two to six numbers with `/` between, such as `70/37/0`. Each number takes any form in [id syntax], so a range on each side makes a box, and no sums are needed to turn a place into an id:
+A place is two to six numbers with `/` between, such as `70/37/0`. Each number takes any form in [id syntax] except `all`, which is `:` here, so a range on each side makes a box, and no sums are needed to turn a place into an id:
 
 - `70/37/0`: one place
 - `60:80/30:40/0`: a box, 21 wide and 11 high, on level 0

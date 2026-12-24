@@ -179,6 +179,29 @@ public class IdSetStoreTests : LightningDatabaseFixture
 	}
 
 	[Test]
+	public async Task AnObjectThatTookTheNumber_IsNotReadForTheOneThatHadIt()
+	{
+		await ChangeAsync(Set("SEEN"), "1:3", IdSetChange.Add);
+		var now = (await Db.GetObjectNodeAsync(Holder)).Expect<SharpPlayer>().Object.DBRef;
+		var before = new DBRef(now.Number, now.CreationMilliseconds - 1);
+
+		await Assert.That(await ReadAsync(Set("SEEN", now))).IsEqualTo("1:3");
+		await Assert.That(await ReadAsync(Set("SEEN", before))).IsEqualTo("");
+		await Assert.That(await ScanAsync([Set("SEEN", now)], IdSetFilter.With, [Set("SEEN", before)])).IsEqualTo("");
+		await Assert.That(await Db.GetIdSetsAsync(before)).IsEmpty();
+	}
+
+	[Test]
+	public async Task ARowOfManySeparatePlaces_IsReadInOnePass()
+	{
+		// Every other column of 8,192 squares: 8,192 runs a row that all go on to the next.
+		var columns = string.Join(' ', Enumerable.Range(0, 8192).Select(column => $"{column * 32}/0:31"));
+		await ChangeAsync(Set("STRIPES"), columns, IdSetChange.Add);
+		var found = await Db.ScanIdSetsAsync(IdSetScan.Of(Set("STRIPES"), IdSelection.All, 10000));
+		await Assert.That((found.Count, found.Boxes.Count)).IsEqualTo((8192L * 32, 8192));
+	}
+
+	[Test]
 	public async Task ASetStaysOnTheRecoverList_AndGoesWithItsObject()
 	{
 		var god = (await Db.GetObjectNodeAsync(Holder)).Expect<SharpPlayer>();

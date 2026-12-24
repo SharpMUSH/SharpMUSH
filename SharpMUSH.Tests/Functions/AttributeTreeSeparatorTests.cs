@@ -231,6 +231,36 @@ public class AttributeTreeSeparatorTests
 	}
 
 	[Test]
+	public async Task TheChangeRenamesIdSetsAndJoinsOneThatHasTheNewName()
+	{
+		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepIds");
+		using (Separators(null))
+		{
+			foreach (var set in new[] { "SEEN.NEWS=1:3", "SEEN`NEWS=9", "SEEN.MAP=70~1/37/0", "KEPT.NAME=4", "ENDS.=5" })
+			{
+				await CommandParser.CommandParse(1, ConnectionService, MarkupText.Plain($"@ids {holder}/{set}"));
+			}
+
+			await EvalAsync($"attrib_set({holder}/KEPT.NAME,dotted)");
+			await EvalAsync($"attrib_set({holder}/KEPT`NAME,tree)");
+		}
+
+		var (_, skipped) = await Conversion.RenameObjectAsync(await ObjectAsync(holder), ".");
+
+		await Assert.That(skipped.Select(skip => skip.Attribute)).IsEquivalentTo(["KEPT.NAME", "ENDS."]);
+		using (Separators("."))
+		{
+			await Assert.That(await EvalAsync($"ids({holder}/seen.news)|[ids({holder}/seen.map)]|[ids({holder}/kept.name)]"))
+				.IsEqualTo("1:3 9|69:71/37/0|4");
+		}
+
+		using (Separators(null))
+		{
+			await Assert.That(await EvalAsync($"ids({holder})")).IsEqualTo("ENDS. KEPT.NAME SEEN`MAP SEEN`NEWS");
+		}
+	}
+
+	[Test]
 	public async Task TwoNamesThatWouldShareANewNameKeepTheSecond()
 	{
 		var holder = await TestIsolationHelpers.CreateTestThingAsync(CommandParser, ConnectionService, "TreeSepShare");

@@ -91,7 +91,12 @@ internal sealed class IdBoxCollector(int most)
 		{
 			var runs = RowRuns(row);
 			var y = key.Start(1) + row;
-			if (_tall.Count > 0) CloseTall(run => y != _row + 1 || !runs.Contains(run));
+			if (_tall.Count > 0)
+			{
+				var goesOn = y == _row + 1 ? runs.ToHashSet() : [];
+				CloseTall(run => !goesOn.Contains(run));
+			}
+
 			if (runs.Count == 0) continue;
 
 			foreach (var run in runs) _tall.TryAdd(run, y);

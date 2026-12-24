@@ -26,7 +26,13 @@ public interface IIdSetStore
 	ValueTask<Result<IdSetChanged>> ChangeIdSetAsync(IdSetRef set, IdSelection ids, IdSetChange change,
 		CancellationToken cancellationToken = default);
 
-	/// <summary>Reads and compares sets, all as of one moment. A set nobody made is an empty one.</summary>
+	/// <summary>Moves a set's ids to the holder's set <paramref name="name"/>, joining any that one has.</summary>
+	ValueTask RenameIdSetAsync(IdSetRef set, string name, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads and compares sets, all as of one moment. A set nobody made is an empty one, as is one
+	/// whose holder's number belongs to another object now.
+	/// </summary>
 	ValueTask<IdSetScanResult> ScanIdSetsAsync(IdSetScan scan, CancellationToken cancellationToken = default);
 
 	/// <summary>The sets <paramref name="holder"/> has that hold any id, by name.</summary>

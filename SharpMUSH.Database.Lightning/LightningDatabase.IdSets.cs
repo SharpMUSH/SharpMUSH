@@ -30,12 +30,7 @@ public partial class LightningDatabase
 
 		return await Store.WriteAsync<Result<IdSetChanged>>(tx =>
 		{
-			if (!set.Holder.IsAccountHolder()
-				&& (ReadObjectHeader(tx, set.Holder.Number) is not { } header
-					|| (set.Holder.CreationMilliseconds is { } created && header.CreationTime != created)))
-			{
-				return new Error<string>("#-1 NO SUCH OBJECT");
-			}
+			if (!HolderIsThere(tx, set.Holder)) return new Error<string>("#-1 NO SUCH OBJECT");
 
 			var prefix = IdSetPrefix(set);
 			return change switch
@@ -44,6 +39,40 @@ public partial class LightningDatabase
 				IdSetChange.Remove => new IdSetChanged(0, RemoveIds(tx, prefix, ids, cancellationToken)),
 				_ => ReplaceIds(tx, prefix, ids, cancellationToken)
 			};
+		}, cancellationToken);
+	}
+
+	/// <summary>Whether <paramref name="holder"/> may be written to: an account's holder, or an object that is still there.</summary>
+	private static bool HolderIsThere(ITx tx, DBRef holder)
+		=> holder.IsAccountHolder() || (tx.TryGet(Tables.ObjHeader, Keys.Dbref(holder.Number), out _) && !IsAnotherObject(tx, holder));
+
+	/// <summary>
+	/// Whether <paramref name="holder"/>'s number belongs to a later object, whose sets are not the ones asked for. One on
+	/// the recover list keeps its number and its sets.
+	/// </summary>
+	private static bool IsAnotherObject(ITx tx, DBRef holder)
+		=> !holder.IsAccountHolder()
+			&& holder.CreationMilliseconds is { } created
+			&& ReadObjectHeader(tx, holder.Number) is { } header
+			&& header.CreationTime != created;
+
+	public async ValueTask RenameIdSetAsync(IdSetRef set, string name, CancellationToken cancellationToken = default)
+	{
+		if (set.Name == name) return;
+
+		await Store.WriteAsync(tx =>
+		{
+			if (!HolderIsThere(tx, set.Holder)) return;
+
+			var (from, to) = (IdSetPrefix(set), IdSetPrefix(set with { Name = name }));
+			foreach (var (number, moved) in StoredBlocks(tx, from, IdSelection.All, cancellationToken))
+			{
+				var key = IdSetKey(to, number);
+				var block = tx.Native().TryGetSpan(Tables.IdSet, key, out var stored) ? IdBlock.Decode(stored) : default;
+				block.Or(moved);
+				PutBlock(tx, key, block);
+				tx.Delete(Tables.IdSet, IdSetKey(from, number));
+			}
 		}, cancellationToken);
 	}
 
@@ -134,7 +163,7 @@ public partial class LightningDatabase
 	public ValueTask<IdSetScanResult> ScanIdSetsAsync(IdSetScan scan, CancellationToken cancellationToken = default)
 		=> ReadValueTask(tx =>
 		{
-			var others = scan.Others.Select(IdSetPrefix).ToArray();
+			var others = scan.Others.Where(set => !IsAnotherObject(tx, set.Holder)).Select(IdSetPrefix).ToArray();
 			var found = new IdBoxCollector(scan.MaxBoxes);
 			foreach (var (number, held) in UnitedBlocks(tx, scan, cancellationToken))
 			{
@@ -157,10 +186,11 @@ public partial class LightningDatabase
 	/// <summary>The blocks any of a scan's sets hold, in order; one set needs no gathering.</summary>
 	private static IEnumerable<(IdBlockKey Key, IdBlock Block)> UnitedBlocks(ITx tx, IdSetScan scan, CancellationToken ct)
 	{
-		if (scan.Sets.Count == 1) return StoredBlocks(tx, IdSetPrefix(scan.Sets[0]), scan.Within, ct);
+		var sets = scan.Sets.Distinct().Where(set => !IsAnotherObject(tx, set.Holder)).ToList();
+		if (sets.Count == 1) return StoredBlocks(tx, IdSetPrefix(sets[0]), scan.Within, ct);
 
 		var united = new SortedDictionary<IdBlockKey, IdBlock>();
-		foreach (var set in scan.Sets.Distinct())
+		foreach (var set in sets)
 		{
 			foreach (var (number, held) in StoredBlocks(tx, IdSetPrefix(set), scan.Within, ct))
 			{
@@ -177,6 +207,8 @@ public partial class LightningDatabase
 		=> ReadValueTask<IReadOnlyList<IdSetSummary>>(tx =>
 		{
 			var counts = new List<IdSetSummary>();
+			if (IsAnotherObject(tx, holder)) return counts;
+
 			tx.Native().Scan(Tables.IdSet, Keys.AttrPrefix(holder.Number), default, (key, value) =>
 			{
 				var name = Keys.ReadStr(key[(Keys.AttrPrefix(0).Length)..^(IdBlockKey.Bytes + 1)]);

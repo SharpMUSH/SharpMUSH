@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.IdSets;
 using SharpMUSH.Library.Queries;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
@@ -450,6 +451,7 @@ public sealed class AttributeTreeSeparatorConversion(
 		var plan = await PlanAsync(obj.DBRef, adding, cancellationToken);
 		if (plan.Renames.Count == 0)
 		{
+			await RenameIdSetsAsync(obj.DBRef, adding, plan.Skipped, cancellationToken);
 			return (0, plan.Skipped);
 		}
 
@@ -474,7 +476,37 @@ public sealed class AttributeTreeSeparatorConversion(
 			await mediator.Send(new ClearAttributeCommand(obj.DBRef, attribute.LongName.Split('`')), CancellationToken.None);
 		}
 
+		await RenameIdSetsAsync(obj.DBRef, adding, plan.Skipped, CancellationToken.None);
 		return (moved.Count, plan.Skipped);
+	}
+
+	/// <summary>
+	/// Renames the object's id sets, whose names are read as attribute names are. A set of the new name was made since
+	/// the separators changed, or is what both names now mean, so the two are joined. A set whose name is that of an
+	/// attribute that keeps its own keeps it too, since that is what the name still finds.
+	/// </summary>
+	private async ValueTask RenameIdSetsAsync(DBRef dbref, string adding, List<AttributeTreeRenameSkip> skipped,
+		CancellationToken cancellationToken)
+	{
+		var affected = (await mediator.Send(new GetIdSetsQuery(dbref), cancellationToken))
+			.Select(set => set.Name)
+			.Where(name => name.AsSpan().IndexOfAny(adding) >= 0);
+		foreach (var name in affected)
+		{
+			if (await ExistsAsync(dbref, name, cancellationToken))
+			{
+				continue;
+			}
+
+			var renamed = AttributeTreeSeparators.Typed(name, adding);
+			if (!AttributeTreeSeparators.WellFormed(renamed))
+			{
+				skipped.Add(new AttributeTreeRenameSkip($"#{dbref.Number}", name, $"{renamed} would have an empty level"));
+				continue;
+			}
+
+			await mediator.Send(new RenameIdSetCommand(new IdSetRef(dbref, name), renamed), cancellationToken);
+		}
 	}
 
 	/// <summary>Writes <paramref name="attribute"/> under <paramref name="path"/> with its value, owner and flags.</summary>

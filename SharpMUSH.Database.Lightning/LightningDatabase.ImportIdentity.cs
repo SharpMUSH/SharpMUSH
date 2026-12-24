@@ -101,10 +101,25 @@ public partial class LightningDatabase
 			target.Put(Tables.AttrVal, row.Key, Uncompressed(source, row.Value, dictionaries));
 		foreach (var row in source.Range(Tables.AttrCount, negative).Where(row => HolderRow(row.Key)))
 			target.Put(Tables.AttrCount, row.Key, row.Value);
-		foreach (var row in source.Range(Tables.IdSet, negative).Where(row => HolderRow(row.Key)))
-			target.Put(Tables.IdSet, row.Key, row.Value);
+		TransferAccountIdSets(source.Range(Tables.IdSet, negative).Where(row => HolderRow(row.Key)), target);
 
 		TransferAccountBuckets(source, target);
+	}
+
+	/// <summary>
+	/// A world staged by an older server is migrated after it is promoted, so one that is given id sets takes the format
+	/// with them: a server that does not know them must not open it in between.
+	/// </summary>
+	private static void TransferAccountIdSets(IEnumerable<(byte[] Key, byte[] Value)> rows, ITx target)
+	{
+		var moved = false;
+		foreach (var (key, value) in rows)
+		{
+			target.Put(Tables.IdSet, key, value);
+			moved = true;
+		}
+
+		if (moved) StampWorldFormat(target);
 	}
 
 	/// <summary>
