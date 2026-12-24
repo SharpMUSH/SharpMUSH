@@ -19,7 +19,7 @@
    where it goes (to the nearest cell or hexagon, or on a picture to the point, kept on the picture), the chosen one
    is resized by its corners, and the arrow keys move it (Ctrl+Shift resizes it); each change goes to the page as
    OnReshape and is read out. The builder's fields do the same without a drag (portal-interop.js, mapEdit). *@
-<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" tabindex="-1" @ref="_frame">
+<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
     <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); --map-zoom: @Num(Zoom); --map-dots: @Px(DotSpacing);"
             data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
         @if (_pictured.Count > 0)
@@ -353,6 +353,9 @@
     private ElementReference _frame;
     private double _drawnZoom;
 
+    /// <summary>The map and the drawing units at the figure\'s corner when it was last drawn.</summary>
+    private (string? Map, double Left, double Top) _drawnCorner;
+
     /// <summary>The point in the frame the next zoom holds still; its middle when null.</summary>
     private (double X, double Y)? _anchor;
 
@@ -454,6 +457,13 @@
         {
             // Every graph map leaves the same room, so the drawing does not shift as ways scroll in and out of view. A way's name stands beside its line, and a way to another level reaches out of its place: room for both.
             bounds = (bounds.Left - WayRoom, bounds.Top - MapLayout.Cell, bounds.Right + WayRoom, bounds.Bottom + MapLayout.Cell);
+        }
+        if (_pictured.Count > 0 && Pictures?.Edge is [var west, var north, var east, var south])
+        {
+            // Ground past the places is part of the map to scroll over.
+            var (originX, originY, across, down) = Layout.Pictures(Pictures.Size);
+            bounds = (Math.Min(bounds.Left, originX + west * across), Math.Min(bounds.Top, originY + north * down),
+                Math.Max(bounds.Right, originX + east * across), Math.Max(bounds.Bottom, originY + south * down));
         }
         (_left, _top) = (bounds.Left - Margin, bounds.Top - Margin);
         (_width, _height) = (bounds.Right - bounds.Left + 2 * Margin, bounds.Bottom - bounds.Top + 2 * Margin);
@@ -572,6 +582,9 @@
     private static (string, string) Pair(string a, string b) => string.CompareOrdinal(a, b) < 0 ? (a, b) : (b, a);
 
     /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it.</summary>
+    /// <summary>What shows behind the map: the level's backdrop, when it has one.</summary>
+    private string? Backdrop() => _pictured.Count > 0 && Pictures?.Layers?.Resolved().Css() is { } css ? $"background: {css};" : null;
+
     private bool Pin(MapPlacement room) => _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
 
     /// <summary>
@@ -582,11 +595,15 @@
         if (firstRender) await WatchGesturesAsync();
         if (firstRender) await WatchViewAsync();
         if (firstRender) await WatchEditsAsync();
-        var (drawn, anchor) = (_drawnZoom, _anchor);
-        (_drawnZoom, _anchor) = (Zoom, null);
-        if (drawn <= 0 || Zoom == drawn) return;
+        var (drawn, anchor, corner) = (_drawnZoom, _anchor, _drawnCorner);
+        (_drawnZoom, _anchor, _drawnCorner) = (Zoom, null, (Layout.Map.Map.Id, _left, _top));
+        if (drawn <= 0) return;
+        var (east, south) = corner.Map == Layout.Map.Map.Id ? ((corner.Left - _left) * Zoom, (corner.Top - _top) * Zoom) : (0, 0);
         try
         {
+            // Ground that came past the edge pushed the rest along.
+            if (Math.Abs(east) >= 1 || Math.Abs(south) >= 1) await JS.InvokeVoidAsync("SharpMUSH.mapShift", _frame, east, south);
+            if (Zoom == drawn) return;
             if (anchor is var (x, y)) await JS.InvokeVoidAsync("SharpMUSH.mapRescale", _frame, Zoom / drawn, x, y);
             else await JS.InvokeVoidAsync("SharpMUSH.mapRescale", _frame, Zoom / drawn);
         }

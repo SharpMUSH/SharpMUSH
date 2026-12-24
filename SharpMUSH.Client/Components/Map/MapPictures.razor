@@ -2,7 +2,7 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-@* A map's places as its tile set draws them, on a canvas behind the map's own drawing (js/map-pictures.js). It covers
+@* A map's places as its tile set draws them, on a canvas behind the map's own drawing (js/map/pictures.js). It covers
    the part of the figure in view. The figure is given data-pictured once they are drawn, which takes the plain fills away;
    a picture that never comes leaves the map drawn plain. *@
 <canvas class="map-pictures" aria-hidden="true" @ref="_canvas"></canvas>
@@ -39,7 +39,7 @@
             _self = DotNetObjectReference.Create(this);
             try
             {
-                _module = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/map-pictures.js");
+                _module = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/map/pictures.js");
                 if (_module is not null) _drawing = await _module.InvokeAsync<IJSObjectReference?>("mount", _canvas, _self);
             }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException)
@@ -61,7 +61,7 @@
                 size = Pictures.Size,
                 smooth = Pictures.Smooth,
                 pictures = Pictures.Pictures.Select(picture => new { x = picture.X, y = picture.Y, address = ApiUrl.Resolve(picture.Address) }),
-                layers = Pictures.Layers is { Sheet: { } sheet } layers ? layers with { Sheet = ApiUrl.Resolve(sheet) } : Pictures.Layers,
+                layers = Pictures.Layers?.Resolved(),
                 palette = Palette ?? Pictures.Palettes[0],
                 originX,
                 originY,

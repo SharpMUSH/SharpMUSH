@@ -224,9 +224,9 @@ public partial class PackageManifestService
 		{
 			if (entry.GetValueOrDefault(key) is null) return null;
 			(var glow, path) = (Map(entry, key, $"{path}.{key}", known), $"{path}.{key}");
-			var colour = Text(glow, "colour") is { } text ? TileColours.Read(text) : MapLayerSpec.ColourOf(MapLayerKind.Light);
+			var colour = TileColours.Read(Text(glow, "colour") ?? MapDrawing.Glow.Field("colour")!.Default!.Value.Text);
 			if (colour is null) Error($"{path}.colour", "'colour' needs a colour such as \"#ffb45a\", in quotes.");
-			return new(colour ?? 0, Amount(glow, "reach", path, 2, 0.5, 20), Number(glow, "strength", path, MapLayerSpec.DefaultStrength, 0, 100),
+			return new(colour ?? 0, Amount(glow, "reach", path, 2, 0.5, 20), Number(glow, "strength", path, 70, 0, 100),
 				Number(glow, "flicker", path, 0, 0, 100));
 		}
 

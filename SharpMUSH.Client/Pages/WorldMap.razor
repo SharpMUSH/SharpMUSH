@@ -421,7 +421,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -618,7 +618,7 @@
     {
         if (layer == _triedLayer) return Task.CompletedTask;
         _triedLayer = layer;
-        return ReadLayersAsync();
+        return ReadPicturesAsync();
     }
 
     /// <summary>Reads how the layers the plan leaves, and the one being edited, lie over the pictures on show.</summary>
@@ -641,6 +641,26 @@
         StateHasChanged();
     }
 
+    /// <summary>
+    /// The layer that puts ground past the edge of a level, as the plan and the layer being edited have it, or <c>none</c>; null
+    /// when that is as the map itself has it.
+    /// </summary>
+    private string? PlannedEdge(MapTilesDto planned, MapTilesDto stored, int level)
+    {
+        if (!_editing) return null;
+        var tried = planned.OwnLayers.Where(layer => layer.Id != _triedLayer?.Id).Concat(_triedLayer is { } open ? [open] : []);
+        var (next, before) = (Edge(tried), Edge(stored.OwnLayers));
+        return next == before ? null : next ?? MapLayerSpec.None;
+
+        string? Edge(IEnumerable<MapOwnLayerDto> own)
+        {
+            var layers = own.ToList();
+            return layers.Concat(stored.InheritedLayers.Where(layer => layers.All(other => other.Id != layer.Id))).OrderBy(layer => layer.Id, StringComparer.Ordinal)
+                .FirstOrDefault(layer => MapLayerSpec.IsWritten(layer.Text) && MapLayerSpec.Read(layer.Text, MapLayerKinds.BuiltIn) is MapLayerSpec spec
+                    && (spec.Levels?.Holds(level) ?? true) && MapEdge.Of([spec]) is not null)?.Text;
+        }
+    }
+
     /// <summary>Reads the pictures over the places on show, without holding up what asked: the map is drawn plain until they come.</summary>
     private void FreshenPictures() => _ = InvokeAsync(() => ReadPicturesAsync());
 
@@ -659,14 +679,14 @@
         }
         var stored = _layout.Map.Tiles!;
         var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(_density ??= await DensityAsync()), set,
-            Tiles.Seed == stored.Seed ? null : Tiles.Seed);
+            Tiles.Seed == stored.Seed ? null : Tiles.Seed, PlannedEdge(Tiles, stored, cells.Level));
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadLayersAsync();
             return;
         }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
-        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed);
+        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         await ReadLayersAsync();

@@ -280,7 +280,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path == "api/maps/59/layers")
 		{
 			LayersTried.Add((await request.Content!.ReadFromJsonAsync<MapLayersRequest>(cancellationToken))!);
-			return Json(new MapLayersDto([16, 0, 0, -16]) { Dark = new("141830", 40) });
+			return Json(new MapLayersDto([16, 0, 0, -16], [new([new("tint", new Dictionary<string, MapSetting> { ["colour"] = "#141830", ["strength"] = 40 })])]));
 		}
 		return path switch
 		{
@@ -1010,14 +1010,14 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await cut.Find($"#{name}").InputAsync("Torch Light");
 		await Press(cut, "NavMapLayerNew");
-		cut.WaitForAssertion(() => cut.Find("input[name=NavMapLayerReach]"));
+		cut.WaitForAssertion(() => cut.Find("input[name=layer-reach]"));
 		await cut.FindAll(".map-layer-type").First(type => type.TextContent == "forest").ClickAsync();
-		await cut.Find("input[name=NavMapLayerReach]").InputAsync("9");
+		await cut.Find("input[name=layer-reach]").InputAsync("4.5");
 		cut.WaitForAssertion(() =>
 		{
 			if (!_api.LayersTried.Any(tried => tried.Layers["torch-light"].Contains("\"reach\":4.5"))) throw new InvalidOperationException("not tried yet");
 		});
-		await cut.Find("input[name=NavMapLayerReach]").ChangeAsync("10");
+		await cut.Find("input[name=layer-reach]").ChangeAsync("5");
 		await Press(cut, "NavMapReview");
 
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`TORCH-LIGHT #59={\"kind\":\"light\",\"name\":\"Torch Light\",\"on\":\"forest\",\"reach\":5}");
@@ -1025,23 +1025,45 @@ public class WorldMapPageTests : TrackingBunitContext
 		await BackToSettingsAsync(cut);
 		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("Torch Light")).QuerySelector("button")!.ClickAsync();
 		await Press(cut, "NavMapLayerDelete");
-		await Assert.That(cut.FindAll("input[name=NavMapLayerReach]")).IsEmpty();
+		await Assert.That(cut.FindAll("input[name=layer-reach]")).IsEmpty();
 	}
 
 	[Test]
 	public async Task ABuilderTurnsTheWindOfWeather()
 	{
 		Arrange();
-		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("rain", """{"kind":"weather","effect":"rain"}""")] });
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("shower", """{"kind":"rain"}""")] });
 		var cut = await SettingsAsync();
-		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("NavMapLayerWeather")).QuerySelector("button")!.ClickAsync();
+		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("NavMapLayerRain")).QuerySelector("button")!.ClickAsync();
 
-		await Assert.That(cut.Find("input[name=NavMapLayerWind]").GetAttribute("value")).IsEqualTo("15").Because("rain has a wind of its own");
+		await Assert.That(cut.Find("input[name=layer-wind]").GetAttribute("value")).IsEqualTo("15").Because("rain has a wind of its own");
 		await cut.FindAll(".map-layer-type").First(type => type.TextContent == "forest").ClickAsync();
-		await cut.Find("input[name=NavMapLayerWind]").ChangeAsync("-60");
+		await cut.Find("input[name=layer-wind]").ChangeAsync("-60");
 		await Press(cut, "NavMapReview");
 
-		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`RAIN #59={\"kind\":\"weather\",\"effect\":\"rain\",\"on\":\"forest\",\"wind\":-60}");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`SHOWER #59={\"kind\":\"rain\",\"on\":\"forest\",\"wind\":-60}");
+	}
+
+	[Test]
+	public async Task ABuilderPutsGroundPastTheEdgeAndSeesItInThePictures()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("rim", """{"kind":"edge","ground":"forest"}""")] });
+		var cut = await SettingsAsync();
+		await Assert.That(_api.PicturesAsked[^1]).DoesNotContain("edge=").Because("the map has it already");
+		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("NavMapLayerEdge")).QuerySelector("button")!.ClickAsync();
+
+		await cut.Find("input[name=layer-reach]").ChangeAsync("6");
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("""edge={"kind":"edge","ground":"forest","reach":6}""")) throw new InvalidOperationException("not asked yet");
+		});
+		await Press(cut, "NavMapLayerDelete");
+		cut.WaitForAssertion(() =>
+		{
+			if (!_api.PicturesAsked[^1].Contains("edge=none")) throw new InvalidOperationException("not asked yet");
+		});
 	}
 
 	[Test]
@@ -1080,7 +1102,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	public async Task ALayerThatCannotBeReadSaysWhyAndSoftcodeIsEditedAsText()
 	{
 		Arrange();
-		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("bad", """{"kind":"rain"}"""), new("night", "u(me/night)")] });
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("bad", """{"kind":"frogs"}"""), new("night", "u(me/night)")] });
 		var cut = await SettingsAsync();
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-builder-warning").First(warning => warning.TextContent.Contains("NavMapLayerUnread")));
@@ -1762,7 +1784,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Chip(cut, "3D").ClickAsync();
 		cut.WaitForState(() => drawing.Invocations["pictures"].Count == 2, TimeSpan.FromSeconds(5));
 
-		await Assert.That(drawing.Invocations["lend"].Single().Arguments[0]!.ToString()!).EndsWith("/js/map-view.js");
+		await Assert.That(drawing.Invocations["lend"].Single().Arguments[0]!.ToString()!).EndsWith("/js/map/view.js");
 		await Assert.That(_api.PicturesAsked.Count(asked => asked.Contains("apart=true"))).IsEqualTo(2).Because("each of the two levels is read once");
 		await cut.FindAll(".m3d-button").First(button => button.TextContent.Trim() == "2.5D").ClickAsync();
 		await cut.FindAll(".m3d-button").First(button => button.TextContent.Trim() == "Tile pictures").ClickAsync();

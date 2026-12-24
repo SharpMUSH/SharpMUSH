@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drifts, lightBetween, lightOf } from '../../SharpMUSH.Client/wwwroot/js/map-light.js';
+import { drifts, lightBetween, lightOf } from '../../SharpMUSH.Client/wwwroot/js/map/air.js';
 
-// map-light.js: a palette's light, as the shaders take it.
+// js/map/air.js: a palette's light, as the shaders take it.
 const grey = { colours: '000000' + '808080' };
 
 test('each part of the light runs from 0 to 1, and one with none has none', () => {

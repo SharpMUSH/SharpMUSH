@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { between, coloured, cover, overlaps, paletteRows, placed } from '../../SharpMUSH.Client/wwwroot/js/map-pictures.js';
+import { between, coloured, paletteRows } from '../../SharpMUSH.Client/wwwroot/js/map/palette.js';
+import { cover, overlaps, placed } from '../../SharpMUSH.Client/wwwroot/js/map/pictures.js';
 
-// map-pictures.js: where the World map's pictures fall, and the colours their palette numbers get.
+// js/map/pictures.js and palette.js: where the World map's pictures fall, and the colours their palette numbers get.
 const state = { side: 512, scaleX: 4.5, scaleY: 4.5, zoom: 0.5, originX: 36, originY: -36, left: 0, top: -3096 };
 
 test('the canvas covers what the frame shows and a margin, inside the figure', () => {

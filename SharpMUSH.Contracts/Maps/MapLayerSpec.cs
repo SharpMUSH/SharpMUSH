@@ -4,28 +4,9 @@ using SharpMUSH.Library.DiscriminatedUnions;
 
 namespace SharpMUSH.Library.Maps;
 
-/// <summary>What a layer over a map's tile pictures is.</summary>
-public enum MapLayerKind
-{
-	/// <summary>Places that give off light.</summary>
-	Light,
-
-	/// <summary>Fog that lies on the ground.</summary>
-	Fog,
-
-	/// <summary>Darkness over a whole level, which light opens.</summary>
-	Dark,
-
-	/// <summary>Creatures, leaves or snow in the air over the ground.</summary>
-	Sky,
-
-	/// <summary>Rain, snow or another <see cref="MapEffect"/> over a level, or over some of its places.</summary>
-	Weather,
-}
-
 /// <summary>
-/// One layer a builder puts over a map's tile pictures (<c>MAP`LAYERS`&lt;NAME&gt;</c>, a JSON object): light, fog, darkness,
-/// weather, or something in the air. It lies on every level, or on those it names.
+/// One layer a builder puts over a map's tile pictures (<c>MAP`LAYERS`&lt;NAME&gt;</c>, a JSON object): its kind, where it lies
+/// and what it sets of the kind's settings.
 /// </summary>
 public sealed record MapLayerSpec(MapLayerKind Kind)
 {
@@ -35,17 +16,11 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 	/// <summary>The most places <see cref="At"/> may list, and the most terrain types <see cref="On"/> may.</summary>
 	public const int MostPlaces = 500, MostTypes = 40;
 
-	/// <summary>The most fogs drawn on one level.</summary>
-	public const int MostFogs = 4;
-
-	/// <summary>The most weathers drawn on one level.</summary>
-	public const int MostWeathers = 4;
+	/// <summary>The most layers of one level that lie on some of its places, light aside.</summary>
+	public const int MostCovers = 8;
 
 	/// <summary>The longest <see cref="Name"/>.</summary>
 	public const int LongestName = 60;
-
-	/// <summary>The most creatures one layer has in view at once.</summary>
-	public const int MostInView = 60;
 
 	/// <summary>What the map settings list it as (<c>name</c>); null for its id.</summary>
 	public string? Name { get; init; }
@@ -53,55 +28,37 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 	/// <summary>The levels it is on (<c>levels</c>); null for every one.</summary>
 	public MapLevels? Levels { get; init; }
 
-	/// <summary>The terrain types whose places give the light, or that the fog lies on, in lower case (<c>on</c>).</summary>
+	/// <summary>The terrain types it lies on, in lower case (<c>on</c>).</summary>
 	public IReadOnlyList<string> On { get; init; } = [];
 
-	/// <summary>The places that give the light, or that the fog lies on (<c>at</c>).</summary>
+	/// <summary>The places it lies on (<c>at</c>).</summary>
 	public IReadOnlyList<MapSpot> At { get; init; } = [];
 
-	/// <summary>The box of places the fog lies on (<c>area</c>); null for none.</summary>
+	/// <summary>The box of places it lies on (<c>area</c>); null for none.</summary>
 	public MapArea? Area { get; init; }
 
-	/// <summary>Its colour (<c>colour</c>); null for <see cref="ColourOf"/>.</summary>
-	public int? Colour { get; init; }
+	/// <summary>What it sets of its kind's <see cref="MapLayerKind.Fields"/>, by id.</summary>
+	public IReadOnlyDictionary<string, MapSetting> Settings { get; init; } = new Dictionary<string, MapSetting>();
 
-	/// <summary>How strong the light, how thick the fog or how deep the darkness is, 0 to 100 (<c>strength</c>).</summary>
-	public int Strength { get; init; } = DefaultStrength;
+	/// <summary>Whether it names any place, by type, by itself or by area.</summary>
+	public bool Placed => On.Count > 0 || At.Count > 0 || Area is not null;
 
-	/// <summary>How far the light reaches, in places, 0.5 to 20 (<c>reach</c>).</summary>
-	public double Reach { get; init; } = DefaultReach;
+	/// <summary>What a setting is: the layer's own, else as its kind has it; null when its kind has none of that name.</summary>
+	public MapSetting? Value(string id) => Kind.Field(id) is not { } field ? null : Settings.TryGetValue(id, out var set) ? set : field.Default;
 
-	/// <summary>How much the light wavers, as a flame does, 0 to 100 (<c>flicker</c>).</summary>
-	public int Flicker { get; init; }
+	/// <summary>The layer with one setting changed.</summary>
+	public MapLayerSpec With(string id, MapSetting value) => this with { Settings = new Dictionary<string, MapSetting>(Settings) { [id] = value } };
 
-	/// <summary>How fast the fog moves, 0, which is not at all, to 100 (<c>drift</c>).</summary>
-	public int Drift { get; init; } = DefaultDrift;
-
-	/// <summary>What is in the air: the id of one of the tile set's <c>sky</c> pictures (<c>sprite</c>).</summary>
-	public string? Sprite { get; init; }
-
-	/// <summary>How many of it are in view at the most (<c>count</c>).</summary>
-	public int Count { get; init; } = DefaultCount;
-
-	/// <summary>The weather: the id of a <see cref="MapEffect"/> (<c>effect</c>).</summary>
-	public string? Effect { get; init; }
-
-	/// <summary>How hard the wind carries the weather, -100, which is westward, to 100, which is eastward (<c>wind</c>); null for as the effect has it.</summary>
-	public int? Wind { get; init; }
-
-	public const int DefaultStrength = 70, DefaultDrift = 30, DefaultCount = 3;
-	public const double DefaultReach = 3;
-
-	/// <summary>The colour of a layer that names none.</summary>
-	public static int ColourOf(MapLayerKind kind) => kind switch
+	/// <summary>The layer as another kind: where it lies stays, where the kind has a use for it, and so does its strength.</summary>
+	public MapLayerSpec As(MapLayerKind kind)
 	{
-		MapLayerKind.Light => 0xffb45a,
-		MapLayerKind.Fog => 0xd4dde2,
-		_ => 0x141830,
-	};
-
-	/// <summary>Its colour when it names none: its effect's, or its kind's.</summary>
-	public int OwnColour => Kind is MapLayerKind.Weather && MapEffect.Find(Effect) is { } effect ? effect.Colour : ColourOf(Kind);
+		var turned = kind.Ground is MapLayerGround.Level ? this with { Kind = kind, On = [], At = [], Area = null } : this with { Kind = kind };
+		return turned with
+		{
+			Settings = kind.Field(MapDrawing.Strength) is not null && Settings.TryGetValue(MapDrawing.Strength, out var strength)
+				? new Dictionary<string, MapSetting> { [MapDrawing.Strength] = strength } : [],
+		};
+	}
 
 	/// <summary>What a map's layer holds to take away one of the same name on the map around it.</summary>
 	public const string None = "none";
@@ -109,69 +66,40 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 	/// <summary>Whether <paramref name="text"/> is a layer as written, rather than softcode that gives one.</summary>
 	public static bool IsWritten(string text) => text.TrimStart().StartsWith('{') || string.Equals(text.Trim(), None, StringComparison.OrdinalIgnoreCase);
 
-	/// <summary>The layer <paramref name="text"/> describes, or what is wrong with it.</summary>
-	public static Result<MapLayerSpec> Read(string text) =>
+	/// <summary>The layer <paramref name="text"/> describes, of one of <paramref name="kinds"/>, or what is wrong with it.</summary>
+	public static Result<MapLayerSpec> Read(string text, MapLayerKinds kinds) =>
 		MapJsonReader.Parse(text, "A layer is a JSON object, such as {\"kind\":\"fog\",\"on\":\"marsh\"}.") switch
 		{
-			JsonObject given => new Reader().Read(given),
+			JsonObject given => new Reader().Read(given, kinds),
 			Error<string> error => error,
 		};
 
 	/// <summary>The layer as <see cref="Read"/> takes it, on one line, naming only what is not as it would be anyway.</summary>
 	public string Write()
 	{
-		var written = new JsonObject { ["kind"] = Kind.ToString().ToLowerInvariant() };
-		void Put(string name, int value, int otherwise)
-		{
-			if (value != otherwise) written[name] = value;
-		}
-
+		var written = new JsonObject { ["kind"] = Kind.Id };
 		if (!string.IsNullOrWhiteSpace(Name)) written["name"] = Name.Trim();
 		if (Levels is { } levels) written["levels"] = levels.First == levels.Last ? levels.First : levels.ToString();
-		if (Effect is not null) written["effect"] = Effect;
-		if (Kind is MapLayerKind.Sky)
-		{
-			if (Sprite is not null) written["sprite"] = Sprite;
-			Put("count", Count, DefaultCount);
-			return written.ToJsonString(MapJsonReader.Plain);
-		}
-
 		if (On.Count > 0) written["on"] = On.Count == 1 ? On[0] : new JsonArray([.. On.Select(type => (JsonNode)type)]);
 		if (At.Count > 0) written["at"] = new JsonArray([.. At.Select(spot => (JsonNode)new JsonArray(spot.X, spot.Y))]);
 		if (Area is { } area) written["area"] = new JsonArray(area.Left, area.Bottom, area.Right, area.Top);
-		if (Colour is { } colour && colour != OwnColour) written["colour"] = "#" + TileColours.Hex(colour);
-		Put("strength", Strength, DefaultStrength);
-		if (Kind is MapLayerKind.Light)
+		foreach (var field in Kind.Fields)
 		{
-			if (Reach != DefaultReach) written["reach"] = Reach;
-			Put("flicker", Flicker, 0);
+			if (Settings.TryGetValue(field.Id, out var set) && !Equals(set.Value, field.Default?.Value)) written[field.Id] = set.Write();
 		}
 
-		if (Kind is MapLayerKind.Fog) Put("drift", Drift, DefaultDrift);
-		if (Wind is { } wind) Put("wind", wind, MapEffect.Find(Effect)?.Wind ?? 0);
 		return written.ToJsonString(MapJsonReader.Plain);
 	}
 
 	/// <summary>Reads the fields one by one, keeping the first mistake.</summary>
 	private sealed class Reader : MapJsonReader
 	{
-		private static readonly string[] Kinds = [.. Enum.GetNames<MapLayerKind>().Select(name => name.ToLowerInvariant())];
+		private static readonly string[] Common = ["kind", "name", "levels"], Placing = ["on", "at", "area"];
 
-		private static string[] Fields(MapLayerKind kind) => kind switch
+		public Result<MapLayerSpec> Read(JsonObject given, MapLayerKinds kinds)
 		{
-			MapLayerKind.Light => ["kind", "name", "levels", "on", "at", "colour", "strength", "reach", "flicker"],
-			MapLayerKind.Fog => ["kind", "name", "levels", "on", "at", "area", "colour", "strength", "drift"],
-			MapLayerKind.Dark => ["kind", "name", "levels", "colour", "strength"],
-			MapLayerKind.Weather => ["kind", "name", "levels", "effect", "on", "at", "area", "colour", "strength", "wind"],
-			_ => ["kind", "name", "levels", "sprite", "count"],
-		};
-
-		public Result<MapLayerSpec> Read(JsonObject given)
-		{
-			var named = Text(given, "kind", LongestName)?.ToLowerInvariant();
-			if (Array.IndexOf(Kinds, named) is var at && at < 0) return new Error<string>($"'kind' is one of {string.Join(", ", Kinds)}.");
-			var kind = Enum.GetValues<MapLayerKind>()[at];
-			Known(given, Fields(kind), $"a {named} layer");
+			if (kinds.Find(Text(given, "kind", LongestName)) is not { } kind) return new Error<string>($"'kind' is one of {string.Join(", ", kinds.All.Select(known => known.Id))}.");
+			Known(given, [.. Common, .. kind.Ground is MapLayerGround.Level ? [] : Placing, .. kind.Fields.Select(field => field.Id)], $"a '{kind.Id}' layer");
 			var read = new MapLayerSpec(kind)
 			{
 				Name = Text(given, "name", LongestName),
@@ -179,19 +107,24 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 				On = Types(given["on"]),
 				At = Spots(given["at"]),
 				Area = Box(given["area"]),
-				Colour = Colour(given["colour"], "colour"),
-				Strength = Number(given, "strength", 0, 100, DefaultStrength),
-				Reach = Distance(given["reach"]),
-				Flicker = Number(given, "flicker", 0, 100),
-				Drift = Number(given, "drift", 0, 100, DefaultDrift),
-				Sprite = Text(given, "sprite", 64)?.ToLowerInvariant(),
-				Count = Number(given, "count", 1, MostInView, DefaultCount),
-				Effect = Text(given, "effect", 64)?.ToLowerInvariant(),
-				Wind = given["wind"] is null ? null : Number(given, "wind", -100, 100),
+				Settings = Set(given, kind),
 			};
-			if (kind is MapLayerKind.Sky && read.Sprite is null) Wrong("A sky layer names one of the tile set's sky pictures as 'sprite'.");
-			if (kind is MapLayerKind.Weather && MapEffect.Find(read.Effect) is null) Wrong($"'effect' is one of {string.Join(", ", MapEffect.All.Select(effect => effect.Id))}.");
 			return Problem is { } problem ? new Error<string>(problem) : read;
+		}
+
+		private Dictionary<string, MapSetting> Set(JsonObject given, MapLayerKind kind)
+		{
+			var settings = new Dictionary<string, MapSetting>();
+			foreach (var field in kind.Fields.Where(field => given.ContainsKey(field.Id) || field.Default is null))
+			{
+				switch (field.Read(given[field.Id]))
+				{
+					case MapSetting setting: settings[field.Id] = setting; break;
+					case Error<string> error: Wrong(error.Value); break;
+				}
+			}
+
+			return settings;
 		}
 
 		private MapLevels? OnLevels(JsonNode? node)
@@ -230,14 +163,6 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 			if (Whole(node, 4) is [var left, var bottom, var right, var top] && left <= right && bottom <= top) return new(left, bottom, right, top);
 			Wrong("'area' is [left, bottom, right, top], the places at two corners, such as [0,0,12,8].");
 			return null;
-		}
-
-		private double Distance(JsonNode? node)
-		{
-			if (node is null) return DefaultReach;
-			if (node is JsonValue value && value.TryGetValue<double>(out var reach) && reach is >= 0.5 and <= 20) return Math.Round(reach, 1);
-			Wrong("'reach' is a number of places from 0.5 to 20.");
-			return DefaultReach;
 		}
 
 		private static int[]? Whole(JsonNode? node, int count)

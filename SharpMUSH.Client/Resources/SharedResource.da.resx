@@ -10807,7 +10807,7 @@
     <value>Slet disse farver</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>Lys, tåge og himmel</value>
+    <value>Lys, vejr og himmel</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>Lag ligger over kortets billeder. Hvert er på alle niveauer eller kun på dem, du angiver.</value>
@@ -10888,48 +10888,39 @@
     <value>Det er ikke to hjørner som 0,0:9,4.</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>Uden type, sted eller område er tågen overalt.</value>
+    <value>Uden type, sted eller område er det overalt.</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Vælg en type eller et sted, som lyset kommer fra.</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>Vejr</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>Hvad der falder eller svæver</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>Vind, fra vest mod øst</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>Uden type, sted eller område er vejret overalt.</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>Regn</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>Tordenvejr</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>Sne</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>Hagl</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>Sandstorm</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>Faldende aske</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>Gløder</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>Ildfluer</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>Lysende støvfnug</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>Højst i syne</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Terræn</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Et billedes adresse begynder med https:// eller /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adresse på et billede</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Farve nederst</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Farve øverst</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Uden for kanten</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Bag kortet</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>Niveauer</value>

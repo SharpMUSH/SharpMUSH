@@ -10807,7 +10807,7 @@
     <value>Eliminar estos colores</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>Luz, niebla y cielo</value>
+    <value>Luz, tiempo y cielo</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>Las capas se extienden sobre las imágenes del mapa. Cada una está en todos los niveles o solo en los que indiques.</value>
@@ -10888,48 +10888,39 @@
     <value>No son dos esquinas como 0,0:9,4.</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>Sin tipo, lugar ni área, la niebla está en todas partes.</value>
+    <value>Sin tipo, lugar ni zona, está en todas partes.</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Elige un tipo o un lugar de donde venga la luz.</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>Clima</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>Lo que cae o flota</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>Viento, de oeste a este</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>Sin tipo, lugar ni zona, el clima está en todas partes.</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>Lluvia</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>Tormenta eléctrica</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>Nieve</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>Granizo</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>Tormenta de arena</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>Lluvia de ceniza</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>Ascuas</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>Luciérnagas</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>Motas luminosas</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>Máximo a la vista</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Terreno</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>La dirección de una imagen empieza por https:// o /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Dirección de una imagen</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Color de abajo</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Color de arriba</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Más allá del borde</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Detrás del mapa</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>Niveles</value>

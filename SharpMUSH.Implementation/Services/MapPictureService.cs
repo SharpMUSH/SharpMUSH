@@ -41,9 +41,27 @@ public sealed class MapPictureService(
 	private readonly ConcurrentDictionary<string, Func<byte[]>> _recipes = new(StringComparer.Ordinal);
 	private readonly ConcurrentQueue<string> _listed = new();
 
-	private sealed record Recipe(TileSet Set, TileLattice Lattice, TileGrid Grid, int Seed, int X, int Y, bool Apart)
+	private sealed record Recipe(TileSet Set, TileLattice Lattice, TileGrid Grid, int Seed, int X, int Y, bool Apart, Fill? Fill)
 	{
-		public TilePicture Draw() => TileDrawing.Draw(Set, Lattice, Grid, Seed, X * Side, Y * Side, Side, Side, Apart);
+		/// <summary>What of the picture is inside the edge, in its own pixels; null for all of it.</summary>
+		public (int Left, int Top, int Right, int Bottom)? Cut { get; } =
+			Fill is not { } fill || fill.Left <= X * Side && fill.Top <= Y * Side && fill.Right >= (X + 1) * Side && fill.Bottom >= (Y + 1) * Side ? null
+			: (Math.Max(0, fill.Left - X * Side), Math.Max(0, fill.Top - Y * Side), Math.Min(Side, fill.Right - X * Side), Math.Min(Side, fill.Bottom - Y * Side));
+
+		public TilePicture Draw()
+		{
+			var drawn = TileDrawing.Draw(Set, Lattice, Grid, Seed, X * Side, Y * Side, Side, Side, Apart);
+			return Cut is var (left, top, right, bottom) ? drawn.Within(Side, left, top, right, bottom) : drawn;
+		}
+	}
+
+	/// <summary>The ground where a map has no place, as its set draws it, and the box it goes to, in pixels.</summary>
+	private readonly record struct Fill(int Code, int Left, int Top, int Right, int Bottom)
+	{
+		public bool Holds(int x, int y) => x >= Left && x < Right && y >= Top && y < Bottom;
+
+		/// <summary>Whether any of picture (<paramref name="x"/>, <paramref name="y"/>) is in the box.</summary>
+		public bool Touches(int x, int y) => x * Side < Right && (x + 1) * Side > Left && y * Side < Bottom && (y + 1) * Side > Top;
 	}
 
 	/// <summary>
@@ -60,26 +78,28 @@ public sealed class MapPictureService(
 	public async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
 		MapLook look, bool apart, CancellationToken ct)
 	{
-		if (await reader.TiledAsync(viewer, number, look, ct) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found
-			|| Fitted(found, map.Space.Kind, window, detail) is not var (set, lattice, box)) return new NotFound();
+		if (await reader.TiledAsync(viewer, number, look, ct) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new NotFound();
+		var layers = await LayersAsync(map, window.Level, viewer);
+		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(layers) : MapLayerSpec.Read(tried, MapLayerKinds.BuiltIn) is MapLayerSpec trying ? MapEdge.Of([trying]) : null;
+		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
+		var fill = Filled(map, set, lattice, edge);
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
 		var flames = new HashSet<(TileGlowSpec, int, int)>();
-		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, ct);
+		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, fill, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (Part(land, set, lattice, x, y) is not { } grid) continue;
-				var recipe = new Recipe(set, lattice, grid, map.Seed, x, y, apart);
+				if (fill?.Touches(x, y) == false || Part(land, set, lattice, x, y) is not { } grid) continue;
+				var recipe = new Recipe(set, lattice, grid, map.Seed, x, y, apart, fill);
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
-				if (apart) things.AddRange(TileDrawing.Things(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
-				flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
+				if (apart) things.AddRange(TileDrawing.Things(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
+				flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(flame => fill?.Holds(flame.X, flame.Y) ?? true));
 			}
 		}
 
-		var layers = await LayersAsync(map, window.Level, viewer);
 		var over = MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky"));
 		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
 		var palettes = Palettes(map, set);
@@ -89,7 +109,8 @@ public sealed class MapPictureService(
 			Size = set.Side,
 			Smooth = set.Smooth,
 			Standing = apart && things.Count > 0 ? Standing(set, things) : null,
-			Layers = over,
+			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
+			Layers = over.Layers.Count == 0 ? null : over,
 			Stamp = MapLayers.Stamp(layers),
 		};
 	}
@@ -103,9 +124,9 @@ public sealed class MapPictureService(
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
 		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct) is not TiledMap { Tried: true } map
-			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail) is not var (set, lattice, box)) return new NotFound();
+			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var flames = new HashSet<(TileGlowSpec, int, int)>();
-		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, ct);
+		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, null, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
@@ -115,7 +136,7 @@ public sealed class MapPictureService(
 		}
 
 		var layers = await LayersAsync(map, window.Level, viewer);
-		return MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky")) ?? new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By]);
+		return MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky"));
 	}
 
 	/// <summary>The map's layers on <paramref name="level"/>, as softcode has them for <paramref name="viewer"/>. One that cannot be read is left out.</summary>
@@ -126,7 +147,7 @@ public sealed class MapPictureService(
 		{
 			var text = MapLayerSpec.IsWritten(layer.Text) ? layer.Text
 				: layer.Stored ? await EvaluateAsync(layer.Holder, viewer, $"{WorldMapReader.LayersAttribute}`{layer.Id.ToUpperInvariant()}", level) : null;
-			if (text is not null && MapLayerSpec.Read(text) is MapLayerSpec spec && (spec.Levels?.Holds(level) ?? true)) layers.Add(spec);
+			if (text is not null && MapLayerSpec.Read(text, MapLayerKinds.BuiltIn) is MapLayerSpec spec && (spec.Levels?.Holds(level) ?? true)) layers.Add(spec);
 		}
 
 		return layers;
@@ -178,9 +199,18 @@ public sealed class MapPictureService(
 		return await store.ReadAsync(name, ct) is { } bytes ? bytes : new NotFound();
 	}
 
-	/// <summary>The set at the size to draw it, where its places fall, and the pictures over a window; null when the map's places do not touch.</summary>
-	private static (TileSet Set, TileLattice Lattice, (int Left, int Top, int Right, int Bottom) Box)? Fitted(TileSet found, string kind, MapWindow window, int detail)
+	/// <summary>The ground past the map's edge, as <paramref name="set"/> draws it; null for none, or when the set does not draw it.</summary>
+	private static Fill? Filled(TiledMap map, TileSet set, TileLattice lattice, MapEdge? edge)
 	{
+		if (edge is null || set.Code(edge.Ground, map.Legend.GetValueOrDefault(edge.Ground) ?? edge.Ground) is not (>= 0 and var code)) return null;
+		var (left, top, right, bottom) = lattice.Bounds(map.Space, edge.Reach);
+		return new(code, left, top, right, bottom);
+	}
+
+	/// <summary>The set at the size to draw it, where its places fall, and the pictures over a window and <paramref name="past"/> places round it; null when the map's places do not touch.</summary>
+	private static (TileSet Set, TileLattice Lattice, (int Left, int Top, int Right, int Bottom) Box)? Fitted(TileSet found, string kind, MapWindow window, int detail, int past)
+	{
+		window = new(window.Level, window.Left - past, window.Bottom - past, window.Right + past, window.Top + past);
 		for (var set = found.At(detail); TileLattice.For(kind, set.Side) is { } lattice;)
 		{
 			var box = lattice.Pictures(window, Side);
@@ -194,20 +224,21 @@ public sealed class MapPictureService(
 
 	/// <summary>Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.</summary>
 	private static async Task<(TileGrid? Land, IReadOnlyList<LayerPlace> Places)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, AnySharpObject viewer, int level,
-		(int Left, int Top, int Right, int Bottom) box, CancellationToken ct)
+		(int Left, int Top, int Right, int Bottom) box, Fill? fill, CancellationToken ct)
 	{
 		var space = map.Space;
 		var (left, bottom, right, top) = lattice.Near(set, box.Left * Side, box.Top * Side, (box.Right - box.Left + 1) * Side, (box.Bottom - box.Top + 1) * Side);
 		var window = new MapWindow(level, Math.Max(left, space.Left), Math.Max(bottom, space.Bottom), Math.Min(right, space.Right), Math.Min(top, space.Top));
 		if (window.Right < window.Left || window.Top < window.Bottom || !space.Levels.Contains(level)) return (null, []);
 
-		var grid = TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top);
+		var grid = fill is null ? TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top) : TileGrid.Empty(left, bottom, right, top);
+		if (fill is { } filled) Array.Fill(grid.Codes, (short)filled.Code);
 		var places = new List<LayerPlace>();
 		foreach (var place in (await map.Source.CellsAsync(viewer, map.Map, window, ct)).Cells)
 		{
 			var code = set.Code(place.Type, map.Legend.GetValueOrDefault(place.Type));
 			places.Add(new(place.X, place.Y, place.Type, code));
-			if (code >= 0) grid[place.X, place.Y] = code;
+			grid[place.X, place.Y] = code;
 		}
 
 		return (grid, places);
@@ -238,7 +269,7 @@ public sealed class MapPictureService(
 	private static byte[] Contents(Recipe recipe)
 	{
 		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}"));
+			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}"));
 		return [.. head, .. MemoryMarshal.AsBytes<short>(recipe.Grid.Codes)];
 	}
 

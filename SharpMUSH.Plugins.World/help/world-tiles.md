@@ -17,6 +17,7 @@
     {"id": "fog-layers", "heading": "Fog", "lookup": "world fog"},
     {"id": "weather-layers", "heading": "Weather", "lookup": "world weather", "aliases": ["world rain", "world snow"]},
     {"id": "sky-layers", "heading": "Birds, bats and snow", "lookup": "world sky"},
+    {"id": "edge-layers", "heading": "Past the edge", "lookup": "world tile edge", "aliases": ["world backdrop"]},
     {"id": "code-layers", "heading": "Layers from softcode", "lookup": "world tile layers softcode"},
     {"id": "views", "heading": "3D and 2.5D", "lookup": "world tiles 3d", "aliases": ["world 3d", "2.5d"]},
     {"id": "sets", "heading": "Kinds of tile set", "lookup": "world tile sets"}
@@ -164,13 +165,14 @@ Clouds and mist stand still for a player who has Reduce motion on, as water and 
 
 ## Layers
 
-A layer lies over the tile pictures: light, fog, darkness, weather, or birds in the air. In the portal, open Map settings and find Light, fog and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
+A layer lies over the tile pictures, past their edge or behind them. In the portal, open Map settings and find Light, weather and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
 
 - `light`: places that give off light, see [world tile light]
-- `dark`: darkness over a whole level, see [world tile light]
+- `dark`: darkness, over a level or some places, see [world tile light]
 - `fog`: fog that lies on the ground, see [world fog]
-- `weather`: rain, snow, sand or fireflies, see [world weather]
+- `rain`, `snow`, `sand` and others: the weather, see [world weather]
 - `sky`: birds, bats, leaves or snow, see [world sky]
+- `edge`, `backdrop`: what lies past the map, see [world tile edge]
 
 Each kind may have:
 
@@ -192,13 +194,13 @@ Layers show in the flat map, in 3D and in 2.5D. For a player who has Reduce moti
 A `light` layer lights the ground around places:
 
 - `on`: a terrain type, or a list of them
-- `at`: a place as `[x,y]`, or a list of them
+- `at`, `area`: the places, as for [world fog]
 - `colour`: `"#ffb45a"` when left out
 - `strength`: 0 to 100; 70 when left out
 - `reach`: how many places far, 0.5 to 20; 3 when left out
 - `flicker`: how much it wavers, as a flame does, 0 to 100; 0 when left out
 
-A `dark` layer has a `colour` and a `strength`. Light opens the darkness where it falls. When several `dark` layers are on a level, the strongest is used.
+A `dark` layer has a `colour` and a `strength`. It lies on the places it names with `on`, `at` or `area`, or on the whole level when it names none. Light opens the darkness where it falls.
 
 ```sharp
 > &MAP`LAYERS`DUSK Isle={"kind":"dark","strength":60}
@@ -241,24 +243,23 @@ At most four fogs are drawn on a level. Fog hides the picture, not the place: a 
 
 ## Weather
 
-A `weather` layer lies on the places it names, or on the whole level when it names none:
-
-- `effect`: what falls or drifts, from the list below
-- `on`, `at`, `area`: the places, as for [world fog]
-- `strength`: how much of it, 0 to 100; 70 when left out
-- `wind`: -100, hard to the west, to 100, hard to the east
-- `colour`: the effect's own when left out
-
-The effects:
+Weather lies on the places it names, or on the whole level when it names none. It has its own kinds:
 
 - `rain`, `storm`: `storm` is heavier, with lightning now and then
 - `snow`, `hail`
 - `sand`, `ash`: carried by the wind, over a tinted land
 - `embers`, `fireflies`, `motes`: small lights, which darkness does not dim
 
+Each takes:
+
+- `on`, `at`, `area`: the places, as for [world fog]
+- `strength`: how much of it, 0 to 100; 70 when left out
+- `wind`: -100, hard to the west, to 100, hard to the east
+- `colour`: the kind's own when left out
+
 ```sharp
-> &MAP`LAYERS`RAIN Isle={"kind":"weather","effect":"rain","wind":40}
-> &MAP`LAYERS`PEAKS Isle={"kind":"weather","effect":"snow","on":"mountain"}
+> &MAP`LAYERS`RAIN Isle={"kind":"rain","wind":40}
+> &MAP`LAYERS`PEAKS Isle={"kind":"snow","on":"mountain"}
 ```
 
 Output:
@@ -284,6 +285,31 @@ The Overworld set has `gull`, `crow`, `leaf` and `snow`, Painted Land has `gull`
 
 Output: ``Isle/MAP`LAYERS`WINTER - Set.``
 
+## Past the edge
+
+An `edge` layer puts ground in every place the map leaves empty, and carries it past the outermost ones to a straight edge, on a hex map too:
+
+- `ground`: a terrain type, or a ground of the tile set
+- `reach`: how many places past the map it goes, 0 to 20; 1 when left out
+
+A `backdrop` layer shows behind the map, where there is no ground:
+
+- `top`, `bottom`: two colours, one going over into the other
+- `picture`: a picture over them, as large as the view, from `https://` or from the game's own `/` addresses
+
+```sharp
+> &MAP`LAYERS`SEA Isle={"kind":"edge","ground":"water","reach":4}
+> &MAP`LAYERS`HEAVEN Isle={"kind":"backdrop","top":"#5f93c4","bottom":"#cfdfe6"}
+```
+
+Output:
+```
+Isle/MAP`LAYERS`SEA - Set.
+Isle/MAP`LAYERS`HEAVEN - Set.
+```
+
+A place the player may not see is filled like an empty one. A level takes one of each: the first by name.
+
 ## Layers from softcode
 
 A layer can be softcode that gives the JSON object. It is evaluated for each player who looks: `%#` is that player, `%0` is the level, and the map is the executor. No text, or `none`, is no layer.
@@ -300,7 +326,7 @@ Weather from an attribute that the rest of the game uses too, `clear` for none:
 
 ```sharp
 > &WEATHER Isle=storm
-> &MAP`LAYERS`WEATHER Isle=if(strmatch(v(WEATHER),clear),none,json(object,kind,json(string,weather),effect,json(string,v(WEATHER))))
+> &MAP`LAYERS`WEATHER Isle=if(strmatch(v(WEATHER),clear),none,json(object,kind,json(string,v(WEATHER))))
 ```
 
 Output:

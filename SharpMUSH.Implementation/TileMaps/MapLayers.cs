@@ -6,7 +6,7 @@ using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Implementation.TileMaps;
 
-/// <summary>What a map's layers come to over one level: where each light burns and each fog lies, from the places a viewer may see.</summary>
+/// <summary>What a map's layers come to over one level: what each draws and where, from the places a viewer may see.</summary>
 public static class MapLayers
 {
 	/// <summary>The most lights one read lists: past it, the last layers' are left out.</summary>
@@ -16,83 +16,95 @@ public static class MapLayers
 	/// <param name="places">The places of the level in and near the pictures, as the viewer may see them.</param>
 	/// <param name="flames">The flames of what stands there.</param>
 	/// <param name="sheet">Gives the address of the set's sheet of what is in the air.</param>
-	/// <returns>Null when nothing lies over the level.</returns>
-	public static MapLayersDto? Of(IReadOnlyList<MapLayerSpec> layers, TileSet set, TileLattice lattice, IReadOnlyList<LayerPlace> places,
+	public static MapLayersDto Of(IReadOnlyList<MapLayerSpec> layers, TileSet set, TileLattice lattice, IReadOnlyList<LayerPlace> places,
 		IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames, Func<string> sheet)
 	{
-		var lights = Lights(layers, set, lattice, places, flames);
-		List<MapFlightDto> sky = [.. layers.Where(layer => layer.Kind is MapLayerKind.Sky).Select(layer => Flight(layer, set)).OfType<MapFlightDto>()];
-		var fogs = layers.Where(layer => layer.Kind is MapLayerKind.Fog && layer.Strength > 0).Select(layer => Fog(layer, places))
-			.Where(fog => fog.Places is not { Count: 0 }).Take(MapLayerSpec.MostFogs).ToList();
-		var dark = layers.Where(layer => layer.Kind is MapLayerKind.Dark && layer.Strength > 0).MaxBy(layer => layer.Strength);
-		var weathers = layers.Where(layer => layer.Kind is MapLayerKind.Weather && layer.Strength > 0).Select(layer => Weather(layer, places))
-			.Where(weather => weather.Places is not { Count: 0 }).Take(MapLayerSpec.MostWeathers).ToList();
-		if (lights.Count == 0 && sky.Count == 0 && fogs.Count == 0 && weathers.Count == 0 && dark is null) return null;
-		return new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By])
-		{
-			Dark = dark is null ? null : new(Colour(dark), dark.Strength),
-			Lights = lights,
-			Fogs = fogs,
-			Sky = sky,
-			Weathers = weathers,
-			Sheet = sky.Count == 0 ? null : sheet(),
-		};
+		var laid = new Laying(set, places, sheet);
+		foreach (var layer in layers) laid.Lay(layer);
+		laid.Shine(lattice, flames);
+		return new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By], laid.Layers);
 	}
 
 	/// <summary>A name for what the layers say, whatever land they are over.</summary>
 	public static string Stamp(IEnumerable<MapLayerSpec> layers) =>
 		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', layers.Select(layer => layer.Write())))))[..16];
 
-	private static List<MapGlowDto> Lights(IReadOnlyList<MapLayerSpec> layers, TileSet set, TileLattice lattice, IReadOnlyList<LayerPlace> places,
-		IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames)
+	/// <summary>Lays one layer after another, up to the most a level may have of each.</summary>
+	private sealed class Laying(TileSet set, IReadOnlyList<LayerPlace> places, Func<string> sheet)
 	{
-		var lights = new Dictionary<TileGlowSpec, List<int>>();
-		var left = MostLights;
-		foreach (var layer in layers.Where(layer => layer.Kind is MapLayerKind.Light))
+		private readonly Dictionary<MapDrawing, int> _drawn = [];
+		private int _covers, _lights;
+
+		public List<MapLaidLayerDto> Layers { get; } = [];
+
+		public void Lay(MapLayerSpec layer)
 		{
-			var glow = new TileGlowSpec(layer.Colour ?? MapLayerSpec.ColourOf(layer.Kind), layer.Reach, layer.Strength, layer.Flicker);
-			foreach (var place in places.Where(Lies(layer))) Add(glow, lattice.Centre(place.X, place.Y));
+			if (!layer.Placed && layer.Kind.Ground is MapLayerGround.Places) return;
+			var on = layer.Placed ? places.Where(Lies(layer)).ToList() : null;
+			if (on is { Count: 0 }) return;
+			var parts = new List<MapPartDto>();
+			// Ground is in the pictures already.
+			foreach (var part in layer.Kind.Parts.Where(part => part.Drawing != MapDrawing.Ground))
+			{
+				if (_drawn.GetValueOrDefault(part.Drawing) >= part.Drawing.Most || Part(part, layer) is not { } drawn) continue;
+				if (part.Drawing == MapDrawing.Glow)
+				{
+					// Light comes from places, and only so many of them.
+					if (on is null || _lights >= MostLights) continue;
+					if (on.Count > MostLights - _lights) on = on[..(MostLights - _lights)];
+					_lights += on.Count;
+				}
+
+				parts.Add(drawn);
+				_drawn[part.Drawing] = _drawn.GetValueOrDefault(part.Drawing) + 1;
+			}
+
+			var covers = on is not null && parts.Any(part => part.Draw != MapDrawing.Glow.Id);
+			if (parts.Count == 0 || covers && _covers++ >= MapLayerSpec.MostCovers) return;
+			Layers.Add(new(parts) { Places = on is null ? null : Runs(on) });
 		}
 
-		foreach (var place in places)
+		/// <summary>The light the set gives off by itself: from its grounds, and from the flames of what stands on them.</summary>
+		public void Shine(TileLattice lattice, IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames)
 		{
-			if (place.Code >= 0 && place.Code < set.Spec.Grounds.Count && set.Spec.Grounds[place.Code].Light is { } glow) Add(glow, lattice.Centre(place.X, place.Y));
+			var grounds = places.Where(place => place.Code >= 0 && place.Code < set.Spec.Grounds.Count && set.Spec.Grounds[place.Code].Light is not null).Select(place =>
+			{
+				var (x, y) = lattice.Centre(place.X, place.Y);
+				return (Glow: set.Spec.Grounds[place.Code].Light!, X: x, Y: y);
+			});
+			foreach (var alike in grounds.Concat(flames).Where(light => light.Glow.Strength > 0).Take(Math.Max(0, MostLights - _lights)).GroupBy(light => light.Glow))
+			{
+				var glow = new Dictionary<string, MapSetting>
+				{
+					["colour"] = "#" + TileColours.Hex(alike.Key.Colour),
+					[MapDrawing.Strength] = alike.Key.Strength,
+					["reach"] = alike.Key.Reach,
+					["flicker"] = alike.Key.Flicker,
+				};
+				Layers.Add(new([new(MapDrawing.Glow.Id, glow)]) { Points = [.. alike.SelectMany(light => (int[])[light.X, light.Y])] });
+			}
 		}
 
-		foreach (var (glow, x, y) in flames) Add(glow, (x, y));
-		return [.. lights.Select(light => new MapGlowDto(TileColours.Hex(light.Key.Colour), light.Key.Reach, light.Key.Strength, light.Key.Flicker, light.Value))];
-
-		void Add(TileGlowSpec glow, (int X, int Y) at)
+		/// <summary>What a part draws for a layer; null for nothing.</summary>
+		private MapPartDto? Part(MapLayerPart part, MapLayerSpec layer)
 		{
-			if (glow.Strength == 0 || left-- <= 0) return;
-			if (!lights.TryGetValue(glow, out var points)) lights[glow] = points = [];
-			points.AddRange(at.X, at.Y);
+			var settings = part.Of(layer);
+			if (settings.TryGetValue(MapDrawing.Strength, out var strength) && strength.Number <= 0) return null;
+			var drawn = new MapPartDto(part.Drawing.Id, settings);
+			if (part.Drawing != MapDrawing.Flock) return drawn;
+			return Sprite(settings["sprite"].Text) is { } sprite ? drawn with { Sprite = sprite } : null;
+		}
+
+		private MapSpriteDto? Sprite(string id)
+		{
+			for (var at = 0; at < set.Spec.Sky.Count; at++)
+			{
+				if (set.Spec.Sky[at] is var sky && sky.Id == id) return new(sheet(), set.SkySheet.Cuts[at], sky.Variants, sky.Motion, sky.Speed, sky.Height);
+			}
+
+			return null;
 		}
 	}
-
-	private static MapFogDto Fog(MapLayerSpec layer, IReadOnlyList<LayerPlace> places) => new(Colour(layer), layer.Strength, layer.Drift, Covered(layer, places));
-
-	private static MapWeatherDto Weather(MapLayerSpec layer, IReadOnlyList<LayerPlace> places)
-	{
-		var effect = MapEffect.Find(layer.Effect)!;
-		return new(effect.Shape.ToString().ToLowerInvariant(), Colour(layer), layer.Strength, Covered(layer, places))
-		{
-			Size = effect.Size,
-			Length = effect.Length,
-			Fall = effect.Fall,
-			Height = effect.Height,
-			Sway = effect.Sway,
-			Wind = Math.Round(effect.Carry * (layer.Wind ?? effect.Wind) / 100, 2),
-			Count = effect.Count,
-			Splash = effect.Splash,
-			Lightning = effect.Lightning,
-			Veil = effect.Veil.Strength == 0 ? null : new(TileColours.Hex(effect.Veil.Colour), effect.Veil.Strength),
-		};
-	}
-
-	/// <summary>The places a layer lies on, as <see cref="Runs"/> gives them; null for everywhere.</summary>
-	private static List<int>? Covered(MapLayerSpec layer, IReadOnlyList<LayerPlace> places) =>
-		layer is { On.Count: 0, At.Count: 0, Area: null } ? null : Runs(places.Where(Lies(layer)));
 
 	/// <summary>Whether a layer names a place: by its terrain, by itself, or by an area it is in.</summary>
 	private static Func<LayerPlace, bool> Lies(MapLayerSpec layer)
@@ -113,16 +125,6 @@ public static class MapLayers
 
 		return runs;
 	}
-
-	private static MapFlightDto? Flight(MapLayerSpec layer, TileSet set)
-	{
-		var at = set.Spec.Sky.Select((sky, number) => (sky, number)).FirstOrDefault(entry => entry.sky.Id == layer.Sprite, (null!, -1)).number;
-		if (at < 0) return null;
-		var sky = set.Spec.Sky[at];
-		return new(set.SkySheet.Cuts[at], sky.Variants, sky.Motion, sky.Speed, sky.Height, layer.Count);
-	}
-
-	private static string Colour(MapLayerSpec layer) => TileColours.Hex(layer.Colour ?? layer.OwnColour);
 }
 
 /// <summary>A place a layer may lie on.</summary>

@@ -10807,7 +10807,7 @@
     <value>Изтрий тези цветове</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>Светлина, мъгла и небе</value>
+    <value>Светлина, време и небе</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>Слоевете лежат върху картините на картата. Всеки е на всички нива или само на посочените от вас.</value>
@@ -10888,48 +10888,39 @@
     <value>Това не са два ъгъла като 0,0:9,4.</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>Без вид, място или област мъглата е навсякъде.</value>
+    <value>Без вид, място или област е навсякъде.</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Изберете вид или място, от което да идва светлината.</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>Време</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>Какво пада или се носи</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>Вятър, от запад на изток</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>Без тип, място или област времето е навсякъде.</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>Дъжд</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>Гръмотевична буря</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>Сняг</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>Градушка</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>Пясъчна буря</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>Падаща пепел</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>Искри</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>Светулки</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>Светещи прашинки</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>Най-много в изгледа</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Терен</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Адресът на картина започва с https:// или /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Адрес на картина</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Цвят долу</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Цвят горе</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Отвъд края</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Зад картата</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>Нива</value>

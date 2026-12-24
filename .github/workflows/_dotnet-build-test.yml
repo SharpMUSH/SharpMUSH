@@ -90,6 +90,9 @@ jobs:
       - name: Test portal startup helpers
         run: node --test tools/client-tests/*.test.mjs
 
+      - name: Check the types of the map scripts
+        run: npx --yes -p typescript@5.9.3 tsc -p tools/client-tests
+
       - name: Test i18n tools
         run: python3 -m unittest discover -s tools/i18n -p 'test_*.py' -v
 

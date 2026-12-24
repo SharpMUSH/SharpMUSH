@@ -29,14 +29,14 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 
 	/// <summary>
 	/// The pictures a map's tile set draws a window of its places with, <paramref name="detail"/> pixels to a place or a little more.
-	/// <paramref name="tiles"/> and <paramref name="seed"/> show it as a builder's plan would have it, and with
+	/// <paramref name="tiles"/>, <paramref name="seed"/> and <paramref name="edge"/>, a layer or <c>none</c>, show it as a builder's plan would have it, and with
 	/// <paramref name="apart"/> what stands on the ground is listed instead of drawn. A failure with status 404 means it is drawn plain.
 	/// </summary>
 	public Task<ApiResult<MapPicturesDto>> PicturesAsync(int dbref, int level, (int Left, int Bottom, int Right, int Top) window,
-		int detail = 0, string? tiles = null, int? seed = null, bool apart = false)
+		int detail = 0, string? tiles = null, int? seed = null, bool apart = false, string? edge = null)
 		=> Client.GetFeatureApiAsync<MapPicturesDto>(serverInfo, GameFeatures.WorldMap,
 			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}&detail={detail}"
-			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : ""), "The server returned no pictures.");
+			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : "") + (edge is null ? "" : $"&edge={Uri.EscapeDataString(edge)}"), "The server returned no pictures.");
 
 	/// <summary>How layers a builder is trying lie over a window of a map's pictures.</summary>
 	public Task<ApiResult<MapLayersDto>> TryLayersAsync(int dbref, MapLayersRequest tried)

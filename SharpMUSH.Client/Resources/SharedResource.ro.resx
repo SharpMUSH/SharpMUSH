@@ -10807,7 +10807,7 @@
     <value>Șterge aceste culori</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>Lumină, ceață și cer</value>
+    <value>Lumină, vreme și cer</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>Straturile stau peste imaginile hărții. Fiecare este la toate nivelurile sau doar la cele indicate.</value>
@@ -10888,48 +10888,39 @@
     <value>Nu sunt două colțuri precum 0,0:9,4.</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>Fără tip, loc sau zonă, ceața este peste tot.</value>
+    <value>Fără tip, loc sau zonă, este peste tot.</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Alege un tip sau un loc de unde vine lumina.</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>Vreme</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>Ce cade sau plutește</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>Vânt, de la vest la est</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>Fără tip, loc sau zonă, vremea este peste tot.</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>Ploaie</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>Furtună cu fulgere</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>Ninsoare</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>Grindină</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>Furtună de nisip</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>Cenușă căzătoare</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>Jar</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>Licurici</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>Particule luminoase</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>Cel mult în vedere</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Adresa unei imagini începe cu https:// sau /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adresa unei imagini</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Culoarea de jos</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Culoarea de sus</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Dincolo de margine</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>În spatele hărții</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>Niveluri</value>

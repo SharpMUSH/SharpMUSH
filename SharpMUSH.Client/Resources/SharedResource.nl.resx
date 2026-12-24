@@ -10807,7 +10807,7 @@
     <value>Deze kleuren verwijderen</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>Licht, mist en lucht</value>
+    <value>Licht, weer en lucht</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>Lagen liggen over de afbeeldingen van de kaart. Elke laag is op elk niveau, of alleen op de niveaus die je opgeeft.</value>
@@ -10888,48 +10888,39 @@
     <value>Dit zijn geen twee hoeken zoals 0,0:9,4.</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>Zonder soort, plek of gebied is de mist overal.</value>
+    <value>Zonder type, plek of gebied is het overal.</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Kies een soort of plek waar het licht vandaan komt.</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>Weer</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>Wat er valt of zweeft</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>Wind, van west naar oost</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>Zonder type, plaats of gebied is het weer overal.</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>Regen</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>Onweer</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>Sneeuw</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>Hagel</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>Zandstorm</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>Vallende as</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>Gloeiende vonken</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>Vuurvliegjes</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>Lichtgevende deeltjes</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>Hoogstens in beeld</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Terrein</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Het adres van een afbeelding begint met https:// of /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adres van een afbeelding</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Kleur onderaan</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Kleur bovenaan</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Voorbij de rand</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Achter de kaart</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>Niveaus</value>

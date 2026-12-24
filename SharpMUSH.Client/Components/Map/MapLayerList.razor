@@ -23,7 +23,7 @@
                     switch (Read(layer))
                     {
                         case MapLayerSpec spec:
-                            <span>@(spec.Name ?? layer.Id) <span class="map-builder-dim">@Loc[KindKey(spec.Kind)]</span></span>
+                            <span>@(spec.Name ?? layer.Id) <span class="map-builder-dim">@MapLayerWords.Kind(Loc, spec.Kind)</span></span>
                             break;
                         case Error<string> error:
                             <span class="map-builder-warning">@Loc["NavMapLayerUnread", layer.Id, error.Value]</span>
@@ -41,7 +41,7 @@
                 <li @key="@($"{layer.Id}/edit")">
                     @if (Read(layer) is MapLayerSpec edited)
                     {
-                        <MapLayerEditor Id="@layer.Id" Spec="edited" Sky="Sky" Types="Types" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(layer.Id, spec.Write()))"
+                        <MapLayerEditor Id="@layer.Id" Spec="edited" Offered="Offered" Sky="Sky" Types="Types" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(layer.Id, spec.Write()))"
                                         OnSet="spec => SetAsync(layer.Id, spec.Write())" OnDelete="() => DeleteAsync(layer.Id)" />
                     }
                     else
@@ -71,9 +71,9 @@
 }
 <div class="map-builder-fields">
     <MudSelect T="string" @bind-Value="_kind" Label="@Loc["NavMapLayerKind"]" Variant="Variant.Outlined" Dense="true">
-        @foreach (var kind in Enum.GetValues<MapLayerKind>().Where(kind => kind is not MapLayerKind.Sky || Sky.Count > 0))
+        @foreach (var kind in Offered)
         {
-            <MudSelectItem T="string" Value="@kind.ToString()">@Loc[KindKey(kind)]</MudSelectItem>
+            <MudSelectItem T="string" Value="@kind.Id">@MapLayerWords.Kind(Loc, kind)</MudSelectItem>
         }
         <MudSelectItem T="string" Value="@Softcode">@Loc["NavMapLayerCode"]</MudSelectItem>
     </MudSelect>
@@ -116,14 +116,16 @@
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private string? _open;
-    private string _kind = nameof(MapLayerKind.Light), _name = "", _code = "";
+    private string _kind = "light", _name = "", _code = "";
 
-    private static string KindKey(MapLayerKind kind) => $"NavMapLayer{kind}";
+    /// <summary>The kinds there are, without those that need a picture or a terrain type when there is none to give them.</summary>
+    private IReadOnlyList<MapLayerKind> Offered => [.. MapLayerKinds.BuiltIn.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
+        || (setting.Type is MapFieldType.Sprite ? Sky.Count : Types.Count) > 0))];
 
     private static bool LeftOut(MapOwnLayerDto layer) => string.Equals(layer.Text.Trim(), MapLayerSpec.None, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The layer, what is wrong with it, or null for softcode.</summary>
-    private static object? Read(MapOwnLayerDto layer) => !MapLayerSpec.IsWritten(layer.Text) ? null : MapLayerSpec.Read(layer.Text) switch
+    private static object? Read(MapOwnLayerDto layer) => !MapLayerSpec.IsWritten(layer.Text) ? null : MapLayerSpec.Read(layer.Text, MapLayerKinds.BuiltIn) switch
     {
         MapLayerSpec spec => spec,
         Error<string> error => error,
@@ -136,14 +138,12 @@
     {
         if (NewId is not { } id) return;
         var name = _name.Trim();
-        var text = Enum.TryParse<MapLayerKind>(_kind, out var kind)
-            ? new MapLayerSpec(kind)
+        var text = MapLayerKinds.BuiltIn.Find(_kind) is { } kind
+            ? MapLayerWords.Filled(new MapLayerSpec(kind)
             {
                 Name = name == id ? null : name[..Math.Min(name.Length, MapLayerSpec.LongestName)],
-                At = kind is MapLayerKind.Light && Place is var (x, y) ? [new(x, y)] : [],
-                Sprite = kind is MapLayerKind.Sky ? Sky[0].Id : null,
-                Effect = kind is MapLayerKind.Weather ? MapEffect.All[0].Id : null,
-            }.Write()
+                At = kind.Ground is MapLayerGround.Places && Place is var (x, y) ? [new(x, y)] : [],
+            }, Sky, Types).Write()
             : FirstCode;
         Plan.SetLayer(id, text);
         _name = "";

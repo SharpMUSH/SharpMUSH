@@ -10807,7 +10807,7 @@
     <value>Izbriši ove boje</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>Svjetlo, magla i nebo</value>
+    <value>Svjetlo, vrijeme i nebo</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>Slojevi leže preko slika karte. Svaki je na svim razinama ili samo na onima koje navedete.</value>
@@ -10888,48 +10888,39 @@
     <value>To nisu dva kuta poput 0,0:9,4.</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>Bez vrste, mjesta ili područja magla je posvuda.</value>
+    <value>Bez vrste, mjesta ili područja posvuda je.</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Odaberite vrstu ili mjesto s kojeg svjetlo dolazi.</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>Vrijeme</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>Što pada ili lebdi</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>Vjetar, od zapada prema istoku</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>Bez vrste, mjesta ili područja vrijeme je posvuda.</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>Kiša</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>Grmljavinska oluja</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>Snijeg</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>Tuča</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>Pješčana oluja</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>Pepeo koji pada</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>Žar</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>Krijesnice</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>Svjetleće čestice</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>Najviše na vidiku</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Adresa slike počinje s https:// ili /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adresa slike</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Boja na dnu</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Boja na vrhu</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Iza ruba</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Iza karte</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>Razine</value>

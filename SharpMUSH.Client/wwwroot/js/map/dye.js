@@ -1,12 +1,8 @@
 // Puts a tile set's pictures into their colours: they come from the game as palette numbers, or as colours for a palette to
 // grade, with the lamp light beside them, and what they look like depends on the palette, on their frame and on the lamps.
 
-import { compile } from './map-light.js';
-
-/** How many colours a palette of numbers has. */
-export const NUMBERS = 256;
-/** The steps of blue, of green and of red a smooth set's palette has colours for, and the least alpha of a pixel that is drawn. */
-export const STEPS = 9, DRAWN = 128;
+import { exactly, program, release, texture } from './gl.js';
+import { DRAWN, NUMBERS, STEPS } from './palette.js';
 
 const WHOLE = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }`;
@@ -57,38 +53,19 @@ void main() {
  * dye() leaves its own program, framebuffer, viewport and vertex array bound, and blending and the depth test off.
  */
 export function dyer(gl, smooth) {
-    const made = compile(gl, WHOLE, smooth ? SMOOTH : PIXEL, ['sheet', 'colours', 'frame', 'fade', 'melt', 'lamps', 'beside']);
+    const made = program(gl, WHOLE, smooth ? SMOOTH : PIXEL);
     if (!made) return null;
-    const kind = smooth ? gl.TEXTURE_3D : gl.TEXTURE_2D, empty = gl.createVertexArray(), colours = texture(1, kind, smooth ? gl.LINEAR : gl.NEAREST);
+    const kind = smooth ? gl.TEXTURE_3D : gl.TEXTURE_2D, empty = gl.createVertexArray(), colours = texture(gl, { unit: 1, kind, filter: smooth ? gl.LINEAR : gl.NEAREST });
     const finest = gl.getExtension('EXT_texture_filter_anisotropic');
     gl.useProgram(made.program);
     gl.uniform1i(made.sheet, 0);
     gl.uniform1i(made.colours, 1);
 
-    function texture(unit, kind, filter) {
-        const one = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(kind, one);
-        for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(kind, name, filter);
-        for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(kind, wrap, gl.CLAMP_TO_EDGE);
-        return one;
-    }
-
-    /** Uploads bytes as they are, and leaves how a page uploads its own pictures as it was. */
-    function exactly(upload) {
-        const names = [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL], before = names.map(name => gl.getParameter(name));
-        gl.pixelStorei(names[0], gl.NONE);
-        gl.pixelStorei(names[1], false);
-        upload();
-        names.forEach((name, i) => gl.pixelStorei(name, before[i]));
-        gl.activeTexture(gl.TEXTURE0);
-    }
-
     return {
         sheet(bitmap) {
-            const one = texture(0, gl.TEXTURE_2D, gl.NEAREST);
+            const one = texture(gl, { filter: gl.NEAREST });
             const [inner, format] = smooth ? [gl.RGBA8, gl.RGBA] : [gl.RG8, gl.RG];
-            exactly(() => gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, bitmap));
+            exactly(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, bitmap));
             return { texture: one, width: bitmap.width, height: bitmap.height };
         },
         cut(sheet, copies = 3) {
@@ -96,7 +73,7 @@ export function dyer(gl, smooth) {
             return { ...this.cloth(width, sheet.height, copies), beside: smooth ? width : 0 };
         },
         cloth(width, height, copies = 16) {
-            const one = texture(0, gl.TEXTURE_2D, gl.LINEAR), buffer = gl.createFramebuffer();
+            const one = texture(gl), buffer = gl.createFramebuffer();
             gl.texStorage2D(gl.TEXTURE_2D, Math.min(copies + 1, 1 + Math.floor(Math.log2(Math.max(width, height)))), gl.RGBA8, width, height);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
             if (finest) gl.texParameterf(gl.TEXTURE_2D, finest.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(finest.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
@@ -111,10 +88,11 @@ export function dyer(gl, smooth) {
             rows.set(after, before.length);
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(kind, colours);
-            exactly(() => {
+            exactly(gl, () => {
                 if (smooth) gl.texImage3D(kind, 0, gl.RGBA, STEPS, STEPS, STEPS * 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
                 else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
             });
+            gl.activeTexture(gl.TEXTURE0);
         },
         dye(cloth, sheet, { from = [0, 0], next = from, melt = 0, fade = 1, lamps = 0 } = {}) {
             gl.useProgram(made.program);
@@ -136,9 +114,6 @@ export function dyer(gl, smooth) {
             gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
             gl.generateMipmap(gl.TEXTURE_2D);
         },
-        free(one) {
-            gl.deleteTexture(one.texture);
-            if (one.buffer) gl.deleteFramebuffer(one.buffer);
-        },
+        free: one => release(gl, one),
     };
 }

@@ -1,11 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Flock, flashes, laid, stirs } from '../../SharpMUSH.Client/wwwroot/js/map-layers.js';
-import { lightning, strewn } from '../../SharpMUSH.Client/wwwroot/js/map-weather.js';
+import { Flock } from '../../SharpMUSH.Client/wwwroot/js/map/flock.js';
+import { flashes, laid, stirs } from '../../SharpMUSH.Client/wwwroot/js/map/layers.js';
+import { lightning } from '../../SharpMUSH.Client/wwwroot/js/map/lightning.js';
+import { strewn } from '../../SharpMUSH.Client/wwwroot/js/map/particles.js';
 
-// map-layers.js: where a level's light and fog fall on the map, and how what is in the air moves over it.
-const layers = more => ({ step: [16, 0, 0, -16], dark: null, lights: [], fogs: [], sky: [], sheet: null, ...more });
-const lamp = { colour: 'ff8000', reach: 2, strength: 50, flicker: 0, points: [32, -48, 0, 0] };
+// js/map/layers.js: where a level's light and fog fall on the map, and how what is in the air moves over it.
+const layers = (...parts) => ({ step: [16, 0, 0, -16], layers: parts });
+const at = { across: 1, down: 1 };
+const lamp = (more, points = [32, -48, 0, 0]) => ({ points, parts: [{ draw: 'glow', settings: { colour: '#ff8000', reach: 2, strength: 50, flicker: 0, ...more } }] });
+const fog = (more, places = null) => ({ places, parts: [{ draw: 'haze', settings: { colour: '#ffffff', strength: 100, drift: 30, ...more } }] });
+const dark = (more, places = null) => ({ places, parts: [{ draw: 'tint', settings: { colour: '#000000', strength: 50, ...more } }] });
 const flight = { cut: { left: 10, top: 20, width: 8, height: 6, frames: 4 }, variants: 2, motion: 'fly', speed: 2, height: 2, count: 3 };
 const view = { left: 0, top: 0, right: 40, bottom: 30 };
 
@@ -16,26 +21,42 @@ function numbers() {
 }
 
 test('lights stand where the game put them, whatever size the pictures are', () => {
-    const near = laid(layers({ lights: [lamp] }), { across: 1, down: 1 });
+    const near = laid(layers(lamp()), at);
     assert.deepEqual([...near.lights.slice(0, 3)], [32, -48, 32]);
     assert.deepEqual(near.box, { left: -34, top: -82, right: 66, bottom: 34 });
-    const half = laid(layers({ lights: [{ ...lamp, points: [16, -24] }] }), { across: 2, down: 2 });
+    const half = laid(layers(lamp({}, [16, -24])), { across: 2, down: 2 });
     assert.deepEqual([...half.lights.slice(0, 3)], [32, -48, 32]);
 });
 
 test('a run of fog covers each of its places, and fog everywhere needs none', () => {
-    const made = laid(layers({ fogs: [{ colour: 'ffffff', strength: 100, drift: 30, places: [2, 1, 3] }, { colour: '000000', strength: 40, drift: 0, places: null }] }), { across: 1, down: 1 });
-    assert.deepEqual([...made.fogs], [32, -16, 0, 48, -16, 0, 64, -16, 0]);
-    assert.deepEqual(made.everywhere, [0, 1, 0, 0]);
-    assert.deepEqual(made.inks.slice(4, 8), [0, 0, 0, 0.4]);
+    const made = laid(layers(fog({}, [2, 1, 3]), fog({ colour: '#000000', strength: 40, drift: 0 })), at);
+    assert.deepEqual([...made.covers], [32, -16, 0, 48, -16, 0, 64, -16, 0]);
+    assert.deepEqual(made.hazes.map(haze => haze.on), [0, -1]);
+    assert.deepEqual([...made.uniforms.hazes.slice(4, 8)].map(part => Math.round(part * 100)), [0, 0, 0, 40]);
+});
+
+test('what tints the whole level is one colour, and what tints some places lies on them alone', () => {
+    const made = laid(layers(dark(), dark({ colour: '#ffffff' }), dark({ strength: 50 }), dark({}, [0, 0, 1])), at);
+    assert.deepEqual(made.tint, [0.25, 0.25, 0.25]);
+    assert.deepEqual(made.tints, [{ ink: [0, 0, 0, 0.5], on: 0 }]);
+    assert.equal(made.coverMany, 1);
+});
+
+test('the parts of one layer share the places it lies on', () => {
+    const made = laid(layers({ ...fog({}, [0, 0, 2]), parts: [...fog().parts, ...dark().parts] }), at);
+    assert.deepEqual([made.hazes[0].on, made.tints[0].on, made.coverMany], [0, 0, 1]);
 });
 
 test('only light that flickers and fog that drifts move', () => {
-    const at = { across: 1, down: 1 };
-    assert.equal(stirs(laid(layers({ lights: [lamp], dark: { colour: '000000', strength: 50 } }), at)), false);
-    assert.equal(stirs(laid(layers({ lights: [{ ...lamp, flicker: 30 }] }), at)), true);
-    assert.equal(stirs(laid(layers({ fogs: [{ colour: 'ffffff', strength: 50, drift: 10, places: null }] }), at)), true);
+    assert.equal(stirs(laid(layers(lamp(), dark()), at)), false);
+    assert.equal(stirs(laid(layers(lamp({ flicker: 30 })), at)), true);
+    assert.equal(stirs(laid(layers(fog()), at)), true);
     assert.equal(stirs(null), false);
+});
+
+test('a view passes over a way of drawing it does not know', () => {
+    const made = laid(layers({ parts: [{ draw: 'aurora', settings: { strength: 100 } }] }), at);
+    assert.deepEqual([made.hazes, made.particles, made.flocks, made.box], [[], [], [], null]);
 });
 
 test('birds come from outside the view, cross it and are never more than the layer says', () => {
@@ -82,17 +103,12 @@ test('the same creatures stay in the air when their pictures change size, and ot
     assert.notEqual(Flock.over([flight, flight], flock), flock);
 });
 
-const rain = {
-    shape: 'streak', colour: 'ffffff', strength: 50, places: [1, 1, 2], size: 1, length: 9, fall: 15, height: 9, sway: 0, wind: 2, count: 900, splash: true, lightning: 0,
-    veil: { colour: '000000', strength: 40 },
-};
-
-test('weather lies on its places, and tints the land as far as it is strong', () => {
-    const made = laid(layers({ weathers: [rain, { ...rain, places: null, lightning: 80, veil: null }] }), { across: 1, down: 1 });
-    assert.deepEqual([...made.wets], [16, -16, 0, 32, -16, 0]);
-    assert.deepEqual(made.weathers.map(weather => [weather.everywhere, weather.veil[3], weather.bright]), [[0, 0.2, 0], [1, 0, 0.4]]);
+test('particles are as many as their layer is strong, and blow as far as the wind takes them', () => {
+    const rain = { draw: 'particles', settings: { shape: 'streak', colour: '#ffffff', strength: 50, count: 900, carry: 10, wind: -20 } }, flash = { draw: 'flash', settings: { strength: 40 } };
+    const made = laid(layers({ places: [1, 1, 2], parts: [rain] }, { parts: [flash] }), at);
+    assert.deepEqual(made.particles.map(({ count, wind, on }) => [count, wind, on]), [[450, -2, 0]]);
     assert.equal(flashes(made), true);
-    assert.equal(flashes(laid(layers({ weathers: [rain] }), { across: 1, down: 1 })), false);
+    assert.equal(flashes(laid(layers({ parts: [rain] }), at)), false);
 });
 
 test('lightning comes and goes once, softly, and seconds apart', () => {

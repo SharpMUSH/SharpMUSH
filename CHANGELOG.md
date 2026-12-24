@@ -38,7 +38,8 @@ Two version numbers matter:
   See `help world own palettes` and `help world light`.
 - Layers over tile pictures: lights that reach over the ground and flicker, fog on terrain types or areas, darkness,
   weather (rain, thunderstorms, snow, hail, sand, ash, embers, fireflies and motes) with a wind of its own, and birds,
-  bats or leaves in the air. Each can keep to some levels, and softcode can give one for each player. The
+  bats or leaves in the air. Ground can go on past the map to a straight edge, on hex maps too, and a sky of two colours
+  or a picture can show behind it. Each can keep to some levels, and softcode can give one for each player. The
   map's settings have an editor for them; they are kept in ``MAP`LAYERS`<name>``. A tile set can bring torches, glowing
   ground and creatures. See `help world tile layers`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button

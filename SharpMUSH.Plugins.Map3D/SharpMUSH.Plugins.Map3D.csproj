@@ -39,7 +39,7 @@
 
 	<ItemGroup>
 		<!-- Carried inside the assembly, so the browser reads one file. -->
-		<EmbeddedResource Include="map3d.js" LogicalName="map3d.js" />
+		<EmbeddedResource Include="js\*.js" LogicalName="%(Filename)%(Extension)" />
 		<Content Remove="strings.json;plugin.json" />
 		<EmbeddedResource Include="strings.json" LogicalName="strings.json" />
 	</ItemGroup>

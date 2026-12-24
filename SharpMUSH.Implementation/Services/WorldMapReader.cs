@@ -263,6 +263,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			await PalettesAsync(map, ct), await LayersAsync(map, look.Layers, ct))
 		{
 			Tried = look != default,
+			TriedEdge = look.Edge,
 		};
 	}
 
@@ -742,7 +743,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 }
 
 /// <summary>A tile set, seed and layers to draw a map with in place of its own; null for any leaves the map's.</summary>
-public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Layers = null);
+public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Layers = null, string? Edge = null);
 
 /// <summary>A layer as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>
@@ -765,4 +766,7 @@ public sealed record TiledMap(AnySharpObject Map, IWorldMapSource Source, MapSpa
 {
 	/// <summary>Whether some of it is what a builder is trying, who may edit the map.</summary>
 	public bool Tried { get; init; }
+
+	/// <summary>The layer a builder is trying for the ground past the edge, in place of the map's, or <c>none</c>; null for the map's.</summary>
+	public string? TriedEdge { get; init; }
 }

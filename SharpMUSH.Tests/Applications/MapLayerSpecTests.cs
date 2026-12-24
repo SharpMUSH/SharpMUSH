@@ -1,3 +1,4 @@
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
 
@@ -6,7 +7,7 @@ namespace SharpMUSH.Tests.Applications;
 /// <summary>The layers over a map's pictures (<c>MAP`LAYERS`&lt;NAME&gt;</c>): reading and writing one, and what it says is wrong.</summary>
 public class MapLayerSpecTests
 {
-	private static MapLayerSpec Read(string text) => MapLayerSpec.Read(text).Expect<MapLayerSpec>();
+	private static MapLayerSpec Read(string text) => MapLayerSpec.Read(text, MapLayerKinds.BuiltIn).Expect<MapLayerSpec>();
 
 	[Test]
 	[Arguments("""{"kind":"light","name":"Torches","levels":-1,"on":["torch","camp"],"at":[[3,4],[-5,6]],"colour":"#ffa040","strength":90,"reach":4.5,"flicker":60}""")]
@@ -14,8 +15,11 @@ public class MapLayerSpecTests
 	[Arguments("""{"kind":"dark","levels":"-9:-1","colour":"#000010","strength":85}""")]
 	[Arguments("""{"kind":"sky","sprite":"bat","count":9}""")]
 	[Arguments("""{"kind":"fog"}""")]
-	[Arguments("""{"kind":"weather","effect":"snow","on":"mountain","strength":90,"wind":-40}""")]
-	[Arguments("""{"kind":"weather","effect":"storm","wind":0}""")]
+	[Arguments("""{"kind":"snow","on":"mountain","strength":90,"wind":-40}""")]
+	[Arguments("""{"kind":"storm","wind":0}""")]
+	[Arguments("""{"kind":"dark","on":"mine"}""")]
+	[Arguments("""{"kind":"backdrop","top":"#203040","picture":"/assets/sky.webp"}""")]
+	[Arguments("""{"kind":"edge","ground":"water","reach":4}""")]
 	public async Task WhatIsWrittenReadsBackTheSame(string text) => await Assert.That(Read(text).Write()).IsEqualTo(text);
 
 	[Test]
@@ -23,28 +27,67 @@ public class MapLayerSpecTests
 	{
 		var light = Read("""{"kind":"Light","at":[4,7]}""");
 
-		await Assert.That((light.Strength, light.Reach, light.Flicker, light.Levels)).IsEqualTo((70, 3.0, 0, (MapLevels?)null));
+		await Assert.That((light.Value("strength")!.Value.Number, light.Value("reach")!.Value.Number, light.Value("flicker")!.Value.Number, light.Levels)).IsEqualTo((70, 3, 0, (MapLevels?)null));
 		await Assert.That(light.At.Single()).IsEqualTo(new MapSpot(4, 7)).Because("one place may stand by itself");
 		await Assert.That(Read("""{"kind":"light","strength":70,"colour":"#ffb45a"}""").Write()).IsEqualTo("""{"kind":"light"}""");
-		await Assert.That(Read("""{"kind":"weather","effect":"Storm","colour":"#cfe2f4","wind":45}""").Write()).IsEqualTo("""{"kind":"weather","effect":"storm"}""");
+		await Assert.That(Read("""{"kind":"Storm","colour":"#cfe2f4","wind":45}""").Write()).IsEqualTo("""{"kind":"storm"}""");
 	}
 
 	[Test]
-	[Arguments("""{"kind":"rain"}""", "'kind' is one of light, fog, dark, sky, weather.")]
-	[Arguments("""{"kind":"dark","reach":3}""", "'reach' is not part of a dark layer: it has kind, name, levels, colour, strength.")]
-	[Arguments("""{"kind":"light","reach":50}""", "'reach' is a number of places from 0.5 to 20.")]
+	[Arguments("""{"kind":"frogs"}""", "'kind' is one of light, dark, fog, sky, backdrop, edge, rain,")]
+	[Arguments("""{"kind":"dark","reach":3}""", "'reach' is not part of a 'dark' layer: it has kind, name, levels, on, at, area, colour, strength.")]
+	[Arguments("""{"kind":"light","reach":50}""", "'reach' is a number from 0.5 to 20.")]
 	[Arguments("""{"kind":"fog","area":[5,0,1,3]}""", "'area' is [left, bottom, right, top]")]
 	[Arguments("""{"kind":"fog","at":[1,2,3]}""", "'at' is a place, such as [4,7]")]
 	[Arguments("""{"kind":"fog","levels":"up"}""", "'levels' is a level")]
-	[Arguments("""{"kind":"sky"}""", "A sky layer names one of the tile set's sky pictures as 'sprite'.")]
+	[Arguments("""{"kind":"sky"}""", "'sprite' names one of the tile set's sky pictures.")]
 	[Arguments("""{"kind":"sky","sprite":"bat","count":0}""", "'count' is a number from 1 to 60.")]
-	[Arguments("""{"kind":"weather"}""", "'effect' is one of rain, storm, snow, hail,")]
-	[Arguments("""{"kind":"weather","effect":"frogs"}""", "'effect' is one of rain,")]
-	[Arguments("""{"kind":"weather","effect":"rain","wind":200}""", "'wind' is a number from -100 to 100.")]
+	[Arguments("""{"kind":"edge"}""", "'ground' names a terrain type")]
+	[Arguments("""{"kind":"backdrop","on":"water"}""", "'on' is not part of a 'backdrop' layer")]
+	[Arguments("""{"kind":"backdrop","picture":"javascript:alert(1)"}""", "'picture' is the address of a picture")]
+	[Arguments("""{"kind":"backdrop","picture":"//elsewhere.example/sky.webp"}""", "'picture' is the address of a picture")]
+	[Arguments("""{"kind":"backdrop","picture":"https://a.example/x\")\u007d"}""", "'picture' is the address of a picture")]
+	[Arguments("""{"kind":"rain","wind":200}""", "'wind' is a number from -100 to 100.")]
 	[Arguments("""{"kind":"fog","kind":"dark"}""", "This names a field twice.")]
 	[Arguments("[1]", "A layer is a JSON object")]
 	public async Task AMistakeIsNamed(string text, string message) =>
-		await Assert.That(MapLayerSpec.Read(text).Expect<Error<string>>().Value).Contains(message);
+		await Assert.That(MapLayerSpec.Read(text, MapLayerKinds.BuiltIn).Expect<Error<string>>().Value).Contains(message);
+
+	[Test]
+	public async Task ALayerOfAnotherKindKeepsWhereItLiesAndHowStrongItIs()
+	{
+		var fog = Read("""{"kind":"fog","name":"Smoke","on":"camp","strength":40,"drift":90}""");
+
+		await Assert.That(fog.As(MapLayerKinds.BuiltIn.Find("snow")!).Write()).IsEqualTo("""{"kind":"snow","name":"Smoke","on":"camp","strength":40}""");
+		await Assert.That(fog.As(MapLayerKinds.BuiltIn.Find("backdrop")!).Write()).IsEqualTo("""{"kind":"backdrop","name":"Smoke"}""");
+	}
+
+	[Test]
+	public async Task AKindThatIsNotTheGamesOwnIsReadAndDrawnAsItsDefinitionSays()
+	{
+		var spores = new MapLayerKind("spores", MapLayerGround.Anywhere, [MapField.Number("thick", 0, 10, 5), MapField.Number("strength", 0, 100, 50)],
+			[new(MapDrawing.Haze, new Dictionary<string, MapSetting> { ["colour"] = "#80a040", ["strength"] = 60 }), new(MapDrawing.Flash)]);
+		var kinds = new MapLayerKinds([.. MapLayerKinds.BuiltIn.All, spores]);
+
+		var layer = MapLayerSpec.Read("""{"kind":"spores","thick":7}""", kinds).Expect<MapLayerSpec>();
+
+		await Assert.That(layer.Write()).IsEqualTo("""{"kind":"spores","thick":7}""");
+		var (haze, flash) = (spores.Parts[0].Of(layer), spores.Parts[1].Of(layer));
+		await Assert.That((haze["colour"].Text, haze["strength"].Number, haze["drift"].Number)).IsEqualTo(("#80a040", 30, 30)).Because("the layer's strength scales the part's");
+		await Assert.That(flash["strength"].Number).IsEqualTo(50);
+		await Assert.That(MapLayerSpec.Read("""{"kind":"spores"}""", MapLayerKinds.BuiltIn) is Error<string>).IsTrue();
+	}
+
+	[Test]
+	public async Task ABackdropIsWrittenAsCssThatItsAddressCannotLeave()
+	{
+		static MapLayersDto Of(string picture) => new([16, 0, 0, -16],
+			[new([new("backdrop", new Dictionary<string, MapSetting> { ["top"] = "#102030", ["bottom"] = "red;}", ["picture"] = picture })])]);
+
+		await Assert.That(Of("").Css()).IsEqualTo("linear-gradient(#102030, #000000)");
+		await Assert.That(Of("https://a.example/\");x").Css()).IsEqualTo("url(\"https://a.example/%22);x\") center / cover no-repeat, linear-gradient(#102030, #000000)");
+		await Assert.That(((MapLayersDto?)null).Css()).IsNull();
+	}
 
 	[Test]
 	public async Task APaletteNamingAFieldTwiceIsAMistakeToo() =>

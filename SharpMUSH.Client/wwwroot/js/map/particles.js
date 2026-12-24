@@ -1,8 +1,9 @@
 // Rain, snow and whatever else is made of many small things in the air over a level, for every view that draws a map with
-// WebGL 2. An effect is numbers alone (MapWeatherDto), so one shader draws them all. Nothing is kept from one frame to the
+// WebGL 2. Each is numbers alone, the settings of a layer's `particles`, so one shader draws them all. Nothing is kept from one frame to the
 // next: where a drop is follows from its number and the time, over ground that it stays with as the view moves.
 
-import { compile } from './map-light.js';
+import { program } from './gl.js';
+import { LYING } from './layers.js';
 
 /** The tiles across and down that drops are strewn over before they repeat, at their own size, and the least the view leaves of them. */
 const FIELD = 64, ROOM = 46;
@@ -13,17 +14,6 @@ const NEAREST = 0.5;
 /** The most tiles high that weather over a few places starts, so it is seen to be over them. */
 const OVER = 3;
 const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3 };
-/** Lightning: once in this long, and how it comes and goes, in milliseconds. It never flickers. */
-const BOLT_MS = 17000, RISE_MS = 130, FALL_MS = 850;
-
-/** How bright lightning is at a time, 0 to 1, and when that next changes, both for every view alike. */
-export function lightning(now) {
-    const turn = Math.floor(now / BOLT_MS), start = turn * BOLT_MS + 2000 + Math.abs(Math.sin(turn * 78.233) * 43758.5453) % 1 * (BOLT_MS - 6000), since = now - start;
-    if (since < 0) return { bright: 0, next: start };
-    if (since < RISE_MS) return { bright: since / RISE_MS, next: now + 40 };
-    if (since < RISE_MS + FALL_MS) return { bright: (1 - (since - RISE_MS) / FALL_MS) ** 2, next: now + 40 };
-    return { bright: 0, next: (turn + 1) * BOLT_MS };
-}
 
 /** How much larger than their own size drops are over a view this many tiles across or down, so they are as many and as large on the screen however far it is. */
 export const strewn = tiles => Math.max(NEAREST, 2 ** Math.ceil(Math.log2(Math.max(tiles, 1) / ROOM)));
@@ -32,9 +22,8 @@ export const strewn = tiles => Math.max(NEAREST, 2 ** Math.ceil(Math.log2(Math.m
 // takes to come down. `strewn` is the middle of the view, how far drops are strewn and how much larger they are.
 const DROP = `#version 300 es
 precision highp float; precision highp int;
-uniform mat4 view; uniform float base, time, seed, ring, scale, round, lies, pale, flash; uniform int shape;
-uniform vec2 canvas; uniform vec3 size, strewn, colour; uniform vec4 goes, bounds, field, dark, veil, which;
-uniform sampler2D lamps, wets;
+uniform mat4 view; uniform float base, time, seed, ring, scale, round, pale; uniform int shape, on;
+uniform vec2 canvas; uniform vec3 size, strewn, colour; uniform vec4 goes, bounds;${LYING}
 out vec2 way; flat out vec4 ink; flat out float wide;
 vec4 chance(uint one, uint turn) {
     uvec4 v = uvec4(one, turn, uint(seed), 77u) * 1664525u + 1013904223u;
@@ -51,15 +40,15 @@ void main() {
     // A ring lies where the drop before this one came down.
     vec4 spot = chance(one, uint(turn) + (ring > .5 ? 0u : 1u));
     float high = goes.y > 0. ? goes.z * (1. - gone) : goes.y < 0. ? goes.z * gone : goes.z * (.25 + .75 * own.y);
-    vec2 on = spot.xy * strewn.z + vec2(goes.x * (goes.y > 0. ? age - goes.w : age), 0.);
-    on += size.z * vec2(sin(age * 1.7 + own.z * 6.28), .6 * sin(age * 1.1 + own.w * 6.28));
-    if (ring > .5) { on = spot.xy * strewn.z; high = 0.; }
-    on += strewn.z * floor((strewn.xy - on) / strewn.z + .5);
-    if (on.x < bounds.x || on.y < bounds.y || on.x > bounds.z || on.y > bounds.w) { hide(); return; }
-    vec2 under = (on * 16. - field.xy) * field.zw;
-    float here = field.z > 0. ? max(lies, dot(textureLod(wets, under, 0.), which)) : lies;
+    vec2 ground = spot.xy * strewn.z + vec2(goes.x * (goes.y > 0. ? age - goes.w : age), 0.);
+    ground += size.z * vec2(sin(age * 1.7 + own.z * 6.28), .6 * sin(age * 1.1 + own.w * 6.28));
+    if (ring > .5) { ground = spot.xy * strewn.z; high = 0.; }
+    ground += strewn.z * floor((strewn.xy - ground) / strewn.z + .5);
+    if (ground.x < bounds.x || ground.y < bounds.y || ground.x > bounds.z || ground.y > bounds.w) { hide(); return; }
+    Covers over = coversOn(ground * 16.);
+    float here = lies(over, on);
     float shows = smoothstep(.1 + .7 * spot.z, .2 + .7 * spot.z, here);
-    vec3 foot = vec3(on.x, base + high, on.y);
+    vec3 foot = vec3(ground.x, base + high, ground.y);
     vec4 at = view * vec4(foot, 1.);
     if (shows <= 0. || at.w <= 0.) { hide(); return; }
     if (ring > .5) {
@@ -89,9 +78,8 @@ void main() {
         }
     }
     // Lamps light only what is near the ground.
-    vec4 lamp = field.z > 0. ? textureLod(lamps, under, 0.) * (1. - smoothstep(1., 5., high)) : vec4(0.);
-    vec3 dim = mix(vec3(1.), dark.rgb, dark.a) * mix(vec3(1.), veil.rgb, .5 * veil.a) * pale;
-    dim = mix(dim, vec3(1.), .45);
+    vec4 lamp = lampOn(ground * 16.) * (1. - smoothstep(1., 5., high));
+    vec3 dim = mix(tinted(over) * pale, vec3(1.), .45);
     ink.rgb = colour * (shape == 3 ? vec3(1.) : mix(mix(dim, vec3(1.), .6 * lamp.a) + .5 * lamp.rgb, vec3(1.1), .7 * flash));
 }`;
 
@@ -113,15 +101,14 @@ void main() {
 }`;
 
 /**
- * What draws a level's weather: `draw(made, at)` with what laid() gives, and where: `view` the matrix from tiles east, up and south to
+ * What draws a level's particles: `draw(made, at)` with what laid() gives, and where: `view` the matrix from tiles east, up and south to
  * the canvas, `base` how high the ground is, `canvas` its size in pixels, `scale` the pixels of a tile one away, `middle` of the view and
  * its `reach` across or down in tiles, `room` how high the air is, `bounds` of the land, `round` how round a ring on the ground looks,
  * `alpha`, `smooth`, `light` the palette's, `field` the level's from fields(), `now` in milliseconds. It leaves blending as it was given, for
  * a view to choose what lies under. Null when the browser cannot.
  */
-export function weathers(gl) {
-    const drop = compile(gl, DROP, DROP_INK, ['view', 'base', 'time', 'seed', 'ring', 'scale', 'round', 'lies', 'pale', 'flash', 'shape', 'canvas', 'size', 'strewn', 'colour',
-        'goes', 'bounds', 'field', 'dark', 'veil', 'which', 'lamps', 'wets', 'soft', 'alpha']);
+export function particles(gl) {
+    const drop = program(gl, DROP, DROP_INK);
     if (!drop) return null;
     const empty = gl.createVertexArray();
     return {
@@ -138,23 +125,18 @@ export function weathers(gl) {
             gl.uniform1f(drop.alpha, alpha);
             gl.uniform1f(drop.soft, smooth ? 1 : 0);
             gl.uniform1f(drop.pale, light.haze[2]);
-            gl.uniform4f(drop.dark, ...made.dark);
+            gl.uniform3f(drop.strewn, ...middle, wide);
             gl.uniform4f(drop.bounds, ...(bounds ?? [-1e6, -1e6, 1e6, 1e6]));
-            field.wet(drop);
-            made.weathers.forEach((weather, i) => {
-                const { ink, veil, everywhere, bright } = weather, { shape, size, length, fall, sway, wind, count, splash } = weather.effect;
-                const height = Math.min(weather.effect.height * larger, room, everywhere ? Infinity : OVER), life = fall === 0 ? 8 : height / (Math.abs(fall) * larger);
+            field.set(drop, light.haze[2]);
+            made.particles.forEach(({ shape, ink, on, size, length, fall, sway, wind, count, splash, ...one }, i) => {
+                const height = Math.max(0.05, Math.min(one.height * larger, room, on < 0 ? Infinity : OVER)), life = fall === 0 ? 8 : height / (Math.abs(fall) * larger);
                 gl.uniform1i(drop.shape, SHAPES[shape] ?? SHAPES.flake);
+                gl.uniform1i(drop.on, on);
                 gl.uniform1f(drop.seed, i + 1);
                 gl.uniform3f(drop.size, size / 16 * larger, length / 16 * larger, sway * larger);
                 gl.uniform4f(drop.goes, wind * larger, fall * larger, height, life);
-                gl.uniform3f(drop.strewn, ...middle, wide);
                 gl.uniform3f(drop.colour, ...ink);
-                gl.uniform4f(drop.veil, ...veil);
-                gl.uniform1f(drop.lies, everywhere);
-                gl.uniform1f(drop.flash, bright > 0 ? bright * lightning(now).bright : 0);
-                gl.uniform4f(drop.which, ...[0, 1, 2, 3].map(at => at === i ? 1 : 0));
-                const many = Math.round(count * weather.strength * FIELD * FIELD / COUNTED);
+                const many = Math.round(count * FIELD * FIELD / COUNTED);
                 for (const ring of splash ? [1, 0] : [0]) {
                     gl.uniform1f(drop.ring, ring);
                     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, many);

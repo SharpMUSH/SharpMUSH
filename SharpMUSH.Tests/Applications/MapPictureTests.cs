@@ -296,10 +296,11 @@ public sealed class MapPictureTests : IDisposable
 
 	private Task<Scene> LayeredAsync(params (string Id, string Text)[] layers) => SceneAsync([], layers);
 
-	/// <summary>The middle of a place, in pixels of <paramref name="layers"/>' pictures.</summary>
-	private static (int, int) Middle(MapLayersDto layers, int x, int y) => (x * layers.Step[0] + y * layers.Step[2], x * layers.Step[1] + y * layers.Step[3]);
+	/// <summary>What of a level draws one way, each with where it lies.</summary>
+	private static List<(MapLaidLayerDto Layer, MapPartDto Part)> Drawn(MapLayersDto layers, MapDrawing drawing) =>
+		[.. from layer in layers.Layers from part in layer.Parts where part.Draw == drawing.Id select (layer, part)];
 
-	private static List<(int, int)> Points(MapGlowDto light) => [.. light.Points.Chunk(2).Select(point => (point[0], point[1]))];
+	private static double Number(MapPartDto part, string setting) => part.Settings[setting].Number;
 
 	[Test]
 	public async Task ALayerLiesOnThePlacesItNames()
@@ -312,37 +313,63 @@ public sealed class MapPictureTests : IDisposable
 
 		var layers = (await ListAsync(scene, scene.Viewer)).Layers!;
 
-		await Assert.That(layers.Fogs.Single().Places!).IsEquivalentTo([5, 5, 1, 7, 5, 2, 20, 20, 10, 20, 21, 10]);
-		var lamp = layers.Lights.Single();
-		await Assert.That((lamp.Colour, lamp.Reach, lamp.Flicker)).IsEqualTo(("ffee88", 2.5, 20));
-		await Assert.That(Points(lamp)).IsEquivalentTo([Middle(layers, 3, 4)]);
-		await Assert.That((layers.Dark!.Strength, layers.Sky.Single().Count)).IsEqualTo((30, 5)).Because("the deep is on other levels, and the set has no whale");
-		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(layers.Sheet!), default)) is byte[]).IsTrue();
+		await Assert.That(Drawn(layers, MapDrawing.Haze).Single().Layer.Places!).IsEquivalentTo([5, 5, 1, 7, 5, 2, 20, 20, 10, 20, 21, 10]);
+		var (lit, lamp) = Drawn(layers, MapDrawing.Glow).Single();
+		await Assert.That((lamp.Settings["colour"].Text, Number(lamp, "reach"), Number(lamp, "flicker"))).IsEqualTo(("#ffee88", 2.5, 20));
+		await Assert.That(lit.Places!).IsEquivalentTo([3, 4, 1]);
+		var (dusk, birds) = (Drawn(layers, MapDrawing.Tint).Single().Part, Drawn(layers, MapDrawing.Flock).Single().Part);
+		await Assert.That((Number(dusk, "strength"), Number(birds, "count"))).IsEqualTo((30, 5)).Because("the deep is on other levels, and the set has no whale");
+		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(birds.Sprite!.Sheet), default)) is byte[]).IsTrue();
 	}
 
 	[Test]
 	public async Task WeatherIsSentAsItsNumbersOverThePlacesItNamesAndNoOthers()
 	{
 		var scene = await LayeredAsync(
-			("a", """{"kind":"weather","effect":"storm","wind":-50,"strength":40}"""), ("b", """{"kind":"weather","effect":"fireflies","at":[3,4],"colour":"#ffee88"}"""),
-			("c", """{"kind":"weather","effect":"snow","on":"nowhere"}"""), ("d", """{"kind":"weather","effect":"ash","strength":0}"""));
+			("a", """{"kind":"storm","wind":-50,"strength":40}"""), ("b", """{"kind":"fireflies","at":[3,4],"colour":"#ffee88"}"""),
+			("c", """{"kind":"snow","on":"nowhere"}"""), ("d", """{"kind":"ash","strength":0}"""));
 
-		var weathers = (await ListAsync(scene, scene.Viewer)).Layers!.Weathers;
+		var weathers = (await ListAsync(scene, scene.Viewer)).Layers!.Layers;
 
 		await Assert.That(weathers.Count).IsEqualTo(2);
-		var (storm, flies) = (weathers[0], weathers[1]);
-		await Assert.That((storm.Shape, storm.Strength, storm.Wind, storm.Splash, storm.Places)).IsEqualTo(("streak", 40, -6.0, true, (IReadOnlyList<int>?)null));
-		await Assert.That((storm.Lightning > 0, storm.Veil is not null)).IsEqualTo((true, true));
-		await Assert.That((flies.Shape, flies.Colour, flies.Veil)).IsEqualTo(("spark", "ffee88", (MapDarkDto?)null));
-		await Assert.That(flies.Places!).IsEquivalentTo([3, 4, 1]);
+		var (storm, flies) = (weathers[0].Parts.ToDictionary(part => part.Draw), weathers[1].Parts.Single());
+		var streaks = storm["particles"];
+		await Assert.That((streaks.Settings["shape"].Text, Number(streaks, "strength"), Number(streaks, "wind"), streaks.Settings["splash"].Value, weathers[0].Places)).IsEqualTo(("streak", 40, -50, (object?)true, (IReadOnlyList<int>?)null));
+		await Assert.That((Number(storm["flash"], "strength"), Number(storm["tint"], "strength"))).IsEqualTo((40, 30)).Because("each part is as strong as the layer makes it");
+		await Assert.That((flies.Settings["shape"].Text, flies.Settings["colour"].Text)).IsEqualTo(("spark", "#ffee88"));
+		await Assert.That(weathers[1].Places!).IsEquivalentTo([3, 4, 1]);
 	}
 
 	[Test]
-	public async Task AtMostFourWeathersAreDrawnOnALevel()
+	[Arguments(0)]
+	[Arguments(3)]
+	public async Task GroundPastTheEdgeFillsAStraightBoxAndNothingOutsideIt(int reach)
 	{
-		var scene = await LayeredAsync([.. MapEffect.All.Select(effect => (effect.Id, $$"""{"kind":"weather","effect":"{{effect.Id}}"}"""))]);
+		var scene = await LayeredAsync(("sea", $$"""{"kind":"edge","ground":"grass","reach":{{reach}}}"""));
 
-		await Assert.That((await ListAsync(scene, scene.Viewer)).Layers!.Weathers.Count).IsEqualTo(MapLayerSpec.MostWeathers);
+		var bare = await ListAsync(await LayeredAsync(), scene.Viewer);
+		var listed = await ListAsync(scene, scene.Viewer);
+
+		var side = listed.Size;
+		await Assert.That(bare.Edge).IsNull();
+		await Assert.That(listed.Edge!).IsEquivalentTo([-side / 2 - reach * side, -69 * side - side / 2 - reach * side, 69 * side + side / 2 + reach * side, side / 2 + reach * side]);
+		await Assert.That(listed.Layers).IsNull().Because("it is in the pictures");
+		await Assert.That(listed.Stamp).IsNotEqualTo(bare.Stamp);
+		var corner = listed.Pictures.Single(picture => (picture.X, picture.Y) == (-1, 0));
+		var drawn = new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Name(corner), default)).Expect<byte[]>()).Expect<TilePicture>();
+		for (var (x, y) = (MapPictureService.Side - side, 0); x < MapPictureService.Side; x++)
+		{
+			var inside = x - MapPictureService.Side >= listed.Edge![0];
+			await Assert.That(drawn.Pixels[(y * drawn.Width + x) * 4] != 0).IsEqualTo(inside).Because($"pixel {x}");
+		}
+	}
+
+	[Test]
+	public async Task ALevelDrawsNoMoreOfEachKindThanItsLimit()
+	{
+		var scene = await LayeredAsync([.. MapLayerKinds.BuiltIn.All.Where(kind => kind.Parts.Any(part => part.Drawing == MapDrawing.Particles)).Select(kind => (kind.Id, $$"""{"kind":"{{kind.Id}}"}"""))]);
+
+		await Assert.That(Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Particles).Count).IsEqualTo(MapDrawing.Particles.Most);
 	}
 
 	[Test]
@@ -353,8 +380,8 @@ public sealed class MapPictureTests : IDisposable
 		var told = (await ListAsync(scene, scene.Builder)).Layers!;
 		var viewer = (await ListAsync(scene, scene.Viewer)).Layers;
 
-		await Assert.That(told.Lights.Count).IsEqualTo(2).Because("the layer's lamp and the flame of the house");
-		await Assert.That(told.Fogs.Single().Places!).IsEquivalentTo([60, 60, 1]);
+		await Assert.That(Drawn(told, MapDrawing.Glow).Count).IsEqualTo(2).Because("the layer's lamp and the flame of the house");
+		await Assert.That(Drawn(told, MapDrawing.Haze).Single().Layer.Places!).IsEquivalentTo([60, 60, 1]);
 		await Assert.That(viewer).IsNull();
 	}
 
@@ -391,7 +418,7 @@ public sealed class MapPictureTests : IDisposable
 		Answers(scene, _ => "#-1 NO SUCH NIGHT");
 		var wrong = await ListAsync(scene, scene.Viewer);
 
-		await Assert.That((level, dark.Layers!.Dark!.Strength)).IsEqualTo(("0", 55));
+		await Assert.That((level, Number(Drawn(dark.Layers!, MapDrawing.Tint).Single().Part, "strength"))).IsEqualTo(("0", 55));
 		await Assert.That(none.Layers).IsNull();
 		await Assert.That(wrong.Layers).IsNull();
 		await Assert.That(none.Stamp).IsNotEqualTo(dark.Stamp).Because("a page left open reads the pictures again when a layer changes");
@@ -409,8 +436,8 @@ public sealed class MapPictureTests : IDisposable
 
 		var tried = (await scene.Pictures.TryLayersAsync(scene.Reader, scene.Builder, 50, asked, default)).Expect<MapLayersDto>();
 
-		await Assert.That(tried.Dark).IsNull().Because("the old one is gone from the plan, and softcode the map does not hold is not run");
-		await Assert.That((tried.Fogs.Count, Points(tried.Lights.First(light => light.Reach == 3)).Count)).IsEqualTo((1, 1));
+		await Assert.That(Drawn(tried, MapDrawing.Tint)).IsEmpty().Because("the old one is gone from the plan, and softcode the map does not hold is not run");
+		await Assert.That((Drawn(tried, MapDrawing.Haze).Count, Drawn(tried, MapDrawing.Glow).Single(light => Number(light.Part, "reach") == 3).Layer.Places!.Count)).IsEqualTo((1, 3));
 		await Assert.That(await scene.Pictures.TryLayersAsync(scene.Reader, scene.Viewer, 50, asked, default) is NotFound).IsTrue();
 	}
 

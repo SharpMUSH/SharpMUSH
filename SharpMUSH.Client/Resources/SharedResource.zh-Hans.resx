@@ -10807,7 +10807,7 @@
     <value>删除此配色</value>
   </data>
   <data name="NavMapLayers" xml:space="preserve">
-    <value>光照、雾与天空</value>
+    <value>光照、天气与天空</value>
   </data>
   <data name="NavMapLayersHelp" xml:space="preserve">
     <value>图层覆盖在地图图片之上。每个图层可用于所有层，或仅用于你指定的层。</value>
@@ -10888,48 +10888,39 @@
     <value>这不是像 0,0:9,4 这样的两个角。</value>
   </data>
   <data name="NavMapLayerEverywhere" xml:space="preserve">
-    <value>不指定类型、地点或区域时，雾覆盖各处。</value>
+    <value>未指定类型、地点或区域时，遍布全图。</value>
   </data>
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>选择光源所在的类型或地点。</value>
   </data>
-  <data name="NavMapLayerWeather" xml:space="preserve">
-    <value>天气</value>
-  </data>
-  <data name="NavMapLayerEffect" xml:space="preserve">
-    <value>飘落或漂浮之物</value>
-  </data>
   <data name="NavMapLayerWind" xml:space="preserve">
     <value>风（自西向东）</value>
   </data>
-  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
-    <value>未指定类型、地点或区域时，天气遍布各处。</value>
-  </data>
-  <data name="NavMapEffectRain" xml:space="preserve">
+  <data name="NavMapLayerRain" xml:space="preserve">
     <value>雨</value>
   </data>
-  <data name="NavMapEffectStorm" xml:space="preserve">
+  <data name="NavMapLayerStorm" xml:space="preserve">
     <value>雷暴</value>
   </data>
-  <data name="NavMapEffectSnow" xml:space="preserve">
+  <data name="NavMapLayerSnow" xml:space="preserve">
     <value>雪</value>
   </data>
-  <data name="NavMapEffectHail" xml:space="preserve">
+  <data name="NavMapLayerHail" xml:space="preserve">
     <value>冰雹</value>
   </data>
-  <data name="NavMapEffectSand" xml:space="preserve">
+  <data name="NavMapLayerSand" xml:space="preserve">
     <value>沙尘暴</value>
   </data>
-  <data name="NavMapEffectAsh" xml:space="preserve">
+  <data name="NavMapLayerAsh" xml:space="preserve">
     <value>落灰</value>
   </data>
-  <data name="NavMapEffectEmbers" xml:space="preserve">
+  <data name="NavMapLayerEmbers" xml:space="preserve">
     <value>余烬</value>
   </data>
-  <data name="NavMapEffectFireflies" xml:space="preserve">
+  <data name="NavMapLayerFireflies" xml:space="preserve">
     <value>萤火虫</value>
   </data>
-  <data name="NavMapEffectMotes" xml:space="preserve">
+  <data name="NavMapLayerMotes" xml:space="preserve">
     <value>发光微粒</value>
   </data>
   <data name="NavMapLayerColour" xml:space="preserve">
@@ -10952,6 +10943,27 @@
   </data>
   <data name="NavMapLayerCount" xml:space="preserve">
     <value>视野内最多</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>地形</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>图片地址以 https:// 或 / 开头。</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>图片地址</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>底部颜色</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>顶部颜色</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>边缘之外</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>地图背后</value>
   </data>
   <data name="NavMapLayerLevels" xml:space="preserve">
     <value>层</value>

@@ -1,0 +1,326 @@
+// The World map's pictures (MapPictures.razor): a canvas behind the map's drawing, over the part of it in view.
+//
+// A picture holds palette numbers, not colours: red is a pixel's number, green how much lamp light reaches it, 0 to 4, and
+// its frames stand two to a row. The colours are looked up as it is drawn, so water moves and evening falls without another
+// picture. Each pixel of a tile keeps a sharp edge at any zoom. The palette's light (air.js, stage.js) and the level's
+// layers (layers.js) go over them. Without WebGL the first frame is coloured once and stands still,
+// with nothing over it.
+//
+// A smooth set's pictures hold colours, with the lamp light in what is missing from their alpha, and a palette holds what
+// evenly spread colours become: each colour is graded by those around it. Their frames melt into each other.
+
+import { AIR_MS, drifts, lightBetween, lightOf, unlit } from './air.js';
+import { Flock } from './flock.js';
+import { flashes, laid, stirs } from './layers.js';
+import { lightning } from './lightning.js';
+import { painted, shaded } from './painter.js';
+import { between, paletteRows } from './palette.js';
+
+const FRAME_MS = 345;
+// A smooth set's frames each melt into the next over this long, in steps this far apart.
+const MELT_MS = 700, SMOOTH_MS = 70;
+const FADE_MS = 900;
+// How far past the view the canvas reaches, in CSS pixels: a short scroll shows what is already drawn.
+const MARGIN = 200;
+// The most pictures kept once out of view, for scrolling back.
+const KEPT = 24;
+const TRIES = 3;
+// How often what is in the air moves on, over pixel art and over a smooth set.
+const FLY_MS = 60, GLIDE_MS = 33;
+// How often the land is drawn again while lightning lights it.
+const FLASH_MS = 40;
+
+/** The part of a figure a canvas covers: what the frame shows of it and a margin, in the figure's pixels. */
+export function cover(frame, figure, margin = MARGIN) {
+    const offset = Math.max(0, (frame.clientWidth - figure.offsetWidth) / 2);
+    const left = Math.max(0, frame.scrollLeft - offset), top = Math.max(0, frame.scrollTop);
+    const right = Math.min(figure.offsetWidth, left + frame.clientWidth), bottom = Math.min(figure.offsetHeight, top + frame.clientHeight);
+    const x = Math.max(0, Math.floor(left - margin)), y = Math.max(0, Math.floor(top - margin));
+    return {
+        view: { left, top, right, bottom },
+        box: { left: x, top: y, right: Math.min(figure.offsetWidth, Math.ceil(right + margin)), bottom: Math.min(figure.offsetHeight, Math.ceil(bottom + margin)) },
+    };
+}
+
+/** Where a picture falls in the figure, in its pixels. */
+export function placed(state, picture) {
+    const width = state.side * state.scaleX * state.zoom, height = state.side * state.scaleY * state.zoom;
+    return {
+        left: (state.originX - state.left) * state.zoom + picture.x * width,
+        top: (state.originY - state.top) * state.zoom + picture.y * height,
+        width, height,
+    };
+}
+
+export const overlaps = (place, box) =>
+    place.left < box.right && place.top < box.bottom && place.left + place.width > box.left && place.top + place.height > box.top;
+
+/**
+ * Draws a map's pictures on a canvas in its figure. `update` takes what to draw: the pictures ({ x, y, address }) with
+ * their side and frames, the size of a tile in them and whether they are smooth, the palette to show, and where they go: the drawing unit (originX, originY) their corner 0, 0 is
+ * at, the units a pixel of them takes (scaleX, scaleY), the units at the figure's corner (left, top), and the zoom; and
+ * `layers`, the level's (MapLayersDto) or null.
+ * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
+ * picture it listed: the list it then gives has another address for it.
+ */
+export function mount(canvas, dotNet) {
+    const frame = canvas.closest('.map-frame'), figure = canvas.closest('.map-figure');
+    const pictures = new Map();
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let state = null, painter = null, before = null, after = null, faded = 0, box = null, zoom = 0, asked = 0, timer = 0, told = null, over = false, lost = false;
+    let lightBefore = null, lightAfter = null, last = null;
+    // What lies over the land, what flies over it and the sheet that is cut from; whether the land is to be drawn again, and else when.
+    let laidOver = null, flock = null, sheet = null, dirty = true, due = Infinity, shownLight = null, shownPart = 1;
+
+    const still = () => motion.matches || document.documentElement.dataset.reduceMotion === 'on';
+    const fade = now => still() ? 1 : Math.min(1, (now - faded) / FADE_MS);
+    const ask = () => { if (!asked && !over) asked = requestAnimationFrame(draw); };
+    const soon = () => { dirty = true; ask(); };
+
+    function load(address) {
+        const picture = { made: null, bitmap: null, tries: 0, failed: false, used: 0 };
+        pictures.set(address, picture);
+        fetchInto(address, picture);
+        return picture;
+    }
+
+    async function fetchInto(address, picture) {
+        picture.tries++;
+        picture.failed = false;
+        try {
+            const answer = await fetch(address);
+            if (!answer.ok) throw new Error(String(answer.status));
+            const bitmap = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+            if (over || pictures.get(address) !== picture) return bitmap.close();
+            picture.bitmap = bitmap;
+        } catch {
+            picture.failed = true;
+            // A list asks for its lost pictures once, however many there are.
+            if (!over && picture.tries < TRIES && told !== state) {
+                told = state;
+                dotNet.invokeMethodAsync('Gone').catch(() => {});
+            }
+        }
+        soon();
+    }
+
+    /** Puts the canvas over the view when the view has left it, or the map was zoomed or resized. */
+    function cast() {
+        const now = cover(frame, figure);
+        const { view } = now;
+        const holds = box && zoom === state.zoom && view.left >= box.left && view.top >= box.top && view.right <= box.right && view.bottom <= box.bottom
+            && box.right <= figure.offsetWidth && box.bottom <= figure.offsetHeight;
+        if (holds) return false;
+        [box, zoom] = [now.box, state.zoom];
+        const density = Math.min(2, window.devicePixelRatio || 1), width = Math.max(1, box.right - box.left), height = Math.max(1, box.bottom - box.top);
+        canvas.style.left = box.left + 'px';
+        canvas.style.top = box.top + 'px';
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        [canvas.width, canvas.height] = [Math.round(width * density), Math.round(height * density)];
+        return true;
+    }
+
+    /** Takes the sheet of what is in the air; until it is here, nothing is. */
+    async function fetchSheet(address) {
+        const mine = sheet = { address, ready: false };
+        painter.sheet(null, state);
+        if (!address) return;
+        try {
+            const answer = await fetch(address);
+            if (!answer.ok) return;
+            const bitmap = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+            if (!over && sheet === mine && !lost) {
+                painter.sheet(bitmap, state);
+                mine.ready = true;
+                soon();
+            }
+            bitmap.close();
+        } catch {
+            // The land is drawn without it.
+        }
+    }
+
+    /** The part of the map in view, in tiles, and where a creature and its shadow come on the canvas. */
+    function airspace(across, down) {
+        const { originX, originY, scaleX, scaleY, left, top, size, smooth } = state, zoomed = state.zoom;
+        const tile = (x, y) => [((x / zoomed + left - originX) / scaleX) / size, ((y / zoomed + top - originY) / scaleY) / size];
+        const { view } = cover(frame, figure, 0), [x0, y0] = tile(view.left, view.top), [x1, y1] = tile(view.right, view.bottom);
+        const whole = smooth ? value => value : value => Math.round(value * size) / size;
+        const at = (x, y, width, height) => {
+            const middle = [((originX + x * size * scaleX - left) * zoomed - box.left) * across, ((originY + y * size * scaleY - top) * zoomed - box.top) * down];
+            const half = [width * scaleX * zoomed * across / 2, height * scaleY * zoomed * down / 2];
+            return { left: middle[0] - half[0], top: middle[1] - half[1], right: middle[0] + half[0], bottom: middle[1] + half[1] };
+        };
+        const wide = size * scaleX * zoomed * across, high = size * scaleY * zoomed * down;
+        const east = (originX - left) * zoomed - box.left, south = (originY - top) * zoomed - box.top;
+        return {
+            view: { left: x0, top: y0, right: x1, bottom: y1 },
+            air: {
+                // Height is drawn as a way north.
+                view: [2 * wide / canvas.width, 0, 0, 0, 0, 2 * high / canvas.height, 0, 0, 0, -2 * high / canvas.height, 0, 0, 2 * east * across / canvas.width - 1, 1 - 2 * south * down / canvas.height, 0, 1],
+                scale: wide, middle: [(x0 + x1) / 2, (y0 + y1) / 2 + 3], reach: Math.max(x1 - x0, y1 - y0),
+            },
+            put: one => ({
+                ...one, box: at(whole(one.x), whole(one.y - one.height), one.cut[2], one.cut[3]),
+                under: one.shadow ? at(whole(one.x), whole(one.y), one.cut[2] * 0.8, one.cut[3] * 0.45) : null,
+            }),
+        };
+    }
+
+    function draw() {
+        asked = 0;
+        if (!state || over || lost) return;
+        const now = performance.now(), recast = cast(), moving = painter.moves && !still(), crossed = moving && flock !== null && sheet?.ready === true;
+        const rains = moving && laidOver !== null && laidOver.particles.length > 0, flies = crossed || rains;
+        const across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
+        if (dirty || recast || now >= due) land(now, across, down, moving, flies);
+        let wait = due - now;
+        if (flies) {
+            const { view, put, air } = airspace(across, down), creatures = crossed ? flock.step(now, view).map(put) : [];
+            painter.fly(creatures, state, shownPart, shownLight, now, rains ? { made: laidOver, at: air } : null);
+            wait = Math.min(wait, rains ? GLIDE_MS : creatures.length > 0 ? (state.smooth ? GLIDE_MS : FLY_MS) : Math.max(FLY_MS, flock.next - now));
+        }
+        clearTimeout(timer);
+        if (wait < Infinity) timer = setTimeout(ask, Math.max(0, wait));
+    }
+
+    /** Draws the land; `flies` when creatures are to go over it. */
+    function land(now, across, down, moving, flies) {
+        dirty = false;
+        const items = [], under = [];
+        let waiting = false, failed = false;
+        // Edges on whole pixels, worked out from where they are, so neighbours meet.
+        const item = (made, entry, size, place) => ({
+            made, x: entry.x, y: entry.y, size,
+            left: Math.round((place.left - box.left) * across), top: Math.round((place.top - box.top) * down),
+            right: Math.round((place.left + place.width - box.left) * across), bottom: Math.round((place.top + place.height - box.top) * down),
+        });
+        for (const entry of state.pictures) {
+            const place = placed(state, entry);
+            if (!overlaps(place, box)) continue;
+            const picture = pictures.get(entry.address) ?? load(entry.address);
+            picture.used = now;
+            if (picture.bitmap) {
+                picture.made = painter.make(picture.bitmap, state);
+                picture.bitmap.close();
+                picture.bitmap = null;
+            }
+            let { made } = picture;
+            if (!made) {
+                if (picture.failed) failed = true; else waiting = true;
+                // Until a changed picture is here, the one it replaces stays.
+                made = pictures.get(entry.before)?.made;
+            }
+            if (made) items.push(item(made, entry, state.size, place));
+        }
+        // Until every picture of another size is here, those of the last one lie under them.
+        if (last && waiting) {
+            for (const entry of last.pictures) {
+                const place = placed({ ...state, scaleX: last.scaleX, scaleY: last.scaleY }, entry), picture = pictures.get(entry.address);
+                if (!picture?.made || !overlaps(place, box)) continue;
+                picture.used = now;
+                under.push(item(picture.made, entry, last.size, place));
+            }
+        } else last = null;
+        const part = fade(now), light = lightBetween(lightBefore, lightAfter, part);
+        painter.draw([...under, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, flies);
+        [shownLight, shownPart] = [light, part];
+        if (failed && !waiting) delete figure.dataset.pictured;
+        else if (!waiting) figure.dataset.pictured = '';
+        forget();
+        if (part < 1) soon();
+        const airy = drifts(light) || stirs(laidOver), step = state.smooth ? SMOOTH_MS : airy ? AIR_MS : FRAME_MS;
+        due = moving && (state.frames > 1 || airy) ? now + step - now % step : Infinity;
+        if (moving && flashes(laidOver)) due = Math.min(due, Math.max(now + FLASH_MS, lightning(now).next));
+    }
+
+    /** Drops the pictures longest out of view. */
+    function forget() {
+        const listed = new Set([...state.pictures, ...last?.pictures ?? []].flatMap(entry => [entry.address, entry.before]));
+        const idle = [...pictures].filter(([address, picture]) => picture.used < performance.now() - 1000 && (picture.made || !listed.has(address)))
+            .sort((a, b) => b[1].used - a[1].used);
+        for (const [address, picture] of idle.slice(KEPT)) {
+            if (picture.made) painter.free(picture.made);
+            pictures.delete(address);
+        }
+    }
+
+    function update(next) {
+        if (over) return;
+        painter ??= shaded(canvas) ?? painted(canvas, next.side);
+        if (!painter) return;
+        const rows = paletteRows(next.palette, next.smooth), light = lightOf(unlit() ? { ...next.palette, light: null } : next.palette), another = state?.set !== next.set;
+        if (!after || another || rows.some((value, i) => value !== after[i]) || JSON.stringify(light) !== JSON.stringify(lightAfter)) {
+            const now = performance.now(), fades = after && !another;
+            [before, lightBefore] = fades ? [between(before, after, fade(now)), lightBetween(lightBefore, lightAfter, fade(now))] : [rows, light];
+            [after, lightAfter, faded] = [rows, light, fades ? now : -FADE_MS];
+            painter.colour(before, after, next.smooth);
+        }
+        const resized = !another && state.size !== next.size;
+        if (resized) last ??= state;
+        else if (another) last = null;
+        const shown = another || resized ? new Map() : new Map(state.pictures.map(entry => [`${entry.x},${entry.y}`, pictures.get(entry.address)?.made ? entry.address : entry.before]));
+        if (next.pictures !== state?.pictures) {
+            for (const entry of next.pictures) {
+                entry.before = shown.get(`${entry.x},${entry.y}`);
+                // A new list gives the game another chance to serve what it had lost.
+                const picture = pictures.get(entry.address);
+                if (picture?.failed && picture.tries < TRIES) fetchInto(entry.address, picture);
+            }
+        }
+        if (next.layers !== state?.layers || next.size !== state?.size) {
+            const { layers } = next;
+            laidOver = layers && !unlit() ? laid(layers, { across: 16 / next.size, down: 16 / next.size }) : null;
+            flock = laidOver?.flocks.length ? Flock.over(laidOver.flocks, flock) : null;
+        }
+        const cutFrom = laidOver?.flocks[0]?.sheet ?? null, dyed = state?.smooth === next.smooth;
+        state = next;
+        if (cutFrom !== (sheet?.address ?? null) || !dyed) fetchSheet(cutFrom);
+        soon();
+    }
+
+    function onLost(event) {
+        event.preventDefault();
+        lost = true;
+        for (const picture of pictures.values()) picture.made = null;
+    }
+    function onRestored() {
+        lost = false;
+        // The browser keeps the files, so asking again costs no trip to the game.
+        pictures.clear();
+        painter.restart();
+        painter.colour(before, after, state?.smooth ?? false);
+        if (sheet?.address) fetchSheet(sheet.address);
+        soon();
+    }
+
+    const sizes = new ResizeObserver(() => { box = null; soon(); });
+    sizes.observe(frame);
+    sizes.observe(figure);
+    const setting = new MutationObserver(soon);
+    setting.observe(document.documentElement, { attributes: true, attributeFilter: ['data-reduce-motion'] });
+    frame.addEventListener('scroll', soon, { passive: true });
+    motion.addEventListener('change', soon);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+
+    return {
+        update,
+        dispose() {
+            over = true;
+            cancelAnimationFrame(asked);
+            clearTimeout(timer);
+            sizes.disconnect();
+            setting.disconnect();
+            frame.removeEventListener('scroll', soon);
+            motion.removeEventListener('change', soon);
+            canvas.removeEventListener('webglcontextlost', onLost);
+            canvas.removeEventListener('webglcontextrestored', onRestored);
+            delete figure.dataset.pictured;
+            for (const picture of pictures.values()) picture.bitmap?.close();
+            pictures.clear();
+            painter?.end();
+        },
+    };
+}

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.API;
@@ -62,6 +63,12 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
 	public MapLayersDto? Layers { get; init; }
 
+	/// <summary>
+	/// The box the ground past the map's edge goes to, when a layer puts any there: left, top, right and bottom, in pixels east
+	/// and south of the corner of picture 0, 0. The pictures are empty outside it.
+	/// </summary>
+	public IReadOnlyList<int>? Edge { get; init; }
+
 	/// <summary>Names what the level's layers say: another when one of them changed, for a page left open to read the pictures again.</summary>
 	public string Stamp { get; init; } = "";
 
@@ -116,72 +123,40 @@ public sealed record MapPaletteDto(string Id, string Name, string Colours, strin
 public sealed record MapLightDto(int Glow = 0, int Clouds = 0, int Mist = 0, int Blur = 0);
 
 /// <summary>
-/// The layers over one level's pictures, for this viewer: what each lies on, worked out from the places they may see.
+/// The layers over one level's pictures, for this viewer: what each draws and which places it lies on, worked out from those
+/// they may see.
 /// </summary>
 /// <param name="Step">Where places fall in the pictures: a place's middle is x times the first two numbers plus y times the last two, in pixels east and south.</param>
-public sealed record MapLayersDto(IReadOnlyList<int> Step)
+/// <param name="Layers">From the ground up. The light the tile set itself gives off comes last.</param>
+public sealed record MapLayersDto(IReadOnlyList<int> Step, IReadOnlyList<MapLaidLayerDto> Layers);
+
+/// <summary>One layer, or lights of the tile set that are alike. It lies everywhere when it has neither places nor points.</summary>
+public sealed record MapLaidLayerDto(IReadOnlyList<MapPartDto> Parts)
 {
-	/// <summary>The darkness over it; null for none.</summary>
-	public MapDarkDto? Dark { get; init; }
+	/// <summary>The places it lies on, three numbers for each run of them: x and y of the first, and how many eastward.</summary>
+	public IReadOnlyList<int>? Places { get; init; }
 
-	public IReadOnlyList<MapGlowDto> Lights { get; init; } = [];
-
-	/// <summary>At most <see cref="Maps.MapLayerSpec.MostFogs"/>.</summary>
-	public IReadOnlyList<MapFogDto> Fogs { get; init; } = [];
-
-	public IReadOnlyList<MapFlightDto> Sky { get; init; } = [];
-
-	/// <summary>At most <see cref="Maps.MapLayerSpec.MostWeathers"/>.</summary>
-	public IReadOnlyList<MapWeatherDto> Weathers { get; init; } = [];
-
-	/// <summary>Where the game serves the sheet the pictures of <see cref="Sky"/> are cut from; null when there are none.</summary>
-	public string? Sheet { get; init; }
+	/// <summary>The points it lies on, two numbers for each: pixels east and south of the corner of picture 0, 0.</summary>
+	public IReadOnlyList<int>? Points { get; init; }
 }
 
-/// <param name="Colour">What the ground is tinted, as <c>rrggbb</c>.</param>
-/// <param name="Strength">How far, 0 to 100, where no light falls.</param>
-public sealed record MapDarkDto(string Colour, int Strength);
-
-/// <summary>Lights that are alike.</summary>
-/// <param name="Reach">How far each reaches, in tiles.</param>
-/// <param name="Flicker">How much each wavers, 0 to 100.</param>
-/// <param name="Points">Where they are, two numbers for each: pixels east and south of the corner of picture 0, 0.</param>
-public sealed record MapGlowDto(string Colour, double Reach, int Strength, int Flicker, IReadOnlyList<int> Points);
-
-/// <param name="Places">The places it lies on, three numbers for each run of them: x and y of the first, and how many eastward. Null for everywhere.</param>
-public sealed record MapFogDto(string Colour, int Strength, int Drift, IReadOnlyList<int>? Places);
-
-/// <summary>Rain, snow or another effect made of many small things in the air: see <see cref="Maps.MapEffect"/> for what each number is.</summary>
-/// <param name="Shape"><c>streak</c>, <c>grain</c>, <c>flake</c> or <c>spark</c>.</param>
-/// <param name="Strength">How much of it there is, 0 to 100.</param>
-/// <param name="Places">The places it is over, as a fog's; null for everywhere.</param>
-public sealed record MapWeatherDto(string Shape, string Colour, int Strength, IReadOnlyList<int>? Places)
+/// <summary>One thing a layer draws.</summary>
+/// <param name="Draw">How: the id of a <see cref="MapDrawing"/>.</param>
+/// <param name="Settings">Every setting of that drawing, by id.</param>
+public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSetting> Settings)
 {
-	public double Size { get; init; }
-	public double Length { get; init; }
-	public double Fall { get; init; }
-	public double Height { get; init; }
-	public double Sway { get; init; }
-
-	/// <summary>How fast the wind carries it east, in tiles a second.</summary>
-	public double Wind { get; init; }
-
-	public int Count { get; init; }
-	public bool Splash { get; init; }
-	public int Lightning { get; init; }
-
-	/// <summary>What the land is tinted at full strength; null for nothing.</summary>
-	public MapDarkDto? Veil { get; init; }
+	/// <summary>The picture its <c>sprite</c> names.</summary>
+	public MapSpriteDto? Sprite { get; init; }
 }
 
-/// <summary>Something in the air.</summary>
-/// <param name="Cut">Its picture on the layers' sheet, drawn as it looks heading east.</param>
+/// <summary>A picture of something in the air.</summary>
+/// <param name="Sheet">Where the game serves the sheet it is cut from.</param>
+/// <param name="Cut">Where it is on the sheet, drawn as it looks heading east.</param>
 /// <param name="Variants">How many pictures of it are side by side.</param>
 /// <param name="Motion">How it moves: <c>fly</c>, <c>flutter</c> or <c>fall</c>.</param>
 /// <param name="Speed">Tiles a second.</param>
 /// <param name="Height">Tiles above the ground.</param>
-/// <param name="Count">How many are in view at the most.</param>
-public sealed record MapFlightDto(MapCutDto Cut, int Variants, string Motion, double Speed, double Height, int Count);
+public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, string Motion, double Speed, double Height);
 
 /// <summary>The layers a builder is trying on one level of a map (<c>POST api/maps/{dbref}/layers</c>).</summary>
 /// <param name="Detail">The size of a tile in the pictures they go over.</param>

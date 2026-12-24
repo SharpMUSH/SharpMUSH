@@ -116,7 +116,7 @@
         return cells;
     }
 
-    public string PicturesScript => Navigation.ToAbsoluteUri("js/map-view.js").ToString();
+    public string PicturesScript => Navigation.ToAbsoluteUri("js/map/view.js").ToString();
 
     public async Task<MapViewPictures?> ReadPicturesAsync(int level, int left, int bottom, int right, int top, int detail)
     {
@@ -126,7 +126,7 @@
         var pictures = read with
         {
             Pictures = [.. read.Pictures.Select(picture => picture with { Address = ApiUrl.Resolve(picture.Address) })],
-            Layers = read.Layers is { Sheet: { } sheet } layers ? layers with { Sheet = ApiUrl.Resolve(sheet) } : read.Layers,
+            Layers = read.Layers?.Resolved(),
             Standing = read.Standing is { } standing ? standing with { Address = ApiUrl.Resolve(standing.Address) } : null,
         };
         return new MapViewPictures(pictures, x, y, across, down);
