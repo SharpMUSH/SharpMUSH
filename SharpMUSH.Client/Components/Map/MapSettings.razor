@@ -406,7 +406,7 @@
         (_type, _label, _tone, _icon, _tile) = (entry.Type, entry.Label == entry.Type ? "" : entry.Label, entry.Tone ?? "", entry.Icon ?? "", entry.Tile ?? "");
     }
 
-    /// <summary>What the map does to sight at one kind of side, set as it is chosen.</summary>
+    /// <summary>Whether walls, or locked sides, can be seen through on this map; saved as soon as it is chosen.</summary>
     private RenderFragment SightRule(string label, string? rule, Action<string> set) => __builder =>
     {
         <MudSelect T="string" Value="@(MapSight.Kind(rule) == MapSightKind.Clear && rule is not null ? MapSight.Clear : MapSight.Blocked)" Label="@Loc[label]"

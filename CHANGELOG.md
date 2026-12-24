@@ -70,41 +70,13 @@ Two version numbers matter:
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
   there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
   `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
-- World maps know what can be seen from where. Woods and buildings can hide what is behind them, high ground sees over
-  low, and walls stop sight unless the map says otherwise. `@world/sight` puts a window or a curtain on one side, and each
-  reality can have its own rules, so the umbra can see through walls. `worldsight()` lists the places seen from a
-  place and `worldline()` tells whether one sees another and what is in the way. In Edit map, a builder sets all of it and
-  shades what cannot be seen from a place. See `help world sight`.
-- Walls are drawn on the World map itself. In Edit map, Walls has walls, windows, locked and one-way sides, curtains and
-  an eraser: drag along the sides of places, or a box to go round some, see it on the map, then review and apply.
-  `@world/wall`, `@world/lock` and `@world/sight` take a box of places, so a long wall is one command.
-- The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
-  looks from the south at a fixed slant.
-
-### Changed
-
-- The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
-- The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
-  its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an
-  outline, exits are round and stop at a room's side, rooms have rounded corners and a shadow, and what joins
-  transparent levels fades with them. A way is faint where something stands in front of it.
-- In that view a room the map gives no colour takes one from its picture (its ``IMAGE`BANNER``, else its `IMAGE`), fitted
-  to the theme. The tone of its kind in the map's legend, or of the place it stands on, comes first. A picture on another
-  site gives its colour only where that site allows cross-origin reads.
-- The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
-  exit that contradicts the others is a dashed curve, and goes over the rooms in the 3D view. A room dug on a compass map stores coordinates
-  only when the map would otherwise draw it in another cell than the one chosen. **Clear place** removes the ones a room has.
-- `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
-  cell. A longer exit is a longer line, and on a hex map exits slant as the hexagons do. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
-  draw, and rooms a builder stored on one cell, are listed under it.
-- Bulletin boards (bboards 1.14.0) keep what each reader has read, and what they follow, in id sets instead of an
-  attribute per post, so `+bbread`, `+bblist` and `+bbnext` stay quick on boards with hundreds of posts. Updating the
-  package moves everyone's marks over in the background, once.
-- The Packages page shows when it is checking for updates: "Check for updates" and the Check button of each package still
-  waiting carry a spinner until the answer is in.
-
-### Fixed
-
+- Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
+  default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
+  `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from
+  another. Edit map has all these settings and can show the view from a place. See `help world sight`.
+- Edit map has a Walls section for drawing on the World map: walls, windows, locked doors, one-way doors and curtains, and an
+  eraser. Drag along the lines between places, or drag a box to draw on its outline, then review and apply. `@world/wall`,
+  `@world/lock` and `@world/sight` can set the same side of a whole box of places in one command.
 - A server that has seen more than 1,024 different softcode patterns keeps each new one from its first use, instead of
   sometimes compiling it again on the next.
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its

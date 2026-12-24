@@ -223,18 +223,18 @@ public static partial class WorldCommand
 		async ValueTask<Option<CallState>> SightAsync(WorldBox places)
 		{
 			if (parts.Length < 3 || WorldGrid.ParseSide(parts[2], record.Space) is not { } side) return await NoSideAsync();
-			if (side is WorldSide.Up or WorldSide.Down) return await Say("Sight stays on one level: up and down have none to set.", "#-1 NO SIDE");
+			if (side is WorldSide.Up or WorldSide.Down) return await Say("People only see places on their own level, so up and down have no view to set.", "#-1 NO SIDE");
 			var given = (value ?? "").Trim().ToLowerInvariant();
 			if (given is not ("" or MapSight.Clear or MapSight.Blocked))
-				return await Say("Sight at a side is clear or blocked; with nothing after =, the map's rules decide.", "#-1 BAD SIGHT");
+				return await Say("Give clear or blocked after =, or nothing there to use the map's own setting.", "#-1 BAD SIGHT");
 			await store.SetSightAsync(land, places, side, given.Length > 0 ? given : null);
 			var where = SideOf(places, side, capital: false);
 			return await Say(given switch
 			{
-				MapSight.Clear => await NotedAsync($"Sight now passes {where}."),
-				MapSight.Blocked => await NotedAsync($"Sight no longer passes {where}."),
-				_ when reality is null => $"The map's rules now decide sight at {where}.",
-				_ => $"Sight at {where} is as it ordinarily is.",
+				MapSight.Clear => await NotedAsync($"People can now see through {where}."),
+				MapSight.Blocked => await NotedAsync($"People can no longer see through {where}."),
+				_ when reality is null => $"The map's own setting now decides whether people can see through {where}.",
+				_ => $"Removed the view setting of {where}. The setting for every reality applies there.",
 			}, "");
 		}
 

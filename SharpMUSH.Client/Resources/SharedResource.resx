@@ -16900,43 +16900,43 @@
     <value>Limit</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>By the map's rules</value>
+    <value>Use the map's setting</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
-    <value>Sight through this side</value>
+    <value>View through this side</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Passes</value>
+    <value>Can be seen through</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Blocked</value>
+    <value>Blocks the view</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
-    <value>Set sight</value>
+    <value>Set view</value>
   </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Shade what cannot be seen from here</value>
   </data>
   <data name="NavMapSightRadius" xml:space="preserve">
-    <value>How far, in places</value>
+    <value>How many places far to look</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Planned paint counts once it is applied.</value>
+    <value>Terrain you have painted but not applied yet is not counted.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Seen, and seen past</value>
+    <value>Does not block the view</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Seen, but not past</value>
+    <value>Hides what is behind it</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Not seen from outside</value>
+    <value>Hides itself and what is behind it</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Sight</value>
   </data>
   <data name="NavMapSettingsSightHelp" xml:space="preserve">
-    <value>Whether walls and locked sides stop sight. For a single side, choose its place on the map.</value>
+    <value>Choose whether people can see through walls and locked sides on this map. To set one side only, choose its place on the map.</value>
   </data>
   <data name="NavMapSettingsGround" xml:space="preserve">
     <value>Ground height</value>
@@ -16948,25 +16948,25 @@
     <value>Locked sides</value>
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
-    <value>Sight at side {0}: {1}</value>
+    <value>View through side {0}: {1}</value>
   </data>
   <data name="NavMapWalls" xml:space="preserve">
     <value>Walls</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Pick what to draw, then drag along the sides of places on the map.</value>
+    <value>Choose what to draw, then draw it on the map.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>What to draw</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>How a drag draws</value>
+    <value>How to draw</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Along the sides</value>
+    <value>Line by line</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Around the places it covers</value>
+    <value>The outline of a box</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Point the other way</value>
@@ -16978,10 +16978,19 @@
     <value>Stop drawing</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Drawing: {0}. Drag along the sides of places, or click one side.</value>
+    <value>{0}: drag along the lines between places, or click one line.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Drawing: {0}. Drag a box over the places to go around, or click one place.</value>
+    <value>{0}: drag a box on the map to draw along its outline, or click a place to draw on all its sides.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Locked door</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>One-way door</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Erase</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Window</value>
@@ -16990,24 +16999,24 @@
     <value>Curtain</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Nobody walks through it. Sight follows the map's rules, which stop it at walls unless you change them.</value>
+    <value>Nobody can walk through it. It also blocks the view, unless the map's settings let people see through walls.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
-    <value>Nobody walks through it, but it can be seen through.</value>
+    <value>Nobody can walk through it, but people can see through it.</value>
   </data>
   <data name="NavMapWallsAboutlock" xml:space="preserve">
-    <value>Only those with the key walk through it. Set the key in the game, with @world/lock.</value>
+    <value>Only people with the key can walk through it. Set the key in the game with @world/lock.</value>
   </data>
   <data name="NavMapWallsAboutoneway" xml:space="preserve">
-    <value>Walked through one way only. The arrow shows which way.</value>
+    <value>People can walk through it in one direction only, shown by the arrow.</value>
   </data>
   <data name="NavMapWallsAboutcurtain" xml:space="preserve">
-    <value>Walked through freely, but not seen through.</value>
+    <value>People can walk through it, but nobody can see through it.</value>
   </data>
   <data name="NavMapWallsAboutopen" xml:space="preserve">
-    <value>Takes away what is on a side: walls, locks, windows and curtains.</value>
+    <value>Removes walls, windows, doors and curtains.</value>
   </data>
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
-    <value>Puts a side back as it is in every other reality.</value>
+    <value>Removes what only this reality has on a line, so it is the same as in every other reality.</value>
   </data>
 </root>

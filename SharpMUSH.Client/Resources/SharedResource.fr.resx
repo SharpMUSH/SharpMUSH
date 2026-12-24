@@ -10523,16 +10523,16 @@
     <value>Limite</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Selon les règles de la carte</value>
+    <value>Utiliser le réglage de la carte</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Vue à travers ce côté</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Libre</value>
+    <value>On voit à travers</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Bloquée</value>
+    <value>Bloque la vue</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Définir la vue</value>
@@ -10547,13 +10547,13 @@
     <value>Le terrain prévu compte une fois appliqué.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Visible, la vue continue</value>
+    <value>Ne bloque pas la vue</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Visible, la vue s’arrête</value>
+    <value>Cache ce qui est derrière</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Invisible de l’extérieur</value>
+    <value>Se cache et cache ce qui est derrière</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Vue</value>
@@ -10577,19 +10577,19 @@
     <value>Murs</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Choisissez quoi dessiner, puis faites glisser le long des côtés des lieux sur la carte.</value>
+    <value>Choisissez quoi dessiner, puis dessinez-le sur la carte.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Que dessiner</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Effet du glissement</value>
+    <value>Façon de dessiner</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Le long des côtés</value>
+    <value>Ligne par ligne</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Autour des lieux couverts</value>
+    <value>Le contour d’un rectangle</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Dans l’autre sens</value>
@@ -10601,10 +10601,19 @@
     <value>Arrêter de dessiner</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Vous dessinez : {0}. Faites glisser le long des côtés des lieux ou cliquez sur un côté.</value>
+    <value>{0} : faites glisser le long des lignes entre les lieux ou cliquez sur une ligne.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Vous dessinez : {0}. Tracez un cadre sur les lieux à entourer ou cliquez sur un lieu.</value>
+    <value>{0} : tracez un rectangle sur la carte pour dessiner le long de son contour, ou cliquez sur un lieu pour dessiner sur tous ses côtés.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Porte verrouillée</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Porte à sens unique</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Effacer</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Fenêtre</value>
@@ -10613,7 +10622,7 @@
     <value>Rideau</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Personne ne passe. La vue suit les règles de la carte : les murs l’arrêtent, sauf si vous changez cela.</value>
+    <value>Personne ne peut le traverser. Il cache aussi la vue, sauf si les réglages de la carte laissent voir à travers les murs.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Personne ne passe, mais on voit à travers.</value>

@@ -1,6 +1,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
-@* The wall pen's box: what to draw, along sides or round places, and why a mover is refused there. The drawing is done on
+@* The Walls section: what to draw, line by line or on the outline of a box, and what a refused mover is told. The drawing is done on
    the map (MapWallPen); each drag joins the plan as one change. *@
 <section class="map-builder-section map-walls" aria-labelledby="map-walls-title">
     <h3 id="map-walls-title" class="map-builder-title">@Loc["NavMapWalls"]</h3>
@@ -44,7 +44,7 @@
     [Parameter, EditorRequired] public MapWallTool Tool { get; set; } = default!;
     [Parameter] public int Level { get; set; }
 
-    /// <summary>A brush was taken or put down, or draws another way.</summary>
+    /// <summary>A brush was chosen or dropped, or the way of drawing changed.</summary>
     [Parameter] public EventCallback OnTool { get; set; }
 
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -71,8 +71,8 @@
         return OnChanged.InvokeAsync();
     }
 
-    /// <summary>The string that names a brush.</summary>
+    /// <summary>The resource key of a brush's name.</summary>
     public static string Label(MapWallBrush brush) => Label(brush.Key);
 
-    public static string Label(string brush) => brush is "window" or "curtain" ? $"NavMapWalls{brush}" : $"NavMapSideState{brush}";
+    public static string Label(string brush) => brush is "wall" or "ordinary" ? $"NavMapSideState{brush}" : $"NavMapWalls{brush}";
 }

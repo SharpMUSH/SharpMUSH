@@ -11209,16 +11209,16 @@
     <value>Ограничение</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>По правилам карты</value>
+    <value>Как в настройках карты</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Обзор через эту сторону</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Открыт</value>
+    <value>Видно насквозь</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Закрыт</value>
+    <value>Закрывает обзор</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Задать обзор</value>
@@ -11233,13 +11233,13 @@
     <value>Запланированная местность учитывается после применения.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Видно, и дальше тоже</value>
+    <value>Не закрывает обзор</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Видно, но не дальше</value>
+    <value>Скрывает то, что за ним</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Не видно снаружи</value>
+    <value>Скрывает себя и то, что за ним</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Обзор</value>
@@ -11263,19 +11263,19 @@
     <value>Стены</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Выберите, что рисовать, и проведите вдоль сторон мест на карте.</value>
+    <value>Выберите, что рисовать, и нарисуйте это на карте.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Что рисовать</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Как рисует движение</value>
+    <value>Как рисовать</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Вдоль сторон</value>
+    <value>Линия за линией</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Вокруг охваченных мест</value>
+    <value>Контур рамки</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>В другую сторону</value>
@@ -11287,10 +11287,19 @@
     <value>Закончить рисование</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Вы рисуете: {0}. Проведите вдоль сторон мест или щёлкните одну сторону.</value>
+    <value>{0}: проведите вдоль линий между местами или щёлкните одну линию.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Вы рисуете: {0}. Обведите рамкой места, которые нужно окружить, или щёлкните одно место.</value>
+    <value>{0}: растяните рамку на карте, чтобы рисовать по её контуру, или щёлкните место, чтобы рисовать на всех его сторонах.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Запертая дверь</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Дверь в одну сторону</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Стереть</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Окно</value>
@@ -11299,7 +11308,7 @@
     <value>Занавес</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Никто не пройдёт. Обзор подчиняется правилам карты: стены его закрывают, если вы это не измените.</value>
+    <value>Никто не может пройти. Она также закрывает обзор, если настройки карты не позволяют видеть сквозь стены.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Никто не пройдёт, но сквозь него видно.</value>

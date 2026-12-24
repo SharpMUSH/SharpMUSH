@@ -438,7 +438,7 @@
     /// <summary>Where the bar over the map starts, which stays put as the bar follows the page.</summary>
     private ElementReference _placingTop;
 
-    /// <summary>The builder took a picture or a wall brush, or stopped: the map comes into view for what they do on it.</summary>
+    /// <summary>The builder started or stopped placing a picture or drawing walls; starting scrolls the map into view.</summary>
     private async Task PlacingAsync()
     {
         if (Placing is null && Drawing is null) return;
@@ -482,7 +482,7 @@
         return _plan.Preview(_cells);
     }
 
-    /// <summary>How far a builder asked to see from the place they chose; null shows no sight.</summary>
+    /// <summary>How far to show the view from the chosen place; null when it is not shown.</summary>
     private int? _sight;
 
     /// <summary>The place that is looked from: the one chosen, or the one the room chosen stands on.</summary>

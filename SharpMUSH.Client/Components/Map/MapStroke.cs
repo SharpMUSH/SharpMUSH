@@ -3,8 +3,8 @@ using SharpMUSH.Library.Maps;
 namespace SharpMUSH.Client.Components.Map;
 
 /// <summary>
-/// One drag of the wall pen, in the drawing's own units: along the sides of places, from corner to corner, or round the
-/// places it covers. A press with no drag is the side nearest to it, or round the one place under it. No UI state, so
+/// One drag of the wall pen, in the drawing's own units. It draws either along the sides of places, from corner to corner, or
+/// on the outline of the places inside a dragged box. A click draws the nearest side, or all sides of the clicked place. No UI state, so
 /// the map and the tests share it.
 /// </summary>
 /// <param name="ground">Whether the map has a place at x and y: a side with none on either hand is left out.</param>
@@ -41,7 +41,7 @@ public sealed class MapStroke(MapLayout layout, bool around, Func<(int X, int Y)
 
 	/// <summary>
 	/// The sides drawn so far, each once, with the place a one-way side there leads out of: the one on the left of the drag,
-	/// the one pressed on, or the one gone round.
+	/// the clicked one, or the one inside the box.
 	/// </summary>
 	public IReadOnlyList<MapSide> Sides()
 	{

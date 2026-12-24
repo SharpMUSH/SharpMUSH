@@ -33,7 +33,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [world tiles]: draw the places as pictures in the portal
 - [world realities]: places and settings of one reality alone
 - [@world wall]: walls, one-way sides and locks
-- [world sight]: what can be seen from where, and [@world sight] for one side
+- [world sight]: which places can be seen from a place, and [@world sight] to make a window or a curtain
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
 - [@world terrain]: locks on moving into a terrain type
@@ -105,9 +105,9 @@ The southwest side of 0,0,0 is now a wall.
 The north sides of 10 places are now walls.
 ```
 
-With `:<x2>,<y2>`, sets that side of every place in the box, at most 4096. `@world/lock` and [@world sight] take a box too.
+With `:<x2>,<y2>`, sets that side of every place in the box between the two corners, at most 4096 places. `@world/lock` and [@world sight] can also be given a box.
 
-In the portal, pick Edit map and use Walls to draw them on the map.
+In the portal, pick Edit map and use the Walls section to draw walls on the map.
 
 ## Locks
 

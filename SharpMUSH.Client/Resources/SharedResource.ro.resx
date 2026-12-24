@@ -11209,16 +11209,16 @@
     <value>Limită</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>După regulile hărții</value>
+    <value>Folosește setarea hărții</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Vederea prin această latură</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Liberă</value>
+    <value>Se vede prin ea</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Blocată</value>
+    <value>Blochează vederea</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Setează vederea</value>
@@ -11233,13 +11233,13 @@
     <value>Terenul planificat contează după ce este aplicat.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Se vede, la fel și ce e dincolo</value>
+    <value>Nu blochează vederea</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Se vede, dar nu și ce e dincolo</value>
+    <value>Ascunde ce e în spate</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Nu se vede din afară</value>
+    <value>Se ascunde și ascunde ce e în spate</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Vedere</value>
@@ -11263,19 +11263,19 @@
     <value>Ziduri</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Alege ce desenezi, apoi trage de-a lungul laturilor locurilor de pe hartă.</value>
+    <value>Alege ce desenezi, apoi desenează pe hartă.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Ce se desenează</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Cum desenează tragerea</value>
+    <value>Cum se desenează</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>De-a lungul laturilor</value>
+    <value>Linie cu linie</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>În jurul locurilor acoperite</value>
+    <value>Conturul unui chenar</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>În sens invers</value>
@@ -11287,10 +11287,19 @@
     <value>Oprește desenarea</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Desenezi: {0}. Trage de-a lungul laturilor locurilor sau apasă pe o latură.</value>
+    <value>{0}: trage de-a lungul liniilor dintre locuri sau apasă pe o linie.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Desenezi: {0}. Trage un chenar peste locurile de înconjurat sau apasă pe un loc.</value>
+    <value>{0}: trage un chenar pe hartă ca să desenezi pe conturul lui sau apasă pe un loc ca să desenezi pe toate laturile lui.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Ușă încuiată</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Ușă cu sens unic</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Șterge</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Fereastră</value>
@@ -11299,7 +11308,7 @@
     <value>Perdea</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Nimeni nu trece. Vederea urmează regulile hărții: zidurile o opresc, dacă nu schimbi asta.</value>
+    <value>Nimeni nu poate trece. Ascunde și vederea, dacă setările hărții nu permit să se vadă prin ziduri.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Nimeni nu trece, dar se vede prin ea.</value>

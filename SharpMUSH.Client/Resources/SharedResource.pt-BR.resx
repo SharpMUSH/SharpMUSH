@@ -11209,16 +11209,16 @@
     <value>Limite</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Conforme as regras do mapa</value>
+    <value>Usar a configuração do mapa</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Visão através deste lado</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Livre</value>
+    <value>Dá para ver através</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Bloqueada</value>
+    <value>Tapa a visão</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Definir visão</value>
@@ -11233,13 +11233,13 @@
     <value>O terreno planejado conta depois de aplicado.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Visível, e a visão continua</value>
+    <value>Não tapa a visão</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Visível, mas a visão para aqui</value>
+    <value>Esconde o que está atrás</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Não visível de fora</value>
+    <value>Esconde a si e o que está atrás</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Visão</value>
@@ -11263,19 +11263,19 @@
     <value>Paredes</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Escolha o que desenhar e arraste ao longo dos lados dos lugares no mapa.</value>
+    <value>Escolha o que desenhar e desenhe no mapa.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>O que desenhar</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Como o arraste desenha</value>
+    <value>Como desenhar</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Ao longo dos lados</value>
+    <value>Linha por linha</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Em volta dos lugares cobertos</value>
+    <value>O contorno de uma caixa</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>No outro sentido</value>
@@ -11287,10 +11287,19 @@
     <value>Parar de desenhar</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Desenhando: {0}. Arraste ao longo dos lados dos lugares ou clique em um lado.</value>
+    <value>{0}: arraste ao longo das linhas entre os lugares ou clique em uma linha.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Desenhando: {0}. Arraste uma caixa sobre os lugares a contornar ou clique em um lugar.</value>
+    <value>{0}: arraste uma caixa no mapa para desenhar ao longo do contorno dela ou clique em um lugar para desenhar em todos os lados dele.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Porta trancada</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Porta de mão única</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Apagar</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Janela</value>
@@ -11299,7 +11308,7 @@
     <value>Cortina</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Ninguém passa. A visão segue as regras do mapa: as paredes a bloqueiam, a menos que você mude isso.</value>
+    <value>Ninguém pode atravessar. Ela também tapa a visão, a menos que as configurações do mapa deixem ver através das paredes.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Ninguém passa, mas dá para ver através dela.</value>

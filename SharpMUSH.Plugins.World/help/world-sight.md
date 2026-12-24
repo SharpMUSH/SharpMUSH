@@ -19,21 +19,21 @@
 -->
 # World Sight
 
-A square or hex world map knows which places can be seen from which. Softcode asks it: who sees the signal fire, whether an archer has a clear shot, what to tell someone who climbs a hill.
+On a square or hex world map, the server works out which places can be seen from any place. Softcode can use this, for example to find who can see a signal fire, or to check whether an archer has a clear shot.
 
-Sight and walking are separate. A closed lake can be seen across, and a window lets sight through a wall that stops walkers. Until you set something, only walls and locked sides stop sight.
+Whether people can see across something is set apart from whether they can walk through it. By default, walls and locked sides block the view and nothing else does, so people can see across a lake they cannot walk over.
 
-- [world sight terrain]: woods and buildings that hide what is behind them
-- [world sight heights]: seeing over things from high ground
-- [world sight walls]: whether walls and locked sides stop sight
-- [@world sight]: a window, a curtain or a ward on one side
-- [world sight realities]: seeing through walls in one reality
-- [worldsight()]: the places seen from a place
-- [worldline()]: whether one place sees another, and what is in the way
+- [world sight terrain]: make woods and buildings block the view
+- [world sight heights]: ground height, and seeing over lower land
+- [world sight walls]: whether people can see through walls and locked sides
+- [@world sight]: make a window or a curtain on one side
+- [world sight realities]: different settings for one reality
+- [worldsight()]: list the places that can be seen from a place
+- [worldline()]: check whether one place can be seen from another, and what blocks the view
 
-When one place sees another, it is seen from there too. Sight stays on one level of the map: a place never sees one above or below it.
+If one place can be seen from another, the reverse is true too. People only see places on their own level of the map.
 
-In the portal, pick Edit map and choose a place. "Shade what cannot be seen from here" shows its view, with your planned changes to terrain types and sides counted. Walls draws windows and curtains on the map.
+In the portal, pick Edit map and choose a place. Tick "Shade what cannot be seen from here" to see the view from it, including changes you have planned to terrain types and sides. The Walls section draws walls, windows and curtains.
 
 ::: seealso
 - [@world]
@@ -45,9 +45,11 @@ In the portal, pick Edit map and choose a place. "Shade what cannot be seen from
 
 `` &MAP`LEGEND`<type>`SIGHT <map>=<clear, near or blocked> ``
 
-- `clear`: seen, and seen past. This is what a type does when it has none
-- `near`: seen, but nothing behind it is. Use it for woods: you see the edge, not the other side
-- `blocked`: not seen from outside, and nothing behind it is. Someone inside sees only their own place
+Sets how a terrain type affects the view:
+
+- `clear`: it does not block the view. This is the default
+- `near`: people can see it, but not what is behind it. Use it for woods, where people see the edge but not the other side
+- `blocked`: people cannot see it or what is behind it. Someone standing in it sees only their own place
 
 ```sharp
 > @world/paint Vale/0,0:8,2=grass
@@ -63,17 +65,17 @@ Output of the lines with `think`:
 0/4,1,0
 ```
 
-The map's own legend counts, not that of a map it lies in.
+Set this on the map itself. The setting of a map around it does not apply.
 
 ## High ground
 
 `` &MAP`LEGEND`<type>`HEIGHT <map>=<number> ``
 
-How high a type's ground is, from -1000 to 1000. It is 0 when left out. People see from one above the ground they stand on, so:
+Sets how high a type's ground is, from -1000 to 1000. The default is 0. People's eyes are 1 above the ground they stand on, so:
 
-- ground one higher than yours hides nothing behind it, and ground two higher does
-- from high ground you see over lower woods and hills. A type that is `near` or `blocked` stops sight up to one above its ground
-- walls stop sight at any height
+- ground 1 higher than yours does not block your view, and ground 2 higher does
+- from high ground you can see over lower woods and hills. A type set to `near` or `blocked` blocks the view up to 1 above its ground
+- walls block the view however high you stand
 
 ```sharp
 > @world/paint Vale/2,2=tower
@@ -85,10 +87,10 @@ Output of the last line: 0/1
 
 ## Walls and sight
 
-- `` &MAP`SIGHT`WALL <map>=<clear or blocked> ``: whether sight passes walls
-- `` &MAP`SIGHT`LOCK <map>=<clear or blocked> ``: whether sight passes locked sides
+- `` &MAP`SIGHT`WALL <map>=<clear or blocked> ``: whether people can see through walls
+- `` &MAP`SIGHT`LOCK <map>=<clear or blocked> ``: whether people can see through locked sides
 
-Both are `blocked` when left out. Sight always passes open sides, and one-way sides from either end. Use `clear` for a map whose walls are cliffs or fences:
+The default for both is `blocked`. People can always see through open sides, and through one-way sides in both directions. If the walls of a map are fences, use `clear`:
 
 ```sharp
 > @world/wall Vale/1,1/e=wall,A garden wall.
@@ -107,7 +109,9 @@ Output of the lines with `think`:
 
 `@world/sight <map>[/<reality>]/<x>,<y>[,<z>][:<x2>,<y2>]/<side>=[<clear or blocked>]`
 
-Sets what sight does at one side, whatever stands there: a window in a wall, or a curtain across an open side. The place on the other side shares it. It stays when the wall is changed. With nothing after `=`, the map's rules decide again (see [world sight walls]). The sides are those [@world wall] takes, except up and down, and so is the box of places.
+Sets whether people can see through one side of a place. `clear` on a wall makes a window. `blocked` on an open side makes a curtain. The setting works in both directions, and stays if you change the wall later.
+
+With nothing after `=`, removes the setting, so the map's own setting applies (see [world sight walls]). The sides and the box of places are written as for [@world wall], but up and down cannot be set.
 
 ```sharp
 > @world/sight Vale/1,1/e=clear
@@ -117,14 +121,14 @@ Sets what sight does at one side, whatever stands there: a window in a wall, or 
 
 Output:
 ```
-Sight now passes the east side of 1,1,0.
+People can now see through the east side of 1,1,0.
 1/e:clear
-The map's rules now decide sight at the east side of 1,1,0.
+The map's own setting now decides whether people can see through the east side of 1,1,0.
 ```
 
 ## Sight in each reality
 
-Every setting here can differ in one reality, as in [world realities]. To let the umbra see through walls, and to put up a ward it cannot see through:
+Every setting here can be different in one reality, as in [world realities]. This example lets people in the umbra see through walls, except on one side:
 
 ```sharp
 > &MAP`REALITY`UMBRA`SIGHT`WALL Vale=clear
@@ -135,21 +139,26 @@ Every setting here can differ in one reality, as in [world realities]. To let th
 Output:
 ```
 Vale/MAP`REALITY`UMBRA`SIGHT`WALL - Set.
-Sight no longer passes the north side of 3,1,0 in umbra.
+People can no longer see through the north side of 3,1,0 in umbra.
 0/1
 ```
 
-A side's own setting comes first: that of the reality, then the ordinary one. The rule for walls or locks is next, in the same order.
+The first of these that is set decides:
 
-Give [worldsight()] and [worldline()] a `<viewer>` to use every reality the viewer sees the map in. A place is in sight when it is in any of them.
+1. the side's setting for the reality
+2. the side's setting for every reality
+3. the wall or lock setting for the reality
+4. the wall or lock setting for every reality
+
+With a `<viewer>`, [worldsight()] and [worldline()] check every reality in which the viewer sees the map. A place counts as seen if it can be seen in at least one of them.
 
 ## worldsight()
 
 `worldsight(<map>, <place>[, <radius>[, <fields>[, <osep>[, <fsep>[, <viewer>]]]]])`
 
-Returns the painted places that can be seen from a place, itself among them, in rows from the north. `<place>` is `<x> <y>` or `<x> <y> <z>`, or a place as [worldplace()] gives it. `<radius>` is how far to look, 3 when left out and at most 20: steps on a hex map, a circle on a square one.
+Returns the painted places that can be seen from a place, including the place itself. They are listed row by row, starting in the north. `<place>` is `<x> <y>` or `<x> <y> <z>`, or a place as [worldplace()] gives it. `<radius>` is how far to look: 3 by default, at most 20.
 
-`<fields>` are any [world fields], `coords` when left out. `<osep>` goes between places and `<fsep>` between the fields of one, as in [world output]. `json` gives an array: see [world json].
+`<fields>` are any [world fields], `coords` by default. `<osep>` separates the places and `<fsep>` separates the fields of one place, as in [world output]. With `json`, returns an array: see [world json].
 
 ```sharp
 > think worldsight(Vale, 2 1, 1, x y type, %b, /)
@@ -160,27 +169,27 @@ Output:
 2/2/tower 3/2/grass 2/1/grass 3/1/grass 1/0/grass 2/0/grass 3/0/grass
 ```
 
-What a place sees also sees it, so this gives the players who can see a place, such as a signal fire:
+This lists the players who can see a place, such as a signal fire:
 
 ```sharp
 > &FUN`WATCHERS me=squish(iter(worldsight(%0, %1, 10, room, %b), lvplayers(%i0)))
 > think u(me/FUN`WATCHERS, Vale, 2 1)
 ```
 
-To name another `<viewer>`, you must be able to examine the map. A map that is not square or hex gives only the place itself.
+To name another `<viewer>`, you must be able to examine the map. On a graph map, returns only the place itself.
 
 ## worldline()
 
 `worldline(<map>, <from>, <to>[, <fields>[, <osep>[, <viewer>]]])`
 
-Returns what `<fields>` names of the line between two places, each given as in [worldsight()]:
+Checks the straight line between two places, each written as in [worldsight()]. `<fields>` are:
 
-- `clear`: 1 when they see each other, else 0 (the default)
-- `places`: the places the line crosses, after the first and up to the last, with spaces between
-- `stop`: the first of them it does not get past or into. Empty when it is clear
+- `clear`: 1 if the two places can see each other, 0 if not. This is the default
+- `places`: the places the line crosses, not counting `<from>`, with spaces between
+- `stop`: the first place on the line that blocks the view. Empty if nothing does
 - `distance`: how many steps apart they are
 
-Name several fields as in [world output], or `json` as in [world json]. Use `places` for what a line runs through: a wall of fire, a beam. More than 100 steps give `#-1 TOO FAR`.
+For several fields see [world output], and for `json` see [world json]. Use `places` to find what a beam or a wall of fire hits. If the places are more than 100 steps apart, returns `#-1 TOO FAR`.
 
 ```sharp
 > think worldline(Vale, 2 1, 6 1, clear stop distance)

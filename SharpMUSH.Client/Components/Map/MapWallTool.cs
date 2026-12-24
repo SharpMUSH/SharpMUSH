@@ -5,16 +5,16 @@ namespace SharpMUSH.Client.Components.Map;
 /// <summary>A side of a place, as that place has it.</summary>
 public readonly record struct MapSide(int X, int Y, string Side);
 
-/// <summary>What a builder draws along the sides of places: what becomes of walking there, and of sight.</summary>
+/// <summary>What a builder can draw on the sides of places. Each brush sets whether people can walk through a side and see through it.</summary>
 /// <param name="Key">Its name: a side's state (<c>wall</c>, <c>oneway</c>, <c>lock</c>, <c>open</c> or <see cref="MapPlan.OrdinarySide"/>), or <c>window</c> or <c>curtain</c>.</param>
 /// <param name="State">The state it gives a side.</param>
-/// <param name="Sight">What it sets sight to there; empty leaves it to the map's rules.</param>
+/// <param name="Sight">Whether the side can be seen through; empty leaves it to the map's own setting.</param>
 public sealed record MapWallBrush(string Key, string State, string Sight)
 {
-	/// <summary>A wall sight passes.</summary>
+	/// <summary>A wall that can be seen through.</summary>
 	public static readonly MapWallBrush Window = new("window", "wall", MapSight.Clear);
 
-	/// <summary>An open side sight does not pass.</summary>
+	/// <summary>An open side that cannot be seen through.</summary>
 	public static readonly MapWallBrush Curtain = new("curtain", "open", MapSight.Blocked);
 
 	private static readonly MapWallBrush[] Every =
@@ -35,7 +35,7 @@ public sealed class MapWallTool
 	/// <summary>What is being drawn; null when nothing is.</summary>
 	public MapWallBrush? Brush { get; set; }
 
-	/// <summary>A drag goes round the places it covers, rather than along their sides.</summary>
+	/// <summary>A drag makes a box and draws on its outline; otherwise a drag draws along the sides it follows.</summary>
 	public bool Around { get; set; }
 
 	/// <summary>One-way sides lead the other way.</summary>

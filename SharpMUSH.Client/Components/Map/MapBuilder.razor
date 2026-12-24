@@ -82,7 +82,7 @@
     /// <summary>Shows the map with an effect as its editor has it; null goes back to the plan's.</summary>
     [Parameter] public EventCallback<MapOwnEffectDto?> OnTryEffect { get; set; }
 
-    /// <summary>Shows what is seen from the place chosen, this far; null shows it no more.</summary>
+    /// <summary>Shows which places can be seen from the chosen place, up to this many places away; null stops showing it.</summary>
     [Parameter] public EventCallback<int?> OnSight { get; set; }
 
     /// <summary>The plan changed: the page draws the map again, and chooses <c>string</c> when given (a room just dug).</summary>
@@ -840,7 +840,7 @@
     /// <summary>What the page says over the map while <see cref="Pen"/> draws.</summary>
     public string PenText => Loc[_pen.Around ? "NavMapWallsDrawingAround" : "NavMapWallsDrawing", Loc[MapWalls.Label(_pen.Brush!)].Value].Value;
 
-    /// <summary>A brush was taken or put down: only one thing is done on the map at a time.</summary>
+    /// <summary>A wall brush was chosen or dropped. Choosing one ends whatever else the map was being used for.</summary>
     private async Task PenAsync()
     {
         if (_pen.Brush is not null) _tool.Stop();
@@ -859,7 +859,7 @@
         if (_pen.Brush is { } brush && Plan.DrawSides(sides, Level, brush, _pen.Reason)) await OnChanged.InvokeAsync(null);
     }
 
-    /// <summary>An item was taken or put down.</summary>
+    /// <summary>An item was chosen for placing, or dropped.</summary>
     private async Task ItemAsync()
     {
         if (_tool.Placing) _pen.Brush = null;
@@ -1010,16 +1010,16 @@
 
     private string Space => Layout.Space?.Kind ?? MapSpaces.Square;
 
-    /// <summary>What the chosen side is set to do to sight; empty when it is left to the map's rules.</summary>
+    /// <summary>Whether the chosen side can be seen through; empty when the map's own setting decides.</summary>
     private string _sideSight = "";
 
-    /// <summary>Sight runs along one level of a map whose places have neighbours.</summary>
+    /// <summary>The view can be shown on square and hex maps only: a graph map's places have no neighbours.</summary>
     private bool HasSight => Layout.Space is not null && !Layout.HasWays;
 
     private bool _sightOn;
     private int _sightRadius = 8;
 
-    /// <summary>How far the preview looks: enough for any window of places a builder has on show.</summary>
+    /// <summary>The furthest the preview looks, in places.</summary>
     private const int MostSight = 30;
 
     private async Task SightAsync(bool on, int radius)

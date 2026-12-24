@@ -332,7 +332,7 @@
     /// <summary>What a builder is drawing on the sides of places; null when they are not.</summary>
     [Parameter] public MapWallTool? Pen { get; set; }
 
-    /// <summary>The builder drew along these sides, each the way out of its place that a one-way side would be.</summary>
+    /// <summary>The builder drew on these sides. Each is given with the place a one-way side there leads out of.</summary>
     [Parameter] public EventCallback<IReadOnlyList<MapSide>> OnDrawn { get; set; }
 
     [Parameter] public string? Selected { get; set; }
@@ -373,7 +373,7 @@
     /// <summary>A builder moved what stands on a place, by pointer or keys, to the place at (x, y).</summary>
     [Parameter] public EventCallback<(MapCellDto From, int X, int Y)> OnMoveItem { get; set; }
 
-    /// <summary>The places in sight of a builder's chosen one: the rest are shaded. Null shades none.</summary>
+    /// <summary>The places that can be seen from the builder's chosen place; the others are shaded. Null shades none.</summary>
     [Parameter] public IReadOnlySet<(int X, int Y)>? InSight { get; set; }
 
     /// <summary>The place chosen for its panel, by position.</summary>
@@ -994,8 +994,8 @@
     };
 
     /// <summary>
-    /// For a builder, a side where sight is set apart from the map's rules: a light gap along it where sight passes, a wall's
-    /// window, and dots across the way where it does not.
+    /// For a builder, a side with a view setting of its own: a light gap where it can be seen through, such as a
+    /// window, and dots where it cannot.
     /// </summary>
     private RenderFragment Pane(MapPaneDto pane) => __builder =>
     {

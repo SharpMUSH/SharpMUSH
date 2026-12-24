@@ -11209,16 +11209,16 @@
     <value>Limit</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Według zasad mapy</value>
+    <value>Użyj ustawienia mapy</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Widoczność przez tę stronę</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Swobodna</value>
+    <value>Widać przez nią</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Zablokowana</value>
+    <value>Zasłania widok</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Ustaw widoczność</value>
@@ -11233,13 +11233,13 @@
     <value>Planowany teren liczy się dopiero po zastosowaniu.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Widoczny, widać też dalej</value>
+    <value>Nie zasłania widoku</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Widoczny, ale nie dalej</value>
+    <value>Zasłania to, co za nim</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Niewidoczny z zewnątrz</value>
+    <value>Zasłania siebie i to, co za nim</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Widoczność</value>
@@ -11263,19 +11263,19 @@
     <value>Ściany</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Wybierz, co rysować, a potem przeciągnij wzdłuż boków miejsc na mapie.</value>
+    <value>Wybierz, co rysować, i narysuj to na mapie.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Co rysować</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Jak rysuje przeciągnięcie</value>
+    <value>Sposób rysowania</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Wzdłuż boków</value>
+    <value>Linia po linii</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Wokół objętych miejsc</value>
+    <value>Obrys ramki</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>W drugą stronę</value>
@@ -11287,10 +11287,19 @@
     <value>Zakończ rysowanie</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Rysujesz: {0}. Przeciągnij wzdłuż boków miejsc albo kliknij jeden bok.</value>
+    <value>{0}: przeciągnij wzdłuż linii między miejscami albo kliknij jedną linię.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Rysujesz: {0}. Zaznacz ramką miejsca do otoczenia albo kliknij jedno miejsce.</value>
+    <value>{0}: zaznacz na mapie ramkę, aby rysować po jej obrysie, albo kliknij miejsce, aby rysować na wszystkich jego bokach.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Zamknięte drzwi</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Drzwi jednokierunkowe</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Wymaż</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Okno</value>
@@ -11299,7 +11308,7 @@
     <value>Zasłona</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Nikt nie przejdzie. Widoczność zależy od zasad mapy: ściany ją zasłaniają, chyba że to zmienisz.</value>
+    <value>Nikt nie może przejść. Zasłania też widok, chyba że ustawienia mapy pozwalają widzieć przez ściany.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Nikt nie przejdzie, ale widać na drugą stronę.</value>

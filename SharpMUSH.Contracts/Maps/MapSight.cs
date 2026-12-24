@@ -3,52 +3,52 @@ using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Library.Maps;
 
-/// <summary>What a kind of land does to sight.</summary>
+/// <summary>How a kind of land affects the view.</summary>
 public enum MapSightKind
 {
-	/// <summary>It is seen, and seen past.</summary>
+	/// <summary>It does not block the view.</summary>
 	Clear,
 
-	/// <summary>It is seen, and nothing behind it is, such as the edge of a forest.</summary>
+	/// <summary>It can be seen, but it hides what is behind it, as the edge of a forest does.</summary>
 	Near,
 
-	/// <summary>It is not seen from outside, and nothing behind it is.</summary>
+	/// <summary>It cannot be seen from outside, and it hides what is behind it.</summary>
 	Blocked,
 }
 
-/// <summary>What one place does to sight.</summary>
+/// <summary>How one place affects the view.</summary>
 /// <param name="Height">How high its ground is. Whoever stands on it sees from one above that.</param>
 public readonly record struct MapSightPlace(MapSightKind Sight, int Height);
 
-/// <summary>What a line of sight comes to.</summary>
+/// <summary>The result of checking the line between two places.</summary>
 /// <param name="Clear">Whether each end sees the other.</param>
 /// <param name="Places">The places the line crosses, the last of them its far end, without the place it begins on.</param>
-/// <param name="Stop">The first of <paramref name="Places"/> the line does not get past or into; null when it is clear.</param>
+/// <param name="Stop">The first of <paramref name="Places"/> that blocks the line; null when it is clear.</param>
 public readonly record struct MapSightLine(bool Clear, IReadOnlyList<(int X, int Y)> Places, (int X, int Y)? Stop);
 
 /// <summary>
 /// What can be seen on one level of a map of square or hex places. A line runs from the middle of one place to the middle
-/// of another, and whoever it lets see lets themselves be seen: the answer is the same from both ends. Walking has no part
-/// in it. The server and the map editor both ask here, so a plan shows what the game will do.
+/// of another. If one place can see another, the other can see it too. Whether people can walk there does not matter
+/// here. The server and the map editor both use this class, so the editor's preview matches the game.
 /// </summary>
 /// <param name="space">One of <see cref="MapSpaces"/>; a graph map has no lines, and each of its places sees only itself.</param>
-/// <param name="place">What a place does to sight.</param>
-/// <param name="shut">Whether sight does not pass the side of the place at x and y that the step (dx, dy) leads through.</param>
+/// <param name="place">How a place affects the view.</param>
+/// <param name="shut">Whether the side of the place at x and y in direction (dx, dy) cannot be seen through.</param>
 public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, Func<int, int, int, int, bool> shut)
 {
-	/// <summary>What a map's legend says of a kind's sight: <c>MAP`LEGEND`&lt;type&gt;`SIGHT</c>, one of <see cref="MapSightKind"/>.</summary>
+	/// <summary>A map's legend setting for how a kind affects the view: <c>MAP`LEGEND`&lt;type&gt;`SIGHT</c>, one of <see cref="MapSightKind"/>.</summary>
 	public const string LegendSight = "SIGHT";
 
 	/// <summary>How high a kind's ground is: <c>MAP`LEGEND`&lt;type&gt;`HEIGHT</c>, a whole number.</summary>
 	public const string LegendHeight = "HEIGHT";
 
-	/// <summary>Whether sight passes a wall: <c>clear</c> or <c>blocked</c>, which it is when unset.</summary>
+	/// <summary>Whether walls can be seen through: <c>clear</c> or <c>blocked</c> (the default).</summary>
 	public const string WallAttribute = "MAP`SIGHT`WALL";
 
-	/// <summary>Whether sight passes a locked side: <c>clear</c> or <c>blocked</c>, which it is when unset.</summary>
+	/// <summary>Whether locked sides can be seen through: <c>clear</c> or <c>blocked</c> (the default).</summary>
 	public const string LockAttribute = "MAP`SIGHT`LOCK";
 
-	/// <summary>What a side or a setting says of sight.</summary>
+	/// <summary>The values of a view setting for a side.</summary>
 	public const string Clear = "clear", Near = "near", Blocked = "blocked";
 
 	/// <summary>The highest and, below zero, the lowest ground there is.</summary>
@@ -74,8 +74,8 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 			: 0;
 
 	/// <summary>
-	/// Whether sight does not pass a side: what is set for the side itself, else the map's rule for the wall or the lock
-	/// that stands there. An open side and a one-way one let it pass.
+	/// Whether a side blocks the view. The side's own setting decides; without one, the map's setting for the wall or lock
+	/// there does. Open and one-way sides never block the view.
 	/// </summary>
 	/// <param name="kind">One of <see cref="MapWallKinds"/>; null for an open side.</param>
 	/// <param name="own">What the side itself is set to.</param>
@@ -106,8 +106,8 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 		: (long)dx * dx + (long)dy * dy <= (long)radius * radius + radius;
 
 	/// <summary>
-	/// Whether each of two places sees the other. Land seen but not past also shows where clear ground right in front of it
-	/// does, so the edge of a forest is seen whole.
+	/// Whether two places can see each other. A place that hides what is behind it can also be seen when open ground right in front of it
+	/// can be seen, so the whole edge of a forest shows.
 	/// </summary>
 	public bool Sees(int x, int y, int toX, int toY) =>
 		Direct(x, y, toX, toY) || Edge(x, y, toX, toY) || Edge(toX, toY, x, y);
@@ -147,7 +147,7 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 		return clear;
 	}
 
-	/// <summary>Whether the place at toX and toY is the edge of land not seen past, and clear ground in front of it, no higher, is seen.</summary>
+	/// <summary>Whether the place at toX and toY hides what is behind it, and open ground in front of it that is no higher can be seen.</summary>
 	private bool Edge(int x, int y, int toX, int toY)
 	{
 		var edge = place(toX, toY);
@@ -170,16 +170,16 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 		bool Facing(int dx, int dy) => MapSpaces.IsHex(space) || ((dx == 0 || dx == Math.Sign(x - toX)) && (dy == 0 || dy == Math.Sign(y - toY)));
 	}
 
-	/// <summary>What the straight distance grows with.</summary>
+	/// <summary>The square of the straight distance, for comparing distances.</summary>
 	private long Away(int dx, int dy) => (long)dx * dx + (long)dy * dy + (MapSpaces.IsHex(space) ? (long)dx * dy : 0);
 
-	/// <summary>Whether land lets no one outside see into it, at either end of a line.</summary>
+	/// <summary>Whether the place at either end of a line cannot be seen from outside.</summary>
 	private bool Closed(int x, int y, int toX, int toY) =>
 		place(x, y).Sight == MapSightKind.Blocked || place(toX, toY).Sight == MapSightKind.Blocked;
 
 	/// <summary>
-	/// Whether a line does not get past a place it is over: its ground is higher than the line there, or it is land not
-	/// seen past and the line is not above the head of someone standing in it.
+	/// Whether a place on a line blocks it: its ground is higher than the line there, or it is land that hides what is
+	/// behind it and the line is no higher than the head of someone standing in it.
 	/// </summary>
 	/// <param name="from">The height the line begins at, and <paramref name="to"/> the one it ends at.</param>
 	/// <param name="along">How far along the place is, of <paramref name="length"/>.</param>
@@ -190,8 +190,8 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 	}
 
 	/// <summary>
-	/// The line between two square places: every place it runs through, and each side it crosses. Through a corner it gets by
-	/// if either way round the corner is clear.
+	/// The line between two square places: every place and every side it crosses. A line through a corner is clear
+	/// if it is clear past either of the two places beside the corner.
 	/// </summary>
 	private MapSightLine Square(int fromX, int fromY, int toX, int toY)
 	{
@@ -229,8 +229,8 @@ public sealed class MapSight(string space, Func<int, int, MapSightPlace> place, 
 	}
 
 	/// <summary>
-	/// The line between two hex places: one place for each step. A line along the side between two places gets by if either
-	/// is clear all the way.
+	/// The line between two hex places: one place for each step. A line that runs along the side between two places is clear if either
+	/// of them is clear.
 	/// </summary>
 	private MapSightLine Hex(int fromX, int fromY, int toX, int toY)
 	{

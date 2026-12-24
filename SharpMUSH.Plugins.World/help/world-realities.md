@@ -108,7 +108,7 @@ These can differ:
 
 - the tile set, its palette, palettes and look, the map's own pictures, and the effects over the pictures (see [world tiles])
 - the legend, field by field: labels, tones, icons, characters, pictures, descriptions, closed types, terrain locks, sight and height
-- whether walls and locked sides stop sight (see [world sight realities])
+- view through walls and locks (see [world sight realities])
 - the names of levels, and the level the map opens on
 
 What a reality does not set is taken from the map's ordinary settings. `none` leaves an ordinary setting out in that reality. When a map lies inside another, the nearest map that has a setting gives it, and on one map the reality's own comes first.

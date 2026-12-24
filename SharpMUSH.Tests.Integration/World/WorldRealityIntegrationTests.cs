@@ -135,11 +135,11 @@ public class WorldRealityIntegrationTests
 		await Assert.That((await Sees(map, mortal), await Sees(map, seer))).IsEqualTo(("0", "1")).Because("a viewer sees with every reality they perceive");
 		await Assert.That(await Eval($"worldsight(#{number},0 1,3,type,%b)", seer)).DoesNotContain("mire").Because("without a viewer it is the ordinary land that is asked about");
 
-		await Assert.That(await God($"@world/sight {map}/umbra/1,1/e=blocked", "Sight")).Contains("Sight no longer passes the east side of 1,1,0 in umbra.");
+		await Assert.That(await God($"@world/sight {map}/umbra/1,1/e=blocked", "see through")).Contains("People can no longer see through the east side of 1,1,0 in umbra.");
 		await Assert.That((await Sees($"{map}/umbra"), await Sees(map, seer))).IsEqualTo(("0", "0"));
 		await God($"@world/sight {map}/1,1/e=clear");
 		await Assert.That((await Sees(map), await Sees($"{map}/umbra"))).IsEqualTo(("1", "0")).Because("the ward is the umbra's own");
-		await Assert.That(await God($"@world/sight {map}/umbra/1,1/e=", "Sight")).Contains("Sight at the east side of 1,1,0 in umbra is as it ordinarily is.");
+		await Assert.That(await God($"@world/sight {map}/umbra/1,1/e=", "view setting")).Contains("Removed the view setting of the east side of 1,1,0 in umbra. The setting for every reality applies there.");
 		await Assert.That(await Sees($"{map}/umbra")).IsEqualTo("1");
 	}
 

@@ -11209,16 +11209,16 @@
     <value>限制</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>按地图的规则</value>
+    <value>使用地图的设置</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>透过此边的视线</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>通过</value>
+    <value>可以看穿</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>阻挡</value>
+    <value>挡住视线</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>设置视线</value>
@@ -11233,13 +11233,13 @@
     <value>计划中的地形在应用后才会计入。</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>可见，也能看到后面</value>
+    <value>不挡视线</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>可见，但看不到后面</value>
+    <value>遮住后面的东西</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>从外面看不到</value>
+    <value>自身和后面都看不到</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>视线</value>
@@ -11263,19 +11263,19 @@
     <value>墙</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>先选择要画什么，再沿着地图上各地点的边拖动。</value>
+    <value>选择要画什么，然后画在地图上。</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>画什么</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>拖动方式</value>
+    <value>绘制方式</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>沿着边</value>
+    <value>逐条线</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>围住所覆盖的地点</value>
+    <value>方框的轮廓</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>改为反方向</value>
@@ -11287,10 +11287,19 @@
     <value>停止绘制</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>正在绘制：{0}。沿着地点的边拖动，或点击一条边。</value>
+    <value>{0}：沿着地点之间的线拖动，或点击一条线。</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>正在绘制：{0}。拖出方框围住地点，或点击一个地点。</value>
+    <value>{0}：在地图上拖出一个方框，沿其轮廓绘制；或点击一个地点，在它的所有边上绘制。</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>上锁的门</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>单向门</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>擦除</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>窗</value>
@@ -11299,7 +11308,7 @@
     <value>帘</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>无法通过。视线按地图的规则处理：除非您更改，否则墙会挡住视线。</value>
+    <value>谁也无法穿过。它也会挡住视线，除非地图设置允许透过墙看。</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>无法通过，但可以看穿。</value>

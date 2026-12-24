@@ -11209,16 +11209,16 @@
     <value>Limiet</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Volgens de regels van de kaart</value>
+    <value>Instelling van de kaart gebruiken</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Zicht door deze zijde</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Vrij</value>
+    <value>Je kunt erdoor kijken</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Geblokkeerd</value>
+    <value>Houdt het zicht tegen</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Zicht instellen</value>
@@ -11233,13 +11233,13 @@
     <value>Gepland terrein telt pas mee als het is toegepast.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Zichtbaar, zicht gaat verder</value>
+    <value>Houdt het zicht niet tegen</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Zichtbaar, zicht stopt hier</value>
+    <value>Verbergt wat erachter ligt</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Van buiten niet zichtbaar</value>
+    <value>Verbergt zichzelf en wat erachter ligt</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Zicht</value>
@@ -11263,19 +11263,19 @@
     <value>Muren</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Kies wat je tekent en sleep dan langs de zijden van plaatsen op de kaart.</value>
+    <value>Kies wat je tekent en teken het op de kaart.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Wat je tekent</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Hoe slepen tekent</value>
+    <value>Manier van tekenen</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Langs de zijden</value>
+    <value>Lijn voor lijn</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Rond de plaatsen die het bedekt</value>
+    <value>De omtrek van een kader</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>De andere kant op</value>
@@ -11287,10 +11287,19 @@
     <value>Stoppen met tekenen</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Je tekent: {0}. Sleep langs de zijden van plaatsen of klik op één zijde.</value>
+    <value>{0}: sleep langs de lijnen tussen de plaatsen of klik op één lijn.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Je tekent: {0}. Sleep een kader over de plaatsen om eromheen te tekenen of klik op één plaats.</value>
+    <value>{0}: sleep een kader op de kaart om langs de omtrek te tekenen, of klik op een plaats om op alle zijden te tekenen.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Deur op slot</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Eenrichtingsdeur</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Gummen</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Raam</value>
@@ -11299,7 +11308,7 @@
     <value>Gordijn</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Niemand loopt erdoor. Zicht volgt de regels van de kaart: muren houden het tegen, tenzij je dat wijzigt.</value>
+    <value>Niemand kan erdoor. Hij houdt ook het zicht tegen, tenzij je volgens de instellingen van de kaart door muren kunt kijken.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Niemand loopt erdoor, maar je kunt erdoor kijken.</value>

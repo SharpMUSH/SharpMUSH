@@ -11209,16 +11209,16 @@
     <value>Ограничение</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>По правилата на картата</value>
+    <value>Според настройката на картата</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Видимост през тази страна</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Свободна</value>
+    <value>Вижда се през нея</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Закрита</value>
+    <value>Закрива гледката</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Задай видимост</value>
@@ -11233,13 +11233,13 @@
     <value>Планираният терен важи, след като бъде приложен.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Вижда се, и отвъд него</value>
+    <value>Не закрива гледката</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Вижда се, но не и отвъд него</value>
+    <value>Скрива това зад него</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Не се вижда отвън</value>
+    <value>Скрива себе си и това зад него</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Видимост</value>
@@ -11263,19 +11263,19 @@
     <value>Стени</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Изберете какво да рисувате, после плъзнете по страните на местата на картата.</value>
+    <value>Изберете какво да рисувате, после го нарисувайте на картата.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Какво се рисува</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Как рисува плъзгането</value>
+    <value>Как да се рисува</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>По страните</value>
+    <value>Линия по линия</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Около обхванатите места</value>
+    <value>Контурът на правоъгълник</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>В другата посока</value>
@@ -11287,10 +11287,19 @@
     <value>Край на рисуването</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Рисувате: {0}. Плъзнете по страните на местата или щракнете върху една страна.</value>
+    <value>{0}: плъзнете по линиите между местата или щракнете върху една линия.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Рисувате: {0}. Очертайте с рамка местата за ограждане или щракнете върху едно място.</value>
+    <value>{0}: очертайте правоъгълник на картата, за да рисувате по контура му, или щракнете върху място, за да рисувате по всичките му страни.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Заключена врата</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Еднопосочна врата</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Изтриване</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Прозорец</value>
@@ -11299,7 +11308,7 @@
     <value>Завеса</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Никой не минава. Видимостта следва правилата на картата: стените я спират, освен ако не го промените.</value>
+    <value>Никой не може да мине. Закрива и гледката, освен ако настройките на картата не позволяват да се вижда през стени.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Никой не минава, но се вижда през него.</value>

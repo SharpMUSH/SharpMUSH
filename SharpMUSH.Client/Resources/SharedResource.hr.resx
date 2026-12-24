@@ -11209,16 +11209,16 @@
     <value>Ograničenje</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Prema pravilima karte</value>
+    <value>Koristi postavku karte</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Vidljivost kroz ovu stranu</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Slobodna</value>
+    <value>Vidi se kroz</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Zaklonjena</value>
+    <value>Zaklanja pogled</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Postavi vidljivost</value>
@@ -11233,13 +11233,13 @@
     <value>Planirani teren vrijedi tek kad se primijeni.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Vidi se, i ono iza njega</value>
+    <value>Ne zaklanja pogled</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Vidi se, ali ne i ono iza njega</value>
+    <value>Skriva ono iza sebe</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Ne vidi se izvana</value>
+    <value>Skriva sebe i ono iza sebe</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Vidljivost</value>
@@ -11263,19 +11263,19 @@
     <value>Zidovi</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Odaberi što crtaš, a zatim povuci uz strane mjesta na karti.</value>
+    <value>Odaberi što crtaš, a zatim to nacrtaj na karti.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Što se crta</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Kako povlačenje crta</value>
+    <value>Način crtanja</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Uz strane</value>
+    <value>Crta po crta</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Oko obuhvaćenih mjesta</value>
+    <value>Obris okvira</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>U drugom smjeru</value>
@@ -11287,10 +11287,19 @@
     <value>Prestani crtati</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Crtaš: {0}. Povuci uz strane mjesta ili klikni jednu stranu.</value>
+    <value>{0}: povuci uz crte između mjesta ili klikni jednu crtu.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Crtaš: {0}. Povuci okvir preko mjesta koja želiš okružiti ili klikni jedno mjesto.</value>
+    <value>{0}: povuci okvir na karti za crtanje po njegovu obrisu ili klikni mjesto za crtanje na svim njegovim stranama.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Zaključana vrata</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Jednosmjerna vrata</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Brisanje</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Prozor</value>
@@ -11299,7 +11308,7 @@
     <value>Zavjesa</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Nitko ne prolazi. Vidljivost slijedi pravila karte: zidovi je zaustavljaju, osim ako to promijeniš.</value>
+    <value>Nitko ne može proći. Zaklanja i pogled, osim ako postavke karte dopuštaju gledanje kroz zidove.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Nitko ne prolazi, ali se kroz njega vidi.</value>

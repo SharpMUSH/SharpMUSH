@@ -30,9 +30,9 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 	public IReadOnlyList<MapSideChange> Sides { get; init; } = [];
 }
 
-/// <summary>What a change does to one side of a place.</summary>
+/// <summary>A change to one side of a place.</summary>
 /// <param name="State">The state it gets, as <see cref="MapPlan.Side"/> takes it; null leaves it.</param>
-/// <param name="Sight">What sight does there, as <see cref="MapPlan.SideSight"/> takes it; null leaves it.</param>
+/// <param name="Sight">Whether it can be seen through, as <see cref="MapPlan.SideSight"/> takes it; null leaves it.</param>
 public sealed record MapSideChange(MapSide At, int Z, string? State, string? Reason, string? Sight);
 
 public enum MapChangeKind
@@ -317,7 +317,7 @@ public sealed partial class MapPlan(MapDto map)
 	/// character or two. An empty value clears that part. For one reality only what it has otherwise than now is written.
 	/// </summary>
 	/// <param name="tile">The ground or way of the map's tile set it is drawn as; empty leaves that to the set, and null is not set.</param>
-	/// <param name="sight">What it does to sight, as <see cref="MapSight.Kind"/> reads it; empty for land seen and seen past, and null is not set.</param>
+	/// <param name="sight">How it affects the view, as <see cref="MapSight.Kind"/> reads it; empty when it does not block the view, and null is not set.</param>
 	/// <param name="height">How high its ground is, as a number; empty for none, and null is not set.</param>
 	public void SetLegend(string type, string label, string tone, string icon, string? tile = null, string? sight = null, string? height = null)
 	{
@@ -451,10 +451,10 @@ public sealed partial class MapPlan(MapDto map)
 	public void SetOwnPicture(string id, MapPictureSpec? picture) =>
 		SetMap($"{OwnPictureKey}{id}", $"{MapAttributes.Pictures}`{id.ToUpperInvariant()}", picture?.Write() ?? Cleared(""));
 
-	/// <summary>Whether sight passes the map's walls, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
+	/// <summary>Whether the map's walls can be seen through, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
 	public void SetWallSight(string sight) => SetMap("sight:wall", MapSight.WallAttribute, sight);
 
-	/// <summary>Whether sight passes the map's locked sides, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
+	/// <summary>Whether the map's locked sides can be seen through, <see cref="MapSight.Clear"/> or <see cref="MapSight.Blocked"/>.</summary>
 	public void SetLockSight(string sight) => SetMap("sight:lock", MapSight.LockAttribute, sight);
 
 	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:", OwnPictureKey = "pictures:";
@@ -573,7 +573,7 @@ public sealed partial class MapPlan(MapDto map)
 	}
 
 	/// <summary>
-	/// Whether sight passes side <paramref name="side"/> of place (x, y, z) whatever stands there: <see cref="MapSight.Clear"/> or
+	/// Whether side <paramref name="side"/> of place (x, y, z) can be seen through, whether or not a wall is there: <see cref="MapSight.Clear"/> or
 	/// <see cref="MapSight.Blocked"/>. Empty leaves it to the map's rules or, for one reality, to what the side ordinarily does.
 	/// </summary>
 	public void SideSight(int x, int y, int z, string side, string sight)
@@ -585,7 +585,7 @@ public sealed partial class MapPlan(MapDto map)
 		{ Other = sight, Reality = Reality, Sides = [new(new(x, y, side), z, null, null, sight)] });
 	}
 
-	/// <summary>What to read to tell that sight at a side has been set, and what it then gives.</summary>
+	/// <summary>The softcode that checks a side's view setting was saved, and the result it should give.</summary>
 	private (string Check, string Expected) SightCheck(int x, int y, int z, string side, string sight)
 	{
 		string Now(string land) => $"grab(worldcell({land},{x},{y},{z},panes),{side}:*)";

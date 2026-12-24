@@ -11209,16 +11209,16 @@
     <value>Grænse</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Efter kortets regler</value>
+    <value>Brug kortets indstilling</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Udsyn gennem denne side</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Frit</value>
+    <value>Kan ses igennem</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Spærret</value>
+    <value>Spærrer udsynet</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Sæt udsyn</value>
@@ -11233,13 +11233,13 @@
     <value>Planlagt terræn tæller først, når det er anvendt.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Ses, og udsynet går videre</value>
+    <value>Spærrer ikke udsynet</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Ses, men udsynet stopper</value>
+    <value>Skjuler det bagved</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Ses ikke udefra</value>
+    <value>Skjuler sig selv og det bagved</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Udsyn</value>
@@ -11263,19 +11263,19 @@
     <value>Mure</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Vælg, hvad du vil tegne, og træk så langs stedernes sider på kortet.</value>
+    <value>Vælg, hvad du vil tegne, og tegn det på kortet.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Hvad der tegnes</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Hvordan et træk tegner</value>
+    <value>Sådan tegnes der</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Langs siderne</value>
+    <value>Linje for linje</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Rundt om de steder, det dækker</value>
+    <value>Omridset af en ramme</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Den anden vej</value>
@@ -11287,10 +11287,19 @@
     <value>Stop med at tegne</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Du tegner: {0}. Træk langs stedernes sider, eller klik på en side.</value>
+    <value>{0}: træk langs linjerne mellem stederne, eller klik på en linje.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Du tegner: {0}. Træk en ramme over de steder, der skal omkranses, eller klik på et sted.</value>
+    <value>{0}: træk en ramme på kortet for at tegne langs dens omrids, eller klik på et sted for at tegne på alle dets sider.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Låst dør</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Envejsdør</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Visk ud</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Vindue</value>
@@ -11299,7 +11308,7 @@
     <value>Gardin</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Ingen går igennem. Udsynet følger kortets regler, hvor mure stopper det, medmindre du ændrer det.</value>
+    <value>Ingen kan gå igennem. Den spærrer også for udsynet, medmindre kortets indstillinger lader folk se gennem mure.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Ingen går igennem, men man kan se igennem.</value>

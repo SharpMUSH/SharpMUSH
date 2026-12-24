@@ -3,7 +3,7 @@ using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Client.Components.Map;
 
-/// <summary>What is seen from a place, worked out in the browser as the game will: see <see cref="MapSight"/>.</summary>
+/// <summary>Works out in the browser which places can be seen from a place, with the same code the game uses (<see cref="MapSight"/>).</summary>
 public static class MapSightPreview
 {
 	/// <summary>

@@ -11209,16 +11209,16 @@
     <value>Limit</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>Nach den Regeln der Karte</value>
+    <value>Einstellung der Karte verwenden</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Sicht durch diese Seite</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Frei</value>
+    <value>Durchsichtig</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Versperrt</value>
+    <value>Versperrt die Sicht</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Sicht setzen</value>
@@ -11233,13 +11233,13 @@
     <value>Geplantes Gelände zählt erst, wenn es angewendet ist.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Sichtbar, Sicht geht weiter</value>
+    <value>Versperrt die Sicht nicht</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Sichtbar, Sicht endet hier</value>
+    <value>Verdeckt, was dahinter liegt</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Von außen nicht sichtbar</value>
+    <value>Verdeckt sich und was dahinter liegt</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Sicht</value>
@@ -11263,19 +11263,19 @@
     <value>Wände</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Wähle, was du zeichnen willst, und ziehe dann auf der Karte an den Seiten der Orte entlang.</value>
+    <value>Wähle, was du zeichnen willst, und zeichne es auf der Karte.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Was gezeichnet wird</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Wie ein Zug zeichnet</value>
+    <value>So wird gezeichnet</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>An den Seiten entlang</value>
+    <value>Linie für Linie</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Um die überdeckten Orte herum</value>
+    <value>Der Umriss eines Rechtecks</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>In die andere Richtung</value>
@@ -11287,10 +11287,19 @@
     <value>Zeichnen beenden</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Du zeichnest: {0}. Ziehe an den Seiten der Orte entlang oder klicke auf eine Seite.</value>
+    <value>{0}: Ziehe an den Linien zwischen den Orten entlang oder klicke auf eine Linie.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Du zeichnest: {0}. Ziehe einen Kasten über die Orte, die umrandet werden sollen, oder klicke auf einen Ort.</value>
+    <value>{0}: Ziehe auf der Karte ein Rechteck auf, um entlang seines Umrisses zu zeichnen, oder klicke auf einen Ort, um an allen seinen Seiten zu zeichnen.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Verschlossene Tür</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Einwegtür</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Radieren</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Fenster</value>
@@ -11299,7 +11308,7 @@
     <value>Vorhang</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Niemand kommt hindurch. Für die Sicht gelten die Regeln der Karte, nach denen Wände sie versperren, solange du nichts änderst.</value>
+    <value>Niemand kommt hindurch. Sie versperrt auch die Sicht, es sei denn, die Einstellungen der Karte lassen durch Wände sehen.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Niemand kommt hindurch, aber man kann hindurchsehen.</value>

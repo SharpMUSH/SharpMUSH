@@ -124,7 +124,7 @@ public class WorldCommandIntegrationTests
 		await God($"&MAP`LEGEND`TOWER`HEIGHT {map}=3", map);
 		await Assert.That(await Eval($"worldline({map},2 1,6 1)/[worldline({map},2 2,6 2)]/[worldcell({map},2,2,0,sight height)]")).IsEqualTo("0/1/clear|3");
 
-		await Assert.That(await God($"@world/sight {map}/1,1/e=clear", "Sight")).Contains("Sight now passes the east side of 1,1,0.");
+		await Assert.That(await God($"@world/sight {map}/1,1/e=clear", "see through")).Contains("People can now see through the east side of 1,1,0.");
 		await Assert.That(await Eval($"worldline({map},0 1,2 1)/[worldcell({map},2,1,0,panes)]/[worldcell({map},2,1,0,screens)]")).IsEqualTo("1/w:clear/");
 		await Assert.That(string.Join('\n', await God($"@world {map}/1,1", "Sight"))).Contains("Sight east: clear");
 
@@ -145,7 +145,7 @@ public class WorldCommandIntegrationTests
 		await Assert.That((await reader.CellsAsync(watcher, number, window, default)).Expect<MapCellsDto>().Panes).IsEmpty().Because("a player learns what a side does by looking");
 
 		await Assert.That(await Eval($"worldline({map},0 0,200 0)/[worldsight({map},0 0,99)]/[worldsight({map},nowhere)]")).IsEqualTo("#-1 TOO FAR/#-1 BAD RADIUS/#-1 BAD PLACE");
-		await Assert.That(await God($"@world/sight {map}/1,1/e=dim", "Sight")).Contains("Sight at a side is clear or blocked; with nothing after =, the map's rules decide.");
+		await Assert.That(await God($"@world/sight {map}/1,1/e=dim", "own setting")).Contains("Give clear or blocked after =, or nothing there to use the map's own setting.");
 	}
 
 	[Test]
@@ -162,7 +162,7 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"iter(1 7,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("0 0");
 
 		await Assert.That(await God($"@world/sight {map}/6,4:3,4,/n=clear", "corner")).Contains("3,4, is not a corner: give it as <x2>,<y2>.");
-		await Assert.That(await God($"@world/sight {map}/6,4:3,4/n=clear", "Sight")).Contains("Sight now passes the north sides of 4 places.");
+		await Assert.That(await God($"@world/sight {map}/6,4:3,4/n=clear", "see through")).Contains("People can now see through the north sides of 4 places.");
 		await Assert.That(await Eval($"worldline({map},4 3,4 6)/[worldline({map},2 4,2 5)]")).IsEqualTo("1/0");
 		await Assert.That(await God($"@world/lock {map}/3,4:4,4/n=#TRUE", "north sides")).Contains("The north sides of 2 places are now locked.");
 		await Assert.That(await God($"@world/lock {map}/3,4:4,4/n=", "north sides")).Contains("The north sides of 2 places are now open.");

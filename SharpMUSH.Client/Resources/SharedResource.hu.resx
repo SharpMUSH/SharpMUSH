@@ -11209,16 +11209,16 @@
     <value>Korlát</value>
   </data>
   <data name="NavMapSightRules" xml:space="preserve">
-    <value>A térkép szabályai szerint</value>
+    <value>A térkép beállítása szerint</value>
   </data>
   <data name="NavMapSideSight" xml:space="preserve">
     <value>Kilátás ezen az oldalon át</value>
   </data>
   <data name="NavMapSightclear" xml:space="preserve">
-    <value>Szabad</value>
+    <value>Át lehet látni rajta</value>
   </data>
   <data name="NavMapSightblocked" xml:space="preserve">
-    <value>Takart</value>
+    <value>Eltakarja a kilátást</value>
   </data>
   <data name="NavMapSetSight" xml:space="preserve">
     <value>Kilátás beállítása</value>
@@ -11233,13 +11233,13 @@
     <value>A tervezett terep csak alkalmazás után számít.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
-    <value>Látszik, és mögé is látni</value>
+    <value>Nem takarja a kilátást</value>
   </data>
   <data name="NavMapTypeSightnear" xml:space="preserve">
-    <value>Látszik, de mögé nem látni</value>
+    <value>Eltakarja, ami mögötte van</value>
   </data>
   <data name="NavMapTypeSightblocked" xml:space="preserve">
-    <value>Kívülről nem látszik</value>
+    <value>Nem látszik, és mögé sem látni</value>
   </data>
   <data name="NavMapSettingsSight" xml:space="preserve">
     <value>Kilátás</value>
@@ -11263,19 +11263,19 @@
     <value>Falak</value>
   </data>
   <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Válassza ki, mit rajzol, majd húzza végig a helyek oldalai mentén a térképen.</value>
+    <value>Válassza ki, mit rajzol, majd rajzolja meg a térképen.</value>
   </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Mit rajzol</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
-    <value>Hogyan rajzol a húzás</value>
+    <value>A rajzolás módja</value>
   </data>
   <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Az oldalak mentén</value>
+    <value>Vonalanként</value>
   </data>
   <data name="NavMapWallsAround" xml:space="preserve">
-    <value>A lefedett helyek körül</value>
+    <value>Egy keret körvonala</value>
   </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>A másik irányba</value>
@@ -11287,10 +11287,19 @@
     <value>Rajzolás befejezése</value>
   </data>
   <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>Rajzolás: {0}. Húzza végig a helyek oldalai mentén, vagy kattintson egy oldalra.</value>
+    <value>{0}: húzza végig a helyek közötti vonalak mentén, vagy kattintson egy vonalra.</value>
   </data>
   <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>Rajzolás: {0}. Húzzon keretet a körülvenni kívánt helyek köré, vagy kattintson egy helyre.</value>
+    <value>{0}: húzzon keretet a térképen, hogy a körvonala mentén rajzoljon, vagy kattintson egy helyre, hogy minden oldalára rajzoljon.</value>
+  </data>
+  <data name="NavMapWallslock" xml:space="preserve">
+    <value>Zárt ajtó</value>
+  </data>
+  <data name="NavMapWallsoneway" xml:space="preserve">
+    <value>Egyirányú ajtó</value>
+  </data>
+  <data name="NavMapWallsopen" xml:space="preserve">
+    <value>Törlés</value>
   </data>
   <data name="NavMapWallswindow" xml:space="preserve">
     <value>Ablak</value>
@@ -11299,7 +11308,7 @@
     <value>Függöny</value>
   </data>
   <data name="NavMapWallsAboutwall" xml:space="preserve">
-    <value>Senki sem jut át rajta. A kilátás a térkép szabályait követi: a falak eltakarják, hacsak nem változtat rajta.</value>
+    <value>Senki sem jut át rajta. A kilátást is eltakarja, hacsak a térkép beállításai nem engedik, hogy átlássanak a falakon.</value>
   </data>
   <data name="NavMapWallsAboutwindow" xml:space="preserve">
     <value>Senki sem jut át rajta, de át lehet látni rajta.</value>
