@@ -178,15 +178,10 @@ Each kind may have:
 - `levels`: the levels it is on, such as `-1`, `"-3:-1"`, `"0:"` or `":-1"`; left out, every level
 
 ```sharp
-> &MAP`LAYERS`GULLS Isle={"kind":"sky","sprite":"gull","count":4}
 > &MAP`LAYERS`DEEP Isle={"kind":"dark","strength":80,"levels":":-1"}
 ```
 
-Output:
-```
-Isle/MAP`LAYERS`GULLS - Set.
-Isle/MAP`LAYERS`DEEP - Set.
-```
+Output: ``Isle/MAP`LAYERS`DEEP - Set.``
 
 A map has the layers of the map around it too. A layer of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile layers softcode]. A layer with a mistake is not drawn, and Map settings says what is wrong.
 
@@ -293,18 +288,13 @@ Output: ``Isle/MAP`LAYERS`WINTER - Set.``
 
 A layer can be softcode that gives the JSON object. It is evaluated for each player who looks: `%#` is that player, `%0` is the level, and the map is the executor. No text, or `none`, is no layer.
 
-Darkness that deepens at nine in the evening, and fog that lifts for a player who has a `LANTERN` attribute:
+Fog that lifts for a player who has a `LANTERN` attribute:
 
 ```sharp
-> &MAP`LAYERS`NIGHT Isle=json(object,kind,json(string,dark),strength,if(gt(timefmt($H),20),60,20))
 > &MAP`LAYERS`SEAFOG Isle=if(hasattr(%#,LANTERN),none,json(object,kind,json(string,fog),strength,85))
 ```
 
-Output:
-```
-Isle/MAP`LAYERS`NIGHT - Set.
-Isle/MAP`LAYERS`SEAFOG - Set.
-```
+Output: ``Isle/MAP`LAYERS`SEAFOG - Set.``
 
 Weather from an attribute that the rest of the game uses too, `clear` for none:
 
