@@ -196,7 +196,7 @@ Being a wizard (`game.wizard`) is split into groups, so a custom role can hand o
 | `feed.admin` | @feed on every kind: defining kinds, their taps, members and limits (a kind's owner runs its own without it); see [@feed] |
 | `softcode.sidefx` | side-effect functions, when the `sidefx_flag` option asks for the SIDEFX flag; see [SIDEFX] |
 | `oob.engine` | sending the server's own `sharp.` packages with `oob()` or `@oob`, such as `sharp.play`, to correct what the server sent; see [oob engine] |
-| `ids.admin` | defining id sets with @ids/define, for owners you control; using a set needs control of its owner instead. See [@ids/define] |
+| `ids.admin` | [@ids/define], for owners you control |
 | `wiki.admin` | wiki requirements (setting them, and skipping them), protecting and publishing pages; see [wiki permissions] |
 | `server.operate` | @shutdown, @dump, @dbck, @purge, @readcache, @backup, @storage, @log, @slave, @kick, @uptime details |
 

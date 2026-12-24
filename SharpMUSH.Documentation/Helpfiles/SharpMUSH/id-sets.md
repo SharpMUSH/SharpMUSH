@@ -85,19 +85,12 @@ Defining and undefining need the `ids.admin` permission, which the wizard role a
 ```sharp
 > @ids/define board_seen=News
 > @ids/define board_posts=News
-> @ids/list
 ```
 
 Output:
 ```
 Id set BOARD_SEEN is owned by News.
 Id set BOARD_POSTS is owned by News.
-+================================< Id sets >=================================+
-| Set          Owner                                                         |
-| -------------------------------------------------------------------------- |
-| BOARD_POSTS  News                                                          |
-| BOARD_SEEN   News                                                          |
-+============================================================================+
 ```
 
 ## ids()
@@ -210,9 +203,11 @@ Output:
 
 Whoever controls a set's owner may read and change that set, on any object or player. Nobody else may, not even on their own character. [@feed] works the same way: a wizard names the owner, and control of the owner does the rest.
 
-So a board that owns `board_seen` marks what each player has read without being a wizard, and can't reach any other set on them. The players can't look at the marks or change them. To show someone what is in a set, have its owner's softcode answer for it.
+So a board that owns `board_seen` marks what each player has read without being a wizard. The players can't look at the marks or change them. To show someone what is in a set, have its owner's softcode answer for it.
 
-Control is what [controls()] says. While `protection_flags` is on, the sets of an owner set NOMODIFY can be read but not changed. If the owner is destroyed, nobody can use the set until it is defined again; the ids stay.
+Control is what [controls()] says, so things with the same owner control each other: a board and a map that both belong to one player can use each other's sets. To keep them apart, give them different owners, or set [INHERIT] on the one to protect.
+
+While `protection_flags` is on, the sets of an owner set NOMODIFY can be read but not changed. If the owner is destroyed, nobody can use the set until it is defined again; the ids stay.
 
 To let someone who is not a wizard define sets, allow `ids.admin` on a role ([@role]). They still need control of the objects they name as owners, and it lets them into nobody else's sets.
 
