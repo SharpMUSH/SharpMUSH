@@ -18,7 +18,8 @@ Two version numbers matter:
   ranges (`1:5`), boxes (`60:80/30:40/0`), surroundings (`70~10/37~8/0`) and `all`. They are stored apart from attributes.
   `@ids/define` names a set and the object that owns it, and needs the new `ids.admin` permission, which the wizard role
   allows. Whoever controls the owner uses the set on anyone, so a board marks what players have read without being a
-  wizard, and players see nothing of it. World format 5: an older server refuses a world this one has opened.
+  wizard, and players see nothing of it. `@ids` and `@ids/list` show owners with their dbref and flags. World
+  format 5: an older server refuses a world this one has opened.
 - `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
   inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
   Rooms have the colours of the map's legend, show their names on the portal when pointed at, and are links where the
