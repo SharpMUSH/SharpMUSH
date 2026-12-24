@@ -82,7 +82,7 @@ public partial class LightningDatabase
 	}
 
 	/// <summary>
-	/// The accounts' attributes go with the accounts: every row under a holder's number (<see cref="AccountHolders"/>), whose
+	/// The accounts' attributes and id sets go with the accounts: every row under a holder's number (<see cref="AccountHolders"/>), whose
 	/// keys all start with the four bytes of a negative number. Holder attributes are in no index, so nothing else moves.
 	/// A value goes uncompressed, since the dictionary it was compressed with belongs to the world it leaves, and an
 	/// attribute is owned by God (#1), since its owner's number means another object in the other world.
@@ -91,7 +91,7 @@ public partial class LightningDatabase
 	{
 		byte[] negative = [0xFF, 0xFF, 0xFF, 0xFF];
 		static bool HolderRow(byte[] key) => key.Length >= 8 && Keys.ReadDbref(key) < AccountHolders.Ceiling;
-		foreach (var table in new[] { Tables.AttrMeta, Tables.AttrVal, Tables.AttrCount })
+		foreach (var table in new[] { Tables.AttrMeta, Tables.AttrVal, Tables.AttrCount, Tables.IdSet })
 			foreach (var key in target.Range(table, negative).Select(row => row.Key).Where(HolderRow).ToList()) target.Delete(table, key);
 
 		var dictionaries = new Dictionary<int, DictionaryCodec?>();
@@ -101,6 +101,8 @@ public partial class LightningDatabase
 			target.Put(Tables.AttrVal, row.Key, Uncompressed(source, row.Value, dictionaries));
 		foreach (var row in source.Range(Tables.AttrCount, negative).Where(row => HolderRow(row.Key)))
 			target.Put(Tables.AttrCount, row.Key, row.Value);
+		foreach (var row in source.Range(Tables.IdSet, negative).Where(row => HolderRow(row.Key)))
+			target.Put(Tables.IdSet, row.Key, row.Value);
 
 		TransferAccountBuckets(source, target);
 	}

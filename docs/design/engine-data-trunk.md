@@ -179,6 +179,8 @@ these groups:
   only the portal's load reads them back.
 - **Page log:** `GetPageLogQuery`, `GetPageConversationsQuery`. The log grows with every page while
   `page_log` is on, and only the portal reads it, once per load and per conversation opened.
+- **Id sets:** `ScanIdSetsQuery`, `GetIdSetsQuery` (`IIdSetStore`). A read mark moves with every post read, and a
+  scan reads one small row per 1,024 ids.
 - **Attribute indexes:** `GetIndexedAttributeQuery`, `CountIndexedAttributeQuery`,
   `CountAttributeCopiesQuery` (`IAttributeIndexStore`). Every write of an indexed attribute would
   invalidate them, and a page of an index costs less than a cache round trip. The index commands

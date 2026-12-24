@@ -13,6 +13,10 @@ Two version numbers matter:
 
 - The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
   browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+- Id sets keep many whole numbers, or places such as x/y/z, on an object under a name: which posts a player has read,
+  which parts of a map they have seen. `@ids` changes them, `ids()` reads one and `idscan()` compares several, with
+  ranges (`1:5`), boxes (`60:80/30:40/0`), surroundings (`70~10/37~8/0`) and `all`. They are stored apart from attributes
+  and guarded as an attribute of the same name is. World format 5: an older server refuses a world this one has opened.
 
 ### Changed
 

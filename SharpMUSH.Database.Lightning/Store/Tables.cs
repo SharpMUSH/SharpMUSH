@@ -35,6 +35,9 @@ public static class Tables
 	/// <summary>A free number → when it was freed, so taking one by number finds its <see cref="FreeByTime"/> key.</summary>
 	public static readonly TableDef FreeByNumber = TableDef.Node("free.num");
 	public static readonly RecordTable<AttrMetaRecord> AttrMeta = TableDef.Node("attr.meta").Holding(Codec.Types.AttrMetaRecord);
+	/// <summary>Id sets: dbref + 0x00 + set name + 0x00 + <see cref="IdBlockKey"/> → which of the block's 1,024 ids are in
+	/// (<see cref="IdBlock"/>). See <c>LightningDatabase.IdSets.cs</c>.</summary>
+	public static readonly TableDef IdSet = TableDef.Node("id.set");
 	public static readonly TableDef AttrVal = TableDef.Node("attr.val");
 	public static readonly RecordTable<AttributeFlagRecord> AttrFlag = TableDef.Node("attr.flag").Holding(Codec.Types.AttributeFlagRecord);
 	public static readonly RecordTable<AttributeEntryRecord> AttrEntry = TableDef.Node("attr.entry").Holding(Codec.Types.AttributeEntryRecord);
