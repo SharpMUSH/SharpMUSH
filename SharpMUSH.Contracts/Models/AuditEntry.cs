@@ -129,6 +129,9 @@ public static class AuditActions
 	public const string PlayerDestroy = "player.destroy";
 	public const string PlayerPassword = "player.password";
 	public const string PlayerBoot = "player.boot";
+
+	/// <summary>A player's own input or output limits set or cleared.</summary>
+	public const string PlayerThrottle = "player.throttle";
 	public const string PlayerWarn = "player.warn";
 	public const string BanAdd = "ban.add";
 	public const string BanLift = "ban.lift";
@@ -198,7 +201,7 @@ public static class AuditActions
 	public static readonly IReadOnlyList<string> All =
 	[
 		AccountStatus, AccountPassword, CharacterLink, CharacterUnlink, PlayerCreate, PlayerDestroy, PlayerPassword, PlayerBoot,
-		PlayerWarn, BanAdd, BanLift, BanExpired,
+		PlayerWarn, PlayerThrottle, BanAdd, BanLift, BanExpired,
 		RoleSave, RoleDelete, RoleAssign, RoleUnassign, RoleOverride, PermissionDefine, PermissionRemove,
 		CategorySave, CategoryRename, CategoryDelete, SitelockAdd, SitelockRemove,
 		BannedNameAdd, BannedNameRemove, ConfigSet, ConfigImport, RestrictionSet, RestrictionClear,

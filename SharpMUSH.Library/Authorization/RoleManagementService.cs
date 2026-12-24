@@ -41,7 +41,14 @@ public sealed record RoleDraft(
 	string Category,
 	string? Color,
 	int Priority,
-	IReadOnlyDictionary<string, PermissionState> Permissions);
+	IReadOnlyDictionary<string, PermissionState> Permissions)
+{
+	/// <summary>
+	/// The input and output limits the role sets, by <see cref="ThrottleLimits.NameOf"/> (0 for no limit), or null to
+	/// leave the stored role's as they are.
+	/// </summary>
+	public IReadOnlyDictionary<string, uint>? Limits { get; init; }
+}
 
 /// <summary>
 /// Every change to roles, assignments and overrides, from the portal and from the game (<c>@role</c>, <c>@permission</c>,
@@ -696,6 +703,8 @@ public sealed partial class RoleManagementService(
 			if (state != PermissionState.Inherit) permissions[canonical] = state;
 		}
 
+		if (draft.Limits is { } proposed && LimitRefusal(slug, proposed) is { } badLimit) return Refuse<SharpRole>(RoleRefusalKind.Invalid, badLimit);
+
 		var me = (await ActorGrantsAsync(actor, ct)).Context;
 		if (Unauthorized(me) is { } refusal) return refusal;
 		if (existing is { IsSystem: true } && existing.Priority != draft.Priority)
@@ -721,6 +730,7 @@ public sealed partial class RoleManagementService(
 			Priority = draft.Priority,
 			IsSystem = existing?.IsSystem ?? false,
 			Permissions = permissions,
+			Limits = new Dictionary<string, uint>(draft.Limits ?? existing?.Limits ?? [], StringComparer.OrdinalIgnoreCase),
 			CreatedAt = existing?.CreatedAt ?? now,
 			UpdatedAt = now
 		};
@@ -729,6 +739,24 @@ public sealed partial class RoleManagementService(
 			await invalidator.InvalidateAsync(holder, ct);
 		await mediator.Send(new InvalidateGrantsCommand(null), ct);
 		return role;
+	}
+
+	/// <summary>
+	/// Why a role may not carry <paramref name="limits"/>, or null when it may. The roles nobody is assigned take none:
+	/// what they would set for everyone is the game's own <c>@config</c> options.
+	/// </summary>
+	private static string? LimitRefusal(string slug, IReadOnlyDictionary<string, uint> limits)
+	{
+		if (limits.Count > 0 && BuiltInRoles.IsImplicit(slug))
+			return $"Everyone's limits are the game's options: see @config {ThrottleLimits.NameOf(ThrottleLimit.InputLimit)}. Set a limit on a role you assign.";
+		foreach (var (name, value) in limits)
+		{
+			if (!ThrottleLimits.TryParseName(name, out var limit))
+				return ThrottleLimits.UnknownName(name);
+			if (!ThrottleLimits.IsValid(limit, value)) return ThrottleLimits.ValueRule(limit);
+		}
+
+		return null;
 	}
 
 	/// <summary>The target account's canonical id when the actor may change it, else null.</summary>

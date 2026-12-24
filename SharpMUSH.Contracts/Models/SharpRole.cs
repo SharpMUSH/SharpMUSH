@@ -38,6 +38,12 @@ public class SharpRole
 	/// <summary>Per-scope stance. Absent keys are treated as <see cref="PermissionState.Inherit"/>.</summary>
 	public Dictionary<string, PermissionState> Permissions { get; set; } = new();
 
+	/// <summary>
+	/// The input and output limits the role sets, by <see cref="ThrottleLimits.NameOf"/>; 0 is no limit. One not here is
+	/// left to the player's other roles, then the game's options.
+	/// </summary>
+	public Dictionary<string, uint> Limits { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>Creation time (unix ms).</summary>
 	public long CreatedAt { get; set; }
 

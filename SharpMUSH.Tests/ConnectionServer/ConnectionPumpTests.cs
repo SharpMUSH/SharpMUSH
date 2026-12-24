@@ -1,3 +1,4 @@
+using SharpMUSH.SocketServer.Models;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -133,7 +134,8 @@ public class ConnectionPumpTests
 		ITerminalReplayStore? replay = null,
 		IResumeTokenStore? resume = null,
 		SessionSinkRegistry? registry = null,
-		DetachedSessionTracker? tracker = null)
+		DetachedSessionTracker? tracker = null,
+		OutputSettingsHolder? settings = null)
 		=> new(
 			NullLogger<ConnectionPump>.Instance,
 			conn,
@@ -143,7 +145,8 @@ public class ConnectionPumpTests
 			resume ?? new ResumeTokenService(),
 			registry ?? new SessionSinkRegistry(),
 			tracker ?? new DetachedSessionTracker(new ManualScheduler()),
-			TimeSpan.FromSeconds(120));
+			TimeSpan.FromSeconds(120),
+			settings: settings);
 
 	[Test]
 	public async Task Publishes_input_frame_then_detaches_on_close()
@@ -729,5 +732,32 @@ public class ConnectionPumpTests
 		await Assert.That(tracker.IsDetached(7)).IsFalse();
 		await conn.DidNotReceive().DisconnectAsync(7);
 		await bus.DidNotReceive().Publish(Arg.Any<SessionDetachedMessage>(), Arg.Any<CancellationToken>());
+	}
+
+	private static ConnectionServerService.ConnectionData Connection(string? player, int? limit) => new(42, player,
+		ConnectionServerService.ConnectionState.Connected, _ => ValueTask.CompletedTask, _ => ValueTask.CompletedTask, () => Encoding.UTF8,
+		() => { }, null, new ProtocolCapabilities(), null)
+	{ InputLimit = limit };
+
+	/// <summary>Before anyone logs in the guest limit holds; a player's own holds after, and only once it is known.</summary>
+	[Test]
+	[Arguments(null, null, true)]
+	[Arguments("#7", 200, true)]
+	[Arguments("#7", 1000, false)]
+	[Arguments("#7", null, false)]
+	public async Task A_line_over_the_connections_limit_is_reported_instead_of_sent_on(string? player, int? limit, bool refused)
+	{
+		var bus = Substitute.For<IMessageBus>();
+		var connections = Substitute.For<IConnectionServerService>();
+		connections.Get(42).Returns(Connection(player, limit));
+		var settings = new OutputSettingsHolder();
+		settings.Replace(new OutputSettingsMessage(new Dictionary<string, string>()) { GuestInputLimit = 300 });
+		var line = new string('x', 500);
+
+		await MakePump(bus, connections, Substitute.For<IDescriptorGeneratorService>(), settings: settings)
+			.RunAsync(new FakeTransport("{\"type\":\"hello\"}", line), 42, CancellationToken.None);
+
+		await bus.Received(refused ? 1 : 0).Publish(Arg.Is<InputRefusedMessage>(m => m.Handle == 42 && m.Length == 500), Arg.Any<CancellationToken>());
+		await bus.Received(refused ? 0 : 1).Publish(Arg.Is<WebSocketInputMessage>(m => m.Input == line), Arg.Any<CancellationToken>());
 	}
 }

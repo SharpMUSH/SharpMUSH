@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Fjern gjenstanden fra sted {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Grenser for inndata og utdata</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Tegn i én sendt linje</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Sendte linjer per minutt</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Tegn én funksjon kan lage</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Tegn per minutt sendt til andre</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} til {1}, eller none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>De gjelder for alle som har rollen. Et tomt felt overlater grensen til de andre rollene deres og spillets innstillinger. Setter flere roller en grense, gjelder den laveste.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Grensene for alle settes i spillets innstillinger.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Et tomt felt overlater grensen til figurens roller og spillets innstillinger. Den grå verdien gjelder da.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Satt av rollen {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Satt av spillets innstillinger</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Grenser lagret for {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Over en grense det siste døgnet</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Ingen har gått over en grense det siste døgnet.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Antall ganger</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Siste gang</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Grense</value>
+  </data>
 </root>

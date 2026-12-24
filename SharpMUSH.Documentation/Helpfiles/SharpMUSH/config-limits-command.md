@@ -16,6 +16,11 @@
       "lookup": "@config limits evaluation and queue limits"
     },
     {
+      "id": "input-and-output-limits",
+      "heading": "Input and output limits",
+      "lookup": "@config limits input and output limits"
+    },
+    {
       "id": "connection-and-alias-limits",
       "heading": "Connection and alias limits",
       "lookup": "@config limits connection and alias limits"
@@ -64,12 +69,24 @@ Limits and other constants.
 - `memo_max_bytes=<number>`: The most memory, in bytes, [memo()] may keep answers in. Past it the least recently used answers are dropped; 0 keeps none.
 - `memo_max_entries=<number>`: The most answers [memo()] may keep. Past it the least recently used answers are dropped; 0 keeps none.
 - `memo_window=<number>`: The most seconds a [memo()] answer is kept; 0 for no time limit. An attribute it read changing drops it sooner.
-- `guest_output_limit=<number>`: The most characters one function may produce while a guest's input is evaluated, from 1024 to 5242880; 65536 by default. Everyone else may produce 5242880.
 - `guest_paycheck=<number>`: Accepted but ignored; SharpMUSH has no money.
 - `max_guest_pennies=<number>`: Accepted but ignored; SharpMUSH has no money.
 - `player_name_len=<number>`: The maximum length of a player name.
 - `queue_entry_cpu_time=<number>`: The maximum number of milliseconds a queue entry can take to run.
 - `use_quota=<boolean>`: Controls if quotas are used to limit the number of objects a player can own.
+
+## Input and output limits
+
+How much a player may send into the game, or have it produce. A role sets its own with `@role/limit`, and one player's are set with [@throttle], which explains how they work. A rate of 0 is no limit.
+
+- `input_limit=<number>`: The most characters in one line a player sends, from 128 to 5242880; 5242880 by default.
+- `input_rate=<number>`: The most lines a player sends in a minute; 0 by default.
+- `output_limit=<number>`: The most characters one function may produce for a player, from 1024 to 5242880; 5242880 by default.
+- `output_rate=<number>`: The most characters a minute a player's commands and code send to other people; 0 by default.
+- `guest_input_limit=<number>`: `input_limit` for guests and connections not logged in; 8192 by default.
+- `guest_input_rate=<number>`: `input_rate` for guests and connections not logged in; 120 by default.
+- `guest_output_limit=<number>`: `output_limit` for guests and connections not logged in; 65536 by default.
+- `guest_output_rate=<number>`: `output_rate` for guests; 50000 by default.
 
 ## Connection and alias limits
 

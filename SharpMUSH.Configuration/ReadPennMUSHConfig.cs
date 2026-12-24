@@ -334,6 +334,13 @@ public static partial class ReadPennMushConfig
 			{
 				GlobalQueueLimit = UnsignedInteger(Get(nameof(LimitOptions.GlobalQueueLimit)), d.Limit.GlobalQueueLimit),
 				GuestOutputLimit = UnsignedInteger(Get(nameof(LimitOptions.GuestOutputLimit)), d.Limit.GuestOutputLimit),
+				InputLimit = UnsignedInteger(Get(nameof(LimitOptions.InputLimit)), d.Limit.InputLimit),
+				GuestInputLimit = UnsignedInteger(Get(nameof(LimitOptions.GuestInputLimit)), d.Limit.GuestInputLimit),
+				InputRate = UnsignedInteger(Get(nameof(LimitOptions.InputRate)), d.Limit.InputRate),
+				GuestInputRate = UnsignedInteger(Get(nameof(LimitOptions.GuestInputRate)), d.Limit.GuestInputRate),
+				OutputLimit = UnsignedInteger(Get(nameof(LimitOptions.OutputLimit)), d.Limit.OutputLimit),
+				OutputRate = UnsignedInteger(Get(nameof(LimitOptions.OutputRate)), d.Limit.OutputRate),
+				GuestOutputRate = UnsignedInteger(Get(nameof(LimitOptions.GuestOutputRate)), d.Limit.GuestOutputRate),
 				MaxGalleryImages = UnsignedInteger(Get(nameof(LimitOptions.MaxGalleryImages)), d.Limit.MaxGalleryImages),
 				CommandBurstSize = UnsignedInteger(Get(nameof(LimitOptions.CommandBurstSize)), d.Limit.CommandBurstSize),
 				PushIdleSeconds = UnsignedInteger(Get(nameof(LimitOptions.PushIdleSeconds)), d.Limit.PushIdleSeconds),

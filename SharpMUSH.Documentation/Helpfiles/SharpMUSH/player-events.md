@@ -5,7 +5,8 @@
   "lookup": "Player Events",
   "aliases": ["Event Player", "Event Role"],
   "sections": [
-    {"id": "channels-accounts", "heading": "Channels, warnings and accounts", "lookup": "player events channels and accounts"},
+    {"id": "channels-accounts", "heading": "Channels and accounts", "lookup": "player events channels and accounts"},
+    {"id": "warnings-limits", "heading": "Warnings and limits", "lookup": "player events warnings and limits"},
     {"id": "roles", "heading": "Roles", "lookup": "player events roles"},
     {"id": "context", "heading": "Context", "lookup": "player events context"}
   ]
@@ -25,19 +26,24 @@
 - **player\`inactivity**
 - Triggered when idle players are disconnected. Only run if at least one player gets idlebooted (Or auto-hidden), not at every inactivity check. The check runs every minute: a player idle longer than idle_timeout is disconnected, unless they may idle (the Idle power, wizards and royalty); one who may idle and is UNFINDABLE is hidden instead, if they may hide. A web portal tab is never idlebooted. With idle_timeout 0, the default, nobody is.
 
-## Channels, warnings and accounts
+## Channels and accounts
 
 - **player\`channels** (*objid*, *cause*, *channel*)
 - Triggered for a connected player when their channel list may have changed. *<cause>* is one of connect, resume, join, leave, status (a change to their own channel flags, such as a gag or a title), rename or delete; *<channel>* is the channel concerned (its new name after a rename), and empty on connect and resume. resume is a web connection that came back to its session, still logged in (a page reload, or a dropped connection), and is sent the list again. Not triggered for a player who is not connected: they are sent their whole list when they connect.
-
-- **player\`warn** (*objid*, *reason*, *account*)
-- Stoppable. Triggered when staff warn a character from the web portal's moderation page. %# is the staff member's character, *<objid>* the warned character, *<reason>* what staff wrote, and *<account>* the staff member's account name. SharpMUSH keeps no warning itself beyond the audit log entry: the handler decides what a warning does, such as sending mail, opening a job or keeping a count. Nothing happens when the handler has no PLAYER\`WARN attribute.
 
 - **player\`link** (*objid*, *account*)
 - Triggered when a character is linked to an account, however it happened: @account/link, @account/claim or claim at the connect screen, the web portal, or a package. *<account>* is the account's `#acct:<key>`, as account() returns it. A character moved from one account to another triggers player\`unlink for the old account, then player\`link for the new one. %# is #1.
 
 - **player\`unlink** (*objid*, *account*)
 - Triggered when a character is taken off an account, by @account/unlink, the web portal, or a move to another account. *<account>* is the `#acct:<key>` of the account it left. The character itself is kept. %# is #1.
+
+## Warnings and limits
+
+- **player\`warn** (*objid*, *reason*, *account*)
+- Stoppable. Triggered when staff warn a character from the web portal's moderation page. %# is the staff member's character, *<objid>* the warned character, *<reason>* what staff wrote, and *<account>* the staff member's account name. SharpMUSH keeps no warning itself beyond the audit log entry: the handler decides what a warning does, such as sending mail, opening a job or keeping a count. Nothing happens when the handler has no PLAYER\`WARN attribute.
+
+- **player\`throttle** (*objid*, *descriptor*, *limit*, *value*, *times*)
+- Triggered when a player goes over an input or output limit (see [@throttle]), at most once a minute for each player and limit. *<limit>* is input_limit, input_rate, output_limit or output_rate, *<value>* what it is set to, and *<times>* how often they went over it since the last time this was triggered. %# is the player. For a connection nobody is logged in on, *<objid>* is empty, *<descriptor>* names it and %# is #1; otherwise *<descriptor>* is empty.
 
 ### Roles
 

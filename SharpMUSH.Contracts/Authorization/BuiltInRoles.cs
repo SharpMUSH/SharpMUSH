@@ -225,6 +225,7 @@ public static class BuiltInRoles
 			Priority = role.Priority,
 			IsSystem = role.IsSystem,
 			Permissions = permissions,
+			Limits = role.Limits,
 			CreatedAt = created,
 			UpdatedAt = updated
 		};

@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Throttling;
 using Mediator;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -55,8 +56,8 @@ public class PortalEvalControlTests
 
 		var parser = Substitute.For<IMUSHCodeParser>();
 		var service = new PortalCommandService(parser, scheduler, new CommandOutputCapture(), mediator, permissions,
-			Substitute.For<IOptionsWrapper<SharpMUSHOptions>>(), Options.Create(new PortalCommandOptions()),
-			NullLogger<PortalCommandService>.Instance);
+			Options.Create(new PortalCommandOptions()), NullLogger<PortalCommandService>.Instance,
+			Throttling.ThrottleStub.With(EffectiveThrottles.Unlimited));
 
 		var outcome = await service.EvaluateAsync("account-e", player, null, thing.Object().DBRef,
 			new PortalEvalRequest("[set(me,TAKEN:1)]", Object: 52));

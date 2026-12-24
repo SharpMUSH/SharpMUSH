@@ -207,7 +207,10 @@
             editing.IsSystem,
             new Dictionary<string, string>(_draft.Permissions),
             editing.CreatedAt,
-            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+        {
+            Limits = _draft.Limits.Set()
+        };
 
         var result = await Roles.UpsertAsync(model);
         _saving = false;

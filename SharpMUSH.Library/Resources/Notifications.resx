@@ -111,6 +111,9 @@
   <data name="PermissionDeniedNeedsAnyPermission" xml:space="preserve">
     <value>Permission denied. You need one of these permissions: {0}.</value>
   </data>
+  <data name="PermissionDeniedOutranked" xml:space="preserve">
+    <value>Permission denied. {0} does not rank below you.</value>
+  </data>
   <data name="PermissionDeniedGodOnly" xml:space="preserve">
     <value>Permission denied. Only God can do that.</value>
   </data>

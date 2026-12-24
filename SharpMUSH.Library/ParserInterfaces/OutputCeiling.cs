@@ -1,4 +1,5 @@
 using SharpMUSH.Library.Definitions;
+using SharpMUSH.Library.Throttling;
 
 namespace SharpMUSH.Library.ParserInterfaces;
 
@@ -12,28 +13,41 @@ public sealed class OutputCeiling
 {
 	private static readonly AsyncLocal<OutputCeiling?> Ambient = new();
 
-	private OutputCeiling(int limit, LimitExceededFlag? flag) => (Limit, Flag) = (limit, flag);
+	private readonly int _limit;
+
+	private OutputCeiling(int limit, LimitExceededFlag? flag, PlayerThrottle? throttle)
+		=> (_limit, Flag, Throttle) = (limit, flag, throttle);
 
 	public static OutputCeiling? Current => Ambient.Value;
 
 	/// <summary>Most UTF-16 code units one function may produce in this flow.</summary>
-	public int Limit { get; }
+	public int Limit => Throttle is { } throttle ? Math.Min(_limit, throttle.Limits.OutputCeiling) : _limit;
 
 	/// <summary>The limit flag of the evaluation that lowered the ceiling.</summary>
 	public LimitExceededFlag? Flag { get; }
+
+	/// <summary>
+	/// The throttle of the player whose line set this flow off: what it sends other people counts against them. Null when
+	/// no player's line did.
+	/// </summary>
+	public PlayerThrottle? Throttle { get; }
 
 	/// <summary>The ceiling a new parser root starts with.</summary>
 	public static int CurrentLimit => Current?.Limit ?? FunctionLimits.MaxOutputCodeUnits;
 
 	/// <summary>
-	/// Lowers the ceiling to <paramref name="state"/>'s for the rest of this flow, until disposed.
-	/// A state that would not lower it changes nothing: an evaluation never raises the ceiling.
+	/// Lowers the ceiling to <paramref name="state"/>'s, and makes its throttle this flow's, until disposed.
+	/// A state that would do neither changes nothing: an evaluation never raises the ceiling.
 	/// </summary>
 	public static IDisposable? Enter(ParserState state)
 	{
-		if (state.OutputLimit >= CurrentLimit) return null;
 		var previous = Current;
-		Ambient.Value = new OutputCeiling(state.OutputLimit, state.LimitExceeded);
+		var lowers = state.OutputLimit < CurrentLimit;
+		var throttle = state.Throttle ?? previous?.Throttle;
+		if (!lowers && ReferenceEquals(throttle, previous?.Throttle)) return null;
+		Ambient.Value = lowers
+			? new OutputCeiling(state.OutputLimit, state.LimitExceeded, throttle)
+			: new OutputCeiling(CurrentLimit, previous?.Flag, throttle);
 		return new Scope(previous);
 	}
 

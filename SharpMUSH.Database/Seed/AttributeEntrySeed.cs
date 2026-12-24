@@ -149,6 +149,8 @@ public static class AttributeEntrySeed
 		("STARTUP", ["no_command","prefixmatch"]),
 		("SUCCESS", ["no_command","prefixmatch"]),
 		("TFPREFIX", ["no_command","no_inherit","no_clone","prefixmatch"]),
+		// The limits @throttle sets on one player (PlayerThrottleSettings): only the engine writes it.
+		("THROTTLE", ["no_command","no_clone","internal"]),
 		("TOTCMDS", ["no_clone","wizard","locked","prefixmatch"]),
 		("TPORT", ["no_command","prefixmatch"]),
 		("TZ", ["no_command","visual"]),

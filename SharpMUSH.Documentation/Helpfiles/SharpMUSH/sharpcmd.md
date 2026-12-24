@@ -83,8 +83,8 @@ These '@' commands are only usable by wizards or privileged players:
 | [@rejectmotd]   | [@respond]      | [@role]         | [@rxlevel]      | [@secret]       |
 | [@shutdown]     | [@site]         | [@sitelock]     | [@slave]        | [@snapshot]     |
 | [@sql]          | [@squota]       | [@storage]      | [@suggest]      | [@tag]          |
-| [@toggledef]    | [@txlevel]      | [@uptime]       | [@wall]         | [@wizmotd]      |
-| [@wizwall]      | [cd]            | [ch]            | [cv]            |                 |
+| [@throttle]     | [@toggledef]    | [@txlevel]      | [@uptime]       | [@wall]         |
+| [@wizmotd]      | [@wizwall]      | [cd]            | [ch]            | [cv]            |
 
 # }
 "}" is a special prefix which can be used before any command. It causes the MUSH to show debug information when evaluating that command (the same as if you had the DEBUG flag set), and for any $-commands which are triggered by the command.

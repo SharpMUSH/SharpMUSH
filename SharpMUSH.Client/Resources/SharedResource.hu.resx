@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Tárgy levétele a(z) {0} helyről</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Bemeneti és kimeneti korlátok</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Karakterek egy elküldött sorban</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Elküldött sorok percenként</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Egy függvény által előállítható karakterek</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Másoknak küldött karakterek percenként</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} és {1} között, vagy none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Mindenkire érvényes, akihez a szerep hozzá van rendelve. Az üres mező a többi szerepükre és a játék beállításaira hagyja a korlátot. Ha több szerep is megad egy korlátot, a legalacsonyabb érvényes.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>A mindenkire vonatkozó korlátok a játék beállításaiban vannak.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Az üres mező a karakter szerepeire és a játék beállításaira hagyja a korlátot. Ilyenkor a szürke érték érvényes.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>A(z) {0} szerep állította be</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>A játék beállításai szerint</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Korlátok mentve: {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Korlátot túllépők az elmúlt napban</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Az elmúlt napban senki sem lépett túl korlátot.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Alkalom</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Utoljára</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Korlát</value>
+  </data>
 </root>

@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Ukloni predmet s mjesta {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Ograničenja unosa i ispisa</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Znakova u jednom poslanom retku</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Poslanih redaka u minuti</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Znakova koje jedna funkcija smije proizvesti</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Znakova u minuti poslanih drugima</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} do {1}, ili none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Vrijede za sve kojima je uloga dodijeljena. Prazno polje prepušta ograničenje njihovim drugim ulogama i opcijama igre. Ako ga postavlja više uloga, vrijedi najniže.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Ograničenja za sve postavljaju se u opcijama igre.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Prazno polje prepušta ograničenje ulogama lika i opcijama igre. Tada vrijedi siva vrijednost.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Postavila uloga {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Postavljeno u opcijama igre</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Ograničenja spremljena za {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Prekoračena ograničenja u zadnjih 24 sata</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Nitko nije prekoračio ograničenje u zadnja 24 sata.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Broj puta</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Zadnji put</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Ograničenje</value>
+  </data>
 </root>

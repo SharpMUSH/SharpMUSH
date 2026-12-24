@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Object van plaats {0} halen</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Limieten voor invoer en uitvoer</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Tekens in één verzonden regel</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Verzonden regels per minuut</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Tekens die één functie mag produceren</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Tekens per minuut naar anderen</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} tot {1}, of none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Deze gelden voor iedereen met deze rol. Een leeg vak laat die limiet over aan hun andere rollen en de spelopties. Stellen meerdere rollen een limiet in, dan geldt de laagste.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>De limieten voor iedereen staan in de spelopties.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Een leeg vak laat die limiet over aan de rollen van het personage en de spelopties. De grijze waarde geldt dan.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Ingesteld door de rol {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Ingesteld door de spelopties</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Limieten opgeslagen voor {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Limiet overschreden in de afgelopen dag</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Niemand heeft de afgelopen dag een limiet overschreden.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Aantal keer</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Laatste keer</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Limiet</value>
+  </data>
 </root>

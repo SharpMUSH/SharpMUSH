@@ -358,8 +358,41 @@ public record LimitOptions(
 	/// <summary>Default output ceiling for guests, in UTF-16 code units.</summary>
 	public const uint DefaultGuestOutputLimit = 65536;
 
-	[SharpConfig(Name = "guest_output_limit", Category = "Limit", Description = "Maximum characters one function may produce while a guest's input is evaluated; everyone else has 5242880", Group = "Players", Order = 4, Min = 1024, Max = 5242880)]
+	[SharpConfig(Name = "guest_output_limit", Category = "Limit", Description = "Maximum characters one function may produce for a guest", Group = "Input and output", Order = 6, Min = 1024, Max = 5242880)]
 	public uint GuestOutputLimit { get; init; } = DefaultGuestOutputLimit;
+
+	/// <summary>The most characters one line or one function result may have for anyone.</summary>
+	public const uint MaximumTextLength = 5242880;
+
+	/// <summary>Default longest line a guest, or a connection not logged in, may send.</summary>
+	public const uint DefaultGuestInputLimit = 8192;
+
+	/// <summary>Default lines a guest, or a connection not logged in, may send in a minute.</summary>
+	public const uint DefaultGuestInputRate = 120;
+
+	/// <summary>Default characters a guest may send other people in a minute.</summary>
+	public const uint DefaultGuestOutputRate = 50000;
+
+	[SharpConfig(Name = "input_limit", Category = "Limit", Description = "Maximum characters in one line a player sends; a longer one is refused. A role or @throttle may set another", Group = "Input and output", Order = 1, Min = 128, Max = 5242880)]
+	public uint InputLimit { get; init; } = MaximumTextLength;
+
+	[SharpConfig(Name = "guest_input_limit", Category = "Limit", Description = "Maximum characters in one line a guest, or a connection not logged in, sends", Group = "Input and output", Order = 2, Min = 128, Max = 5242880)]
+	public uint GuestInputLimit { get; init; } = DefaultGuestInputLimit;
+
+	[SharpConfig(Name = "input_rate", Category = "Limit", Description = "Maximum lines a player may send in a minute (0 for no limit). A role or @throttle may set another", Group = "Input and output", Order = 3, Min = 0, Max = 1000000000)]
+	public uint InputRate { get; init; }
+
+	[SharpConfig(Name = "guest_input_rate", Category = "Limit", Description = "Maximum lines a guest, or a connection not logged in, may send in a minute (0 for no limit)", Group = "Input and output", Order = 4, Min = 0, Max = 1000000000)]
+	public uint GuestInputRate { get; init; } = DefaultGuestInputRate;
+
+	[SharpConfig(Name = "output_limit", Category = "Limit", Description = "Maximum characters one function may produce for a player; past it the function returns #-1 OUTPUT EXCEEDED MAXIMUM SIZE. A role or @throttle may set another", Group = "Input and output", Order = 5, Min = 1024, Max = 5242880)]
+	public uint OutputLimit { get; init; } = MaximumTextLength;
+
+	[SharpConfig(Name = "output_rate", Category = "Limit", Description = "Maximum characters a player's commands and code may send other people in a minute (0 for no limit); a line to a whole room counts once. A role or @throttle may set another", Group = "Input and output", Order = 7, Min = 0, Max = 1000000000)]
+	public uint OutputRate { get; init; }
+
+	[SharpConfig(Name = "guest_output_rate", Category = "Limit", Description = "Maximum characters a guest's commands and code may send other people in a minute (0 for no limit)", Group = "Input and output", Order = 8, Min = 0, Max = 1000000000)]
+	public uint GuestOutputRate { get; init; } = DefaultGuestOutputRate;
 
 	/// <summary>
 	/// Default burst of typed lines one connection may hold, matching PennMUSH's

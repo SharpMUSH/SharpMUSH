@@ -280,6 +280,17 @@ public class ConnectionServerService(
 		return false;
 	}
 
+	/// <summary>Sets the longest line the player on <paramref name="handle"/> may send, or none when they log out.</summary>
+	public bool UpdateInputLimit(long handle, int? limit)
+	{
+		while (_sessionState.TryGetValue(handle, out var connection))
+		{
+			if (_sessionState.TryUpdate(handle, connection with { InputLimit = limit }, connection)) return true;
+		}
+
+		return false;
+	}
+
 	public bool ClearPreferences(long handle)
 	{
 		if (!_sessionState.TryGetValue(handle, out var connection))
@@ -366,7 +377,19 @@ public class ConnectionServerService(
 		PlayerOutputPreferences? Preferences,
 		string ConnectionType = "telnet",
 		string PresenceClass = "play",
-		string SessionId = "");
+		string SessionId = "")
+	{
+		/// <summary>The most characters one line may have from the player logged in, as the main process last said; null when nobody is.</summary>
+		public int? InputLimit { get; init; }
+
+		/// <summary>
+		/// Whether <paramref name="length"/> characters are more than this connection may send at once. A player whose limit
+		/// has not arrived (a socket carried over a restart) is let through: the main process checks every line too.
+		/// </summary>
+		public bool RefusesInput(int length, int guestLimit)
+			=> InputLimit is { } limit ? length > limit
+				: PlayerDbRef is null && guestLimit > 0 && length > guestLimit;
+	}
 
 	public enum ConnectionState
 	{
@@ -405,6 +428,9 @@ public interface IConnectionServerService
 
 	/// <summary>Sets the zone the player on <paramref name="handle"/> reads times in, or none.</summary>
 	bool UpdateTimeZone(long handle, string? zone);
+
+	/// <summary>Sets the longest line the player on <paramref name="handle"/> may send, or none when they log out.</summary>
+	bool UpdateInputLimit(long handle, int? limit);
 
 	bool ClearPreferences(long handle);
 

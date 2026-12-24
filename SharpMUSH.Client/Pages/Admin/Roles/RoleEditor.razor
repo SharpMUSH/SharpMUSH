@@ -1,3 +1,4 @@
+@using SharpMUSH.Client.Components.Admin
 @using SharpMUSH.Client.Models.Roles
 @using SharpMUSH.Library.Authorization
 @using SharpMUSH.Library.Models
@@ -95,8 +96,24 @@
     </div>
 }
 
+<div class="ra-section" id="role-limits">
+    <div class="ra-section-label">@Loc["ThrTitle"]</div>
+    @if (BuiltInRoles.IsImplicit(Role.Slug))
+    {
+        <p class="ra-limits-note">
+            @Loc["ThrImplicitNote"]
+            <a href="/admin/config/limit">@Loc["Configuration"]</a>
+        </p>
+    }
+    else
+    {
+        <p class="ra-limits-note">@Loc["ThrRoleNote"]</p>
+        <ThrottleFields Values="Draft.Limits" OnChanged="StateHasChanged" />
+    }
+</div>
+
 <div class="ra-section ra-section--actions">
-    <button type="button" class="ra-btn ra-btn--primary" @onclick="OnSave" disabled="@Saving">
+    <button type="button" class="ra-btn ra-btn--primary" @onclick="OnSave" disabled="@(Saving || !Draft.Limits.AllValid)">
         <MudIcon Icon="@Icons.Material.Outlined.Save" Class="ra-ico" /> @Loc["RolSaveRole"]
     </button>
     @if (!Role.IsSystem)

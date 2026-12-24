@@ -131,6 +131,10 @@ public class CommandsController(
 		PortalCommandResponse response => response,
 		TooManyCommands busy => Problem($"At most {busy.Limit} commands may be pending at once; try again when one has finished.",
 			statusCode: StatusCodes.Status429TooManyRequests),
+		InputThrottled throttled => Problem(ThrottleNoticeService.TextFor(throttled.Limit, throttled.Value),
+			statusCode: throttled.Limit == ThrottleLimit.InputLimit
+				? StatusCodes.Status413PayloadTooLarge
+				: StatusCodes.Status429TooManyRequests),
 		Error<string> error => Problem(error.Value, statusCode: StatusCodes.Status503ServiceUnavailable),
 	};
 }

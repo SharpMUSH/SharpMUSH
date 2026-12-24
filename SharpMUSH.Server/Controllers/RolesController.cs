@@ -55,7 +55,11 @@ public class RolesController(
 		bool IsSystem,
 		Dictionary<string, string> Permissions,
 		long CreatedAt,
-		long UpdatedAt);
+		long UpdatedAt)
+	{
+		/// <summary>The input and output limits the role sets, by name, 0 for no limit; null in a save leaves them as they are.</summary>
+		public Dictionary<string, uint>? Limits { get; init; }
+	}
 
 	/// <summary><see cref="AccountKey"/> is the account's id without its collection, the form the
 	/// account routes take: an id's <c>/</c> never matches a route segment, escaped or not.</summary>
@@ -105,7 +109,7 @@ public class RolesController(
 			permissions[scope] = state;
 		}
 
-		var draft = new RoleDraft(dto.Slug ?? string.Empty, dto.Name ?? string.Empty, dto.Category ?? string.Empty, dto.Color, dto.Priority, permissions);
+		var draft = new RoleDraft(dto.Slug ?? string.Empty, dto.Name ?? string.Empty, dto.Category ?? string.Empty, dto.Color, dto.Priority, permissions) { Limits = dto.Limits };
 		return await management.SaveRoleAsync(actor, draft, HttpContext.RequestAborted) switch
 		{
 			SharpRole role => Ok(ToDto(role)),
@@ -344,5 +348,8 @@ public class RolesController(
 		role.IsSystem,
 		role.Permissions.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToString()),
 		role.CreatedAt,
-		role.UpdatedAt);
+		role.UpdatedAt)
+	{
+		Limits = new Dictionary<string, uint>(role.Limits)
+	};
 }

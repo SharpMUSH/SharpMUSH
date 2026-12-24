@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Usuń obiekt z miejsca {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Limity wejścia i wyjścia</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Znaki w jednym wysłanym wierszu</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Wiersze wysłane na minutę</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Znaki, które może utworzyć jedna funkcja</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Znaki na minutę wysłane do innych</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>Od {0} do {1} albo none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Dotyczą wszystkich, którym przypisano tę rolę. Puste pole pozostawia limit ich innym rolom i opcjom gry. Gdy limit ustawia kilka ról, obowiązuje najniższy.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Limity dla wszystkich ustawia się w opcjach gry.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Puste pole pozostawia limit rolom postaci i opcjom gry. Obowiązuje wtedy szara wartość.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Ustawiony przez rolę {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Ustawiony w opcjach gry</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Zapisano limity dla: {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Przekroczone limity z ostatniej doby</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Nikt nie przekroczył limitu w ostatniej dobie.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Ile razy</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Ostatnio</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Limit</value>
+  </data>
 </root>

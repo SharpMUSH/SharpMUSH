@@ -465,7 +465,10 @@ internal sealed class FunctionInvocationPipeline(EvaluationServices services)
 		// propagating it (and halt the rest of the evaluation, as the other limits do). Checked
 		// at the return so it covers every function without each having to guard itself.
 		if (FunctionLimits.ExceedsOutput(currentState, result.Message.Length))
+		{
+			currentState.Throttle?.OutputTooLong();
 			return LimitHit(limitExceeded, ErrorMessages.Returns.OutputTooLarge, contextDepth);
+		}
 
 		// A function that evaluates its own arguments (cand, iter, ...) may have run into a limit
 		// and still returned a small value of its own; the limit halts the evaluation regardless.

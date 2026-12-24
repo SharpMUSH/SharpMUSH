@@ -1,0 +1,59 @@
+@using System.Globalization
+@using SharpMUSH.Library.Models
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A box for each input and output limit, as a role or one character sets it: a number, "none" for no limit, or empty to
+   leave it to whatever decides otherwise. *@
+<div class="throttle-fields">
+    @foreach (var limit in ThrottleLimits.All)
+    {
+        var name = ThrottleLimits.NameOf(limit);
+        <label class="throttle-field">
+            <span class="throttle-label">@Loc[LabelKey(limit)]</span>
+            <input name="throttle-@name" class="throttle-input @(Values.IsValid(limit) ? "" : "is-invalid")" type="text" autocomplete="off"
+                   value="@Values[limit]" placeholder="@Placeholder(limit)" aria-invalid="@(Values.IsValid(limit) ? "false" : "true")"
+                   @oninput="@(e => Changed(limit, e.Value?.ToString()))" />
+            <span class="throttle-hint">@Loc["ThrRange", Number(ThrottleLimits.Minimum(limit)), Number(ThrottleLimits.Maximum(limit))]@(Source?.Invoke(limit) is { } source ? $" · {source}" : null)</span>
+        </label>
+    }
+</div>
+
+@code {
+    /// <summary>The boxes as typed.</summary>
+    [Parameter, EditorRequired] public ThrottleDraft Values { get; set; } = null!;
+
+    /// <summary>What an empty box shows: the value that applies when this one sets none.</summary>
+    [Parameter] public Func<ThrottleLimit, string>? Inherited { get; set; }
+
+    /// <summary>Where the value that applies comes from, shown after the range; null when it is the box's own.</summary>
+    [Parameter] public Func<ThrottleLimit, string?>? Source { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The label of <paramref name="limit"/>.</summary>
+    public static string LabelKey(ThrottleLimit limit) => limit switch
+    {
+        ThrottleLimit.InputLimit => "ThrInputLimit",
+        ThrottleLimit.InputRate => "ThrInputRate",
+        ThrottleLimit.OutputLimit => "ThrOutputLimit",
+        _ => "ThrOutputRate"
+    };
+
+    private string Placeholder(ThrottleLimit limit) => Inherited?.Invoke(limit) ?? Example(limit);
+
+    private static string Example(ThrottleLimit limit) => limit switch
+    {
+        ThrottleLimit.InputLimit => "8192",
+        ThrottleLimit.InputRate => "120",
+        ThrottleLimit.OutputLimit => "65536",
+        _ => "50000"
+    };
+
+    private static string Number(uint value) => value.ToString("N0", CultureInfo.CurrentCulture);
+
+    private async Task Changed(ThrottleLimit limit, string? text)
+    {
+        Values[limit] = text ?? "";
+        await OnChanged.InvokeAsync();
+    }
+}

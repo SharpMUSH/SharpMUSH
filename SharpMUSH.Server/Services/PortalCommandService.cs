@@ -1,7 +1,6 @@
 using Mediator;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SharpMUSH.Configuration.Options;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -10,6 +9,7 @@ using SharpMUSH.Library.OAuth;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 
 namespace SharpMUSH.Server.Services;
 
@@ -28,8 +28,11 @@ public class PortalCommandOptions
 /// <summary>The account already has <see cref="Limit"/> commands waiting or running.</summary>
 public readonly record struct TooManyCommands(int Limit);
 
+/// <summary>The character is over one of its input limits (<see cref="ThrottleLimit"/>).</summary>
+public readonly record struct InputThrottled(ThrottleLimit Limit, uint Value);
+
 /// <summary>What a portal command came to: its answer, a refusal for the account's limit, or why it did not run.</summary>
-public union PortalCommandOutcome(PortalCommandResponse, TooManyCommands, Error<string>);
+public union PortalCommandOutcome(PortalCommandResponse, TooManyCommands, InputThrottled, Error<string>);
 
 /// <summary>
 /// Runs a command the web portal sends as the account session's character, and answers with what the
@@ -81,9 +84,9 @@ public sealed class PortalCommandService(
 	ICommandOutputCapture outputCapture,
 	IMediator mediator,
 	IPermissionService permissions,
-	IOptionsWrapper<SharpMUSHOptions> gameOptions,
 	IOptions<PortalCommandOptions> options,
-	ILogger<PortalCommandService> logger) : IPortalCommandService
+	ILogger<PortalCommandService> logger,
+	IThrottleService throttles) : IPortalCommandService
 {
 	/// <summary>The answer when the command's queue entry left the queue without running.</summary>
 	public const string Halted = "#-1 QUEUE ENTRY HALTED";
@@ -96,6 +99,7 @@ public sealed class PortalCommandService(
 		PortalCommandRequest request, CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
+		if (await ThrottledAsync(character, request.Command.Length, ct) is { } throttled) return throttled;
 		return await HoldingSlotAsync(account, character.Object.DBRef,
 			queued => QueueAsync(account, character.Object.DBRef, () => ExecuteAsync(character.Object.DBRef, app, request), queued, ct));
 	}
@@ -105,9 +109,21 @@ public sealed class PortalCommandService(
 		PortalEvalRequest request, CancellationToken ct = default)
 	{
 		ct.ThrowIfCancellationRequested();
+		if (await ThrottledAsync(character, request.Expression.Length, ct) is { } throttled) return throttled;
 		var actor = character.Object.DBRef;
 		return await HoldingSlotAsync(account, actor,
 			queued => QueueAsync(account, actor, () => EvaluateCoreAsync(actor, self ?? actor, app, request), queued, ct));
+	}
+
+	/// <summary>Counts what the character sent as a typed line is counted, and says why it may not run, if it may not.</summary>
+	private async ValueTask<InputThrottled?> ThrottledAsync(SharpPlayer character, int length, CancellationToken ct)
+	{
+		var throttle = await throttles.ForPlayerAsync(character, ct);
+		return throttle.TryLine(length) switch
+		{
+			null => null,
+			{ } limit => new InputThrottled(limit, throttle.Limits.Enforced(limit))
+		};
 	}
 
 	private async ValueTask<PortalCommandOutcome> HoldingSlotAsync(string account, DBRef actor,
@@ -212,9 +228,11 @@ public sealed class PortalCommandService(
 				// The command ran under the character's own output ceiling (a guest's is guest_output_limit);
 				// the expression read after it is the character's code too, and gets the same one. Its %> is the
 				// command's output, as it would be for the next command of a list: @dig's new room.
+				var throttle = await ThrottleOfAsync(actor);
 				var value = await parser.Push(ParserState.RootFor(actor) with
 				{
-					OutputLimit = await OutputLimitAsync(actor),
+					OutputLimit = throttle?.Limits.OutputCeiling ?? FunctionLimits.MaxOutputCodeUnits,
+					Throttle = throttle,
 					QueuedOutput = ran.Message
 				})
 					.FunctionParse(MarkupText.Plain(request.Result));
@@ -253,7 +271,8 @@ public sealed class PortalCommandService(
 			using (outputCapture.BeginCapture(actor.Number, transcript))
 			{
 				// The character's output ceiling, whoever the code runs as: it is the character's request.
-				var asCharacter = ParserState.RootFor(actor) with { OutputLimit = await OutputLimitAsync(actor) };
+				var throttle = await ThrottleOfAsync(actor);
+				var asCharacter = ParserState.RootFor(actor) with { OutputLimit = throttle?.Limits.OutputCeiling ?? FunctionLimits.MaxOutputCodeUnits, Throttle = throttle };
 				var arguments = new List<CallState>();
 				foreach (var argument in request.Arguments ?? [])
 				{
@@ -286,10 +305,9 @@ public sealed class PortalCommandService(
 		&& await mediator.Send(new GetObjectNodeQuery(self)) is AnySharpObject target
 		&& await permissions.Controls(character, target);
 
-	private async ValueTask<int> OutputLimitAsync(DBRef actor) =>
-		await FunctionLimits.OutputLimitForAsync(
-			await mediator.Send(new GetObjectNodeQuery(actor)) is AnySharpObject actorObject ? actorObject : null,
-			gameOptions.CurrentValue.Limit.GuestOutputLimit);
+	/// <summary>The character's throttle, or null when their own command destroyed them.</summary>
+	private async ValueTask<PlayerThrottle?> ThrottleOfAsync(DBRef actor)
+		=> await mediator.Send(new GetObjectNodeQuery(actor)) is AnySharpObject character ? await throttles.ForPlayerAsync(character) : null;
 
 	private static bool BudgetExpired() => ExecutionBudget.Current?.IsExpired == true;
 }

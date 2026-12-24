@@ -10471,4 +10471,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Retirer l’objet du lieu {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Limites d'entrée et de sortie</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Caractères par ligne envoyée</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Lignes envoyées par minute</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Caractères produits par une fonction</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Caractères par minute envoyés aux autres</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>{0} à {1}, ou none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Elles s'appliquent à toutes les personnes ayant ce rôle. Une case vide laisse cette limite à leurs autres rôles et aux options du jeu. Si plusieurs rôles fixent une limite, la plus basse s'applique.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Les limites de tous se règlent dans les options du jeu.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Une case vide laisse cette limite aux rôles du personnage et aux options du jeu. La valeur grise s'applique alors.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Fixée par le rôle {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Fixée par les options du jeu</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Limites enregistrées pour {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Limites dépassées ces dernières 24 heures</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Personne n'a dépassé de limite ces dernières 24 heures.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Fois</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Dernière fois</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Limite</value>
+  </data>
 </root>

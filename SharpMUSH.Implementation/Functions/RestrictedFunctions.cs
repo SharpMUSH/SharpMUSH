@@ -54,7 +54,8 @@ public partial class Functions
 			LimitExceeded = parent.LimitExceeded,
 			ExecutionBudget = ExecutionBudget.Current ?? parent.ExecutionBudget,
 			Restrictions = EvaluationRestrictions.Current,
-			OutputLimit = parent.OutputLimit
+			OutputLimit = parent.OutputLimit,
+			Throttle = parent.Throttle
 		};
 		return await ParseRawArgument(parser.FromState(state), args["1"].Message) ?? CallState.Empty;
 	}

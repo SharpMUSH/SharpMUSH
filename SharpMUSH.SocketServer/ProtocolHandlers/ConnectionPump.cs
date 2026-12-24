@@ -25,7 +25,8 @@ public sealed class ConnectionPump(
 	TimeSpan grace,
 	SharpMUSH.Library.Services.Interfaces.IConnectionStateStore? stateStore = null,
 	ISessionResumeAuthorizationService? authorization = null,
-	ConnectionTrafficCounters? traffic = null)
+	ConnectionTrafficCounters? traffic = null,
+	OutputSettingsHolder? settings = null)
 {
 	private readonly ConnectionTrafficCounters _traffic = traffic ?? new ConnectionTrafficCounters();
 
@@ -643,9 +644,14 @@ public sealed class ConnectionPump(
 	private async Task PublishInputAsync(long handle, string message, CancellationToken ct)
 	{
 		_traffic.For(handle).Received(Encoding.UTF8.GetByteCount(message));
-		if (WebSocketControlFrame.TryParseLine(message, out var line))
+		var isLine = WebSocketControlFrame.TryParseLine(message, out var line);
+		var length = isLine ? line!.Length : message.Length;
+		if (connectionService.Get(handle) is { } sender && sender.RefusesInput(length, settings?.GuestInputLimit ?? 0))
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
-				handle, new WebSocketInputMessage(handle, line, connectionService.Get(handle)?.SessionId), ct);
+				handle, new InputRefusedMessage(handle, length, sender.SessionId), ct);
+		else if (isLine)
+			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
+				handle, new WebSocketInputMessage(handle, line!, connectionService.Get(handle)?.SessionId), ct);
 		else if (WebSocketControlFrame.TryParseNaws(message, out var cols, out var rows))
 			await ConnectionInputPublisher.PublishAsync(publishEndpoint, connectionService, logger,
 				handle, new NAWSUpdateMessage(handle, rows, cols), ct);

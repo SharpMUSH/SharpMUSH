@@ -37,7 +37,8 @@ internal sealed class InMemoryRoleRegistry : IRoleRegistryService
 		_roles[role.Slug] = new SharpRole
 		{
 			Slug = role.Slug, Name = role.Name, Category = role.Category, Color = role.Color, Priority = role.Priority, IsSystem = role.IsSystem,
-			Permissions = new Dictionary<string, PermissionState>(role.Permissions)
+			Permissions = new Dictionary<string, PermissionState>(role.Permissions),
+			Limits = new Dictionary<string, uint>(role.Limits)
 		};
 		return this;
 	}

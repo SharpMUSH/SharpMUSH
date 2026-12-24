@@ -1,3 +1,4 @@
+using SharpMUSH.Client.Components.Admin;
 using SharpMUSH.Client.Models.Roles;
 using SharpMUSH.Library.Authorization;
 
@@ -12,6 +13,9 @@ public sealed class RoleDraft
 	public int Priority { get; set; }
 	public Dictionary<string, string> Permissions { get; private set; } = new();
 
+	/// <summary>The input and output limits as typed.</summary>
+	public ThrottleDraft Limits { get; } = new();
+
 	public void Load(PortalRoleModel role)
 	{
 		Name = role.Name;
@@ -19,6 +23,7 @@ public sealed class RoleDraft
 		Color = role.Color;
 		Priority = role.Priority;
 		Permissions = new Dictionary<string, string>(role.Permissions);
+		Limits.Load(role.Limits);
 	}
 
 	/// <summary>Allow, Deny, or Inherit when the role says nothing about the scope.</summary>

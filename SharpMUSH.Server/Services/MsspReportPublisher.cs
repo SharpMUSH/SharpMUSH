@@ -85,11 +85,13 @@ public sealed class MsspReportPublisher(
 			var negotiationWait = options.CurrentValue.Net.NegotiationWaitMilliseconds;
 			var pictureColumns = options.CurrentValue.Cosmetic.MaxPictureColumns;
 			var pictureRows = options.CurrentValue.Cosmetic.MaxPictureRows;
-			var settings = AsciiTranslations.Fingerprint(translations) + '\n' + mediaBaseUrl + '\n' + keepAlive + '\n' + pueblo + '\n' + negotiationWait + '\n' + pictureColumns + '\n' + pictureRows;
+			var guestInputLimit = (int)options.CurrentValue.Limit.GuestInputLimit;
+			var settings = AsciiTranslations.Fingerprint(translations) + '\n' + mediaBaseUrl + '\n' + keepAlive + '\n' + pueblo + '\n' + negotiationWait + '\n' + pictureColumns + '\n' + pictureRows + '\n' + guestInputLimit;
 			if (force || settings != _lastSettings)
 			{
 				await bus.Publish(new OutputSettingsMessage(new Dictionary<string, string>(translations, StringComparer.Ordinal),
-					mediaBaseUrl, keepAlive, pueblo, negotiationWait, pictureColumns, pictureRows), ct);
+					mediaBaseUrl, keepAlive, pueblo, negotiationWait, pictureColumns, pictureRows)
+				{ GuestInputLimit = guestInputLimit }, ct);
 				_lastSettings = settings;
 			}
 

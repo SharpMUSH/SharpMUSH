@@ -27,6 +27,7 @@ public partial class LightningDatabase
 		Priority = role.Priority,
 		IsSystem = role.IsSystem,
 		Permissions = role.Permissions.ToDictionary(kvp => kvp.Key, kvp => (int)kvp.Value),
+		Limits = role.Limits.Count == 0 ? null : new Dictionary<string, uint>(role.Limits),
 		CreatedAt = role.CreatedAt,
 		UpdatedAt = role.UpdatedAt
 	};
@@ -41,6 +42,7 @@ public partial class LightningDatabase
 		Priority = r.Priority,
 		IsSystem = r.IsSystem,
 		Permissions = r.Permissions.ToDictionary(kvp => kvp.Key, kvp => (PermissionState)kvp.Value),
+		Limits = new Dictionary<string, uint>(r.Limits ?? [], StringComparer.OrdinalIgnoreCase),
 		CreatedAt = r.CreatedAt,
 		UpdatedAt = r.UpdatedAt
 	};

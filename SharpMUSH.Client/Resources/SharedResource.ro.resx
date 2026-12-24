@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Ia obiectul de pe locul {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Limite de intrare și ieșire</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Caractere într-o linie trimisă</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Linii trimise pe minut</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Caractere pe care le poate produce o funcție</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Caractere pe minut trimise altora</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>De la {0} la {1}, sau none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Se aplică tuturor celor cărora le este atribuit rolul. O casetă goală lasă limita celorlalte roluri și opțiunilor jocului. Dacă mai multe roluri stabilesc o limită, se aplică cea mai mică.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Limitele tuturor se stabilesc în opțiunile jocului.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>O casetă goală lasă limita rolurilor personajului și opțiunilor jocului. Atunci se aplică valoarea gri.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Stabilită de rolul {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Stabilită de opțiunile jocului</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Limite salvate pentru {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Limite depășite în ultima zi</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>Nimeni nu a depășit o limită în ultima zi.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>De câte ori</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Ultima dată</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Limită</value>
+  </data>
 </root>

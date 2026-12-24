@@ -11157,4 +11157,55 @@
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Убрать объект с места {0}</value>
   </data>
+  <data name="ThrTitle" xml:space="preserve">
+    <value>Ограничения ввода и вывода</value>
+  </data>
+  <data name="ThrInputLimit" xml:space="preserve">
+    <value>Символов в одной отправленной строке</value>
+  </data>
+  <data name="ThrInputRate" xml:space="preserve">
+    <value>Отправленных строк в минуту</value>
+  </data>
+  <data name="ThrOutputLimit" xml:space="preserve">
+    <value>Символов, которые может создать функция</value>
+  </data>
+  <data name="ThrOutputRate" xml:space="preserve">
+    <value>Символов в минуту другим людям</value>
+  </data>
+  <data name="ThrRange" xml:space="preserve">
+    <value>От {0} до {1} или none</value>
+  </data>
+  <data name="ThrRoleNote" xml:space="preserve">
+    <value>Действуют на всех, кому назначена роль. Пустое поле оставляет это ограничение другим их ролям и настройкам игры. Если его задают несколько ролей, действует наименьшее.</value>
+  </data>
+  <data name="ThrImplicitNote" xml:space="preserve">
+    <value>Ограничения для всех задаются в настройках игры.</value>
+  </data>
+  <data name="ThrPlayerNote" xml:space="preserve">
+    <value>Пустое поле оставляет это ограничение ролям персонажа и настройкам игры. Тогда действует серое значение.</value>
+  </data>
+  <data name="ThrFromRole" xml:space="preserve">
+    <value>Задано ролью {0}</value>
+  </data>
+  <data name="ThrFromConfig" xml:space="preserve">
+    <value>Задано настройками игры</value>
+  </data>
+  <data name="ThrSaved" xml:space="preserve">
+    <value>Ограничения сохранены: {0}</value>
+  </data>
+  <data name="ThrRecentTitle" xml:space="preserve">
+    <value>Превышения за последние сутки</value>
+  </data>
+  <data name="ThrRecentEmpty" xml:space="preserve">
+    <value>За последние сутки никто не превысил ограничений.</value>
+  </data>
+  <data name="ThrTimes" xml:space="preserve">
+    <value>Раз</value>
+  </data>
+  <data name="ThrLast" xml:space="preserve">
+    <value>Последний раз</value>
+  </data>
+  <data name="ThrLimit" xml:space="preserve">
+    <value>Ограничение</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@ using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Throttling;
 using SharpMUSH.Library.Utilities;
 using SharpMUSH.Messaging.Messages;
 using SharpMUSH.Messaging.Abstractions;
@@ -169,6 +170,7 @@ public class NotifyService(
 		}
 		else outgoing = await PrepareRecipient(raw, reference, sender, type);
 		if (!await CanReceiveHandle(handle, sender)) return;
+		if (reference is { } reader && !await MaySendAsync(reader, raw.Text)) return;
 		var speaker = prompt ? null : await SpeakerAsync(sender, type, CommOutput.None);
 		var current = connections.Get(handle);
 		if (!Nullable.Equals(reference, current?.Ref)
@@ -389,6 +391,8 @@ public class NotifyService(
 	private async ValueTask DeliverObjectAsync(DBRef who, MString body, AnySharpObject? sender,
 		INotifyService.NotificationType type, bool prompt, NotificationContext? context = null)
 	{
+		// Before listeners and puppets hear it: what a throttled player may not send reaches nobody through them either.
+		if (!await MaySendAsync(who, body)) return;
 		if (!await PrepareObjectNotification(who, body, sender, type, prompt, context)) return;
 		var delivered = context is null ? body : MString.Concat(context.Prefix, body);
 		// Empty relays can reach nested listeners without producing framing or an empty transport message.
@@ -410,6 +414,16 @@ public class NotifyService(
 		}
 		while (await bound.MoveNextAsync());
 	}
+
+	/// <summary>
+	/// Whether the player whose line set this off may still send <paramref name="text"/> to <paramref name="who"/>
+	/// (<see cref="PlayerThrottle.TrySend"/>). Only a connected recipient counts: nobody reads the rest.
+	/// </summary>
+	private async ValueTask<bool> MaySendAsync(DBRef who, MString text)
+		=> OutputCeiling.Current?.Throttle is not { Limits.OutputRate.Value: > 0 } throttle
+			|| who == throttle.Player
+			|| !await ConnectionsOf(who).AnyAsync(ExecutionBudget.CurrentToken)
+			|| throttle.TrySend(who, text.Text);
 
 	/// <summary>
 	/// Who spoke a line, for <see cref="SpeakerGmcpMetadata"/>: the sender of something said, posed or emitted, or of a
@@ -549,7 +563,7 @@ public class NotifyService(
 			return;
 		}
 
-		if (!await CanReceive(who, sender)) return;
+		if (!await CanReceive(who, sender) || !await MaySendAsync(who, AsMarkup(what))) return;
 		var excludeHandles = await except.ToAsyncEnumerable()
 			.SelectMany(dbRef => connections.Get(dbRef))
 			.Select(conn => conn.Handle)
