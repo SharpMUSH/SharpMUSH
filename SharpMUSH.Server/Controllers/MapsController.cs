@@ -7,6 +7,7 @@ using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Authentication;
@@ -22,6 +23,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/maps/{dbref}  — one map's rooms and exits
 ///   GET api/maps/{dbref}/cells?level=&amp;left=&amp;bottom=&amp;right=&amp;top= — a window of a stored map's places (<see cref="IWorldMapSource"/>)
 ///   GET api/maps/{dbref}/pictures?level=&amp;left=&amp;top=&amp;right=&amp;bottom= — the pictures a tile set draws a window of them with
+///   POST api/maps/{dbref}/layers — how the layers a builder is trying lie over those pictures
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
 ///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
 ///   GET api/maps/here     — where the character stands, and the map that is on
@@ -89,24 +91,54 @@ public class MapsController(
 		};
 	}
 
+	/// <summary>Whether a window's pictures can be drawn: a place a million and more out is a pixel no number holds, at some sizes.</summary>
+	private static bool Drawn(MapWindow window)
+	{
+		const int far = int.MaxValue / 1024;
+		return window.Right >= window.Left && window.Top >= window.Bottom && window.Left >= -far && window.Bottom >= -far
+			&& window.Right <= far && window.Top <= far && window.Cells <= MapWindow.MaxCells;
+	}
+
+	private static ApiErrorDto WindowError => new($"A window is at most {MapWindow.MaxCells} cells, with right at least left and top at least bottom.");
+
+	/// <summary>
+	/// How the layers a builder is trying lie over a window of a map's pictures, before the map has them. Nothing is changed.
+	/// </summary>
+	[HttpPost("{dbref:int}/layers")]
+	[RequestSizeLimit(MaxLayersBytes)]
+	public async Task<IActionResult> TryLayers(int dbref, [FromBody] MapLayersRequest tried, CancellationToken ct = default)
+	{
+		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
+		if (!Drawn(new(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top))) return BadRequest(WindowError);
+		if (tried.Layers.Count > MapLayerSpec.Most) return BadRequest(new ApiErrorDto($"A map has at most {MapLayerSpec.Most} layers."));
+		// JSON may hold null where a layer's text belongs.
+		if (tried.Layers.Values.Any(text => (string?)text is null)) return BadRequest(new ApiErrorDto("A layer needs text."));
+		return await pictures.TryLayersAsync(Reader, viewer, dbref, tried, ct) switch
+		{
+			MapLayersDto layers => Ok(layers),
+			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may edit that a tile set draws."))
+		};
+	}
+
+	/// <summary>The most one trial of layers may take: every layer a map may have, each with every place it may list.</summary>
+	private const int MaxLayersBytes = 1 << 20;
+
 	/// <summary>
 	/// The pictures that cover a window of cells of a stored map drawn with a tile set, at a size for a screen on which a place
 	/// takes <paramref name="detail"/> pixels. Each is served by <see cref="MapPicturesController"/>. <paramref name="tiles"/> and
-	/// <paramref name="seed"/> show a builder of the map how it would look with them. <paramref name="apart"/> lists what stands
+	/// <paramref name="seed"/> show a builder of the map how it would look with them, and <paramref name="edge"/> with the ground
+	/// that layer, or <c>none</c>, puts past its edge. <paramref name="apart"/> lists what stands
 	/// on the ground, such as trees, instead of drawing it in the pictures.
 	/// </summary>
 	[HttpGet("{dbref:int}/pictures")]
 	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
-		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, CancellationToken ct = default)
+		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, [FromQuery] string? edge = null, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
-		// A place this far out is still a pixel that a number can hold, at any size.
-		const int far = int.MaxValue / 1024;
 		var window = new MapWindow(level, left, bottom, right, top);
-		if (right < left || top < bottom || left < -far || bottom < -far || right > far || top > far || window.Cells > MapWindow.MaxCells)
-			return BadRequest(new ApiErrorDto($"A window is at most {MapWindow.MaxCells} cells, with right at least left and top at least bottom."));
+		if (!Drawn(window)) return BadRequest(WindowError);
 		Response.Headers.CacheControl = "no-store";
-		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, new(tiles, seed), apart, ct) switch
+		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, new(tiles, seed, Edge: edge), apart, ct) switch
 		{
 			MapPicturesDto found => Ok(found),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))

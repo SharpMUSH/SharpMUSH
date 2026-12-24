@@ -55,7 +55,10 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 			if (Ready(stored) is not TileSet set) continue;
 			sets.Add(new(stored.Key, stored.Set.Name, stored.Package, $"/api/tile-maps/{stored.Key}/preview.webp?v={set.Version[..12]}",
 				Grounds(stored.Set, set),
-				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits));
+				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits)
+			{
+				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
+			});
 		}
 
 		return new(sets);

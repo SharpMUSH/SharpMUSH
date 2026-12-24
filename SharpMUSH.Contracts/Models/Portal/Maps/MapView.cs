@@ -91,7 +91,7 @@ public interface IMapPicturesHost
 
 	/// <summary>
 	/// The address of the script module that puts pictures into a palette's colours and light for a WebGL 2 view of its own
-	/// (<c>js/map-view.js</c>, which says how).
+	/// (<c>js/map/view.js</c>, which says how).
 	/// </summary>
 	string PicturesScript { get; }
 }

@@ -21,6 +21,7 @@
     .m3d-probe { position: absolute; width: 0; height: 0; }
     .m3d-label { position: absolute; left: 0; top: 0; max-width: 14rem; padding: 1px 7px; border-radius: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); line-height: 1.5; color: var(--text); background: color-mix(in srgb, var(--surface) 82%, transparent); }
     .m3d-label--level { color: var(--text-dim); background: none; font-weight: 600; }
+    .m3d-stage--backdrop .m3d-label--level { background: color-mix(in srgb, var(--surface) 82%, transparent); }
     .m3d-label--on { color: var(--accent); }
     .m3d-label--back { color: var(--text-dim); }
     .m3d-label--chosen { color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -72,7 +73,7 @@
                 <button type="button" class="m3d-button" @onclick="@(() => CallAsync("reset"))">@Text("reset")</button>
             </div>
         </div>
-        <div class="m3d-stage">
+        <div class="m3d-stage @(_backdrop is null ? null : "m3d-stage--backdrop")" style="@(_backdrop is null ? null : $"background: {_backdrop};")">
             <canvas class="m3d-canvas" tabindex="0" role="application" aria-label="@string.Format(CultureInfo.CurrentCulture, Text("canvas"), Host.State.Map.Map.Name)"
                     aria-describedby="m3d-hint" @ref="_canvas"></canvas>
             <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
@@ -158,7 +159,7 @@
     {
         if (!firstRender) return;
         _self = DotNetObjectReference.Create(this);
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", ScriptUrl());
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", ViewScript.Url);
         if (_closed) return;
         _drawing = await _module.InvokeAsync<IJSObjectReference?>("open", _root, _canvas, _overlay, _self, _words);
         if (_drawing is null)
@@ -169,15 +170,6 @@
         }
         await ShowAsync();
         StateHasChanged();
-    }
-
-    /// <summary>The script, from inside this assembly: the plugin serves nothing of its own.</summary>
-    private static string ScriptUrl()
-    {
-        using var stream = typeof(Map3DView).Assembly.GetManifestResourceStream("map3d.js")!;
-        var bytes = new byte[stream.Length];
-        stream.ReadExactly(bytes);
-        return "data:text/javascript;base64," + Convert.ToBase64String(bytes);
     }
 
     private void OnChanged() => Follow(async () =>
@@ -228,7 +220,7 @@
             var left = await _drawing!.InvokeAsync<double[]>("show", MapDrawing.Of(state, Host, levels, _window?.Clipped == true));
             (_spread, _clear, _slanted, _tiled) = (left[0], left[1], left[2] > 0, left[3] > 0);
         }
-        if (another) (_pictured, _pictures) = (false, null);
+        if (another) (_pictured, _pictures, _backdrop) = (false, null, null);
         await ChooseAsync();
         if (_window is null) return;
         var moved = another || others || before != _window;
@@ -298,6 +290,7 @@
                 (_pictured, _) = (true, FollowPaletteAsync());
             }
             _pictures = read.Pictures;
+            if (level == on) (_layered, _backdrop) = (read.Pictures.Stamp, SharpMUSH.Library.Maps.MapBackdrop.Css(read.Pictures.Layers));
             StateHasChanged();
             await _drawing!.InvokeVoidAsync("pictures", level, MapDrawing.Pictures(read));
             if (asked != _picturesAsked || _closed) return;
@@ -306,7 +299,13 @@
 
     private bool _following;
 
-    /// <summary>Asks once a minute which palette the map wants now, over a single place.</summary>
+    /// <summary>What the level on show has behind it, as CSS; null for the page's own ground.</summary>
+    private string? _backdrop;
+
+    /// <summary>What the layers of the level on show said when its pictures were read.</summary>
+    private string? _layered;
+
+    /// <summary>Asks once a minute which palette and layers the map wants now, over a single place.</summary>
     private async Task FollowPaletteAsync()
     {
         if (_following) return;
@@ -317,7 +316,13 @@
             while (await timer.WaitForNextTickAsync(_gone.Token))
             {
                 if (_pictures is not { } shown || Host is not IMapPicturesHost host) continue;
-                if (await host.ReadPicturesAsync(shown.Level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked } } || _pictures != shown || asked == shown.Palette) continue;
+                if (await host.ReadPicturesAsync(Host.State.Level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } read } || _pictures != shown) continue;
+                if (read.Level == Host.State.Level && layered != _layered)
+                {
+                    await ReadPicturesAsync();
+                    continue;
+                }
+                if (asked == shown.Palette) continue;
                 _pictures = shown with { Palette = asked };
                 await CallAsync("palette", MapDrawing.Palette(_pictures), shown.Smooth);
             }

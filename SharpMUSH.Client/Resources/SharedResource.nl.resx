@@ -10806,6 +10806,174 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Deze kleuren verwijderen</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Licht, weer en lucht</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Lagen liggen over de afbeeldingen van de kaart. Elke laag is op elk niveau, of alleen op de niveaus die je opgeeft.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Licht</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Mist</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Duisternis</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>In de lucht</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Geeft voor elke kijker de JSON van een laag, of none. %# is de kijker en %0 het niveau.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Soort</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Naam van een nieuwe laag</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Laag toevoegen</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Deze kaart heeft al een laag met de naam {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} is niet te lezen: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Laag verwijderen</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>Van de kaart eromheen</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Hier weglaten</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Hier weggelaten</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Terugzetten</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Deze tegelset heeft niets voor in de lucht.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>Op plekken van deze soorten</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>Op deze plekken</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Kies een plek op de kaart om die toe te voegen.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>{0} toevoegen</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>{0} weghalen</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Over een gebied</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Twee tegenoverliggende hoeken, zoals 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Dit zijn geen twee hoeken zoals 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Zonder type, plek of gebied is het overal.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Kies een soort of plek waar het licht vandaan komt.</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Wind, van west naar oost</value>
+  </data>
+  <data name="NavMapLayerRain" xml:space="preserve">
+    <value>Regen</value>
+  </data>
+  <data name="NavMapLayerStorm" xml:space="preserve">
+    <value>Onweer</value>
+  </data>
+  <data name="NavMapLayerSnow" xml:space="preserve">
+    <value>Sneeuw</value>
+  </data>
+  <data name="NavMapLayerHail" xml:space="preserve">
+    <value>Hagel</value>
+  </data>
+  <data name="NavMapLayerSand" xml:space="preserve">
+    <value>Zandstorm</value>
+  </data>
+  <data name="NavMapLayerAsh" xml:space="preserve">
+    <value>Vallende as</value>
+  </data>
+  <data name="NavMapLayerEmbers" xml:space="preserve">
+    <value>Gloeiende vonken</value>
+  </data>
+  <data name="NavMapLayerFireflies" xml:space="preserve">
+    <value>Vuurvliegjes</value>
+  </data>
+  <data name="NavMapLayerMotes" xml:space="preserve">
+    <value>Lichtgevende deeltjes</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Kleur</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Sterkte</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Bereik in plekken</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Flikkering</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Beweging</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Wat er in de lucht is</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Hoogstens in beeld</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Terrein</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Het adres van een afbeelding begint met https:// of /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adres van een afbeelding</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Kleur onderaan</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Kleur bovenaan</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Voorbij de rand</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Achter de kaart</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Niveaus</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Een niveau of een bereik, zoals -1, -3:-1 of 0:. Leeg voor elk niveau.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Dit is geen niveau of bereik zoals -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Nieuw uiterlijk</value>
   </data>

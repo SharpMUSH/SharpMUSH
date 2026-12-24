@@ -69,6 +69,9 @@
     /// <summary>Shows the map in a palette being edited; null goes back to the plan's.</summary>
     [Parameter] public EventCallback<MapPaletteDto?> OnTry { get; set; }
 
+    /// <summary>Shows the map with a layer as its editor has it; null goes back to the plan's.</summary>
+    [Parameter] public EventCallback<MapOwnLayerDto?> OnTryLayer { get; set; }
+
     /// <summary>The plan changed: the page draws the map again, and chooses <c>string</c> when given (a room just dug).</summary>
     [Parameter] public EventCallback<string?> OnChanged { get; set; }
 
@@ -765,11 +768,17 @@
 
     private bool _settingsOpen;
 
-    private Task ToggleSettingsAsync()
+    /// <summary>The terrain types there are to put a layer on: those of the legend and of the places in view.</summary>
+    private IReadOnlyList<string> PlaceTypes() =>
+        [.. Layout.Map.Legend.Select(entry => entry.Type).Concat(Cells?.Cells.Select(place => place.Type) ?? []).Where(type => type.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
+
+    private async Task ToggleSettingsAsync()
     {
         _settingsOpen = !_settingsOpen;
-        // A palette open for editing closes with them, and the map goes back to the plan's.
-        return OnTry.InvokeAsync(null);
+        // A palette or a layer open for editing closes with them, and the map goes back to the plan's.
+        await OnTry.InvokeAsync(null);
+        await OnTryLayer.InvokeAsync(null);
     }
 
     /// <summary>The map object's own settings, folded away until asked for.</summary>
@@ -784,7 +793,8 @@
             @if (_settingsOpen)
             {
                 <div id="map-settings-body">
-                    <MapSettings Plan="Plan" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnChanged="() => OnChanged.InvokeAsync(null)" />
+                    <MapSettings Plan="Plan" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryLayer="OnTryLayer"
+                                 Place="@(Layout.Space is not null && Cell is var (x, y) ? ((int)x, (int)y) : null)" Types="PlaceTypes()" OnChanged="() => OnChanged.InvokeAsync(null)" />
                 </div>
             }
         </section>

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.API;
@@ -12,7 +13,11 @@ namespace SharpMUSH.Library.API;
 /// <param name="Palettes">The colours it may be shown in, its own first.</param>
 /// <param name="Credits">Who made it and under what licence, as the package says; null when it says nothing.</param>
 public sealed record TileMapSummaryDto(string Key, string Name, string Package, string Preview, IReadOnlyList<TileGroundDto> Grounds,
-	IReadOnlyList<TilePaletteNameDto> Palettes, PackageCredits? Credits = null);
+	IReadOnlyList<TilePaletteNameDto> Palettes, PackageCredits? Credits = null)
+{
+	/// <summary>What may fly or fall over the land, for a sky layer's <c>sprite</c>.</summary>
+	public IReadOnlyList<TilePaletteNameDto> Sky { get; init; } = [];
+}
 
 /// <param name="Id">The ground's id in its set.</param>
 /// <param name="Types">The terrain types drawn as it when a map's legend does not say otherwise.</param>
@@ -54,6 +59,18 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 
 	/// <summary>What stands on the ground, when it was asked for apart from it; null when it is in the pictures.</summary>
 	public MapStandingDto? Standing { get; init; }
+
+	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
+	public MapLayersDto? Layers { get; init; }
+
+	/// <summary>
+	/// The box the ground past the map's edge goes to, when a layer puts any there: left, top, right and bottom, in pixels east
+	/// and south of the corner of picture 0, 0. The pictures are empty outside it.
+	/// </summary>
+	public IReadOnlyList<int>? Edge { get; init; }
+
+	/// <summary>Names what the level's layers say: another when one of them changed, for a page left open to read the pictures again.</summary>
+	public string Stamp { get; init; } = "";
 
 	/// <summary>The most pictures one read lists.</summary>
 	public const int MaxPictures = 160;
@@ -104,3 +121,46 @@ public sealed record MapPaletteDto(string Id, string Name, string Colours, strin
 /// <param name="Mist">How thick the mist is that drifts over the land.</param>
 /// <param name="Blur">How much of what is nearest and furthest is out of focus, where the map is seen at a slant.</param>
 public sealed record MapLightDto(int Glow = 0, int Clouds = 0, int Mist = 0, int Blur = 0);
+
+/// <summary>
+/// The layers over one level's pictures, for this viewer: what each draws and which places it lies on, worked out from those
+/// they may see.
+/// </summary>
+/// <param name="Step">Where places fall in the pictures: a place's middle is x times the first two numbers plus y times the last two, in pixels east and south.</param>
+/// <param name="Layers">From the ground up. The light the tile set itself gives off comes last.</param>
+public sealed record MapLayersDto(IReadOnlyList<int> Step, IReadOnlyList<MapLaidLayerDto> Layers);
+
+/// <summary>One layer, or lights of the tile set that are alike. It lies everywhere when it has neither places nor points.</summary>
+public sealed record MapLaidLayerDto(IReadOnlyList<MapPartDto> Parts)
+{
+	/// <summary>The places it lies on, three numbers for each run of them: x and y of the first, and how many eastward.</summary>
+	public IReadOnlyList<int>? Places { get; init; }
+
+	/// <summary>The points it lies on, two numbers for each: pixels east and south of the corner of picture 0, 0.</summary>
+	public IReadOnlyList<int>? Points { get; init; }
+}
+
+/// <summary>One thing a layer draws.</summary>
+/// <param name="Draw">How: the id of a <see cref="MapDrawing"/>.</param>
+/// <param name="Settings">Every setting of that drawing, by id.</param>
+public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSetting> Settings)
+{
+	/// <summary>The picture its <c>sprite</c> names.</summary>
+	public MapSpriteDto? Sprite { get; init; }
+}
+
+/// <summary>A picture of something in the air.</summary>
+/// <param name="Sheet">Where the game serves the sheet it is cut from.</param>
+/// <param name="Cut">Where it is on the sheet, drawn as it looks heading east.</param>
+/// <param name="Variants">How many pictures of it are side by side.</param>
+/// <param name="Motion">How it moves: <c>fly</c>, <c>flutter</c> or <c>fall</c>.</param>
+/// <param name="Speed">Tiles a second.</param>
+/// <param name="Height">Tiles above the ground.</param>
+public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, string Motion, double Speed, double Height);
+
+/// <summary>The layers a builder is trying on one level of a map (<c>POST api/maps/{dbref}/layers</c>).</summary>
+/// <param name="Detail">The size of a tile in the pictures they go over.</param>
+/// <param name="Tiles">The tile set the pictures are of; null for the map's own.</param>
+/// <param name="Layers">Every layer the plan leaves on the map, by name, as written.</param>
+/// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
+public sealed record MapLayersRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Layers, int? Seed = null);

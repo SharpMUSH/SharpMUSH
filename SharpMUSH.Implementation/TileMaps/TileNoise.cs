@@ -7,7 +7,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 internal static class TileNoise
 {
 	/// <summary>What a chance decides: two that ask about the same place get answers of their own.</summary>
-	internal const int Tile = 1, Patch = 2, PatchTile = 3, Variant = 4, Phase = 5, Rows = 6, Edge = 7, Cover = 16;
+	internal const int Tile = 1, Patch = 2, PatchTile = 3, Variant = 4, Phase = 5, Rows = 6, Edge = 7, Stray = 8, Cover = 16;
 
 	/// <summary>How far the ragged edges repeat, in pixels.</summary>
 	private const int EdgePeriod = 128;

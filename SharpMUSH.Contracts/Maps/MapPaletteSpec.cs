@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -66,14 +63,11 @@ public sealed record MapPaletteSpec
 	/// <summary>The palette <paramref name="text"/> describes, or what is wrong with it.</summary>
 	public static Result<MapPaletteSpec> Read(string text)
 	{
-		try
+		return MapJsonReader.Parse(text, "A palette is a JSON object, such as {\"brightness\":20}.") switch
 		{
-			return JsonNode.Parse(text) is JsonObject given ? new Reader().Read(given) : new Error<string>("A palette is a JSON object, such as {\"brightness\":20}.");
-		}
-		catch (JsonException error)
-		{
-			return new Error<string>($"This is not JSON (line {error.LineNumber + 1}, character {error.BytePositionInLine + 1}).");
-		}
+			JsonObject given => new Reader().Read(given),
+			Error<string> error => error,
+		};
 	}
 
 	/// <summary>The palette as <see cref="Read"/> takes it, on one line, naming only what it changes.</summary>
@@ -99,7 +93,7 @@ public sealed record MapPaletteSpec
 			written["swap"] = new JsonObject(Swap.OrderBy(change => change.Key).Select(change => KeyValuePair.Create(Hash(change.Key), (JsonNode?)Hash(change.Value))));
 		if (Light is { } light)
 			written["light"] = new JsonObject { ["glow"] = light.Glow, ["clouds"] = light.Clouds, ["mist"] = light.Mist, ["blur"] = light.Blur };
-		return written.ToJsonString(Plain);
+		return written.ToJsonString(MapJsonReader.Plain);
 	}
 
 	/// <summary>This palette's colours by number.</summary>
@@ -171,16 +165,12 @@ public sealed record MapPaletteSpec
 
 	private static string Hash(int colour) => "#" + TileColours.Hex(colour);
 
-	// Read by people in an attribute: only what JSON itself needs is escaped.
-	private static readonly JsonSerializerOptions Plain = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
 	/// <summary>Reads the fields one by one, keeping the first mistake.</summary>
-	private sealed class Reader
+	private sealed class Reader : MapJsonReader
 	{
 		private static readonly string[] Fields =
 			["name", "from", "brightness", "contrast", "saturation", "hue", "shadows", "highlights", "strength", "only", "swap", "light"];
 		private static readonly string[] Lights = ["glow", "clouds", "mist", "blur"];
-		private string? _problem;
 
 		public Result<MapPaletteSpec> Read(JsonObject given)
 		{
@@ -200,39 +190,7 @@ public sealed record MapPaletteSpec
 				Swap = Changes(given["swap"]),
 				Light = Light(given["light"]),
 			};
-			return _problem is { } problem ? new Error<string>(problem) : read;
-		}
-
-		private void Wrong(string problem) => _problem ??= problem;
-
-		private void Known(JsonObject given, string[] fields, string what)
-		{
-			if (given.Select(field => field.Key).FirstOrDefault(name => !fields.Contains(name)) is { } unknown)
-				Wrong($"'{unknown}' is not part of {what}: it has {string.Join(", ", fields)}.");
-		}
-
-		private string? Text(JsonObject given, string name, int longest)
-		{
-			if (given[name] is not { } node) return null;
-			if (node is JsonValue value && value.TryGetValue<string>(out var text) && text.Trim() is { Length: > 0 } said && said.Length <= longest) return said;
-			Wrong($"'{name}' is 1 to {longest} characters of text.");
-			return null;
-		}
-
-		private int Number(JsonObject given, string name, int least, int most, int otherwise = 0)
-		{
-			if (given[name] is not { } node) return otherwise;
-			if (node is JsonValue value && value.TryGetValue<double>(out var number) && number >= least && number <= most) return (int)Math.Round(number);
-			Wrong(string.Create(CultureInfo.InvariantCulture, $"'{name}' is a number from {least} to {most}."));
-			return otherwise;
-		}
-
-		private int? Colour(JsonNode? node, string name)
-		{
-			if (node is null) return null;
-			if (node is JsonValue value && value.TryGetValue<string>(out var text) && TileColours.Read(text) is { } colour) return colour;
-			Wrong($"'{name}' needs a colour such as \"#3a5f8c\".");
-			return null;
+			return Problem is { } problem ? new Error<string>(problem) : read;
 		}
 
 		private IReadOnlyList<int> Colours(JsonNode? node)

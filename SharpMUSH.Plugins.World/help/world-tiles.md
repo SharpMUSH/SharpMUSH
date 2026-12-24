@@ -12,6 +12,13 @@
     {"id": "own-palettes", "heading": "Your own palettes", "lookup": "world own palettes", "aliases": ["map`palettes"]},
     {"id": "colours", "heading": "Single colours", "lookup": "world palette colours"},
     {"id": "light", "heading": "Light", "lookup": "world light"},
+    {"id": "layers", "heading": "Layers", "lookup": "world tile layers", "aliases": ["map`layers"]},
+    {"id": "light-layers", "heading": "Light and darkness", "lookup": "world tile light", "aliases": ["world darkness"]},
+    {"id": "fog-layers", "heading": "Fog", "lookup": "world fog"},
+    {"id": "weather-layers", "heading": "Weather", "lookup": "world weather", "aliases": ["world rain", "world snow"]},
+    {"id": "sky-layers", "heading": "Birds, bats and snow", "lookup": "world sky"},
+    {"id": "edge-layers", "heading": "Past the edge", "lookup": "world tile edge", "aliases": ["world backdrop"]},
+    {"id": "code-layers", "heading": "Layers from softcode", "lookup": "world tile layers softcode"},
     {"id": "views", "heading": "3D and 2.5D", "lookup": "world tiles 3d", "aliases": ["world 3d", "2.5d"]},
     {"id": "sets", "heading": "Kinds of tile set", "lookup": "world tile sets"}
   ]
@@ -36,6 +43,7 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 - [world palettes]: seasons, night, and palettes chosen by softcode
 - [world own palettes]: colours of your own
 - [world light]: glow, clouds, mist and blur
+- [world tile layers]: torches, fog, darkness, weather and birds
 - [world tiles 3d]: the same pictures in the 3D view
 - [world tile sets]: pixel and smooth sets, and making one
 
@@ -154,6 +162,180 @@ A palette with no `light` has that of the palette it starts from. A set may have
 Output: ``Isle/MAP`PALETTES`FOGGY - Set.``
 
 Clouds and mist stand still for a player who has Reduce motion on, as water and trees do.
+
+## Layers
+
+A layer lies over the tile pictures, past their edge or behind them. In the portal, open Map settings and find Light, weather and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
+
+- `light`: places that give off light, see [world tile light]
+- `dark`: darkness, over a level or some places, see [world tile light]
+- `fog`: fog that lies on the ground, see [world fog]
+- `rain`, `snow`, `sand` and others: the weather, see [world weather]
+- `sky`: birds, bats, leaves or snow, see [world sky]
+- `edge`, `backdrop`: what lies past the map, see [world tile edge]
+
+Each kind may have:
+
+- `name`: what the settings call it
+- `levels`: the levels it is on, such as `-1`, `"-3:-1"`, `"0:"` or `":-1"`; left out, every level
+
+```sharp
+> &MAP`LAYERS`DEEP Isle={"kind":"dark","strength":80,"levels":":-1"}
+```
+
+Output: ``Isle/MAP`LAYERS`DEEP - Set.``
+
+A map has the layers of the map around it too. A layer of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile layers softcode]. A layer with a mistake is not drawn, and Map settings says what is wrong.
+
+Layers show in the flat map, in 3D and in 2.5D. For a player who has Reduce motion on, light and fog stand still and there is nothing in the air; the land keeps the tint of its weather.
+
+## Light and darkness
+
+A `light` layer lights the ground around places:
+
+- `on`: a terrain type, or a list of them
+- `at`, `area`: the places, as for [world fog]
+- `colour`: `"#ffb45a"` when left out
+- `strength`: 0 to 100; 70 when left out
+- `reach`: how many places far, 0.5 to 20; 3 when left out
+- `flicker`: how much it wavers, as a flame does, 0 to 100; 0 when left out
+
+A `dark` layer has a `colour` and a `strength`. It lies on the places it names with `on`, `at` or `area`, or on the whole level when it names none. Light opens the darkness where it falls.
+
+```sharp
+> &MAP`LAYERS`DUSK Isle={"kind":"dark","strength":60}
+> &MAP`LAYERS`HEARTHS Isle={"kind":"light","on":"village","reach":2.5,"flicker":30}
+> &MAP`LAYERS`BEACON Isle={"kind":"light","at":[3,3],"colour":"#bfe6ff","reach":6}
+```
+
+Output:
+```
+Isle/MAP`LAYERS`DUSK - Set.
+Isle/MAP`LAYERS`HEARTHS - Set.
+Isle/MAP`LAYERS`BEACON - Set.
+```
+
+A tile set can bring light of its own: torches with a flame, lava, glowing crystals. They need no layer.
+
+## Fog
+
+A `fog` layer lies on the places it names, or on the whole level when it names none:
+
+- `on`: a terrain type, or a list of them
+- `at`: a place as `[x,y]`, or a list of them
+- `area`: a box as `[left,bottom,right,top]`
+- `colour`: `"#d4dde2"` when left out
+- `strength`: how thick, 0 to 100; 70 when left out
+- `drift`: how fast it moves, 0 to 100; 30 when left out
+
+```sharp
+> &MAP`LAYERS`HILLFOG Isle={"kind":"fog","on":"mountain","strength":60}
+> &MAP`LAYERS`SEAFOG Isle={"kind":"fog","area":[0,0,8,4],"colour":"#b8c8d0","drift":60}
+```
+
+Output:
+```
+Isle/MAP`LAYERS`HILLFOG - Set.
+Isle/MAP`LAYERS`SEAFOG - Set.
+```
+
+At most four fogs are drawn on a level. Fog hides the picture, not the place: a player can still select what is under it. To hide a place, give it `hidden`, see [@world data].
+
+## Weather
+
+Weather lies on the places it names, or on the whole level when it names none. It has its own kinds:
+
+- `rain`, `storm`: `storm` is heavier, with lightning now and then
+- `snow`, `hail`
+- `sand`, `ash`: carried by the wind, over a tinted land
+- `embers`, `fireflies`, `motes`: small lights, which darkness does not dim
+
+Each takes:
+
+- `on`, `at`, `area`: the places, as for [world fog]
+- `strength`: how much of it, 0 to 100; 70 when left out
+- `wind`: -100, hard to the west, to 100, hard to the east
+- `colour`: the kind's own when left out
+
+```sharp
+> &MAP`LAYERS`RAIN Isle={"kind":"rain","wind":40}
+> &MAP`LAYERS`PEAKS Isle={"kind":"snow","on":"mountain"}
+```
+
+Output:
+```
+Isle/MAP`LAYERS`RAIN - Set.
+Isle/MAP`LAYERS`PEAKS - Set.
+```
+
+At most four are drawn on a level. Softcode can choose the weather, see [world tile layers softcode].
+
+## Birds, bats and snow
+
+A `sky` layer puts something in the air. Birds cross the map with their shadow on the ground below them, and snow and leaves come down.
+
+- `sprite`: one of the tile set's sky pictures; Map settings lists them
+- `count`: how many are in view at the most, 1 to 60; 3 when left out
+
+The Overworld set has `gull`, `crow`, `leaf` and `snow`, Painted Land has `gull`, `crow`, `leaf` and `dragon`, and Cavern has `bat` and `drop`.
+
+```sharp
+> &MAP`LAYERS`WINTER Isle={"kind":"sky","sprite":"snow","count":40}
+```
+
+Output: ``Isle/MAP`LAYERS`WINTER - Set.``
+
+## Past the edge
+
+An `edge` layer puts ground in every place the map leaves empty, and carries it past the outermost ones to a straight edge, on a hex map too:
+
+- `ground`: a terrain type, or a ground of the tile set
+- `reach`: how many places past the map it goes, 0 to 20; 1 when left out
+
+A `backdrop` layer shows behind the map, where there is no ground:
+
+- `top`, `bottom`: two colours, one going over into the other
+- `picture`: a picture over them, as large as the view, from `https://` or from the game's own `/` addresses
+
+```sharp
+> &MAP`LAYERS`SEA Isle={"kind":"edge","ground":"water","reach":4}
+> &MAP`LAYERS`HEAVEN Isle={"kind":"backdrop","top":"#5f93c4","bottom":"#cfdfe6"}
+```
+
+Output:
+```
+Isle/MAP`LAYERS`SEA - Set.
+Isle/MAP`LAYERS`HEAVEN - Set.
+```
+
+A place the player may not see is filled like an empty one. A level takes one of each: the first by name.
+
+## Layers from softcode
+
+A layer can be softcode that gives the JSON object. It is evaluated for each player who looks: `%#` is that player, `%0` is the level, and the map is the executor. No text, or `none`, is no layer.
+
+Fog that lifts for a player who has a `LANTERN` attribute:
+
+```sharp
+> &MAP`LAYERS`SEAFOG Isle=if(hasattr(%#,LANTERN),none,json(object,kind,json(string,fog),strength,85))
+```
+
+Output: ``Isle/MAP`LAYERS`SEAFOG - Set.``
+
+Weather from an attribute that the rest of the game uses too, `clear` for none:
+
+```sharp
+> &WEATHER Isle=storm
+> &MAP`LAYERS`WEATHER Isle=if(strmatch(v(WEATHER),clear),none,json(object,kind,json(string,v(WEATHER))))
+```
+
+Output:
+```
+Isle/WEATHER - Set.
+Isle/MAP`LAYERS`WEATHER - Set.
+```
+
+Open maps ask again every minute.
 
 ## 3D and 2.5D
 

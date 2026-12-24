@@ -87,6 +87,13 @@
         frame.scrollTop = onY * ratio - atY;
     };
 
+    // Keeps a World map's view on the same part of the map when its drawing grew by so many pixels to the west and north.
+    window.SharpMUSH.mapShift = function (frame, west, north) {
+        if (!frame) return;
+        frame.scrollLeft += west;
+        frame.scrollTop += north;
+    };
+
     // Pans and zooms a World map's frame by hand. A mouse drags the view (a click after a drag chooses nothing);
     // a pinch on a touch screen or trackpad, or the wheel with Ctrl, zooms about the point under it. One finger and
     // the plain wheel scroll the frame as the browser does. Zooms go to the page as factors, at most one a frame:

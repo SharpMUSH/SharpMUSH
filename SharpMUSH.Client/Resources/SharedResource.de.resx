@@ -10806,6 +10806,174 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Diese Farben löschen</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Licht, Wetter und Himmel</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Ebenen liegen über den Bildern der Karte. Jede gilt auf allen Stockwerken oder nur auf denen, die du angibst.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Licht</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Nebel</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Dunkelheit</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>In der Luft</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Liefert für jeden Betrachter das JSON einer Ebene oder none. %# ist der Betrachter, %0 das Stockwerk.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Name einer neuen Ebene</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Ebene hinzufügen</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Diese Karte hat schon eine Ebene namens {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} ist nicht lesbar: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Ebene löschen</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>Von der umgebenden Karte</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Hier weglassen</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Hier weggelassen</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Zurückholen</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Dieser Kachelsatz hat nichts für die Luft.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>Auf Orten dieser Arten</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>An diesen Orten</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Wähle einen Ort auf der Karte, um ihn hinzuzufügen.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>{0} hinzufügen</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>{0} entfernen</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Über einem Bereich</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Zwei gegenüberliegende Ecken, etwa 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Das sind keine zwei Ecken wie 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Ohne Typ, Ort oder Bereich ist es überall.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Wähle eine Art oder einen Ort, von dem das Licht kommt.</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Wind, von West nach Ost</value>
+  </data>
+  <data name="NavMapLayerRain" xml:space="preserve">
+    <value>Regen</value>
+  </data>
+  <data name="NavMapLayerStorm" xml:space="preserve">
+    <value>Gewitter</value>
+  </data>
+  <data name="NavMapLayerSnow" xml:space="preserve">
+    <value>Schnee</value>
+  </data>
+  <data name="NavMapLayerHail" xml:space="preserve">
+    <value>Hagel</value>
+  </data>
+  <data name="NavMapLayerSand" xml:space="preserve">
+    <value>Sandsturm</value>
+  </data>
+  <data name="NavMapLayerAsh" xml:space="preserve">
+    <value>Ascheregen</value>
+  </data>
+  <data name="NavMapLayerEmbers" xml:space="preserve">
+    <value>Glut</value>
+  </data>
+  <data name="NavMapLayerFireflies" xml:space="preserve">
+    <value>Glühwürmchen</value>
+  </data>
+  <data name="NavMapLayerMotes" xml:space="preserve">
+    <value>Leuchtende Teilchen</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Farbe</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Stärke</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Reichweite in Orten</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Flackern</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Bewegung</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Was in der Luft ist</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Höchstens in Sicht</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Gelände</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Die Adresse eines Bildes beginnt mit https:// oder /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adresse eines Bildes</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Farbe unten</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Farbe oben</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Jenseits des Randes</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Hinter der Karte</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Stockwerke</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Ein Stockwerk oder ein Bereich, etwa -1, -3:-1 oder 0:. Leer für alle.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Das ist kein Stockwerk und kein Bereich wie -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Neues Aussehen</value>
   </data>

@@ -266,6 +266,33 @@ public class WorldMapReaderTests
 	}
 
 	[Test]
+	public async Task AMapHasTheLayersOfTheMapsAroundItUnderNamesItDoesNotUse()
+	{
+		var world = Map(50, "World", MapKinds.Coordinates);
+		var wilds = Map(51, "Wilds", MapKinds.Coordinates);
+		Zone(wilds, world);
+		_permissions.Controls(_viewer, wilds).Returns(true);
+		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
+		(int Map, string Id, string Text)[] layers =
+		[
+			(50, "GULLS", """{"kind":"sky","sprite":"gull"}"""), (50, "NIGHT", "u(me/secret)"), (50, "RAIN", """{"kind":"dark"}"""), (50, "TOWNS", """{"kind":"fog"}"""),
+			(51, "RAIN", "none"), (51, "TOWNS", """{"kind":"light","on":"town"}"""),
+		];
+		_attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.LayersAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(call => ValueTask.FromResult<SharpAttributesOrError>(layers.Where(layer => layer.Map == call.ArgAt<AnySharpObject>(1).Object().DBRef.Number)
+				.Select(layer => Attribute($"{WorldMapReader.LayersAttribute}`{layer.Id}", layer.Text)).ToArray()));
+
+		var tiled = (await Stored(51).TiledAsync(_viewer, 51, default, default)).Expect<TiledMap>();
+		var edited = (await Stored(51).ReadAsync(_viewer, 51, default)).Expect<MapDto>().Tiles!;
+
+		await Assert.That(tiled.Layers.Select(layer => (layer.Id, layer.Text, layer.Holder.Object().DBRef.Number)).ToArray()).IsEquivalentTo([
+			("gulls", """{"kind":"sky","sprite":"gull"}""", 50), ("night", "u(me/secret)", 50), ("rain", "none", 51), ("towns", """{"kind":"light","on":"town"}""", 51)]);
+		await Assert.That(edited.OwnLayers.Select(layer => layer.Id).ToArray()).IsEquivalentTo(["rain", "towns"]);
+		await Assert.That(edited.InheritedLayers).IsEquivalentTo([new MapOwnLayerDto("gulls", """{"kind":"sky","sprite":"gull"}"""), new MapOwnLayerDto("night", "")])
+			.Because("whoever edits this map may not read the softcode of the one around it");
+	}
+
+	[Test]
 	public async Task AMapNoSourceStoresIsNotDrawnWithTiles()
 	{
 		Map(50, "World", MapKinds.Coordinates);

@@ -10806,6 +10806,174 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Izbriši ove boje</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Svjetlo, vrijeme i nebo</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Slojevi leže preko slika karte. Svaki je na svim razinama ili samo na onima koje navedete.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Svjetlo</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Magla</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Tama</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>U zraku</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Daje JSON sloja za svakog gledatelja ili none. %# je gledatelj, a %0 razina.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Vrsta</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Naziv novog sloja</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Dodaj sloj</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Karta već ima sloj naziva {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} se ne može pročitati: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Izbriši sloj</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>S karte oko nje</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Izostavi ovdje</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Izostavljen ovdje</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Vrati</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Ovaj skup pločica nema ništa za zrak.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>Na mjestima ovih vrsta</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>Na ovim mjestima</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Odaberite mjesto na karti da ga dodate.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>Dodaj {0}</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>Ukloni {0}</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Nad područjem</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Dva suprotna kuta, primjerice 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>To nisu dva kuta poput 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Bez vrste, mjesta ili područja posvuda je.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Odaberite vrstu ili mjesto s kojeg svjetlo dolazi.</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Vjetar, od zapada prema istoku</value>
+  </data>
+  <data name="NavMapLayerRain" xml:space="preserve">
+    <value>Kiša</value>
+  </data>
+  <data name="NavMapLayerStorm" xml:space="preserve">
+    <value>Grmljavinska oluja</value>
+  </data>
+  <data name="NavMapLayerSnow" xml:space="preserve">
+    <value>Snijeg</value>
+  </data>
+  <data name="NavMapLayerHail" xml:space="preserve">
+    <value>Tuča</value>
+  </data>
+  <data name="NavMapLayerSand" xml:space="preserve">
+    <value>Pješčana oluja</value>
+  </data>
+  <data name="NavMapLayerAsh" xml:space="preserve">
+    <value>Pepeo koji pada</value>
+  </data>
+  <data name="NavMapLayerEmbers" xml:space="preserve">
+    <value>Žar</value>
+  </data>
+  <data name="NavMapLayerFireflies" xml:space="preserve">
+    <value>Krijesnice</value>
+  </data>
+  <data name="NavMapLayerMotes" xml:space="preserve">
+    <value>Svjetleće čestice</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Boja</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Jačina</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Doseg u mjestima</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Treperenje</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Kretanje</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Što je u zraku</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Najviše na vidiku</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Adresa slike počinje s https:// ili /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adresa slike</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Boja na dnu</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Boja na vrhu</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Iza ruba</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Iza karte</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Razine</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Razina ili raspon, primjerice -1, -3:-1 ili 0:. Prazno za sve razine.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>To nije razina ni raspon poput -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Novi izgled</value>
   </data>

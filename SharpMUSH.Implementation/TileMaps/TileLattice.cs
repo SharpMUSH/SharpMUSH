@@ -49,6 +49,23 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 		int At(int pixels) => (int)Math.Floor((double)pixels / side);
 	}
 
+	/// <summary>The box around every place of <paramref name="space"/>, and <paramref name="reach"/> places more each way, in pixels: its right and bottom are the first past it.</summary>
+	public (int Left, int Top, int Right, int Bottom) Bounds(MapSpaceDto space, int reach)
+	{
+		var side = Hex ? Math.Max(Ax, -By) : Ax;
+		// Half a hexagon from corner to corner, and half of one from side to side.
+		var (point, half) = (side * 7 / 12, side / 2);
+		var (least, most) = (space.LeanLeast ?? MapSpaceDto.Lean(space.Kind, space.Left, space.Bottom), space.LeanMost ?? MapSpaceDto.Lean(space.Kind, space.Right, space.Top));
+		var box = space.Kind switch
+		{
+			MapSpaces.Hex => (Left: space.Left * Ax - point, Top: -most * half - half, Right: space.Right * Ax + point, Bottom: -least * half + half),
+			MapSpaces.PointyHex => (Left: least * half - half, Top: space.Top * By - point, Right: most * half + half, Bottom: space.Bottom * By + point),
+			_ => (Left: space.Left * side - half, Top: -space.Top * side - half, Right: space.Right * side + half, Bottom: -space.Bottom * side + half),
+		};
+		var more = reach * side;
+		return (box.Left - more, box.Top - more, box.Right + more, box.Bottom + more);
+	}
+
 	/// <summary>The box of places a rectangle drawn with <paramref name="set"/> needs: those in it, and those that reach into it.</summary>
 	public (int Left, int Bottom, int Right, int Top) Near(TileSet set, int px, int py, int width, int height)
 	{

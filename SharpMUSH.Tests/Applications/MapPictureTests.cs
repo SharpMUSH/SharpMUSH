@@ -7,6 +7,7 @@ using SharpMUSH.Implementation.Services;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -146,7 +147,10 @@ public sealed class MapPictureTests : IDisposable
 		public required AnySharpObject Viewer { get; init; }
 	}
 
-	private async Task<Scene> SceneAsync(params (string Id, string Text)[] palettes)
+	private Task<Scene> SceneAsync(params (string Id, string Text)[] palettes) => SceneAsync(palettes, null);
+
+	/// <param name="layers">The map's layers. With any, its tile set has light and birds of its own.</param>
+	private async Task<Scene> SceneAsync((string Id, string Text)[] palettes, (string Id, string Text)[]? layers)
 	{
 		var objects = new TestObjectFactory();
 		var start = objects.CreateRoom(1, "Elsewhere");
@@ -161,6 +165,8 @@ public sealed class MapPictureTests : IDisposable
 		var mediator = Substitute.For<IMediator>();
 		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<AnyOptionalSharpObject>(map));
 		mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(AsyncEnumerable.Empty<SharpObject>());
+		var permissions = Substitute.For<IPermissionService>();
+		permissions.Controls(builder, Arg.Any<AnySharpObject>()).Returns(true);
 		var reality = Substitute.For<IRealityPolicy>();
 		reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Any<DBRef>(), Arg.Any<CancellationToken>()).Returns(true);
 		var attributes = Substitute.For<IAttributeService>();
@@ -170,17 +176,22 @@ public sealed class MapPictureTests : IDisposable
 				: new None()));
 		attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), WorldMapReader.PaletteAttribute,
 			Arg.Any<Dictionary<string, CallState>>()).Returns(ValueTask.FromResult(MarkupText.Plain("Autumn")));
-		attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.PalettesAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
-			.Returns(ValueTask.FromResult<SharpAttributesOrError>(palettes.Select(palette =>
-				new SharpAttribute("a", "a", palette.Id.ToUpperInvariant(), [], null, $"{WorldMapReader.PalettesAttribute}`{palette.Id.ToUpperInvariant()}", null!, null!, null!) { Value = MarkupText.Plain(palette.Text) }).ToArray()));
+		foreach (var (tree, leaves) in new[] { (WorldMapReader.PalettesAttribute, palettes), (WorldMapReader.LayersAttribute, layers ?? []) })
+		{
+			attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{tree}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+				.Returns(ValueTask.FromResult<SharpAttributesOrError>(leaves.Select(leaf =>
+					new SharpAttribute("a", "a", leaf.Id.ToUpperInvariant(), [], null, $"{tree}`{leaf.Id.ToUpperInvariant()}", null!, null!, null!) { Value = MarkupText.Plain(leaf.Text) }).ToArray()));
+		}
+
 		var tiles = TileMapPackageTests.TileMapsInMemory();
-		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await TileMapFixture.LoadedAsync()).PackagedTileMaps.Single() }]);
+		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await (layers is null ? TileMapFixture.LoadedAsync()
+			: TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))).PackagedTileMaps.Single() }]);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
 		return new()
 		{
 			Pictures = new(tiles, Store(), attributes, new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapPictureService>.Instance),
-			Reader = new(mediator, Substitute.For<IPermissionService>(), reality, attributes, Substitute.For<IConnectionService>(), [new Land()]),
+			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>(), [new Land()]),
 			Attributes = attributes,
 			Builder = builder,
 			Viewer = viewer,
@@ -280,6 +291,160 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address)
 			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
 	}
+
+	// ── Layers ──────────────────────────────────────────────────────────────
+
+	private Task<Scene> LayeredAsync(params (string Id, string Text)[] layers) => SceneAsync([], layers);
+
+	/// <summary>What of a level draws one way, each with where it lies.</summary>
+	private static List<(MapLaidLayerDto Layer, MapPartDto Part)> Drawn(MapLayersDto layers, MapDrawing drawing) =>
+		[.. from layer in layers.Layers from part in layer.Parts where part.Draw == drawing.Id select (layer, part)];
+
+	private static double Number(MapPartDto part, string setting) => part.Settings[setting].Number;
+
+	[Test]
+	public async Task ALayerLiesOnThePlacesItNames()
+	{
+		var scene = await LayeredAsync(
+			("fog", """{"kind":"fog","on":"swamp","at":[[7,5],[8,5]],"area":[20,20,29,21],"colour":"#a0b0c0"}"""),
+			("lamp", """{"kind":"light","at":[3,4],"colour":"#ffee88","reach":2.5,"flicker":20}"""),
+			("birds", """{"kind":"sky","sprite":"bird","count":5}"""), ("gone", """{"kind":"sky","sprite":"whale"}"""),
+			("deep", """{"kind":"dark","strength":80,"levels":"-3:-1"}"""), ("dusk", """{"kind":"dark","strength":30}"""));
+
+		var layers = (await ListAsync(scene, scene.Viewer)).Layers!;
+
+		await Assert.That(Drawn(layers, MapDrawing.Haze).Single().Layer.Places!).IsEquivalentTo([5, 5, 1, 7, 5, 2, 20, 20, 10, 20, 21, 10]);
+		var (lit, lamp) = Drawn(layers, MapDrawing.Glow).Single();
+		await Assert.That((lamp.Settings["colour"].Text, Number(lamp, "reach"), Number(lamp, "flicker"))).IsEqualTo(("#ffee88", 2.5, 20));
+		await Assert.That(lit.Places!).IsEquivalentTo([3, 4, 1]);
+		var (dusk, birds) = (Drawn(layers, MapDrawing.Tint).Single().Part, Drawn(layers, MapDrawing.Flock).Single().Part);
+		await Assert.That((Number(dusk, "strength"), Number(birds, "count"))).IsEqualTo((30, 5)).Because("the deep is on other levels, and the set has no whale");
+		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(birds.Sprite!.Sheet), default)) is byte[]).IsTrue();
+	}
+
+	[Test]
+	public async Task WeatherIsSentAsItsNumbersOverThePlacesItNamesAndNoOthers()
+	{
+		var scene = await LayeredAsync(
+			("a", """{"kind":"storm","wind":-50,"strength":40}"""), ("b", """{"kind":"fireflies","at":[3,4],"colour":"#ffee88"}"""),
+			("c", """{"kind":"snow","on":"nowhere"}"""), ("d", """{"kind":"ash","strength":0}"""));
+
+		var weathers = (await ListAsync(scene, scene.Viewer)).Layers!.Layers;
+
+		await Assert.That(weathers.Count).IsEqualTo(2);
+		var (storm, flies) = (weathers[0].Parts.ToDictionary(part => part.Draw), weathers[1].Parts.Single());
+		var streaks = storm["particles"];
+		await Assert.That((streaks.Settings["shape"].Text, Number(streaks, "strength"), Number(streaks, "wind"), streaks.Settings["splash"].Value, weathers[0].Places)).IsEqualTo(("streak", 40, -50, (object?)true, (IReadOnlyList<int>?)null));
+		await Assert.That((Number(storm["flash"], "strength"), Number(storm["tint"], "strength"))).IsEqualTo((40, 30)).Because("each part is as strong as the layer makes it");
+		await Assert.That((flies.Settings["shape"].Text, flies.Settings["colour"].Text)).IsEqualTo(("spark", "#ffee88"));
+		await Assert.That(weathers[1].Places!).IsEquivalentTo([3, 4, 1]);
+	}
+
+	[Test]
+	[Arguments(0)]
+	[Arguments(3)]
+	public async Task GroundPastTheEdgeFillsAStraightBoxAndNothingOutsideIt(int reach)
+	{
+		var scene = await LayeredAsync(("sea", $$"""{"kind":"edge","ground":"grass","reach":{{reach}}}"""));
+
+		var bare = await ListAsync(await LayeredAsync(), scene.Viewer);
+		var listed = await ListAsync(scene, scene.Viewer);
+
+		var side = listed.Size;
+		await Assert.That(bare.Edge).IsNull();
+		await Assert.That(listed.Edge!).IsEquivalentTo([-side / 2 - reach * side, -69 * side - side / 2 - reach * side, 69 * side + side / 2 + reach * side, side / 2 + reach * side]);
+		await Assert.That(listed.Layers).IsNull().Because("it is in the pictures");
+		await Assert.That(listed.Stamp).IsNotEqualTo(bare.Stamp);
+		var corner = listed.Pictures.Single(picture => (picture.X, picture.Y) == (-1, 0));
+		var drawn = new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Name(corner), default)).Expect<byte[]>()).Expect<TilePicture>();
+		for (var (x, y) = (MapPictureService.Side - side, 0); x < MapPictureService.Side; x++)
+		{
+			var inside = x - MapPictureService.Side >= listed.Edge![0];
+			await Assert.That(drawn.Pixels[(y * drawn.Width + x) * 4] != 0).IsEqualTo(inside).Because($"pixel {x}");
+		}
+	}
+
+	[Test]
+	public async Task ALevelDrawsNoMoreOfEachKindThanItsLimit()
+	{
+		var scene = await LayeredAsync([.. MapLayerKinds.BuiltIn.All.Where(kind => kind.Parts.Any(part => part.Drawing == MapDrawing.Particles)).Select(kind => (kind.Id, $$"""{"kind":"{{kind.Id}}"}"""))]);
+
+		await Assert.That(Drawn((await ListAsync(scene, scene.Viewer)).Layers!, MapDrawing.Particles).Count).IsEqualTo(MapDrawing.Particles.Most);
+	}
+
+	[Test]
+	public async Task LightAndFogOnAPlaceAViewerDoesNotSeeAreNotSentToThem()
+	{
+		var scene = await LayeredAsync(("lamps", """{"kind":"light","on":"village"}"""), ("smoke", """{"kind":"fog","on":"village"}"""));
+
+		var told = (await ListAsync(scene, scene.Builder)).Layers!;
+		var viewer = (await ListAsync(scene, scene.Viewer)).Layers;
+
+		await Assert.That(Drawn(told, MapDrawing.Glow).Count).IsEqualTo(2).Because("the layer's lamp and the flame of the house");
+		await Assert.That(Drawn(told, MapDrawing.Haze).Single().Layer.Places!).IsEquivalentTo([60, 60, 1]);
+		await Assert.That(viewer).IsNull();
+	}
+
+	[Test]
+	public async Task AFlameJustOutsideAPictureStillLightsIt()
+	{
+		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))
+			.PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Empty(-8, -8, 8, 8);
+		grid[0, 0] = set.Code("village", null);
+		var (_, x, y) = TileDrawing.Flames(set, lattice, grid, 0, -64, -64, 128, 128).Single();
+
+		int Burning(int left) => TileDrawing.Flames(set, lattice, grid, 0, left, y - 32, 64, 64).Count();
+
+		await Assert.That((Burning(x + 23), Burning(x + 24))).IsEqualTo((1, 0)).Because("its light reaches 24 pixels");
+		await Assert.That((Burning(x - 87), Burning(x - 88))).IsEqualTo((1, 0));
+	}
+
+	[Test]
+	public async Task SoftcodeGivesALayerForEachViewerWithTheLevelAsItsArgument()
+	{
+		var scene = await LayeredAsync(("night", "u(me/night,%0)"));
+		string? level = null;
+		Answers(scene, call =>
+		{
+			level = call.ArgAt<Dictionary<string, CallState>>(4)["0"].Message!.ToPlainText();
+			return """{"kind":"dark","strength":55}""";
+		});
+
+		var dark = await ListAsync(scene, scene.Viewer);
+		Answers(scene, _ => "none");
+		var none = await ListAsync(scene, scene.Viewer);
+		Answers(scene, _ => "#-1 NO SUCH NIGHT");
+		var wrong = await ListAsync(scene, scene.Viewer);
+
+		await Assert.That((level, Number(Drawn(dark.Layers!, MapDrawing.Tint).Single().Part, "strength"))).IsEqualTo(("0", 55));
+		await Assert.That(none.Layers).IsNull();
+		await Assert.That(wrong.Layers).IsNull();
+		await Assert.That(none.Stamp).IsNotEqualTo(dark.Stamp).Because("a page left open reads the pictures again when a layer changes");
+	}
+
+	[Test]
+	public async Task ABuilderTriesLayersBeforeTheMapHasThem()
+	{
+		var scene = await LayeredAsync(("old", """{"kind":"dark"}"""), ("code", "u(me/night)"));
+		Answers(scene, call => call.ArgAt<string>(3).EndsWith("`CODE", StringComparison.Ordinal) ? """{"kind":"fog"}""" : """{"kind":"dark","strength":99}""");
+		var asked = new MapLayersRequest(0, 0, 0, 69, 69, 16, null, new Dictionary<string, string>
+		{
+			["new"] = """{"kind":"light","at":[1,1]}""", ["code"] = "u(me/night)", ["other"] = "u(me/anything)",
+		});
+
+		var tried = (await scene.Pictures.TryLayersAsync(scene.Reader, scene.Builder, 50, asked, default)).Expect<MapLayersDto>();
+
+		await Assert.That(Drawn(tried, MapDrawing.Tint)).IsEmpty().Because("the old one is gone from the plan, and softcode the map does not hold is not run");
+		await Assert.That((Drawn(tried, MapDrawing.Haze).Count, Drawn(tried, MapDrawing.Glow).Single(light => Number(light.Part, "reach") == 3).Layer.Places!.Count)).IsEqualTo((1, 3));
+		await Assert.That(await scene.Pictures.TryLayersAsync(scene.Reader, scene.Viewer, 50, asked, default) is NotFound).IsTrue();
+	}
+
+	/// <summary>What the map's layers written as softcode answer.</summary>
+	private static void Answers(Scene scene, Func<NSubstitute.Core.CallInfo, string> answer) =>
+		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
+			Arg.Is<string>(name => name.StartsWith(WorldMapReader.LayersAttribute)), Arg.Any<Dictionary<string, CallState>>()).Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call))));
 
 	private static string Name(MapPictureDto picture) => Path.GetFileNameWithoutExtension(picture.Address);
 }

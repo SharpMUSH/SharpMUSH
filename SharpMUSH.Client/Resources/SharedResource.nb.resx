@@ -10806,6 +10806,174 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Slett disse fargene</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Lys, vær og himmel</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Lag ligger over kartets bilder. Hvert er på alle nivåer, eller bare på dem du oppgir.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Lys</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Tåke</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Mørke</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>I luften</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Gir JSON for et lag for hver seer, eller none. %# er seeren og %0 nivået.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Navn på et nytt lag</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Legg til lag</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Kartet har allerede et lag som heter {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} kan ikke leses: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Slett lag</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>Fra kartet rundt</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Utelat her</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Utelatt her</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Sett tilbake</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Dette flissettet har ingenting å sette i luften.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>På steder av disse typene</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>På disse stedene</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Velg et sted på kartet for å legge det til.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>Legg til {0}</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>Fjern {0}</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Over et område</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>To motstående hjørner, for eksempel 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Det er ikke to hjørner som 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Uten type, sted eller område er det overalt.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Velg en type eller et sted som lyset kommer fra.</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Vind, fra vest mot øst</value>
+  </data>
+  <data name="NavMapLayerRain" xml:space="preserve">
+    <value>Regn</value>
+  </data>
+  <data name="NavMapLayerStorm" xml:space="preserve">
+    <value>Tordenvær</value>
+  </data>
+  <data name="NavMapLayerSnow" xml:space="preserve">
+    <value>Snø</value>
+  </data>
+  <data name="NavMapLayerHail" xml:space="preserve">
+    <value>Hagl</value>
+  </data>
+  <data name="NavMapLayerSand" xml:space="preserve">
+    <value>Sandstorm</value>
+  </data>
+  <data name="NavMapLayerAsh" xml:space="preserve">
+    <value>Fallende aske</value>
+  </data>
+  <data name="NavMapLayerEmbers" xml:space="preserve">
+    <value>Glør</value>
+  </data>
+  <data name="NavMapLayerFireflies" xml:space="preserve">
+    <value>Ildfluer</value>
+  </data>
+  <data name="NavMapLayerMotes" xml:space="preserve">
+    <value>Lysende støvkorn</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Farge</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Styrke</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Rekkevidde i steder</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Flakking</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Bevegelse</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Hva som er i luften</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Høyst i syne</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Terreng</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Adressen til et bilde begynner med https:// eller /.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Adresse til et bilde</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Farge nederst</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Farge øverst</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>Utenfor kanten</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>Bak kartet</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Nivåer</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Et nivå eller et område, for eksempel -1, -3:-1 eller 0:. Tomt for alle nivåer.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Det er ikke et nivå eller et område som -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Nytt utseende</value>
   </data>

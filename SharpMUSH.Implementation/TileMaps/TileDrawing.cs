@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Implementation.TileMaps;
 
 /// <summary>
@@ -14,7 +16,7 @@ public abstract class TileDrawing
 	/// <summary>How far ragged edges stray, on land and on liquid.</summary>
 	private protected const float LandStray = 0.16f, LiquidStray = 0.10f;
 
-	private static readonly byte[] Dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+	internal static readonly byte[] Dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 	private protected readonly TileSet _set;
 	private protected readonly TileLattice _lattice;
@@ -74,9 +76,26 @@ public abstract class TileDrawing
 			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y)));
 	}
 
+	/// <summary>
+	/// The flames whose light reaches into a rectangle, each where it burns in pixels of the map and as far as it reaches in
+	/// tiles. One near an edge is among those of both rectangles there.
+	/// </summary>
+	public static IEnumerable<(TileGlowSpec Flame, int X, int Y)> Flames(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
+	{
+		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Flame is not null))) return [];
+		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
+		return from thing in drawing.Standing(new Ways(drawing))
+					 where thing.Cover.Spec.Flame is not null
+					 from lamp in thing.Cover.Spec.Light
+					 let x = thing.X + lamp.X
+					 let y = thing.Y + lamp.Y
+					 where x + lamp.Reach > left && x - lamp.Reach < left + width && y + lamp.Reach > top && y - lamp.Reach < top + height
+					 select (thing.Cover.Spec.Flame! with { Reach = Math.Round((double)lamp.Reach / set.Side, 2) }, x, y);
+	}
+
 	/// <summary>The most lamp light, 0 to 4, that reaches a pixel of the map.</summary>
 	private byte LightAt(List<Thing> standing, int x, int y) => standing
-		.SelectMany(thing => thing.Cover.Spec.Light.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
+		.SelectMany(thing => thing.Cover.Spec.Painted.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
 		.DefaultIfEmpty((byte)0).Max();
 
 	/// <summary>The first frame of a picture <see cref="Draw"/> made, <paramref name="width"/> by <paramref name="height"/>, in the colours of a palette.</summary>
@@ -163,7 +182,8 @@ public abstract class TileDrawing
 
 	/// <summary>
 	/// The layers of the places around a pixel, padding counted, and how much of it each has, all together 1; and how far
-	/// across and down between their centres it is.
+	/// across and down between their centres it is. Where the map ends, ground fills its places to their sides: a pixel nearest
+	/// a place with nothing there is all empty, and on any other the places that are there have the empty ones' part as well.
 	/// </summary>
 	private protected (float Across, float Down) Shares(int px, int py, Span<int> kinds, Span<float> shares)
 	{
@@ -187,7 +207,27 @@ public abstract class TileDrawing
 			(shares[0], shares[1], shares[2], shares[3]) = ((1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv);
 		}
 
+		End(kinds, shares);
 		return (fu, fv);
+	}
+
+	private static void End(Span<int> kinds, Span<float> shares)
+	{
+		if (!kinds.Contains(-1)) return;
+		var (nearest, ground) = (0, 0f);
+		for (var k = 0; k < kinds.Length; k++)
+		{
+			if (shares[k] > shares[nearest]) nearest = k;
+			if (kinds[k] >= 0) ground += shares[k];
+		}
+
+		if (kinds[nearest] < 0)
+		{
+			kinds.Fill(-1);
+			return;
+		}
+
+		for (var k = 0; k < kinds.Length; k++) (kinds[k], shares[k]) = kinds[k] < 0 ? (kinds[nearest], 0) : (kinds[k], shares[k] / ground);
 	}
 
 	/// <summary>The part of a pixel that <paramref name="layer"/> and those above it have, and how many of the places around it that is.</summary>
@@ -313,6 +353,26 @@ public abstract class TileDrawing
 			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
 		}
 
+		/// <summary>
+		/// Whether a way goes by a place beside it that it could lead into: one of a row along the way, as houses by a street,
+		/// and not straight ahead.
+		/// </summary>
+		private bool Passes(int way, int x, int y, int step)
+		{
+			var around = _d._lattice.Around;
+			var (dx, dy) = around[step];
+			var code = _d._grid[x + dx, y + dy];
+			if (step >= _d._lattice.Sides || code >= _d._set.Grounds.Count || At(x - dx, y - dy)) return false;
+			for (var i = 0; i < _d._lattice.Sides; i++)
+			{
+				var (ox, oy) = around[i];
+				// The place next along the row, with the way running on beside it.
+				if (_d._grid[x + dx + ox, y + dy + oy] == code && At(x + ox, y + oy)) return true;
+			}
+
+			return false;
+		}
+
 		private void Lay(int x, int y, int way)
 		{
 			var (cx, cy) = _d._lattice.Centre(x, y);
@@ -320,7 +380,7 @@ public abstract class TileDrawing
 			for (var i = 0; i < _d._lattice.Around.Count; i++)
 			{
 				var (dx, dy) = _d._lattice.Around[i];
-				if (!Joins(way, x + dx, y + dy)) continue;
+				if (!Joins(way, x + dx, y + dy) || Passes(way, x, y, i)) continue;
 				// Across a corner only where the two are not already joined around it.
 				if (i >= _d._lattice.Sides && (Joins(way, x + dx, y) || Joins(way, x, y + dy))) continue;
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
@@ -411,10 +471,14 @@ public abstract class TileDrawing
 		bool Same(int ox, int oy) => _grid[ox, oy] == code;
 
 		void Add(TileSet.Cover what, int number, int ox, int oy, int bx, int by) =>
-			things.Add(new(what, TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number) % what.Spec.Variants, bx, by,
+			things.Add(new(what, TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number) % what.Spec.Variants,
+				bx + Stray(what, ox, oy, 0), by + Stray(what, ox, oy, 1),
 				// Neighbours move one after another, as wind goes through them.
 				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4)));
 	}
+
+	private int Stray(TileSet.Cover cover, int x, int y, int way) =>
+		cover.Spec.Stray == 0 ? 0 : (int)Math.Round((2 * TileNoise.Share(_seed, x, y, TileNoise.Stray + 100 * way) - 1) * cover.Spec.Stray);
 
 	private static readonly (int X, int Y)[] HexGroup = [(0, 0), (1, 0), (0, 1)], SquareGroup = [(0, 0), (1, 0), (0, 1), (1, 1)];
 

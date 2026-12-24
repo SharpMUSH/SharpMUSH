@@ -10806,6 +10806,174 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Színek törlése</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Fény, időjárás és ég</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>A rétegek a térkép képei fölött vannak. Mindegyik minden szinten érvényes, vagy csak a megadottakon.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Fény</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Köd</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Sötétség</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>A levegőben</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Minden nézőnek egy réteg JSON-ját adja, vagy azt, hogy none. %# a néző, %0 a szint.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Fajta</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Új réteg neve</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Réteg hozzáadása</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>A térképnek már van {0} nevű rétege.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} nem olvasható: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Réteg törlése</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>A környező térképről</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Itt kihagyás</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Itt kihagyva</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Visszahelyezés</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Ebben a csempekészletben nincs semmi a levegőbe.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>Az ilyen típusú helyeken</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>Ezeken a helyeken</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Válassz egy helyet a térképen a hozzáadáshoz.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>{0} hozzáadása</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>{0} eltávolítása</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Egy területen</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Két szemközti sarok, például 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Ez nem két sarok, mint 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Típus, hely vagy terület nélkül mindenhol ott van.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Válassz típust vagy helyet, ahonnan a fény jön.</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Szél, nyugatról keletre</value>
+  </data>
+  <data name="NavMapLayerRain" xml:space="preserve">
+    <value>Eső</value>
+  </data>
+  <data name="NavMapLayerStorm" xml:space="preserve">
+    <value>Zivatar</value>
+  </data>
+  <data name="NavMapLayerSnow" xml:space="preserve">
+    <value>Hó</value>
+  </data>
+  <data name="NavMapLayerHail" xml:space="preserve">
+    <value>Jégeső</value>
+  </data>
+  <data name="NavMapLayerSand" xml:space="preserve">
+    <value>Homokvihar</value>
+  </data>
+  <data name="NavMapLayerAsh" xml:space="preserve">
+    <value>Hulló hamu</value>
+  </data>
+  <data name="NavMapLayerEmbers" xml:space="preserve">
+    <value>Parázs</value>
+  </data>
+  <data name="NavMapLayerFireflies" xml:space="preserve">
+    <value>Szentjánosbogarak</value>
+  </data>
+  <data name="NavMapLayerMotes" xml:space="preserve">
+    <value>Világító szemcsék</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Szín</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Erősség</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Hatótáv helyekben</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Pislákolás</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Mozgás</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Mi van a levegőben</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Legfeljebb látható</value>
+  </data>
+  <data name="NavMapLayerGround" xml:space="preserve">
+    <value>Terep</value>
+  </data>
+  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+    <value>Egy kép címe https:// vagy / jellel kezdődik.</value>
+  </data>
+  <data name="NavMapLayerPicture" xml:space="preserve">
+    <value>Kép címe</value>
+  </data>
+  <data name="NavMapLayerBottom" xml:space="preserve">
+    <value>Szín alul</value>
+  </data>
+  <data name="NavMapLayerTop" xml:space="preserve">
+    <value>Szín felül</value>
+  </data>
+  <data name="NavMapLayerEdge" xml:space="preserve">
+    <value>A szélen túl</value>
+  </data>
+  <data name="NavMapLayerBackdrop" xml:space="preserve">
+    <value>A térkép mögött</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Szintek</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Szint vagy tartomány, például -1, -3:-1 vagy 0:. Üresen minden szint.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Ez nem szint és nem tartomány, mint -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Új megjelenés</value>
   </data>

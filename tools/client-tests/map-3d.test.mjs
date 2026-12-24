@@ -1,12 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
+import { STEP, fullGap, ghost, leaves, levelHeight, nearest, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
-// The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/map3d.js), loaded as its component loads it.
-const source = readFileSync(new URL('../../SharpMUSH.Plugins.Map3D/map3d.js', import.meta.url));
-const { STEP, fullGap, ghost, leaves, levelHeight, nearest, open, pictureColour, placeAt, placeCentre, seen, sideAngle, uncovered } =
-    await import(`data:text/javascript;base64,${source.toString('base64')}`);
-
+// The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
 const kinds = ['square', 'graph', 'hex', 'pointy-hex'];
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
