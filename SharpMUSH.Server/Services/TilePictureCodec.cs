@@ -32,7 +32,7 @@ public sealed class TilePictureCodec : ITilePictureCodec
 				pixels.AddrOfPinnedObject());
 			// The quality of a lossless picture is how long to look for a smaller file; past this little is saved.
 			using var written = map.Encode(new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 25));
-			return written.ToArray();
+			return written?.ToArray() ?? throw new InvalidOperationException($"A picture of {picture.Width} by {picture.Height} could not be written as WebP.");
 		}
 		finally
 		{

@@ -31,6 +31,18 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	public const string PlaceAttribute = "MAP`PLACE";
 	public const string LegendAttribute = "MAP`LEGEND";
 
+	/// <summary>The tile set the map's places are drawn with, <c>package/set</c>.</summary>
+	public const string TilesAttribute = "MAP`TILES";
+
+	/// <summary>The palette the tile set is shown in, run as a function for each viewer.</summary>
+	public const string PaletteAttribute = "MAP`PALETTE";
+
+	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
+	public const string SeedAttribute = "MAP`SEED";
+
+	/// <summary>What <see cref="TilesAttribute"/> holds for a map that is drawn plain, whatever the map it is inside uses.</summary>
+	public const string NoTiles = "none";
+
 	/// <summary>The kind of place a room is: the attribute gmcp sends a MUD client's mapper by default.</summary>
 	public const string EnvironmentAttribute = "ENVIRONMENT";
 
@@ -207,6 +219,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			LevelNames = await LevelNamesAsync(map),
 			Legend = await LegendAsync(map, ct),
 			Backdrop = await OwnValueAsync(map, map, BackdropAttribute) is { Length: > 0 } backdrop ? backdrop : null,
+			Tiles = space is null || placesOnly ? null : await TileSettingsAsync(map, canEdit, ct),
 			Space = space,
 		};
 	}
@@ -222,6 +235,49 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		if (await MapAsync(viewer, number, unpublished, ct) is not { } map || await SourceAsync(map, ct) is not var (source, _))
 			return new NotFound();
 		return await source.CellsAsync(viewer, map, window, ct);
+	}
+
+	/// <summary>
+	/// Map <paramref name="number"/> as a tile set draws it for <paramref name="viewer"/>: its places' source, the set it or the
+	/// nearest map around it names, its seed and what its legend draws each terrain as. NotFound when it is no map they may
+	/// see, no source stores its places, or it is drawn plain.
+	/// </summary>
+	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, CancellationToken ct)
+	{
+		if (await MapAsync(viewer, number, ct) is not { } map || await SourceAsync(map, ct) is not var (source, space)
+			|| await InheritedAsync(map, TilesAttribute, ct) is not var (set, _) || IsPlain(set)) return new NotFound();
+		return new TiledMap(map, source, space, set, (await InheritedAsync(map, PaletteAttribute, ct))?.Holder,
+			Seed(await OwnValueAsync(map, map, SeedAttribute)),
+			(await LegendAsync(map, ct)).Where(entry => entry.Tile is not null)
+				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal));
+	}
+
+	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, bool own, CancellationToken ct)
+	{
+		var set = (await InheritedAsync(map, TilesAttribute, ct))?.Value;
+		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set);
+		if (!own) return settings;
+		var above = await ParentMapAsync(map, ct);
+		return settings with
+		{
+			OwnSet = await OwnValueAsync(map, map, TilesAttribute) is { Length: > 0 } ownSet ? ownSet : null,
+			OwnPalette = await OwnValueAsync(map, map, PaletteAttribute) is { Length: > 0 } palette ? palette : null,
+			InheritedSet = above is null ? null : (await InheritedAsync(above, TilesAttribute, ct))?.Value,
+			Seed = Seed(await OwnValueAsync(map, map, SeedAttribute)),
+		};
+	}
+
+	private static bool IsPlain(string set) => string.Equals(set, NoTiles, StringComparison.OrdinalIgnoreCase);
+
+	private static int Seed(string value) => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed) ? seed : 0;
+
+	/// <summary>The value of <paramref name="name"/> on <paramref name="map"/>, or on the nearest map it is inside that sets it, and which that is.</summary>
+	private async Task<(string Value, AnySharpObject Holder)?> InheritedAsync(AnySharpObject map, string name, CancellationToken ct)
+	{
+		var seen = new HashSet<int>();
+		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
+			if (await OwnValueAsync(at, at, name) is { Length: > 0 } value) return (value, at);
+		return null;
 	}
 
 	/// <summary>
@@ -430,7 +486,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>
 	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c>,
-	/// <c>`CHAR</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
+	/// <c>`CHAR</c>, <c>`TILE</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
 	/// names it. Each map's legend is read as that map. A type the map names itself also carries the entry the nearest
 	/// map above it gives the type, which a client shows once the map's own is cleared.
 	/// </summary>
@@ -453,6 +509,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				var entry = new MapLegendDto(type.Key, Field("LABEL") ?? type.Key, Field("TONE")?.ToLowerInvariant(), Field("ICON"))
 				{
 					Char = Field("CHAR"),
+					Tile = Field("TILE")?.ToLowerInvariant(),
 					Inherited = seen.Count > 1,
 				};
 				legend[type.Key] = legend.GetValueOrDefault(type.Key) switch
@@ -623,3 +680,11 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	private static int Number(string dbref) => int.Parse(dbref.AsSpan(1), CultureInfo.InvariantCulture);
 }
+
+/// <summary>A stored map drawn with a tile set.</summary>
+/// <param name="Set">The set it names, <c>package/set</c>, installed or not.</param>
+/// <param name="PaletteFrom">The map, this one or one around it, whose <see cref="WorldMapReader.PaletteAttribute"/> picks the palette; null when none does.</param>
+/// <param name="Seed">Its <see cref="WorldMapReader.SeedAttribute"/>, 0 when unset.</param>
+/// <param name="Legend">The ground or way of the set each terrain type is drawn as, where the legend says so.</param>
+public sealed record TiledMap(AnySharpObject Map, IWorldMapSource Source, MapSpaceDto Space, string Set, AnySharpObject? PaletteFrom, int Seed,
+	IReadOnlyDictionary<string, string> Legend);

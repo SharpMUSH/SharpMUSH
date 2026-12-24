@@ -69,6 +69,9 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// </summary>
 	public MapSpaceDto? Space { get; init; }
 
+	/// <summary>How a tile set draws the places of <see cref="Space"/>; null for a map of rooms alone.</summary>
+	public MapTilesDto? Tiles { get; init; }
+
 	/// <summary>
 	/// For a viewer who <see cref="CanEdit"/>: the rooms this map's exits lead to that are on no map and that they
 	/// control, which they may add to it. Empty for anyone else.
@@ -128,6 +131,9 @@ public sealed record MapLegendDto(string Type, string Label, string? Tone, strin
 {
 	/// <summary>The character a drawing in text shows the kind as: its <c>CHAR</c>; null when unset.</summary>
 	public string? Char { get; init; }
+
+	/// <summary>The ground or way of the map's tile set the kind is drawn as: its <c>TILE</c>; null when the set decides by the kind's name.</summary>
+	public string? Tile { get; init; }
 
 	/// <summary>Whether the entry comes from a map this one is zoned to, rather than the map itself.</summary>
 	public bool Inherited { get; init; }
@@ -312,3 +318,20 @@ public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? 
 /// <param name="AssemblyUrl">Where the browser reads the assembly holding the component.</param>
 /// <param name="ComponentType">The full name of the component that draws it.</param>
 public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);
+
+/// <summary>A map's tile set settings.</summary>
+/// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain.</param>
+public sealed record MapTilesDto(string? Set)
+{
+	/// <summary>For a viewer who may edit the map: its own <c>MAP`TILES</c>; null when unset.</summary>
+	public string? OwnSet { get; init; }
+
+	/// <summary>For a viewer who may edit the map: what it uses with no <c>MAP`TILES</c> of its own.</summary>
+	public string? InheritedSet { get; init; }
+
+	/// <summary>For a viewer who may edit the map: its own <c>MAP`PALETTE</c>, as written; null when unset.</summary>
+	public string? OwnPalette { get; init; }
+
+	/// <summary>For a viewer who may edit the map: its <c>MAP`SEED</c>, 0 when unset.</summary>
+	public int Seed { get; init; }
+}

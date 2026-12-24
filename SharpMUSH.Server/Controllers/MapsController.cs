@@ -21,6 +21,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/maps          — every map the character may see
 ///   GET api/maps/{dbref}  — one map's rooms and exits
 ///   GET api/maps/{dbref}/cells?level=&amp;left=&amp;bottom=&amp;right=&amp;top= — a window of a stored map's places (<see cref="IWorldMapSource"/>)
+///   GET api/maps/{dbref}/pictures?level=&amp;left=&amp;top=&amp;right=&amp;bottom= — the pictures a tile set draws a window of them with
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
 ///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
 ///   GET api/maps/here     — where the character stands, and the map that is on
@@ -43,7 +44,8 @@ public class MapsController(
 	IOptionsWrapper<SharpMUSHOptions> configuration,
 	ICommandPermission commands,
 	IEnumerable<IWorldMapSource> sources,
-	MapViewCatalog views) : ControllerBase
+	MapViewCatalog views,
+	MapPictureService pictures) : ControllerBase
 {
 	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources);
 
@@ -84,6 +86,27 @@ public class MapsController(
 		{
 			MapCellsDto cells => Ok(cells),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map of places you may see."))
+		};
+	}
+
+	/// <summary>
+	/// The pictures that cover a window of a stored map drawn with a tile set, counted in pictures from the middle of place
+	/// 0, 0, south down. Each is served by <see cref="MapPicturesController"/>.
+	/// </summary>
+	[HttpGet("{dbref:int}/pictures")]
+	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int top,
+		[FromQuery] int right, [FromQuery] int bottom, CancellationToken ct)
+	{
+		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
+		const int far = int.MaxValue / MapPictureService.Side / 2;
+		if (right < left || bottom < top || left < -far || top < -far || right > far || bottom > far
+			|| ((long)right - left + 1) * ((long)bottom - top + 1) > MapPictureService.MaxPictures)
+			return BadRequest(new ApiErrorDto($"A window is at most {MapPictureService.MaxPictures} pictures, with right at least left and bottom at least top."));
+		Response.Headers.CacheControl = "no-store";
+		return await pictures.ListAsync(Reader, viewer, dbref, level, left, top, right, bottom, ct) switch
+		{
+			MapPicturesDto found => Ok(found),
+			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))
 		};
 	}
 

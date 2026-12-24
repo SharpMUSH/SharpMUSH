@@ -1,0 +1,232 @@
+using Mediator;
+using NSubstitute;
+using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Server.Services;
+using System.Text.Json;
+using static SharpMUSH.Tests.Packages.TileMapFixture;
+
+namespace SharpMUSH.Tests.Packages;
+
+/// <summary>
+/// Tile map packages (<c>kind: tile_map</c>, format 1.33): the manifest's <c>tile_maps:</c>, the pictures read with it, and
+/// installing, upgrading and removing the sets a World map is drawn with.
+/// </summary>
+public class TileMapPackageTests
+{
+	private static IReadOnlyList<string> Errors(string yaml)
+		=> Parse(yaml) is PackageManifestFailure failure
+			? failure.Issues.Where(i => i.Severity == PackageManifestIssueSeverity.Error).Select(i => $"{i.Path}: {i.Message}").ToList()
+			: [];
+
+	// ── The manifest ────────────────────────────────────────────────────────
+
+	[Test]
+	public async Task ATileMapPackageReadsItsSetsWithoutWarnings()
+	{
+		var parsed = Parse(Manifest()).Expect<ParsedPackageManifest>();
+
+		await Assert.That(parsed.Warnings.Select(i => $"{i.Path}: {i.Message}")).IsEmpty();
+		await Assert.That(parsed.Manifest.Kind).IsEqualTo(PackageKind.TileMap);
+		await Assert.That(PackageKindNames.Text(PackageKind.TileMap)).IsEqualTo("tile_map");
+		var set = parsed.Manifest.PackagedTileMaps.Single();
+		await Assert.That((set.Id, set.Name)).IsEqualTo(("land", "Land"));
+		await Assert.That(set.Grounds.Select(ground => ground.Id).ToArray()).IsEquivalentTo(["water", "grass", "forest", "village", "rock"]);
+		await Assert.That(set.Ways.Select(way => way.Id).ToArray()).IsEquivalentTo(["road", "bridge"]);
+		await Assert.That(set.Palettes.Select(palette => palette.Id).ToArray()).IsEquivalentTo(["autumn", "night"]);
+		await Assert.That(set.Files.Select(file => file.File).ToArray()).IsEquivalentTo(Pictures().Keys.ToArray());
+		await Assert.That(set.Loaded).IsFalse();
+	}
+
+	[Test]
+	public async Task TheKindNeedsFormat133()
+		=> await Assert.That(Errors(Manifest(format: "\"1.32\""))).Contains("kind: 'kind: tile_map' needs format 1.33 or later; set format: \"1.33\".");
+
+	[Test]
+	public async Task ATileMapPackageShipsTileSetsOnly()
+		=> await Assert.That(Errors(Manifest(extra: "settings:\n  money_name: Coin")))
+			.Contains("settings: A tile map package ships tile sets only. Remove 'settings'.");
+
+	[Test]
+	[Arguments("on: grass", "on: rock", "'rock' is not a ground with tiles of its own, listed before this one.")]
+	[Arguments("t/rock.png", "../rock.png", "'../rock.png' is not a picture in the package")]
+	[Arguments("chance: 0.8", "chance: 8", "'8' is not a chance: a number from 0 to 1, such as 0.25.")]
+	[Arguments("over: [water]", "over: [lava]", "'lava' is not a ground of this set with tiles of its own.")]
+	[Arguments("types: [mountain]", "types: [grass]", "The type 'grass' is drawn as two things.")]
+	[Arguments("[[0, -4, 24]]", "[[0, -4]]", "Each light is [across, down, reach], in pixels from the picture's bottom middle.")]
+	public async Task AMistakeInASetIsNamed(string good, string bad, string message)
+		=> await Assert.That(Errors(Manifest().Replace(good, bad)).Any(error => error.Contains(message))).IsTrue()
+			.Because(string.Join("\n", Errors(Manifest().Replace(good, bad))));
+
+	[Test]
+	public async Task AMissingPictureIsRefused()
+	{
+		var pictures = Pictures();
+		pictures.Remove("t/rock.png");
+
+		var error = (await PackageThemeFiles.LoadAsync(Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest, new Files(pictures))).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("land: t/rock.png is not in the package.");
+	}
+
+	// ── Installing ──────────────────────────────────────────────────────────
+
+	private sealed class World
+	{
+		public Dictionary<string, InstalledPackageRecord> Installed { get; } = [];
+		public List<PackageRevisionRecord> Revisions { get; } = [];
+		public IPackageInstallService Inner { get; } = Substitute.For<IPackageInstallService>();
+		public IPackageRegistryService Registry { get; } = Substitute.For<IPackageRegistryService>();
+		public TileMapService Tiles { get; }
+		public TileMapPackageInstallService Installer { get; }
+
+		public World()
+		{
+			Registry.GetPackageDependenciesAsync(Arg.Any<string>()).Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
+			Registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(call =>
+				Task.FromResult(Installed.TryGetValue(call.Arg<string>(), out var found) ? new Found<InstalledPackageRecord>(found) : new NotFound()));
+			Registry.GetInstalledPackagesAsync().Returns(_ => Task.FromResult<IReadOnlyList<InstalledPackageRecord>>(Installed.Values.ToList()));
+			Registry.GetPackageDependentsAsync(Arg.Any<string>()).Returns(Task.FromResult<IReadOnlyList<PackageDependencyRecord>>([]));
+			Registry.When(r => r.UpsertInstalledPackageAsync(Arg.Any<InstalledPackageRecord>()))
+				.Do(call => Installed[call.Arg<InstalledPackageRecord>().Id] = call.Arg<InstalledPackageRecord>());
+			Registry.When(r => r.RemoveInstalledPackageAsync(Arg.Any<string>())).Do(call => Installed.Remove(call.Arg<string>()));
+			Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(call => Revisions.Add(call.Arg<PackageRevisionRecord>()));
+			Tiles = TileMapsInMemory();
+			Installer = new TileMapPackageInstallService(Inner, Registry, new PackageOperationGate(), Tiles, new EngineVersion(new PackageVersion(1, 4, 0)));
+		}
+
+		public async Task<Result<PackageApplyResult>> ApplyAsync(string yaml, string package = "small-land", Dictionary<string, byte[]>? pictures = null)
+			=> await Installer.ApplyAsync(Parse(yaml.Replace("package: small-land", $"package: {package}")).Expect<ParsedPackageManifest>().Manifest,
+				new PackageApplyRequest(new PackageApplySource("file:///srv/tiles", "small-land/", "abc123", "main"),
+					new Dictionary<string, string>(), []), fileSource: new Files(pictures ?? Pictures()));
+	}
+
+	/// <summary>A service whose record is stored as JSON, as the database stores it.</summary>
+	internal static TileMapService TileMapsInMemory()
+	{
+		JsonElement? stored = null;
+		var mediator = Substitute.For<IMediator>();
+		mediator.Send(Arg.Any<ExpandedServerDataQuery>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult<object?>(stored));
+		mediator.When(m => m.Send(Arg.Any<SetExpandedServerDataCommand>(), Arg.Any<CancellationToken>()))
+			.Do(call => stored = JsonSerializer.SerializeToElement(call.Arg<SetExpandedServerDataCommand>().Object));
+		return new TileMapService(mediator, new ExpandedObjectDataService(mediator), new TilePictureCodec());
+	}
+
+	[Test]
+	public async Task InstallingOffersTheSetToMapsWithAPreview()
+	{
+		var world = new World();
+
+		var applied = (await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
+
+		await Assert.That(applied.Notes).Contains("Added tile set Land. A map's settings offer it now.");
+		var set = (await world.Tiles.ListAsync()).Sets.Single();
+		await Assert.That((set.Key, set.Name, set.Package)).IsEqualTo(("small-land/land", "Land", "small-land"));
+		await Assert.That(set.Preview).StartsWith("/api/tile-maps/small-land/land/preview.webp?v=");
+		await Assert.That(set.Credits?.License).IsEqualTo("CC0-1.0");
+		await Assert.That(set.Palettes.Select(palette => palette.Id).ToArray()).IsEquivalentTo([TilePaletteIds.Own, "autumn", "night"]);
+		var preview = (await world.Tiles.PreviewAsync("small-land/land")).Expect<byte[]>();
+		await Assert.That(preview.AsSpan(8, 4).SequenceEqual("WEBP"u8)).IsTrue();
+		await Assert.That(world.Installed["small-land"].Kind).IsEqualTo(PackageKind.TileMap);
+		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
+	}
+
+	[Test]
+	public async Task ThePlanShowsThePreviewBeforeAnythingIsInstalled()
+	{
+		var world = new World();
+
+		var plan = await world.Installer.PlanAsync(await LoadedAsync());
+
+		await Assert.That(plan.IsBlocked).IsFalse();
+		var change = plan.TileMaps!.Single();
+		await Assert.That(change.Action).IsEqualTo(PackageThemeAction.Add);
+		await Assert.That(change.Preview).StartsWith("data:image/webp;base64,");
+		await Assert.That((await world.Tiles.ListAsync()).Sets).IsEmpty();
+	}
+
+	[Test]
+	public async Task AnUpgradeUpdatesItsSetsAndDropsWhatItNoLongerShips()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(sets: Set("land", "Land") + "\n" + Set("isles", "Isles")));
+		var before = (await world.Tiles.FindAsync("small-land/land")).Expect<Implementation.TileMaps.TileSet>().Version;
+		var pictures = Pictures();
+		pictures["t/rock.png"] = Png(16, 16, (_, _) => 0x909090);
+
+		var applied = (await world.ApplyAsync(Manifest("1.1.0"), pictures: pictures)).Expect<PackageApplyResult>();
+
+		await Assert.That(applied.Notes).Contains("Updated tile set Land.");
+		await Assert.That(applied.Notes).Contains("Removed tile set Isles. Maps that use it go back to plain drawing.");
+		await Assert.That((await world.Tiles.ListAsync()).Sets.Select(set => set.Key).ToArray()).IsEquivalentTo(["small-land/land"]);
+		await Assert.That((await world.Tiles.FindAsync("small-land/land")).Expect<Implementation.TileMaps.TileSet>().Version).IsNotEqualTo(before);
+	}
+
+	[Test]
+	public async Task ASetWhosePicturesCannotBeDrawnWithBlocksThePlanAndTheInstall()
+	{
+		var world = new World();
+		var pictures = Pictures();
+		pictures["t/rock.png"] = Png(20, 16, (_, _) => Rock);
+
+		var plan = await world.Installer.PlanAsync(await LoadedAsync(pictures: pictures));
+		var error = (await world.ApplyAsync(Manifest(), pictures: pictures)).Expect<Error<string>>();
+
+		await Assert.That(plan.IsBlocked).IsTrue();
+		await Assert.That(error.Value).StartsWith("Plan is blocked: tile set land: t/rock.png is 20 by 16");
+		await Assert.That((await world.Tiles.ListAsync()).Sets).IsEmpty();
+		await Assert.That(world.Installed).IsEmpty();
+	}
+
+	[Test]
+	public async Task ANameAnotherPackagesSetHasBlocksThePlan()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest());
+
+		var error = (await world.ApplyAsync(Manifest(), package: "more-land")).Expect<Error<string>>();
+
+		await Assert.That(error.Value).IsEqualTo("Plan is blocked: tile set land: The small-land package's tile set is already named 'Land'.");
+		await Assert.That(world.Installed.ContainsKey("more-land")).IsFalse();
+	}
+
+	[Test]
+	public async Task AnInstallThatCannotBeRecordedIsPutBack()
+	{
+		var world = new World();
+		world.Registry.When(r => r.AddPackageRevisionAsync(Arg.Any<PackageRevisionRecord>())).Do(_ => throw new InvalidOperationException("disk full"));
+
+		await Assert.ThrowsAsync<InvalidOperationException>(async () => await world.ApplyAsync(Manifest()));
+
+		await Assert.That((await world.Tiles.ListAsync()).Sets).IsEmpty();
+		await Assert.That(world.Installed).IsEmpty();
+	}
+
+	[Test]
+	public async Task UninstallingRemovesTheSets()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest());
+
+		(await world.Installer.UninstallAsync("small-land")).Expect<Success>();
+
+		await Assert.That((await world.Tiles.ListAsync()).Sets).IsEmpty();
+		await Assert.That(world.Installed).IsEmpty();
+		await world.Inner.DidNotReceiveWithAnyArgs().UninstallAsync(default!);
+	}
+
+	[Test]
+	public async Task ATileMapPackageCannotBeRolledBack()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest());
+
+		await Assert.That((await world.Installer.RollbackAsync("small-land", 1)).Expect<Error<string>>().Value).StartsWith("Cannot roll back 'small-land'");
+	}
+}
