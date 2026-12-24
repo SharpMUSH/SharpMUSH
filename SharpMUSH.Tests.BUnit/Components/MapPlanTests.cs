@@ -926,6 +926,10 @@ public class MapPlanTests
 		await Assert.That(Seen(0)).IsEqualTo("0 1 2 3 4");
 		plan.Drop(plan.Changes[0].Key);
 		await Assert.That(Seen(0)).IsEqualTo("0");
+		// A planned wall stops sight too, drawn from either of its places.
+		await Assert.That(Seen(3)).IsEqualTo("1 2 3 4");
+		plan.Side(4, 0, 0, "w", MapWallKinds.Wall, "");
+		await Assert.That((Seen(3), Seen(4))).IsEqualTo(("1 2 3", "4"));
 	}
 
 	private static MapWallBrush Brush(string key) => MapWallBrush.For("umbra").Single(brush => brush.Key == key);

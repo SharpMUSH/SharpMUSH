@@ -16,7 +16,7 @@ public static class MapSightPreview
 			.ToDictionary(entry => entry.Type, entry => new MapSightPlace(MapSight.Kind(entry.Sight), entry.Height ?? 0), StringComparer.OrdinalIgnoreCase);
 		var types = cells.Cells.GroupBy(cell => (cell.X, cell.Y)).ToDictionary(group => group.Key, group => group.First().Type);
 		var walls = cells.Walls.Where(wall => wall.Kind is MapWallKinds.Wall or MapWallKinds.Lock)
-			.GroupBy(wall => (wall.X, wall.Y, wall.Side)).ToDictionary(group => group.Key, group => group.First().Kind);
+			.GroupBy(wall => MapSides.Owner(space, wall.X, wall.Y, wall.Side)).ToDictionary(group => group.Key, group => group.First().Kind);
 		var panes = cells.Panes.GroupBy(pane => (pane.X, pane.Y, pane.Side)).ToDictionary(group => group.Key, group => group.First().Sight);
 		return new MapSight(space,
 			(atX, atY) => types.TryGetValue((atX, atY), out var type) ? kinds.GetValueOrDefault(type) : default,

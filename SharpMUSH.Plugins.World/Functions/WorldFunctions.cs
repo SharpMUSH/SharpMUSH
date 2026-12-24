@@ -724,10 +724,8 @@ public static class WorldFunctions
 		{
 			var view = SightView(land, at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
 			var sight = await view.SightAsync(land.Legend, at.Z);
-			foreach (var place in sight.From(at.X, at.Y, radius))
-			{
-				if (land.Record.Type(view.Cell(new WorldPosition(place.X, place.Y, at.Z)).Terrain) is not null) seen.TryAdd(place, (land, view));
-			}
+			foreach (var place in sight.From(at.X, at.Y, radius).Where(place => land.Record.Type(view.Cell(new WorldPosition(place.X, place.Y, at.Z)).Terrain) is not null))
+				seen.TryAdd(place, (land, view));
 		}
 
 		var left = new OutputRoom(parser.CurrentState);
