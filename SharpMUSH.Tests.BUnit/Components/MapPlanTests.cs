@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Client.Components.Map;
 using SharpMUSH.Library.API;
 
@@ -529,6 +530,50 @@ public class MapPlanTests
 		await Assert.That(plan.Preview().Map.Parent).IsNull();
 		await Assert.That(plan.Preview().Backdrop).IsEqualTo("https://example.com/isle.png");
 	}
+	private static MapPlan Places(params MapCellDto[] cells)
+	{
+		var plan = new MapPlan(Grid() with { Space = new(MapSpaces.Square, 0, 0, 9, 9, [0]) })
+		{
+			Stored = new(0, 0, 0, 9, 9, cells, [], false),
+		};
+		return plan;
+	}
+
+	[Test]
+	public async Task AnItemIsPutOnAPlaceInItsData()
+	{
+		var plan = Places(new(3, 2, "grass"), new(4, 4, "grass") { Tile = "land/overworld/keep", TileSize = 2 });
+
+		plan.SetItem(3, 2, 0, "tiles-scifi/frontier/wreck", 1.5);
+		plan.SetItem(4, 4, 0, null);
+
+		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
+		[
+			new MapStep("""@world/data/merge #50/3,2,0={"render":{"tile":"tiles-scifi/frontier/wreck","tile_size":1.5}}""", """t(strmatch(worldcell(#50,3,2,0,data),*"tile":"tiles-scifi/frontier/wreck"*))""", "1"),
+			new MapStep("""@world/data/merge #50/4,4,0={"render":{"tile":null,"tile_size":null}}""", """t(strmatch(worldcell(#50,4,4,0,data),*"tile":*))""", "0"),
+		]);
+		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, "tiles-scifi/frontier/wreck", 1.5), new MapItemSpot(4, 4, null)]);
+
+		plan.SetItem(4, 4, 0, "land/overworld/keep", 2);
+		await Assert.That(plan.Changes.Count).IsEqualTo(1).Because("that is what the map has already");
+	}
+
+	[Test]
+	public async Task AnItemTakesThePlacesNameWithIt()
+	{
+		var keep = new MapCellDto(4, 4, "grass") { Tile = "land/overworld/keep", TileSize = 2, Name = "High Keep" };
+		var plan = Places(keep, new(6, 4, "grass"), new(7, 4, "grass") { Name = "Ford" });
+
+		plan.MoveItem(keep, new(6, 4, "grass"), 0);
+
+		var shown = plan.Preview(new(0, 0, 0, 9, 9, [keep, new(6, 4, "grass")], [], false)).Cells;
+		await Assert.That((shown[0].Tile, shown[0].Name)).IsEqualTo((null, null));
+		await Assert.That((shown[1].Tile, shown[1].TileSize, shown[1].Name)).IsEqualTo(("land/overworld/keep", 2, "High Keep"));
+
+		plan.MoveItem(shown[1], new(7, 4, "grass") { Name = "Ford" }, 0);
+		await Assert.That(plan.Preview(new(0, 0, 0, 9, 9, [new(7, 4, "grass") { Name = "Ford" }], [], false)).Cells[0].Name).IsEqualTo("Ford").Because("a place with a name keeps it");
+	}
+
 	[Test]
 	public async Task AWorldMapsPlacesAreChangedWithTheWorldCommands()
 	{

@@ -237,9 +237,25 @@
                 {
                     <MudSelectItem T="string" Value="@ground.Id">@ground.Id</MudSelectItem>
                 }
+                @if (_tile.Length > 0 && drawing.Grounds.All(ground => ground.Id != _tile))
+                {
+                    <MudSelectItem T="string" Value="@_tile">@MapNames.Picture(_tile, Shown.Tiles)</MudSelectItem>
+                }
             </MudSelect>
         }
-        <MudButton Variant="Variant.Outlined" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapSettingsSetType"]</MudButton>
+        <div class="map-builder-row">
+            @if (UsedSet is not null)
+            {
+                <MudButton Variant="Variant.Outlined" aria-expanded="@(_borrowing ? "true" : "false")" OnClick="() => _borrowing = !_borrowing">@Loc["NavMapSettingsTileOther"]</MudButton>
+            }
+            <MudButton Variant="Variant.Outlined" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapSettingsSetType"]</MudButton>
+            @if (_borrowing && UsedSet is not null)
+            {
+                <div class="map-settings-borrow">
+                    <MapPicturePicker Shelf="Shelf" Own="@(Shown.Tiles is { } brought ? MapPictureShelf.Own(brought, Loc["NavMapItemOwn"]) : null)" Chosen="@_tile" OnChoose="Borrow" />
+                </div>
+            }
+        </div>
     </div>
     @if (_type.Length > 0 && TypeProblem is { } problem)
     {
@@ -255,6 +271,9 @@
     private const string None = "";
 
     [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>Every tile set's pictures, for a terrain type to be drawn with.</summary>
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
 
     /// <summary>The maps the viewer may see, to choose a parent from.</summary>
     [Parameter] public IReadOnlyList<MapSummaryDto> Maps { get; set; } = [];
@@ -325,6 +344,11 @@
         _type.Trim().Length == 0 ? Loc["NavMapSettingsTypeMissing"].Value
         : !_type.Trim().All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '_' or '-') ? Loc["NavMapSettingsTypeCharacters"].Value
         : null;
+
+    private bool _borrowing;
+
+    /// <summary>The terrain type is drawn with a picture of another set, or one of the map's own.</summary>
+    private void Borrow(MapPictureChoice picture) => (_tile, _borrowing) = (picture.Name, false);
 
     private void EditLegend(MapLegendDto entry) =>
         (_type, _label, _tone, _icon, _tile) = (entry.Type, entry.Label == entry.Type ? "" : entry.Label, entry.Tone ?? "", entry.Icon ?? "", entry.Tile ?? "");

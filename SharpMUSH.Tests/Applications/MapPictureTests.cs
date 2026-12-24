@@ -12,6 +12,7 @@ using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Queries.Database;
@@ -131,6 +132,9 @@ public sealed class MapPictureTests : IDisposable
 	/// <summary>Grass for 70 places each way, with one place only #2 is told is a village.</summary>
 	private sealed class Land : IWorldMapSource
 	{
+		/// <summary>What stands on place (3, 3).</summary>
+		public string? Item { get; set; }
+
 		public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) =>
 			ValueTask.FromResult<Found<MapSpaceDto>>(new MapSpaceDto(MapSpaces.Square, 0, 0, 69, 69, [0]));
 
@@ -140,12 +144,15 @@ public sealed class MapPictureTests : IDisposable
 			ValueTask.FromResult(new MapCellsDto(window.Level, window.Left, window.Bottom, window.Right, window.Top,
 				[.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
 					from x in Enumerable.Range(window.Left, (int)window.Width)
-					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "swamp" : "grass")], [], false));
+					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "swamp" : "grass") { Tile = (x, y) == (3, 3) ? Item : null }], [], false));
 	}
 
 	private sealed class Scene
 	{
 		public required MapPictureService Pictures { get; init; }
+		public required TileMapService Tiles { get; init; }
+		public required IWikiAssetService Assets { get; init; }
+		public required Land Land { get; init; }
 		public required WorldMapReader Reader { get; init; }
 		public required IAttributeService Attributes { get; init; }
 		public required AnySharpObject Builder { get; init; }
@@ -206,15 +213,20 @@ public sealed class MapPictureTests : IDisposable
 					new SharpAttribute("a", "a", leaf.Id.ToUpperInvariant(), [], null, $"{tree}`{leaf.Id.ToUpperInvariant()}", null!, null!, null!) { Value = MarkupText.Plain(leaf.Text) }).ToArray()));
 		}
 
-		var tiles = TileMapPackageTests.TileMapsInMemory();
+		var assets = Substitute.For<IWikiAssetService>();
+		var tiles = TileMapPackageTests.TileMapsInMemory(assets);
 		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await (effects is null ? TileMapFixture.LoadedAsync()
 			: TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))).PackagedTileMaps.Single() }]);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
+		var land = new Land();
 		return new()
 		{
+			Tiles = tiles,
+			Assets = assets,
+			Land = land,
 			Pictures = new(tiles, Store(), attributes, brought ?? Catalog([]), new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapPictureService>.Instance),
-			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>(), [new Land()]),
+			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>(), [land]),
 			Attributes = attributes,
 			Builder = builder,
 			Viewer = viewer,
@@ -328,6 +340,161 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That((await ListAsync(scene, scene.Viewer, apart: true)).Standing).IsNull().Because("this viewer is not told of the village");
 		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address)
 			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
+	}
+
+	// ── Items ───────────────────────────────────────────────────────────────
+
+	/// <summary><see cref="SceneAsync(ValueTuple{string, string}[])"/> in a game that has the painted set too.</summary>
+	private async Task<Scene> TwoSetsAsync()
+	{
+		var scene = await SceneAsync();
+		await scene.Tiles.ReplacePackageSetsAsync("painted-land", [new StoredTileMap
+		{
+			Package = "painted-land",
+			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.SmoothSet), TileMapFixture.SmoothPictures())).PackagedTileMaps.Single(),
+		}]);
+		return scene;
+	}
+
+	/// <summary>How many things stand on the land, and how wide the last is.</summary>
+	private static async Task<(int Count, int Width)> StandingAsync(Scene scene, AnySharpObject viewer, MapLook look = default)
+	{
+		var list = (await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -40, -40, 110, 110), 0, look, true, default)).Expect<MapPicturesDto>();
+		return list.Standing is { } standing ? (standing.Things.Count / 5, standing.Cuts[standing.Things[^5]].Width) : (0, 0);
+	}
+
+	[Test]
+	[Arguments("painted-land/painted/house", 12)]
+	[Arguments("small-land/land/house", 14)]
+	[Arguments("small-land/land/trees:2", 16)]
+	public async Task AnItemOfAnySetStandsOnItsPlaceInTheMapsOwnSize(string tile, int width)
+	{
+		var scene = await TwoSetsAsync();
+		scene.Land.Item = tile;
+
+		await Assert.That(await StandingAsync(scene, scene.Viewer)).IsEqualTo((1, width)).Because("a tile is 32 pixels in the painted set and 16 here");
+	}
+
+	[Test]
+	[Arguments("painted-land/painted/castle")]
+	[Arguments("painted-land/painted/house:9")]
+	[Arguments("no-land/none/house")]
+	[Arguments("own/balloon")]
+	public async Task AnItemWhosePictureTheGameDoesNotHaveIsLeftOut(string tile)
+	{
+		var scene = await TwoSetsAsync();
+		scene.Land.Item = tile;
+
+		await Assert.That((await StandingAsync(scene, scene.Viewer)).Count).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task ABorrowedPictureBringsItsColoursToEveryPalette()
+	{
+		var scene = await TwoSetsAsync();
+		await Assert.That((await ListAsync(scene, scene.Viewer)).Palettes.All(palette => palette.Pages.Count == 0)).IsTrue();
+		scene.Land.Item = "painted-land/painted/house";
+
+		var palettes = (await ListAsync(scene, scene.Viewer)).Palettes;
+
+		await Assert.That(palettes.All(palette => palette.Pages.Count == 1)).IsTrue();
+		await Assert.That(palettes[0].Pages[0].Colours).Contains(TileMapFixture.House.ToString("x6"));
+	}
+
+	[Test]
+	public async Task ABuilderSeesItemsBeforeTheyAreOnTheMapAndNobodyElseCan()
+	{
+		var scene = await TwoSetsAsync();
+		scene.Land.Item = "small-land/land/house";
+		var look = new MapLook(null, null, Items: [new(3, 3, null), new(8, 8, "painted-land/painted/house", 2)]);
+
+		// The builder is told of the village as well, whose house comes last on the land.
+		await Assert.That((await StandingAsync(scene, scene.Builder)).Count).IsEqualTo(2);
+		await Assert.That((await StandingAsync(scene, scene.Builder, look)).Count).IsEqualTo(2).Because("one is taken away and one put down");
+		var more = look with { Items = [.. look.Items!, new(9, 9, "small-land/land/house")] };
+		await Assert.That((await StandingAsync(scene, scene.Builder, more)).Count).IsEqualTo(3);
+		await Assert.That((await StandingAsync(scene, scene.Viewer, more)).Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task ABuilderSeesATerrainTypeDrawnAsAnotherBeforeTheLegendSaysSo()
+	{
+		var scene = await SceneAsync();
+		var bare = new MapLook(null, null, Types: new Dictionary<string, string> { ["Village"] = "grass" });
+		var before = (await StandingAsync(scene, scene.Builder)).Count;
+
+		await Assert.That((await StandingAsync(scene, scene.Builder, bare)).Count).IsLessThan(before);
+		await Assert.That((await StandingAsync(scene, scene.Viewer, bare)).Count).IsEqualTo((await StandingAsync(scene, scene.Viewer)).Count);
+		await Assert.That((await StandingAsync(scene, scene.Builder, bare with { Types = new Dictionary<string, string> { ["village"] = "" } })).Count).IsEqualTo(before);
+	}
+
+	[Test]
+	public async Task APictureOfTheMapsOwnComesFromTheMediaLibrary()
+	{
+		var scene = await SceneAsync();
+		var file = TileMapFixture.Png(20, 40, (_, _) => 0xD04040);
+		scene.Assets.OpenAsync("abc", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<Found<OpenedWikiAsset>>(
+			new OpenedWikiAsset(new WikiAsset("abc", "balloon.png", "image/png", file.Length, "", "#2", DateTimeOffset.UnixEpoch), new MemoryStream(file))));
+		var look = new MapLook(null, null, Items: [new(65, 1, "own/balloon")], Pictures: new Dictionary<string, string>
+		{
+			["balloon"] = """{"picture":"/api/wiki-assets/abc/balloon.png","tiles":2}""",
+			["broken"] = "{",
+		});
+
+		var before = (await StandingAsync(scene, scene.Builder)).Count;
+		await Assert.That((await StandingAsync(scene, scene.Builder, look)).Count).IsEqualTo(before + 1);
+		await Assert.That(await StandingAsync(scene, scene.Builder, look with { Items = [new(60, 60, null), new(65, 1, "own/balloon")] })).IsEqualTo((2, 32))
+			.Because("it is two places wide, and the village keeps its house");
+		await Assert.That((await StandingAsync(scene, scene.Builder, look with { Items = [new(65, 1, "own/broken")] })).Count).IsEqualTo(before);
+	}
+
+	[Test]
+	public async Task APictureTheBuilderDeletesIsGoneFromTheMapBeforeItIsApplied()
+	{
+		var scene = await SceneAsync();
+		var file = TileMapFixture.Png(20, 40, (_, _) => 0xD04040);
+		scene.Assets.OpenAsync("abc", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<Found<OpenedWikiAsset>>(
+			new OpenedWikiAsset(new WikiAsset("abc", "balloon.png", "image/png", file.Length, "", "#2", DateTimeOffset.UnixEpoch), new MemoryStream(file))));
+		scene.Attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.PicturesAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(ValueTask.FromResult<SharpAttributesOrError>(new[]
+			{
+				new SharpAttribute("a", "a", "BALLOON", [], null, $"{WorldMapReader.PicturesAttribute}`BALLOON", null!, null!, null!) { Value = MarkupText.Plain("""{"picture":"/api/wiki-assets/abc/balloon.png"}""") },
+			}));
+		var without = (await StandingAsync(scene, scene.Builder)).Count;
+		scene.Land.Item = "own/balloon";
+
+		await Assert.That((await StandingAsync(scene, scene.Builder)).Count).IsEqualTo(without + 1);
+		await Assert.That((await StandingAsync(scene, scene.Builder, new(null, null, Pictures: new Dictionary<string, string> { ["balloon"] = "" }))).Count).IsEqualTo(without);
+	}
+
+	[Test]
+	public async Task AVeryLargePictureKeepsItsColoursWhenItIsDrawnSmall()
+	{
+		var painted = TileSet.Of("land", new(32, 32, new byte[32 * 32 * 4]), new("land.png"));
+		var bytes = new byte[2048 * 2048 * 4];
+		Array.Fill(bytes, (byte)255);
+		var huge = TileSet.Of("huge", new(2048, 2048, bytes), new("huge.png"));
+
+		var drawn = huge.Lend(new(TilePictureName.Own, "huge"), painted, 1, 0.25, item: true).Expect<TileLoan>().Covers.Single().Picture;
+
+		await Assert.That((drawn.Width, drawn.Height)).IsEqualTo((8, 8));
+		await Assert.That(drawn.Pixels.Distinct()).IsEquivalentTo([-1]).Because("white, and nothing see-through");
+	}
+
+	[Test]
+	public async Task EveryPictureASetHasForPlacesIsListedOnOneSheet()
+	{
+		var scene = await TwoSetsAsync();
+
+		var small = (await scene.Tiles.PicturesAsync("small-land/land")).Expect<TilePicturesDto>();
+		var painted = (await scene.Tiles.PicturesAsync("painted-land/painted")).Expect<TilePicturesDto>();
+
+		await Assert.That(small.Pictures.Select(picture => (picture.Id, picture.Variants, picture.Across)).ToArray()).IsEquivalentTo([("trees", 2, 1d), ("house", 1, 0.88)]);
+		await Assert.That(small.Pictures.Single(picture => picture.Id == "house").Types).IsEquivalentTo(["village"]);
+		await Assert.That((small.Smooth, painted.Smooth)).IsEqualTo((false, true));
+		var sheet = new TilePictureCodec().Read((await scene.Tiles.PicturesSheetAsync("small-land/land")).Expect<byte[]>()).Expect<TilePicture>();
+		await Assert.That((sheet.Width, sheet.Height)).IsEqualTo((small.Width, small.Height));
+		await Assert.That(await scene.Tiles.PicturesAsync("small-land/sea") is NotFound).IsTrue();
 	}
 
 	// ── Effects ──────────────────────────────────────────────────────────────

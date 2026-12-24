@@ -130,6 +130,10 @@
     [Parameter]
     public string Accept { get; set; } = ".svg,.png,.jpg,.jpeg,.gif,.webp";
 
+    /// <summary>Starts with the gallery open, for a form whose first step is giving a picture.</summary>
+    [Parameter]
+    public bool StartOpen { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -148,6 +152,7 @@
         var user = (await AuthState).User;
         _canList = (await Authorization.AuthorizeAsync(user, PortalPermission.MediaAdmin)).Succeeded;
         _canUpload = (await Authorization.AuthorizeAsync(user, PortalPermission.MediaUpload)).Succeeded;
+        if (StartOpen && (_canList || _canUpload)) await ToggleAsync();
     }
 
     private bool _open;

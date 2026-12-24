@@ -1,0 +1,83 @@
+.map-picker {
+	display: grid;
+	gap: var(--space-3);
+	min-width: 0;
+}
+
+.map-picker-find {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+}
+
+.map-picker-find ::deep .mud-input-control {
+	flex: 1 1 10rem;
+}
+
+.map-picker-none {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.map-picker-shelf {
+	max-height: 340px;
+	overflow-y: auto;
+	padding: var(--space-3);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface-2);
+}
+
+/* A set out of view is neither drawn nor its sheet fetched. */
+.map-picker-set {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 220px;
+}
+
+.map-picker-set + .map-picker-set {
+	margin-top: var(--space-4);
+}
+
+.map-picker-set h5 {
+	margin: 0 0 var(--space-2);
+	color: var(--text-dim);
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.map-picker-set > div {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+	gap: var(--space-2);
+}
+
+.map-picker-picture {
+	display: grid;
+	justify-items: center;
+	align-content: end;
+	gap: var(--space-1);
+	min-width: 0;
+	padding: var(--space-2);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--text);
+	font-size: var(--text-xs);
+	cursor: pointer;
+}
+
+.map-picker-picture:hover {
+	border-color: var(--text-faint);
+}
+
+.map-picker-picture[aria-pressed="true"] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+
+.map-picker-picture > span {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

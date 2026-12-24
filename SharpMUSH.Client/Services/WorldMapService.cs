@@ -1,4 +1,5 @@
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Portal.Setup;
 
 namespace SharpMUSH.Client.Services;
@@ -30,13 +31,17 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 	/// <summary>
 	/// The pictures a map's tile set draws a window of its places with, <paramref name="detail"/> pixels to a place or a little more.
 	/// <paramref name="tiles"/>, <paramref name="seed"/> and <paramref name="edge"/>, an effect or <c>none</c>, show it as a builder's plan would have it, and with
+	/// <paramref name="items"/> (<see cref="MapItemSpot"/>) with <paramref name="own"/>, the pictures the plan has the map bring as a JSON object of what is written by id, as what the plan puts on single places, and <paramref name="types"/>, an object of what the plan draws terrain types as; with
 	/// <paramref name="apart"/> what stands on the ground is listed instead of drawn. A failure with status 404 means it is drawn plain.
 	/// </summary>
 	public Task<ApiResult<MapPicturesDto>> PicturesAsync(int dbref, int level, (int Left, int Bottom, int Right, int Top) window,
-		int detail = 0, string? tiles = null, int? seed = null, bool apart = false, string? edge = null)
+		int detail = 0, string? tiles = null, int? seed = null, bool apart = false, string? edge = null,
+		string? items = null, string? own = null, string? types = null)
 		=> Client.GetFeatureApiAsync<MapPicturesDto>(serverInfo, GameFeatures.WorldMap,
 			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}&detail={detail}"
-			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : "") + (edge is null ? "" : $"&edge={Uri.EscapeDataString(edge)}"), "The server returned no pictures.");
+			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : "") + (edge is null ? "" : $"&edge={Uri.EscapeDataString(edge)}")
+			+ (string.IsNullOrEmpty(items) ? "" : $"&items={Uri.EscapeDataString(items)}") + (string.IsNullOrEmpty(own) ? "" : $"&own={Uri.EscapeDataString(own)}")
+			+ (string.IsNullOrEmpty(types) ? "" : $"&types={Uri.EscapeDataString(types)}"), "The server returned no pictures.");
 
 	/// <summary>How effects a builder is trying lie over a window of a map's pictures.</summary>
 	public Task<ApiResult<MapEffectsDto>> TryEffectsAsync(int dbref, MapEffectsRequest tried)
@@ -45,6 +50,10 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 	/// <summary>The tile sets a map may be drawn with.</summary>
 	public Task<ApiResult<TileMapsResponse>> TileSetsAsync()
 		=> Client.GetFeatureApiAsync<TileMapsResponse>(serverInfo, GameFeatures.WorldMap, "api/tile-maps", "The server returned no tile sets.");
+
+	/// <summary>The pictures of a tile set that may stand on a place of any map.</summary>
+	public Task<ApiResult<TilePicturesDto>> TilePicturesAsync(string set)
+		=> Client.GetFeatureApiAsync<TilePicturesDto>(serverInfo, GameFeatures.WorldMap, $"api/tile-maps/{set}/pictures", "The server returned no pictures.");
 
 	/// <summary>The views plugins add to the page, beside the flat map.</summary>
 	public async Task<ApiResult<IReadOnlyList<MapViewDto>>> ViewsAsync()

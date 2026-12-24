@@ -265,7 +265,7 @@
                 var resize = !!((e.ctrlKey || e.metaKey) && e.shiftKey);
                 if (!resize && (e.ctrlKey || e.metaKey)) return;
                 dotNet.invokeMethodAsync("Nudged", id, step[0], step[1], !!e.shiftKey && !resize, resize)
-                    .then(function () { refocus(id); }, function () { });
+                    .then(function (now) { refocus(now || id); }, function () { });
                 return;
             }
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -425,7 +425,7 @@
             var call = done.corner
                 ? dotNet.invokeMethodAsync("Stretched", done.id, done.corner, done.dx, done.dy)
                 : dotNet.invokeMethodAsync("Dragged", done.id, done.dx, done.dy);
-            call.then(function () { refocus(done.id); }, function () { });
+            call.then(function (now) { refocus(now || done.id); }, function () { });
         }
 
         function cancel() {
@@ -518,6 +518,12 @@
     // Brings the top of a World map's builder panel into the page's view once a room or cell is chosen, when it sits
     // below the map out of sight: the page scrolls only far enough to show its first lines, so the map, where the room
     // was just chosen and may be dragged next, stays in view above it. Smooth unless the reader asked for less motion.
+    window.SharpMUSH.scrollToTop = function (element) {
+        if (!element || !element.scrollIntoView) return;
+        var still = document.documentElement.dataset.reduceMotion === "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        element.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    };
+
     window.SharpMUSH.mapPanelIntoView = function (panel) {
         if (!panel) return;
         var still = document.documentElement?.dataset.reduceMotion === "on" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);

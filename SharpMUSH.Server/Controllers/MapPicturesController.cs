@@ -14,6 +14,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/map-pictures/{name}.webp — a picture <c>api/maps/{dbref}/pictures</c> listed
 ///   GET api/tile-maps — the tile sets the game has installed, those for its genre first, and the kinds of effect packages and plugins bring
 ///   GET api/tile-maps/{package}/{set}/preview.webp — a small picture of made-up land drawn with one
+///   GET api/tile-maps/{package}/{set}/pictures — what of it may stand on a place of any map, on the sheet pictures.webp
 ///
 /// Reading is anonymous: a picture's name cannot be guessed, is given only to someone who may see that part of the map, and
 /// changes with what is in it, so a browser may keep the picture for good.
@@ -35,6 +36,13 @@ public class MapPicturesController(MapPictureService pictures, TileMapService ti
 
 	[HttpGet("api/tile-maps/{package}/{set}/preview.webp")]
 	public async Task<IActionResult> GetPreview(string package, string set) => Picture(await tiles.PreviewAsync($"{package}/{set}"));
+
+	[HttpGet("api/tile-maps/{package}/{set}/pictures")]
+	public async Task<IActionResult> GetPictures(string package, string set) =>
+		await tiles.PicturesAsync($"{package}/{set}") is TilePicturesDto found ? Ok(found) : NotFound();
+
+	[HttpGet("api/tile-maps/{package}/{set}/pictures.webp")]
+	public async Task<IActionResult> GetPicturesSheet(string package, string set) => Picture(await tiles.PicturesSheetAsync($"{package}/{set}"));
 
 	/// <summary>What the game's MSSP report gives for <paramref name="variable"/>.</summary>
 	private string[] Reported(string variable) => options.CurrentValue.Mssp.Variables

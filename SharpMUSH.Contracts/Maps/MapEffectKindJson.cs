@@ -176,6 +176,8 @@ public static partial class MapEffectKindJson
 			{
 				// What a view draws with is never left open, save what only a builder can say.
 				if (field.Default is null && type is not (MapFieldType.Sprite or MapFieldType.Terrain)) Wrong($"The field '{id}' needs a 'default'.");
+				// What the drawing has when nothing is said may be outside what this field takes.
+				if (field.Default is { } drawn && field.Read(drawn.Write()) is Error<string> outside) Wrong($"The field '{id}' needs a 'default' of its own: {outside.Value}");
 				return field;
 			}
 

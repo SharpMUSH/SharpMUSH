@@ -15,8 +15,11 @@ public partial class PackageManifestService
 	/// <summary>The most kinds of map effect one package may bring.</summary>
 	public const int MaxPackageMapEffects = 24;
 
-	/// <summary>What is text whatever it looks like, so an id or a name of digits stays one.</summary>
-	private static readonly IReadOnlySet<string> MapEffectTexts = Keys("id", "name", "file", "from", "draw", "type", "lies");
+	/// <summary>
+	/// What is text whatever it looks like, so an id, a name or a colour of digits stays one. What <c>set</c> and
+	/// <c>default</c> hold is read as the setting it is for.
+	/// </summary>
+	private static readonly IReadOnlySet<string> MapEffectTexts = Keys("id", "name", "file", "from", "draw", "type", "lies", "set", "default");
 
 	/// <summary>
 	/// Reads <c>map_effects:</c>, in a softcode or a tile map package. A picture one names is read later
@@ -90,7 +93,7 @@ public partial class PackageManifestService
 	/// <summary>A YAML node as the JSON it stands for: the parser gives every plain value as text.</summary>
 	private static JsonNode? Json(object? node, string? key) => node switch
 	{
-		Dictionary<object, object> map => new JsonObject(map.Select(entry => KeyValuePair.Create(entry.Key.ToString() ?? "", Json(entry.Value, entry.Key.ToString())))),
+		Dictionary<object, object> map => new JsonObject(map.Select(entry => KeyValuePair.Create(entry.Key.ToString() ?? "", Json(entry.Value, key is "set" ? key : entry.Key.ToString())))),
 		List<object> list => new JsonArray([.. list.Select(item => Json(item, key))]),
 		null => null,
 		_ when key is not null && MapEffectTexts.Contains(key) => JsonValue.Create(node.ToString()),
@@ -98,7 +101,7 @@ public partial class PackageManifestService
 		{
 			"true" => JsonValue.Create(true),
 			"false" => JsonValue.Create(false),
-			{ } text when double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) => JsonValue.Create(number),
+			{ } text when double.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var number) => JsonValue.Create(number),
 			var text => JsonValue.Create(text),
 		},
 	};

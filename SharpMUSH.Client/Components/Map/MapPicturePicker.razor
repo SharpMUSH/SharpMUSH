@@ -1,0 +1,81 @@
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Every picture of every tile set, to choose one: searched by what it is called, by its set or by the terrain it is made for. *@
+<div class="map-picker">
+    <div class="map-picker-find">
+        <MudTextField T="string" Value="_search" ValueChanged="@(text => _search = text ?? "")" Label="@Loc["NavMapItemSearch"]" Variant="Variant.Outlined" Immediate="true"
+                      Clearable="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+        <MudSelect T="string" @bind-Value="_set" Label="@Loc["NavMapItemFrom"]" Variant="Variant.Outlined" Dense="true">
+            <MudSelectItem T="string" Value="@("")">@Loc["NavMapItemAllSets"]</MudSelectItem>
+            @foreach (var group in Groups)
+            {
+                <MudSelectItem T="string" Value="@group.Key">@group.Name</MudSelectItem>
+            }
+        </MudSelect>
+    </div>
+    @if (_loading)
+    {
+        <MudProgressLinear Indeterminate="true" />
+    }
+    else if (Found is { Count: 0 })
+    {
+        <p class="map-picker-none">@Loc["NavMapItemNone"]</p>
+    }
+    else
+    {
+        <div class="map-picker-shelf">
+            @foreach (var group in Found)
+            {
+                <section class="map-picker-set" aria-label="@group.Name" @key="group.Key">
+                    <h5>@group.Name</h5>
+                    <div>
+                        @foreach (var picture in group.Pictures)
+                        {
+                            <button type="button" class="map-picker-picture" aria-pressed="@(picture.Name == Chosen ? "true" : "false")" title="@picture.Label"
+                                    @key="picture.Name" @onclick="() => OnChoose.InvokeAsync(picture)">
+                                <MapPictureThumb Picture="picture" />
+                                <span>@picture.Label</span>
+                            </button>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+
+    /// <summary>The map's own pictures, listed before the tile sets'.</summary>
+    [Parameter] public MapPictureGroup? Own { get; set; }
+
+    /// <summary>The picture chosen, without a variant.</summary>
+    [Parameter] public string? Chosen { get; set; }
+
+    [Parameter] public EventCallback<MapPictureChoice> OnChoose { get; set; }
+
+    private string _search = "", _set = "";
+    private bool _loading;
+
+    private IEnumerable<MapPictureGroup> Groups => Own is { Pictures.Count: > 0 } own ? Shelf.Groups.Prepend(own) : Shelf.Groups;
+
+    private List<MapPictureGroup> Found
+    {
+        get
+        {
+            var words = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return [.. Groups.Where(group => _set.Length == 0 || group.Key == _set)
+                .Select(group => group with { Pictures = [.. group.Pictures.Where(picture => picture.Matches(group.Name, words))] })
+                .Where(group => group.Pictures.Count > 0)];
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _loading = Shelf.Groups.Count == 0;
+        await Shelf.LoadAsync();
+        _loading = false;
+    }
+}

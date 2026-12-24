@@ -2,7 +2,7 @@
 // grade, with the lamp light beside them, and what they look like depends on the palette, on their frame and on the lamps.
 
 import { exactly, program, release, texture } from './gl.js';
-import { DRAWN, NUMBERS, STEPS } from './palette.js';
+import { DRAWN, NUMBERS, STEPS, stacked } from './palette.js';
 
 const WHOLE = `#version 300 es
 void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }`;
@@ -11,12 +11,13 @@ const PIXEL = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D sheet, colours; uniform ivec4 frame; uniform float fade, melt, lamps; out vec4 shown;
 void main() {
-    vec2 s = texelFetch(sheet, ivec2(gl_FragCoord.xy) + frame.xy, 0).rg * 255. + .5;
+    vec3 s = texelFetch(sheet, ivec2(gl_FragCoord.xy) + frame.xy, 0).rgb * 255. + .5;
     int n = int(s.r);
     if (n == 0) { shown = vec4(0.); return; }
     float light = max(lamps, min(floor(s.g), 4.) / 4.);
-    vec3 before = mix(texelFetch(colours, ivec2(n, 0), 0).rgb, texelFetch(colours, ivec2(n, 1), 0).rgb, light);
-    vec3 after = mix(texelFetch(colours, ivec2(n, 2), 0).rgb, texelFetch(colours, ivec2(n, 3), 0).rgb, light);
+    ivec2 dark = ivec2(n, int(s.b) * 4);
+    vec3 before = mix(texelFetch(colours, dark, 0).rgb, texelFetch(colours, dark + ivec2(0, 1), 0).rgb, light);
+    vec3 after = mix(texelFetch(colours, dark + ivec2(0, 2), 0).rgb, texelFetch(colours, dark + ivec2(0, 3), 0).rgb, light);
     shown = vec4(mix(before, after, fade), 1.);
 }`;
 
@@ -64,8 +65,7 @@ export function dyer(gl, smooth) {
     return {
         sheet(bitmap) {
             const one = texture(gl, { filter: gl.NEAREST });
-            const [inner, format] = smooth ? [gl.RGBA8, gl.RGBA] : [gl.RG8, gl.RG];
-            exactly(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, bitmap));
+            exactly(gl, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bitmap));
             return { texture: one, width: bitmap.width, height: bitmap.height };
         },
         cut(sheet, copies = 3) {
@@ -83,14 +83,12 @@ export function dyer(gl, smooth) {
             return { texture: one, buffer, width, height };
         },
         palette(before, after) {
-            const rows = new Uint8Array(before.length * 2);
-            rows.set(before);
-            rows.set(after, before.length);
+            const rows = smooth ? Uint8Array.of(...before, ...after) : stacked(before, after);
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(kind, colours);
             exactly(gl, () => {
                 if (smooth) gl.texImage3D(kind, 0, gl.RGBA, STEPS, STEPS, STEPS * 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
-                else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
+                else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, rows.length / NUMBERS / 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
             });
             gl.activeTexture(gl.TEXTURE0);
         },

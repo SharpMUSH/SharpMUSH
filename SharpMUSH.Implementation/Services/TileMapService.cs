@@ -4,7 +4,9 @@ using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Services;
@@ -33,7 +35,7 @@ public sealed class StoredTileMap
 /// The tile sets tile map packages install (format 1.33): listed for the map settings, and changed only by the package
 /// that installed each. A set is made ready to draw with once, and again when its package changes it.
 /// </summary>
-public class TileMapService(IMediator mediator, ITilePictureCodec codec)
+public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAssetService assets)
 {
 	/// <summary>The sides of a preview, in pixels.</summary>
 	private const int PreviewWidth = 320, PreviewHeight = 192;
@@ -81,6 +83,95 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 			&& Ready(stored) is TileSet set
 			? set
 			: new NotFound();
+
+	/// <summary>The set <paramref name="key"/> names, for a map of another to take pictures from, and the page their numbers are on there; null for none.</summary>
+	internal async ValueTask<(TileSet Source, int Page)?> LenderAsync(string key)
+	{
+		var sets = (await LoadAsync()).Sets;
+		var at = sets.FindIndex(set => string.Equals(set.Key, key, StringComparison.OrdinalIgnoreCase));
+		return at is >= 0 and < TileSet.PageSize - 1 && Ready(sets[at]) is TileSet set ? (set, at + 1) : null;
+	}
+
+	/// <summary>
+	/// The picture a map brings as number <paramref name="at"/> of its own, made ready as if it were a set of its own; null when
+	/// the media library has no such file or it is no picture. Its page comes after those of the installed sets.
+	/// </summary>
+	internal async ValueTask<(TileSet Source, int Page)?> OwnAsync(string id, MapPictureSpec spec, int at, CancellationToken ct)
+	{
+		var page = (await LoadAsync()).Sets.Count + 1 + at;
+		if (page >= TileSet.PageSize) return null;
+		if (_own.TryGetValue((id, spec), out var known)) return known is null ? null : (known, page);
+		var set = await assets.OpenAsync(spec.AssetId, ct) is OpenedWikiAsset opened && await OwnAsync(opened, id, spec, ct) is TileSet read ? read : null;
+		// Few maps bring many; past this the oldest are as likely to be asked for again as any.
+		if (_own.Count >= MaxOwn) _own.Clear();
+		_own[(id, spec)] = set;
+		return set is null ? null : (set, page);
+	}
+
+	/// <summary>The largest file a map's own picture may be.</summary>
+	private const int MaxOwnBytes = 4 * 1024 * 1024;
+
+	private const int MaxOwn = 256;
+
+	private readonly ConcurrentDictionary<(string Id, MapPictureSpec Spec), TileSet?> _own = [];
+
+	private async ValueTask<TileSet?> OwnAsync(OpenedWikiAsset opened, string id, MapPictureSpec spec, CancellationToken ct)
+	{
+		await using var content = opened.Content;
+		if (opened.Asset.SizeBytes > MaxOwnBytes) return null;
+		using var bytes = new MemoryStream();
+		await content.CopyToAsync(bytes, ct);
+		return codec.Read(bytes.ToArray()) is TilePicture picture ? TileSet.Of(id, picture, spec) : null;
+	}
+
+	/// <summary>Every picture of the set that may stand on a place of any map.</summary>
+	public async ValueTask<Found<TilePicturesDto>> PicturesAsync(string key)
+	{
+		if (await FindAsync(key) is not TileSet set) return new NotFound();
+		var (sheet, pictures) = Pictures(set);
+		return new TilePicturesDto($"/api/tile-maps/{key}/pictures.webp?v={set.Version[..12]}", sheet.Width, sheet.Height, pictures) { Smooth = set.Smooth };
+	}
+
+	/// <summary>The sheet they are on, as WebP.</summary>
+	public async ValueTask<Found<byte[]>> PicturesSheetAsync(string key) =>
+		await FindAsync(key) is TileSet set ? _sheets.GetOrAdd(set.Version, _ => codec.Write(Pictures(set).Sheet, set.Smooth)) : new NotFound();
+
+	private readonly ConcurrentDictionary<string, byte[]> _sheets = new(StringComparer.Ordinal);
+
+	/// <summary>The first frame of everything that stands on the set's grounds, in its own colours.</summary>
+	private static (TilePicture Sheet, List<TilePictureDto> Pictures) Pictures(TileSet set)
+	{
+		const int widest = 1024;
+		var pictures = new List<TilePictureDto>();
+		var placed = new List<(TileSet.Cover Cover, int Left, int Top)>();
+		var (left, top, row, across) = (0, 0, 0, 0);
+		foreach (var alike in set.Spec.Grounds.Zip(set.Grounds).SelectMany(ground => ground.Second.Cover.Select(cover => (Cover: cover, ground.First.Types)))
+			.GroupBy(entry => TileSet.PictureOf(entry.Cover)))
+		{
+			var cover = alike.First().Cover;
+			if (left > 0 && left + cover.Picture.Width > widest) (left, top, row) = (0, top + row + 1, 0);
+			placed.Add((cover, left, top));
+			pictures.Add(new(alike.Key, left, top, cover.Width, cover.Height, cover.Spec.Variants, Math.Round((double)cover.Width / set.Side, 2),
+				[.. alike.SelectMany(entry => entry.Types).Distinct(StringComparer.Ordinal)]));
+			(left, row, across) = (left + cover.Picture.Width + 1, Math.Max(row, cover.Height), Math.Max(across, left + cover.Picture.Width));
+		}
+
+		var sheet = new TilePicture(Math.Max(1, across), Math.Max(1, top + row), new byte[Math.Max(1, across) * Math.Max(1, top + row) * 4]);
+		foreach (var (cover, atX, atY) in placed)
+		{
+			for (var y = 0; y < cover.Height; y++)
+			{
+				for (var x = 0; x < cover.Picture.Width; x++)
+				{
+					if (cover.Picture.At(x, y) is not (not 0 and var pixel)) continue;
+					var (colour, at) = (set.Smooth ? pixel : 0xff << 24 | set.Palettes[0].Colours[pixel], ((atY + y) * sheet.Width + atX + x) * 4);
+					(sheet.Pixels[at], sheet.Pixels[at + 1], sheet.Pixels[at + 2], sheet.Pixels[at + 3]) = ((byte)(colour >> 16), (byte)(colour >> 8), (byte)colour, (byte)(colour >>> 24));
+				}
+			}
+		}
+
+		return (sheet, pictures);
+	}
 
 	/// <summary>A small picture of made-up land drawn with the set, as WebP.</summary>
 	public async ValueTask<Found<byte[]>> PreviewAsync(string key) =>

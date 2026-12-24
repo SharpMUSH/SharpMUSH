@@ -288,6 +288,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		}
 		return path switch
 		{
+			"api/tile-maps/land/overworld/pictures" => Json(new TilePicturesDto("/api/tile-maps/land/overworld/pictures.webp", 64, 32,
+				[new("keep", 0, 0, 32, 32, 1, 2, ["castle"]), new("mill", 33, 0, 16, 16, 2, 1, ["village"])])),
 			"api/tile-maps" => Json(new TileMapsResponse(TileSets) { EffectKinds = EffectKinds }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
 			"api/maps/50" => Json(HarbourNow ?? HarbourMap),
@@ -1253,6 +1255,121 @@ public class WorldMapPageTests : TrackingBunitContext
 			"""@world/data/merge #59/0,1,0={"render":{"hidden":true}}""",
 			"@world/paint #59/0,1,0=forest",
 		]).Because("the paint box starts on the place chosen, with its terrain");
+	}
+
+	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync(MapTilesDto? tiles = null)
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, tiles ?? Tiles("land/overworld"));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Press(cut, "NavMapEdit");
+		await Press(cut, "NavMapItemAdd");
+		cut.WaitForAssertion(() => cut.Find(".map-picker-picture"));
+		return cut;
+	}
+
+	private static async Task<string[]> CommandsAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut)
+	{
+		await Click(cut, "NavMapReview");
+		return [.. cut.FindAll(".map-review-commands").Select(commands => commands.TextContent)];
+	}
+
+	private static Task PlaceAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, int x, int y) =>
+		cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnCell.InvokeAsync((x, y)));
+
+	[Test]
+	public async Task ATerrainTypeTakesAPictureOfAnotherSetAndTheMapShowsItBeforeItIsApplied()
+	{
+		var cut = await ItemsAsync();
+		await Press(cut, "NavMapItemClose");
+		await Press(cut, "NavMapSettingsShow");
+		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
+		var type = cut.FindComponents<MudBlazor.MudTextField<string>>().Last(field => field.Instance.Label == "NavMapSettingsType");
+		await type.Find("input").InputAsync("forest");
+		await Press(cut, "NavMapSettingsTileOther");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-borrow .map-picker-picture"));
+		await cut.FindAll(".map-settings-borrow .map-picker-picture").First(picture => picture.TextContent.Contains("Mill")).ClickAsync();
+		await Press(cut, "NavMapSettingsSetType");
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("""types={"forest":"land/overworld/mill"}""")) throw new InvalidOperationException("not asked yet");
+		});
+	}
+
+	[Test]
+	public async Task ADeletedPictureOfTheMapsOwnIsAskedForAsGoneBeforeItIsApplied()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("balloon", """{"picture":"/api/wiki-assets/abc/balloon.png"}""")] });
+
+		await Press(cut, "NavMapItemOwnDelete");
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("""own={"balloon":""}""")) throw new InvalidOperationException("not asked yet");
+		});
+	}
+
+	[Test]
+	public async Task ABuilderFindsAPictureAndPutsItOnAPlace()
+	{
+		var cut = await ItemsAsync();
+		await Assert.That(cut.FindAll(".map-picker-picture").Count).IsEqualTo(2);
+		await cut.Find(".map-picker input").InputAsync("vill");
+		cut.WaitForAssertion(() =>
+		{
+			if (cut.FindAll(".map-picker-picture").Count != 1) throw new InvalidOperationException("not searched yet");
+		});
+
+		await cut.Find(".map-picker-picture").ClickAsync();
+		await Assert.That(cut.Find(".map-placing").TextContent).Contains("NavMapItemPlacing(Mill)").Because("a set's terrain type finds what is drawn on it");
+		await PlaceAsync(cut, 1, 0);
+
+		await Assert.That(cut.FindAll(".map-placing")).IsEmpty();
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("items=1,0=land/overworld/mill:1")) throw new InvalidOperationException("not asked yet");
+		});
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["""@world/data/merge #59/1,0,0={"render":{"tile":"land/overworld/mill:1","tile_size":null}}"""]);
+	}
+
+	[Test]
+	public async Task ThePictureGoesOnBeingPutDownUntilItIsStoppedAndNeedsTerrain()
+	{
+		var cut = await ItemsAsync();
+		await cut.Find(".map-picker-picture").ClickAsync();
+		await cut.Find(".map-placing input[type=checkbox]").ChangeAsync(true);
+
+		await PlaceAsync(cut, 5, 5);
+		await Assert.That(cut.Find(".map-placing").TextContent).Contains("NavMapItemNoGround(5, 5)");
+		await PlaceAsync(cut, 0, 0);
+		await PlaceAsync(cut, 1, 0);
+		await Assert.That(cut.Find(".map-placing button").TextContent.Trim()).IsEqualTo("NavMapItemStop");
+		await cut.Find(".map-placing button").ClickAsync();
+
+		await Assert.That(cut.FindAll(".map-placing")).IsEmpty();
+		await Assert.That((await CommandsAsync(cut)).Length).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task AnItemIsDraggedMovedByKeysAndTakenOff()
+	{
+		var cut = await ItemsAsync();
+		await cut.Find(".map-picker-picture").ClickAsync();
+		await PlaceAsync(cut, 0, 0);
+		var canvas = cut.FindComponent<MapCanvas>();
+
+		var dragged = await cut.InvokeAsync(() => canvas.Instance.Dragged("item:0,0", MapLayout.Cell * canvas.Instance.Zoom, 0));
+		await Assert.That(dragged).IsEqualTo("item:1,0");
+		var refused = await cut.InvokeAsync(() => canvas.Instance.Dragged("item:1,0", 5 * MapLayout.Cell * canvas.Instance.Zoom, 0));
+		await Assert.That(refused).IsNotEqualTo("item:6,0").Because("nothing is painted there");
+		var nudged = await cut.InvokeAsync(() => canvas.Instance.Nudged("item:1,0", -1, 0, big: false, resize: false));
+		await Assert.That(nudged).IsEqualTo("item:0,0");
+		await Click(cut, "NavMapItemRemove");
+
+		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(0)");
 	}
 
 	[Test]

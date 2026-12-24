@@ -48,6 +48,7 @@ public enum MapChangeKind
 	PlaceRoom,
 	Link,
 	Unlink,
+	Item,
 }
 
 /// <summary>
@@ -314,7 +315,11 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>Softcode or JSON typed over several lines as the one line a command takes.</summary>
 	private static string OneLine(string text) => string.Join(' ', text.Split((char[])['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
-	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:";
+	/// <summary>A picture the map brings itself, for places to name <c>own/&lt;id&gt;</c>; null takes it away.</summary>
+	public void SetOwnPicture(string id, MapPictureSpec? picture) =>
+		SetMap($"{OwnPictureKey}{id}", $"{MapAttributes.Pictures}`{id.ToUpperInvariant()}", picture?.Write() ?? "");
+
+	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:", OwnPictureKey = "pictures:";
 
 	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
 	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
@@ -334,6 +339,7 @@ public sealed partial class MapPlan(MapDto map)
 			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
 			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Value(palette)) : tiles.OwnPalette,
 			OwnPalettes = Planned(OwnPaletteKey, tiles.OwnPalettes, own => own.Id, (id, text) => new(id, text)),
+			OwnPictures = Planned(OwnPictureKey, tiles.OwnPictures, own => own.Id, (id, text) => new(id, text)),
 			OwnEffects = Planned(EffectKey, tiles.OwnEffects, own => own.Id, (id, text) => new(id, text)),
 			Seed = Changed("map:seed") is { } seed ? int.Parse(Value(seed), CultureInfo.InvariantCulture) : tiles.Seed,
 		};
@@ -445,6 +451,12 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
+		if (StoredAt(x, y, z) is { } stored && (stored.Name ?? "") == name.Trim())
+		{
+			_changes.RemoveAll(change => change.Key == $"place-name:{at}");
+			return;
+		}
+
 		Upsert(new($"place-name:{at}", MapChangeKind.NamePlace, id, at,
 			[new($"@world/place {id}/{at}={name.Trim()}", $"worldcell({id},{x},{y},{z},name)", name.Trim())])
 		{ Other = name.Trim() });
@@ -460,6 +472,74 @@ public sealed partial class MapPlan(MapDto map)
 			[new($"@world/data/merge {id}/{at}={{\"render\":{{\"hidden\":{value}}}}}",
 				$"t(strmatch(worldcell({id},{x},{y},{z},data),*\"hidden\":true*))", hidden ? "1" : "0")])
 		{ Other = hidden ? "1" : "" });
+	}
+
+	private const string ItemKey = "item:";
+
+	private readonly Dictionary<(int X, int Y, int Z), MapItemSpot> _items = new();
+
+	/// <summary>The places as the map holds them, where the page has read them: putting back what one of them has is no change.</summary>
+	public MapCellsDto? Stored { get; set; }
+
+	private MapCellDto? StoredAt(int x, int y, int z) => Stored is { } read && read.Level == z ? read.Cells.FirstOrDefault(cell => cell.X == x && cell.Y == y) : null;
+
+	/// <summary>
+	/// Stands picture <paramref name="tile"/>, of any tile set or the map's own (<see cref="TilePictureName"/>), on place
+	/// (x, y, z), <paramref name="size"/> times as large as on maps of its own set; null takes away what stands there.
+	/// </summary>
+	public void SetItem(int x, int y, int z, string? tile, double size = 1)
+	{
+		var id = Map.Map.Id;
+		var at = Place(x, y, z);
+		var spot = new MapItemSpot(x, y, tile, Math.Clamp(Math.Round(size, 2), MapItemSpot.LeastSize, MapItemSpot.MostSize));
+		if (StoredAt(x, y, z) is { } stored && stored.Tile == tile && (tile is null || (stored.TileSize ?? 1) == spot.Size))
+		{
+			_changes.RemoveAll(change => change.Key == $"{ItemKey}{at}");
+			return;
+		}
+
+		_items[(x, y, z)] = spot;
+		var given = tile is null ? "null" : $"\"{tile}\"";
+		var scale = tile is null || spot.Size == 1 ? "null" : Num(spot.Size);
+		Upsert(new($"{ItemKey}{at}", MapChangeKind.Item, id, at,
+			[new($"@world/data/merge {id}/{at}={{\"render\":{{\"tile\":{given},\"tile_size\":{scale}}}}}",
+				tile is null
+					? $"t(strmatch(worldcell({id},{x},{y},{z},data),*\"tile\":*))"
+					: $"t(strmatch(worldcell({id},{x},{y},{z},data),*\"tile\":\"{tile}\"*))", tile is null ? "0" : "1")])
+		{ Other = tile ?? "" });
+	}
+
+	/// <summary>
+	/// Moves what stands on one place to another on the same level, with the name of the place it leaves when the one it
+	/// goes to has none.
+	/// </summary>
+	public void MoveItem(MapCellDto from, MapCellDto to, int z)
+	{
+		if (from.Tile is not { } tile || (from.X, from.Y) == (to.X, to.Y)) return;
+		SetItem(to.X, to.Y, z, tile, from.TileSize ?? 1);
+		SetItem(from.X, from.Y, z, null);
+		if (string.IsNullOrEmpty(from.Name) || !string.IsNullOrEmpty(to.Name)) return;
+		NamePlace(to.X, to.Y, z, from.Name);
+		NamePlace(from.X, from.Y, z, "");
+	}
+
+	/// <summary>What the plan leaves standing on the places of level <paramref name="z"/> that it changes.</summary>
+	public IReadOnlyList<MapItemSpot> Items(int z) =>
+		[.. _items.Where(item => item.Key.Z == z && Changed($"{ItemKey}{Place(item.Key.X, item.Key.Y, z)}") is not null).Select(item => item.Value)];
+
+	/// <summary><paramref name="cells"/> with the items and names the plan puts on them.</summary>
+	public MapCellsDto Preview(MapCellsDto cells)
+	{
+		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
+		var names = _changes.Where(change => change.Kind == MapChangeKind.NamePlace).ToDictionary(change => change.Name, change => change.Other ?? "", StringComparer.Ordinal);
+		if (items.Count == 0 && names.Count == 0) return cells;
+		return cells with { Cells = [.. cells.Cells.Select(Shown)] };
+
+		MapCellDto Shown(MapCellDto cell)
+		{
+			if (items.TryGetValue((cell.X, cell.Y), out var item)) cell = cell with { Tile = item.Tile, TileSize = item.Tile is null || item.Size == 1 ? null : item.Size };
+			return names.TryGetValue(Place(cell.X, cell.Y, cells.Level), out var name) ? cell with { Name = NullIfEmpty(name) } : cell;
+		}
 	}
 
 	/// <summary>Places <paramref name="room"/> on place (x, y, z) to stay; empty takes the placed room off it.</summary>
@@ -890,5 +970,6 @@ public static class MapAttributes
 	public const string Palette = "MAP`PALETTE";
 	public const string Palettes = "MAP`PALETTE";
 	public const string Effects = "MAP`EFFECT";
+	public const string Pictures = "MAP`PICTURES";
 	public const string Seed = "MAP`SEED";
 }

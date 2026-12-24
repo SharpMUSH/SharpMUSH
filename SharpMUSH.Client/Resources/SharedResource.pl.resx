@@ -11022,4 +11022,100 @@
   <data name="NavMapEffectPackage" xml:space="preserve">
     <value>Z pakietu</value>
   </data>
+  <data name="NavMapItems" xml:space="preserve">
+    <value>Obiekty</value>
+  </data>
+  <data name="NavMapItemsNote" xml:space="preserve">
+    <value>Pojedyncze rzeczy na mapie: zamek, wrak, portal. Obrazki z każdego zestawu kafelków pasują do każdego innego.</value>
+  </data>
+  <data name="NavMapItemAdd" xml:space="preserve">
+    <value>Dodaj obiekt</value>
+  </data>
+  <data name="NavMapItemClose" xml:space="preserve">
+    <value>Zamknij obrazki</value>
+  </data>
+  <data name="NavMapItemSearch" xml:space="preserve">
+    <value>Szukaj obrazków</value>
+  </data>
+  <data name="NavMapItemFrom" xml:space="preserve">
+    <value>Z</value>
+  </data>
+  <data name="NavMapItemAllSets" xml:space="preserve">
+    <value>Wszystkie zestawy kafelków</value>
+  </data>
+  <data name="NavMapItemNone" xml:space="preserve">
+    <value>Żaden obrazek nie pasuje.</value>
+  </data>
+  <data name="NavMapItemPlacing" xml:space="preserve">
+    <value>Kliknij na mapie miejsce, w którym ma stać {0}.</value>
+  </data>
+  <data name="NavMapItemMoving" xml:space="preserve">
+    <value>Kliknij na mapie miejsce, do którego ma trafić {0}.</value>
+  </data>
+  <data name="NavMapItemPutHere" xml:space="preserve">
+    <value>Postaw na {0}, {1}</value>
+  </data>
+  <data name="NavMapItemKeep" xml:space="preserve">
+    <value>Stawiaj dalej</value>
+  </data>
+  <data name="NavMapItemStop" xml:space="preserve">
+    <value>Zakończ stawianie</value>
+  </data>
+  <data name="NavMapItemSize" xml:space="preserve">
+    <value>Rozmiar</value>
+  </data>
+  <data name="NavMapItemAny" xml:space="preserve">
+    <value>Dowolny</value>
+  </data>
+  <data name="NavMapItemWhich" xml:space="preserve">
+    <value>Który obrazek</value>
+  </data>
+  <data name="NavMapItemMove" xml:space="preserve">
+    <value>Przenieś</value>
+  </data>
+  <data name="NavMapItemRemove" xml:space="preserve">
+    <value>Usuń obiekt</value>
+  </data>
+  <data name="NavMapItemNoGround" xml:space="preserve">
+    <value>Na {0}, {1} nie ma terenu. Najpierw go pomaluj.</value>
+  </data>
+  <data name="NavMapItemsHere" xml:space="preserve">
+    <value>W tej części mapy</value>
+  </data>
+  <data name="NavMapItemOwn" xml:space="preserve">
+    <value>Własne obrazki tej mapy</value>
+  </data>
+  <data name="NavMapItemUpload" xml:space="preserve">
+    <value>Prześlij obrazek</value>
+  </data>
+  <data name="NavMapItemUploadNote" xml:space="preserve">
+    <value>PNG, GIF lub WebP z przezroczystym tłem, narysowany od przodu.</value>
+  </data>
+  <data name="NavMapItemOwnFile" xml:space="preserve">
+    <value>Plik obrazka</value>
+  </data>
+  <data name="NavMapItemOwnName" xml:space="preserve">
+    <value>Nazwa</value>
+  </data>
+  <data name="NavMapItemOwnWidth" xml:space="preserve">
+    <value>Szerokość w miejscach</value>
+  </data>
+  <data name="NavMapItemOwnLibrary" xml:space="preserve">
+    <value>Wybierz lub prześlij plik z biblioteki mediów.</value>
+  </data>
+  <data name="NavMapItemOwnSave" xml:space="preserve">
+    <value>Użyj tego obrazka</value>
+  </data>
+  <data name="NavMapItemOwnDelete" xml:space="preserve">
+    <value>Usuń obrazek</value>
+  </data>
+  <data name="NavMapSettingsTileOther" xml:space="preserve">
+    <value>Obrazek z innego zestawu</value>
+  </data>
+  <data name="NavMapPlanItem" xml:space="preserve">
+    <value>Postaw {1} na miejscu {0}</value>
+  </data>
+  <data name="NavMapPlanClearItem" xml:space="preserve">
+    <value>Usuń obiekt z miejsca {0}</value>
+  </data>
 </root>

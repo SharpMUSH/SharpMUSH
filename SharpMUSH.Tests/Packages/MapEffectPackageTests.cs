@@ -100,6 +100,35 @@ public class MapEffectPackageTests
 	}
 
 	[Test]
+	public async Task ASettingIsReadAsWhatItsFieldTakes()
+	{
+		const string chimney = """
+			  - id: chimney
+			    fields: [{ id: rate, type: number, least: 1, most: 5, step: 0.0000001, default: 2 }]
+			    parts:
+			      - { draw: tint, set: { colour: "000000", strength: 20 } }
+			      - { draw: plume, set: { from: 1, size: { from: rate } } }
+			""";
+		await Assert.That(Errors(Manifest(chimney))).IsEmpty();
+		var kind = Parse(Manifest(chimney)).Expect<ParsedPackageManifest>().Manifest.PackagedMapEffects.Single();
+
+		await Assert.That((kind.Parts[0].Settings["colour"].Text, kind.Parts[1].Settings["from"].Number, kind.Parts[1].From["size"])).IsEqualTo(("#000000", 1d, "rate"));
+		var manifest = Parse(Manifest(chimney)).Expect<ParsedPackageManifest>().Manifest;
+		await Assert.That(Errors(PackageManifestWriter.Write(manifest))).IsEmpty().Because("a small step is written with an exponent");
+	}
+
+	[Test]
+	public async Task AFieldThatTakesLessThanItsDrawingNeedsADefaultOfItsOwn()
+	{
+		const string dim = """
+			  - { id: dim, fields: [{ id: strength, most: 50 }], parts: [{ draw: tint }] }
+			""";
+
+		await Assert.That(Errors(Manifest(dim)).Single()).Contains("The field 'strength' needs a 'default' of its own: 'strength' is a number from 0 to 50.");
+		await Assert.That(Errors(Manifest(dim.Replace("most: 50", "most: 50, default: 25")))).IsEmpty();
+	}
+
+	[Test]
 	public async Task OnlySoftcodeAndTileMapPackagesOfThisFormatHaveThem()
 	{
 		await Assert.That(Errors(Manifest(extra: "kind: wiki"))).Contains("map_effects: Only a softcode or a tile map package has 'map_effects'.");

@@ -103,6 +103,15 @@ public static class WorldPlaceData
 			? trimmed
 			: null;
 
+	/// <summary>The least and the most a place's picture is made smaller or larger.</summary>
+	public const double LeastTileSize = 0.25, MostTileSize = 4;
+
+	/// <summary>How large the picture in <c>render.tile</c> is (<c>render.tile_size</c>), within what a map draws; null when it is not given.</summary>
+	public static double? TileSize(JsonObject? data) =>
+		data?["render"] is JsonObject render && render["tile_size"] is JsonValue value && value.TryGetValue<double>(out var size) && double.IsFinite(size)
+			? Math.Clamp(size, LeastTileSize, MostTileSize)
+			: null;
+
 	public static bool Hidden(JsonObject? data) =>
 		data?["render"] is JsonObject render && render["hidden"] is JsonValue value && value.TryGetValue<bool>(out var hidden) && hidden;
 

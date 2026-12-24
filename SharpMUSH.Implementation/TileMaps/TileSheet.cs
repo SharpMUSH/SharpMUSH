@@ -66,7 +66,7 @@ public sealed class TileSheet
 						continue;
 					}
 
-					sheet.Pixels[at] = (byte)pixel;
+					(sheet.Pixels[at], sheet.Pixels[at + 2]) = ((byte)pixel, (byte)(pixel >> 8));
 					sheet.Pixels[at + 1] = lamps.Select(lamp => TileDrawing.Shine(lamp.Reach, lamp.X, lamp.Y, inX, inY)).DefaultIfEmpty((byte)0).Max();
 				}
 			}

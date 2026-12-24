@@ -1,3 +1,4 @@
+@using System.Text.Json
 @page "/map"
 @page "/map/{Id:int}"
 @using SharpMUSH.Client.Components.Map
@@ -187,16 +188,28 @@
                     }
                     else
                     {
+                        @if (Placing is { } waiting)
+                        {
+                            <div class="map-placing-top" @ref="_placingTop"></div>
+                            <div class="map-placing" role="status">
+                                <span>@waiting</span>
+                                @if (_builder is { Moving: false } builder)
+                                {
+                                    <MudCheckBox T="bool" @bind-Value="builder.KeepPlacing" Label="@Loc["NavMapItemKeep"]" Dense="true" />
+                                }
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</MudButton>
+                            </div>
+                        }
                         <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                    Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                    Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="_cells" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                   Cells="ShownCells()" Placing="@(Placing is not null)" OnMoveItem="MoveItemAsync" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
                             <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
-                                <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="_cells"
-                                            Character="@CharacterId" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
+                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
                                             OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                             </KitCard>
                         }
@@ -294,7 +307,55 @@
         Dialogs.ConfirmAsync(Loc, Loc["NavMapUnappliedTitle"], Loc["NavMapUnappliedBody", _plan!.Map.Map.Name],
             Loc["NavMapDiscard"]);
 
-    private void SelectCell((double X, double Y) cell) => _cell = cell;
+    /// <summary>What the builder is to do on the map while an item is being placed; null when none is.</summary>
+    private string? Placing => _editing && _builder is { Placing: true } builder ? builder.PlacingText : null;
+
+    /// <summary>Where the bar over the map starts, which stays put as the bar follows the page.</summary>
+    private ElementReference _placingTop;
+
+    /// <summary>The builder took a picture, or stopped: the map comes into view for the click that puts it down.</summary>
+    private async Task PlacingAsync()
+    {
+        if (Placing is null) return;
+        // The page draws the bar over the map first.
+        await Task.Yield();
+        try
+        {
+            await JS.InvokeVoidAsync("SharpMUSH.scrollToTop", _placingTop);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // No portal-interop.js (tests): the page stays where it is.
+        }
+    }
+
+    private void StopPlacing() => _builder?.StopPlacing();
+
+    private Task SelectCell((double X, double Y) cell)
+    {
+        _cell = cell;
+        return _builder is { Placing: true } builder && _layout?.Space is not null ? builder.PlaceAsync((int)cell.X, (int)cell.Y) : Task.CompletedTask;
+    }
+
+    /// <summary>The place at (x, y), chosen from a list beside the map.</summary>
+    private void ChoosePlace((int X, int Y) place) => (_cell, _place, _selected) = (place, place, null);
+
+    /// <summary>A builder dragged what stands on a place to another.</summary>
+    private Task MoveItemAsync((MapCellDto From, int X, int Y) move)
+    {
+        if (_plan is null || ShownCells()?.Cells.FirstOrDefault(cell => cell.X == move.X && cell.Y == move.Y) is not { } to) return Task.CompletedTask;
+        _plan.MoveItem(move.From, to, _level);
+        ChoosePlace((move.X, move.Y));
+        return PlanChangedAsync(null);
+    }
+
+    /// <summary>The places read for the view, with what the plan puts on them.</summary>
+    private MapCellsDto? ShownCells()
+    {
+        if (!_editing || _plan is null || _cells is null) return _cells;
+        _plan.Stored = _cells;
+        return _plan.Preview(_cells);
+    }
 
     /// <summary>The plan changed: draw the map as it now will be, and choose the room it names, on its level.</summary>
     private Task PlanChangedAsync(string? room)
@@ -317,7 +378,7 @@
     {
         var (level, selected, cell) = (_level, _selected, _cell);
         await LoadMapAsync();
-        (_applied, _fit) = (applied, false);
+        (_applied, _fit, _untouched) = (applied, false, false);
         if (_layout is null) return;
         if (_layout.Levels.Contains(level)) _level = level;
         if (selected is not null && _layout.Rooms.ContainsKey(selected)) _selected = selected;
@@ -426,7 +487,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -639,7 +700,12 @@
         var effects = planned.OwnEffects.ToDictionary(effect => effect.Id, effect => effect.Text, StringComparer.OrdinalIgnoreCase);
         if (_triedEffect is { } tried) effects[tried.Id] = tried.Text;
         var (left, bottom, right, top) = read.Window;
-        var result = await Maps.TryEffectsAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, effects, read.Seed));
+        var result = await Maps.TryEffectsAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, effects, read.Seed)
+        {
+            Items = read.Items.Length == 0 ? null : read.Items,
+            Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
+            Types = read.Types.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Types),
+        });
         if (asked != _effectsAsked) return;
         // What was there stays when the game does not answer; the next change asks again.
         if (result is MapEffectsDto laid) _effects = laid;
@@ -651,6 +717,24 @@
     /// <summary>Every kind of effect the game has.</summary>
     private async ValueTask<MapEffectKinds> KindsAsync() =>
         _kinds ??= MapEffectKinds.BuiltIn.With(await Maps.TileSetsAsync() is TileMapsResponse installed ? installed.EffectKinds : []);
+
+    /// <summary>The pictures the plan adds to the map's own, changes or deletes, as a JSON object of what is written by id, empty text for a deleted one; empty when it does none of these.</summary>
+    private static string PlannedPictures(MapTilesDto planned, MapTilesDto stored) =>
+        planned.OwnPictures.Except(stored.OwnPictures)
+            .Concat(stored.OwnPictures.ExceptBy(planned.OwnPictures.Select(own => own.Id), own => own.Id).Select(gone => gone with { Text = "" }))
+            .ToDictionary(own => own.Id, own => own.Text) is { Count: > 0 } changed ? JsonSerializer.Serialize(changed) : "";
+
+    /// <summary>What the plan draws terrain types as where that is not as stored, as a JSON object by type, empty text for as the set decides; empty when nothing differs.</summary>
+    private static string PlannedTypes(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored)
+    {
+        var (next, before) = (Drawn(planned), Drawn(stored));
+        var changed = next.Keys.Union(before.Keys).Order(StringComparer.Ordinal).Where(type => next.GetValueOrDefault(type) != before.GetValueOrDefault(type))
+            .ToDictionary(type => type, type => next.GetValueOrDefault(type) ?? "");
+        return changed.Count > 0 ? JsonSerializer.Serialize(changed) : "";
+
+        static Dictionary<string, string> Drawn(IReadOnlyList<MapLegendDto> legend) =>
+            legend.Where(entry => entry.Tile is not null).ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal);
+    }
 
     /// <summary>
     /// The effect that puts ground past the edge of a level, as the plan and the effect being edited have it, or <c>none</c>; null
@@ -676,6 +760,9 @@
     /// <param name="again">Read them even when they are the ones already here: the game has dropped some since, or their places changed.</param>
     private async Task ReadPicturesAsync(bool again = false)
     {
+        // Asked first, so that what is read below is the map and the plan of one moment.
+        var density = _density ??= await DensityAsync();
+        if (_editing) await KindsAsync();
         if (View is not null || Id is not { } id || _layout is null || _cells is not { } cells || cells.Level != _level) return;
         if (Tiles?.Set is not { } set)
         {
@@ -687,15 +774,17 @@
             return;
         }
         var stored = _layout.Map.Tiles!;
-        var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(_density ??= await DensityAsync()), set,
-            Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, await KindsAsync()) : null);
+        var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(density), set,
+            Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, _kinds ?? MapEffectKinds.BuiltIn) : null,
+            _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
+            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "");
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
             return;
         }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
-        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge);
+        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         if (_untouched && _pictures is not null) (_untouched, _fit) = (false, true);
@@ -754,11 +843,11 @@
         }
     }
 
-    private void SelectPlace(MapCellDto place)
+    private Task SelectPlace(MapCellDto place)
     {
         (_place, _selected) = ((place.X, place.Y), null);
-        if (_editing) _cell = (place.X, place.Y);
         ForgetRoute();
+        return _editing ? SelectCell((place.X, place.Y)) : Task.CompletedTask;
     }
 
     /// <summary>

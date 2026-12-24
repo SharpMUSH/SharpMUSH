@@ -7,7 +7,7 @@ import { AIR, setAir } from './air.js';
 import { dyer } from './dye.js';
 import { program, release, target, texture } from './gl.js';
 import { EFFECTS, bare, fields } from './effects.js';
-import { DRAWN, NUMBERS, STEPS, coloured } from './palette.js';
+import { DRAWN, NUMBERS, STEPS, coloured, stacked } from './palette.js';
 import { particles } from './particles.js';
 import { stage } from './stage.js';
 
@@ -27,12 +27,13 @@ in vec2 at; out vec4 shown;
 ${AIR}${EFFECTS}
 float lamplight = 0.;
 vec4 tile(ivec2 p) {
-    vec2 s = texelFetch(sheet, clamp(p, ivec2(0), ivec2(int(side) - 1)) + frame, 0).rg * 255. + .5;
+    vec3 s = texelFetch(sheet, clamp(p, ivec2(0), ivec2(int(side) - 1)) + frame, 0).rgb * 255. + .5;
     int n = int(s.r);
     if (n == 0) return vec4(0.);
     float light = max(lamplight, min(floor(s.g), 4.) / 4.);
-    vec3 before = mix(texelFetch(colours, ivec2(n, 0), 0).rgb, texelFetch(colours, ivec2(n, 1), 0).rgb, light);
-    vec3 after = mix(texelFetch(colours, ivec2(n, 2), 0).rgb, texelFetch(colours, ivec2(n, 3), 0).rgb, light);
+    ivec2 dark = ivec2(n, int(s.b) * 4);
+    vec3 before = mix(texelFetch(colours, dark, 0).rgb, texelFetch(colours, dark + ivec2(0, 1), 0).rgb, light);
+    vec3 after = mix(texelFetch(colours, dark + ivec2(0, 2), 0).rgb, texelFetch(colours, dark + ivec2(0, 3), 0).rgb, light);
     return vec4(mix(before, after, fade), 1.);
 }
 // A tile's pixel is one flat colour, blended with the next over the one screen pixel they share.
@@ -191,8 +192,7 @@ export function shaded(canvas) {
         restart: start,
         make(bitmap, { side, smooth }) {
             const made = { texture: texture(gl, { filter: smooth ? gl.LINEAR : gl.NEAREST }), frames: bitmap.width / side * (bitmap.height / side) };
-            const [inner, format] = smooth ? [gl.RGBA8, gl.RGBA] : [gl.RG8, gl.RG];
-            gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, bitmap);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
             return made;
         },
         free: made => gl.deleteTexture(made.texture),
@@ -214,13 +214,11 @@ export function shaded(canvas) {
             }
             const { kind, palette } = style(smooth) ?? {};
             if (!palette) return;
-            const both = new Uint8Array(before.length * 2);
-            both.set(before);
-            both.set(after, before.length);
+            const both = smooth ? Uint8Array.of(...before, ...after) : stacked(before, after);
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(kind, palette);
             if (smooth) gl.texImage3D(kind, 0, gl.RGBA, STEPS, STEPS, STEPS * 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, both);
-            else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, both);
+            else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, both.length / NUMBERS / 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, both);
         },
         /**
          * Draws the land. `step` is the frame to show, and how far it has gone towards the next; `effects` what laid() gives for the
@@ -282,6 +280,7 @@ export function shaded(canvas) {
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             gl.viewport(0, 0, width, height);
             if (made?.sheet) cross(made, creatures, smooth, light, now);
+            if (!raining) falling?.rest();
             if (!raining || !field) return;
             falling ??= particles(gl);
             gl.enable(gl.BLEND);

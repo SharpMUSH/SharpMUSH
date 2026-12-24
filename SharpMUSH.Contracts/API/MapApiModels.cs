@@ -284,6 +284,15 @@ public sealed record MapCellDto(int X, int Y, string Type)
 	/// <summary>A <c>tone()</c> colour's name overriding the legend's; null to use the legend's.</summary>
 	public string? Tone { get; init; }
 
+	/// <summary>
+	/// The picture that stands on the place on a map drawn with a tile set, from any set, as <c>TilePictureName</c> writes it;
+	/// null for what its terrain has.
+	/// </summary>
+	public string? Tile { get; init; }
+
+	/// <summary>How large that picture is, 1 for as large as on maps of its own set; null for 1.</summary>
+	public double? TileSize { get; init; }
+
 	/// <summary>What the place is called on the map overriding the legend's label; null to use the legend's.</summary>
 	public string? Label { get; init; }
 
@@ -358,6 +367,12 @@ public sealed record MapTilesDto(string? Set)
 	/// <summary>For a viewer who may edit the map: the effects of the maps around it that it has under no name of its own. One that is softcode comes without its text, which is not theirs to read.</summary>
 	public IReadOnlyList<MapOwnEffectDto> InheritedEffects { get; init; } = [];
 
+	/// <summary>For a viewer who may edit the map: the pictures it brings for its places, <c>MAP`PICTURES`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
+	public IReadOnlyList<MapOwnPictureDto> OwnPictures { get; init; } = [];
+
+	/// <summary>For a viewer who may edit the map: those of the maps around it that it has under no name of its own.</summary>
+	public IReadOnlyList<MapOwnPictureDto> InheritedPictures { get; init; } = [];
+
 	/// <summary>For a viewer who may edit the map: the packages whose softcode puts effects on maps (<c>engine/map-effect</c>). An effect of the map's own with a package's name takes the place of that package's.</summary>
 	public IReadOnlyList<string> PackageEffects { get; init; } = [];
 
@@ -367,6 +382,9 @@ public sealed record MapTilesDto(string? Set)
 
 /// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>
 public sealed record MapOwnPaletteDto(string Id, string Text);
+
+/// <summary>A picture a map brings, as written on it: the JSON <c>MapPictureSpec</c> reads, or something it cannot.</summary>
+public sealed record MapOwnPictureDto(string Id, string Text);
 
 /// <summary>An effect on a map, as written on it: the JSON <c>MapEffectSpec</c> reads, or softcode that gives it.</summary>
 public sealed record MapOwnEffectDto(string Id, string Text);

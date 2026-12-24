@@ -11022,4 +11022,100 @@
   <data name="NavMapEffectPackage" xml:space="preserve">
     <value>De un paquete</value>
   </data>
+  <data name="NavMapItems" xml:space="preserve">
+    <value>Objetos</value>
+  </data>
+  <data name="NavMapItemsNote" xml:space="preserve">
+    <value>Cosas únicas del mapa: un castillo, unos restos, un portal. Las imágenes de cualquier juego de teselas se combinan con las de otro.</value>
+  </data>
+  <data name="NavMapItemAdd" xml:space="preserve">
+    <value>Añadir un objeto</value>
+  </data>
+  <data name="NavMapItemClose" xml:space="preserve">
+    <value>Cerrar las imágenes</value>
+  </data>
+  <data name="NavMapItemSearch" xml:space="preserve">
+    <value>Buscar imágenes</value>
+  </data>
+  <data name="NavMapItemFrom" xml:space="preserve">
+    <value>De</value>
+  </data>
+  <data name="NavMapItemAllSets" xml:space="preserve">
+    <value>Todos los juegos de teselas</value>
+  </data>
+  <data name="NavMapItemNone" xml:space="preserve">
+    <value>Ninguna imagen coincide.</value>
+  </data>
+  <data name="NavMapItemPlacing" xml:space="preserve">
+    <value>Haz clic en el mapa donde debe estar {0}.</value>
+  </data>
+  <data name="NavMapItemMoving" xml:space="preserve">
+    <value>Haz clic en el mapa adonde debe ir {0}.</value>
+  </data>
+  <data name="NavMapItemPutHere" xml:space="preserve">
+    <value>Ponerlo en {0}, {1}</value>
+  </data>
+  <data name="NavMapItemKeep" xml:space="preserve">
+    <value>Seguir colocando</value>
+  </data>
+  <data name="NavMapItemStop" xml:space="preserve">
+    <value>Dejar de colocar</value>
+  </data>
+  <data name="NavMapItemSize" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="NavMapItemAny" xml:space="preserve">
+    <value>Cualquiera</value>
+  </data>
+  <data name="NavMapItemWhich" xml:space="preserve">
+    <value>Qué imagen</value>
+  </data>
+  <data name="NavMapItemMove" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="NavMapItemRemove" xml:space="preserve">
+    <value>Quitar el objeto</value>
+  </data>
+  <data name="NavMapItemNoGround" xml:space="preserve">
+    <value>No hay terreno en {0}, {1}. Píntalo primero.</value>
+  </data>
+  <data name="NavMapItemsHere" xml:space="preserve">
+    <value>En esta parte del mapa</value>
+  </data>
+  <data name="NavMapItemOwn" xml:space="preserve">
+    <value>Imágenes propias de este mapa</value>
+  </data>
+  <data name="NavMapItemUpload" xml:space="preserve">
+    <value>Subir una imagen</value>
+  </data>
+  <data name="NavMapItemUploadNote" xml:space="preserve">
+    <value>Un PNG, GIF o WebP con fondo transparente, dibujado de frente.</value>
+  </data>
+  <data name="NavMapItemOwnFile" xml:space="preserve">
+    <value>Archivo de imagen</value>
+  </data>
+  <data name="NavMapItemOwnName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="NavMapItemOwnWidth" xml:space="preserve">
+    <value>Ancho en lugares</value>
+  </data>
+  <data name="NavMapItemOwnLibrary" xml:space="preserve">
+    <value>Elige o sube un archivo de la biblioteca multimedia.</value>
+  </data>
+  <data name="NavMapItemOwnSave" xml:space="preserve">
+    <value>Usar esta imagen</value>
+  </data>
+  <data name="NavMapItemOwnDelete" xml:space="preserve">
+    <value>Borrar la imagen</value>
+  </data>
+  <data name="NavMapSettingsTileOther" xml:space="preserve">
+    <value>Imagen de otro juego</value>
+  </data>
+  <data name="NavMapPlanItem" xml:space="preserve">
+    <value>Poner {1} en el lugar {0}</value>
+  </data>
+  <data name="NavMapPlanClearItem" xml:space="preserve">
+    <value>Quitar el objeto del lugar {0}</value>
+  </data>
 </root>
