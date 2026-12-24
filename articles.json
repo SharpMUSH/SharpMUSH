@@ -20792,5 +20792,76 @@
     ],
     "file": "world-functions.md",
     "plugin": "world"
+  },
+  {
+    "id": "world-tiles",
+    "lookup": "world tiles",
+    "title": "World Tiles",
+    "aliases": [
+      "tile pictures",
+      "tile maps",
+      "map\u0060tiles"
+    ],
+    "sections": [
+      {
+        "id": "example",
+        "lookup": "world tiles example",
+        "heading": "A small island",
+        "aliases": [
+          "map\u0060seed"
+        ]
+      },
+      {
+        "id": "types",
+        "lookup": "world tile types",
+        "heading": "Terrain types",
+        "aliases": []
+      },
+      {
+        "id": "palettes",
+        "lookup": "world palettes",
+        "heading": "Palettes",
+        "aliases": [
+          "map\u0060palette"
+        ]
+      },
+      {
+        "id": "own-palettes",
+        "lookup": "world own palettes",
+        "heading": "Your own palettes",
+        "aliases": [
+          "map\u0060palettes"
+        ]
+      },
+      {
+        "id": "colours",
+        "lookup": "world palette colours",
+        "heading": "Single colours",
+        "aliases": []
+      },
+      {
+        "id": "light",
+        "lookup": "world light",
+        "heading": "Light",
+        "aliases": []
+      },
+      {
+        "id": "views",
+        "lookup": "world tiles 3d",
+        "heading": "3D and 2.5D",
+        "aliases": [
+          "world 3d",
+          "2.5d"
+        ]
+      },
+      {
+        "id": "sets",
+        "lookup": "world tile sets",
+        "heading": "Kinds of tile set",
+        "aliases": []
+      }
+    ],
+    "file": "world-tiles.md",
+    "plugin": "world"
   }
 ]

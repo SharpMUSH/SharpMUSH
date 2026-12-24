@@ -30,6 +30,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 
 - [@world create]: make an object a world map
 - [@world paint]: paint places with a terrain type, or erase them
+- [world tiles]: draw the places as pictures in the portal
 - [@world wall]: walls, one-way sides and locks
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
@@ -40,6 +41,8 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [@world sweep]: the rooms lent to places, and taking them back
 
 The [world functions] read the same places.
+
+From plugins: [world tiles]
 
 ## Making a world map
 

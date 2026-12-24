@@ -26,8 +26,22 @@ Two version numbers matter:
   map unless you say, and can call attributes of yours to draw each room and exit. `mapinfo()` gives the map, the rooms
   and types drawn and what is left out, as lists or JSON. See `help mapdraw()` and `help mapinfo()`.
 
+- The World map can draw painted maps, square and hex, with pictures: moving water, coasts, forests, mountains, roads
+  and towns. A tile map package (`kind: tile_map`, package format 1.33) brings them, as pixel art or as smooth full-colour
+  land, with tiles of 16 to 128 pixels. In the map's settings a builder chooses the tile set, its colours and a new look,
+  and sees each on the map before applying it. The colours can come from softcode, so night can fall. ``MAP`TILES``,
+  ``MAP`PALETTE``, ``MAP`SEED`` and ``MAP`LEGEND`<type>`TILE`` hold the choices; see `help world tiles`.
+  `SHARPMUSH_MAP_PICTURES_PATH` and `SHARPMUSH_MAP_PICTURES_MB` say where the drawn pictures are kept and how much space
+  they may take. Plugin contract 4.3.0.
+- A map can have palettes of its own, made with sliders and colour pickers in its settings or written as JSON in
+  ``MAP`PALETTES`<name>``. A palette can add light: glow around lamps, cloud shadows, mist, and a blur of near and far.
+  See `help world own palettes` and `help world light`.
+- The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
+  looks from the south at a fixed slant.
+
 ### Changed
 
+- The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
   its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an
   outline, exits are round and stop at a room's side, rooms have rounded corners and a shadow, and what joins
