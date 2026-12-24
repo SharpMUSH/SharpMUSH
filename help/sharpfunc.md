@@ -140,8 +140,9 @@
 | [PID()]          | [PIDINFO()]      | [PLAYERMEM()]    | [PLAYMEM()]      |
 | [POLL()]         | [POWERS()]       | [QUOTA()]        | [RESTARTS()]     |
 | [ROLES()]        | [RXDESC()]       | [RXLEVEL()]      | [SIZE()]         |
-| [TAGMATCH()]     | [TAGREF()]       | [TXLEVEL()]      | [TYPE()]         |
-| [VATTRCNT()]     | [VERSION()]      | [VISIBLE()]      | [WIZMOTD()]      |
+| [TAGMATCH()]     | [TAGREF()]       | [THROTTLE()]     | [TXLEVEL()]      |
+| [TYPE()]         | [VATTRCNT()]     | [VERSION()]      | [VISIBLE()]      |
+| [WIZMOTD()]      |                  |                  |                  |
 
 ::: seealso
 - [Dbref functions]

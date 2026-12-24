@@ -2627,6 +2627,12 @@
         "aliases": []
       },
       {
+        "id": "input-and-output-limits",
+        "lookup": "@config limits input and output limits",
+        "heading": "Input and output limits",
+        "aliases": []
+      },
+      {
         "id": "connection-and-alias-limits",
         "lookup": "@config limits connection and alias limits",
         "heading": "Connection and alias limits",
@@ -8498,7 +8504,13 @@
       {
         "id": "channels-accounts",
         "lookup": "player events channels and accounts",
-        "heading": "Channels, warnings and accounts",
+        "heading": "Channels and accounts",
+        "aliases": []
+      },
+      {
+        "id": "warnings-limits",
+        "lookup": "player events warnings and limits",
+        "heading": "Warnings and limits",
         "aliases": []
       },
       {
@@ -9792,6 +9804,12 @@
         "id": "role-permissions",
         "lookup": "@role permissions",
         "heading": "Setting a role\u0027s permissions",
+        "aliases": []
+      },
+      {
+        "id": "role-limits",
+        "lookup": "@role limits",
+        "heading": "Limiting a role\u0027s input and output",
         "aliases": []
       },
       {
@@ -18896,6 +18914,47 @@
     ],
     "file": "theme-command.md",
     "since": "0.9.0"
+  },
+  {
+    "id": "throttle-command",
+    "lookup": "@throttle",
+    "title": "@throttle",
+    "aliases": [
+      "input limits",
+      "output limits",
+      "abuse limits"
+    ],
+    "sections": [
+      {
+        "id": "throttle-limits",
+        "lookup": "@throttle limits",
+        "heading": "The four limits",
+        "aliases": []
+      },
+      {
+        "id": "throttle-order",
+        "lookup": "@throttle order",
+        "heading": "Which limit applies",
+        "aliases": []
+      },
+      {
+        "id": "throttle-over",
+        "lookup": "@throttle over",
+        "heading": "Going over a limit",
+        "aliases": []
+      }
+    ],
+    "file": "throttle-command.md",
+    "since": "unreleased"
+  },
+  {
+    "id": "throttle-function",
+    "lookup": "throttle()",
+    "title": "throttle()",
+    "aliases": [],
+    "sections": [],
+    "file": "throttle-function.md",
+    "since": "unreleased"
   },
   {
     "id": "time-function",

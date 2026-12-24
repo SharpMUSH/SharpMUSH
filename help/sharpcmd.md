@@ -85,8 +85,8 @@ These '@' commands are only usable by wizards or privileged players:
 | [@rejectmotd]   | [@respond]      | [@role]         | [@rxlevel]      | [@secret]       |
 | [@shutdown]     | [@site]         | [@sitelock]     | [@slave]        | [@snapshot]     |
 | [@sql]          | [@squota]       | [@storage]      | [@suggest]      | [@tag]          |
-| [@toggledef]    | [@txlevel]      | [@uptime]       | [@wall]         | [@wizmotd]      |
-| [@wizwall]      | [cd]            | [ch]            | [cv]            |                 |
+| [@throttle]     | [@toggledef]    | [@txlevel]      | [@uptime]       | [@wall]         |
+| [@wizmotd]      | [@wizwall]      | [cd]            | [ch]            | [cv]            |
 
 From plugins: [@scene]
 
