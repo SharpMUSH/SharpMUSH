@@ -455,6 +455,86 @@ public class PackageBatchExecutionTests
 		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(new PackageBatchSource?[] { new(BundledPackages.RemoteName, "http-handler") });
 	}
 
+	/// <summary>A hinted branch is found on a remote that names none, as SharpMUSH Official does not, but not on one that names another.</summary>
+	[Test]
+	[Arguments("https://example.test/repo", null, true)]
+	[Arguments("https://example.test/repo", "main", true)]
+	[Arguments("https://example.test/repo", "next", false)]
+	[Arguments("https://example.test/other", null, false)]
+	public async Task ADependencyIsOfferedFromTheRemoteItsHintNames(string url, string? branch, bool offered)
+	{
+		using var f = new Fixture();
+		f.Remote = f.Remote with { Url = url, Branch = branch };
+		f.Add("pack");
+		f.Manifests["theme"] = HintedAt("https://example.test/repo");
+		var plan = (await f.Service.PlanAsync(new([Install("theme")]), Actor)).Expect<PackageBatchPlanResponse>();
+		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(
+			offered ? new PackageBatchSource?[] { new("test", "pack") } : []);
+		await Assert.That(plan.Blockers.Any(b => b.Code == "missing-source")).IsEqualTo(!offered);
+	}
+
+	/// <summary>The library's own address, however the game's remote writes it, is the library.</summary>
+	[Test]
+	[Arguments(OfficialPackageRemote.Url + ".git")]
+	[Arguments(OfficialPackageRemote.FormerUrl)]
+	public async Task ADependencyHintedAtTheLibraryIsFoundUnderEitherAddress(string url)
+	{
+		using var f = new Fixture();
+		f.Remote = f.Remote with { Url = url, Branch = null };
+		f.Add("pack");
+		f.Manifests["theme"] = HintedAt(OfficialPackageRemote.Url);
+		var plan = (await f.Service.PlanAsync(new([Install("theme")]), Actor)).Expect<PackageBatchPlanResponse>();
+		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(new PackageBatchSource?[] { new("test", "pack") });
+	}
+
+	/// <summary>A theme waiting for a style pack's choice is reviewed as installable once the batch installs that pack before it.</summary>
+	[Test]
+	[Arguments("motion-pack/nudge", true)]
+	[Arguments("motion-pack/other", false)]
+	public async Task AThemeIsUnblockedByTheStylePackTheBatchInstallsFirst(string choice, bool unblocked)
+	{
+		using var f = new Fixture();
+		f.Manifests["motion-pack"] = "format: '1.32'\npackage: motion-pack\ntitle: Motion Pack\nversion: 1.0.0\nkind: theme_style\n"
+			+ "theme_styles:\n  - setting: motion\n    name: nudge\n    label: Nudge\n    stylesheet: nudge.css\n";
+		f.Files["motion-pack"] = new StyleFiles();
+		f.Add("theme", "motion-pack");
+		var packInstalled = false;
+		f.AfterApply = id => packInstalled |= id == "motion-pack";
+		f.PlanFor = manifest => manifest.Name == "theme"
+			? Changes(manifest) with
+			{
+				Themes = [packInstalled
+					? new("dusk", "Dusk", true, PackageThemeAction.Update)
+					: new("dusk", "Dusk", true, PackageThemeAction.Blocked, new Dictionary<string, string> { ["motion"] = "calm" }, Detail: "missing")
+					{
+						ActionOnceStyled = PackageThemeAction.Update,
+						MissingStyles = new Dictionary<string, string> { ["motion"] = choice }
+					}]
+			}
+			: Changes(manifest);
+
+		var plan = (await f.Service.PlanAsync(new([Install("theme"), Install("motion-pack")]), Actor)).Expect<PackageBatchPlanResponse>();
+
+		await Assert.That(plan.Blockers.Any(b => b.Code == "content-blocked")).IsEqualTo(!unblocked);
+		if (!unblocked) return;
+		var theme = plan.Steps[1].Review!.Changeset.Themes!.Single();
+		await Assert.That(theme.Action).IsEqualTo(PackageThemeAction.Update);
+		await Assert.That(theme.Tokens!["motion"]).IsEqualTo("motion-pack/nudge");
+		var run = await f.Apply(plan);
+		await Assert.That(run.State).IsEqualTo(PackageBatchRunState.Completed);
+		await Assert.That(f.Applied).IsEquivalentTo(["motion-pack", "theme"]);
+	}
+
+	private sealed class StyleFiles : IPackageFileSource
+	{
+		public Task<byte[]?> ReadFileAsync(string path, CancellationToken cancellationToken = default)
+			=> Task.FromResult(path == "nudge.css" ? ":scope { --select-mark-motion: none; }"u8.ToArray() : null);
+	}
+
+	private static string HintedAt(string repo)
+		=> "package: theme\nversion: 1.0.0\nobjects:\n  - ref: root\n    name: Example\n    type: thing\n"
+			+ $"depends:\n  - package: pack\n    version: '>=1.0'\n    source:\n      repo: {repo}\n      path: pack\n      branch: main\n";
+
 	private sealed class Fixture : IDisposable
 	{
 		public PackageRemoteRecord Remote = new("test", "https://example.test/repo", PackageRemoteTrust.Unknown, "main");
