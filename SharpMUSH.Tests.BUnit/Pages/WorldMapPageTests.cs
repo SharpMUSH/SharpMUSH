@@ -1280,6 +1280,26 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnCell.InvokeAsync((x, y)));
 
 	[Test]
+	public async Task ATerrainTypeTakesAPictureOfAnotherSetAndTheMapShowsItBeforeItIsApplied()
+	{
+		var cut = await ItemsAsync();
+		await Press(cut, "NavMapItemClose");
+		await Press(cut, "NavMapSettingsShow");
+		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
+		var type = cut.FindComponents<MudBlazor.MudTextField<string>>().Last(field => field.Instance.Label == "NavMapSettingsType");
+		await type.Find("input").InputAsync("forest");
+		await Press(cut, "NavMapSettingsTileOther");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-borrow .map-picker-picture"));
+		await cut.FindAll(".map-settings-borrow .map-picker-picture").First(picture => picture.TextContent.Contains("Mill")).ClickAsync();
+		await Press(cut, "NavMapSettingsSetType");
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("""types={"forest":"land/overworld/mill"}""")) throw new InvalidOperationException("not asked yet");
+		});
+	}
+
+	[Test]
 	public async Task ABuilderFindsAPictureAndPutsItOnAPlace()
 	{
 		var cut = await ItemsAsync();

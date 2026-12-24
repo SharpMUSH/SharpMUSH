@@ -239,18 +239,23 @@
                 }
                 @if (_tile.Length > 0 && drawing.Grounds.All(ground => ground.Id != _tile))
                 {
-                    <MudSelectItem T="string" Value="@_tile">@_tile</MudSelectItem>
+                    <MudSelectItem T="string" Value="@_tile">@MapNames.Picture(_tile, Shown.Tiles)</MudSelectItem>
                 }
             </MudSelect>
-            <MudButton Variant="Variant.Outlined" aria-expanded="@(_borrowing ? "true" : "false")" OnClick="() => _borrowing = !_borrowing">@Loc["NavMapSettingsTileOther"]</MudButton>
-            @if (_borrowing)
+        }
+        <div class="map-builder-row">
+            @if (UsedSet is not null)
+            {
+                <MudButton Variant="Variant.Outlined" aria-expanded="@(_borrowing ? "true" : "false")" OnClick="() => _borrowing = !_borrowing">@Loc["NavMapSettingsTileOther"]</MudButton>
+            }
+            <MudButton Variant="Variant.Outlined" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapSettingsSetType"]</MudButton>
+            @if (_borrowing && UsedSet is not null)
             {
                 <div class="map-settings-borrow">
                     <MapPicturePicker Shelf="Shelf" Own="@(Shown.Tiles is { } brought ? MapPictureShelf.Own(brought, Loc["NavMapItemOwn"]) : null)" Chosen="@_tile" OnChoose="Borrow" />
                 </div>
             }
-        }
-        <MudButton Variant="Variant.Outlined" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapSettingsSetType"]</MudButton>
+        </div>
     </div>
     @if (_type.Length > 0 && TypeProblem is { } problem)
     {

@@ -220,4 +220,7 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 
 	/// <summary>The pictures the plan has the map bring, by id, as written; null for no change.</summary>
 	public IReadOnlyDictionary<string, string>? Pictures { get; init; }
+
+	/// <summary>What the plan draws terrain types as, where that changes; empty text for as the set decides, null for no change.</summary>
+	public IReadOnlyDictionary<string, string>? Types { get; init; }
 }

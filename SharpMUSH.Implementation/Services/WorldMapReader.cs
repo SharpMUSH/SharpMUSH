@@ -261,8 +261,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		if (set is null || IsPlain(set)) return new NotFound();
 		return new TiledMap(map, source, space, set, (await InheritedAsync(map, PaletteAttribute, ct))?.Holder,
 			look.Seed ?? Seed(await OwnValueAsync(map, map, SeedAttribute)),
-			(await LegendAsync(map, ct)).Where(entry => entry.Tile is not null)
-				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal),
+			Legend(await LegendAsync(map, ct), look.Types),
 			await PalettesAsync(map, ct), await EffectsAsync(map, look.Effects, ct))
 		{
 			Pictures = await PicturesAsync(map, look.Pictures, ct),
@@ -270,6 +269,16 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			Tried = look != default,
 			TriedEdge = look.Edge,
 		};
+	}
+
+	/// <summary>What each terrain type is drawn as, with what a builder is <paramref name="trying"/> in place of it; empty text leaves a type to the set.</summary>
+	private static Dictionary<string, string> Legend(IReadOnlyList<MapLegendDto> written, IReadOnlyDictionary<string, string>? trying)
+	{
+		var legend = written.Where(entry => entry.Tile is not null).ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal);
+		foreach (var (type, tile) in (trying ?? new Dictionary<string, string>()).Take(MaxLegend))
+			if (string.IsNullOrWhiteSpace(tile)) legend.Remove(type.ToLowerInvariant());
+			else legend[type.ToLowerInvariant()] = tile.Trim().ToLowerInvariant();
+		return legend;
 	}
 
 	/// <summary>The effects of <paramref name="map"/> and the maps around it, the nearest map's of each name, in order of name.</summary>
@@ -770,8 +779,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <summary>A tile set, seed and effects to draw a map with in place of its own; null for any leaves the map's.</summary>
 /// <param name="Items">What stands on single places of the level drawn, over what is there.</param>
 /// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
+/// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
-	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null);
+	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null);
 
 /// <summary>An effect as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>

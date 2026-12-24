@@ -487,7 +487,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -704,6 +704,7 @@
         {
             Items = read.Items.Length == 0 ? null : read.Items,
             Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
+            Types = read.Types.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Types),
         });
         if (asked != _effectsAsked) return;
         // What was there stays when the game does not answer; the next change asks again.
@@ -720,6 +721,18 @@
     /// <summary>The pictures the plan adds to the map's own or changes, as a JSON object of what is written by id; empty when it does neither.</summary>
     private static string PlannedPictures(MapTilesDto planned, MapTilesDto stored) =>
         planned.OwnPictures.Except(stored.OwnPictures).ToDictionary(own => own.Id, own => own.Text) is { Count: > 0 } changed ? JsonSerializer.Serialize(changed) : "";
+
+    /// <summary>What the plan draws terrain types as where that is not as stored, as a JSON object by type, empty text for as the set decides; empty when nothing differs.</summary>
+    private static string PlannedTypes(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored)
+    {
+        var (next, before) = (Drawn(planned), Drawn(stored));
+        var changed = next.Keys.Union(before.Keys).Order(StringComparer.Ordinal).Where(type => next.GetValueOrDefault(type) != before.GetValueOrDefault(type))
+            .ToDictionary(type => type, type => next.GetValueOrDefault(type) ?? "");
+        return changed.Count > 0 ? JsonSerializer.Serialize(changed) : "";
+
+        static Dictionary<string, string> Drawn(IReadOnlyList<MapLegendDto> legend) =>
+            legend.Where(entry => entry.Tile is not null).ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal);
+    }
 
     /// <summary>
     /// The effect that puts ground past the edge of a level, as the plan and the effect being edited have it, or <c>none</c>; null
@@ -761,14 +774,15 @@
         var stored = _layout.Map.Tiles!;
         var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(density), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, _kinds ?? MapEffectKinds.BuiltIn) : null,
-            _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "");
+            _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
+            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "");
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
             return;
         }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
-        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge, items: read.Items, own: read.Own);
+        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         if (_untouched && _pictures is not null) (_untouched, _fit) = (false, true);

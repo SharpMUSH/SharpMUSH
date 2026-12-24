@@ -417,6 +417,18 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task ABuilderSeesATerrainTypeDrawnAsAnotherBeforeTheLegendSaysSo()
+	{
+		var scene = await SceneAsync();
+		var bare = new MapLook(null, null, Types: new Dictionary<string, string> { ["Village"] = "grass" });
+		var before = (await StandingAsync(scene, scene.Builder)).Count;
+
+		await Assert.That((await StandingAsync(scene, scene.Builder, bare)).Count).IsLessThan(before);
+		await Assert.That((await StandingAsync(scene, scene.Viewer, bare)).Count).IsEqualTo((await StandingAsync(scene, scene.Viewer)).Count);
+		await Assert.That((await StandingAsync(scene, scene.Builder, bare with { Types = new Dictionary<string, string> { ["village"] = "" } })).Count).IsEqualTo(before);
+	}
+
+	[Test]
 	public async Task APictureOfTheMapsOwnComesFromTheMediaLibrary()
 	{
 		var scene = await SceneAsync();
