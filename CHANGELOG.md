@@ -36,6 +36,11 @@ Two version numbers matter:
   cell. A longer exit is a longer line, and on a hex map exits slant as the hexagons do. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
   draw, and rooms a builder stored on one cell, are listed under it.
 
+### Fixed
+
+- The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
+  instead of the real clock.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added
