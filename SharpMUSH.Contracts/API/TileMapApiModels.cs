@@ -161,4 +161,5 @@ public sealed record MapFlightDto(MapCutDto Cut, int Variants, string Motion, do
 /// <param name="Detail">The size of a tile in the pictures they go over.</param>
 /// <param name="Tiles">The tile set the pictures are of; null for the map's own.</param>
 /// <param name="Layers">Every layer the plan leaves on the map, by name, as written.</param>
-public sealed record MapLayersRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Layers);
+/// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
+public sealed record MapLayersRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Layers, int? Seed = null);

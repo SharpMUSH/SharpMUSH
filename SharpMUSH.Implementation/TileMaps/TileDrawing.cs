@@ -76,15 +76,21 @@ public abstract class TileDrawing
 			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y)));
 	}
 
-	/// <summary>The flames of what stands on the ground inside a rectangle, each where it burns in pixels of the map and as far as it reaches in tiles.</summary>
+	/// <summary>
+	/// The flames whose light reaches into a rectangle, each where it burns in pixels of the map and as far as it reaches in
+	/// tiles. One near an edge is among those of both rectangles there.
+	/// </summary>
 	public static IEnumerable<(TileGlowSpec Flame, int X, int Y)> Flames(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
 		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Flame is not null))) return [];
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		return from thing in drawing.Standing(new Ways(drawing))
-					 where thing.Cover.Spec.Flame is not null && thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height
+					 where thing.Cover.Spec.Flame is not null
 					 from lamp in thing.Cover.Spec.Light
-					 select (thing.Cover.Spec.Flame! with { Reach = Math.Round((double)lamp.Reach / set.Side, 2) }, thing.X + lamp.X, thing.Y + lamp.Y);
+					 let x = thing.X + lamp.X
+					 let y = thing.Y + lamp.Y
+					 where x + lamp.Reach > left && x - lamp.Reach < left + width && y + lamp.Reach > top && y - lamp.Reach < top + height
+					 select (thing.Cover.Spec.Flame! with { Reach = Math.Round((double)lamp.Reach / set.Side, 2) }, x, y);
 	}
 
 	/// <summary>The most lamp light, 0 to 4, that reaches a pixel of the map.</summary>

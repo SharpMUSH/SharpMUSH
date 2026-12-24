@@ -65,7 +65,7 @@ public sealed class MapPictureService(
 
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
-		var flames = new List<(TileGlowSpec, int, int)>();
+		var flames = new HashSet<(TileGlowSpec, int, int)>();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
@@ -75,7 +75,7 @@ public sealed class MapPictureService(
 				var recipe = new Recipe(set, lattice, grid, map.Seed, x, y, apart);
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
 				if (apart) things.AddRange(TileDrawing.Things(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
-				flames.AddRange(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
+				flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
 			}
 		}
 
@@ -102,15 +102,15 @@ public sealed class MapPictureService(
 	public async Task<Found<MapLayersDto>> TryLayersAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLayersRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, null, tried.Layers), ct) is not TiledMap { Tried: true } map
+		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct) is not TiledMap { Tried: true } map
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail) is not var (set, lattice, box)) return new NotFound();
-		var flames = new List<(TileGlowSpec, int, int)>();
+		var flames = new HashSet<(TileGlowSpec, int, int)>();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (Part(land, set, lattice, x, y) is { } grid) flames.AddRange(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
+				if (Part(land, set, lattice, x, y) is { } grid) flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
 			}
 		}
 

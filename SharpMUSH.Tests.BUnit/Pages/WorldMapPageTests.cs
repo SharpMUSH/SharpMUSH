@@ -1029,6 +1029,22 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task LayersAreTriedOnTheNewLookABuilderIsTrying()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { InheritedLayers = [new("mist", """{"kind":"fog"}""")] });
+		var cut = await SettingsAsync();
+		await Press(cut, "NavMapLayerLeaveOut");
+		cut.WaitForState(() => _api.LayersTried.Count > 0);
+		await Assert.That(_api.LayersTried[^1].Seed).IsNull();
+
+		await Press(cut, "NavMapNewLook");
+
+		cut.WaitForState(() => _api.LayersTried[^1].Seed is not null);
+		await Assert.That(_api.PicturesAsked[^1]).Contains($"seed={_api.LayersTried[^1].Seed}");
+	}
+
+	[Test]
 	public async Task ALayerOfTheMapAroundCanBeLeftOutAndPutBack()
 	{
 		Arrange();

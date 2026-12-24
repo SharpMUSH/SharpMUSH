@@ -634,7 +634,7 @@
         var layers = planned.OwnLayers.ToDictionary(layer => layer.Id, layer => layer.Text, StringComparer.OrdinalIgnoreCase);
         if (_triedLayer is { } tried) layers[tried.Id] = tried.Text;
         var (left, bottom, right, top) = read.Window;
-        var result = await Maps.TryLayersAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, layers));
+        var result = await Maps.TryLayersAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, layers, read.Seed));
         if (asked != _layersAsked) return;
         // What was there stays when the game does not answer; the next change asks again.
         if (result is MapLayersDto laid) _layers = laid;

@@ -333,6 +333,22 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task AFlameJustOutsideAPictureStillLightsIt()
+	{
+		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))
+			.PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Empty(-8, -8, 8, 8);
+		grid[0, 0] = set.Code("village", null);
+		var (_, x, y) = TileDrawing.Flames(set, lattice, grid, 0, -64, -64, 128, 128).Single();
+
+		int Burning(int left) => TileDrawing.Flames(set, lattice, grid, 0, left, y - 32, 64, 64).Count();
+
+		await Assert.That((Burning(x + 23), Burning(x + 24))).IsEqualTo((1, 0)).Because("its light reaches 24 pixels");
+		await Assert.That((Burning(x - 87), Burning(x - 88))).IsEqualTo((1, 0));
+	}
+
+	[Test]
 	public async Task SoftcodeGivesALayerForEachViewerWithTheLevelAsItsArgument()
 	{
 		var scene = await LayeredAsync(("night", "u(me/night,%0)"));
