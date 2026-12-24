@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>选择光源所在的类型或地点。</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>天气</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>飘落或漂浮之物</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>风（自西向东）</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>未指定类型、地点或区域时，天气遍布各处。</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>雨</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>雷暴</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>雪</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>冰雹</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>沙尘暴</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>落灰</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>余烬</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>萤火虫</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>发光微粒</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>颜色</value>
   </data>

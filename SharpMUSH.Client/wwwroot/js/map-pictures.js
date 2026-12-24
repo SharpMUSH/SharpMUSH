@@ -10,7 +10,8 @@
 // evenly spread colours become: each colour is graded by those around it. Their frames melt into each other.
 
 import { NUMBERS, STEPS, DRAWN, dyer } from './map-dye.js';
-import { Flock, LAYER_UNIFORMS, LAYERS, fields, laid, stirs } from './map-layers.js';
+import { Flock, LAYER_UNIFORMS, LAYERS, fields, flashes, laid, stirs } from './map-layers.js';
+import { lightning, weathers } from './map-weather.js';
 import { AIR, AIR_MS, AIR_UNIFORMS, compile, drifts, lightBetween, lightOf, setAir, stage, unlit } from './map-light.js';
 
 const GRADES = STEPS ** 3;
@@ -25,6 +26,8 @@ const KEPT = 24;
 const TRIES = 3;
 // How often what is in the air moves on, over pixel art and over a smooth set.
 const FLY_MS = 60, GLIDE_MS = 33;
+// How often the land is drawn again while lightning lights it.
+const FLASH_MS = 40;
 // How much of the ground a shadow takes away.
 const SHADE = 0.3;
 // How far a bright spot shines, in pixels of a tile, and at the most in those of the canvas.
@@ -224,7 +227,7 @@ function shaded(canvas) {
     if (!gl) return null;
     // The stage that lets the picture glow is made the first time a palette asks for it, and what the layers and the creatures
     // need the first time a level has them; null where the browser cannot.
-    let lit, field, kept = null, flyers, rows = null;
+    let lit, field, kept = null, flyers, falling, rows = null;
     const styles = {};
 
     function texture(unit, filter = gl.NEAREST, kind = gl.TEXTURE_2D) {
@@ -252,7 +255,7 @@ function shaded(canvas) {
 
     function start() {
         for (const name of Object.keys(styles)) delete styles[name];
-        lit = field = flyers = undefined;
+        lit = field = flyers = falling = undefined;
         kept = null;
         if (!style(false)) return false;
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -287,6 +290,7 @@ function shaded(canvas) {
         // Nothing to look up: what a shader reads is 0 until it is set, but no two kinds of texture may share a unit.
         gl.uniform1i(uniforms.lamps, 2);
         gl.uniform1i(uniforms.fogs, 3);
+        gl.uniform1i(uniforms.wets, 4);
     }
 
     function flying(smooth) {
@@ -378,9 +382,10 @@ function shaded(canvas) {
             const { size, left, right } = items[0] ?? {};
             if (glows) glows.end({ ...light, blur: 0 }, Math.min(SHINE_MOST, SHINE * (right - left) / side * size / 16), 0.5, onto);
         },
-        /** Puts the land on the canvas, and over it what is in the air: `creatures` as Flock gives them, each with its `box` on the canvas and its shadow's. */
-        fly(creatures, { size, smooth }, fade, light, now) {
-            const { width, height } = canvas, made = flying(smooth);
+        /** Puts the land on the canvas, and over it what is in the air: `creatures` as Flock gives them, each with its `box` on the canvas and its shadow's; `weather` what
+         * laid() gives with where weathers() is to draw it, or null. */
+        fly(creatures, { size, smooth }, fade, light, now, weather) {
+            const { width, height } = canvas, made = creatures.length > 0 ? flying(smooth) : null;
             if (!kept) return;
             if (made?.sheet && made.stamp !== fade) {
                 made.dyers[smooth].dye(made.cloth, made.sheet, { fade });
@@ -394,39 +399,50 @@ function shaded(canvas) {
             gl.bindFramebuffer(gl.READ_FRAMEBUFFER, kept.buffer);
             gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-            if (!made?.sheet || creatures.length === 0) return;
             gl.viewport(0, 0, width, height);
-            gl.useProgram(made.program);
-            setAir(gl, made, light, now);
-            over(made, light);
-            gl.uniform1i(made.colours, 0);
-            gl.uniform2f(made.whole, made.sheet.width, made.sheet.height);
-            gl.uniform1f(made.soft, smooth ? 1 : 0);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, made.cloth.texture);
+            if (made?.sheet) cross(made, creatures, smooth, light, now);
+            if (!weather || !field) return;
+            falling ??= weathers(gl);
             gl.enable(gl.BLEND);
-            // Where there is no land there is nothing to fly over.
             gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            const put = ({ left, top, right, bottom }, shade) => {
-                gl.uniform1f(made.shade, shade);
-                gl.uniform4f(made.box, left / width * 2 - 1, 1 - top / height * 2, (right - left) / width * 2, -(bottom - top) / height * 2);
-                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            };
-            for (const pass of ['under', 'box']) {
-                for (const one of creatures) {
-                    const [left, top, across, down] = one.cut;
-                    if (!one[pass]) continue;
-                    gl.uniform4f(made.cut, one.west ? left + across : left, top, one.west ? -across : across, down);
-                    gl.uniform2f(made.over, one.x * 16, one.y * 16);
-                    gl.uniform1f(made.height, one.height * 16);
-                    gl.uniform1f(made.shows, one.shows);
-                    put(one[pass], pass === 'under' ? SHADE : 0);
-                }
-            }
+            falling?.draw(weather.made, { ...weather.at, canvas: [width, height], round: 0.5, smooth, light, field, now });
             gl.disable(gl.BLEND);
         },
         end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };
+
+    /** Draws the creatures over the land that is on the canvas. */
+    function cross(made, creatures, smooth, light, now) {
+        const { width, height } = canvas;
+        gl.useProgram(made.program);
+        setAir(gl, made, light, now);
+        over(made, light);
+        gl.uniform1i(made.colours, 0);
+        gl.uniform2f(made.whole, made.sheet.width, made.sheet.height);
+        gl.uniform1f(made.soft, smooth ? 1 : 0);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, made.cloth.texture);
+        gl.enable(gl.BLEND);
+        // Where there is no land there is nothing to fly over.
+        gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        const put = ({ left, top, right, bottom }, shade) => {
+            gl.uniform1f(made.shade, shade);
+            gl.uniform4f(made.box, left / width * 2 - 1, 1 - top / height * 2, (right - left) / width * 2, -(bottom - top) / height * 2);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+        for (const pass of ['under', 'box']) {
+            for (const one of creatures) {
+                const [left, top, across, down] = one.cut;
+                if (!one[pass]) continue;
+                gl.uniform4f(made.cut, one.west ? left + across : left, top, one.west ? -across : across, down);
+                gl.uniform2f(made.over, one.x * 16, one.y * 16);
+                gl.uniform1f(made.height, one.height * 16);
+                gl.uniform1f(made.shows, one.shows);
+                put(one[pass], pass === 'under' ? SHADE : 0);
+            }
+        }
+        gl.disable(gl.BLEND);
+    }
 }
 
 /** Draws the first frame with a plain canvas. */
@@ -568,8 +584,15 @@ export function mount(canvas, dotNet) {
             const half = [width * scaleX * zoomed * across / 2, height * scaleY * zoomed * down / 2];
             return { left: middle[0] - half[0], top: middle[1] - half[1], right: middle[0] + half[0], bottom: middle[1] + half[1] };
         };
+        const wide = size * scaleX * zoomed * across, high = size * scaleY * zoomed * down;
+        const east = (originX - left) * zoomed - box.left, south = (originY - top) * zoomed - box.top;
         return {
             view: { left: x0, top: y0, right: x1, bottom: y1 },
+            weather: {
+                // Height is drawn as a way north.
+                view: [2 * wide / canvas.width, 0, 0, 0, 0, 2 * high / canvas.height, 0, 0, 0, -2 * high / canvas.height, 0, 0, 2 * east * across / canvas.width - 1, 1 - 2 * south * down / canvas.height, 0, 1],
+                scale: wide, middle: [(x0 + x1) / 2, (y0 + y1) / 2 + 3], reach: Math.max(x1 - x0, y1 - y0),
+            },
             put: one => ({
                 ...one, box: at(whole(one.x), whole(one.y - one.height), one.cut[2], one.cut[3]),
                 under: one.shadow ? at(whole(one.x), whole(one.y), one.cut[2] * 0.8, one.cut[3] * 0.45) : null,
@@ -580,14 +603,15 @@ export function mount(canvas, dotNet) {
     function draw() {
         asked = 0;
         if (!state || over || lost) return;
-        const now = performance.now(), recast = cast(), moving = painter.moves && !still(), flies = moving && flock !== null && sheet?.ready === true;
+        const now = performance.now(), recast = cast(), moving = painter.moves && !still(), crossed = moving && flock !== null && sheet?.ready === true;
+        const rains = moving && laidOver !== null && laidOver.weathers.length > 0, flies = crossed || rains;
         const across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
         if (dirty || recast || now >= due) land(now, across, down, moving, flies);
         let wait = due - now;
         if (flies) {
-            const { view, put } = airspace(across, down), creatures = flock.step(now, view).map(put);
-            painter.fly(creatures, state, shownPart, shownLight, now);
-            wait = Math.min(wait, creatures.length > 0 ? (state.smooth ? GLIDE_MS : FLY_MS) : Math.max(FLY_MS, flock.next - now));
+            const { view, put, weather } = airspace(across, down), creatures = crossed ? flock.step(now, view).map(put) : [];
+            painter.fly(creatures, state, shownPart, shownLight, now, rains ? { made: laidOver, at: weather } : null);
+            wait = Math.min(wait, rains ? GLIDE_MS : creatures.length > 0 ? (state.smooth ? GLIDE_MS : FLY_MS) : Math.max(FLY_MS, flock.next - now));
         }
         clearTimeout(timer);
         if (wait < Infinity) timer = setTimeout(ask, Math.max(0, wait));
@@ -640,6 +664,7 @@ export function mount(canvas, dotNet) {
         if (part < 1) soon();
         const airy = drifts(light) || stirs(laidOver), step = state.smooth ? SMOOTH_MS : airy ? AIR_MS : FRAME_MS;
         due = moving && (state.frames > 1 || airy) ? now + step - now % step : Infinity;
+        if (moving && flashes(laidOver)) due = Math.min(due, Math.max(now + FLASH_MS, lightning(now).next));
     }
 
     /** Drops the pictures longest out of view. */

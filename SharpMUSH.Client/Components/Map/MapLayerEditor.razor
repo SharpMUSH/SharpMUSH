@@ -6,7 +6,16 @@
 @* One layer over a map's pictures. The map shows each change as it is made; the plan takes it once a control is let go. *@
 <fieldset class="map-palette">
     <legend>@(Spec.Name ?? Id)</legend>
-    @if (Spec.Kind is MapLayerKind.Light or MapLayerKind.Fog)
+    @if (Spec.Kind is MapLayerKind.Weather)
+    {
+        <MudSelect T="string" Value="@(Spec.Effect ?? "")" ValueChanged="@(effect => SetAsync(Spec with { Effect = effect, Colour = null, Wind = null }))" Label="@Loc["NavMapLayerEffect"]" Variant="Variant.Outlined" Dense="true">
+            @foreach (var effect in MapEffect.All)
+            {
+                <MudSelectItem T="string" Value="@effect.Id">@Loc[EffectKey(effect)]</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    @if (Spec.Kind is MapLayerKind.Light or MapLayerKind.Fog or MapLayerKind.Weather)
     {
         @if (Kinds.Count > 0)
         {
@@ -34,14 +43,14 @@
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(Spec with { At = [.. Spec.At, new(x, y)] })">@Loc["NavMapLayerAddPlace", Said(new(x, y))]</MudButton>
             }
         </div>
-        @if (Spec.Kind is MapLayerKind.Fog)
+        @if (Spec.Kind is MapLayerKind.Fog or MapLayerKind.Weather)
         {
             <MudTextField T="string" Value="_area" ValueChanged="AreaAsync" Label="@Loc["NavMapLayerArea"]" HelperText="@Loc["NavMapLayerAreaHelp"]"
                           Error="_areaWrong" ErrorText="@Loc["NavMapLayerAreaWrong"]" Variant="Variant.Outlined" />
         }
         @if (Spec is { On.Count: 0, At.Count: 0, Area: null })
         {
-            <p class="map-note">@Loc[Spec.Kind is MapLayerKind.Fog ? "NavMapLayerEverywhere" : "NavMapLayerNowhere"]</p>
+            <p class="map-note">@Loc[UnplacedKey]</p>
         }
     }
     @if (Spec.Kind is MapLayerKind.Sky)
@@ -62,7 +71,7 @@
     {
         <span class="map-palette-lean">
             <label>
-                <input type="color" name="layer-colour" value="@Hash(Spec.Colour ?? MapLayerSpec.ColourOf(Spec.Kind))"
+                <input type="color" name="layer-colour" value="@Hash(Spec.Colour ?? Spec.OwnColour)"
                        @onchange="change => SetAsync(Spec with { Colour = TileColours.Read(change.Value?.ToString()) })" />
                 <span>@Loc["NavMapLayerColour"]</span>
             </label>
@@ -77,6 +86,10 @@
     @if (Spec.Kind is MapLayerKind.Fog)
     {
         @Slider("NavMapLayerDrift", Spec.Drift, 0, 100, value => Spec with { Drift = value })
+    }
+    @if (Spec.Kind is MapLayerKind.Weather)
+    {
+        @Slider("NavMapLayerWind", Spec.Wind ?? MapEffect.Find(Spec.Effect)?.Wind ?? 0, -100, 100, value => Spec with { Wind = value })
     }
     <MudTextField T="string" Value="_levels" ValueChanged="LevelsAsync" Label="@Loc["NavMapLayerLevels"]" HelperText="@Loc["NavMapLayerLevelsHelp"]"
                   Error="_levelsWrong" ErrorText="@Loc["NavMapLayerLevelsWrong"]" Variant="Variant.Outlined" />
@@ -122,6 +135,16 @@
         if (!_areaWrong) _area = Spec.Area is { } area ? $"{area.Left},{area.Bottom}:{area.Right},{area.Top}" : "";
         if (!_levelsWrong) _levels = Spec.Levels?.ToString() ?? "";
     }
+
+    /// <summary>What a layer that names no place lies on.</summary>
+    private string UnplacedKey => Spec.Kind switch
+    {
+        MapLayerKind.Fog => "NavMapLayerEverywhere",
+        MapLayerKind.Weather => "NavMapLayerWeatherEverywhere",
+        _ => "NavMapLayerNowhere",
+    };
+
+    private static string EffectKey(MapEffect effect) => $"NavMapEffect{char.ToUpperInvariant(effect.Id[0])}{effect.Id[1..]}";
 
     private static string Said(MapSpot spot) => $"{spot.X},{spot.Y}";
     private static string Hash(int colour) => "#" + TileColours.Hex(colour);

@@ -142,6 +142,7 @@
                 Name = name == id ? null : name[..Math.Min(name.Length, MapLayerSpec.LongestName)],
                 At = kind is MapLayerKind.Light && Place is var (x, y) ? [new(x, y)] : [],
                 Sprite = kind is MapLayerKind.Sky ? Sky[0].Id : null,
+                Effect = kind is MapLayerKind.Weather ? MapEffect.All[0].Id : null,
             }.Write()
             : FirstCode;
         Plan.SetLayer(id, text);

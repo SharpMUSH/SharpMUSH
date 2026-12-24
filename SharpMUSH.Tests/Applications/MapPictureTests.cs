@@ -7,6 +7,7 @@ using SharpMUSH.Implementation.Services;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
@@ -317,6 +318,31 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(Points(lamp)).IsEquivalentTo([Middle(layers, 3, 4)]);
 		await Assert.That((layers.Dark!.Strength, layers.Sky.Single().Count)).IsEqualTo((30, 5)).Because("the deep is on other levels, and the set has no whale");
 		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(layers.Sheet!), default)) is byte[]).IsTrue();
+	}
+
+	[Test]
+	public async Task WeatherIsSentAsItsNumbersOverThePlacesItNamesAndNoOthers()
+	{
+		var scene = await LayeredAsync(
+			("a", """{"kind":"weather","effect":"storm","wind":-50,"strength":40}"""), ("b", """{"kind":"weather","effect":"fireflies","at":[3,4],"colour":"#ffee88"}"""),
+			("c", """{"kind":"weather","effect":"snow","on":"nowhere"}"""), ("d", """{"kind":"weather","effect":"ash","strength":0}"""));
+
+		var weathers = (await ListAsync(scene, scene.Viewer)).Layers!.Weathers;
+
+		await Assert.That(weathers.Count).IsEqualTo(2);
+		var (storm, flies) = (weathers[0], weathers[1]);
+		await Assert.That((storm.Shape, storm.Strength, storm.Wind, storm.Splash, storm.Places)).IsEqualTo(("streak", 40, -6.0, true, (IReadOnlyList<int>?)null));
+		await Assert.That((storm.Lightning > 0, storm.Veil is not null)).IsEqualTo((true, true));
+		await Assert.That((flies.Shape, flies.Colour, flies.Veil)).IsEqualTo(("spark", "ffee88", (MapDarkDto?)null));
+		await Assert.That(flies.Places!).IsEquivalentTo([3, 4, 1]);
+	}
+
+	[Test]
+	public async Task AtMostFourWeathersAreDrawnOnALevel()
+	{
+		var scene = await LayeredAsync([.. MapEffect.All.Select(effect => (effect.Id, $$"""{"kind":"weather","effect":"{{effect.Id}}"}"""))]);
+
+		await Assert.That((await ListAsync(scene, scene.Viewer)).Layers!.Weathers.Count).IsEqualTo(MapLayerSpec.MostWeathers);
 	}
 
 	[Test]

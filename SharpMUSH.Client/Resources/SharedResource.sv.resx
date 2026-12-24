@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Välj ett slag eller en plats som ljuset kommer från.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Väder</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Vad som faller eller svävar</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Vind, från väst till öst</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Utan typ, plats eller område är vädret överallt.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Regn</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Åskväder</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Snö</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Hagel</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Sandstorm</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Fallande aska</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Glöd</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Eldflugor</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Lysande partiklar</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Färg</value>
   </data>

@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Выберите вид или место, откуда идёт свет.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Погода</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Что падает или парит</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Ветер, с запада на восток</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Без типа, места или области погода везде.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Дождь</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Гроза</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Снег</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Град</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Песчаная буря</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Падающий пепел</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Искры</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Светлячки</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Светящиеся частицы</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Цвет</value>
   </data>

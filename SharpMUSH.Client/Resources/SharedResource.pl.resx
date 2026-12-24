@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Wybierz rodzaj lub miejsce, z którego pada światło.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Pogoda</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Co pada lub unosi się</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Wiatr, z zachodu na wschód</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Bez typu, miejsca ani obszaru pogoda jest wszędzie.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Deszcz</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Burza</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Śnieg</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Grad</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Burza piaskowa</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Opadający popiół</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Żar</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Świetliki</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Świecące drobinki</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Kolor</value>
   </data>

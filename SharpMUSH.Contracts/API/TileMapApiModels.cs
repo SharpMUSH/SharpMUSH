@@ -131,6 +131,9 @@ public sealed record MapLayersDto(IReadOnlyList<int> Step)
 
 	public IReadOnlyList<MapFlightDto> Sky { get; init; } = [];
 
+	/// <summary>At most <see cref="Maps.MapLayerSpec.MostWeathers"/>.</summary>
+	public IReadOnlyList<MapWeatherDto> Weathers { get; init; } = [];
+
 	/// <summary>Where the game serves the sheet the pictures of <see cref="Sky"/> are cut from; null when there are none.</summary>
 	public string? Sheet { get; init; }
 }
@@ -147,6 +150,29 @@ public sealed record MapGlowDto(string Colour, double Reach, int Strength, int F
 
 /// <param name="Places">The places it lies on, three numbers for each run of them: x and y of the first, and how many eastward. Null for everywhere.</param>
 public sealed record MapFogDto(string Colour, int Strength, int Drift, IReadOnlyList<int>? Places);
+
+/// <summary>Rain, snow or another effect made of many small things in the air: see <see cref="Maps.MapEffect"/> for what each number is.</summary>
+/// <param name="Shape"><c>streak</c>, <c>grain</c>, <c>flake</c> or <c>spark</c>.</param>
+/// <param name="Strength">How much of it there is, 0 to 100.</param>
+/// <param name="Places">The places it is over, as a fog's; null for everywhere.</param>
+public sealed record MapWeatherDto(string Shape, string Colour, int Strength, IReadOnlyList<int>? Places)
+{
+	public double Size { get; init; }
+	public double Length { get; init; }
+	public double Fall { get; init; }
+	public double Height { get; init; }
+	public double Sway { get; init; }
+
+	/// <summary>How fast the wind carries it east, in tiles a second.</summary>
+	public double Wind { get; init; }
+
+	public int Count { get; init; }
+	public bool Splash { get; init; }
+	public int Lightning { get; init; }
+
+	/// <summary>What the land is tinted at full strength; null for nothing.</summary>
+	public MapDarkDto? Veil { get; init; }
+}
 
 /// <summary>Something in the air.</summary>
 /// <param name="Cut">Its picture on the layers' sheet, drawn as it looks heading east.</param>

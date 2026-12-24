@@ -1,14 +1,15 @@
 // The layers over a map's tile pictures, for every view that draws them with WebGL 2: places that give off light, darkness that
-// they open, fog that lies on the ground, and creatures in the air. A level has its own, and the game says which places
+// they open, fog that lies on the ground, weather, and creatures in the air. A level has its own, and the game says which places
 // each lies on (MapLayersDto).
 //
 // Light and fog are drawn small into two textures over the part of the map that has any, and the shader that draws the land
 // looks them up there, so a hundred torches cost no more than one. Places are in sixteenths of a tile, as map-light.js has them.
 
 import { compile } from './map-light.js';
+import { lightning } from './map-weather.js';
 
-/** The most fogs on a level. */
-const FOGS = 4;
+/** The most fogs on a level, and the most weathers. */
+const FOGS = 4, WEATHERS = 4;
 /** Texels of light and fog to a tile, and the most either way. */
 const FINE = 8, WIDEST = 1536;
 
@@ -18,7 +19,8 @@ const FINE = 8, WIDEST = 1536;
  * that light over it. `height` is how far over the ground it is.
  */
 export const LAYERS = `
-uniform sampler2D lamps, fogs; uniform vec4 field, dark, fogMove, fogAll; uniform vec4 fogInk[${FOGS}]; uniform float fogPale;
+uniform sampler2D lamps, fogs, wets; uniform vec4 field, dark, fogMove, fogAll; uniform vec4 fogInk[${FOGS}]; uniform float fogPale;
+uniform vec4 wetAll, veils[${WEATHERS}]; uniform float flash;
 vec4 lampAt(vec2 place, float soft) {
     if (field.z <= 0.) return vec4(0.);
     vec2 p = mix(floor(place) + .5, place, soft);
@@ -28,7 +30,11 @@ vec4 lampAt(vec2 place, float soft) {
 vec3 layered(vec3 colour, vec2 place, float soft, vec4 lamp, float height) {
     vec2 p = mix(floor(place) + .5, place, soft);
     // In the dark a light brings its own colour more than the land's.
-    vec3 round = mix(vec3(1.), dark.rgb, dark.a), shine = mix(round, vec3(1.), .35 * lamp.a) + mix(.5, .9, dark.a) * lamp.rgb;
+    vec3 round = mix(vec3(1.), dark.rgb, dark.a);
+    vec4 wet = field.z > 0. ? max(wetAll, texture(wets, (p - field.xy) * field.zw)) : wetAll;
+    for (int i = 0; i < ${WEATHERS}; i++) round *= mix(vec3(1.), veils[i].rgb, veils[i].a * wet[i]);
+    round = mix(round, vec3(1.1, 1.16, 1.28), flash);
+    vec3 shine = mix(round, vec3(1.), .35 * lamp.a) + mix(.5, .9, dark.a) * lamp.rgb;
     colour *= shine;
     // The edge of a fog wanders, so it does not show the places it lies on.
     vec2 edge = p + (vec2(airNoise(p / 19.), airNoise(p / 19. + 50.)) - .5) * 26.;
@@ -48,7 +54,7 @@ vec3 layered(vec3 colour, vec2 place, float soft, vec4 lamp, float height) {
 }`;
 
 /** The names of LAYERS's uniforms. */
-export const LAYER_UNIFORMS = ['lamps', 'fogs', 'field', 'dark', 'fogMove', 'fogAll', 'fogInk', 'fogPale'];
+export const LAYER_UNIFORMS = ['lamps', 'fogs', 'field', 'dark', 'fogMove', 'fogAll', 'fogInk', 'fogPale', 'wets', 'wetAll', 'veils', 'flash'];
 
 const ink = colour => { const c = parseInt(colour, 16); return [(c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255]; };
 
@@ -57,10 +63,10 @@ const phase = (x, y) => Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
 
 /**
  * A level's layers ready to draw: `to` says where the pictures' pixels fall, their corner 0, 0 at place (x, y) and each
- * `across` by `down`. `box` is the part of the map that light or fog lies on, or null.
+ * `across` by `down`. `box` is the part of the map that light, fog or weather lies on, or null when each is everywhere or nowhere.
  */
 export function laid(layers, { x = 0, y = 0, across, down }) {
-    const lights = [], fogs = [], box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    const lights = [], fogs = [], wets = [], box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
     const take = (px, py, reach) => {
         box.left = Math.min(box.left, px - reach); box.right = Math.max(box.right, px + reach);
         box.top = Math.min(box.top, py - reach); box.bottom = Math.max(box.bottom, py + reach);
@@ -73,24 +79,31 @@ export function laid(layers, { x = 0, y = 0, across, down }) {
         }
     }
     const [ax, ay, bx, by] = layers.step;
-    layers.fogs.forEach(({ places }, which) => {
+    for (const [list, made] of [[layers.fogs, fogs], [layers.weathers ?? [], wets]]) list.forEach(({ places }, which) => {
         for (let i = 0; i < (places?.length ?? 0); i += 3) {
             for (let on = 0; on < places[i + 2]; on++) {
                 const px = x + ((places[i] + on) * ax + places[i + 1] * bx) * across, py = y + ((places[i] + on) * ay + places[i + 1] * by) * down;
                 take(px, py, 30);
-                fogs.push(px, py, which);
+                made.push(px, py, which);
             }
         }
     });
     const each = value => Array.from({ length: FOGS }, (_, i) => layers.fogs[i] ? value(layers.fogs[i]) : 0);
+    const weathers = (layers.weathers ?? []).slice(0, WEATHERS).map(weather => ({
+        effect: weather, strength: weather.strength / 100, ink: ink(weather.colour), everywhere: weather.places ? 0 : 1, bright: weather.lightning * weather.strength / 10000,
+        veil: weather.veil ? [...ink(weather.veil.colour), weather.veil.strength * weather.strength / 10000] : [0, 0, 0, 0],
+    }));
     return {
-        lights: new Float32Array(lights), fogs: new Float32Array(fogs), box: box.left < box.right ? box : null,
+        lights: new Float32Array(lights), fogs: new Float32Array(fogs), wets: new Float32Array(wets), weathers, box: box.left < box.right ? box : null,
         dark: layers.dark ? [...ink(layers.dark.colour), layers.dark.strength / 100] : [0, 0, 0, 0],
         inks: Array.from({ length: FOGS }, (_, i) => layers.fogs[i] ? [...ink(layers.fogs[i].colour), layers.fogs[i].strength / 100] : [0, 0, 0, 0]).flat(),
         moves: each(fog => fog.drift / 100), everywhere: each(fog => fog.places ? 0 : 1),
         wavers: layers.lights.some(light => light.flicker > 0),
     };
 }
+
+/** Whether a level's weather has lightning in it. */
+export const flashes = made => made !== null && made.weathers.some(weather => weather.bright > 0);
 
 /** Whether a level's light or fog moves. */
 export const stirs = made => made !== null && (made.wavers || made.moves.some((move, i) => move > 0 && made.inks[i * 4 + 3] > 0));
@@ -126,7 +139,7 @@ void main() { float near = max(0., 1. - length(way)); shown = which * min(1., ne
 /**
  * Where a level's light and fog are looked up. `show(made)` takes what laid() gives; `waver(now)` draws the lights as they are
  * at a time in milliseconds, 0 for still; `set(at, pale, unit)` gives a shader with LAYERS what it reads, in texture units
- * `unit` and the next, or nothing at all when `made` is null. show() and waver() leave another framebuffer bound. Null when
+ * `unit` and the next two, or nothing at all when `made` is null, and `wet(at, unit)` one that draws weather the light and where it falls. show() and waver() leave another framebuffer bound. Null when
  * the browser cannot.
  */
 export function fields(gl) {
@@ -154,7 +167,7 @@ export function fields(gl) {
     const lamps = many(4, 4, 1), places = many(3), blank = texture(1, 1);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     const buffer = gl.createFramebuffer();
-    let made = null, lit = null, fogged = null, size = [1, 1], field = [0, 0, 0, 0], drawn = null;
+    let made = null, lit = null, fogged = null, wetted = null, flash = 0, size = [1, 1], field = [0, 0, 0, 0], drawn = null;
 
     function texture(width, height) {
         const one = gl.createTexture();
@@ -189,8 +202,8 @@ export function fields(gl) {
     }
 
     function drop() {
-        for (const one of [lit, fogged]) if (one) gl.deleteTexture(one);
-        lit = fogged = null;
+        for (const one of [lit, fogged, wetted]) if (one) gl.deleteTexture(one);
+        lit = fogged = wetted = null;
     }
 
     return {
@@ -208,20 +221,23 @@ export function fields(gl) {
                 gl.bindBuffer(gl.ARRAY_BUFFER, lamps.buffer);
                 gl.bufferData(gl.ARRAY_BUFFER, made.lights, gl.STATIC_DRAW);
             }
-            if (made.fogs.length > 0) {
-                fogged = texture(...size);
+            [fogged, wetted] = [made.fogs, made.wets].map(lying => {
+                if (lying.length === 0) return null;
+                const onto = texture(...size);
                 gl.bindBuffer(gl.ARRAY_BUFFER, places.buffer);
-                gl.bufferData(gl.ARRAY_BUFFER, made.fogs, gl.STATIC_DRAW);
-                draw(fog, fogged, places, made.fogs, gl.FUNC_ADD);
-            }
+                gl.bufferData(gl.ARRAY_BUFFER, lying, gl.STATIC_DRAW);
+                draw(fog, onto, places, lying, gl.FUNC_ADD);
+                return onto;
+            });
         },
         waver(now) {
+            flash = now > 0 && made ? Math.max(0, ...made.weathers.map(weather => weather.bright)) * lightning(now).bright : 0;
             if (!lit || drawn === (made.wavers ? now : 0)) return;
             drawn = made.wavers ? now : 0;
             draw(lamp, lit, lamps, made.lights, gl.MAX, drawn / 1000 % 36000);
         },
         set(at, pale, unit = 2) {
-            [[at.lamps, lit], [at.fogs, fogged]].forEach(([name, one], i) => {
+            [[at.lamps, lit], [at.fogs, fogged], [at.wets, wetted]].forEach(([name, one], i) => {
                 gl.uniform1i(name, unit + i);
                 gl.activeTexture(gl.TEXTURE0 + unit + i);
                 gl.bindTexture(gl.TEXTURE_2D, one ?? blank);
@@ -233,6 +249,19 @@ export function fields(gl) {
             gl.uniform4fv(at.fogMove, made?.moves ?? [0, 0, 0, 0]);
             gl.uniform4fv(at.fogAll, made?.everywhere ?? [0, 0, 0, 0]);
             gl.uniform1f(at.fogPale, pale);
+            const veiled = Array.from({ length: WEATHERS }, (_, i) => made?.weathers[i]);
+            gl.uniform4fv(at.wetAll, veiled.map(weather => weather?.everywhere ?? 0));
+            gl.uniform4fv(at.veils, veiled.flatMap(weather => weather?.veil ?? [0, 0, 0, 0]));
+            gl.uniform1f(at.flash, flash);
+        },
+        wet(at, unit = 2) {
+            [[at.lamps, lit], [at.wets, wetted]].forEach(([name, one], i) => {
+                gl.uniform1i(name, unit + i);
+                gl.activeTexture(gl.TEXTURE0 + unit + i);
+                gl.bindTexture(gl.TEXTURE_2D, one ?? blank);
+            });
+            gl.activeTexture(gl.TEXTURE0);
+            gl.uniform4fv(at.field, field);
         },
         free() {
             drop();

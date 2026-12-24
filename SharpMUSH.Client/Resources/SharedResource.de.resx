@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Wähle eine Art oder einen Ort, von dem das Licht kommt.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Wetter</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Was fällt oder schwebt</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Wind, von West nach Ost</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Ohne Typ, Ort oder Bereich ist das Wetter überall.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Regen</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Gewitter</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Schnee</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Hagel</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Sandsturm</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Ascheregen</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Glut</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Glühwürmchen</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Leuchtende Teilchen</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Farbe</value>
   </data>

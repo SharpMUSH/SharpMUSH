@@ -25,13 +25,16 @@ public static class MapLayers
 		var fogs = layers.Where(layer => layer.Kind is MapLayerKind.Fog && layer.Strength > 0).Select(layer => Fog(layer, places))
 			.Where(fog => fog.Places is not { Count: 0 }).Take(MapLayerSpec.MostFogs).ToList();
 		var dark = layers.Where(layer => layer.Kind is MapLayerKind.Dark && layer.Strength > 0).MaxBy(layer => layer.Strength);
-		if (lights.Count == 0 && sky.Count == 0 && fogs.Count == 0 && dark is null) return null;
+		var weathers = layers.Where(layer => layer.Kind is MapLayerKind.Weather && layer.Strength > 0).Select(layer => Weather(layer, places))
+			.Where(weather => weather.Places is not { Count: 0 }).Take(MapLayerSpec.MostWeathers).ToList();
+		if (lights.Count == 0 && sky.Count == 0 && fogs.Count == 0 && weathers.Count == 0 && dark is null) return null;
 		return new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By])
 		{
 			Dark = dark is null ? null : new(Colour(dark), dark.Strength),
 			Lights = lights,
 			Fogs = fogs,
 			Sky = sky,
+			Weathers = weathers,
 			Sheet = sky.Count == 0 ? null : sheet(),
 		};
 	}
@@ -67,8 +70,29 @@ public static class MapLayers
 		}
 	}
 
-	private static MapFogDto Fog(MapLayerSpec layer, IReadOnlyList<LayerPlace> places) => new(Colour(layer), layer.Strength, layer.Drift,
-		layer is { On.Count: 0, At.Count: 0, Area: null } ? null : Runs(places.Where(Lies(layer))));
+	private static MapFogDto Fog(MapLayerSpec layer, IReadOnlyList<LayerPlace> places) => new(Colour(layer), layer.Strength, layer.Drift, Covered(layer, places));
+
+	private static MapWeatherDto Weather(MapLayerSpec layer, IReadOnlyList<LayerPlace> places)
+	{
+		var effect = MapEffect.Find(layer.Effect)!;
+		return new(effect.Shape.ToString().ToLowerInvariant(), Colour(layer), layer.Strength, Covered(layer, places))
+		{
+			Size = effect.Size,
+			Length = effect.Length,
+			Fall = effect.Fall,
+			Height = effect.Height,
+			Sway = effect.Sway,
+			Wind = Math.Round(effect.Carry * (layer.Wind ?? effect.Wind) / 100, 2),
+			Count = effect.Count,
+			Splash = effect.Splash,
+			Lightning = effect.Lightning,
+			Veil = effect.Veil.Strength == 0 ? null : new(TileColours.Hex(effect.Veil.Colour), effect.Veil.Strength),
+		};
+	}
+
+	/// <summary>The places a layer lies on, as <see cref="Runs"/> gives them; null for everywhere.</summary>
+	private static List<int>? Covered(MapLayerSpec layer, IReadOnlyList<LayerPlace> places) =>
+		layer is { On.Count: 0, At.Count: 0, Area: null } ? null : Runs(places.Where(Lies(layer)));
 
 	/// <summary>Whether a layer names a place: by its terrain, by itself, or by an area it is in.</summary>
 	private static Func<LayerPlace, bool> Lies(MapLayerSpec layer)
@@ -98,7 +122,7 @@ public static class MapLayers
 		return new(set.SkySheet.Cuts[at], sky.Variants, sky.Motion, sky.Speed, sky.Height, layer.Count);
 	}
 
-	private static string Colour(MapLayerSpec layer) => TileColours.Hex(layer.Colour ?? MapLayerSpec.ColourOf(layer.Kind));
+	private static string Colour(MapLayerSpec layer) => TileColours.Hex(layer.Colour ?? layer.OwnColour);
 }
 
 /// <summary>A place a layer may lie on.</summary>

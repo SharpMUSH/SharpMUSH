@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Kies een soort of plek waar het licht vandaan komt.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Weer</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Wat er valt of zweeft</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Wind, van west naar oost</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Zonder type, plaats of gebied is het weer overal.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Regen</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Onweer</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Sneeuw</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Hagel</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Zandstorm</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Vallende as</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Gloeiende vonken</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Vuurvliegjes</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Lichtgevende deeltjes</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Kleur</value>
   </data>

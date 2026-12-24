@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Elige un tipo o un lugar de donde venga la luz.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Clima</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Lo que cae o flota</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Viento, de oeste a este</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Sin tipo, lugar ni zona, el clima está en todas partes.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Lluvia</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Tormenta eléctrica</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Nieve</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Granizo</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Tormenta de arena</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Lluvia de ceniza</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Ascuas</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Luciérnagas</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Motas luminosas</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Color</value>
   </data>

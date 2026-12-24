@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Alege un tip sau un loc de unde vine lumina.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Vreme</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Ce cade sau plutește</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Vânt, de la vest la est</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Fără tip, loc sau zonă, vremea este peste tot.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Ploaie</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Furtună cu fulgere</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Ninsoare</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Grindină</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Furtună de nisip</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Cenușă căzătoare</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Jar</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Licurici</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Particule luminoase</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Culoare</value>
   </data>

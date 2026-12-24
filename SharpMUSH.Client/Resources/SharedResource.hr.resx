@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Odaberite vrstu ili mjesto s kojeg svjetlo dolazi.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Vrijeme</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Što pada ili lebdi</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Vjetar, od zapada prema istoku</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Bez vrste, mjesta ili područja vrijeme je posvuda.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Kiša</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Grmljavinska oluja</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Snijeg</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Tuča</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Pješčana oluja</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Pepeo koji pada</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Žar</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Krijesnice</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Svjetleće čestice</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Boja</value>
   </data>

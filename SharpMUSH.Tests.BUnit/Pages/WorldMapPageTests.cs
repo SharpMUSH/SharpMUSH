@@ -1029,6 +1029,22 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderTurnsTheWindOfWeather()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("rain", """{"kind":"weather","effect":"rain"}""")] });
+		var cut = await SettingsAsync();
+		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("NavMapLayerWeather")).QuerySelector("button")!.ClickAsync();
+
+		await Assert.That(cut.Find("input[name=NavMapLayerWind]").GetAttribute("value")).IsEqualTo("15").Because("rain has a wind of its own");
+		await cut.FindAll(".map-layer-type").First(type => type.TextContent == "forest").ClickAsync();
+		await cut.Find("input[name=NavMapLayerWind]").ChangeAsync("-60");
+		await Press(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`RAIN #59={\"kind\":\"weather\",\"effect\":\"rain\",\"on\":\"forest\",\"wind\":-60}");
+	}
+
+	[Test]
 	public async Task LayersAreTriedOnTheNewLookABuilderIsTrying()
 	{
 		Arrange();

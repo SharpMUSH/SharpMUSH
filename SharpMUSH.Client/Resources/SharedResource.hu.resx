@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Válassz típust vagy helyet, ahonnan a fény jön.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Időjárás</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Mi hullik vagy lebeg</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Szél, nyugatról keletre</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Típus, hely vagy terület nélkül az időjárás mindenhol ott van.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Eső</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Zivatar</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Hó</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Jégeső</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Homokvihar</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Hulló hamu</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Parázs</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Szentjánosbogarak</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Világító szemcsék</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Szín</value>
   </data>

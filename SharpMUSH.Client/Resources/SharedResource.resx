@@ -16584,6 +16584,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Choose a type or a place for the light to come from.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Weather</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>What falls or drifts</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Wind, from west to east</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>With no type, place or area, the weather is everywhere.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Rain</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Thunderstorm</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Snow</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Hail</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Sandstorm</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Falling ash</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Embers</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Fireflies</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Glowing motes</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Colour</value>
   </data>

@@ -15,6 +15,7 @@
     {"id": "layers", "heading": "Layers", "lookup": "world tile layers", "aliases": ["map`layers"]},
     {"id": "light-layers", "heading": "Light and darkness", "lookup": "world tile light", "aliases": ["world darkness"]},
     {"id": "fog-layers", "heading": "Fog", "lookup": "world fog"},
+    {"id": "weather-layers", "heading": "Weather", "lookup": "world weather", "aliases": ["world rain", "world snow"]},
     {"id": "sky-layers", "heading": "Birds, bats and snow", "lookup": "world sky"},
     {"id": "code-layers", "heading": "Layers from softcode", "lookup": "world tile layers softcode"},
     {"id": "views", "heading": "3D and 2.5D", "lookup": "world tiles 3d", "aliases": ["world 3d", "2.5d"]},
@@ -41,7 +42,7 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 - [world palettes]: seasons, night, and palettes chosen by softcode
 - [world own palettes]: colours of your own
 - [world light]: glow, clouds, mist and blur
-- [world tile layers]: torches, fog, darkness and birds
+- [world tile layers]: torches, fog, darkness, weather and birds
 - [world tiles 3d]: the same pictures in the 3D view
 - [world tile sets]: pixel and smooth sets, and making one
 
@@ -163,11 +164,12 @@ Clouds and mist stand still for a player who has Reduce motion on, as water and 
 
 ## Layers
 
-A layer lies over the tile pictures: light, fog, darkness, or birds in the air. In the portal, open Map settings and find Light, fog and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
+A layer lies over the tile pictures: light, fog, darkness, weather, or birds in the air. In the portal, open Map settings and find Light, fog and sky. Each layer is kept in `` MAP`LAYERS`<name> `` as a JSON object with a `kind`:
 
 - `light`: places that give off light, see [world tile light]
 - `dark`: darkness over a whole level, see [world tile light]
 - `fog`: fog that lies on the ground, see [world fog]
+- `weather`: rain, snow, sand or fireflies, see [world weather]
 - `sky`: birds, bats, leaves or snow, see [world sky]
 
 Each kind may have:
@@ -188,7 +190,7 @@ Isle/MAP`LAYERS`DEEP - Set.
 
 A map has the layers of the map around it too. A layer of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile layers softcode]. A layer with a mistake is not drawn, and Map settings says what is wrong.
 
-Layers show in the flat map, in 3D and in 2.5D. For a player who has Reduce motion on, light and fog stand still and there is nothing in the air.
+Layers show in the flat map, in 3D and in 2.5D. For a player who has Reduce motion on, light and fog stand still and there is nothing in the air; the land keeps the tint of its weather.
 
 ## Light and darkness
 
@@ -242,6 +244,36 @@ Isle/MAP`LAYERS`SEAFOG - Set.
 
 At most four fogs are drawn on a level. Fog hides the picture, not the place: a player can still select what is under it. To hide a place, give it `hidden`, see [@world data].
 
+## Weather
+
+A `weather` layer lies on the places it names, or on the whole level when it names none:
+
+- `effect`: what falls or drifts, from the list below
+- `on`, `at`, `area`: the places, as for [world fog]
+- `strength`: how much of it, 0 to 100; 70 when left out
+- `wind`: -100, hard to the west, to 100, hard to the east
+- `colour`: the effect's own when left out
+
+The effects:
+
+- `rain`, `storm`: `storm` is heavier, with lightning now and then
+- `snow`, `hail`
+- `sand`, `ash`: carried by the wind, over a tinted land
+- `embers`, `fireflies`, `motes`: small lights, which darkness does not dim
+
+```sharp
+> &MAP`LAYERS`RAIN Isle={"kind":"weather","effect":"rain","wind":40}
+> &MAP`LAYERS`PEAKS Isle={"kind":"weather","effect":"snow","on":"mountain"}
+```
+
+Output:
+```
+Isle/MAP`LAYERS`RAIN - Set.
+Isle/MAP`LAYERS`PEAKS - Set.
+```
+
+At most four are drawn on a level. Softcode can choose the weather, see [world tile layers softcode].
+
 ## Birds, bats and snow
 
 A `sky` layer puts something in the air. Birds cross the map with their shadow on the ground below them, and snow and leaves come down.
@@ -272,6 +304,19 @@ Output:
 ```
 Isle/MAP`LAYERS`NIGHT - Set.
 Isle/MAP`LAYERS`SEAFOG - Set.
+```
+
+Weather from an attribute that the rest of the game uses too, `clear` for none:
+
+```sharp
+> &WEATHER Isle=storm
+> &MAP`LAYERS`WEATHER Isle=if(strmatch(v(WEATHER),clear),none,json(object,kind,json(string,weather),effect,json(string,v(WEATHER))))
+```
+
+Output:
+```
+Isle/WEATHER - Set.
+Isle/MAP`LAYERS`WEATHER - Set.
 ```
 
 Open maps ask again every minute.

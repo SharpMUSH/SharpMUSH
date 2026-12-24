@@ -679,6 +679,7 @@ class Map3D {
 		for (const { sheet, cloth, lit } of tiles.pictures) for (const one of [sheet, cloth, lit]) if (one) dyer.free(one);
 		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? [], tiles.air?.sheet, tiles.air?.cloth]) if (one) dyer.free(one);
 		tiles.field?.free();
+		tiles.falling?.free();
 	}
 
 	forgetPictures() {
@@ -1280,7 +1281,8 @@ class Map3D {
 		else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		// Past the edge of a slanted map lies the sky, as dark as the land.
-		if (light && this.slanted) gl.clearColor(...light.haze.map((part, i) => part * (1 - dark[3] + dark[i] * dark[3])), 1);
+		const veils = [dark, ...(chosen && this.laid(chosen) && chosen.tiles.over?.weathers || []).filter(weather => weather.everywhere).map(weather => weather.veil)];
+		if (light && this.slanted) gl.clearColor(...light.haze.map((part, i) => veils.reduce((left, veil) => left * (1 - veil[3] + veil[i] * veil[3]), part)), 1);
 		else gl.clearColor(0, 0, 0, 0);
 		gl.colorMask(true, true, true, true);
 		gl.depthMask(true);
@@ -1343,7 +1345,7 @@ class Map3D {
 		const step = this.quiet ? 0 : shade.smoothed ? Math.floor(now / tools.MELT_MS * 6) / 6 : Math.floor(now / tools.FRAME_MS), first = Math.floor(step), melt = step - first;
 		const fade = Math.round(part * 12) / 12, colours = `${shade.number}:${fade}`;
 		this.step = { first, melt };
-		let moves = false, airs = false;
+		let moves = false, airs = false, bolt = Infinity;
 		for (const { index, tiles } of shown) {
 			if (tiles.smooth !== shade.smoothed) continue;
 			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
@@ -1367,6 +1369,7 @@ class Map3D {
 				tiles.field?.show(tiles.over);
 				tiles.field?.waver(this.quiet ? 0 : now);
 				airs ||= tools.stirs(tiles.over);
+				if (!this.quiet && tools.flashes(tiles.over)) bolt = Math.min(bolt, Math.max(FLY_MS, tools.lightning(now).next - now));
 			}
 			if (tiles.air && tiles.air.stamp !== colours) {
 				tiles.air.stamp = colours;
@@ -1380,7 +1383,7 @@ class Map3D {
 			standing.cloths ??= [0, 1].map(() => dyer.cloth(standing.sheet.width, standing.sheet.height, 3));
 			standing.cloths.forEach((cloth, lamps) => dyer.dye(cloth, standing.sheet, { fade, lamps }));
 		}
-		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && (airs || tools.drifts(light)), flies = this.fly(shown, now);
+		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && (airs || tools.drifts(light)), flies = Math.min(bolt, this.fly(shown, now));
 		if (part < 1) this.draw();
 		else if (!this.quiet && (moves || air || flies < Infinity)) {
 			clearTimeout(this.timer);
@@ -1399,6 +1402,7 @@ class Map3D {
 		const { x, z } = this.camera, reach = Math.max(6, 0.6 * this.across() * Math.max(1, this.aspect));
 		for (const level of shown) {
 			level.flying = [];
+			if (!this.quiet && this.alpha(level) >= TRACE && level.tiles.over?.weathers.length) wait = FLY_MS;
 			if (!level.flock || !level.tiles.air || this.quiet || this.alpha(level) < TRACE) continue;
 			const b = level.box ?? this.box;
 			const view = { left: Math.max(b.left, x - reach), right: Math.min(b.right, x + reach), top: Math.max(b.top, z - reach), bottom: Math.min(b.bottom, z + reach), upright: true };
@@ -1407,6 +1411,23 @@ class Map3D {
 			wait = Math.min(wait, level.flying.length > 0 ? FLY_MS : Math.max(FLY_MS, level.flock.next - now));
 		}
 		return wait;
+	}
+
+	/** Rain, snow or whatever falls over a level, behind what stands in front of it. */
+	renderWeather({ index, tiles, box }, m, alpha) {
+		if (!tiles.over?.weathers.length || !tiles.field || this.quiet) return;
+		const { gl, camera } = this, base = this.height(index), above = this.levels[index + 1], b = box ?? this.box;
+		const seen = Math.max(6, 1.2 * this.across() * Math.max(1, this.aspect)), land = 1.5 * Math.max(b.right - b.left, b.bottom - b.top);
+		tiles.falling ??= this.tools.weathers(gl);
+		gl.depthMask(false);
+		tiles.falling?.draw(tiles.over, {
+			view: m, base, canvas: [this.canvas.width, this.canvas.height], scale: this.canvas.height / (2 * Math.tan(FOV / 2)),
+			// A view wider than the land needs drops over the land alone.
+			...(seen < land ? { middle: [camera.x, camera.z], reach: seen } : { middle: [(b.left + b.right) / 2, (b.top + b.bottom) / 2], reach: land }),
+			room: above ? 0.75 * (this.height(above.index) - base) : Infinity,
+			bounds: [b.left, b.top, b.right, b.bottom], round: 1, alpha, smooth: tiles.smooth, light: this.light, field: tiles.field, now: performance.now(),
+		});
+		gl.depthMask(true);
 	}
 
 	/** What is in the air over a level, and the shadows of it on the ground. */
@@ -1562,6 +1583,7 @@ class Map3D {
 		if (!this.laid(level)) return;
 		this.renderStanding(level, m, alpha);
 		this.renderFlying(level, m, alpha);
+		this.renderWeather(level, m, alpha);
 	}
 
 	use(name, m) {
@@ -1870,8 +1892,8 @@ const UNIFORMS = ['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden',
 /** What a shader reads for a level with no light, fog or darkness of its own. Two kinds of texture may not share a unit. */
 const none4 = (gl, at) => gl.uniform4f(at, 0, 0, 0, 0);
 const CLEAR = {
-	lamps: (gl, at) => gl.uniform1i(at, 2), fogs: (gl, at) => gl.uniform1i(at, 3), field: none4, dark: none4, fogAll: none4,
-	fogInk: (gl, at) => gl.uniform4fv(at, new Float32Array(16)),
+	lamps: (gl, at) => gl.uniform1i(at, 2), fogs: (gl, at) => gl.uniform1i(at, 3), wets: (gl, at) => gl.uniform1i(at, 4), wetAll: none4, field: none4, dark: none4, fogAll: none4,
+	fogInk: (gl, at) => gl.uniform4fv(at, new Float32Array(16)), veils: (gl, at) => gl.uniform4fv(at, new Float32Array(16)), flash: (gl, at) => gl.uniform1f(at, 0),
 };
 
 function program(gl, vertex, fragment, more = []) {

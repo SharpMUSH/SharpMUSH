@@ -18,11 +18,14 @@ public enum MapLayerKind
 
 	/// <summary>Creatures, leaves or snow in the air over the ground.</summary>
 	Sky,
+
+	/// <summary>Rain, snow or another <see cref="MapEffect"/> over a level, or over some of its places.</summary>
+	Weather,
 }
 
 /// <summary>
 /// One layer a builder puts over a map's tile pictures (<c>MAP`LAYERS`&lt;NAME&gt;</c>, a JSON object): light, fog, darkness,
-/// or something in the air. It lies on every level, or on those it names.
+/// weather, or something in the air. It lies on every level, or on those it names.
 /// </summary>
 public sealed record MapLayerSpec(MapLayerKind Kind)
 {
@@ -34,6 +37,9 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 
 	/// <summary>The most fogs drawn on one level.</summary>
 	public const int MostFogs = 4;
+
+	/// <summary>The most weathers drawn on one level.</summary>
+	public const int MostWeathers = 4;
 
 	/// <summary>The longest <see cref="Name"/>.</summary>
 	public const int LongestName = 60;
@@ -77,6 +83,12 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 	/// <summary>How many of it are in view at the most (<c>count</c>).</summary>
 	public int Count { get; init; } = DefaultCount;
 
+	/// <summary>The weather: the id of a <see cref="MapEffect"/> (<c>effect</c>).</summary>
+	public string? Effect { get; init; }
+
+	/// <summary>How hard the wind carries the weather, -100, which is westward, to 100, which is eastward (<c>wind</c>); null for as the effect has it.</summary>
+	public int? Wind { get; init; }
+
 	public const int DefaultStrength = 70, DefaultDrift = 30, DefaultCount = 3;
 	public const double DefaultReach = 3;
 
@@ -87,6 +99,9 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 		MapLayerKind.Fog => 0xd4dde2,
 		_ => 0x141830,
 	};
+
+	/// <summary>Its colour when it names none: its effect's, or its kind's.</summary>
+	public int OwnColour => Kind is MapLayerKind.Weather && MapEffect.Find(Effect) is { } effect ? effect.Colour : ColourOf(Kind);
 
 	/// <summary>What a map's layer holds to take away one of the same name on the map around it.</summary>
 	public const string None = "none";
@@ -113,6 +128,7 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 
 		if (!string.IsNullOrWhiteSpace(Name)) written["name"] = Name.Trim();
 		if (Levels is { } levels) written["levels"] = levels.First == levels.Last ? levels.First : levels.ToString();
+		if (Effect is not null) written["effect"] = Effect;
 		if (Kind is MapLayerKind.Sky)
 		{
 			if (Sprite is not null) written["sprite"] = Sprite;
@@ -123,7 +139,7 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 		if (On.Count > 0) written["on"] = On.Count == 1 ? On[0] : new JsonArray([.. On.Select(type => (JsonNode)type)]);
 		if (At.Count > 0) written["at"] = new JsonArray([.. At.Select(spot => (JsonNode)new JsonArray(spot.X, spot.Y))]);
 		if (Area is { } area) written["area"] = new JsonArray(area.Left, area.Bottom, area.Right, area.Top);
-		if (Colour is { } colour && colour != ColourOf(Kind)) written["colour"] = "#" + TileColours.Hex(colour);
+		if (Colour is { } colour && colour != OwnColour) written["colour"] = "#" + TileColours.Hex(colour);
 		Put("strength", Strength, DefaultStrength);
 		if (Kind is MapLayerKind.Light)
 		{
@@ -132,6 +148,7 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 		}
 
 		if (Kind is MapLayerKind.Fog) Put("drift", Drift, DefaultDrift);
+		if (Wind is { } wind) Put("wind", wind, MapEffect.Find(Effect)?.Wind ?? 0);
 		return written.ToJsonString(MapJsonReader.Plain);
 	}
 
@@ -145,6 +162,7 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 			MapLayerKind.Light => ["kind", "name", "levels", "on", "at", "colour", "strength", "reach", "flicker"],
 			MapLayerKind.Fog => ["kind", "name", "levels", "on", "at", "area", "colour", "strength", "drift"],
 			MapLayerKind.Dark => ["kind", "name", "levels", "colour", "strength"],
+			MapLayerKind.Weather => ["kind", "name", "levels", "effect", "on", "at", "area", "colour", "strength", "wind"],
 			_ => ["kind", "name", "levels", "sprite", "count"],
 		};
 
@@ -168,8 +186,11 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 				Drift = Number(given, "drift", 0, 100, DefaultDrift),
 				Sprite = Text(given, "sprite", 64)?.ToLowerInvariant(),
 				Count = Number(given, "count", 1, MostInView, DefaultCount),
+				Effect = Text(given, "effect", 64)?.ToLowerInvariant(),
+				Wind = given["wind"] is null ? null : Number(given, "wind", -100, 100),
 			};
 			if (kind is MapLayerKind.Sky && read.Sprite is null) Wrong("A sky layer names one of the tile set's sky pictures as 'sprite'.");
+			if (kind is MapLayerKind.Weather && MapEffect.Find(read.Effect) is null) Wrong($"'effect' is one of {string.Join(", ", MapEffect.All.Select(effect => effect.Id))}.");
 			return Problem is { } problem ? new Error<string>(problem) : read;
 		}
 

@@ -10893,6 +10893,45 @@
   <data name="NavMapLayerNowhere" xml:space="preserve">
     <value>Vælg en type eller et sted, som lyset kommer fra.</value>
   </data>
+  <data name="NavMapLayerWeather" xml:space="preserve">
+    <value>Vejr</value>
+  </data>
+  <data name="NavMapLayerEffect" xml:space="preserve">
+    <value>Hvad der falder eller svæver</value>
+  </data>
+  <data name="NavMapLayerWind" xml:space="preserve">
+    <value>Vind, fra vest mod øst</value>
+  </data>
+  <data name="NavMapLayerWeatherEverywhere" xml:space="preserve">
+    <value>Uden type, sted eller område er vejret overalt.</value>
+  </data>
+  <data name="NavMapEffectRain" xml:space="preserve">
+    <value>Regn</value>
+  </data>
+  <data name="NavMapEffectStorm" xml:space="preserve">
+    <value>Tordenvejr</value>
+  </data>
+  <data name="NavMapEffectSnow" xml:space="preserve">
+    <value>Sne</value>
+  </data>
+  <data name="NavMapEffectHail" xml:space="preserve">
+    <value>Hagl</value>
+  </data>
+  <data name="NavMapEffectSand" xml:space="preserve">
+    <value>Sandstorm</value>
+  </data>
+  <data name="NavMapEffectAsh" xml:space="preserve">
+    <value>Faldende aske</value>
+  </data>
+  <data name="NavMapEffectEmbers" xml:space="preserve">
+    <value>Gløder</value>
+  </data>
+  <data name="NavMapEffectFireflies" xml:space="preserve">
+    <value>Ildfluer</value>
+  </data>
+  <data name="NavMapEffectMotes" xml:space="preserve">
+    <value>Lysende støvfnug</value>
+  </data>
   <data name="NavMapLayerColour" xml:space="preserve">
     <value>Farve</value>
   </data>

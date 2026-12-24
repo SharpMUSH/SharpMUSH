@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Flock, laid, stirs } from '../../SharpMUSH.Client/wwwroot/js/map-layers.js';
+import { Flock, flashes, laid, stirs } from '../../SharpMUSH.Client/wwwroot/js/map-layers.js';
+import { lightning, strewn } from '../../SharpMUSH.Client/wwwroot/js/map-weather.js';
 
 // map-layers.js: where a level's light and fog fall on the map, and how what is in the air moves over it.
 const layers = more => ({ step: [16, 0, 0, -16], dark: null, lights: [], fogs: [], sky: [], sheet: null, ...more });
@@ -79,4 +80,36 @@ test('the same creatures stay in the air when their pictures change size, and ot
     assert.equal(Flock.over([{ ...flight, cut: { ...flight.cut, width: 16 } }], flock), flock);
     assert.notEqual(Flock.over([{ ...flight, count: 5 }], flock), flock);
     assert.notEqual(Flock.over([flight, flight], flock), flock);
+});
+
+const rain = {
+    shape: 'streak', colour: 'ffffff', strength: 50, places: [1, 1, 2], size: 1, length: 9, fall: 15, height: 9, sway: 0, wind: 2, count: 900, splash: true, lightning: 0,
+    veil: { colour: '000000', strength: 40 },
+};
+
+test('weather lies on its places, and tints the land as far as it is strong', () => {
+    const made = laid(layers({ weathers: [rain, { ...rain, places: null, lightning: 80, veil: null }] }), { across: 1, down: 1 });
+    assert.deepEqual([...made.wets], [16, -16, 0, 32, -16, 0]);
+    assert.deepEqual(made.weathers.map(weather => [weather.everywhere, weather.veil[3], weather.bright]), [[0, 0.2, 0], [1, 0, 0.4]]);
+    assert.equal(flashes(made), true);
+    assert.equal(flashes(laid(layers({ weathers: [rain] }), { across: 1, down: 1 })), false);
+});
+
+test('lightning comes and goes once, softly, and seconds apart', () => {
+    let last = -Infinity, before = 0;
+    for (let now = 0; now < 300000; now += 10) {
+        const { bright, next } = lightning(now);
+        assert.ok(bright >= 0 && bright <= 1 && next > now);
+        assert.ok(Math.abs(bright - before) < 0.12, `it leaps at ${now}`);
+        if (bright > 0 && before === 0) {
+            assert.ok(now - last > 4000);
+            last = now;
+        }
+        before = bright;
+    }
+    assert.ok(last > 0);
+});
+
+test('drops are as large on the screen however far the map is', () => {
+    assert.deepEqual([5, 46, 47, 184, 400].map(strewn), [0.5, 1, 2, 4, 16]);
 });
