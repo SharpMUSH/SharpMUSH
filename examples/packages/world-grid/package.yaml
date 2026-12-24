@@ -167,7 +167,7 @@ objects:
 
         The map must be a room that nobody enters. `+map/exits <map>` opens an exit on it for each way its places have (name a map you are not near by its dbref): ten, `North;n` to `Down;d`. On a hex map east and west, and on a pointy hex map north and south, face a corner and lead round it to the place two over. On a graph map it opens one for each way name its places have, going by every name the ways by that name were linked with (see `help @world link`); run it again after linking more. A name ways out of different places share, such as `old` on both `Old Road;old` and `Ford;old`, gets an exit of its own, which `look` does not list: it takes whichever way by that name leaves the mover's place. A map is a zone master room, so its exits work in every room zoned to it. Going north from a place leads to the room standing on the place north of it, lent there if it has none. A wall, a one-way side, a closed terrain or a lock the mover does not pass refuses, with its reason. Rooms placed on the map keep their own exits, and those come first. `look` in a lent room lists the ways that lead somewhere, and so do the Play page and a GMCP client, through the map's ``ZONE`EXITS``.
 
-        A lent room is named after its place and described by the map's legend: ``MAP`LEGEND`<type>`DESC``, else the type's label. Set ``MAP`CELLPARENT`` on the map to describe them your own way; copy World Cell Parent's ``EXITFORMAT`` to it to keep the ways listed.
+        A lent room is named after its place and described by the map's legend: ``MAP`LEGEND`<type>`DESC``, else the type's label. Set ``MAP`CELLPARENT`` on the map to describe them your own way; copy World Cell Parent's ``EXITFORMAT`` to it to keep the ways listed, and its ``NAMEFORMAT`` to keep the name a place has in one reality.
 
         ```
         @dig Wilds
@@ -223,6 +223,10 @@ objects:
       # The room's own exits, then the map's direction exits that lead somewhere from here for the looker.
       EXITFORMAT: |-
         [setq(ways,squish(%0 [u(zone(me)/ZONE`EXITS,%!,%#)]))][if(words(%q<ways>),Obvious exits:%r[itemize(iter(%q<ways>,name(%i0),,|),|)])]
+      # The room's name, in the reality the looker has the map drawn in: the room itself keeps the ordinary one. It is
+      # drawn as the ancestor's rooms are, where the map's owner may read how.
+      NAMEFORMAT: |-
+        [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(place,worldplace(me,x)%,[worldplace(me,y)]%,[worldplace(me,z)])][setq(named,if(strlen(%q<reality>),edit(%1,name(me),strfirstof(worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),name),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label) %(%q<place>%))),%1))][if(visible(me,config(ancestor_room)/NAMEFORMAT),u(config(ancestor_room)/NAMEFORMAT,%0,%q<named>),rule(stripansi(%q<named>),,json(object,title,json(string,left))))]
       # The legend's description of the place's terrain, else its label, in the reality the looker has the map drawn in.
       # A map's MAP`REALITY`<layer> holds what is said otherwise there.
       DESCRIBE: |-

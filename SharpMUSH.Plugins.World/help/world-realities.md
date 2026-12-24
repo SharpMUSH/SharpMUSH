@@ -105,7 +105,9 @@ A player walks in the realities they are present in: those they transmit, receiv
 - A seer who receives `normal umbra` and transmits `normal` sees the gap in the umbra and is stopped too.
 - A spirit who transmits `umbra` walks through.
 
-A place that only one reality has can be entered only by those present in it. Everyone on a place shares its room, and [@reality] decides whom they see and hear there. A room lent to a place is in the realities its map is in, or in the ones that have the place when it is not on the ordinary map. It has one name, the place's ordinary one when there is one. For a room you placed yourself, set them with `@reality/tx`. The map's own exits with a ``MAP`WAY``, which lead along its ways from every place, are in the realities of the map too.
+A place that only one reality has can be entered only by those present in it. Everyone on a place shares its room, and [@reality] decides whom they see and hear there. A room lent to a place is in the realities its map is in, or in the ones that have the place when it is not on the ordinary map. For a room you placed yourself, set them with `@reality/tx`. The map's own exits with a ``MAP`WAY``, which lead along its ways from every place, are in the realities of the map too.
+
+The room itself keeps the place's ordinary name. With the World grid package, `look` shows each player the name and the description the place has in the reality their map is drawn in.
 
 ## What each player sees
 

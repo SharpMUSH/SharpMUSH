@@ -179,7 +179,7 @@ public class WorldRealityIntegrationTests
 		var (map, number) = await WildsAsync();
 		var parent = TestIsolationHelpers.GenerateUniqueName("CellParent");
 		await God($"@create {parent}");
-		await God($"&DESCRIBE {parent}={CellDescription()}");
+		await God($"&DESCRIBE {parent}={CellAttribute("DESCRIBE")}");
 		await God($"&MAP`CELLPARENT {map}={await Eval($"num({parent})")}");
 		await God($"&MAP`LEGEND`FOREST`DESC {map}=Tall oaks.");
 		await God($"&MAP`REALITY`UMBRA`LEGEND`MIRE`DESC {map}=Black water.");
@@ -218,11 +218,34 @@ public class WorldRealityIntegrationTests
 		await Assert.That(await layers.TransmittedAsync(DBRef.Parse(other))).IsEquivalentTo(["normal"]).Because("it walks no way of the map");
 	}
 
-	/// <summary>The world-grid package's own description of a lent room.</summary>
-	private static string CellDescription()
+	[Test]
+	public async Task ALentRoomIsHeadedWithTheNameItsPlaceHasInTheRealityItsLookerLooksAt()
+	{
+		var (map, number) = await WildsAsync();
+		var parent = TestIsolationHelpers.GenerateUniqueName("CellParent");
+		await God($"@create {parent}");
+		await God($"&NAMEFORMAT {parent}={CellAttribute("NAMEFORMAT")}");
+		await God($"&MAP`CELLPARENT {map}={await Eval($"num({parent})")}");
+		await God($"@world/place {map}/umbra/1,1=Bridge of Sighs");
+		var named = await Eval($"worldroom(#{number},1,1)");
+		var painted = await Eval($"worldroom(#{number},2,1)");
+		var mortal = await PlayerAsync("normal", "normal");
+		var seer = await PlayerAsync("normal umbra", "normal umbra");
+		await God($"&PREF`PORTAL`MAP`REALITY #{seer.Number}=umbra");
+		await God($"@set {named}=visual");
+		await God($"@set {painted}=visual");
+		Task<string> Header(string room, DBRef looker) => Eval($"u({room}/NAMEFORMAT,{room},name({room})%(#1Rn%))", looker);
+
+		await Assert.That(await Header(named, mortal)).Contains(await Eval($"name({named})")).And.DoesNotContain("Sighs");
+		await Assert.That(await Header(named, seer)).Contains("Bridge of Sighs(#1Rn)").Because("what follows the name stays");
+		await Assert.That(await Header(painted, seer)).Contains("Spirit wood (2,1,0)(#1Rn)").Because("a place with no name is called what its terrain is there, and where it is");
+	}
+
+	/// <summary>An attribute the world-grid package gives the parent of the rooms a map lends.</summary>
+	private static string CellAttribute(string name)
 	{
 		var package = File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "examples", "packages", "world-grid", "package.yaml"));
-		var at = package.IndexOf("      DESCRIBE: |-\n", StringComparison.Ordinal);
+		var at = package.IndexOf($"      {name}: |-\n", StringComparison.Ordinal);
 		return package[at..].Split('\n')[1].Trim();
 	}
 
