@@ -1,23 +1,41 @@
 @using System.Globalization
 @using SharpMUSH.Library.API
 
-@* The sheet over the map a builder draws walls on: it takes every press while a brush is out, shows the sides a drag has
-   gone along so far and gives them to the map when it ends. A redraw is this sheet alone, however large the map. Two
-   fingers still zoom and move the map, and give up the drag. The keyboard's way is the chosen place's own side fields. *@
+@* The sheet over the map a builder draws walls on: it takes every press while a wall tool is in use, shows the sides a drag
+   would draw on or select, and gives them to the map when it ends. A redraw is this sheet alone, however large the map. Two
+   fingers still zoom and move the map, and end the drag without drawing. The keyboard's way is the chosen place's own side fields. *@
 <svg class="map-pen" viewBox="@Num(Left) @Num(Top) @Num(Width) @Num(Height)" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-map-pen
-     @onpointerdown="Down" @onpointermove="Move" @onpointerup="UpAsync" @onpointercancel="Cancel" @onpointerleave="Leave">
+     @onpointerdown="Down" @onpointermove="Move" @onpointerup="UpAsync" @onpointercancel="Cancel" @onpointerleave="Leave" @ondblclick="JoinedAsync">
     <defs>
         <marker id="@ArrowId" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" class="map-pen-arrow" />
         </marker>
     </defs>
+    @foreach (var side in Tool.Selected)
+    {
+        @if (Layout.SideLine(side.X, side.Y, side.Side) is var (x1, y1, x2, y2, _, _))
+        {
+            <line class="map-pen-selected" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+        }
+    }
+    @if (_stroke?.Box is var (left, top, right, bottom))
+    {
+        if (Tool.Shape == MapWallShape.Ellipse)
+        {
+            <ellipse class="map-pen-box" cx="@Num((left + right) / 2)" cy="@Num((top + bottom) / 2)" rx="@Num((right - left) / 2)" ry="@Num((bottom - top) / 2)" />
+        }
+        else
+        {
+            <rect class="map-pen-box" x="@Num(left)" y="@Num(top)" width="@Num(right - left)" height="@Num(bottom - top)" />
+        }
+    }
     @foreach (var side in _shown)
     {
         @if (Layout.SideLine(side.X, side.Y, side.Side) is var (x1, y1, x2, y2, dx, dy))
         {
             <line class="map-pen-under" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
             <line class="map-pen-line @(_stroke is null ? "map-pen-line--next" : null)" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
-            @if (Tool.Brush?.State == MapWallKinds.OneWay)
+            @if (!Tool.Selecting && Tool.Brush.State == MapWallKinds.OneWay)
             {
                 var (mx, my) = ((x1 + x2) / 2, (y1 + y2) / 2);
                 <line class="map-pen-way" x1="@Num(mx - dx * 16)" y1="@Num(my - dy * 16)" x2="@Num(mx + dx * 16)" y2="@Num(my + dy * 16)" marker-end="@($"url(#{ArrowId})")" />
@@ -37,29 +55,41 @@
     /// <summary>Pixels per drawing unit.</summary>
     [Parameter] public double Zoom { get; set; } = 1;
 
-    /// <summary>Whether the map has a place at x and y.</summary>
-    [Parameter, EditorRequired] public Func<(int X, int Y), bool> Ground { get; set; } = default!;
+    /// <summary>The loaded places of the level on show, with what the plan puts on them.</summary>
+    [Parameter] public MapCellsDto? Cells { get; set; }
 
     [Parameter] public EventCallback<IReadOnlyList<MapSide>> OnDrawn { get; set; }
+
+    /// <summary>Other sides were selected.</summary>
+    [Parameter] public EventCallback OnSelected { get; set; }
 
     private readonly string _id = Guid.NewGuid().ToString("N")[..8];
     private string ArrowId => $"map-pen-arrow-{_id}";
 
+    private MapWallGround _ground = default!;
+    private (MapLayout?, MapCellsDto?) _read;
     private MapStroke? _stroke;
     private long _pointer;
 
     /// <summary>The sides drawn so far, or the one a press would take.</summary>
     private IReadOnlyList<MapSide> _shown = [];
 
+    protected override void OnParametersSet()
+    {
+        if (_ground is null || _read != (Layout, Cells)) (_ground, _read) = (new(Layout, Cells), (Layout, Cells));
+        // Escape or another tool ended the drag.
+        if (!Tool.Dragging) Cancel();
+    }
+
     private (double X, double Y) At(PointerEventArgs e) => (Left + e.OffsetX / Zoom, Top + e.OffsetY / Zoom);
 
     private MapStroke Stroke(PointerEventArgs e)
     {
         var (x, y) = At(e);
-        return new(Layout, Tool.Around, Ground, x, y);
+        return new(Layout, Tool.Shape ?? MapWallShape.Line, _ground, x, y);
     }
 
-    private IReadOnlyList<MapSide> Sides(MapStroke stroke) => Tool.Reverse
+    private IReadOnlyList<MapSide> Sides(MapStroke stroke) => Tool.Reverse && !Tool.Selecting
         ? [.. stroke.Sides().Select(side => MapSides.Beyond(Layout.SpaceKind, side.X, side.Y, side.Side)).Select(side => new MapSide(side.X, side.Y, side.Side))]
         : stroke.Sides();
 
@@ -72,7 +102,7 @@
             return;
         }
         if (e.Button != 0) return;
-        (_stroke, _pointer) = (Stroke(e), e.PointerId);
+        (_stroke, _pointer, Tool.Dragging) = (Stroke(e), e.PointerId, true);
         _shown = Sides(_stroke);
     }
 
@@ -87,24 +117,45 @@
         // The button was let go off the map, which heard nothing of it.
         if (e.Buttons == 0)
         {
-            await FinishAsync();
+            await FinishAsync(e.ShiftKey);
             return;
         }
         var (x, y) = At(e);
-        _stroke.To(x, y);
+        _stroke.To(x, y, e.ShiftKey);
         _shown = Sides(_stroke);
     }
 
-    private Task UpAsync(PointerEventArgs e) => _stroke is null || e.PointerId != _pointer ? Task.CompletedTask : FinishAsync();
+    private Task UpAsync(PointerEventArgs e) => _stroke is null || e.PointerId != _pointer ? Task.CompletedTask : FinishAsync(e.ShiftKey);
 
-    private Task FinishAsync()
+    private async Task FinishAsync(bool add)
     {
         var drawn = Sides(_stroke!);
+        Tool.Cut = _stroke!.Cut;
         Cancel();
-        return drawn.Count > 0 ? OnDrawn.InvokeAsync(drawn) : Task.CompletedTask;
+        if (Tool.Selecting)
+        {
+            Tool.Select(drawn, add);
+            await OnSelected.InvokeAsync();
+        }
+        else if (drawn.Count > 0)
+        {
+            await OnDrawn.InvokeAsync(drawn);
+        }
     }
 
-    private void Cancel() => (_stroke, _shown) = (null, []);
+    /// <summary>Selects every side joined to the double-clicked one.</summary>
+    private async Task JoinedAsync(MouseEventArgs e)
+    {
+        if (!Tool.Selecting) return;
+        var (x, y) = (Left + e.OffsetX / Zoom, Top + e.OffsetY / Zoom);
+        if (new MapStroke(Layout, MapWallShape.Select, _ground, x, y).Sides() is not [var side]) return;
+        // The second click of the two took the side away again when it was a Shift click.
+        Tool.Selected.Remove(side);
+        Tool.Select(_ground.Joined(side), e.ShiftKey);
+        await OnSelected.InvokeAsync();
+    }
+
+    private void Cancel() => (_stroke, _shown, Tool.Dragging) = (null, [], false);
 
     private void Leave()
     {

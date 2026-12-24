@@ -42,3 +42,19 @@
 .map-pen-arrow {
 	fill: var(--accent);
 }
+
+.map-pen-box {
+	fill: var(--accent);
+	fill-opacity: 0.08;
+	stroke: var(--accent);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 5;
+	vector-effect: non-scaling-stroke;
+}
+
+.map-pen-selected {
+	stroke: var(--info);
+	stroke-width: 13;
+	stroke-linecap: round;
+	opacity: 0.6;
+}

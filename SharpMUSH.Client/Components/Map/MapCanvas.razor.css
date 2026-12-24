@@ -146,6 +146,25 @@
 	stroke-dasharray: 8 6;
 }
 
+/* A click or a key moves focus to the frame, which is no tab stop. */
+.map-frame:focus {
+	outline: none;
+}
+
+/* The padlock in the middle of a locked way. */
+.map-padlock circle {
+	fill: var(--surface);
+	stroke: var(--accent);
+	stroke-width: 1.5;
+}
+
+.map-padlock path {
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 1.8;
+	stroke-linejoin: round;
+}
+
 /* Where sight is set apart from what stands on a side: a window's light gap, or a curtain's dots. */
 .map-pane {
 	stroke: var(--surface);

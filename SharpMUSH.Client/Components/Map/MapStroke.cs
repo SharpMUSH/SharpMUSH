@@ -3,25 +3,43 @@ using SharpMUSH.Library.Maps;
 namespace SharpMUSH.Client.Components.Map;
 
 /// <summary>
-/// One drag of the wall pen, in the drawing's own units. It draws either along the sides of places, from corner to corner, or
-/// on the outline of the places inside a dragged box. A click draws the nearest side, or all sides of the clicked place. No UI state, so
-/// the map and the tests share it.
+/// One press or drag of the wall tools, in the drawing's own units: the sides it draws on or selects, by its
+/// <see cref="MapWallShape"/>. No UI state, so the map and the tests share it.
 /// </summary>
-/// <param name="ground">Whether the map has a place at x and y: a side with none on either hand is left out.</param>
-public sealed class MapStroke(MapLayout layout, bool around, Func<(int X, int Y), bool> ground, double x, double y)
+public sealed class MapStroke(MapLayout layout, MapWallShape shape, MapWallGround ground, double x, double y)
 {
 	/// <summary>How far apart the points looked at along a fast drag are, so that it skips no corner.</summary>
 	private const double Step = MapLayout.Cell / 8;
 
+	/// <summary>A pointer that moved less than this has clicked.</summary>
+	private const double Still = MapLayout.Cell / 12;
+
 	private readonly List<Corner> _path = [layout.NearestCorner(x, y)];
 	private (double X, double Y) _at = (x, y);
+	private bool _dragged;
 
-	/// <summary>The pointer went to (x, y). Going back over the last side takes it away again.</summary>
-	public void To(double toX, double toY)
+	/// <summary>The box dragged so far; null for a click, or a shape that is not dragged as a box.</summary>
+	public (double Left, double Top, double Right, double Bottom)? Box =>
+		_dragged && shape is MapWallShape.Rectangle or MapWallShape.Ellipse or MapWallShape.Select
+			? (Math.Min(x, _at.X), Math.Min(y, _at.Y), Math.Max(x, _at.X), Math.Max(y, _at.Y))
+			: null;
+
+	/// <summary>The outline leaves out sides where the loaded part of the map ends.</summary>
+	public bool Cut { get; private set; }
+
+	/// <summary>The pointer went to (x, y). A line that goes back over its last side takes that side away again.</summary>
+	/// <param name="even">A box is kept as wide as it is tall.</param>
+	public void To(double toX, double toY, bool even = false)
 	{
 		var (fromX, fromY) = _at;
+		if (even && shape is MapWallShape.Rectangle or MapWallShape.Ellipse)
+		{
+			var side = Math.Max(Math.Abs(toX - x), Math.Abs(toY - y));
+			(toX, toY) = (toX < x ? x - side : x + side, toY < y ? y - side : y + side);
+		}
 		_at = (toX, toY);
-		if (around) return;
+		_dragged |= Math.Max(Math.Abs(toX - x), Math.Abs(toY - y)) > Still;
+		if (shape != MapWallShape.Line) return;
 		var steps = Math.Max(1, (int)Math.Ceiling(Math.Sqrt((toX - fromX) * (toX - fromX) + (toY - fromY) * (toY - fromY)) / Step));
 		for (var i = 1; i <= steps; i++) Follow(layout.NearestCorner(fromX + (toX - fromX) * i / steps, fromY + (toY - fromY) * i / steps));
 	}
@@ -40,20 +58,28 @@ public sealed class MapStroke(MapLayout layout, bool around, Func<(int X, int Y)
 	}
 
 	/// <summary>
-	/// The sides drawn so far, each once, with the place a one-way side there leads out of: the one on the left of the drag,
-	/// the clicked one, or the one inside the box.
+	/// The sides drawn on or selected so far, each once. A side drawn on is given with the place a one-way door there leads out
+	/// of: the one on the left of a line, the clicked one, or the one inside the outline.
 	/// </summary>
 	public IReadOnlyList<MapSide> Sides()
 	{
-		var sides = around ? Round() : _path.Count > 1 ? Along() : [NearestSide(x, y)];
-		var seen = new HashSet<(int, int, string)>();
-		return [.. sides.Where(side => Touches(side) && seen.Add(MapSides.Owner(layout.SpaceKind, side.X, side.Y, side.Side)))];
+		var sides = shape switch
+		{
+			MapWallShape.Line => _path.Count > 1 ? Along() : [NearestSide(x, y)],
+			MapWallShape.Rectangle => Around(Inside()),
+			MapWallShape.Ellipse => Around(Inside(ellipse: true)),
+			MapWallShape.Terrain => Around(ground.Area(layout.PlaceAt(x, y))),
+			_ => Box is var (left, top, right, bottom) ? ground.StandingIn(left, top, right, bottom)
+				: ground.Owner(NearestSide(x, y)) is var clicked && ground.Stands(clicked) ? [clicked] : [],
+		};
+		var seen = new HashSet<MapSide>();
+		return [.. sides.Where(side => Touches(side) && seen.Add(ground.Owner(side)))];
 	}
 
 	private bool Touches(MapSide side)
 	{
 		var (beyondX, beyondY, _) = MapSides.Beyond(layout.SpaceKind, side.X, side.Y, side.Side);
-		return ground((side.X, side.Y)) || ground((beyondX, beyondY));
+		return ground.Has((side.X, side.Y)) || ground.Has((beyondX, beyondY));
 	}
 
 	private IEnumerable<MapSide> Along() => _path.Zip(_path.Skip(1), (from, to) =>
@@ -71,14 +97,38 @@ public sealed class MapStroke(MapLayout layout, bool around, Func<(int X, int Y)
 			? Math.Abs((x1 - x) * dx + (y1 - y) * dy) : double.MaxValue)!);
 	}
 
-	private IEnumerable<MapSide> Round()
+	/// <summary>The places whose middle is inside the dragged box or its ellipse; the clicked place when there are none.</summary>
+	private IReadOnlySet<(int X, int Y)> Inside(bool ellipse = false)
 	{
-		var (left, right) = (Math.Min(x, _at.X), Math.Max(x, _at.X));
-		var (top, bottom) = (Math.Min(y, _at.Y), Math.Max(y, _at.Y));
-		var places = layout.PlacesOver(left, top, right, bottom).Where(ground).ToHashSet();
-		if (places.Count == 0) places = [layout.PlaceAt(x, y)];
-		return places.SelectMany(place => layout.Sides.Select(side => (Side: new MapSide(place.X, place.Y, side), Beyond: MapSides.Beyond(layout.SpaceKind, place.X, place.Y, side))))
-			.Where(edge => !places.Contains((edge.Beyond.X, edge.Beyond.Y))).Select(edge => edge.Side);
+		var (left, top, right, bottom) = Box ?? (x, y, x, y);
+		var places = layout.PlacesOver(left, top, right, bottom).Where(ground.Has);
+		if (ellipse) places = places.Where(place => Within(layout.PlaceCentre(place.X, place.Y)));
+		var inside = places.ToHashSet();
+		return inside.Count > 0 ? inside : new HashSet<(int X, int Y)> { layout.PlaceAt(x, y) };
+
+		bool Within((double X, double Y) centre)
+		{
+			var (across, down) = ((2 * centre.X - left - right) / (right - left), (2 * centre.Y - top - bottom) / (bottom - top));
+			return across * across + down * down <= 1;
+		}
+	}
+
+	/// <summary>The sides of <paramref name="places"/> with none of them on the other side.</summary>
+	private List<MapSide> Around(IReadOnlySet<(int X, int Y)> places)
+	{
+		var sides = new List<MapSide>();
+		Cut = false;
+		foreach (var (placeX, placeY) in places)
+		{
+			foreach (var side in layout.Sides)
+			{
+				var (beyondX, beyondY, _) = MapSides.Beyond(layout.SpaceKind, placeX, placeY, side);
+				if (places.Contains((beyondX, beyondY))) continue;
+				if (shape == MapWallShape.Terrain && !ground.Knows((beyondX, beyondY))) Cut = true;
+				else sides.Add(new(placeX, placeY, side));
+			}
+		}
+		return sides;
 	}
 }
 

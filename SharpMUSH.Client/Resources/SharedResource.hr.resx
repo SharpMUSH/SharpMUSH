@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Vidljivost na strani {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Zidovi</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Odaberi što crtaš, a zatim to nacrtaj na karti.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Što se crta</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Način crtanja</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Crta po crta</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Obris okvira</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>U drugom smjeru</value>
+    <value>Okreni jednosmjerna vrata</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Poništi: {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Prestani crtati</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: povuci uz crte između mjesta ili klikni jednu crtu.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Odaberi mjesta</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: povuci okvir na karti za crtanje po njegovu obrisu ili klikni mjesto za crtanje na svim njegovim stranama.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Prati crte</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Pravokutnik</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Elipsa</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Oko terena</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Odaberi zidove</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: povuci okvir za crtanje po njegovu obrisu. Drži Shift za kvadrat. Klikni mjesto za crtanje na svim njegovim stranama.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: povuci okvir za crtanje elipse koja u njega stane. Drži Shift za krug.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klikni mjesto za crtanje oko njega i svih mjesta istog terena spojenih s njim.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klikni zid da ga odabereš ili povuci okvir oko više njih. Drži Shift za dodavanje odabiru. Dvaput klikni zid da odabereš sve zidove spojene s njim.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Odabrani zidovi: {0}. Odaberi ikonu da ih promijeniš ili pritisni Delete da ih izbrišeš.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Ovaj se teren nastavlja izvan učitanog dijela karte i obris ondje staje. Pomakni kartu u tom smjeru i ponovno klikni teren da nacrtaš ostatak.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nema što poništiti</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klikni mjesto da ga urediš ili odaberi ikonu za crtanje zidova.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: povuci uz crte između mjesta ili klikni jednu crtu.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Zaključana vrata</value>

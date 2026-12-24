@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Udsyn ved side {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Mure</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Vælg, hvad du vil tegne, og tegn det på kortet.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Hvad der tegnes</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Sådan tegnes der</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Linje for linje</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Omridset af en ramme</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>Den anden vej</value>
+    <value>Vend envejsdøre om</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Fortryd {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Stop med at tegne</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: træk langs linjerne mellem stederne, eller klik på en linje.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Vælg steder</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: træk en ramme på kortet for at tegne langs dens omrids, eller klik på et sted for at tegne på alle dets sider.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Følg linjerne</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rektangel</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Rundt om terræn</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Vælg vægge</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: træk en ramme for at tegne langs dens omrids. Hold Shift nede for et kvadrat. Klik på et sted for at tegne på alle dets sider.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: træk en ramme for at tegne den ellipse, der passer i den. Hold Shift nede for en cirkel.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klik på et sted for at tegne rundt om det og alle steder med samme terræn, der hænger sammen med det.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klik på en væg for at vælge den, eller træk en ramme om flere. Hold Shift nede for at føje til valget. Dobbeltklik på en væg for at vælge alle vægge, der hænger sammen med den.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Valgte vægge: {0}. Vælg et ikon for at ændre dem, eller tryk på Delete for at viske dem ud.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Terrænet fortsætter uden for den indlæste del af kortet, og omridset stopper der. Rul kortet den vej, og klik på terrænet igen for at tegne resten.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Intet at fortryde</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klik på et sted for at redigere det, eller vælg et ikon for at tegne vægge.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: træk langs linjerne mellem stederne, eller klik på en linje.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Låst dør</value>

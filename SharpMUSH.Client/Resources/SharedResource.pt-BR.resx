@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Visão no lado {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Paredes</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Escolha o que desenhar e desenhe no mapa.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>O que desenhar</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Como desenhar</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Linha por linha</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>O contorno de uma caixa</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>No outro sentido</value>
+    <value>Virar as portas de mão única</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Desfazer {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Parar de desenhar</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: arraste ao longo das linhas entre os lugares ou clique em uma linha.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Escolher lugares</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: arraste uma caixa no mapa para desenhar ao longo do contorno dela ou clique em um lugar para desenhar em todos os lados dele.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Seguir as linhas</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Retângulo</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Elipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Em volta do terreno</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Selecionar paredes</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: arraste uma caixa para desenhar ao longo do contorno dela. Segure Shift para um quadrado. Clique em um lugar para desenhar em todos os lados dele.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: arraste uma caixa para desenhar a elipse que cabe nela. Segure Shift para um círculo.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: clique em um lugar para desenhar em volta dele e de todos os lugares do mesmo terreno ligados a ele.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Clique em uma parede para selecioná-la ou arraste uma caixa em volta de várias. Segure Shift para adicionar à seleção. Clique duas vezes em uma parede para selecionar todas as paredes ligadas a ela.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Paredes selecionadas: {0}. Escolha um ícone para mudá-las ou pressione Delete para apagá-las.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Este terreno continua além da parte carregada do mapa, e o contorno para ali. Role o mapa para aquele lado e clique de novo no terreno para desenhar o resto.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nada para desfazer</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Clique em um lugar para editá-lo ou escolha um ícone para desenhar paredes.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: arraste ao longo das linhas entre os lugares ou clique em uma linha.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Porta trancada</value>

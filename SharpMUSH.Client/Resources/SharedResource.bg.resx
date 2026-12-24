@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Видимост при страна {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Стени</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Изберете какво да рисувате, после го нарисувайте на картата.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Какво се рисува</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Как да се рисува</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Линия по линия</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Контурът на правоъгълник</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>В другата посока</value>
+    <value>Обръщане на еднопосочните врати</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Отмяна на {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Край на рисуването</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: плъзнете по линиите между местата или щракнете върху една линия.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Избор на места</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: очертайте правоъгълник на картата, за да рисувате по контура му, или щракнете върху място, за да рисувате по всичките му страни.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>По линиите</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Правоъгълник</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Елипса</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Около терен</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Избор на стени</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: очертайте рамка, за да рисувате по контура ѝ. Задръжте Shift за квадрат. Щракнете върху място, за да рисувате по всичките му страни.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: очертайте рамка, за да нарисувате елипсата, която се побира в нея. Задръжте Shift за кръг.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: щракнете върху място, за да рисувате около него и всички свързани с него места със същия терен.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Щракнете върху стена, за да я изберете, или очертайте рамка около няколко. Задръжте Shift, за да добавите към избора. Щракнете двукратно върху стена, за да изберете всички свързани с нея.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Избрани стени: {0}. Изберете икона, за да ги промените, или натиснете Delete, за да ги изтриете.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Този терен продължава извън заредената част на картата и контурът спира там. Превъртете картата нататък и щракнете отново върху терена, за да нарисувате останалото.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Няма какво да се отмени</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Щракнете върху място, за да го редактирате, или изберете икона, за да рисувате стени.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: плъзнете по линиите между местата или щракнете върху една линия.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Заключена врата</value>

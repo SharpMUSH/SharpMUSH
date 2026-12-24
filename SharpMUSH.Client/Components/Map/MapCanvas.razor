@@ -317,7 +317,7 @@
         @if (Editing && Pen is not null && Layout.Space is not null)
         {
             <MapWallPen Tool="Pen" Layout="Layout" Left="_left" Top="_top" Width="_width" Height="_height" Zoom="Zoom"
-                        Ground="_placeAt.ContainsKey" OnDrawn="OnDrawn" />
+                        Cells="@(Cells?.Level == Level ? Cells : null)" OnDrawn="OnDrawn" OnSelected="OnWallsSelected" />
         }
     </figure>
 </div>
@@ -334,6 +334,9 @@
 
     /// <summary>The builder drew on these sides. Each is given with the place a one-way side there leads out of.</summary>
     [Parameter] public EventCallback<IReadOnlyList<MapSide>> OnDrawn { get; set; }
+
+    /// <summary>The builder selected other sides, kept in <see cref="Pen"/>.</summary>
+    [Parameter] public EventCallback OnWallsSelected { get; set; }
 
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
@@ -991,6 +994,13 @@
             return;
         }
         <line class="@(under ? "map-wall-under" : wall.Kind == MapWallKinds.Lock ? "map-wall map-wall--lock" : "map-wall")" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+        @if (!under && wall.Kind == MapWallKinds.Lock)
+        {
+            <g class="map-padlock" transform="translate(@Num((x1 + x2) / 2) @Num((y1 + y2) / 2))">
+                <circle r="11" />
+                <path d="M-5 -1h10v7h-10zM-3 -1v-2a3 3 0 0 1 6 0v2" />
+            </g>
+        }
     };
 
     /// <summary>

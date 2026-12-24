@@ -1453,7 +1453,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
 		await Press(cut, "NavMapEdit");
 		await Assert.That(cut.FindAll(".map-pen")).IsEmpty();
-		await Press(cut, "NavMapSideStatewall");
+		await Tool(cut, "NavMapSideStatewall");
 
 		// Across the middle of place 0,1, from one corner of its top side to the other.
 		var layout = cut.FindComponent<MapCanvas>().Instance.Layout;
@@ -1480,11 +1480,70 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-pen")).IsEmpty().Because("the map is only looked at while the plan is reviewed");
 		await Assert.That(cut.Find(".map-review-commands").TextContent).IsEqualTo("@world/wall #59/0,1,0/n=wall");
 		await Press(cut, "NavMapBackToMap");
-		await cut.FindAll(".map-walls button").First(button => button.TextContent.Contains("NavMapWallsUndo")).ClickAsync();
+
+		// The wall is selected, made a window, put back by Ctrl+Z, selected again and erased with Delete.
+		await Tool(cut, "NavMapWallsShapeSelect");
+		await ClickAsync((x1 + x2) / 2, y1 + 4);
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapWallsSelected(1)");
+		await Tool(cut, "NavMapWallswindow");
+		await Assert.That(cut.FindAll(".map-pane--clear").Count).IsEqualTo(1);
+		await cut.Find(".map-sheet").KeyDownAsync(new KeyboardEventArgs { Key = "z", CtrlKey = true });
+		await Assert.That(cut.FindAll(".map-pane--clear")).IsEmpty();
+		await Assert.That(cut.FindAll(".map-wall").Count).IsEqualTo(walls + 1);
+		await ClickAsync((x1 + x2) / 2, y1 + 4);
+		await cut.Find(".map-sheet").KeyDownAsync(new KeyboardEventArgs { Key = "Delete" });
 		await Assert.That(cut.FindAll(".map-wall").Count).IsEqualTo(walls);
+
+		// Escape ends a drag without drawing. Pressed again, it stops drawing.
+		await Tool(cut, "NavMapWallsShapeRectangle");
+		await cut.Find(".map-pen").TriggerEventAsync("onpointerdown", At(x1, y1));
+		await cut.Find(".map-pen").TriggerEventAsync("onpointermove", At(x2, y2 + 90));
+		await Assert.That(cut.FindAll(".map-pen-box").Count).IsEqualTo(1);
+		await cut.Find(".map-sheet").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+		await Assert.That(cut.FindAll(".map-pen-box")).IsEmpty();
+		await Assert.That(cut.FindAll(".map-pen").Count).IsEqualTo(1);
+		await cut.Find(".map-sheet").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+		await Assert.That(cut.FindAll(".map-pen")).IsEmpty();
+
+		await Tool(cut, "NavMapSideStatewall");
 		await Press(cut, "NavMapWallsStop");
 		await Assert.That(cut.FindAll(".map-pen")).IsEmpty();
+
+		async Task ClickAsync(double x, double y)
+		{
+			await cut.Find(".map-pen").TriggerEventAsync("onpointerdown", At(x, y));
+			await cut.Find(".map-pen").TriggerEventAsync("onpointerup", At(x, y, buttons: 0));
+		}
 	}
+
+	[Test]
+	public async Task AOneWayDoorIsTurnedAround()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+		await Tool(cut, "NavMapWallsoneway");
+		var canvas = cut.FindComponent<MapCanvas>();
+		await cut.InvokeAsync(() => canvas.Instance.OnDrawn.InvokeAsync([new(0, 1, "n")]));
+		await Tool(cut, "NavMapWallsShapeSelect");
+		var tools = cut.FindComponent<MapWallBar>().Instance.Tool;
+		await cut.InvokeAsync(() =>
+		{
+			tools.Select([new MapWallGround(canvas.Instance.Layout, canvas.Instance.Cells).Owner(new(0, 1, "n"))], add: false);
+			return canvas.Instance.OnWallsSelected.InvokeAsync();
+		});
+		await Tool(cut, "NavMapWallsReverse");
+		await Press(cut, "NavMapReview");
+
+		await Assert.That(cut.FindAll(".map-review-commands").Select(commands => commands.TextContent)).IsEquivalentTo(
+			["@world/wall #59/0,1,0/n=oneway", "@world/wall #59/0,2,0/s=oneway"]);
+	}
+
+	/// <summary>Presses one of the wall tools over the map, by the name it is read out with.</summary>
+	private static Task Tool(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll(".map-tool").Single(button => button.GetAttribute("aria-label") == label).ClickAsync();
 
 	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>
 	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync(MapTilesDto? tiles = null)

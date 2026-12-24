@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Vederea la latura {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Ziduri</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Alege ce desenezi, apoi desenează pe hartă.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Ce se desenează</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Cum se desenează</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Linie cu linie</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Conturul unui chenar</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>În sens invers</value>
+    <value>Întoarce ușile cu sens unic</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Anulează {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Oprește desenarea</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: trage de-a lungul liniilor dintre locuri sau apasă pe o linie.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Alege locuri</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: trage un chenar pe hartă ca să desenezi pe conturul lui sau apasă pe un loc ca să desenezi pe toate laturile lui.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Urmează liniile</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Dreptunghi</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Elipsă</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>În jurul terenului</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Selectează ziduri</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: trage un chenar ca să desenezi pe conturul lui. Ține apăsat Shift pentru un pătrat. Apasă pe un loc ca să desenezi pe toate laturile lui.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: trage un chenar ca să desenezi elipsa care încape în el. Ține apăsat Shift pentru un cerc.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: apasă pe un loc ca să desenezi în jurul lui și al tuturor locurilor cu același teren legate de el.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Apasă pe un zid ca să-l selectezi sau trage un chenar în jurul mai multora. Ține apăsat Shift ca să adaugi la selecție. Apasă de două ori pe un zid ca să selectezi toate zidurile legate de el.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Ziduri selectate: {0}. Alege o pictogramă ca să le schimbi sau apasă Delete ca să le ștergi.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Terenul continuă dincolo de partea încărcată a hărții, iar conturul se oprește acolo. Derulează harta în direcția aceea și apasă din nou pe teren ca să desenezi restul.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nimic de anulat</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Apasă pe un loc ca să-l editezi sau alege o pictogramă ca să desenezi ziduri.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: trage de-a lungul liniilor dintre locuri sau apasă pe o linie.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Ușă încuiată</value>

@@ -107,7 +107,7 @@ The north sides of 10 places are now walls.
 
 With `:<x2>,<y2>`, sets that side of every place in the box between the two corners, at most 4096 places. `@world/lock` and [@world sight] can also be given a box.
 
-In the portal, pick Edit map and use the Walls section to draw walls on the map.
+In the portal, pick Edit map and use the icons over the map to draw walls.
 
 ## Locks
 

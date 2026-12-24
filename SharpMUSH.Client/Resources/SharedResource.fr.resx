@@ -10573,26 +10573,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Vue au côté {0} : {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Murs</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Choisissez quoi dessiner, puis dessinez-le sur la carte.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Que dessiner</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Façon de dessiner</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Ligne par ligne</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Le contour d’un rectangle</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>Dans l’autre sens</value>
+    <value>Retourner les portes à sens unique</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Annuler {0}</value>
@@ -10600,11 +10588,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Arrêter de dessiner</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0} : faites glisser le long des lignes entre les lieux ou cliquez sur une ligne.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Choisir des lieux</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0} : tracez un rectangle sur la carte pour dessiner le long de son contour, ou cliquez sur un lieu pour dessiner sur tous ses côtés.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Suivre les lignes</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rectangle</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Autour du terrain</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Sélectionner des murs</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0} : tracez un cadre pour dessiner le long de son contour. Maintenez Maj pour un carré. Cliquez sur un lieu pour dessiner sur tous ses côtés.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0} : tracez un cadre pour dessiner l’ellipse qui y tient. Maintenez Maj pour un cercle.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0} : cliquez sur un lieu pour dessiner autour de lui et de tous les lieux du même terrain qui lui sont reliés.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Cliquez sur un mur pour le sélectionner, ou tracez un cadre autour de plusieurs. Maintenez Maj pour en ajouter à la sélection. Double-cliquez sur un mur pour sélectionner tous les murs qui lui sont reliés.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Murs sélectionnés : {0}. Choisissez une icône pour les changer, ou appuyez sur Suppr pour les effacer.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Ce terrain continue au-delà de la partie chargée de la carte, et le contour s’arrête là. Faites défiler la carte de ce côté et cliquez de nouveau sur le terrain pour dessiner le reste.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Rien à annuler</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Cliquez sur un lieu pour le modifier, ou choisissez une icône pour dessiner des murs.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0} : faites glisser le long des lignes entre les lieux ou cliquez sur une ligne.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Porte verrouillée</value>

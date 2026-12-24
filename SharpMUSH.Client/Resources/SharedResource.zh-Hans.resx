@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>边{0}的视线：{1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>墙</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>选择要画什么，然后画在地图上。</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>画什么</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>绘制方式</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>逐条线</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>方框的轮廓</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>改为反方向</value>
+    <value>调转单向门</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>撤销{0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>停止绘制</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}：沿着地点之间的线拖动，或点击一条线。</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>选择地点</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}：在地图上拖出一个方框，沿其轮廓绘制；或点击一个地点，在它的所有边上绘制。</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>沿线绘制</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>矩形</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>椭圆</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>围绕地形</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>选择墙</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}：拖出一个方框，沿其轮廓绘制。按住 Shift 可画正方形。点击一个地点，在它的所有边上绘制。</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}：拖出一个方框，绘制其中的椭圆。按住 Shift 可画圆。</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}：点击一个地点，围绕它以及与它相连的所有同类地形绘制。</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>点击一面墙即可选中，或拖出方框选中多面。按住 Shift 可加入选择。双击一面墙可选中与它相连的所有墙。</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>已选中的墙：{0}。选择一个图标来更改它们，或按 Delete 擦除。</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>这片地形延伸到地图已加载部分之外，轮廓在那里中断。请将地图滚动到那边，再次点击该地形以绘制其余部分。</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>没有可撤销的操作</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>点击一个地点进行编辑，或选择一个图标来绘制墙。</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}：沿着地点之间的线拖动，或点击一条线。</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>上锁的门</value>

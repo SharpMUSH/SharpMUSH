@@ -207,15 +207,7 @@
                     }
                     else
                     {
-                        @if (Drawing is { } drawing)
-                        {
-                            <div class="map-placing-top" @ref="_placingTop"></div>
-                            <div class="map-placing" role="status">
-                                <span>@drawing</span>
-                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => _builder?.StopDrawing())">@Loc["NavMapWallsStop"]</MudButton>
-                            </div>
-                        }
-                        else if (Placing is { } waiting)
+                        @if (Placing is { } waiting)
                         {
                             <div class="map-placing-top" @ref="_placingTop"></div>
                             <div class="map-placing" role="status">
@@ -227,16 +219,24 @@
                                 <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</MudButton>
                             </div>
                         }
-                        <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
-                                   Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
-                                   Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="ShownCells()" Placing="@(Placing is not null)" Pen="@(_editing ? _builder?.Pen : null)" OnDrawn="DrawnAsync" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                        @* The wall tools' shortcuts work while focus is on the map or its tools. *@
+                        <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
+                            @if (Walling)
+                            {
+                                <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
+                                            OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" OnUndo="UndoWallsAsync" />
+                            }
+                            <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
+                                       Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
+                                       Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
+                                       Cells="ShownCells()" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                        </div>
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
                             <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
                                 <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
-                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
                                             OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                             </KitCard>
                         }
@@ -396,6 +396,7 @@
 
     private void StopEditing()
     {
+        _walls = new();
         (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects, _sight) = (false, null, null, null, null, null, null, null);
         // An answer still on its way is for the plan that is gone.
         _effectsAsked++;
@@ -430,18 +431,71 @@
     /// <summary>What the builder is to do on the map while an item is being placed; null when none is.</summary>
     private string? Placing => _editing && _builder is { Placing: true } builder ? builder.PlacingText : null;
 
-    /// <summary>What the builder is drawing on the sides of places; null when they are not.</summary>
-    private string? Drawing => _editing && _builder is { Pen: not null } builder ? builder.PenText : null;
+    private MapWallTool _walls = new();
 
-    private Task DrawnAsync(IReadOnlyList<MapSide> sides) => _builder?.DrawAsync(sides) ?? Task.CompletedTask;
+    /// <summary>The wall tools are over the map: it is being edited, and its places have sides to draw on.</summary>
+    private bool Walling => _editing && _plan is not null && Shown is { Space: not null, HasWays: false } && Placing is null && _builder is not { Reviewing: true };
+
+    /// <summary>A wall tool was chosen. Choosing one ends placing an item.</summary>
+    private void WallTool()
+    {
+        if (_builder is { Placing: true } builder) builder.StopPlacing();
+    }
+
+    private Task DrawWallsAsync(IReadOnlyList<MapSide> sides) => WallsAsync(_plan!.DrawSides(sides, _level, _walls.Brush, _walls.Reason));
+
+    private Task ChangeWallsAsync(MapWallBrush brush)
+    {
+        var changed = _plan!.ChangeSides(_walls.Selected, _level, brush, "");
+        if (brush == MapWallBrush.Erase) _walls.Selected.Clear();
+        return WallsAsync(changed);
+    }
+
+    private Task TurnWallsAsync() => WallsAsync(_plan!.TurnSides(_walls.Selected, _level));
+
+    private Task WallsAsync(bool changed) => changed ? PlanChangedAsync(null) : Task.CompletedTask;
+
+    private Task UndoWallsAsync()
+    {
+        if (_plan?.LastWalls(_level) is not { } last) return Task.CompletedTask;
+        _plan.Drop(last.Key);
+        // The undone walls may have been selected.
+        _walls.Selected.Clear();
+        return PlanChangedAsync(null);
+    }
+
+    /// <summary>The wall tools' keys: Escape ends a drag without drawing, else clears the selection, else stops drawing. Delete erases the selection. Ctrl+Z undoes.</summary>
+    private Task WallKeyAsync(KeyboardEventArgs e)
+    {
+        if (!Walling) return Task.CompletedTask;
+        switch (e.Key)
+        {
+            case "Escape" when _walls.Dragging:
+                _walls.Dragging = false;
+                return Task.CompletedTask;
+            case "Escape" when _walls.Selected.Count > 0:
+                _walls.Selected.Clear();
+                return Task.CompletedTask;
+            case "Escape":
+                _walls.Use(null);
+                return Task.CompletedTask;
+            case "Delete" or "Backspace" when _walls.Selected.Count > 0:
+                return ChangeWallsAsync(MapWallBrush.Erase);
+            case "z" or "Z" when (e.CtrlKey || e.MetaKey) && !e.ShiftKey:
+                return UndoWallsAsync();
+            default:
+                return Task.CompletedTask;
+        }
+    }
 
     /// <summary>Where the bar over the map starts, which stays put as the bar follows the page.</summary>
     private ElementReference _placingTop;
 
-    /// <summary>The builder started or stopped placing a picture or drawing walls; starting scrolls the map into view.</summary>
+    /// <summary>The builder started or stopped placing an item, which ends drawing walls; starting scrolls the map into view.</summary>
     private async Task PlacingAsync()
     {
-        if (Placing is null && Drawing is null) return;
+        if (Placing is null) return;
+        _walls.Use(null);
         // The page draws the bar over the map first.
         await Task.Yield();
         try

@@ -33,7 +33,7 @@ Whether people can see across something is set apart from whether they can walk 
 
 If one place can be seen from another, the reverse is true too. People only see places on their own level of the map.
 
-In the portal, pick Edit map and choose a place. Tick "Shade what cannot be seen from here" to see the view from it, including changes you have planned to terrain types and sides. The Walls section draws walls, windows and curtains.
+In the portal, pick Edit map and choose a place. Tick "Shade what cannot be seen from here" to see the view from it, including changes you have planned to terrain types and sides. The icons over the map draw walls, windows and curtains.
 
 ::: seealso
 - [@world]

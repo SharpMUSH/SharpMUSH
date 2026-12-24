@@ -1,0 +1,113 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The wall tools, over the map while it is edited: what a press on the map does, what it draws, and what the chosen tool
+   does. The drawing itself is done on the map (MapWallPen); each drag joins the plan as one change. *@
+<div class="map-tools">
+    <div class="map-tools-icons">
+        <div class="map-tools-group" role="group" aria-label="@Loc["NavMapWallsShape"]">
+            @foreach (var shape in Shapes)
+            {
+                @Icon(MapWallIcons.Shape(shape), Loc[Label(shape)], null, Tool.Shape == shape, false, () => UseAsync(shape))
+            }
+        </div>
+        <div class="map-tools-group" role="group" aria-label="@Loc["NavMapWallsBrush"]">
+            @foreach (var brush in MapWallBrush.For(Plan.Reality))
+            {
+                @Icon(MapWallIcons.Brush(brush.Key), Loc[Label(brush.Key)], Loc[$"NavMapWallsAbout{brush.Key}"], Drawing && Tool.Brush.Key == brush.Key, false, () => TakeAsync(brush))
+            }
+        </div>
+        <div class="map-tools-group">
+            @if (Tool.Selecting)
+            {
+                @Icon(MapWallIcons.Turn, Loc["NavMapWallsReverse"], null, null, !CanTurn, () => OnTurn.InvokeAsync())
+            }
+            else if (Drawing && Tool.Brush == MapWallBrush.OneWay)
+            {
+                @Icon(MapWallIcons.Turn, Loc["NavMapWallsReverse"], null, Tool.Reverse, false, TurnAsync)
+            }
+            @Icon(Icons.Material.Outlined.Undo, Last is null ? Loc["NavMapWallsUndoNone"] : Loc["NavMapWallsUndo", $"{Loc[Label(Last.Other!)].Value} × {Last.Name}"], null, null, Last is null, () => OnUndo.InvokeAsync())
+        </div>
+        @if (Tool.Shape is not null)
+        {
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</MudButton>
+        }
+    </div>
+    <div class="map-tools-now">
+        <p class="map-tools-hint" role="status">@Hint</p>
+        @if (Drawing && Tool.Brush.Refuses)
+        {
+            @* What is typed here is not a shortcut. *@
+            <div class="map-tools-reason" @onkeydown:stopPropagation="true">
+                <MudTextField T="string" @bind-Value="Tool.Reason" Label="@Loc["NavMapSideReason"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<MapWallShape?> Shapes =
+        [null, MapWallShape.Line, MapWallShape.Rectangle, MapWallShape.Ellipse, MapWallShape.Terrain, MapWallShape.Select];
+
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapWallTool Tool { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>A one-way door is among the selected sides.</summary>
+    [Parameter] public bool CanTurn { get; set; }
+
+    /// <summary>A shape or what it draws was chosen, or drawing was stopped.</summary>
+    [Parameter] public EventCallback OnTool { get; set; }
+
+    /// <summary>The selected sides are to become this.</summary>
+    [Parameter] public EventCallback<MapWallBrush> OnChange { get; set; }
+
+    /// <summary>The selected one-way doors are to lead the other way.</summary>
+    [Parameter] public EventCallback OnTurn { get; set; }
+
+    [Parameter] public EventCallback OnUndo { get; set; }
+
+    private bool Drawing => Tool is { Shape: not null, Selecting: false };
+
+    private MapChange? Last => Plan.LastWalls(Level);
+
+    private string Hint => Tool switch
+    {
+        { Shape: null } => Loc["NavMapWallsHintNone"],
+        { Cut: true } => Loc["NavMapWallsCut"],
+        { Selecting: true, Selected.Count: > 0 } => Loc["NavMapWallsSelected", Tool.Selected.Count],
+        { Selecting: true } => Loc["NavMapWallsHintSelect"],
+        _ => $"{Loc[$"NavMapWallsHint{Tool.Shape}", Loc[Label(Tool.Brush.Key)].Value]} {Loc[$"NavMapWallsAbout{Tool.Brush.Key}"]}",
+    };
+
+    private Task UseAsync(MapWallShape? shape)
+    {
+        Tool.Use(shape);
+        return OnTool.InvokeAsync();
+    }
+
+    private Task TakeAsync(MapWallBrush brush)
+    {
+        if (Tool.Selected.Count > 0) return OnChange.InvokeAsync(brush);
+        Tool.Take(brush);
+        return OnTool.InvokeAsync();
+    }
+
+    private Task TurnAsync()
+    {
+        Tool.Reverse = !Tool.Reverse;
+        return OnTool.InvokeAsync();
+    }
+
+    private static string Label(MapWallShape? shape) => $"NavMapWallsShape{shape?.ToString() ?? "None"}";
+
+    /// <summary>The resource key of the name of what is drawn.</summary>
+    public static string Label(string brush) => brush is "wall" or "ordinary" ? $"NavMapSideState{brush}" : $"NavMapWalls{brush}";
+
+    private RenderFragment Icon(string icon, string label, string? about, bool? pressed, bool disabled, Func<Task> press) => __builder =>
+    {
+        <button type="button" class="map-tool" aria-label="@label" title="@(about is null ? label : $"{label}: {about}")" disabled="@disabled"
+                aria-pressed="@(pressed switch { true => "true", false => "false", null => null })" @onclick="press">
+            <MudIcon Icon="@icon" Size="Size.Small" />
+        </button>
+    };
+}

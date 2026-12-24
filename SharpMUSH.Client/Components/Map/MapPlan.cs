@@ -610,7 +610,7 @@ public sealed partial class MapPlan(MapDto map)
 		{
 			var sight = panes.GetValueOrDefault(Owner(side)) ?? "";
 			var states = !Stands(side);
-			var sees = brush.State == OrdinarySide || sight != brush.Sight;
+			var sees = brush.Sight is not null && (brush.State == OrdinarySide || sight != brush.Sight);
 			if (states || sees) changes.Add(new(side, z, states ? brush.State : null, states ? NullIfEmpty(why) : null, sees ? brush.Sight : null));
 		}
 		if (changes.Count == 0) return false;
@@ -621,7 +621,7 @@ public sealed partial class MapPlan(MapDto map)
 			steps.Add(new($"@world/wall {Land}/{box.Text}/{side}={value}", StateCheck(box.X, box.Y, z, side, brush.State), "1"));
 		foreach (var (box, side) in Runs(changes.Where(change => change.Sight is not null), z))
 		{
-			var (check, expected) = SightCheck(box.X, box.Y, z, side, brush.Sight);
+			var (check, expected) = SightCheck(box.X, box.Y, z, side, brush.Sight!);
 			steps.Add(new($"@world/sight {Land}/{box.Text}/{side}={brush.Sight}", check, expected));
 		}
 		Upsert(new($"walls:{++_next}", MapChangeKind.Walls, Map.Map.Id, changes.Count.ToString(CultureInfo.InvariantCulture), steps)
@@ -637,6 +637,27 @@ public sealed partial class MapPlan(MapDto map)
 				&& (wall.Kind != MapWallKinds.OneWay || (wall.X, wall.Y, wall.Side) == (side.X, side.Y, side.Side));
 		}
 	}
+
+	/// <summary>The one-way doors among <paramref name="sides"/> of level <paramref name="z"/>, each with the place it leads out of.</summary>
+	public IReadOnlyList<MapSide> OneWays(IReadOnlySet<MapSide> sides, int z) =>
+		sides.Count == 0 || Stored is not { } read || read.Level != z ? [] :
+		[.. Preview(read).Walls.Where(wall => wall.Kind == MapWallKinds.OneWay).Select(wall => new MapSide(wall.X, wall.Y, wall.Side)).Where(wall => sides.Contains(Owner(wall)))];
+
+	/// <summary>Makes <paramref name="sides"/>, which are selected on level <paramref name="z"/>, what <paramref name="brush"/> draws. A one-way door there keeps its direction.</summary>
+	public bool ChangeSides(IReadOnlySet<MapSide> sides, int z, MapWallBrush brush, string reason)
+	{
+		var leads = OneWays(sides, z);
+		return DrawSides(leads.Concat(sides.Except(leads.Select(Owner))), z, brush, reason);
+	}
+
+	/// <summary>Makes the one-way doors among <paramref name="sides"/> lead the other way.</summary>
+	public bool TurnSides(IReadOnlySet<MapSide> sides, int z) =>
+		DrawSides(OneWays(sides, z).Select(side => MapSides.Beyond(SpaceKind, side.X, side.Y, side.Side)).Select(side => new MapSide(side.X, side.Y, side.Side)),
+			z, MapWallBrush.OneWay with { Sight = null }, "");
+
+	/// <summary>The last change to walls on level <paramref name="z"/>, in the reality planned for; null when there is none.</summary>
+	public MapChange? LastWalls(int z) =>
+		_changes.LastOrDefault(change => change.Kind == MapChangeKind.Walls && change.Reality == Reality && change.Sides[0].Z == z);
 
 	private string SpaceKind => Map.Space?.Kind ?? MapSpaces.Square;
 

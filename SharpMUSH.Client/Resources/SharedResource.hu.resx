@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Kilátás a(z) {0} oldalon: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Falak</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Válassza ki, mit rajzol, majd rajzolja meg a térképen.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Mit rajzol</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>A rajzolás módja</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Vonalanként</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Egy keret körvonala</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>A másik irányba</value>
+    <value>Egyirányú ajtók megfordítása</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Visszavonás: {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Rajzolás befejezése</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: húzza végig a helyek közötti vonalak mentén, vagy kattintson egy vonalra.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Helyek kiválasztása</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: húzzon keretet a térképen, hogy a körvonala mentén rajzoljon, vagy kattintson egy helyre, hogy minden oldalára rajzoljon.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>A vonalak mentén</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Téglalap</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellipszis</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Terep körül</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Falak kijelölése</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: húzzon keretet, hogy a körvonala mentén rajzoljon. Négyzethez tartsa lenyomva a Shift billentyűt. Kattintson egy helyre, hogy minden oldalára rajzoljon.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: húzzon keretet a bele illő ellipszis megrajzolásához. Körhöz tartsa lenyomva a Shift billentyűt.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: kattintson egy helyre, hogy körberajzolja azt és a hozzá kapcsolódó, azonos terepű helyeket.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Kattintson egy falra a kijelöléséhez, vagy húzzon keretet több köré. A Shift lenyomva tartásával bővíti a kijelölést. Kattintson duplán egy falra a hozzá kapcsolódó összes fal kijelöléséhez.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Kijelölt falak: {0}. Válasszon ikont a módosításukhoz, vagy nyomja meg a Delete billentyűt a törlésükhöz.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Ez a terep túlnyúlik a térkép betöltött részén, és a körvonal ott megáll. Görgesse arra a térképet, és kattintson újra a terepre a többi megrajzolásához.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nincs mit visszavonni</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Kattintson egy helyre a szerkesztéséhez, vagy válasszon ikont falak rajzolásához.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: húzza végig a helyek közötti vonalak mentén, vagy kattintson egy vonalra.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Zárt ajtó</value>

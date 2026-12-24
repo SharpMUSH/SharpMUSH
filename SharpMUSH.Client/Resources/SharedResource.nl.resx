@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Zicht bij zijde {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Muren</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Kies wat je tekent en teken het op de kaart.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Wat je tekent</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Manier van tekenen</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Lijn voor lijn</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>De omtrek van een kader</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>De andere kant op</value>
+    <value>Eenrichtingsdeuren omdraaien</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>{0} ongedaan maken</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Stoppen met tekenen</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: sleep langs de lijnen tussen de plaatsen of klik op één lijn.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Plaatsen kiezen</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: sleep een kader op de kaart om langs de omtrek te tekenen, of klik op een plaats om op alle zijden te tekenen.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>De lijnen volgen</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rechthoek</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellips</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Rond terrein</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Muren selecteren</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: sleep een kader om langs de omtrek te tekenen. Houd Shift ingedrukt voor een vierkant. Klik op een plaats om op alle zijden te tekenen.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: sleep een kader om de ellips te tekenen die erin past. Houd Shift ingedrukt voor een cirkel.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klik op een plaats om te tekenen rond die plaats en alle plaatsen met hetzelfde terrein die ermee verbonden zijn.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klik op een muur om die te selecteren of sleep een kader om meerdere. Houd Shift ingedrukt om aan de selectie toe te voegen. Dubbelklik op een muur om alle muren te selecteren die ermee verbonden zijn.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Geselecteerde muren: {0}. Kies een pictogram om ze te wijzigen of druk op Delete om ze te wissen.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Dit terrein loopt door buiten het geladen deel van de kaart en de omtrek stopt daar. Schuif de kaart die kant op en klik opnieuw op het terrein om de rest te tekenen.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Niets om ongedaan te maken</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klik op een plaats om die te bewerken of kies een pictogram om muren te tekenen.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: sleep langs de lijnen tussen de plaatsen of klik op één lijn.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Deur op slot</value>

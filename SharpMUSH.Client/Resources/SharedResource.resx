@@ -16950,26 +16950,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>View through side {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Walls</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Choose what to draw, then draw it on the map.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>What to draw</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>How to draw</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Line by line</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>The outline of a box</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>Point the other way</value>
+    <value>Turn one-way doors around</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Undo {0}</value>
@@ -16977,11 +16965,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Stop drawing</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: drag along the lines between places, or click one line.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Choose places</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: drag a box on the map to draw along its outline, or click a place to draw on all its sides.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Follow the lines</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rectangle</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellipse</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Around terrain</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Select walls</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: drag a box to draw along its outline. Hold Shift for a square. Click a place to draw on all its sides.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: drag a box to draw the ellipse that fits in it. Hold Shift for a circle.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: click a place to draw around it and all places of the same terrain joined to it.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Click a wall to select it, or drag a box around several. Hold Shift to add to the selection. Double-click a wall to select all walls joined to it.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Walls selected: {0}. Choose an icon to change them, or press Delete to erase them.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>This terrain goes on past the loaded part of the map, and the outline stops there. Scroll the map that way and click the terrain again to draw the rest.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Nothing to undo</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Click a place to edit it, or choose an icon to draw walls.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: drag along the lines between places, or click one line.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Locked door</value>

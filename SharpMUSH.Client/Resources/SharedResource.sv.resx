@@ -11259,26 +11259,14 @@
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Sikt vid sida {0}: {1}</value>
   </data>
-  <data name="NavMapWalls" xml:space="preserve">
-    <value>Väggar</value>
-  </data>
-  <data name="NavMapWallsNote" xml:space="preserve">
-    <value>Välj vad du vill rita och rita det på kartan.</value>
-  </data>
   <data name="NavMapWallsBrush" xml:space="preserve">
     <value>Vad som ritas</value>
   </data>
   <data name="NavMapWallsShape" xml:space="preserve">
     <value>Så ritas det</value>
   </data>
-  <data name="NavMapWallsAlong" xml:space="preserve">
-    <value>Linje för linje</value>
-  </data>
-  <data name="NavMapWallsAround" xml:space="preserve">
-    <value>Konturen av en ram</value>
-  </data>
   <data name="NavMapWallsReverse" xml:space="preserve">
-    <value>Åt andra hållet</value>
+    <value>Vänd enkelriktade dörrar</value>
   </data>
   <data name="NavMapWallsUndo" xml:space="preserve">
     <value>Ångra {0}</value>
@@ -11286,11 +11274,50 @@
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Sluta rita</value>
   </data>
-  <data name="NavMapWallsDrawing" xml:space="preserve">
-    <value>{0}: dra längs linjerna mellan platserna eller klicka på en linje.</value>
+  <data name="NavMapWallsShapeNone" xml:space="preserve">
+    <value>Välj platser</value>
   </data>
-  <data name="NavMapWallsDrawingAround" xml:space="preserve">
-    <value>{0}: dra en ram på kartan för att rita längs dess kontur eller klicka på en plats för att rita på alla dess sidor.</value>
+  <data name="NavMapWallsShapeLine" xml:space="preserve">
+    <value>Följ linjerna</value>
+  </data>
+  <data name="NavMapWallsShapeRectangle" xml:space="preserve">
+    <value>Rektangel</value>
+  </data>
+  <data name="NavMapWallsShapeEllipse" xml:space="preserve">
+    <value>Ellips</value>
+  </data>
+  <data name="NavMapWallsShapeTerrain" xml:space="preserve">
+    <value>Runt terräng</value>
+  </data>
+  <data name="NavMapWallsShapeSelect" xml:space="preserve">
+    <value>Markera väggar</value>
+  </data>
+  <data name="NavMapWallsHintRectangle" xml:space="preserve">
+    <value>{0}: dra en ram för att rita längs dess kontur. Håll ned Skift för en kvadrat. Klicka på en plats för att rita på alla dess sidor.</value>
+  </data>
+  <data name="NavMapWallsHintEllipse" xml:space="preserve">
+    <value>{0}: dra en ram för att rita ellipsen som ryms i den. Håll ned Skift för en cirkel.</value>
+  </data>
+  <data name="NavMapWallsHintTerrain" xml:space="preserve">
+    <value>{0}: klicka på en plats för att rita runt den och alla platser med samma terräng som hänger ihop med den.</value>
+  </data>
+  <data name="NavMapWallsHintSelect" xml:space="preserve">
+    <value>Klicka på en vägg för att markera den eller dra en ram runt flera. Håll ned Skift för att lägga till i markeringen. Dubbelklicka på en vägg för att markera alla väggar som hänger ihop med den.</value>
+  </data>
+  <data name="NavMapWallsSelected" xml:space="preserve">
+    <value>Markerade väggar: {0}. Välj en ikon för att ändra dem eller tryck på Delete för att sudda dem.</value>
+  </data>
+  <data name="NavMapWallsCut" xml:space="preserve">
+    <value>Terrängen fortsätter utanför den inlästa delen av kartan och konturen slutar där. Rulla kartan åt det hållet och klicka på terrängen igen för att rita resten.</value>
+  </data>
+  <data name="NavMapWallsUndoNone" xml:space="preserve">
+    <value>Inget att ångra</value>
+  </data>
+  <data name="NavMapWallsHintNone" xml:space="preserve">
+    <value>Klicka på en plats för att redigera den eller välj en ikon för att rita väggar.</value>
+  </data>
+  <data name="NavMapWallsHintLine" xml:space="preserve">
+    <value>{0}: dra längs linjerna mellan platserna eller klicka på en linje.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Låst dörr</value>

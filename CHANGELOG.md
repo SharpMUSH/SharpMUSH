@@ -74,9 +74,11 @@ Two version numbers matter:
   default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
   `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from
   another. Edit map has all these settings and can show the view from a place. See `help world sight`.
-- Edit map has a Walls section for drawing on the World map: walls, windows, locked doors, one-way doors and curtains, and an
-  eraser. Drag along the lines between places, or drag a box to draw on its outline, then review and apply. `@world/wall`,
-  `@world/lock` and `@world/sight` can set the same side of a whole box of places in one command.
+- Edit map has a bar of icons over the World map for drawing walls, windows, locked doors, one-way doors and curtains, and for
+  erasing them. They can be drawn along the lines between places, as a rectangle or an ellipse, or around all joined places
+  of one terrain. Walls can be selected by a click or a box, then changed or erased together. Escape stops, Delete erases and
+  Ctrl+Z undoes. Locked doors have a padlock on the map. `@world/wall`, `@world/lock` and `@world/sight` can set the same side
+  of a whole box of places in one command.
 - A server that has seen more than 1,024 different softcode patterns keeps each new one from its first use, instead of
   sometimes compiling it again on the next.
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
