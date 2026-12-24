@@ -20826,6 +20826,23 @@
         "aliases": []
       },
       {
+        "id": "items",
+        "lookup": "world tile items",
+        "heading": "Items",
+        "aliases": [
+          "world items",
+          "world landmarks"
+        ]
+      },
+      {
+        "id": "own-pictures",
+        "lookup": "world own pictures",
+        "heading": "Your own pictures",
+        "aliases": [
+          "map\u0060pictures"
+        ]
+      },
+      {
         "id": "palettes",
         "lookup": "world palettes",
         "heading": "Palettes",
@@ -20837,9 +20854,7 @@
         "id": "own-palettes",
         "lookup": "world own palettes",
         "heading": "Your own palettes",
-        "aliases": [
-          "map\u0060palettes"
-        ]
+        "aliases": []
       },
       {
         "id": "colours",

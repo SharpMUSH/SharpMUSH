@@ -54,6 +54,10 @@ Two version numbers matter:
   kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
+- One-off items on World maps: a castle, a wreck, a portal, from any installed tile set, whichever set draws the map. Edit
+  map has a searchable list of every set's pictures; click to place one, then name, size, move or remove it. A map can have
+  uploaded pictures of its own, in ``MAP`PICTURES`<name>``, and a terrain type can take a picture of another set. Items are
+  the `tile` and `tile_size` of a place's `render` data. See `help world tile items` and `help world own pictures`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 
