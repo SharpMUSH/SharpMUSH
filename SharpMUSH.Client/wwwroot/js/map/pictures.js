@@ -11,7 +11,7 @@
 
 import { AIR_MS, drifts, lightBetween, lightOf, unlit } from './air.js';
 import { Flock } from './flock.js';
-import { flashes, laid, stirs } from './layers.js';
+import { falls, flashes, laid, stirs } from './layers.js';
 import { lightning } from './lightning.js';
 import { painted, shaded } from './painter.js';
 import { between, paletteRows } from './palette.js';
@@ -172,7 +172,7 @@ export function mount(canvas, dotNet) {
         asked = 0;
         if (!state || over || lost) return;
         const now = performance.now(), recast = cast(), moving = painter.moves && !still(), crossed = moving && flock !== null && sheet?.ready === true;
-        const rains = moving && laidOver !== null && laidOver.particles.length > 0, flies = crossed || rains;
+        const rains = moving && falls(laidOver), flies = crossed || rains;
         const across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
         if (dirty || recast || now >= due) land(now, across, down, moving, flies);
         let wait = due - now;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Flock } from '../../SharpMUSH.Client/wwwroot/js/map/flock.js';
-import { flashes, laid, stirs } from '../../SharpMUSH.Client/wwwroot/js/map/layers.js';
+import { falls, flashes, laid, stirs } from '../../SharpMUSH.Client/wwwroot/js/map/layers.js';
 import { lightning } from '../../SharpMUSH.Client/wwwroot/js/map/lightning.js';
 import { strewn } from '../../SharpMUSH.Client/wwwroot/js/map/particles.js';
 
@@ -87,7 +87,14 @@ test('snow is falling when the map opens, comes down and casts no shadow', () =>
 test('snow in 3D comes down over the land and not beside it', () => {
     const flock = new Flock([{ ...flight, motion: 'fall', count: 60, height: 6 }], numbers());
     const seen = Array.from({ length: 200 }, (_, i) => flock.step(i * 100, { ...view, upright: true })).flat();
+    assert.ok(seen.length > 0);
     assert.ok(seen.every(one => one.y >= view.top && one.y <= view.bottom));
+});
+
+test('creatures of a picture with other variants are other creatures', () => {
+    const before = new Flock([{ ...flight, variants: 3 }], numbers());
+    assert.notEqual(Flock.over([{ ...flight, variants: 1 }], before), before);
+    assert.equal(Flock.over([{ ...flight, variants: 3 }], before), before);
 });
 
 test('a tab that was left goes on from where it was', () => {
@@ -109,6 +116,24 @@ test('particles are as many as their layer is strong, and blow as far as the win
     assert.deepEqual(made.particles.map(({ count, wind, on }) => [count, wind, on]), [[450, -2, 0]]);
     assert.equal(flashes(made), true);
     assert.equal(flashes(laid(layers({ parts: [rain] }), at)), false);
+});
+
+test('smoke rises from each point in puffs, and leans with the wind that is over the whole level', () => {
+    const smoke = { points: [32, -48, 0, 0], parts: [{ draw: 'plume', settings: { colour: '#ffffff', strength: 50, size: 0.5, rise: 2, from: 1.5, wind: 20 } }] };
+    const wind = (blows, places) => ({ places, parts: [{ draw: 'particles', settings: { shape: 'flake', colour: '#ffffff', strength: 50, count: 9, carry: 1, wind: blows } }] });
+    const made = laid(layers(smoke, wind(-40), wind(90, [0, 0, 1])), at), each = 12, puffs = made.plumes.length / each / 2;
+    assert.ok(Number.isInteger(puffs) && puffs > 4);
+    assert.deepEqual([...made.plumes.slice(0, 4)], [2, -3, 1.5, 2]);
+    assert.deepEqual([...made.plumes.slice(puffs * each, puffs * each + 2)], [0, 0]);
+    assert.equal(new Set(Array.from({ length: puffs }, (_, i) => made.plumes[i * each + 11])).size, puffs, 'no two set out together');
+    assert.equal(made.wind, -0.4);
+    assert.equal(falls(laid(layers(smoke), at)), true);
+});
+
+test('a weak shaft of light is as many beams, each dimmer', () => {
+    const beam = { parts: [{ draw: 'particles', settings: { shape: 'shaft', colour: '#ffffff', strength: 50, count: 40, carry: 0, wind: 0 } }] };
+    const [{ count, ink }] = laid(layers(beam), at).particles;
+    assert.deepEqual([count, ink], [40, [0.5, 0.5, 0.5]]);
 });
 
 test('lightning comes and goes once, softly, and seconds apart', () => {

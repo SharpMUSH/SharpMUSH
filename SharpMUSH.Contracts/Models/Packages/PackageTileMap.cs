@@ -23,6 +23,18 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// </summary>
 	public bool Smooth { get; init; }
 
+	/// <summary>
+	/// The kinds of game it suits, as MSSP names genres and subgenres (<c>genres:</c>, format 1.34): the map settings list it
+	/// first in a game of one of them.
+	/// </summary>
+	public IReadOnlyList<string> Genres { get; init; } = [];
+
+	/// <summary>
+	/// The land on the set's small picture where one is chosen (<c>sample:</c>, format 1.34): rows from north to south, each
+	/// of the terrain types on it from west to east. Empty for land made up from every ground.
+	/// </summary>
+	public IReadOnlyList<IReadOnlyList<string>> Sample { get; init; } = [];
+
 	/// <summary>Roads and paths (<c>ways:</c>): places drawn as a line to each neighbour they join.</summary>
 	public IReadOnlyList<TileWaySpec> Ways { get; init; } = [];
 
@@ -130,6 +142,12 @@ public sealed record TileCoverSpec(string File)
 	/// <summary>Whether it stands on a group of places at once: two by two on a square map, three that meet on a hex map.</summary>
 	public bool Group { get; init; }
 
+	/// <summary>
+	/// Whether it stands on a group only where that group is all there is of the ground, wherever on the map it lies
+	/// (<c>landmark:</c>): a castle painted on four places is one large castle. Any other number of places takes the next picture.
+	/// </summary>
+	public bool Landmark { get; init; }
+
 	/// <summary>Whether it also stands in the gap between four places it stands on, or between two groups; square maps only.</summary>
 	public bool Between { get; init; }
 
@@ -154,6 +172,9 @@ public sealed record TileCoverSpec(string File)
 	/// </summary>
 	public TileGlowSpec? Flame { get; init; }
 
+	/// <summary>The smoke or steam that rises from it (<c>smoke:</c>); null for none.</summary>
+	public TileSmokeSpec? Smoke { get; init; }
+
 	/// <summary>The lamps that are drawn into the picture of the ground.</summary>
 	[System.Text.Json.Serialization.JsonIgnore]
 	public IReadOnlyList<TileLight> Painted => Flame is null ? Light : [];
@@ -164,6 +185,20 @@ public sealed record TileCoverSpec(string File)
 /// <param name="Strength">0 to 100.</param>
 /// <param name="Flicker">How much it wavers, 0 to 100.</param>
 public sealed record TileGlowSpec(int Colour, double Reach, int Strength, int Flicker);
+
+/// <summary>Smoke that the browser draws rising from a picture.</summary>
+/// <param name="At">Where it leaves the picture, in pixels across and down from its bottom middle: one point for every variant, or one for each in order, null for a variant without.</param>
+/// <param name="Strength">0 to 100.</param>
+/// <param name="Size">How wide it has spread at its top, in tiles.</param>
+/// <param name="Rise">How far it rises, in tiles.</param>
+public sealed record TileSmokeSpec(IReadOnlyList<TilePoint?> At, int Colour, int Strength, double Size, double Rise)
+{
+	/// <summary>Where it leaves <paramref name="variant"/>, or null.</summary>
+	public TilePoint? Of(int variant) => At is [var all] ? all : At.ElementAtOrDefault(variant);
+}
+
+/// <summary>A point of a picture, in pixels from its bottom middle.</summary>
+public sealed record TilePoint(int X, int Y);
 
 /// <summary>Something that flies or falls over the land.</summary>
 /// <param name="Id">Its id within the set, a lower-case slug: what a sky layer's <c>sprite</c> names.</param>

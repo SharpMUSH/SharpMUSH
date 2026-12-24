@@ -1,12 +1,15 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
@@ -25,6 +28,7 @@ public sealed class MapPictureService(
 	TileMapService tiles,
 	MapPictureStore store,
 	IAttributeService attributes,
+	MapLayerCatalog catalog,
 	Lazy<IMUSHCodeParser> parser,
 	IOptionsWrapper<SharpMUSHOptions> options,
 	ILogger<MapPictureService> logger)
@@ -33,7 +37,7 @@ public sealed class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 1;
+	private const int DrawingVersion = 2;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -64,6 +68,20 @@ public sealed class MapPictureService(
 		public bool Touches(int x, int y) => x * Side < Right && (x + 1) * Side > Left && y * Side < Bottom && (y + 1) * Side > Top;
 	}
 
+	/// <summary>The light and smoke that what stands in some pictures gives.</summary>
+	private sealed class Given
+	{
+		public HashSet<(TileGlowSpec Glow, int X, int Y)> Flames { get; } = [];
+		public HashSet<TileSmoke> Smokes { get; } = [];
+
+		public void Add(Recipe of)
+		{
+			bool Holds(int x, int y) => of.Fill?.Holds(x, y) ?? true;
+			Flames.UnionWith(TileDrawing.Flames(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side, Side, Side).Where(flame => Holds(flame.X, flame.Y)));
+			Smokes.UnionWith(TileDrawing.Smokes(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side, Side, Side).Where(smoke => Holds(smoke.X, smoke.Y)));
+		}
+	}
+
 	/// <summary>
 	/// The pictures that hold any place of <paramref name="window"/> on map <paramref name="number"/>, leaving out those with
 	/// nothing to draw. NotFound when it is no map of places <paramref name="viewer"/> may see, or no installed tile set
@@ -79,14 +97,16 @@ public sealed class MapPictureService(
 		MapLook look, bool apart, CancellationToken ct)
 	{
 		if (await reader.TiledAsync(viewer, number, look, ct) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new NotFound();
-		var layers = await LayersAsync(map, window.Level, viewer);
-		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(layers) : MapLayerSpec.Read(tried, MapLayerKinds.BuiltIn) is MapLayerSpec trying ? MapEdge.Of([trying]) : null;
+		var layers = await LayersAsync(map, window.Level, viewer, ct);
+		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(layers) : MapLayerSpec.Read(tried, await catalog.KindsAsync()) is MapLayerSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
+		var reach = fill is null && !apart ? await ReachAsync(map, set, lattice, viewer, window.Level, ct) : null;
+		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
-		var flames = new HashSet<(TileGlowSpec, int, int)>();
+		var given = new Given();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, fill, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
@@ -96,11 +116,11 @@ public sealed class MapPictureService(
 				var recipe = new Recipe(set, lattice, grid, map.Seed, x, y, apart, fill);
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
 				if (apart) things.AddRange(TileDrawing.Things(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
-				flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(flame => fill?.Holds(flame.X, flame.Y) ?? true));
+				given.Add(recipe);
 			}
 		}
 
-		var over = MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky"));
+		var over = MapLayers.Of(layers, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
 		var palettes = Palettes(map, set);
 		return new MapPicturesDto(map.Set, window.Level, Side, set.Frames, palettes, await PaletteAsync(map, palettes, viewer),
@@ -109,6 +129,7 @@ public sealed class MapPictureService(
 			Size = set.Side,
 			Smooth = set.Smooth,
 			Standing = apart && things.Count > 0 ? Standing(set, things) : null,
+			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
 			Layers = over.Layers.Count == 0 ? null : over,
 			Stamp = MapLayers.Stamp(layers),
@@ -125,29 +146,45 @@ public sealed class MapPictureService(
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
 		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct) is not TiledMap { Tried: true } map
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
-		var flames = new HashSet<(TileGlowSpec, int, int)>();
+		var given = new Given();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, null, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (Part(land, set, lattice, x, y) is { } grid) flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
+				if (Part(land, set, lattice, x, y) is { } grid) given.Add(new(set, lattice, grid, map.Seed, x, y, false, null));
 			}
 		}
 
-		var layers = await LayersAsync(map, window.Level, viewer);
-		return MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky"));
+		var layers = await LayersAsync(map, window.Level, viewer, ct);
+		return MapLayers.Of(layers, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 	}
 
-	/// <summary>The map's layers on <paramref name="level"/>, as softcode has them for <paramref name="viewer"/>. One that cannot be read is left out.</summary>
-	private async Task<IReadOnlyList<MapLayerSpec>> LayersAsync(TiledMap map, int level, AnySharpObject viewer)
+	/// <summary>
+	/// The layers on <paramref name="level"/>, as softcode has them for <paramref name="viewer"/>: those that packages put there,
+	/// each package unless the map has a layer of its name, and over them the map's. One that cannot be read is left out.
+	/// </summary>
+	private async Task<IReadOnlyList<MapLayerSpec>> LayersAsync(TiledMap map, int level, AnySharpObject viewer, CancellationToken ct)
 	{
 		var layers = new List<MapLayerSpec>();
+		var kinds = await catalog.KindsAsync();
+		foreach (var (package, holder, attribute) in await catalog.FillersAsync(ct))
+		{
+			if (map.Layers.Any(layer => layer.Id == package)) continue;
+			var given = await EvaluateAsync(holder, viewer, attribute, level.ToString(CultureInfo.InvariantCulture), map.Map.Object().DBRef.ToString());
+			if (string.IsNullOrWhiteSpace(given)) continue;
+			switch (MapLayerSpec.ReadSome(given, kinds))
+			{
+				case IReadOnlyList<MapLayerSpec> put: layers.AddRange(put.Where(spec => spec.Levels?.Holds(level) ?? true).Take(MapLayerSpec.Most - layers.Count)); break;
+				case Error<string> error: logger.LogDebug("{Package} gives map {Map} no layer: {Problem}", package, map.Map.Object().DBRef, error.Value); break;
+			}
+		}
+
 		foreach (var layer in map.Layers)
 		{
 			var text = MapLayerSpec.IsWritten(layer.Text) ? layer.Text
-				: layer.Stored ? await EvaluateAsync(layer.Holder, viewer, $"{WorldMapReader.LayersAttribute}`{layer.Id.ToUpperInvariant()}", level) : null;
-			if (text is not null && MapLayerSpec.Read(text, MapLayerKinds.BuiltIn) is MapLayerSpec spec && (spec.Levels?.Holds(level) ?? true)) layers.Add(spec);
+				: layer.Stored ? await EvaluateAsync(layer.Holder, viewer, $"{WorldMapReader.LayersAttribute}`{layer.Id.ToUpperInvariant()}", level.ToString(CultureInfo.InvariantCulture)) : null;
+			if (text is not null && MapLayerSpec.Read(text, kinds) is MapLayerSpec spec && (spec.Levels?.Holds(level) ?? true)) layers.Add(spec);
 		}
 
 		return layers;
@@ -159,6 +196,21 @@ public sealed class MapPictureService(
 		var name = store.Name(contents);
 		if (_recipes.TryAdd(name, draw)) _listed.Enqueue(name);
 		return $"/api/map-pictures/{name}.webp";
+	}
+
+	/// <summary>A package's pictures, read once for as long as its kinds are kept.</summary>
+	private readonly ConditionalWeakTable<byte[], ReadPicture> _brought = [];
+
+	private sealed record ReadPicture(string Name, TilePicture? Picture);
+
+	/// <summary>A picture a package brings for part of a layer. It is written anew, so a browser is sent what was read and nothing else.</summary>
+	private MapPartPictureDto? Brought(MapLayerPart part)
+	{
+		if (part.Picture is not { Content: { } content, Frames: var frames } picture) return null;
+		var read = _brought.GetValue(content, bytes => new(Convert.ToHexStringLower(SHA256.HashData(bytes)), tiles.Read(bytes) is TilePicture drawn ? drawn : null));
+		if (read.Picture is not { } whole || whole.Height < frames) return null;
+		var painted = part.Drawing == MapDrawing.Backdrop;
+		return new(List(Encoding.UTF8.GetBytes($"{DrawingVersion}|layer|{painted}|{read.Name}"), () => tiles.Write(whole, painted)), whole.Width, whole.Height / frames, frames, picture.Speed);
 	}
 
 	private MapStandingDto Standing(TileSet set, List<TileThing> things)
@@ -215,11 +267,67 @@ public sealed class MapPictureService(
 		{
 			var box = lattice.Pictures(window, Side);
 			var smaller = set.At(set.Side / 2);
-			if (((long)box.Right - box.Left + 1) * ((long)box.Bottom - box.Top + 1) <= MapPicturesDto.MaxPictures || smaller == set) return (set, lattice, box);
+			// With room for one more on each side but the south, for what stands out past the land.
+			if (((long)box.Right - box.Left + 3) * ((long)box.Bottom - box.Top + 2) <= MapPicturesDto.MaxPictures || smaller == set) return (set, lattice, box);
 			set = smaller;
 		}
 
 		return null;
+	}
+
+	/// <summary>The most places read whole to learn how far a level's pictures reach; of a larger one, only those along its sides are.</summary>
+	private const int WholeLevel = 4096;
+
+	/// <summary>The box a level's pictures take, in pixels of the map: its places, and what stands out past the outermost of them.</summary>
+	private static async Task<(int Left, int Top, int Right, int Bottom)?> ReachAsync(TiledMap map, TileSet set, TileLattice lattice, AnySharpObject viewer, int level, CancellationToken ct)
+	{
+		var space = map.Space;
+		var reach = lattice.Bounds(space, 0);
+		if (!space.Levels.Contains(level)) return null;
+
+		foreach (var window in Outermost(space, level, set.Tallest / set.Side + 1))
+		{
+			foreach (var place in (await map.Source.CellsAsync(viewer, map.Map, window, ct)).Cells)
+			{
+				// A way has a number past the grounds', and nothing stands on it.
+				if (set.Code(place.Type, map.Legend.GetValueOrDefault(place.Type)) is not (>= 0 and var code) || code >= set.Grounds.Count) continue;
+				var (x, y) = lattice.Centre(place.X, place.Y);
+				foreach (var cover in set.Grounds[code].Cover)
+				{
+					// A picture over four places stands between them: half a place in from the side, and on the row below the first.
+					var (half, stray, inward) = (cover.Width / 2, cover.Spec.Stray, cover.Spec.Group ? set.Side / 2 : 0);
+					reach = (Math.Min(reach.Left, x + inward - half - stray), Math.Min(reach.Top, y + 2 * inward - cover.Height - stray),
+						Math.Max(reach.Right, x - inward + half + stray), reach.Bottom);
+				}
+			}
+		}
+
+		return reach;
+	}
+
+	/// <summary>The places whose pictures may stand out past a level: all of a small one, else the first <paramref name="rows"/> rows and the outer columns.</summary>
+	private static IEnumerable<MapWindow> Outermost(MapSpaceDto space, int level, int rows)
+	{
+		var whole = new MapWindow(level, space.Left, space.Bottom, space.Right, space.Top);
+		if (whole.Cells <= WholeLevel) return [whole];
+		// As much of each side as one read may hold.
+		var (across, down) = (Math.Min(space.Right, space.Left + MapWindow.MaxCells / rows - 1), Math.Max(space.Bottom, space.Top - MapWindow.MaxCells / 2 + 1));
+		return
+		[
+			new(level, space.Left, Math.Max(space.Bottom, space.Top - rows + 1), across, space.Top),
+			new(level, space.Left, down, Math.Min(space.Right, space.Left + 1), space.Top),
+			new(level, Math.Max(space.Left, space.Right - 1), down, space.Right, space.Top),
+		];
+	}
+
+	/// <summary>A box of pictures, with those past each side of the land it comes to that something stands out into.</summary>
+	private static (int Left, int Top, int Right, int Bottom) Widened((int Left, int Top, int Right, int Bottom) box,
+		(int Left, int Top, int Right, int Bottom) land, (int Left, int Top, int Right, int Bottom) reach)
+	{
+		return (At(land.Left) >= box.Left ? At(reach.Left) : box.Left, At(land.Top) >= box.Top ? At(reach.Top) : box.Top,
+			At(land.Right - 1) <= box.Right ? At(reach.Right - 1) : box.Right, box.Bottom);
+
+		static int At(int pixels) => (int)Math.Floor((double)pixels / Side);
 	}
 
 	/// <summary>Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.</summary>
@@ -288,7 +396,7 @@ public sealed class MapPictureService(
 	}
 
 	/// <summary>What an attribute of a map gives, run as that map with the viewer as the enactor and <paramref name="arguments"/> as <c>%0</c> on; null when it fails or runs out of time.</summary>
-	private async Task<string?> EvaluateAsync(AnySharpObject holder, AnySharpObject viewer, string attribute, params int[] arguments)
+	private async Task<string?> EvaluateAsync(AnySharpObject holder, AnySharpObject viewer, string attribute, params string[] arguments)
 	{
 		var executor = holder.Object().DBRef;
 		using var budget = ExecutionBudget.FromMilliseconds(options.CurrentValue.Limit.QueueEntryCpuTime,
@@ -297,7 +405,7 @@ public sealed class MapPictureService(
 		try
 		{
 			var given = arguments.Select((value, at) => (value, at))
-				.ToDictionary(argument => argument.at.ToString(CultureInfo.InvariantCulture), argument => new CallState(argument.value.ToString(CultureInfo.InvariantCulture)));
+				.ToDictionary(argument => argument.at.ToString(CultureInfo.InvariantCulture), argument => new CallState(argument.value));
 			var context = parser.Value.FromState(ParserState.RootFor(executor) with
 			{
 				Enactor = viewer.Object().DBRef,

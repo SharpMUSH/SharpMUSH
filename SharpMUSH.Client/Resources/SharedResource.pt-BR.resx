@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Um conjunto de blocos desenha os lugares do mapa como imagens. Escolha um para vê-lo no mapa antes de aplicar.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Para o gênero do jogo</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Outros conjuntos de blocos</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nenhum conjunto de blocos está instalado. Instale um pacote de mapa de blocos para desenhar os lugares deste mapa como imagens.</value>
   </data>
@@ -11000,5 +11006,20 @@
   </data>
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Conjunto de blocos</value>
+  </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Camadas de mapa</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Camadas de mapa ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Tipos de camada que as configurações de um mapa oferecem para pôr sobre seus lugares.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Configurações: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>De um pacote</value>
   </data>
 </root>

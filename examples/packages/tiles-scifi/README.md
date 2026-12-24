@@ -1,0 +1,163 @@
+![Science Fiction Tiles logo](logo.webp)
+
+# Science Fiction Tiles
+
+A star map, a space station, a frontier world and a neon city, for painted World maps. It comes with the World map package.
+
+To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+
+```
+&MAP`TILES Westmarch=tiles-scifi/star-map
+```
+
+A terrain type of your own is drawn as one of a set's grounds when the map's legend says so:
+
+```
+&MAP`LEGEND`SHRINE`TILE Westmarch=<ground>
+```
+
+A type the set does not know stays plain.
+
+## Star Map
+
+Stars, planets, asteroids, nebulae, stations, jump gates and a black hole, joined by routes.
+
+![Stars, planets, asteroids, nebulae, stations, jump gates and a black hole, joined by routes.](shots/star-map.webp)
+
+Palettes: Star chart, Dying stars.
+
+For a sky layer: Ships, Comets.
+
+Four places in a square are drawn as one large picture for: `star`, `station`, `hole`.
+
+| Drawn as | Terrain types |
+|---|---|
+| `space` | space, void, vacuum, deep-space, water, plains |
+| `nebula` | nebula, cloud, forest |
+| `haze` | haze, gas, ion-storm, anomaly |
+| `star` | star, sun |
+| `planet` | planet, world, colony, city, village |
+| `giant` | gas-giant, giant |
+| `moon` | moon, dwarf |
+| `asteroids` | asteroids, asteroid, belt, rock, mountain, hills |
+| `debris` | debris, wreck, wreckage, ruins |
+| `station` | station, starbase, outpost, port, dock |
+| `gate` | gate, jumpgate, wormhole, portal |
+| `hole` | black-hole, singularity |
+| `fleet` | fleet, ship, ships |
+| `lane` | lane, route, road, path, trail |
+
+## Space Station
+
+The inside of a space station: corridors, a bridge, a reactor, quarters, a hangar and a garden.
+
+![The inside of a space station: corridors, a bridge, a reactor, quarters, a hangar and a garden.](shots/station.webp)
+
+Palettes: Red alert, Power down, Otherworld.
+
+For a sky layer: Drones.
+
+Four places in a square are drawn as one large picture for: `bridge`, `reactor`, `hangar`.
+
+| Drawn as | Terrain types |
+|---|---|
+| `space` | space, void, vacuum, outside |
+| `floor` | corridor, deck, room, hall, passage, concourse, plaza, street |
+| `carpeted` | quarters, cabin, lounge, office |
+| `clean` | medbay, infirmary, hospital, clinic |
+| `laboratory` | lab, laboratory, science |
+| `machine` | engineering, engine, maintenance, workshop, industrial |
+| `garden` | garden, hydroponics, park, farm, arboretum |
+| `bridge` | bridge, command, control, operations |
+| `reactor` | reactor, core, power |
+| `cargo` | cargo, storage, warehouse, hold |
+| `mess` | mess, restaurant, cafe, galley |
+| `bar` | bar, club, casino, market, shop, promenade |
+| `airlock` | airlock, dock, port, gate |
+| `lift` | lift, elevator, transporter, teleporter |
+| `brig` | brig, cell, prison, jail |
+| `hangar` | hangar, bay, shuttle, landing |
+| `wall` | wall, bulkhead, hull, mountain, rock |
+| `strip` | path, road, tube, conduit |
+
+## Frontier World
+
+A colony on another world, with domes, landing pads, mesas and strange plants.
+
+![A colony on another world, with domes, landing pads, mesas and strange plants.](shots/frontier.webp)
+
+Palettes: Night, Ice world, Green world, Otherworld.
+
+For a sky layer: Skiffs, Sky rays.
+
+Four places in a square are drawn as one large picture for: `wreck`, `port`, `base`.
+
+| Drawn as | Terrain types |
+|---|---|
+| `water` | water, river, lake, sea, ocean, stream |
+| `sand` | sand, beach, shore, desert, dunes |
+| `grass` | grass, plains, plain, field, grassland, meadow, scrub |
+| `hills` | hill, hills, highland |
+| `forest` | forest, wood, woods |
+| `salt` | salt, flats, dry-lake, ice, snow |
+| `mesa` | mesa, canyon, badlands, cliffs |
+| `crystals` | crystal, crystals, mine |
+| `farm` | farm, farmland, vaporator, vaporators |
+| `wreck` | wreck, wreckage, ruins, ruin |
+| `village` | village, hamlet, settlement, homestead |
+| `rock` | mountain, mountains, rock, peak |
+| `paving` | paving, plaza, square, market |
+| `city` | city, town, colony |
+| `port` | port, spaceport, starport, landing, harbour |
+| `base` | base, fort, castle, outpost, garrison |
+| `road` | road, path, trail, street |
+| `bridge` | road, path, trail, street |
+
+## Neon City
+
+Towers and bars under neon signs, slums, a rail line and flying cars.
+
+![Towers and bars under neon signs, slums, a rail line and flying cars.](shots/neon-city.webp)
+
+Palettes: Wet night, Dawn, Otherworld.
+
+For a sky layer: Flying cars.
+
+Four places in a square are drawn as one large picture for: `corp`.
+
+| Drawn as | Terrain types |
+|---|---|
+| `water` | water, river, lake, sea, ocean, harbour, canal |
+| `waste` | sand, desert, wasteland, hills, hill, plains, plain, field, beach, shore, rock, mountain, mountains |
+| `park` | grass, park, garden, forest, wood, woods, meadow |
+| `paving` | plaza, square, paving, parking |
+| `city` | city, town, downtown, offices, apartments |
+| `slum` | slum, slums, village, undercity, residential |
+| `bar` | bar, club, shop, shops, restaurant, arcade |
+| `market` | market, bazaar, stalls |
+| `corp` | corporation, corp, tower, hall, palace, government |
+| `pad` | pad, landing, port, airport |
+| `works` | factory, works, industry, plant, docks |
+| `road` | road, street, highway, avenue, path, trail |
+| `bridge` | road, street, highway, avenue, path, trail |
+| `rail` | rail, train, tram, metro |
+
+## Light, weather and air
+
+The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+
+| Kind | What it shows |
+|---|---|
+| Neon rain | Rain that catches blue and pink light, for a city at night. |
+| Spores | Pale spores rise and wander. |
+| Meteors | Burning streaks cross and come down. |
+
+In the game:
+
+```
+&MAP`LAYERS`AIR Westmarch={"kind":"tiles-scifi/neon-rain"}
+```
+
+The pictures are original to this package.
+
+Uninstalling removes the sets, and maps that used them are drawn plain.

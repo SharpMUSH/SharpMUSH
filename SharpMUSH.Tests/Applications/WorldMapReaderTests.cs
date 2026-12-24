@@ -284,11 +284,14 @@ public class WorldMapReaderTests
 
 		var tiled = (await Stored(51).TiledAsync(_viewer, 51, default, default)).Expect<TiledMap>();
 		var edited = (await Stored(51).ReadAsync(_viewer, 51, default)).Expect<MapDto>().Tiles!;
+		var trying = (await Stored(51).TiledAsync(_viewer, 51, new(null, null, new Dictionary<string, string> { ["Night"] = "none" }), default)).Expect<TiledMap>();
 
+		await Assert.That(trying.Layers.Where(layer => layer.Id.Equals("night", StringComparison.OrdinalIgnoreCase)).Select(layer => (layer.Id, layer.Text)).ToArray()).IsEquivalentTo([("night", "none")]);
 		await Assert.That(tiled.Layers.Select(layer => (layer.Id, layer.Text, layer.Holder.Object().DBRef.Number)).ToArray()).IsEquivalentTo([
 			("gulls", """{"kind":"sky","sprite":"gull"}""", 50), ("night", "u(me/secret)", 50), ("rain", "none", 51), ("towns", """{"kind":"light","on":"town"}""", 51)]);
 		await Assert.That(edited.OwnLayers.Select(layer => layer.Id).ToArray()).IsEquivalentTo(["rain", "towns"]);
-		await Assert.That(edited.InheritedLayers).IsEquivalentTo([new MapOwnLayerDto("gulls", """{"kind":"sky","sprite":"gull"}"""), new MapOwnLayerDto("night", "")])
+		await Assert.That(edited.InheritedLayers).IsEquivalentTo([new MapOwnLayerDto("gulls", """{"kind":"sky","sprite":"gull"}"""), new MapOwnLayerDto("night", ""),
+			new MapOwnLayerDto("rain", """{"kind":"dark"}"""), new MapOwnLayerDto("towns", """{"kind":"fog"}""")])
 			.Because("whoever edits this map may not read the softcode of the one around it");
 	}
 

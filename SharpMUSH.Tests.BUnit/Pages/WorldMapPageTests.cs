@@ -215,8 +215,11 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The layers a builder's page asked to see over the wilds' pictures.</summary>
 	public List<MapLayersRequest> LayersTried { get; } = [];
+	public IReadOnlyList<TileMapSummaryDto> TileSets { get; set; } = [Overworld];
+	public IReadOnlyList<MapLayerKind> LayerKinds { get; set; } = [];
 
 	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
+	public IReadOnlyList<int>? PicturesReach { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
 	/// <summary>A set that draws forest and not water, in two palettes.</summary>
@@ -275,7 +278,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			if (PicturesHeld is { } held) await held.Task;
 			return Json(new MapPicturesDto("land/overworld", 0, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
-				[new(0, 0, "/api/map-pictures/abc.webp")]));
+				[new(0, 0, "/api/map-pictures/abc.webp")])
+			{ Reach = PicturesReach });
 		}
 		if (path == "api/maps/59/layers")
 		{
@@ -284,7 +288,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		}
 		return path switch
 		{
-			"api/tile-maps" => Json(new TileMapsResponse([Overworld])),
+			"api/tile-maps" => Json(new TileMapsResponse(TileSets) { LayerKinds = LayerKinds }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
 			"api/maps/50" => Json(HarbourNow ?? HarbourMap),
 			"api/maps/51" => Json(CityMap),
@@ -926,6 +930,29 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheMapMakesRoomForPicturesThatStandOutPastItsLand()
+	{
+		Arrange();
+		_api.WildsTiles = Tiles("land/overworld");
+		var plain = Box(null);
+		var tall = Box([-400, -400, 400, 400]);
+
+		await Assert.That(tall.Left).IsLessThan(plain.Left);
+		await Assert.That(tall.Top).IsLessThan(plain.Top);
+		await Assert.That(tall.Width).IsGreaterThan(plain.Width);
+		await Assert.That(tall.Height).IsGreaterThan(plain.Height);
+
+		(double Left, double Top, double Width, double Height) Box(IReadOnlyList<int>? reach)
+		{
+			_api.PicturesReach = reach;
+			var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+			cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+			var box = cut.Find("svg.map-svg").GetAttribute("viewBox")!.Split(' ').Select(number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+			return (box[0], box[1], box[2], box[3]);
+		}
+	}
+
+	[Test]
 	public async Task AMapWithNoTileSetAsksForNoPictures()
 	{
 		Arrange();
@@ -958,6 +985,22 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`TILES #59=land/overworld");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`SEED #59=");
+	}
+
+	[Test]
+	public async Task TileSetsForTheGamesGenreHaveAHeadingOfTheirOwn()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles(null));
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Key = "stars/chart", Name = "Chart", SuitsGame = true }, WorldMapApiHandler.Overworld];
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+
+		await Assert.That(cut.Find(".map-settings-sets[aria-label=NavMapTilesSuited]").TextContent.Trim()).IsEqualTo("Chart");
+		await Assert.That(cut.Find(".map-settings-sets[aria-label=NavMapTilesOther]").TextContent.Trim()).IsEqualTo("Overworld");
 	}
 
 	[Test]
@@ -1109,6 +1152,25 @@ public class WorldMapPageTests : TrackingBunitContext
 		var night = cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("night") && row.TextContent.Contains("NavMapLayerCode"));
 		await night.QuerySelector("button")!.ClickAsync();
 		await Assert.That(cut.Find(".map-palette textarea").GetAttribute("value")).IsEqualTo("u(me/night)");
+	}
+
+	[Test]
+	public async Task AKindFromAPackageIsOfferedWithItsOwnSettingsAndAPackagesLayersCanBeLeftOut()
+	{
+		Arrange();
+		_api.LayerKinds = [new("spring/petals", MapLayerGround.Anywhere, [MapField.Number("strength", 0, 100, 70), MapField.Number("pace", 1, 3, 1) with { Name = "Pace" }], [new(SharpMUSH.Library.Maps.MapDrawing.Particles) { From = new Dictionary<string, string> { ["fall"] = "pace" } }]) { Name = "Cherry blossom" }];
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("fall", """{"kind":"spring/petals"}""")], PackageLayers = ["tides"] });
+		var cut = await SettingsAsync();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("Cherry blossom")));
+		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("Cherry blossom")).QuerySelector("button")!.ClickAsync();
+		await cut.Find("input[name=layer-pace]").ChangeAsync("2");
+		var tides = cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("NavMapLayerPackage"));
+		await Assert.That(tides.TextContent).Contains("tides");
+		await tides.QuerySelector("button")!.ClickAsync();
+		await Press(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`FALL #59={\"kind\":\"spring/petals\",\"pace\":2}").And.Contains("&MAP`LAYERS`TIDES #59=none");
 	}
 
 	/// <summary>The wilds with the builder's settings open.</summary>

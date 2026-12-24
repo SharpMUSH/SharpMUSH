@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Et flissett tegner stedene på kartet som bilder. Velg et for å se det på kartet før du tar det i bruk.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>For spillets sjanger</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Andre flissett</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Ingen flissett er installert. Installer en fliskartpakke for å tegne stedene på dette kartet som bilder.</value>
   </data>
@@ -11000,5 +11006,20 @@
   </data>
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Flissett</value>
+  </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Kartlag</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Kartlag ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Typer lag som innstillingene til et kart tilbyr over stedene.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Innstillinger: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Fra en pakke</value>
   </data>
 </root>

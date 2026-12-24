@@ -93,6 +93,19 @@ public abstract class TileDrawing
 					 select (thing.Cover.Spec.Flame! with { Reach = Math.Round((double)lamp.Reach / set.Side, 2) }, x, y);
 	}
 
+	/// <summary>The smoke of what stands in a rectangle: what it is like, the foot of what it rises from in pixels of the map, and how far over that it starts, in tiles.</summary>
+	public static IEnumerable<TileSmoke> Smokes(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
+	{
+		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Smoke is not null))) return [];
+		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
+		return from thing in drawing.Standing(new Ways(drawing))
+					 where thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height
+					 let smoke = thing.Cover.Spec.Smoke
+					 let at = smoke?.Of(thing.Variant)
+					 where at is not null
+					 select new TileSmoke(smoke, thing.X + at.X, thing.Y, Math.Round(-(double)at.Y / set.Side, 2));
+	}
+
 	/// <summary>The most lamp light, 0 to 4, that reaches a pixel of the map.</summary>
 	private byte LightAt(List<Thing> standing, int x, int y) => standing
 		.SelectMany(thing => thing.Cover.Spec.Painted.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
@@ -353,6 +366,10 @@ public abstract class TileDrawing
 			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
 		}
 
+		/// <summary>Whether a place is one of several of its ground that touch.</summary>
+		private bool Widens(int x, int y, int code) =>
+			_d._lattice.Around.Take(_d._lattice.Sides).Any(step => _d._grid[x + step.X, y + step.Y] == code);
+
 		/// <summary>
 		/// Whether a way goes by a place beside it that it could lead into: one of a row along the way, as houses by a street,
 		/// and not straight ahead.
@@ -362,16 +379,21 @@ public abstract class TileDrawing
 			var around = _d._lattice.Around;
 			var (dx, dy) = around[step];
 			var code = _d._grid[x + dx, y + dy];
-			if (step >= _d._lattice.Sides || code >= _d._set.Grounds.Count || At(x - dx, y - dy)) return false;
+			if (step >= _d._lattice.Sides || code >= _d._set.Grounds.Count || Runs(way, x - dx, y - dy)) return false;
 			for (var i = 0; i < _d._lattice.Sides; i++)
 			{
 				var (ox, oy) = around[i];
 				// The place next along the row, with the way running on beside it.
-				if (_d._grid[x + dx + ox, y + dy + oy] == code && At(x + ox, y + oy)) return true;
+				if (_d._grid[x + dx + ox, y + dy + oy] == code && Runs(way, x + ox, y + oy)) return true;
+				// The corner of a square or a quarter, with the way running on both ahead and behind.
+				if (Runs(way, x + ox, y + oy) && Runs(way, x - ox, y - oy) && Widens(x + dx, y + dy, code)) return true;
 			}
 
 			return false;
 		}
+
+		/// <summary>Whether the way goes on at a place: one of its own types is there.</summary>
+		private bool Runs(int way, int x, int y) => At(x, y) && Joins(way, x, y);
 
 		private void Lay(int x, int y, int way)
 		{
@@ -491,6 +513,14 @@ public abstract class TileDrawing
 	/// </summary>
 	private (int X, int Y)? GroupOf(TileSet.Cover cover, int number, int code, int x, int y)
 	{
+		var group = _lattice.Hex ? HexGroup : SquareGroup;
+		if (cover.Spec.Landmark)
+		{
+			foreach (var (dx, dy) in group)
+				if (Alone(x - dx, y - dy)) return Stands(cover, number, x - dx, y - dy) ? (x - dx, y - dy) : null;
+			return null;
+		}
+
 		(int X, int Y) first;
 		if (_lattice.Hex)
 		{
@@ -509,9 +539,15 @@ public abstract class TileDrawing
 			first = ((int)Math.Floor((x + over) / 2.0) * 2 - over, bottom);
 		}
 
-		foreach (var (dx, dy) in _lattice.Hex ? HexGroup : SquareGroup)
+		foreach (var (dx, dy) in group)
 			if (_grid[first.X + dx, first.Y + dy] != code) return null;
 		return Stands(cover, number, first.X, first.Y) ? first : null;
+
+		// Whether a group is this ground and no place that touches a side of it is.
+		bool Alone(int left, int bottom) =>
+			group.All(at => _grid[left + at.X, bottom + at.Y] == code
+				&& _lattice.Around.Take(_lattice.Sides).All(side =>
+					group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[left + at.X + side.X, bottom + at.Y + side.Y] != code));
 	}
 
 	/// <summary>Where a group's picture stands: under the middle of its places.</summary>

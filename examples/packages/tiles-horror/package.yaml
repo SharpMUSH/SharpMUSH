@@ -1,0 +1,104 @@
+format: "1.34"
+package: tiles-horror
+title: Horror Tiles
+version: 1.0.0
+kind: tile_map
+category: Tile Maps
+authors: [SharpMUSH]
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+description: A moor with bare woods, graveyards and a manor, for painted World maps.
+requires_server: ">=0.1"
+
+# These sets come with the World map: a game gets them when it installs that.
+depends:
+  - package: world-map
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+
+tile_maps:
+  - id: gothic
+    name: Gothic Moor
+    genres: [Horror, Gothic, Dark Fantasy, Frankenstein, Paranormal, Weird Fiction, Urban Fantasy]
+    sample:
+      - mountain mountain hills forest forest forest forest forest forest water
+      - mountain hills plains manor manor plains forest forest water water
+      - plains plains plains manor manor plains forest plains water water
+      - road road road road road road road road road road
+      - haunted graveyard graveyard church plains village village plains swamp swamp
+      - haunted haunted graveyard plains plains village village plains swamp swamp
+    size: 32
+    light: { mist: 30, blur: 25 }
+    ground:
+      - { id: water, types: [water, river, lake, sea, ocean, stream], tiles: tiles/gothic/water.png, texture: true, frames: 4, liquid: true, deep: tiles/gothic/deep.png, foam: tiles/gothic/foam.png }
+      - { id: sand, types: [sand, beach, shore, desert], tiles: tiles/gothic/sand.png, texture: true, bank: tiles/gothic/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/gothic/grass.png
+        texture: true
+        bank: tiles/gothic/bank.png
+        rim: tiles/gothic/rim-grass.png
+        cover:
+          - { file: tiles/gothic/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/gothic/trees.png, variants: 3, frames: 4, chance: 0.03, shadow: 11, stray: 6 }
+          - { file: tiles/gothic/boulders.png, variants: 3, chance: 0.05, shadow: 8, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/gothic/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/gothic/forest.png
+        texture: true
+        bank: tiles/gothic/bank.png
+        rim: tiles/gothic/rim-forest.png
+        cover: [ { file: tiles/gothic/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - { id: marsh, types: [swamp, marsh, bog, fen], tiles: tiles/gothic/marsh.png, texture: true, cover: [ { file: tiles/gothic/reeds.png, variants: 2, frames: 4, chance: 0.6, stray: 6 }, { file: tiles/gothic/dead.png, variants: 3, chance: 0.3, shadow: 9, stray: 5 } ] }
+      - { id: dead-wood, types: [dead-forest, haunted, blight], on: forest, cover: [ { file: tiles/gothic/dead.png, variants: 3, shadow: 9, stray: 5, between: true } ] }
+      - { id: graveyard, types: [graveyard, cemetery, graves, barrow], on: grass, cover: [ { file: tiles/gothic/graves.png, variants: 3, stray: 3 } ] }
+      - { id: crypt, types: [crypt, tomb, mausoleum], on: grass, cover: [ { file: tiles/gothic/crypt.png, shadow: 15 } ] }
+      - { id: village, types: [village, town, hamlet, settlement], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 6, shadow: 14, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -56], null, [-9, -56], null, [9, -56], null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: manor, types: [manor, castle, estate, asylum], on: grass, cover: [ { file: tiles/gothic/manor.png, landmark: true, shadow: 40, light: [[0, -6, 70]], smoke: { at: [[14, -87]], colour: "#a8a4ac", strength: 50, size: 0.9, rise: 1.8 } }, { file: tiles/gothic/lodge.png, shadow: 18, light: [[0, -8, 70]], smoke: { at: [[16, -67]], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: church, types: [church, chapel, cathedral, abbey], on: grass, cover: [ { file: tiles/gothic/church.png, shadow: 20, light: [[0, -4, 56]] } ] }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/gothic/rock.png
+        texture: true
+        cliff: tiles/gothic/cliff.png
+        cover:
+          - { file: tiles/gothic/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/gothic/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - id: paving
+        types: [city, street, plaza, square, paving]
+        tiles: tiles/gothic/cobble.png
+        texture: true
+        straight: true
+        rim: tiles/gothic/kerb.png
+        cover: [ { file: tiles/gothic/lamp.png, chance: 0.25, shadow: 4, light: [[0, -23, 56]] } ]
+    ways:
+      - { id: road, types: [road, path, trail], joins: [village, paving, manor, church], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/gothic/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: blood-moon, name: Blood moon, colours: tiles/gothic/windows.png, night: true, grade: { hue: -40, saturation: 20 }, light: { glow: 50, mist: 25, blur: 35 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: bat, name: Bats, file: tiles/gothic/bat.png, frames: 4, motion: flutter, speed: 2.2, height: 2 }
+      - { id: wisp, name: Will-o'-the-wisps, file: tiles/gothic/wisp.png, motion: flutter, speed: 0.5, height: 0.6 }
+
+# Kinds of layer that a builder can put on any map.
+map_layers:
+  - id: grave-mist
+    name: Grave mist
+    fields: [strength]
+    parts:
+      - { draw: tint, set: { colour: "#a8b4c8", strength: 10 } }
+      - { draw: haze, set: { colour: "#c4d4d0", strength: 24, drift: 22 } }
+      - { draw: haze, set: { colour: "#a8b4c8", strength: 9, drift: 46 } }
+      - { draw: particles, set: { shape: spark, colour: "#a8ffd8", strength: 70, count: 50, size: 3, fall: 0, height: 1, carry: 0.5, sway: 1.4 } }
+  - id: blood-rain
+    name: Blood rain
+    fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
+    parts:
+      - { draw: tint, set: { colour: "#8a3a40", strength: 60 } }
+      - { draw: particles, set: { shape: streak, colour: "#d8404a", length: 10, count: 2000, size: 1.1, fall: 14, height: 9, carry: 9, sway: 0, splash: true } }

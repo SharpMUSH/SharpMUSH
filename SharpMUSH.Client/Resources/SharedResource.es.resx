@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Un juego de teselas dibuja los lugares del mapa como imágenes. Elige uno para verlo en el mapa antes de aplicarlo.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Para el género del juego</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Otros juegos de teselas</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>No hay ningún juego de teselas instalado. Instala un paquete de mapa de teselas para dibujar los lugares de este mapa como imágenes.</value>
   </data>
@@ -11000,5 +11006,20 @@
   </data>
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Juego de teselas</value>
+  </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Capas de mapa</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Capas de mapa ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Tipos de capa que los ajustes de un mapa ofrecen para poner sobre sus lugares.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Ajustes: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>De un paquete</value>
   </data>
 </root>

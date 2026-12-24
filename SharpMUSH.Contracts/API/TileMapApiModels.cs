@@ -17,6 +17,9 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 {
 	/// <summary>What may fly or fall over the land, for a sky layer's <c>sprite</c>.</summary>
 	public IReadOnlyList<TilePaletteNameDto> Sky { get; init; } = [];
+
+	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
+	public bool SuitsGame { get; init; }
 }
 
 /// <param name="Id">The ground's id in its set.</param>
@@ -29,8 +32,12 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 
 public sealed record TilePaletteNameDto(string Id, string Name);
 
-/// <summary>Every tile set the game has installed, in the order they were installed.</summary>
-public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets);
+/// <summary>Every tile set the game has installed: those that suit its genre first, then in the order they were installed.</summary>
+public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
+{
+	/// <summary>The kinds of layer that packages and plugins bring, besides <see cref="MapLayerKinds.BuiltIn"/>.</summary>
+	public IReadOnlyList<MapLayerKind> LayerKinds { get; init; } = [];
+}
 
 /// <summary>
 /// The pictures that cover a window of a painted map, as the viewer may see it (<c>GET api/maps/{dbref}/pictures</c>).
@@ -68,6 +75,12 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// and south of the corner of picture 0, 0. The pictures are empty outside it.
 	/// </summary>
 	public IReadOnlyList<int>? Edge { get; init; }
+
+	/// <summary>
+	/// The box the level's pictures take, in the same pixels as <see cref="Edge"/>: its places, and the treetops, towers and
+	/// mountains that stand out past the outermost of them. Null when <see cref="Edge"/> or a view of its own bounds the map.
+	/// </summary>
+	public IReadOnlyList<int>? Reach { get; init; }
 
 	/// <summary>Names what the level's layers say: another when one of them changed, for a page left open to read the pictures again.</summary>
 	public string Stamp { get; init; } = "";
@@ -147,7 +160,20 @@ public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSett
 {
 	/// <summary>The picture its <c>sprite</c> names.</summary>
 	public MapSpriteDto? Sprite { get; init; }
+
+	/// <summary>The picture a package brings for each of many particles; null for the shape the settings name.</summary>
+	public MapPartPictureDto? Picture { get; init; }
+
+	/// <summary>Where the game serves the script that draws it, when that is a plugin's.</summary>
+	public string? Script { get; init; }
 }
+
+/// <summary>What each of many particles looks like.</summary>
+/// <param name="Address">Where the game serves it.</param>
+/// <param name="Width">The width of one frame, in pixels.</param>
+/// <param name="Height">The height of one frame; each is below the one before it.</param>
+/// <param name="Speed">Frames a second.</param>
+public sealed record MapPartPictureDto(string Address, int Width, int Height, int Frames, double Speed);
 
 /// <summary>A picture of something in the air.</summary>
 /// <param name="Sheet">Where the game serves the sheet it is cut from.</param>

@@ -334,6 +334,30 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoadRunningPastTheCornerOfASquareSendsNothingIntoIt()
+	{
+		var set = await TileMapFixture.CompiledAsync();
+		// One place of the village is beside the road, which runs on both ways, and the rest are further in.
+		static string? Corner(int x, int y) => (x, y) switch { (0, _) => "road", ( > 0 and < 4, 1) or (2 or 3, 2) => "village", _ => "grass" };
+
+		var beside = Shown(set, Draw(set, MapSpaces.Square, 5, -20, 6, 8, land: Corner), 6, 8).ToList();
+
+		await Assert.That(beside).DoesNotContain(TileMapFixture.Road);
+	}
+
+	[Test]
+	public async Task ARoadLeadsIntoTheHouseAheadWhenOnlyAPathRunsBesideIt()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("    palettes:", "      - { id: path, types: [path], tiles: t/bridge.png, width: 8 }\n    palettes:"));
+		static string? Place(int x, int y) => (x, y) switch { (0, 0) => "road", (1, 0) => "path", (0, 1) or (1, 1) => "village", _ => "grass" };
+
+		// Between the road and the house above it.
+		var ahead = Shown(set, Draw(set, MapSpaces.Square, -2, -10, 4, 4, land: Place), 4, 4).ToList();
+
+		await Assert.That(ahead).Contains(TileMapFixture.Road);
+	}
+
+	[Test]
 	public async Task WhatStandsOnAGroundStraysFromTheMiddleOfItsPlaces()
 	{
 		var set = await TileMapFixture.CompiledAsync();
@@ -347,6 +371,23 @@ public class TileDrawingTests
 		await Assert.That(strays.Count).IsEqualTo(11).Because("up to 5 pixels to each side");
 
 		static int Within(int value, int side) => (value % side + side) % side;
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 3, 4, 4, 4 }, 1)]
+	[Arguments(MapSpaces.Square, new[] { 2, 2, 3, 2, 2, 3, 3, 3 }, 1)]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 3, 4 }, 0)]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 5, 3, 3, 4, 4, 4, 5, 4 }, 0)]
+	[Arguments(MapSpaces.Hex, new[] { 3, 3 }, 0)]
+	public async Task ALandmarkStandsOnOneWholeGroup(string space, int[] places, int landmarks)
+	{
+		var set = await TileMapFixture.LandmarkAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, 0, -160, 160, 160);
+		Array.Fill(grid.Codes, (short)set.Code("grass"));
+		foreach (var place in places.Chunk(2)) grid[place[0], place[1]] = set.Code("village");
+
+		await Assert.That(TileDrawing.Things(set, lattice, grid, 0, 0, -160, 160, 160).Count()).IsEqualTo(landmarks);
 	}
 
 	[Test]

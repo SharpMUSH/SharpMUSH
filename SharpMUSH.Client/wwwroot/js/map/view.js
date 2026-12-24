@@ -9,7 +9,7 @@ export { AIR, drifts, lightBetween, lightOf, setAir, unlit } from './air.js';
 export { dyer } from './dye.js';
 export { Flock } from './flock.js';
 export { program } from './gl.js';
-export { LAYERS, bare, fields, flashes, laid, stirs } from './layers.js';
+export { LAYERS, bare, falls, fields, flashes, laid, stirs } from './layers.js';
 export { lightning } from './lightning.js';
 export { between, paletteRows } from './palette.js';
 export { particles } from './particles.js';

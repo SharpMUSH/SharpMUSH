@@ -12,28 +12,34 @@ public static class MapLayers
 	/// <summary>The most lights one read lists: past it, the last layers' are left out.</summary>
 	public const int MostLights = 6000;
 
+	/// <summary>The most columns of smoke one read lists.</summary>
+	public const int MostPlumes = 1500;
+
 	/// <param name="layers">The layers on this level, in order.</param>
 	/// <param name="places">The places of the level in and near the pictures, as the viewer may see them.</param>
 	/// <param name="flames">The flames of what stands there.</param>
+	/// <param name="smokes">The smoke of what stands there.</param>
 	/// <param name="sheet">Gives the address of the set's sheet of what is in the air.</param>
+	/// <param name="picture">Gives a picture that a package brings, as the browser may ask for it; null when it cannot be read.</param>
 	public static MapLayersDto Of(IReadOnlyList<MapLayerSpec> layers, TileSet set, TileLattice lattice, IReadOnlyList<LayerPlace> places,
-		IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames, Func<string> sheet)
+		IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames, IEnumerable<TileSmoke> smokes, Func<string> sheet, Func<MapLayerPart, MapPartPictureDto?> picture)
 	{
-		var laid = new Laying(set, places, sheet);
+		var laid = new Laying(set, places, sheet, picture);
 		foreach (var layer in layers) laid.Lay(layer);
 		laid.Shine(lattice, flames);
+		laid.Smoke(smokes);
 		return new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By], laid.Layers);
 	}
 
 	/// <summary>A name for what the layers say, whatever land they are over.</summary>
 	public static string Stamp(IEnumerable<MapLayerSpec> layers) =>
-		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', layers.Select(layer => layer.Write())))))[..16];
+		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', layers.Select(layer => $"{layer.Write()} {(layer.Kind.Package is null ? "" : MapLayerKindJson.Write(layer.Kind, pictures: true).ToJsonString())}")))))[..16];
 
 	/// <summary>Lays one layer after another, up to the most a level may have of each.</summary>
-	private sealed class Laying(TileSet set, IReadOnlyList<LayerPlace> places, Func<string> sheet)
+	private sealed class Laying(TileSet set, IReadOnlyList<LayerPlace> places, Func<string> sheet, Func<MapLayerPart, MapPartPictureDto?> picture)
 	{
 		private readonly Dictionary<MapDrawing, int> _drawn = [];
-		private int _covers, _lights;
+		private int _covers, _lights, _plumes;
 
 		public List<MapLaidLayerDto> Layers { get; } = [];
 
@@ -55,11 +61,18 @@ public static class MapLayers
 					_lights += on.Count;
 				}
 
+				if (part.Drawing == MapDrawing.Plume)
+				{
+					if (on is null || _plumes >= MostPlumes) continue;
+					if (on.Count > MostPlumes - _plumes) on = on[..(MostPlumes - _plumes)];
+					_plumes += on.Count;
+				}
+
 				parts.Add(drawn);
 				_drawn[part.Drawing] = _drawn.GetValueOrDefault(part.Drawing) + 1;
 			}
 
-			var covers = on is not null && parts.Any(part => part.Draw != MapDrawing.Glow.Id);
+			var covers = on is not null && parts.Any(part => part.Draw != MapDrawing.Glow.Id && part.Draw != MapDrawing.Plume.Id);
 			if (parts.Count == 0 || covers && _covers++ >= MapLayerSpec.MostCovers) return;
 			Layers.Add(new(parts) { Places = on is null ? null : Runs(on) });
 		}
@@ -85,14 +98,35 @@ public static class MapLayers
 			}
 		}
 
+		/// <summary>The smoke of what stands on the set's grounds.</summary>
+		public void Smoke(IEnumerable<TileSmoke> smokes)
+		{
+			foreach (var alike in smokes.Where(smoke => smoke.Spec.Strength > 0).Take(Math.Max(0, MostPlumes - _plumes)).GroupBy(smoke => (smoke.Spec, smoke.From)))
+			{
+				var ((spec, from), plume) = (alike.Key, MapDrawing.Plume.Fields.ToDictionary(field => field.Id, field => field.Default ?? 0));
+				(plume["colour"], plume[MapDrawing.Strength]) = ("#" + TileColours.Hex(spec.Colour), spec.Strength);
+				(plume["size"], plume["rise"], plume["from"]) = (spec.Size, spec.Rise, from);
+				Layers.Add(new([new(MapDrawing.Plume.Id, plume)]) { Points = [.. alike.SelectMany(smoke => (int[])[smoke.X, smoke.Y])] });
+			}
+		}
+
 		/// <summary>What a part draws for a layer; null for nothing.</summary>
 		private MapPartDto? Part(MapLayerPart part, MapLayerSpec layer)
 		{
 			var settings = part.Of(layer);
 			if (settings.TryGetValue(MapDrawing.Strength, out var strength) && strength.Number <= 0) return null;
 			var drawn = new MapPartDto(part.Drawing.Id, settings);
-			if (part.Drawing != MapDrawing.Flock) return drawn;
-			return Sprite(settings["sprite"].Text) is { } sprite ? drawn with { Sprite = sprite } : null;
+			if (part.Drawing == MapDrawing.Flock) return Sprite(settings["sprite"].Text) is { } sprite ? drawn with { Sprite = sprite } : null;
+			if (part.Drawing == MapDrawing.Script)
+			{
+				var told = layer.Kind.Fields.ToDictionary(field => field.Id, field => layer.Value(field.Id) ?? "");
+				told[MapDrawing.Strength] = strength;
+				return part.Script is { } script ? drawn with { Settings = told, Script = script } : null;
+			}
+
+			if (part.Picture is null) return drawn;
+			if (picture(part) is not { } brought) return null;
+			return part.Drawing == MapDrawing.Backdrop ? drawn with { Settings = new Dictionary<string, MapSetting>(settings) { ["picture"] = brought.Address } } : drawn with { Picture = brought };
 		}
 
 		private MapSpriteDto? Sprite(string id)

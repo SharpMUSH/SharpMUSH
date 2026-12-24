@@ -64,7 +64,7 @@ public sealed record MapField(string Id, MapFieldType Type)
 		switch (Type)
 		{
 			case MapFieldType.Number when value is not null && value.TryGetValue<double>(out var number) && number >= Least && number <= Most:
-				return (MapSetting)(Step == Math.Truncate(Step) ? Math.Round(number) : Math.Round(number, 2));
+				return (MapSetting)Math.Clamp(Step == Math.Truncate(Step) ? Math.Round(number) : Math.Round(number, 2), Least, Most);
 			case MapFieldType.Colour when value is not null && value.TryGetValue<string>(out var text) && TileColours.Read(text) is { } colour:
 				return (MapSetting)("#" + TileColours.Hex(colour));
 			case MapFieldType.Switch when value is not null && value.TryGetValue<bool>(out var on):

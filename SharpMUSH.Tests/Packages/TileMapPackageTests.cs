@@ -2,6 +2,7 @@ using Mediator;
 using NSubstitute;
 using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
+using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
@@ -106,6 +107,33 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task SmokeRisesFromOnePointOrFromSomeVariants()
+	{
+		TileSmokeSpec Smoke(string sets) => Parse(Manifest(sets: sets)).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()
+			.Grounds.Single(ground => ground.Id == "village").Cover.Single().Smoke!;
+
+		var one = Smoke(SmokingSet);
+		await Assert.That((one.Colour, one.Strength, one.Size, one.Rise)).IsEqualTo((0x404040, 80, 0.5, 2));
+		await Assert.That(one.Of(5)).IsEqualTo(new TilePoint(3, -16)).Because("one point is for every variant");
+
+		var some = Smoke(SmokingSet.Replace("t/house.png, light", "t/house.png, variants: 2, light").Replace("[[3, -16]]", "[null, [3, -16]]"));
+		await Assert.That((some.Of(0), some.Of(1))).IsEqualTo((null, new TilePoint(3, -16)));
+	}
+
+	[Test]
+	[Arguments("at: [[3, -16]], ", "", "'at' needs one point, or one for each of the 1 variants with null for one without.")]
+	[Arguments("[[3, -16]]", "[[3, -16], [4, -16]]", "'at' needs one point, or one for each of the 1 variants with null for one without.")]
+	[Arguments("[[3, -16]]", "[[3, 900]]", "'900' is not a whole number from -64 to 0.")]
+	[Arguments("rise: 2", "rise: 90", "'90' is not a number from 0.2 to 10.")]
+	[Arguments("\"#404040\"", "grey", "'colour' needs a colour such as \"#c8c4c0\", in quotes.")]
+	public async Task AMistakeInSmokeIsNamed(string good, string bad, string message)
+	{
+		await Assert.That(Errors(Manifest(sets: SmokingSet))).IsEmpty();
+		var errors = Errors(Manifest(sets: SmokingSet.Replace(good, bad)));
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
 	public async Task APictureThatIsTooLargeIsRefused()
 	{
 		var pictures = Pictures();
@@ -187,6 +215,46 @@ public class TileMapPackageTests
 		await Assert.That(preview.AsSpan(8, 4).SequenceEqual("WEBP"u8)).IsTrue();
 		await Assert.That(world.Installed["small-land"].Kind).IsEqualTo(PackageKind.TileMap);
 		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
+	}
+
+	[Test]
+	public async Task ThePreviewIsTheSetsOwnSampleWhenItHasOne()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(format: "\"1.34\"", sets: Sampled("water grass village", "water road road")));
+
+		var preview = new TilePictureCodec().Read((await world.Tiles.PreviewAsync("small-land/land")).Expect<byte[]>()).Expect<TilePicture>();
+
+		await Assert.That((preview.Width, preview.Height)).IsEqualTo((48, 32)).Because("three places by two of 16 pixels");
+	}
+
+	[Test]
+	[Arguments("water lagoon", "grass grass", "'lagoon' is not a type this set draws.")]
+	[Arguments("water grass", "grass", "Every row of a sample has as many terrain types as the first.")]
+	public async Task AMistakeInASampleIsNamed(string north, string south, string message)
+	{
+		var errors = Errors(Manifest(format: "\"1.34\"", sets: Sampled(north, south)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	private static string Sampled(params string[] rows) =>
+		Set("land", "Land").Replace("name: Land", $"name: Land\n    sample: [{string.Join(", ", rows)}]");
+
+	[Test]
+	public async Task SetsForTheGamesGenreAreListedFirst()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(format: "\"1.34\"", sets: Set("land", "Land") + "\n"
+			+ Set("stars", "Stars").Replace("name: Stars", "name: Stars\n    genres: [Science Fiction, Star Wars]") + "\n" + Set("isles", "Isles")));
+
+		var plain = (await world.Tiles.ListAsync()).Sets;
+		var sorted = (await world.Tiles.ListAsync(["Adult", "star wars"])).Sets;
+
+		await Assert.That(plain.Select(set => set.Name).ToArray()).IsEquivalentTo(["Land", "Stars", "Isles"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(plain.Any(set => set.SuitsGame)).IsFalse();
+		await Assert.That(sorted.Select(set => (set.Name, set.SuitsGame)).ToArray())
+			.IsEquivalentTo([("Stars", true), ("Land", false), ("Isles", false)], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	[Test]

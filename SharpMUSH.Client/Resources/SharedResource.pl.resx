@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Zestaw kafelków rysuje miejsca na mapie jako obrazki. Wybierz jeden, aby zobaczyć go na mapie przed zastosowaniem.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Do gatunku tej gry</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Inne zestawy kafelków</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nie zainstalowano żadnego zestawu kafelków. Zainstaluj pakiet mapy kafelkowej, aby rysować miejsca tej mapy jako obrazki.</value>
   </data>
@@ -11000,5 +11006,20 @@
   </data>
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Zestaw kafelków</value>
+  </data>
+  <data name="PkgKindMapLayers" xml:space="preserve">
+    <value>Warstwy mapy</value>
+  </data>
+  <data name="PkgMapLayersCount" xml:space="preserve">
+    <value>Warstwy mapy ({0})</value>
+  </data>
+  <data name="PkgMapLayersSub" xml:space="preserve">
+    <value>Rodzaje warstw, które ustawienia mapy pozwalają nałożyć na jej miejsca.</value>
+  </data>
+  <data name="PkgMapLayerSettings" xml:space="preserve">
+    <value>Ustawienia: {0}</value>
+  </data>
+  <data name="NavMapLayerPackage" xml:space="preserve">
+    <value>Z pakietu</value>
   </data>
 </root>

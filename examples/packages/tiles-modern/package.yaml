@@ -1,0 +1,168 @@
+format: "1.34"
+package: tiles-modern
+title: Modern Tiles
+version: 1.0.0
+kind: tile_map
+category: Tile Maps
+authors: [SharpMUSH]
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+description: A present-day city and the rooms of a great house, for painted World maps.
+requires_server: ">=0.1"
+
+# These sets come with the World map: a game gets them when it installs that.
+depends:
+  - package: world-map
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+
+tile_maps:
+  - id: city
+    name: City
+    genres: [Modern, Adult, Mystery, Romance, Crime, Detective, Suspense, Urban Fantasy, Paranormal, Erotic, Magical Realism, Christian Fiction]
+    sample:
+      - water water park forest forest park park park park park
+      - water water park park suburb suburb park park park forest
+      - water water plaza city city city plaza road park park
+      - water shops plaza city city city plaza road suburb suburb
+      - road road road road road road road road road road
+      - water water plaza plaza plaza plaza plaza road park forest
+    size: 32
+    light: { clouds: 12, blur: 20 }
+    ground:
+      - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], tiles: tiles/city/water.png, texture: true, frames: 4, liquid: true, deep: tiles/city/deep.png, foam: tiles/city/foam.png }
+      - { id: sand, types: [sand, beach, shore], tiles: tiles/city/sand.png, texture: true, bank: tiles/city/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, meadow, park, garden]
+        tiles: tiles/city/grass.png
+        texture: true
+        bank: tiles/city/bank.png
+        rim: tiles/city/rim-grass.png
+        cover:
+          - { file: tiles/city/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/city/trees.png, variants: 3, frames: 4, chance: 0.1, shadow: 11, stray: 6 }
+      - { id: field, types: [field, farm, farmland], tiles: tiles/city/field.png, texture: true, bank: tiles/city/bank.png, straight: true }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/city/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: suburb
+        types: [village, suburb, suburbs, residential, houses]
+        on: grass
+        cover:
+          - { file: tiles/city/houses.png, variants: 9, shadow: 14, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -47], null, null, null, [9, -47], null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
+          - { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: 11, stray: 5 }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/city/forest.png
+        texture: true
+        bank: tiles/city/bank.png
+        rim: tiles/city/rim-forest.png
+        cover: [ { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/city/rock.png
+        texture: true
+        cliff: tiles/city/cliff.png
+        cover:
+          - { file: tiles/city/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/city/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - { id: lot, types: [parking, lot, garage], tiles: tiles/city/lot.png, texture: true, straight: true, bank: tiles/city/quay.png, rim: tiles/city/kerb-light.png, rim_shade: tiles/city/kerb-dark.png, cover: [ { file: tiles/city/cars.png, variants: 5, chance: 0.75, shadow: 0 } ] }
+      - id: paving
+        types: [plaza, square, paving, street-market]
+        tiles: tiles/city/paving.png
+        texture: true
+        straight: true
+        bank: tiles/city/quay.png
+        rim: tiles/city/kerb-light.png
+        rim_shade: tiles/city/kerb-dark.png
+        cover:
+          - { file: tiles/city/street-tree.png, chance: 0.18, shadow: 8 }
+          - { file: tiles/city/lamp.png, chance: 0.2, shadow: 3, light: [[4, -22, 60]] }
+      - id: city
+        types: [city, town, downtown, offices, apartments]
+        on: paving
+        cover:
+          - { file: tiles/city/highrise.png, variants: 3, group: true, shadow: 30, chance: 0.5, light: [[0, -4, 90]] }
+          - { file: tiles/city/towers.png, variants: 6, shadow: 15, light: [[0, -2, 50]] }
+      - { id: shops, types: [shop, shops, mall, market, bar, club, restaurant, diner], on: paving, cover: [ { file: tiles/city/shops.png, variants: 5, shadow: 15, light: [[0, -2, 54]] } ] }
+      - { id: works, types: [factory, warehouse, industry, industrial, docks, dock, plant], on: paving, cover: [ { file: tiles/city/works.png, variants: 3, shadow: 18, light: [[0, -4, 40]], smoke: { at: [null, [15, -64], null], colour: "#c4c0bc", strength: 60, size: 1.1, rise: 2.6 } } ] }
+      - { id: church, types: [church, chapel, cathedral, temple], on: paving, cover: [ { file: tiles/city/church.png, shadow: 18, light: [[0, -4, 50]] } ] }
+      - { id: hospital, types: [hospital, clinic], on: paving, cover: [ { file: tiles/city/hospital.png, shadow: 18, light: [[0, -4, 60]] } ] }
+      - { id: school, types: [school, university, library, museum], on: paving, cover: [ { file: tiles/city/school.png, shadow: 18, light: [[0, -6, 50]] } ] }
+      - { id: hall, types: [hall, courthouse, government, bank, police], on: paving, cover: [ { file: tiles/city/hall.png, shadow: 22, light: [[0, -6, 60]] } ] }
+    ways:
+      - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, turn: true }
+      - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, turn: true }
+      - { id: rail, types: [rail, railway, tracks, train, tram], tiles: tiles/city/rail.png, rim: tiles/city/rail-rim.png, width: 16, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/city/windows.png, night: true, light: { glow: 60, mist: 8, blur: 35 } }
+      - { id: noir, name: Noir, light: { blur: 35, mist: 15 }, grade: { saturation: -88, contrast: 25 } }
+    sky:
+      - { id: pigeon, name: Pigeons, file: tiles/city/pigeon.png, frames: 4, motion: flutter, speed: 1.8, height: 2 }
+  - id: manor-house
+    name: Manor House
+    genres: [Mystery, Horror, Romance, Adult, Detective, Suspense, Gothic, Erotic, Paranormal]
+    sample:
+      - wall library library wall stairs stairs wall bedroom bedroom wall
+      - wall library library wall stairs stairs wall bedroom bedroom wall
+      - wall hall hall hall hall hall hall hall hall wall
+      - wall parlour parlour wall hall hall wall kitchen kitchen wall
+      - wall parlour parlour hearth hall hall wall kitchen kitchen wall
+      - wall wall wall wall hall hall wall wall wall wall
+    size: 32
+    light: { glow: 45, blur: 25 }
+    ground:
+      - { id: lawn, types: [garden, grass, park, plains, outside], tiles: tiles/manor-house/lawn.png, texture: true, bank: tiles/manor-house/bank.png, cover: [ { file: tiles/manor-house/roses.png, variants: 3, chance: 0.12, shadow: 9, stray: 4 } ] }
+      - { id: maze, types: [hedge, maze, forest], on: lawn, cover: [ { file: tiles/manor-house/hedge.png, variants: 2, shadow: 16 } ] }
+      - { id: fountain, types: [fountain, water, pond], on: lawn, cover: [ { file: tiles/manor-house/fountain.png, frames: 4, shadow: 19 } ] }
+      - { id: rosebed, types: [flowers, conservatory, greenhouse], on: lawn, cover: [ { file: tiles/manor-house/roses.png, variants: 3, shadow: 14 } ] }
+      - id: floor
+        types: [hall, hallway, corridor, passage, room, foyer, gallery]
+        tiles: tiles/manor-house/boards.png
+        texture: true
+        straight: true
+        rim: tiles/manor-house/skirt.png
+        cover: [ { file: tiles/manor-house/hall-pieces.png, variants: 3, chance: 0.07, shadow: 8 }, { file: tiles/manor-house/candles.png, chance: 0.1, shadow: 5, light: [[0, -26, 56]], flame: { colour: "#ffb860", strength: 48, flicker: 25 } } ]
+      - { id: rug, types: [parlour, parlor, lounge, drawing-room, sitting-room], tiles: tiles/manor-house/carpet.png, texture: true, straight: true, rim: tiles/manor-house/gilt.png, cover: [ { file: tiles/manor-house/parlour.png, variants: 5, shadow: 14, light: [[0, -12, 40]] } ] }
+      - { id: green, types: [library, archive], tiles: tiles/manor-house/green.png, texture: true, straight: true, rim: tiles/manor-house/gilt-green.png, cover: [ { file: tiles/manor-house/shelf.png, variants: 3, shadow: 14, light: [[0, 0, 44]] } ] }
+      - { id: tiled, types: [kitchen, pantry, scullery], tiles: tiles/manor-house/tiles.png, texture: true, straight: true, rim: tiles/manor-house/stone.png, cover: [ { file: tiles/manor-house/kitchen.png, variants: 3, shadow: 14, light: [[0, -4, 48]] } ] }
+      - { id: stone, types: [cellar, basement, vault, crypt], tiles: tiles/manor-house/flags.png, texture: true, straight: true, rim: tiles/manor-house/stone.png, cover: [ { file: tiles/manor-house/cellar.png, variants: 2, shadow: 14 } ] }
+      - { id: study, types: [study, office], on: green, cover: [ { file: tiles/manor-house/study.png, variants: 2, shadow: 14, light: [[10, -14, 52]], flame: { colour: "#ffb860", strength: 40, flicker: 6 } } ] }
+      - { id: bedroom, types: [bedroom, bedchamber, guest-room, nursery], on: rug, cover: [ { file: tiles/manor-house/bed.png, variants: 3, shadow: 13, light: [[0, -12, 40]] } ] }
+      - { id: bathroom, types: [bathroom, bath, washroom], on: tiled, cover: [ { file: tiles/manor-house/bath.png, shadow: 14, light: [[0, -8, 44]] } ] }
+      - { id: hearth, types: [hearth, fireplace, smoking-room], on: rug, cover: [ { file: tiles/manor-house/hearth.png, frames: 4, shadow: 17, light: [[0, -2, 80]], flame: { colour: "#ff9a48", strength: 45, flicker: 35 } } ] }
+      - { id: dining, types: [dining, dining-room, ballroom, banquet], on: rug, cover: [ { file: tiles/manor-house/dining.png, landmark: true, shadow: 40, light: [[0, -22, 80]], flame: { colour: "#ffb860", strength: 26, flicker: 20 } }, { file: tiles/manor-house/table.png, shadow: 13, light: [[0, -10, 52]] } ] }
+      - { id: stairs, types: [stairs, staircase, stairway], on: floor, cover: [ { file: tiles/manor-house/great-stairs.png, landmark: true, shadow: 40, light: [[0, -30, 70]] }, { file: tiles/manor-house/stairs.png, shadow: 12, light: [[0, -10, 40]] } ] }
+      - { id: wall, types: [wall, rock, mountain], tiles: tiles/manor-house/wall.png, texture: true, straight: true, cliff: tiles/manor-house/face.png, bank: tiles/manor-house/face.png, rim: tiles/manor-house/wall-rim.png }
+    ways:
+      - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14 }
+      - { id: runner, types: [path, drive, road, trail], joins: [stairs, dining, study, hearth, floor], tiles: tiles/manor-house/runner.png, rim: tiles/manor-house/runner-rim.png, width: 14, turn: true }
+    palettes:
+      - { id: evening, name: Evening, colours: tiles/manor-house/windows.png, night: true, light: { glow: 60, blur: 30 } }
+      - { id: sepia, name: Old photograph, grade: { saturation: -80, shadows: "#2a1c14", highlights: "#f8e4c0", contrast: 8 }, light: { blur: 20 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: moth, name: Moths, file: tiles/manor-house/moth.png, frames: 2, motion: flutter, speed: 0.7, height: 0.8 }
+      - { id: dust, name: Dust in the light, file: tiles/manor-house/dust.png, motion: flutter, speed: 0.15, height: 0.6 }
+
+# Kinds of layer that a builder can put on any map.
+map_layers:
+  - id: dusk-haze
+    name: City haze
+    fields: [strength]
+    parts:
+      - { draw: tint, set: { colour: "#e8c8a8", strength: 30 } }
+      - { draw: haze, set: { colour: "#d8b89a", strength: 34, drift: 14 } }
+  - id: leaves
+    name: Falling leaves
+    fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
+    parts:
+      - { draw: tint, set: { colour: "#f4d0a0", strength: 16 } }
+      - { draw: particles, picture: { file: tiles/layers/leaf.png, frames: 6, speed: 4 }, set: { count: 420, size: 4.6, fall: 1.3, height: 6, carry: 8, sway: 0.9 } }
+  - id: dusty-light
+    name: Dust in the light
+    fields: [strength]
+    parts:
+      - { draw: particles, set: { shape: shaft, colour: "#fff0d0", strength: 26, length: 30, count: 70, size: 24, fall: 0, height: 5, carry: 0, sway: 0.1 } }
+      - { draw: particles, set: { shape: spark, colour: "#fff0d0", strength: 55, count: 260, size: 1.2, fall: 0, height: 2.5, carry: 0.3, sway: 0.6 } }

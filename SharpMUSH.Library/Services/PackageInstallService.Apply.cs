@@ -107,6 +107,16 @@ public partial class PackageInstallService
 				return error;
 		}
 
+		// So are the pictures of its map layers.
+		switch (await PackageThemeFiles.LoadAsync(manifest, fileSource, cancellationToken))
+		{
+			case PackageManifest loaded:
+				manifest = loaded;
+				break;
+			case Error<string> error:
+				return error;
+		}
+
 		// Planning, its guard reads and the writes share one retained world.
 		await using var writes = await BeginWritesAsync(cancellationToken);
 		var inputs = await GatherInputsAsync(manifest, request.ConfigureAnswers, cancellationToken);
@@ -643,6 +653,7 @@ public partial class PackageInstallService
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
 			GlobalStyles = manifest.GlobalStyleSheet,
+			MapLayers = PackageMapLayersJson.ToJson(manifest.PackagedMapLayers),
 			Credits = PackageCredits.Of(manifest)
 		});
 
@@ -676,6 +687,7 @@ public partial class PackageInstallService
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
 			GlobalStyles = manifest.GlobalStyleSheet,
+			MapLayers = NullIfEmpty(manifest.PackagedMapLayers),
 			Dependencies = dependencies
 		};
 

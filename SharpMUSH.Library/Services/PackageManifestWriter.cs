@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.Services;
@@ -51,6 +52,7 @@ public static class PackageManifestWriter
 		WriteWiki(yaml, manifest.WikiPages);
 		WriteSlots(yaml, manifest.DeclaredSlots);
 		WriteContributions(yaml, manifest.Contributions);
+		WriteMapLayers(yaml, manifest.PackagedMapLayers);
 		if (manifest.PinOrder is { Count: > 0 } pinOrder)
 		{
 			yaml.AppendLine();
@@ -91,8 +93,8 @@ public static class PackageManifestWriter
 			case PackageKind.Plugin when manifest.Binary is { } binary:
 				WriteBinaries(yaml, binary);
 				break;
-			// A content pack is its wiki pages alone, and reads back without an objects: block.
-			case PackageKind.Softcode when manifest.Objects.Count == 0 && manifest.WikiPages.Count > 0:
+			// A content pack is its wiki pages or its kinds of map layer alone, and reads back without an objects: block.
+			case PackageKind.Softcode when manifest.Objects.Count == 0 && manifest.WikiPages.Count + manifest.PackagedMapLayers.Count > 0:
 				break;
 			// A wiki package owns no objects.
 			case PackageKind.Wiki:
@@ -568,6 +570,22 @@ public static class PackageManifestWriter
 			AppendOptional(yaml, "object", contribution.Ref, "    ");
 			AppendOptional(yaml, "attribute", contribution.Attribute, "    ");
 			AppendOptional(yaml, "type", contribution.TypeName, "    ");
+		}
+	}
+
+	/// <summary>Each kind as the JSON it is stored as, which is YAML as well: only what is not as it would be anyway.</summary>
+	private static void WriteMapLayers(StringBuilder yaml, IReadOnlyList<MapLayerKind> kinds)
+	{
+		if (kinds.Count == 0)
+		{
+			return;
+		}
+
+		yaml.AppendLine();
+		yaml.AppendLine("map_layers:");
+		foreach (var kind in kinds)
+		{
+			yaml.Append("  - ").AppendLine(MapLayerKindJson.Write(kind, pictures: false).ToJsonString());
 		}
 	}
 

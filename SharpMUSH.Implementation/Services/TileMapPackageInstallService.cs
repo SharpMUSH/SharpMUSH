@@ -65,6 +65,7 @@ public sealed class TileMapPackageInstallService(
 		{
 			ManifestIssues = issues,
 			TileMaps = changes,
+			MapLayers = PackageMapLayerChange.Compute(PackageMapLayersJson.FromJson(installed?.MapLayers), manifest.PackagedMapLayers) is { Count: > 0 } layers ? layers : null,
 			Compatibility = PackageServerCompatibility.Check(manifest, engine.Current)
 		};
 	}
@@ -242,7 +243,10 @@ public sealed class TileMapPackageInstallService(
 			manifest.Name, manifest.Version.ToString(), request.Source.Repo, request.Source.Path,
 			request.Source.Commit, request.Source.Branch, DateTimeOffset.UtcNow, revision,
 			Kind: PackageKind.TileMap, PastMaximum: pastMaximum)
-		{ Credits = PackageCredits.Of(manifest) });
+		{
+			Credits = PackageCredits.Of(manifest),
+			MapLayers = PackageMapLayersJson.ToJson(manifest.MapLayers)
+		});
 		await registry.SetPackageDependenciesAsync(manifest.Name, dependencies);
 		var snapshot = new PackageRevisionSnapshot(manifest.Version.ToString(), [], [], [], Readme: request.Readme)
 		{

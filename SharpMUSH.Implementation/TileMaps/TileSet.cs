@@ -50,6 +50,9 @@ public sealed partial class TileSet
 	/// <summary>How far outside a picture a place may reach into it, in pixels.</summary>
 	public int Reach { get; private set; }
 
+	/// <summary>The height of the tallest picture that stands on a place, in pixels.</summary>
+	public int Tallest => Grounds.SelectMany(ground => ground.Cover).Select(cover => cover.Height + cover.Spec.Stray).DefaultIfEmpty(0).Max();
+
 	public IReadOnlyList<TilePalette> Palettes { get; private set; } = [];
 
 	/// <summary>What stands on places, on one sheet.</summary>

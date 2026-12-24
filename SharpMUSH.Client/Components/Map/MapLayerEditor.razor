@@ -20,7 +20,7 @@
                 <span class="map-note">@Loc["NavMapLayerOn"]</span>
                 @foreach (var type in Kinds)
                 {
-                    <button type="button" class="map-layer-type" @key="type" aria-pressed="@(Has(type) ? "true" : "false")" @onclick="() => SetAsync(Turned(type))">@type</button>
+                    <button type="button" class="map-layer-type" @key="type" aria-pressed="@(Has(type) ? "true" : "false")" disabled="@(!Has(type) && Spec.On.Count >= MapLayerSpec.MostTypes)" @onclick="() => SetAsync(Turned(type))">@type</button>
                 }
             </div>
         }
@@ -102,6 +102,9 @@
     /// <summary>The terrain types there are to lie on.</summary>
     [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
 
+    /// <summary>What ground may be drawn as: the map's terrain types, and the grounds of its tile set.</summary>
+    [Parameter] public IReadOnlyList<(string Id, string Name)> Grounds { get; set; } = [];
+
     /// <summary>The place chosen on the map.</summary>
     [Parameter] public (int X, int Y)? Place { get; set; }
 
@@ -138,14 +141,14 @@
         IEnumerable<(string Id, string Name)> choices = field.Type switch
         {
             MapFieldType.Sprite => Sky.Select(sprite => (sprite.Id, sprite.Name)),
-            MapFieldType.Terrain => Types.Select(type => (type.ToLowerInvariant(), type)),
+            MapFieldType.Terrain => Grounds.Select(ground => (ground.Id, ground.Name)),
             _ => field.Choices.Select(choice => (choice, choice)),
         };
         return choices.Any(choice => choice.Id == chosen) ? choices : choices.Prepend((chosen, chosen));
     }
 
     private Task TurnAsync(string id) => Offered.FirstOrDefault(kind => kind.Id == id) is { } kind && kind != Spec.Kind
-        ? SetAsync(MapLayerWords.Filled(Spec.As(kind), Sky, Types)) : Task.CompletedTask;
+        ? SetAsync(MapLayerWords.Filled(Spec.As(kind), Sky, Grounds)) : Task.CompletedTask;
 
     /// <summary>Sets a setting to what was typed or chosen, when it takes it.</summary>
     private Task SetAsync(MapField field, string? text)

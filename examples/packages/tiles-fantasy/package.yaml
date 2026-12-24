@@ -1,0 +1,505 @@
+format: "1.34"
+package: tiles-fantasy
+title: Fantasy Tiles
+version: 1.0.0
+kind: tile_map
+category: Tile Maps
+authors: [SharpMUSH]
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for painted World maps.
+requires_server: ">=0.1"
+
+# These sets come with the World map: a game gets them when it installs that.
+depends:
+  - package: world-map
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+
+tile_maps:
+  - id: overworld
+    name: Overworld
+    genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Classical Fantasy, Dragonlance, Forgotten Realms, Discworld, Mythology, Exploration]
+    sample:
+      - water water beach plains plains plains plains forest forest forest
+      - water water beach plains village village plains plains forest forest
+      - water beach plains plains village village plains plains forest forest
+      - road road road road road road road road road road
+      - water beach plains hills hills plains mountain mountain mountain plains
+      - water water beach plains plains plains mountain mountain mountain mountain
+    light: { clouds: 15, blur: 30 }
+    # Lowest first: where two meet, the later one stands over the earlier.
+    ground:
+      - id: water
+        types: [water, river, lake, sea, ocean]
+        tiles: tiles/overworld/water.png
+        frames: 4
+        liquid: true
+        deep: tiles/overworld/deep.png
+        foam: tiles/overworld/foam.png
+      - id: sand
+        types: [sand, beach, shore, desert]
+        tiles: tiles/overworld/sand.png
+        bank: tiles/overworld/bank-sand.png
+        rim: tiles/overworld/rim-sand.png
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/overworld/grass.png
+        bank: tiles/overworld/bank-earth.png
+        rim: tiles/overworld/rim-grass.png
+        patch: { tiles: tiles/overworld/flowers.png, size: 5, chance: 0.08 }
+        cover:
+          - { file: tiles/overworld/bush.png, frames: 4, chance: 0.04, shadow: 5 }
+      - id: hills
+        types: [hill, hills, highland]
+        on: grass
+        cover:
+          - { file: tiles/overworld/hills.png, variants: 2, chance: 0.75 }
+      - id: village
+        types: [village, town, hamlet, settlement]
+        on: grass
+        cover:
+          - { file: tiles/overworld/houses.png, variants: 9, shadow: 9, light: [[0, -4, 30]], smoke: { at: [[9, -34], [4, -25], null, null, [-7, -23], [3, -25], null, null, [-7, -23]], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } }
+      - id: forest
+        types: [forest, wood, woods, jungle]
+        tiles: tiles/overworld/forest.png
+        bank: tiles/overworld/bank-earth.png
+        rim: tiles/overworld/rim-forest.png
+        cover:
+          - { file: tiles/overworld/trees.png, variants: 3, frames: 4, shadow: 7, between: true }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/overworld/rock.png
+        cliff: tiles/overworld/cliff.png
+        rim: tiles/overworld/rim-rock.png
+        cover:
+          - { file: tiles/overworld/peaks.png, variants: 3, shadow: 14, group: true }
+          - { file: tiles/overworld/crags.png, variants: 3, shadow: 6, between: true }
+      - id: paving
+        types: [city, street, plaza, square, paving]
+        tiles: tiles/overworld/paving.png
+        straight: true
+        bank: tiles/overworld/quay.png
+        rim: tiles/overworld/kerb-light.png
+        rim_shade: tiles/overworld/kerb-dark.png
+    ways:
+      - id: road
+        types: [road, path, trail]
+        joins: [village, paving]
+        tiles: tiles/overworld/road.png
+        rim: tiles/overworld/road-rim.png
+        width: 8
+      - id: lane
+        types: [road, path, trail]
+        over: [paving]
+        tiles: tiles/overworld/lane.png
+        rim: tiles/overworld/lane-rim.png
+        width: 10
+      - id: bridge
+        types: [road, path, trail]
+        over: [water]
+        joins: [village, paving]
+        tiles: tiles/overworld/bridge.png
+        rim: tiles/overworld/bridge-rim.png
+        width: 8
+        turn: true
+    palettes:
+      - { id: autumn, name: Autumn, colours: tiles/overworld/autumn.png, light: { clouds: 15, mist: 10, blur: 30 } }
+      - { id: winter, name: Winter, colours: tiles/overworld/winter.png, light: { mist: 20, blur: 30 } }
+      - { id: night, name: Night, colours: tiles/overworld/windows.png, night: true, light: { glow: 55, mist: 10, blur: 40 } }
+    sky:
+      - { id: gull, name: Gulls, file: tiles/overworld/gull.png, frames: 4, speed: 1.6, height: 2.5 }
+      - { id: crow, name: Crows, file: tiles/overworld/crow.png, frames: 4, speed: 1.9, height: 2 }
+      - { id: leaf, name: Falling leaves, file: tiles/overworld/leaf.png, variants: 2, frames: 4, motion: fall, speed: 0.8, height: 4 }
+      - { id: snow, name: Snow, file: tiles/overworld/snow.png, variants: 3, motion: fall, speed: 1, height: 5 }
+  - id: land
+    name: Painted Land
+    genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Classical Fantasy, Magical Realism, Romance]
+    sample:
+      - water water beach plains plains plains plains forest forest forest
+      - water water beach plains village village plains plains forest forest
+      - water beach plains plains village village plains plains forest forest
+      - road road road road road road road road road road
+      - water beach plains hills hills plains mountain mountain mountain plains
+      - water water beach plains plains plains mountain mountain mountain mountain
+    style: smooth
+    size: 64
+    light: { clouds: 25, blur: 30 }
+    # Lowest first: where two meet, the later one blends over the earlier.
+    ground:
+      - id: water
+        types: [water, river, lake, sea, ocean]
+        tiles: tiles/land/water.webp
+        texture: true
+        frames: 4
+        liquid: true
+        deep: tiles/land/deep.webp
+        foam: tiles/land/foam.webp
+      - id: sand
+        types: [sand, beach, shore, desert]
+        tiles: tiles/land/sand.webp
+        texture: true
+        soft: 30
+        rim: tiles/land/wet.png
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/land/grass.webp
+        texture: true
+        soft: 45
+        bank: tiles/land/bank.webp
+        patch: { tiles: tiles/land/meadow.webp, size: 4, chance: 0.18 }
+        cover:
+          - { file: tiles/land/lone.webp, variants: 3, frames: 4, chance: 0.05, stray: 16, shadow: 24 }
+      - id: hills
+        types: [hill, hills, highland]
+        on: grass
+        cover:
+          - { file: tiles/land/hills.webp, variants: 3, stray: 9, soft: 60, chance: 0.8 }
+      - id: village
+        types: [village, hamlet, settlement]
+        on: grass
+        cover:
+          - { file: tiles/land/chapel.webp, chance: 0.1, group: true, light: [[2, -26, 130]] }
+          - { file: tiles/land/yards.webp, variants: 2, chance: 0.4, group: true, light: [[-20, -16, 110], [24, -28, 120]] }
+          - { file: tiles/land/plots.webp, variants: 5, chance: 0.4, stray: 10, light: [[4, -12, 80]] }
+          - { file: tiles/land/houses.webp, variants: 10, chance: 0.85, stray: 14, shadow: 30, light: [[0, -8, 110]], smoke: { at: [[9, -45], null, [9, -45], null, [9, -45], null, [-10, -45], null, null, [-10, -45]], colour: "#d8d2cc", strength: 45, size: 0.5, rise: 1.3 } }
+      - id: town
+        types: [town]
+        on: grass
+        cover:
+          - { file: tiles/land/hall.webp, variants: 2, shadow: 40, light: [[-20, -10, 120], [22, -10, 120]] }
+      - id: forest
+        types: [forest, wood, woods, jungle]
+        tiles: tiles/land/forest.webp
+        texture: true
+        soft: 55
+        bank: tiles/land/bank.webp
+        cover:
+          - { file: tiles/land/trees.webp, variants: 6, frames: 4, stray: 7, shadow: 26, between: true }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/land/rock.webp
+        texture: true
+        soft: 45
+        cover:
+          - { file: tiles/land/peaks.webp, variants: 4, stray: 10, soft: 60, group: true }
+          - { file: tiles/land/crags.webp, variants: 3, stray: 8, soft: 60, between: true }
+      - id: cliffs
+        types: [cliff, cliffs, plateau, mesa]
+        tiles: tiles/land/rock.webp
+        texture: true
+        cliff: tiles/land/cliff.webp
+        rim: tiles/land/rim-light.png
+        rim_shade: tiles/land/rim-dark.png
+      - id: paving
+        types: [city, street, plaza, square, paving]
+        tiles: tiles/land/paving.webp
+        texture: true
+        straight: true
+        bank: tiles/land/quay.webp
+        rim: tiles/land/kerb-light.png
+        rim_shade: tiles/land/kerb-dark.png
+    ways:
+      - id: road
+        types: [road, path, trail]
+        joins: [village, town, paving]
+        tiles: tiles/land/road.webp
+        rim: tiles/land/road-rim.png
+        width: 26
+      - id: bridge
+        types: [road, path, trail]
+        over: [water]
+        joins: [village, town, paving]
+        tiles: tiles/land/bridge.webp
+        rim: tiles/land/bridge-rim.png
+        width: 30
+        turn: true
+    palettes:
+      - { id: autumn, name: Autumn, grade: { hue: -28, saturation: 12, highlights: "#ffc46a", strength: 35 }, light: { clouds: 20, mist: 15, blur: 30 } }
+      - { id: winter, name: Winter, grade: { saturation: -55, brightness: 25, highlights: "#e8f2ff", shadows: "#5a74a8", strength: 45 }, light: { mist: 25, blur: 30 } }
+      - { id: night, name: Night, night: true, light: { glow: 45, mist: 15, blur: 40 } }
+    sky:
+      - { id: gull, name: Gulls, file: tiles/land/gull.webp, frames: 4, speed: 1.6, height: 2.5 }
+      - { id: crow, name: Crows, file: tiles/land/crow.webp, frames: 4, speed: 1.9, height: 2 }
+      - { id: dragon, name: Dragon, file: tiles/land/dragon.webp, frames: 4, speed: 1.4, height: 4 }
+      - { id: leaf, name: Falling leaves, file: tiles/land/leaf.webp, variants: 2, frames: 4, motion: fall, speed: 0.8, height: 4 }
+  - id: cavern
+    name: Cavern
+    genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Dark Fantasy, Dragonlance, Forgotten Realms, Exploration]
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall cave cave cave wall wall wall crystal crystal wall
+      - wall cave torch cave path cave cave crystal crystal wall
+      - wall mushroom mushroom cave path cave torch cave cave wall
+      - water water cave cave path path path path lava lava
+      - water water water rubble wall wall wall lava lava lava
+    light: { glow: 45, blur: 25 }
+    # Lowest first: where two meet, the later one stands over the earlier.
+    ground:
+      - id: chasm
+        types: [chasm, pit, abyss, void]
+        tiles: tiles/cavern/chasm.png
+        liquid: true
+      - id: lava
+        types: [lava, magma]
+        tiles: tiles/cavern/lava.png
+        frames: 4
+        liquid: true
+        deep: tiles/cavern/lava-deep.png
+        foam: tiles/cavern/lava-edge.png
+        light: { colour: "#ff7a2a", reach: 2.5, strength: 70, flicker: 25 }
+      - id: pool
+        types: [water, pool, lake, river, stream]
+        tiles: tiles/cavern/pool.png
+        frames: 4
+        liquid: true
+        deep: tiles/cavern/pool-deep.png
+        foam: tiles/cavern/pool-edge.png
+      - id: floor
+        types: [cave, floor, cavern, tunnel, ground]
+        tiles: tiles/cavern/floor.png
+        weights: [8, 6, 4, 6, 2]
+        bank: tiles/cavern/bank.png
+        cover:
+          - { file: tiles/cavern/stalagmites.png, variants: 3, chance: 0.05, shadow: 5 }
+      - id: torch
+        types: [torch, camp, campfire]
+        on: floor
+        cover:
+          - { file: tiles/cavern/torch.png, frames: 4, shadow: 3, light: [[0, -14, 48]], flame: { colour: "#ffa648", strength: 90, flicker: 60 } }
+      - id: mushrooms
+        types: [mushroom, mushrooms, fungus]
+        on: floor
+        cover:
+          - { file: tiles/cavern/mushrooms.png, variants: 2, shadow: 5, light: [[0, -8, 34]], flame: { colour: "#5fe0d0", strength: 70 } }
+      - id: crystals
+        types: [crystal, crystals, gem, gems]
+        on: floor
+        cover:
+          - { file: tiles/cavern/crystals.png, variants: 2, shadow: 5, light: [[0, -8, 34]], flame: { colour: "#a884ff", strength: 75 } }
+      - id: stalagmites
+        types: [stalagmite, stalagmites, rubble]
+        on: floor
+        cover:
+          - { file: tiles/cavern/stalagmites.png, variants: 3, shadow: 5 }
+      - id: rock
+        types: [rock, wall, stone]
+        tiles: tiles/cavern/rock.png
+        cliff: tiles/cavern/face.png
+        rim: tiles/cavern/rim-rock.png
+        rim_shade: tiles/cavern/rim-rock-shade.png
+    ways:
+      - id: path
+        types: [path, road, trail]
+        joins: [torch]
+        tiles: tiles/cavern/path.png
+        rim: tiles/cavern/path-rim.png
+        width: 7
+      - id: planks
+        types: [path, road, trail]
+        over: [chasm, lava, pool]
+        tiles: tiles/cavern/planks.png
+        width: 9
+        turn: true
+    sky:
+      - { id: bat, name: Bats, file: tiles/cavern/bat.png, frames: 4, motion: flutter, speed: 2.4, height: 1.6 }
+      - { id: drop, name: Dripping water, file: tiles/cavern/drop.png, motion: fall, speed: 6, height: 5 }
+  - id: dungeon
+    name: Dungeon
+    genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Dark Fantasy, Dragonlance, Forgotten Realms, Discworld, Horror]
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall treasure wall wall throne throne wall crypt crypt wall
+      - wall treasure floor hall throne throne floor crypt crypt wall
+      - wall floor floor hall path hall floor floor floor wall
+      - water cave wall altar path hall wall lava lava lava
+      - water water wall wall path wall wall lava lava lava
+    size: 32
+    light: { glow: 40, blur: 25 }
+    ground:
+      - { id: pit, types: [pit, chasm, abyss, void], tiles: tiles/dungeon/pit.png, texture: true }
+      - { id: lava, types: [lava, fire, magma], tiles: tiles/dungeon/lava.png, texture: true, frames: 4, liquid: true, foam: tiles/dungeon/lava-foam.png, light: { colour: "#ff7a30", strength: 60, reach: 1.5 } }
+      - { id: water, types: [water, river, lake, sewer, pool], tiles: tiles/dungeon/water.png, texture: true, frames: 4, liquid: true, foam: tiles/dungeon/foam.png }
+      - { id: cave, types: [cave, cavern, tunnel, mine], tiles: tiles/dungeon/cave.png, texture: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/cave-rim.png, cover: [ { file: tiles/dungeon/litter.png, variants: 5, chance: 0.14, shadow: 8, stray: 5 }, { file: tiles/dungeon/torch.png, frames: 4, chance: 0.09, shadow: 4, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
+      - { id: floor, types: [floor, corridor, passage, room, dungeon, ruins], tiles: tiles/dungeon/floor.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/rim.png, cover: [ { file: tiles/dungeon/litter.png, variants: 5, chance: 0.12, shadow: 8, stray: 5 }, { file: tiles/dungeon/torch.png, frames: 4, chance: 0.09, shadow: 4, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
+      - { id: moss, types: [garden, moss, overgrown, swamp], tiles: tiles/dungeon/moss.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/rim.png, cover: [ { file: tiles/dungeon/shrooms.png, variants: 3, chance: 0.4, shadow: 9, stray: 5, light: [[0, -12, 30]] } ] }
+      - { id: hall, types: [hall, great-hall, plaza], tiles: tiles/dungeon/hall.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/hall-rim.png, cover: [ { file: tiles/dungeon/pillar.png, variants: 3, chance: 0.22, shadow: 8 }, { file: tiles/dungeon/torch.png, frames: 4, chance: 0.09, shadow: 4, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
+      - { id: fungus, types: [forest, mushrooms, fungus], on: cave, cover: [ { file: tiles/dungeon/shrooms.png, variants: 3, shadow: 9, stray: 4, light: [[0, -12, 40]] } ] }
+      - { id: treasury, types: [treasure, treasury, vault, hoard], on: hall, cover: [ { file: tiles/dungeon/chest.png, variants: 2, shadow: 15, stray: 2, light: [[0, -8, 36]] } ] }
+      - { id: crypt, types: [crypt, tomb, grave, catacomb], on: floor, cover: [ { file: tiles/dungeon/tomb.png, variants: 3, shadow: 13 } ] }
+      - { id: cells, types: [cell, prison, jail, gaol], on: floor, cover: [ { file: tiles/dungeon/cell.png, variants: 2, shadow: 16 } ] }
+      - { id: throne, types: [throne, court, boss], on: hall, cover: [ { file: tiles/dungeon/throne.png, landmark: true, shadow: 40, light: [[0, -48, 80]], flame: { colour: "#c8a0ff", strength: 32, flicker: 8 } }, { file: tiles/dungeon/seat.png, shadow: 14, light: [[0, -26, 44]] } ] }
+      - { id: altar, types: [altar, shrine, temple, chapel], on: hall, cover: [ { file: tiles/dungeon/altar.png, frames: 4, shadow: 15, light: [[0, -26, 80]], flame: { colour: "#a070ff", strength: 85, flicker: 20 } } ] }
+      - { id: armoury, types: [armoury, armory, barracks, guard], on: floor, cover: [ { file: tiles/dungeon/arms.png, variants: 2, shadow: 15 } ] }
+      - { id: library, types: [library, study, archive, laboratory], on: hall, cover: [ { file: tiles/dungeon/books.png, variants: 2, shadow: 15, light: [[0, -8, 36]] } ] }
+      - { id: trap, types: [trap, spikes], on: floor, cover: [ { file: tiles/dungeon/spikes.png, frames: 4, shadow: 14 } ] }
+      - { id: stairs, types: [stairs, entrance, exit], on: floor, cover: [ { file: tiles/dungeon/steps.png, variants: 2, shadow: 14, light: [[0, -10, 44]] } ] }
+      - { id: door, types: [door, gate], on: floor, cover: [ { file: tiles/dungeon/door.png, shadow: 17 } ] }
+      - { id: portal, types: [portal, teleporter, rift], on: hall, cover: [ { file: tiles/dungeon/portal.png, frames: 4, shadow: 17, light: [[0, -18, 80]], flame: { colour: "#a070ff", strength: 90, flicker: 12 } } ] }
+      - { id: wall, types: [wall, rock, mountain, stone], tiles: tiles/dungeon/wall.png, texture: true, straight: true, cliff: tiles/dungeon/face.png, bank: tiles/dungeon/face.png, rim: tiles/dungeon/wall-rim.png }
+    ways:
+      - { id: bridge, types: [path, road, trail, bridge], over: [pit, lava, water], tiles: tiles/dungeon/bridge.png, rim: tiles/dungeon/bridge-rim.png, width: 14, turn: true }
+      - { id: runner, types: [path, road, trail], joins: [throne, altar, stairs, door, portal], tiles: tiles/dungeon/slab-way.png, rim: tiles/dungeon/way-rim.png, width: 14, turn: true }
+    palettes:
+      - { id: torchlight, name: Torchlight, night: true, light: { glow: 65, blur: 30 } }
+      - { id: frozen, name: Frozen halls, grade: { hue: -30, saturation: -25, brightness: 14, shadows: "#182c48", highlights: "#e8f8ff" }, light: { mist: 20, blur: 25 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: bat, name: Bats, file: tiles/dungeon/bat.png, frames: 4, motion: flutter, speed: 1.6, height: 0.8 }
+      - { id: wisp, name: Wisps, file: tiles/dungeon/wisp.png, frames: 2, motion: flutter, speed: 0.4, height: 0.5 }
+  - id: blossom
+    name: Blossom Valley
+    genres: [Fantasy, Anime, Romance, Spiritual, Mythology, Historical]
+    sample:
+      - mountain hills hills plains plains plains plains water plains plains
+      - plains cherry cherry plains castle castle plains water plains bamboo
+      - plains cherry cherry plains castle castle plains water shrine bamboo
+      - road road road road road road road road road road
+      - rice rice plains village village plaza water plaza village village
+      - rice rice plains village village plaza water cherry maple maple
+    size: 32
+    light: { blur: 25, mist: 10 }
+    ground:
+      - { id: water, types: [water, river, lake, sea, ocean, stream], tiles: tiles/blossom/water.png, texture: true, frames: 4, liquid: true, deep: tiles/blossom/deep.png, foam: tiles/blossom/foam.png }
+      - { id: sand, types: [sand, beach, shore, desert], tiles: tiles/blossom/sand.png, texture: true, bank: tiles/blossom/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/blossom/grass.png
+        texture: true
+        bank: tiles/blossom/bank.png
+        rim: tiles/blossom/rim-grass.png
+        cover:
+          - { file: tiles/blossom/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/blossom/trees.png, variants: 3, frames: 4, chance: 0.03, shadow: 11, stray: 6 }
+          - { file: tiles/blossom/boulders.png, variants: 3, chance: 0.03, shadow: 8, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/blossom/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/blossom/forest.png
+        texture: true
+        bank: tiles/blossom/bank.png
+        rim: tiles/blossom/rim-forest.png
+        cover: [ { file: tiles/blossom/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - { id: rice, types: [rice, paddy, farm, farmland, field-wet], tiles: tiles/blossom/rice.png, texture: true, straight: true, bank: tiles/blossom/bank.png }
+      - { id: cherry, types: [cherry, blossom, orchard, grove], on: grass, cover: [ { file: tiles/blossom/cherry.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ] }
+      - { id: maple, types: [maple, autumn], on: grass, cover: [ { file: tiles/blossom/maple.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ] }
+      - { id: bamboo, types: [bamboo, jungle], on: forest, cover: [ { file: tiles/blossom/bamboo.png, variants: 2, frames: 4, shadow: 9, between: true, stray: 2 } ] }
+      - { id: pond, types: [pond, lilies, garden], on: water, cover: [ { file: tiles/blossom/lilies.png, variants: 2, stray: 4 } ] }
+      - { id: village, types: [village, hamlet, settlement], on: grass, cover: [ { file: tiles/blossom/houses.png, variants: 7, shadow: 14, stray: 2, light: [[0, -3, 44]] } ] }
+      - { id: shrine, types: [shrine, temple, church], on: grass, cover: [ { file: tiles/blossom/shrine.png, shadow: 18, light: [[0, -12, 56]] } ] }
+      - { id: gate, types: [gate, torii], on: grass, cover: [ { file: tiles/blossom/gate.png, shadow: 13 } ] }
+      - { id: pagoda, types: [pagoda, tower, monastery], on: grass, cover: [ { file: tiles/blossom/pagoda.png, shadow: 20, light: [[0, -6, 60]] } ] }
+      - { id: castle, types: [castle, palace, fortress], on: grass, cover: [ { file: tiles/blossom/castle.png, landmark: true, shadow: 40, light: [[0, -18, 80]] }, { file: tiles/blossom/pagoda.png, shadow: 18, light: [[0, -16, 80]] } ] }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/blossom/rock.png
+        texture: true
+        cliff: tiles/blossom/cliff.png
+        cover:
+          - { file: tiles/blossom/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/blossom/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - id: paving
+        types: [plaza, square, paving, street]
+        tiles: tiles/blossom/paving.png
+        texture: true
+        straight: true
+        bank: tiles/blossom/quay.png
+        rim: tiles/blossom/kerb.png
+        cover: [ { file: tiles/blossom/lantern.png, chance: 0.2, shadow: 4, light: [[0, -11, 50]] }, { file: tiles/blossom/cherry.png, variants: 3, frames: 4, chance: 0.1, shadow: 11 } ]
+      - { id: city, types: [city, town, market], on: paving, cover: [ { file: tiles/blossom/houses.png, variants: 7, shadow: 14, light: [[0, -3, 44]] } ] }
+    ways:
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/blossom/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: petal, name: Petals, file: tiles/blossom/petal.png, frames: 4, motion: fall, speed: 0.6, height: 4 }
+      - { id: crane, name: Cranes, file: tiles/blossom/crane.png, frames: 2, speed: 1.2, height: 3 }
+  - id: far-shores
+    name: Far Shores
+    genres: [Fantasy, Weird Fiction, Multiverse, Magical Realism, Spiritual, Time Travel]
+    sample:
+      - plains forest forest plains plains void void void void void
+      - plains forest forest temple temple plains void island island void
+      - plains plains plains temple temple plains void island island void
+      - plains road road road road road road road road road
+      - mushroom mushroom plains city city plaza void crystal crystal plains
+      - mushroom mushroom plains city city plaza void void door plains
+    size: 32
+    light: { glow: 40, mist: 14, blur: 30 }
+    ground:
+      - { id: void, types: [void, sky, abyss, nothing, astral, dream], tiles: tiles/far-shores/void.png, texture: true, frames: 4, liquid: true }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], tiles: tiles/far-shores/water.png, texture: true, frames: 4, liquid: true, deep: tiles/far-shores/deep.png, foam: tiles/far-shores/foam.png }
+      - { id: sand, types: [sand, beach, shore, desert], tiles: tiles/far-shores/sand.png, texture: true, bank: tiles/far-shores/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/far-shores/grass.png
+        texture: true
+        bank: tiles/far-shores/bank.png
+        rim: tiles/far-shores/rim-grass.png
+        cover:
+          - { file: tiles/far-shores/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/far-shores/trees.png, variants: 3, frames: 4, chance: 0.05, shadow: 11, stray: 6 }
+          - { file: tiles/far-shores/boulders.png, variants: 3, chance: 0.02, shadow: 8, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/far-shores/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/far-shores/forest.png
+        texture: true
+        bank: tiles/far-shores/bank.png
+        rim: tiles/far-shores/rim-forest.png
+        cover: [ { file: tiles/far-shores/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - { id: mushrooms, types: [mushroom, mushrooms, fungus, swamp, marsh], on: grass, cover: [ { file: tiles/far-shores/mushrooms.png, variants: 3, shadow: 13, stray: 3, light: [[0, -26, 44]], flame: { colour: "#f0a0d8", strength: 45 } } ] }
+      - { id: spires, types: [crystal, crystals, spire, spires, ice], on: grass, cover: [ { file: tiles/far-shores/spires.png, variants: 2, shadow: 11, light: [[0, -24, 50]], flame: { colour: "#a8d8ff", strength: 60 } } ] }
+      - { id: door, types: [door, gate, portal, rift], on: grass, cover: [ { file: tiles/far-shores/door.png, shadow: 9, light: [[0, -16, 50]], flame: { colour: "#ffe08a", strength: 60, flicker: 8 } } ] }
+      - { id: stairs, types: [stairs, ruins, ruin, tower], on: grass, cover: [ { file: tiles/far-shores/stairs.png, shadow: 15 } ] }
+      - { id: watcher, types: [watcher, temple, shrine, oracle, castle, palace], on: grass, cover: [ { file: tiles/far-shores/eye.png, landmark: true, shadow: 40 }, { file: tiles/far-shores/watcher.png, shadow: 18 } ] }
+      - { id: village, types: [village, hamlet, settlement], on: grass, cover: [ { file: tiles/far-shores/cottages.png, variants: 3, shadow: 14, stray: 2, light: [[0, -8, 44]] } ] }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/far-shores/rock.png
+        texture: true
+        cliff: tiles/far-shores/cliff.png
+        cover:
+          - { file: tiles/far-shores/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/far-shores/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - { id: paving, types: [paving, plaza, square, street], tiles: tiles/far-shores/paving.png, texture: true, straight: true, bank: tiles/far-shores/drop.png, rim: tiles/far-shores/kerb.png }
+      - { id: city, types: [city, town, market], on: paving, cover: [ { file: tiles/far-shores/cottages.png, variants: 3, shadow: 14, light: [[0, -8, 44]] } ] }
+      - { id: island, types: [island, islands, floating], on: void, cover: [ { file: tiles/far-shores/island.png, landmark: true, shadow: 40 }, { file: tiles/far-shores/islet.png, shadow: 18 } ] }
+    ways:
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, watcher, door, stairs], tiles: tiles/far-shores/road.png, rim: tiles/far-shores/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail], over: [water, void], joins: [village, paving, city], tiles: tiles/far-shores/bridge.png, rim: tiles/far-shores/bridge-rim.png, width: 13, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/far-shores/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: fever, name: Fever, grade: { hue: 150, saturation: 10 }, light: { glow: 40, blur: 30 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: whale, name: Sky whales, file: tiles/far-shores/whale.png, frames: 2, speed: 0.4, height: 5 }
+      - { id: lantern, name: Lanterns, file: tiles/far-shores/lantern.png, motion: flutter, speed: 0.4, height: 2.5 }
+
+# Kinds of layer that a builder can put on any map.
+map_layers:
+  - id: petals
+    name: Petals
+    fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
+    parts:
+      - { draw: tint, set: { colour: "#ffd8e6", strength: 14 } }
+      - { draw: particles, picture: { file: tiles/layers/petal.png, frames: 6, speed: 5 }, set: { count: 700, size: 4, fall: 0.9, height: 6, carry: 5, sway: 0.8 } }
+  - id: magic
+    name: Magic motes
+    fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
+    parts:
+      - { draw: tint, set: { colour: "#b8a0f0", strength: 24 } }
+      - { draw: particles, set: { shape: spark, colour: "#c49aff", count: 260, size: 2.8, fall: -0.4, height: 3.5, carry: 1, sway: 0.8 } }
+      - { draw: particles, set: { shape: spark, colour: "#ffe08a", count: 140, size: 2.2, fall: -0.25, height: 2.5, carry: 1, sway: 1.1 } }
+  - id: sunbeams
+    name: Sunbeams
+    fields: [strength]
+    parts:
+      - { draw: tint, set: { colour: "#fff0c8", strength: 20 } }
+      - { draw: particles, set: { shape: shaft, colour: "#fff0c0", strength: 32, length: 40, count: 70, size: 34, fall: 0, height: 9, carry: 0, sway: 0.2 } }
+      - { draw: particles, set: { shape: spark, colour: "#ffe8a8", strength: 60, count: 160, size: 1.4, fall: 0, height: 3, carry: 0.6, sway: 0.8 } }

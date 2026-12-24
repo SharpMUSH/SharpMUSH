@@ -358,6 +358,9 @@ public sealed record MapTilesDto(string? Set)
 	/// <summary>For a viewer who may edit the map: the layers of the maps around it that it has under no name of its own. One that is softcode comes without its text, which is not theirs to read.</summary>
 	public IReadOnlyList<MapOwnLayerDto> InheritedLayers { get; init; } = [];
 
+	/// <summary>For a viewer who may edit the map: the packages whose softcode puts layers on maps (<c>engine/map-layer</c>). A layer of the map's own with a package's name takes the place of that package's.</summary>
+	public IReadOnlyList<string> PackageLayers { get; init; } = [];
+
 	/// <summary>For a viewer who may edit the map: its <c>MAP`SEED</c>, 0 when unset.</summary>
 	public int Seed { get; init; }
 }

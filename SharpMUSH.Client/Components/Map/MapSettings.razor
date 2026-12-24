@@ -102,11 +102,21 @@
                     @SetTile("", Loc["NavMapTilesInherited"], tiles.OwnSet is null)
                 }
                 @SetTile(tiles.InheritedSet is null ? "" : MapPlan.NoTiles, Loc["NavMapTilesPlain"], tiles.Set is null)
-                @foreach (var set in _sets)
+                @if (!_sets.Any(set => set.SuitsGame))
                 {
-                    @SetTile(set.Key, set.Name, Is(set.Key, tiles.OwnSet), set.Preview)
+                    @SetTiles(_sets, tiles)
                 }
             </div>
+            @if (_sets.Any(set => set.SuitsGame))
+            {
+                <h5 class="map-settings-sets-title">@Loc["NavMapTilesSuited"]</h5>
+                <div class="map-settings-sets" role="group" aria-label="@Loc["NavMapTilesSuited"]">@SetTiles(_sets.Where(set => set.SuitsGame), tiles)</div>
+                @if (_sets.Any(set => !set.SuitsGame))
+                {
+                    <h5 class="map-settings-sets-title">@Loc["NavMapTilesOther"]</h5>
+                    <div class="map-settings-sets" role="group" aria-label="@Loc["NavMapTilesOther"]">@SetTiles(_sets.Where(set => !set.SuitsGame), tiles)</div>
+                }
+            }
         }
         @if (_sets?.FirstOrDefault(set => Is(set.Key, tiles.Set)) is { } used)
         {
@@ -162,7 +172,7 @@
                     }
                 </ul>
             }
-            <div class="map-builder-row">
+            <div class="map-builder-row map-builder-row--long">
                 <MudTextField T="string" @bind-Value="_newPalette" Label="@Loc["NavMapPaletteName"]" Variant="Variant.Outlined" Immediate="true" />
                 <MudButton Variant="Variant.Outlined" Disabled="@(NewId is null || Given.Count == 0 || Taken(NewId, used, tiles))" OnClick="CreateAsync">@Loc["NavMapPaletteNew"]</MudButton>
             </div>
@@ -175,7 +185,7 @@
 
     @if (UsedSet is { } drawn && Shown.Tiles is { } over)
     {
-        <MapLayerList Plan="Plan" Own="over.OwnLayers" Inherited="over.InheritedLayers" Sky="drawn.Sky" Types="Types" Place="Place" OnTry="OnTryLayer" OnChanged="OnChanged" />
+        <MapLayerList Plan="Plan" Own="over.OwnLayers" Inherited="over.InheritedLayers" FromPackages="over.PackageLayers" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Grounds="drawn.Grounds" Place="Place" OnTry="OnTryLayer" OnChanged="OnChanged" />
     }
 
     <h4 class="map-builder-subtitle">@Loc["NavMapSettingsLegend"]</h4>
@@ -279,6 +289,7 @@
     private double? _width, _height;
     private string _type = "", _label = "", _tone = "", _icon = "", _tile = "";
     private IReadOnlyList<TileMapSummaryDto>? _sets;
+    private MapLayerKinds _kinds = MapLayerKinds.BuiltIn;
     private string _palette = "";
     private bool _paletteCode;
     private string _newPalette = "";
@@ -298,7 +309,12 @@
         if (shown.Tiles is { } tiles)
         {
             _palette = tiles.OwnPalette ?? "";
-            _sets = await Api.TileSetsAsync() is TileMapsResponse installed ? installed.Sets : [];
+            if (await Api.TileSetsAsync() is TileMapsResponse installed)
+            {
+                _kinds = MapLayerKinds.BuiltIn.With(installed.LayerKinds);
+                _sets = installed.Sets;
+            }
+            _sets ??= [];
         }
         if (AuthState is not null)
             _canUpload = (await Authorization.AuthorizeAsync((await AuthState).User, PortalPermission.MediaUpload)).Succeeded;
@@ -317,6 +333,14 @@
 
     /// <summary>The installed tile set the map is drawn with once the plan has run.</summary>
     private TileMapSummaryDto? UsedSet => Shown.Tiles?.Set is { } used ? _sets?.FirstOrDefault(set => Is(set.Key, used)) : null;
+
+    private RenderFragment SetTiles(IEnumerable<TileMapSummaryDto> sets, MapTilesDto tiles) => __builder =>
+    {
+        foreach (var set in sets)
+        {
+            @SetTile(set.Key, set.Name, Is(set.Key, tiles.OwnSet), set.Preview)
+        }
+    };
 
     /// <summary>One choice of tile set, with a small picture of land drawn with it.</summary>
     private RenderFragment SetTile(string value, string name, bool chosen, string? preview = null) => __builder =>

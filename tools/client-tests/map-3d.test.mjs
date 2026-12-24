@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, fullGap, ghost, leaves, levelHeight, nearest, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -90,6 +90,24 @@ test('a ray meets the first level that has something there', () => {
 test('a label that would cover one already shown is left out', () => {
     const box = (x, y) => ({ x, y, w: 10, h: 4 });
     assert.deepEqual(uncovered([box(0, 0), box(5, 2), box(10, 0), box(12, 3), box(0, 4)]), [true, false, true, false, true]);
+});
+
+test('a wide map and a tall tower on its far side are both within the view, close to its sides', () => {
+    // Looking north and down at a map of 26 by 12, with a tower of 4 at its far corner.
+    const pitch = 0.62, [sin, cos] = [Math.sin(pitch), Math.cos(pitch)];
+    const axes = { right: [1, 0, 0], up: [0, cos, -sin], ahead: [0, -sin, -cos] }, slopes = [0.4, 0.8], sides = [-0.9, 0.95, -0.9, 0.8];
+    const points = [[0, 0, 0], [26, 0, 0], [0, 0, 12], [26, 0, 12], [26, 4, 0]];
+
+    const { target, far } = framed(points, [13, 0, 6], axes, slopes, sides);
+
+    const at = points.map(point => {
+        const d = point.map((part, i) => part - target[i]), deep = dot(d, axes.ahead) + far;
+        return [dot(d, axes.right) / (deep * slopes[1]), dot(d, axes.up) / (deep * slopes[0])];
+    });
+    const [x, y] = [0, 1].map(axis => at.map(one => one[axis]));
+    assert.ok(Math.min(...x) > sides[0] - 0.01 && Math.max(...x) < sides[1] + 0.01, `across: ${x}`);
+    assert.ok(Math.min(...y) > sides[2] - 0.01 && Math.max(...y) < sides[3] + 0.01, `upward: ${y}`);
+    assert.ok(Math.max(...x) - Math.min(...x) > 1.8 || Math.max(...y) - Math.min(...y) > 1.65, 'it is no further away than it must be');
 });
 
 test('a browser without WebGL gets no drawing', () => {

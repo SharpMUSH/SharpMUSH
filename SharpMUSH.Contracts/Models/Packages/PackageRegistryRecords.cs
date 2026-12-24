@@ -77,6 +77,9 @@ public sealed record InstalledPackageRecord(
 	/// <summary>The last applied manifest's global stylesheets (<c>global_styles:</c>) as one checked sheet, or null for none.</summary>
 	public string? GlobalStyles { get; init; }
 
+	/// <summary>The kinds of map layer the package brings (<c>map_layers:</c>, format 1.34), with their pictures, as <see cref="PackageMapLayersJson"/> writes them; null for none.</summary>
+	public string? MapLayers { get; init; }
+
 	/// <summary>
 	/// Who made the package and on what terms, as the last applied manifest says (<c>authors:</c>, <c>license:</c>,
 	/// <c>homepage:</c>), or null when it names none.

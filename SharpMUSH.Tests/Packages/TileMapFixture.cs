@@ -66,6 +66,10 @@ internal static class TileMapFixture
 		      - { id: snow, name: Snow, file: t/snow.png, variants: 2, motion: fall }
 		""";
 
+	/// <summary><see cref="Set"/> with smoke over the house.</summary>
+	public static string SmokingSet => Set("land", "Land")
+		.Replace("light: [[0, -4, 24]]", "light: [[0, -4, 24]], smoke: { at: [[3, -16]], colour: \"#404040\", strength: 80, size: 0.5, rise: 2 }");
+
 	/// <summary>Pictures of <see cref="LitSet"/>.</summary>
 	public static Dictionary<string, byte[]> LitPictures() => new(Pictures())
 	{
@@ -137,8 +141,17 @@ internal static class TileMapFixture
 		(await PackageThemeFiles.LoadAsync(Parse(yaml ?? Manifest()).Expect<ParsedPackageManifest>().Manifest, new Files(pictures ?? Pictures())))
 			.Expect<PackageManifest>();
 
-	public static async Task<TileSet> CompiledAsync() =>
-		TileSet.Compile((await LoadedAsync()).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	public static async Task<TileSet> CompiledAsync(string? set = null) =>
+		TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set))).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+
+	/// <summary><see cref="CompiledAsync"/> with a village that is one house where it is a single group of places, and nothing elsewhere.</summary>
+	public static async Task<TileSet> LandmarkAsync()
+	{
+		var yaml = Manifest(sets: Set("land", "Land").Replace("house.png, light: [[0, -4, 24]] }", "house.png, landmark: true }"));
+		var manifest = Parse(yaml).Expect<ParsedPackageManifest>().Manifest;
+		return TileSet.Compile((await PackageThemeFiles.LoadAsync(manifest, new Files(Pictures()))).Expect<PackageManifest>().PackagedTileMaps.Single(),
+			new TilePictureCodec()).Expect<TileSet>();
+	}
 
 	internal sealed class Files(Dictionary<string, byte[]> files) : IPackageFileSource
 	{

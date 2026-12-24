@@ -199,11 +199,23 @@
 	flex: 1 1 4rem;
 }
 
+/* A field whose label needs the whole width of a phone, with its button below. */
+.map-builder-section ::deep .map-builder-row--long .mud-input-control {
+	flex-basis: 15rem;
+}
+
 /* The tile sets a map may be drawn with, each with land drawn with it. */
 .map-builder-section ::deep .map-settings-sets {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(160px, 50% - var(--space-3)), 1fr));
 	gap: var(--space-3);
+}
+
+.map-builder-section ::deep .map-settings-sets-title {
+	margin: var(--space-4) 0 var(--space-2);
+	color: var(--text-dim);
+	font-size: var(--text-sm);
+	font-weight: 600;
 }
 
 .map-builder-section ::deep .map-settings-set {

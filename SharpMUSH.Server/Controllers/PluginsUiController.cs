@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SharpMUSH.Configuration.Options;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services;
 
@@ -25,6 +26,7 @@ namespace SharpMUSH.Server.Controllers;
 public sealed class PluginsUiController(
 	IPluginUiAssemblyProvider provider,
 	MapViewCatalog mapViews,
+	MapEffectCatalog mapEffects,
 	IOptionsWrapper<SharpMUSHOptions> options) : ControllerBase
 {
 	[HttpGet("{pluginId}/ui/{assembly}")]
@@ -49,4 +51,20 @@ public sealed class PluginsUiController(
 			? File(bytes, "application/wasm")
 			: NotFound();
 	}
+
+	/// <summary>
+	/// The script of a plugin's map effect (<c>engine/map-effect</c>). A shipped plugin's is the server's own code; an installed
+	/// one's is held to the same gate and hash as its assemblies, and only a <c>.js</c> file is given.
+	/// </summary>
+	[HttpGet("{pluginId}/map/{script}")]
+	[AllowAnonymous]
+	public async Task<IActionResult> GetMapScript(string pluginId, string script, CancellationToken cancellationToken)
+	{
+		Response.Headers.CacheControl = "no-cache";
+		if (mapEffects.ShippedScript(pluginId, script) is { } shipped) return PhysicalFile(shipped, ScriptType);
+		if (!options.CurrentValue.Database.AllowBrowserCode || !script.EndsWith(".js", StringComparison.OrdinalIgnoreCase)) return NotFound();
+		return await provider.GetVerifiedAssemblyAsync(pluginId, script, cancellationToken) is byte[] bytes ? File(bytes, ScriptType) : NotFound();
+	}
+
+	private const string ScriptType = "text/javascript; charset=utf-8";
 }

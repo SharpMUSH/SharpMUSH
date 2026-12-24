@@ -51,7 +51,8 @@ public static class BundledPackages
 	/// </param>
 	/// <param name="Bridge">
 	/// Whether this only joins the packages it depends on (a <c>&lt;pkg&gt;-help</c> or <c>&lt;pkg&gt;-config</c>
-	/// registration): it is installed wherever all of them are, as soon as they are, unless the administrator removed it.
+	/// registration), or belongs with the one it depends on (the World map's tile sets): it is installed wherever all of
+	/// them are, as soon as they are, unless the administrator removed it.
 	/// </param>
 	/// <param name="SuggestAtSetup">
 	/// Whether the setup wizard offers it ticked although bootstrap does not install it: a game gets it when its
@@ -308,6 +309,13 @@ public static class BundledPackages
 		// new game. A running game that never marked a map would show players an empty page after an upgrade.
 		new("world-map", BundledPackageHandler.None, InstallAtFirstBoot: false, SuggestAtSetup: true),
 		new("world-map-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// The tile sets painted maps are drawn with, one package for each kind of setting. They come with the World map.
+		new("tiles-fantasy", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("tiles-modern", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("tiles-scifi", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("tiles-horror", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("tiles-historical", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("tiles-adventure", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("world-grid", BundledPackageHandler.None, InstallAtFirstBoot: false),
 		new("world-grid-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: the builder's room graph, a UI package (HTML and JavaScript the portal hosts) that a

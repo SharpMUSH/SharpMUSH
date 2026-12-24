@@ -1,3 +1,6 @@
+using SharpMUSH.Configuration.Mssp;
+using SharpMUSH.Implementation.TileMaps;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Server.Services;
@@ -154,7 +157,7 @@ public class BundledPackagesTests
 	/// <summary>
 	/// A package does not depend on +help or +config: a bridge joins them, so a game without either still runs it.
 	/// plus-config keeps its own topics in +help, and wiki-reader's whole job is putting the wiki into +help.
-	/// A bridge joins at least two packages, which is what it waits for.
+	/// A bridge joins at least two packages, which is what it waits for; a tile map package waits for the World map alone.
 	/// </summary>
 	[Test]
 	public async Task OnlyBridges_DependOnHelpOrConfig()
@@ -169,7 +172,7 @@ public class BundledPackagesTests
 					.Because($"{descriptor.PackageId} depends on +help or +config, so it must be a bridge");
 			}
 
-			if (descriptor.Bridge)
+			if (descriptor.Bridge && !IsTileMap(descriptor.PackageId))
 			{
 				await Assert.That(dependencies.Count).IsGreaterThanOrEqualTo(2)
 					.Because($"{descriptor.PackageId} is a bridge, so it joins two packages");
@@ -180,18 +183,50 @@ public class BundledPackagesTests
 	/// <summary>
 	/// A package the catalogue installs as a bridge says so in its manifest (format 1.20 <c>bridge: true</c>), so the
 	/// package library groups it under its package as it does a bridge from a remote. A manifest may call itself a
-	/// bridge without the catalogue installing it on its own, as onboarding-chargen does.
+	/// bridge without the catalogue installing it on its own, as onboarding-chargen does. Tile map packages come with the
+	/// World map and join nothing.
 	/// </summary>
 	[Test]
 	public async Task EveryBridge_SaysSoInItsManifest()
 	{
-		foreach (var descriptor in BundledPackages.All.Where(d => d.Bridge))
+		foreach (var descriptor in BundledPackages.All.Where(d => d.Bridge && !IsTileMap(d.PackageId)))
 		{
 			var manifest = _manifests.ParseManifest(BundledPackages.ManifestYaml(descriptor.PackageId))
 				.Expect<ParsedPackageManifest>($"bundled manifest '{descriptor.PackageId}' must parse").Manifest;
 			await Assert.That(manifest.Bridge).IsTrue()
 				.Because($"{descriptor.PackageId} installs as a bridge, so its manifest must say bridge: true");
 		}
+	}
+
+	private bool IsTileMap(string packageId)
+		=> _manifests.ParseManifest(BundledPackages.ManifestYaml(packageId)) is ParsedPackageManifest { Manifest.Kind: PackageKind.TileMap };
+
+	/// <summary>
+	/// Every tile map package comes with the World map, carries every picture it names, and its sets can be drawn. Between
+	/// them the sets suit every genre and subgenre MSSP lists.
+	/// </summary>
+	[Test]
+	public async Task TileMapPackages_AreWholeAndCoverEveryGenre()
+	{
+		var tiles = TileMapPackageTests.TileMapsInMemory();
+		var genres = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var descriptor in BundledPackages.All.Where(d => IsTileMap(d.PackageId)))
+		{
+			await Assert.That(descriptor.Bridge).IsTrue().Because($"{descriptor.PackageId} must come with the World map");
+			await Assert.That(BundledPackages.Dependencies(descriptor.PackageId, _manifests)).IsEquivalentTo(["world-map"]);
+			var parsed = _manifests.ParseManifest(BundledPackages.ManifestYaml(descriptor.PackageId)).Expect<ParsedPackageManifest>();
+			await Assert.That(parsed.Warnings).IsEmpty();
+			var loaded = (await PackageThemeFiles.LoadAsync(parsed.Manifest, BundledPackages.Files(descriptor.PackageId))).Expect<PackageManifest>();
+			foreach (var set in loaded.PackagedTileMaps)
+			{
+				var ready = tiles.Compile(set);
+				await Assert.That(ready is TileSet).IsTrue().Because($"{descriptor.PackageId}/{set.Id}: {(ready is Error<string> error ? error.Value : "")}");
+				genres.UnionWith(set.Genres);
+			}
+		}
+
+		string[] listed = [.. MsspCatalog.Find("GENRE")!.Choices, .. MsspCatalog.Find("SUBGENRE")!.Choices];
+		await Assert.That(genres).IsEquivalentTo(listed.Where(genre => genre != "None"));
 	}
 
 	/// <summary>

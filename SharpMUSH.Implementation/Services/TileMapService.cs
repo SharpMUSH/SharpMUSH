@@ -46,8 +46,8 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 	private readonly ConcurrentDictionary<string, (StoredTileMap Stored, TileSet Set)> _ready = new(StringComparer.Ordinal);
 	private readonly ConcurrentDictionary<string, byte[]> _previews = new(StringComparer.Ordinal);
 
-	/// <summary>Every installed set, for the map settings.</summary>
-	public async ValueTask<TileMapsResponse> ListAsync()
+	/// <summary>Every installed set, for the map settings: those made for one of <paramref name="genres"/> first.</summary>
+	public async ValueTask<TileMapsResponse> ListAsync(IReadOnlyCollection<string>? genres = null)
 	{
 		var sets = new List<TileMapSummaryDto>();
 		foreach (var stored in (await LoadAsync()).Sets)
@@ -58,10 +58,11 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits)
 			{
 				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
+				SuitsGame = genres is not null && stored.Set.Genres.Intersect(genres, StringComparer.OrdinalIgnoreCase).Any(),
 			});
 		}
 
-		return new(sets);
+		return new([.. sets.OrderByDescending(set => set.SuitsGame)]);
 	}
 
 	/// <summary>What places may be drawn as, with the colours each brings.</summary>
@@ -89,13 +90,18 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 	public byte[] Preview(TileSet set)
 	{
 		set = set.At(PreviewTile);
-		var grid = TileSample.Land(set, PreviewWidth, PreviewHeight);
-		var drawn = TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, 0, -PreviewHeight, PreviewWidth, PreviewHeight);
-		return codec.Write(TileDrawing.Colour(drawn, PreviewWidth, PreviewHeight, set, set.Palettes[0]), set.Smooth);
+		var (grid, left, top, width, height) = set.Spec.Sample.Count > 0
+			? TileSample.Own(set)
+			: (TileSample.Land(set, PreviewWidth, PreviewHeight), 0, -PreviewHeight, PreviewWidth, PreviewHeight);
+		var drawn = TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, left, top, width, height);
+		return codec.Write(TileDrawing.Colour(drawn, width, height, set, set.Palettes[0]), set.Smooth);
 	}
 
 	/// <summary>The set <paramref name="spec"/> describes, ready to draw with, or every mistake in its pictures.</summary>
 	public Result<TileSet> Compile(PackageTileMapSpec spec) => TileSet.Compile(spec, codec);
+
+	/// <inheritdoc cref="ITilePictureCodec.Read"/>
+	public Result<TilePicture> Read(byte[] file) => codec.Read(file);
 
 	/// <inheritdoc cref="ITilePictureCodec.Write"/>
 	public byte[] Write(TilePicture picture, bool painted) => codec.Write(picture, painted);

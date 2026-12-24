@@ -6,7 +6,7 @@
 @* The layers over a map's pictures, in its settings: light, fog, darkness and what is in the air. Each change joins the plan. *@
 <h4 class="map-builder-subtitle" id="map-layers-title">@Loc["NavMapLayers"]</h4>
 <p class="map-note">@Loc["NavMapLayersHelp"]</p>
-@if (Own.Count + Inherited.Count > 0)
+@if (Own.Count + Inherited.Count + FromPackages.Count > 0)
 {
     <ul class="map-builder-list" aria-labelledby="map-layers-title">
         @foreach (var layer in Own)
@@ -41,7 +41,7 @@
                 <li @key="@($"{layer.Id}/edit")">
                     @if (Read(layer) is MapLayerSpec edited)
                     {
-                        <MapLayerEditor Id="@layer.Id" Spec="edited" Offered="Offered" Sky="Sky" Types="Types" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(layer.Id, spec.Write()))"
+                        <MapLayerEditor Id="@layer.Id" Spec="edited" Offered="Offered" Sky="Sky" Types="Types" Grounds="Ground" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(layer.Id, spec.Write()))"
                                         OnSet="spec => SetAsync(layer.Id, spec.Write())" OnDelete="() => DeleteAsync(layer.Id)" />
                     }
                     else
@@ -65,6 +65,13 @@
             <li class="map-builder-row" @key="@($"around/{layer.Id}")">
                 <span>@((Read(layer) as MapLayerSpec)?.Name ?? layer.Id) <span class="map-builder-dim">@Loc["NavMapLayerInherited"]</span></span>
                 <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(layer.Id, MapLayerSpec.None)">@Loc["NavMapLayerLeaveOut"]</MudButton>
+            </li>
+        }
+        @foreach (var package in FromPackages.Where(package => Own.Concat(Inherited).All(layer => layer.Id != package)))
+        {
+            <li class="map-builder-row" @key="@($"package/{package}")">
+                <span>@package <span class="map-builder-dim">@Loc["NavMapLayerPackage"]</span></span>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(package, MapLayerSpec.None)">@Loc["NavMapLayerLeaveOut"]</MudButton>
             </li>
         }
     </ul>
@@ -104,10 +111,19 @@
     /// <summary>Those of the maps around it.</summary>
     [Parameter] public IReadOnlyList<MapOwnLayerDto> Inherited { get; set; } = [];
 
+    /// <summary>The packages whose softcode puts layers on maps.</summary>
+    [Parameter] public IReadOnlyList<string> FromPackages { get; set; } = [];
+
+    /// <summary>Every kind of layer the game has, its packages' too.</summary>
+    [Parameter] public MapLayerKinds Kinds { get; set; } = MapLayerKinds.BuiltIn;
+
     /// <summary>What the tile set has to put in the air.</summary>
     [Parameter] public IReadOnlyList<TilePaletteNameDto> Sky { get; set; } = [];
 
     [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
+
+    /// <summary>What the tile set can draw a place as.</summary>
+    [Parameter] public IReadOnlyList<TileGroundDto> Grounds { get; set; } = [];
     [Parameter] public (int X, int Y)? Place { get; set; }
 
     /// <summary>Shows the map with this layer until the plan changes; null goes back to the plan's.</summary>
@@ -119,13 +135,17 @@
     private string _kind = "light", _name = "", _code = "";
 
     /// <summary>The kinds there are, without those that need a picture or a terrain type when there is none to give them.</summary>
-    private IReadOnlyList<MapLayerKind> Offered => [.. MapLayerKinds.BuiltIn.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
-        || (setting.Type is MapFieldType.Sprite ? Sky.Count : Types.Count) > 0))];
+    private IReadOnlyList<MapLayerKind> Offered => [.. Kinds.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
+        || (setting.Type is MapFieldType.Sprite ? Sky.Count : Ground.Count) > 0))];
+
+    /// <summary>What ground may be drawn as: the map's own types first, then the set's grounds.</summary>
+    private IReadOnlyList<(string Id, string Name)> Ground =>
+        [.. Types.Select(type => (Id: type.ToLowerInvariant(), Name: type)).Concat(Grounds.Select(ground => (ground.Id, Name: ground.Id))).DistinctBy(ground => ground.Id)];
 
     private static bool LeftOut(MapOwnLayerDto layer) => string.Equals(layer.Text.Trim(), MapLayerSpec.None, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The layer, what is wrong with it, or null for softcode.</summary>
-    private static object? Read(MapOwnLayerDto layer) => !MapLayerSpec.IsWritten(layer.Text) ? null : MapLayerSpec.Read(layer.Text, MapLayerKinds.BuiltIn) switch
+    private object? Read(MapOwnLayerDto layer) => !MapLayerSpec.IsWritten(layer.Text) ? null : MapLayerSpec.Read(layer.Text, Kinds) switch
     {
         MapLayerSpec spec => spec,
         Error<string> error => error,
@@ -138,12 +158,12 @@
     {
         if (NewId is not { } id) return;
         var name = _name.Trim();
-        var text = MapLayerKinds.BuiltIn.Find(_kind) is { } kind
+        var text = Kinds.Find(_kind) is { } kind
             ? MapLayerWords.Filled(new MapLayerSpec(kind)
             {
                 Name = name == id ? null : name[..Math.Min(name.Length, MapLayerSpec.LongestName)],
                 At = kind.Ground is MapLayerGround.Places && Place is var (x, y) ? [new(x, y)] : [],
-            }, Sky, Types).Write()
+            }, Sky, Ground).Write()
             : FirstCode;
         Plan.SetLayer(id, text);
         _name = "";

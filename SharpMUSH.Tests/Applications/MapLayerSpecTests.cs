@@ -63,6 +63,16 @@ public class MapLayerSpecTests
 	}
 
 	[Test]
+	public async Task ANumberRoundsToOneItsFieldTakes()
+	{
+		var thick = MapField.Number("thick", 0.5, 10, 1);
+
+		var least = thick.Read(System.Text.Json.Nodes.JsonValue.Create(0.5)).Expect<MapSetting>().Number;
+		await Assert.That(least).IsEqualTo(0.5);
+		await Assert.That(thick.Read(System.Text.Json.Nodes.JsonValue.Create(1.4)).Expect<MapSetting>().Number).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task AKindThatIsNotTheGamesOwnIsReadAndDrawnAsItsDefinitionSays()
 	{
 		var spores = new MapLayerKind("spores", MapLayerGround.Anywhere, [MapField.Number("thick", 0, 10, 5), MapField.Number("strength", 0, 100, 50)],
@@ -98,6 +108,7 @@ public class MapLayerSpecTests
 	[Arguments("-3:-1", -3, -1)]
 	[Arguments("0:", 0, int.MaxValue)]
 	[Arguments(":-1", int.MinValue, -1)]
+	[Arguments(":2147483647", int.MinValue, int.MaxValue)]
 	public async Task LevelsAreOneOrARange(string text, int first, int last)
 	{
 		var levels = MapLevels.Read(text)!.Value;

@@ -309,7 +309,10 @@ public sealed partial class MapPlan(MapDto map)
 	/// leave out one of the map around it; empty takes it away.
 	/// </summary>
 	public void SetLayer(string id, string text) =>
-		SetMap($"{LayerKey}{id}", $"{MapAttributes.Layers}`{id.ToUpperInvariant()}", text.Trim());
+		SetMap($"{LayerKey}{id}", $"{MapAttributes.Layers}`{id.ToUpperInvariant()}", OneLine(text));
+
+	/// <summary>Softcode or JSON typed over several lines as the one line a command takes.</summary>
+	private static string OneLine(string text) => string.Join(' ', text.Split((char[])['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
 	private const string OwnPaletteKey = "palettes:", LayerKey = "layers:";
 
