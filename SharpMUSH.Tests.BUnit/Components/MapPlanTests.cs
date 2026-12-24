@@ -754,6 +754,46 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ALegendEntryForARealityCountsWhatIsPlannedForEveryOne()
+	{
+		var plan = new MapPlan(Umbra() with { Reality = null, OwnSettings = [], Legend = [new("forest", "Forest", "green", "forest")] });
+		plan.SetLegend("forest", "Wood", "red", "forest");
+		plan.Turn(Umbra() with { Legend = [new("forest", "Spirit wood", "green", "forest")] });
+
+		plan.SetLegend("forest", "Spirit wood", "green", "swamp");
+
+		await Assert.That(Commands(plan.Changes[^1])).IsEquivalentTo(["&MAP`REALITY`UMBRA`LEGEND`FOREST`TONE #50=green", "&MAP`REALITY`UMBRA`LEGEND`FOREST`ICON #50=swamp"])
+			.Because("the tone would turn red with every other reality's, and the label is the umbra's own");
+	}
+
+	[Test]
+	public async Task AnItemMovedInOneRealityTakesTheOrdinaryNameWithIt()
+	{
+		var plan = new MapPlan(Umbra());
+		var cells = new MapCellsDto(0, 0, 0, 4, 4, [new(1, 1, "forest") { Name = "Old Oak", Tile = "a/b/oak" }, new(2, 2, "forest")], [], false);
+		plan.Stored = cells;
+
+		plan.MoveItem(cells.Cells[0], cells.Cells[1], 0);
+
+		await Assert.That(plan.Changes.SelectMany(Commands)).Contains("@world/place #50/umbra/1,1,0=none").And.Contains("@world/place #50/umbra/2,2,0=Old Oak");
+		await Assert.That(plan.Preview(cells).Cells.Select(cell => cell.Name)).IsEquivalentTo([null, "Old Oak"]);
+		plan.ResetPlaceName(1, 1, 0);
+		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).Contains(
+			new MapStep("@world/place #50/umbra/1,1,0=", "comp(worldcell(#50/umbra,1,1,0,name),worldcell(#50,1,1,0,name))", "0"));
+	}
+
+	[Test]
+	public async Task PlacesReadInOneRealityAreNotCheckedAgainstInAnother()
+	{
+		var plan = new MapPlan(Umbra() with { Reality = null }) { Stored = new(0, 0, 0, 4, 4, [new(1, 1, "forest") { Name = "Old Oak" }], [], false) };
+		plan.Turn(Umbra());
+
+		plan.NamePlace(1, 1, 0, "Old Oak");
+
+		await Assert.That(plan.Changes.Count).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task ASettingOfARealityIsGivenUpForTheOrdinaryOne()
 	{
 		var plan = new MapPlan(Umbra(new("land/spirit") { OwnSet = "land/spirit" }));

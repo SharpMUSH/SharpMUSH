@@ -7343,13 +7343,13 @@
     <value>Только {0}</value>
   </data>
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
-    <value>То, что вы рисуете и настраиваете, относится только к: {0}. Комнаты, выходы, название и размер карты одинаковы во всех реальностях.</value>
+    <value>То, что вы рисуете и настраиваете, относится только к реальности «{0}». Комнаты, выходы, название и размер карты одинаковы во всех реальностях.</value>
   </data>
   <data name="NavMapRealityEveryNote" xml:space="preserve">
     <value>Реальность, у которой есть свой рельеф, сторона или настройка, сохраняет их.</value>
   </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
-    <value>Настроено только для: {0}</value>
+    <value>Настроено только для реальности «{0}»</value>
   </data>
   <data name="NavMapRealityResetNote" xml:space="preserve">
     <value>Карта покажет здесь обычные настройки, когда вы примените изменения.</value>
@@ -7358,7 +7358,7 @@
     <value>Как во всех реальностях</value>
   </data>
   <data name="NavMapElsewhere" xml:space="preserve">
-    <value>Иначе в: {0}</value>
+    <value>Иначе в других реальностях: {0}</value>
   </data>
   <data name="NavMapPeopleElsewhere" xml:space="preserve">
     <value>В другой реальности: {0}</value>

@@ -36,12 +36,13 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		&& WorldPlaceData.Hidden(WorldPlaceData.Parse(read.Places.GetValueOrDefault((x, y))?.Data))
 		&& !await permissions.CanExamine(viewer, map);
 
-	public async ValueTask<string?> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct)
+	public async ValueTask<Found<string>> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct)
 	{
 		var land = new WorldLand(map.Object().DBRef, reality);
 		return store.StandingAt(land.Map, x, y, level) is { } room && store.Room(room) is { Permanent: false }
-			? await WorldRooms.NameAsync(store, new WorldLegend(attributes, map, reality), land, new(x, y, level))
-			: null;
+			&& await WorldRooms.NameAsync(store, new WorldLegend(attributes, map, reality), land, new(x, y, level)) is { } name
+			? name
+			: new NotFound();
 	}
 
 	public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct) =>

@@ -169,8 +169,8 @@ public class WorldStoreTests
 		await Assert.That(await _store.LinkAsync(Map, (7, 7, 0), (0, 0, 0), "Ford Back", "Mill Lane;old  road")).IsEqualTo(WorldLinking.NameTaken)
 			.Because("the way back is held to it too, its names keyed as a way's are");
 		await Assert.That(_store.Links(Map, 7, 7, 0)).IsEmpty().Because("a refused link makes neither way");
-		await Assert.That(await _store.ChangeLinkAsync(Map, 0, 0, 0, "ford", _ => null)).IsTrue();
-		await Assert.That(await _store.ChangeLinkAsync(Map, 0, 0, 0, "ford", _ => null)).IsFalse();
+		await Assert.That(await _store.UnlinkAsync(Map, 0, 0, 0, "ford")).IsEqualTo(WorldUnlinking.Removed);
+		await Assert.That(await _store.UnlinkAsync(Map, 0, 0, 0, "ford")).IsEqualTo(WorldUnlinking.NoWay);
 
 		await _store.ObjectsFreedAsync([Map]);
 		await _store.CreateAsync(Map, "graph");

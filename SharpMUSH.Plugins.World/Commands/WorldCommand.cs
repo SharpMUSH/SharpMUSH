@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Maps;
 using System.Text;
 using System.Text.RegularExpressions;
 using Mediator;
@@ -201,11 +202,14 @@ public static partial class WorldCommand
 				if (!string.IsNullOrWhiteSpace(value))
 					return await Say("Give the way to remove as <map>/<x>,<y>[,<z>]/<way>, with nothing after =.", "#-1 BAD WAY");
 				var removed = Shown(place);
-				return await store.ChangeLinkAsync(land, place.X, place.Y, place.Z, parts[2], _ => null)
-					? await Say($"Removed the way {removed} out of {place}{only}.", "")
-					: reality is not null && store.Link(land, place.X, place.Y, place.Z, parts[2]) is not null
-						? await Say($"The way {removed} out of {place} is an ordinary one: give it a wall{only} to close it there.", "#-1 NO WAY")
-						: await NoWayAsync(place, parts[2]);
+				return await store.UnlinkAsync(land, place.X, place.Y, place.Z, parts[2]) switch
+				{
+					WorldUnlinking.Removed => await Say($"Removed the way {removed} out of {place}{only}.", ""),
+					WorldUnlinking.Ordinary => await Say($"The way {removed} out of {place} is an ordinary one: give it a wall{only} to close it there.", "#-1 NO WAY"),
+					WorldUnlinking.TooMany => await Say(
+						$"Without {removed}, the ordinary ways it hides would give {place} more than {WorldLinks.MaxWays} ways out{only}. Remove another first.", "#-1 TOO MANY WAYS"),
+					_ => await NoWayAsync(place, parts[2]),
+				};
 			}
 
 			// <x>,<y>[,<z>],<names>[,<back names>]: a third number is the level.
@@ -342,7 +346,7 @@ public static partial class WorldCommand
 		{
 			var placeName = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 			await store.ChangePlaceAsync(land, place.X, place.Y, place.Z, current => current with { Name = placeName });
-			return await Say(placeName is null ? $"Took the name off {place}{only}." : await NotedAsync($"Named {place} {placeName}{only}."), "");
+			return await Say(placeName is null || (reality is not null && MapRealities.IsNone(placeName)) ? $"Took the name off {place}{only}." : await NotedAsync($"Named {place} {placeName}{only}."), "");
 		}
 
 		async ValueTask<Option<CallState>> DataAsync(WorldPosition place)

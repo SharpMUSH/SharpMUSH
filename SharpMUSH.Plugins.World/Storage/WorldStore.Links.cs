@@ -75,6 +75,22 @@ public enum WorldLinking
 	NameTaken,
 }
 
+/// <summary>What became of removing a way.</summary>
+public enum WorldUnlinking
+{
+	/// <summary>It is gone.</summary>
+	Removed,
+
+	/// <summary>No way out of the place goes by that name.</summary>
+	NoWay,
+
+	/// <summary>It is an ordinary way, which a reality has none of its own to remove for.</summary>
+	Ordinary,
+
+	/// <summary>The ordinary ways that would show again are more than the place may have, so it stays.</summary>
+	TooMany,
+}
+
 /// <summary>
 /// The ways of graph maps:
 /// <list type="table">
@@ -195,18 +211,28 @@ public sealed partial class WorldStore
 		tx.Put(plane.Links, LinkKey(plane, at.X, at.Y, at.Z, link.Way), JsonSerializer.SerializeToUtf8Bytes(link, Json));
 
 	/// <summary>
-	/// Changes the way out of (x, y, z) that <paramref name="name"/> names with <paramref name="change"/>, which a null
-	/// answer removes. In a reality the changed way is its own, and removing its own lets the ordinary one show again.
-	/// False when there is no such way, or none of the reality's own to remove.
+	/// Removes the way out of (x, y, z) that <paramref name="name"/> names. Removing one a reality has of its own lets the
+	/// ordinary ways it took the place of show again, unless those are more than a place may have.
 	/// </summary>
-	public ValueTask<bool> ChangeLinkAsync(WorldLand map, int x, int y, int z, string name, Func<WorldLinkRecord, WorldLinkRecord?> change) =>
+	public ValueTask<WorldUnlinking> UnlinkAsync(WorldLand map, int x, int y, int z, string name) => _store.WriteAsync(tx =>
+	{
+		if (LinkIn(tx, map, x, y, z, name) is not { } link || PlanesIn(tx, map) is not { Count: > 0 } planes) return WorldUnlinking.NoWay;
+		if ((map.Reality is not null && planes.Count < 2) || !tx.Delete(planes[^1].Links, LinkKey(planes[^1], x, y, z, link.Way))) return WorldUnlinking.Ordinary;
+		if (map.Reality is null || LinksIn(tx, map, x, y, z).Count <= WorldLinks.MaxWays) return WorldUnlinking.Removed;
+		PutLink(tx, planes[^1], (x, y, z), link);
+		return WorldUnlinking.TooMany;
+	});
+
+	/// <summary>
+	/// Changes the way out of (x, y, z) that <paramref name="name"/> names with <paramref name="change"/>. In a reality the
+	/// changed way is its own. False when there is no such way.
+	/// </summary>
+	public ValueTask<bool> ChangeLinkAsync(WorldLand map, int x, int y, int z, string name, Func<WorldLinkRecord, WorldLinkRecord> change) =>
 		_store.WriteAsync(tx =>
 		{
 			if (LinkIn(tx, map, x, y, z, name) is not { } link) return false;
-			if (change(link) is not { } changed)
-				return PlanesIn(tx, map) is { Count: > 0 } planes && (map.Reality is null || planes.Count > 1) && tx.Delete(planes[^1].Links, LinkKey(planes[^1], x, y, z, link.Way));
 			if (StoreIn(tx, map) is not var (_, plane)) return false;
-			PutLink(tx, plane, (x, y, z), changed);
+			PutLink(tx, plane, (x, y, z), change(link));
 			return true;
 		});
 }

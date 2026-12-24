@@ -280,6 +280,7 @@
     /// <summary>The reality that was on show when editing began, to go back to.</summary>
     private string? _looked;
     private int _realityAsked;
+    private bool _startingEdit;
 
     /// <summary>
     /// What every read of the map on show names: its reality, or <see cref="MapRealities.Every"/> for the land a builder
@@ -350,12 +351,17 @@
     /// </summary>
     private async Task EditAsync()
     {
-        if (_layout is null) return;
+        // A press while an earlier one is still reading the map starts nothing again.
+        if (_layout is null || _editing || _startingEdit) return;
         _looked = _layout.Map.Reality;
-        if (_looked is not null && _looked == _layout.Map.Realities[0].Layer && !await ShowRealityAsync(MapRealities.Every))
+        if (_looked is not null && _looked == _layout.Map.Realities[0].Layer)
         {
-            Snackbar.Add(Loc["WidUnavailable"], Severity.Error);
-            return;
+            _startingEdit = true;
+            var read = await ShowRealityAsync(MapRealities.Every);
+            _startingEdit = false;
+            if (!read) Snackbar.Add(Loc["WidUnavailable"], Severity.Error);
+            // Nor does it start when the reader chose another reality meanwhile.
+            if (Reality != MapRealities.Every) return;
         }
         StartEditing();
     }
@@ -1520,11 +1526,16 @@
         FreshenPictures();
         StateHasChanged();
 
-        async Task<MapDto?> ReadMapAsync() => await Maps.GetAsync(Id!.Value, Reality) switch
+        // An answer for a reality the reader has switched from meanwhile is not the map on show.
+        async Task<MapDto?> ReadMapAsync()
         {
-            MapDto read => read,
-            _ => null,
-        };
+            while (true)
+            {
+                var reality = Reality;
+                var read = await Maps.GetAsync(Id!.Value, reality);
+                if (reality == Reality) return read is MapDto map ? map : null;
+            }
+        }
     }
 
     public void Dispose()

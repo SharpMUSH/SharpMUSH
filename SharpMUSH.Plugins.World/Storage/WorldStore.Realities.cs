@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
 using SharpMUSH.Plugins.World.Common;
@@ -129,14 +130,14 @@ public sealed partial class WorldStore
 		new(own.Terrain == 0 ? under.Terrain : own.Terrain, WorldGrid.Over(under.Edges, own.Edges));
 
 	/// <summary>
-	/// What is kept about a place with what is set for a reality over it: its name in place of the other, its data merged
+	/// What is kept about a place with what is set for a reality over it: its name in place of the other (<c>none</c> for no name), its data merged
 	/// into the other's, and the reasons and keys of the <paramref name="sides"/> it sets.
 	/// </summary>
 	private static WorldPlaceRecord? Over(WorldPlaceRecord? under, WorldPlaceRecord? own, IEnumerable<string> sides)
 	{
 		var set = sides.ToList();
-		if (under is null || (own is null && set.Count == 0)) return own ?? under;
-		return new WorldPlaceRecord(own?.Name ?? under.Name, Data(), Sides(under.Reasons, own?.Reasons)) { Keys = Sides(under.Keys, own?.Keys) };
+		if (under is null || (own is null && set.Count == 0)) return MapRealities.IsNone(own?.Name) ? own! with { Name = null } : own ?? under;
+		return new WorldPlaceRecord(MapRealities.IsNone(own?.Name) ? null : own?.Name ?? under.Name, Data(), Sides(under.Reasons, own?.Reasons)) { Keys = Sides(under.Keys, own?.Keys) };
 
 		string? Data() => (WorldPlaceData.Parse(under.Data), WorldPlaceData.Parse(own?.Data)) switch
 		{

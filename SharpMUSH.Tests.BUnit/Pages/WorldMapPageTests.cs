@@ -184,6 +184,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The reads of the moor and its places, as their queries, and what was put in <c>api/preferences</c>.</summary>
 	public List<string> MoorAsked { get; } = [];
 
+	/// <summary>When set, a read of the moor waits for it.</summary>
+	public Task? MoorWaits { get; set; }
+
 	/// <summary>The beginning of the reads of the moor that fail from now on; null when none do.</summary>
 	public string? MoorFails { get; set; }
 	public List<string> Preferred { get; } = [];
@@ -285,6 +288,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path is "api/maps/66" or "api/maps/66/cells")
 		{
 			MoorAsked.Add($"{path[9..]}{request.RequestUri.Query}");
+			if (path == "api/maps/66" && MoorWaits is { } waits) await waits;
 			if (MoorFails is { } fails && MoorAsked[^1].StartsWith(fails, StringComparison.Ordinal)) return new(HttpStatusCode.InternalServerError);
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
 			var reality = query["reality"];
@@ -656,6 +660,26 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		cut.WaitForState(() => cut.FindAll("rect.map-place").Count == 0);
 		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
+	}
+
+	[Test]
+	public async Task PressingEditTwiceStartsEditingOnce()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		_api.MoorWaits = read.Task;
+		_api.MoorAsked.Clear();
+
+		AngleSharp.Dom.IElement Edit() => cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit");
+		var first = Edit().ClickAsync();
+		await Edit().ClickAsync();
+		read.SetResult();
+		await first;
+
+		cut.WaitForAssertion(() => cut.Find(".map-editing"));
+		await Assert.That(_api.MoorAsked.Count(asked => asked.StartsWith("66?", StringComparison.Ordinal))).IsEqualTo(1);
 	}
 
 	[Test]

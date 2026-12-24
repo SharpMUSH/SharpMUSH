@@ -56,7 +56,7 @@ Put the reality between the map and the place in any of these switches of [@worl
 - `@world/place <map>/<reality>/<x>,<y>[,<z>]=[<name>]`
 - `@world/data/merge` and `@world/data/clear`
 
-Only what you give differs there. A place painted for the umbra keeps its ordinary name, sides and data until you change those for the umbra too. With nothing after `=`, the place, side or way is as it ordinarily is again. A side you lock for one reality keeps the ordinary key until you give another. A side that is a wall in every reality is opened in one with `open`:
+Only what you give differs there: a place painted for the umbra keeps its ordinary name, sides and data. With nothing after `=`, the place, side or way is as it ordinarily is again. The name `none` leaves a place without one there. A side you lock for one reality keeps the ordinary key until you give another. A side that is a wall in every reality is opened in one with `open`:
 
 ```sharp
 > @world/wall Wilds/4,4/n=wall,A fallen oak blocks the path.

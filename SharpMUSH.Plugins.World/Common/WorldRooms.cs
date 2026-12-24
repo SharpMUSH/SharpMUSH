@@ -83,6 +83,8 @@ public sealed class WorldRooms(
 			return lent;
 		}
 
+		// First of all, so that a spare room still in the realities of its last place never shows this one's name in them.
+		await realities.TransmitAsAsync(room, dbref, among);
 		if (await mediator.Send(new GetObjectNodeQuery(room)) is not AnySharpObject lentRoom)
 			return new Error<string>("#-1 NOTHING THERE");
 		await mediator.Send(new SetNameCommand(lentRoom, MarkupText.Plain(name)));
@@ -92,7 +94,6 @@ public sealed class WorldRooms(
 			: new UnsetObjectParentCommand(lentRoom));
 		if (await mediator.Send(new GetObjectFlagQuery("FLOATING")) is { } floating)
 			await mediator.Send(new SetObjectFlagCommand(lentRoom, floating));
-		await realities.TransmitAsAsync(room, dbref, among);
 		await MarkAsync(lentRoom, owner, map, at);
 		return room;
 	}

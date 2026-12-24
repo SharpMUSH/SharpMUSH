@@ -84,7 +84,7 @@ public sealed partial class MapPlan(MapDto map)
 	public string? Reality => Map.Reality;
 
 	/// <summary>Goes on planning on <paramref name="map"/>, the same map read in another reality; what is planned stays.</summary>
-	public void Turn(MapDto map) => Map = map;
+	public void Turn(MapDto map) => (Map, Stored) = (map, null);
 
 	/// <summary>How a function or <c>@world</c> names the map's land in <see cref="Reality"/>.</summary>
 	private string Land => Reality is { } reality ? $"{Map.Map.Id}/{reality}" : Map.Map.Id;
@@ -330,6 +330,8 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var stored = Map.Legend.FirstOrDefault(entry => string.Equals(entry.Type, type, StringComparison.OrdinalIgnoreCase));
+		// What is planned for every reality counts here too, where this one has nothing of its own.
+		var shared = _changes.FirstOrDefault(planned => planned.Key == $"legend:{key}");
 		var steps = new List<MapStep>();
 		Differ("LABEL", label, stored is null || stored.Label == stored.Type ? "" : stored.Label);
 		Differ("TONE", tone, stored?.Tone ?? "");
@@ -354,8 +356,10 @@ public sealed partial class MapPlan(MapDto map)
 
 		void Differ(string field, string value, string now)
 		{
+			var setting = $"{MapAttributes.Legend}`{key}`{field}";
+			if (!OwnSettings.Contains(setting) && shared?.Steps.FirstOrDefault(step => step.Check == Set(id, setting, "").Check)?.Expect is { } planned) now = planned;
 			if (!string.Equals(value, now, StringComparison.OrdinalIgnoreCase) || field == "LABEL" && value != now)
-				steps.Add(Set(id, MapRealities.Branch(Reality, $"{MapAttributes.Legend}`{key}`{field}"), Cleared(value)));
+				steps.Add(Set(id, MapRealities.Branch(Reality, setting), Cleared(value)));
 		}
 	}
 
@@ -572,7 +576,7 @@ public sealed partial class MapPlan(MapDto map)
 	private static string Way(string names) =>
 		string.Join("_", names.Split(';')[0].ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-	/// <summary>Names place (x, y, z); empty takes its name away.</summary>
+	/// <summary>Names place (x, y, z); empty leaves it with none, whatever it is called in the other realities.</summary>
 	public void NamePlace(int x, int y, int z, string name)
 	{
 		var id = Map.Map.Id;
@@ -584,8 +588,17 @@ public sealed partial class MapPlan(MapDto map)
 		}
 
 		Upsert(new(Scoped($"place-name:{at}"), MapChangeKind.NamePlace, id, at,
-			[Painted($"@world/place {Land}/{at}={name.Trim()}", $"{x},{y},{z},name", name.Trim())])
+			[new($"@world/place {Land}/{at}={Cleared(name.Trim())}", $"worldcell({Land},{x},{y},{z},name)", name.Trim())])
 		{ Other = name.Trim(), Reality = Reality });
+	}
+
+	/// <summary>Calls place (x, y, z) in <see cref="Reality"/> what it is ordinarily called.</summary>
+	public void ResetPlaceName(int x, int y, int z)
+	{
+		var at = Place(x, y, z);
+		Upsert(new(Scoped($"place-name:{at}"), MapChangeKind.NamePlace, Map.Map.Id, at,
+			[Painted($"@world/place {Land}/{at}=", $"{x},{y},{z},name", "")])
+		{ Reality = Reality });
 	}
 
 	/// <summary>Hides place (x, y, z) from whoever may not examine the map, or shows it again.</summary>
@@ -659,7 +672,7 @@ public sealed partial class MapPlan(MapDto map)
 	public MapCellsDto Preview(MapCellsDto cells)
 	{
 		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
-		var names = _changes.Where(change => change.Kind == MapChangeKind.NamePlace && change.Reality == Reality).ToDictionary(change => change.Name, change => change.Other ?? "", StringComparer.Ordinal);
+		var names = _changes.Where(change => change is { Kind: MapChangeKind.NamePlace, Other: not null } && change.Reality == Reality).ToDictionary(change => change.Name, change => change.Other!, StringComparer.Ordinal);
 		if (items.Count == 0 && names.Count == 0) return cells;
 		return cells with { Cells = [.. cells.Cells.Select(Shown)] };
 

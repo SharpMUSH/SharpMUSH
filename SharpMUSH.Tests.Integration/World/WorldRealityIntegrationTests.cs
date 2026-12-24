@@ -406,6 +406,7 @@ public class WorldRealityIntegrationTests
 		var both = await PlayerAsync("normal umbra", "normal umbra");
 		await God("@reality/disable");
 
+		await Assert.That(await Eval($"worldcell({map}/umbra,1,1)")).IsEqualTo("#-1 NO SUCH REALITY").Because("nor for someone who may examine the map");
 		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(Factory.Services);
 		var read = (await reader.ReadAsync(await Object(both.Number), number, default, asked: "umbra")).Expect<MapDto>();
 		await Assert.That((read.Reality, read.Realities.Count, read.Legend.Single(entry => entry.Type == "forest").Label)).IsEqualTo((null, 0, "Forest"));

@@ -80,7 +80,7 @@ public static class WorldFunctions
 
 	/// <summary>
 	/// Reads the map argument 0 names: <c>&lt;map&gt;</c>, its ordinary land, or <c>&lt;map&gt;/&lt;reality&gt;</c>. A reality the
-	/// executor neither perceives the map in nor may examine the map for is answered as one there is none of.
+	/// executor neither perceives the map in nor may examine the map for is answered as one there is none of, as each is while reality is off.
 	/// </summary>
 	private static async ValueTask<CallState> ReadAsync(IMUSHCodeParser parser, Func<Reading, ValueTask<CallState>> read)
 	{
@@ -98,7 +98,8 @@ public static class WorldFunctions
 				if (named is [_, { Length: > 0 } name])
 				{
 					var layers = parser.ServiceProvider.GetRequiredService<IRealityLayers>();
-					if (await layers.LayerAsync(name) is not string reality
+					if (!await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync()
+						|| await layers.LayerAsync(name) is not string reality
 						|| (!examine && !(await layers.PerceivedAsync(executor.Object().DBRef, map.Object().DBRef)).Contains(reality)))
 						return new CallState(NoSuchReality);
 					reading = reading.In(reality, attributes);

@@ -211,7 +211,7 @@ Output:
 
 ## Who may use a set
 
-You can read and change a set if you control its owner. That applies wherever the set is stored, on any object or player. Nobody else can use it, and players cannot see or change the sets on their own character. [@feed] uses the same rule.
+You can read and change a set if you control its owner. That applies wherever the set is stored, on any object or player. Nobody else can use it: controlling a character does not let you see or change the sets on it. [@feed] uses the same rule.
 
 For example, a board that owns `board_seen` can mark posts as read on every player, and does not need to be a wizard. To show players what is in a set, write softcode on the owner that tells them.
 
@@ -244,7 +244,7 @@ Errors:
 - `#-1 PERMISSION DENIED: NOT CONTROLLED`: you do not control the set's owner
 - `#-1 PERMISSION DENIED: NEEDS IDS.ADMIN`: you need `ids.admin` to define a set, or the set's owner no longer exists
 
-[memo()] does not refresh when a set changes. Pass it something that does change, such as the set's `count`, as an argument.
+[memo()] does not refresh when a set changes. Do not use it on softcode that reads a set, unless you also pass it the set's ids as an argument.
 
 ## Examples
 

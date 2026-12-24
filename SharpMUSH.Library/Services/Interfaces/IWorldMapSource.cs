@@ -49,9 +49,9 @@ public interface IWorldMapRealitySource : IWorldMapSource
 
 	/// <summary>
 	/// What the room lent to a place is called in <paramref name="reality"/>, where the room itself keeps the ordinary name;
-	/// null when the room there is not lent, and so has a name of its own.
+	/// NotFound when the room there is not lent, and so has a name of its own.
 	/// </summary>
-	ValueTask<string?> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct);
+	ValueTask<Found<string>> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct);
 }
 
 /// <summary>A rectangle of one level of a map, edges included.</summary>

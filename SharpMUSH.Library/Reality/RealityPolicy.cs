@@ -95,7 +95,8 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 		await objectGate.WaitAsync(ct);
 		try
 		{
-			if (await ReadObjectCoreAsync(target, false, ct) is { } to && !transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit))
+			// What cannot be read is left for an administrator to mend: writing over it would lose what the target receives.
+			if (await ReadStoredAsync(target, ct) is { Malformed: false, Value: { } to } && !transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit))
 				await store.SetExpandedObjectData(id, ObjectKey, to with { Transmit = transmit }, ct);
 		}
 		finally { objectGate.Release(); }
@@ -139,27 +140,34 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 	public ValueTask<ObjectReality?> ReadObjectAsync(DBRef reference, CancellationToken ct = default)
 		=> ReadObjectCoreAsync(reference, true, ct);
 
-	private async ValueTask<ObjectReality?> ReadObjectCoreAsync(DBRef reference, bool rejectMalformed, CancellationToken ct)
+	private async ValueTask<ObjectReality?> ReadObjectCoreAsync(DBRef reference, bool rejectMalformed, CancellationToken ct) =>
+		await ReadStoredAsync(reference, ct) switch
+		{
+			{ Malformed: true } when rejectMalformed => throw new InvalidDataException("Invalid object reality data."),
+			var (value, _) => value,
+		};
+
+	/// <summary>What is stored for <paramref name="reference"/>; no layers or descriptions when that is malformed, and null for no such object.</summary>
+	private async ValueTask<(ObjectReality? Value, bool Malformed)> ReadStoredAsync(DBRef reference, CancellationToken ct)
 	{
 		ct = ReadToken(ct);
-		if (await objects.GetObjectNodeAsync(reference, ct) is not AnySharpObject found) return null;
+		if (await objects.GetObjectNodeAsync(reference, ct) is not AnySharpObject found) return (null, false);
 		var obj = found.Object();
-		if (!obj.DBRef.Matches(reference) || obj.Id is null) return null;
+		if (!obj.DBRef.Matches(reference) || obj.Id is null) return (null, false);
 		var value = await store.GetExpandedObjectData<ObjectReality>(obj.Id, ObjectKey, ct);
-		if (value is null || !value.Object.Equals(obj.DBRef)) return ObjectReality.Default(obj.DBRef);
+		if (value is null || !value.Object.Equals(obj.DBRef)) return (ObjectReality.Default(obj.DBRef), false);
 		if (value.Version != 1 || value.Receive is null || value.Transmit is null || value.Descriptions is null
 			|| value.Descriptions.Keys.Distinct(StringComparer.OrdinalIgnoreCase).Count() != value.Descriptions.Count)
 		{
-			if (rejectMalformed) throw new InvalidDataException("Invalid object reality data.");
 			// Keep the validated identity for self-perception, but expose no layers or descriptions.
-			return new ObjectReality(1, obj.DBRef, [], [], []);
+			return (new ObjectReality(1, obj.DBRef, [], [], []), true);
 		}
-		return value with
+		return (value with
 		{
 			Receive = [.. value.Receive],
 			Transmit = [.. value.Transmit],
 			Descriptions = new(value.Descriptions, StringComparer.OrdinalIgnoreCase)
-		};
+		}, false);
 	}
 
 	internal async ValueTask SaveObjectAsync(string id, ObjectReality value, CancellationToken ct)

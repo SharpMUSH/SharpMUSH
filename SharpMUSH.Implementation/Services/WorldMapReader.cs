@@ -177,7 +177,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			if (at is null && hidden) continue;
 			at ??= place;
 			var name = land?.Reality is not null && place is not null && !hidden
-				? await land.LentNameAsync((int)place[0], (int)place[1], (int)place[2], ct) ?? room.Object().Name
+				&& await land.LentNameAsync((int)place[0], (int)place[1], (int)place[2], ct) is string lent
+				? lent
 				: room.Object().Name;
 			rooms.Add((room, new($"#{room.Object().DBRef.Number}", name, at,
 				Positive(await NumbersAsync(room, room, Size, ct)))
@@ -324,6 +325,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
 		if (await LandAsync(map, shown, ct) is not { } land) return new NotFound();
 		if (look != default && !await permissions.Controls(viewer, map)) look = default;
+		// With one reality alone what is tried is for every one, and what that one has of its own still comes first.
+		if (look != default && shown is not null && Edited(shown, perceived) is null) look = look.Under(await BranchAsync(map, shown));
 		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
@@ -927,7 +930,17 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
 /// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
-	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null);
+	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null)
+{
+	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
+	public MapLook Under(IReadOnlyList<string> own) => this with
+	{
+		Set = own.Contains(WorldMapReader.TilesAttribute) ? null : Set,
+		Seed = own.Contains(WorldMapReader.SeedAttribute) ? null : Seed,
+		Pictures = Pictures?.Where(picture => !own.Contains($"{WorldMapReader.PicturesAttribute}`{picture.Key.ToUpperInvariant()}")).ToDictionary(),
+		Types = Types?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`TILE")).ToDictionary(),
+	};
+}
 
 /// <summary>An effect as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>
@@ -957,9 +970,9 @@ public sealed record MapLand(IWorldMapSource Source, AnySharpObject Map, string?
 			? realities.CellsAsync(viewer, Map, window, Reality, [.. perceived.Where(layer => layer != Reality)], ct)
 			: Source.CellsAsync(viewer, Map, window, ct);
 
-	/// <summary>What the room lent to a place is called there, where that is not its own name; null when it is.</summary>
-	public ValueTask<string?> LentNameAsync(int x, int y, int level, CancellationToken ct) =>
-		Source is IWorldMapRealitySource realities ? realities.LentNameAsync(Map, x, y, level, Reality, ct) : new((string?)null);
+	/// <summary>What the room lent to a place is called there, where that is not its own name; NotFound when it is.</summary>
+	public ValueTask<Found<string>> LentNameAsync(int x, int y, int level, CancellationToken ct) =>
+		Source is IWorldMapRealitySource realities ? realities.LentNameAsync(Map, x, y, level, Reality, ct) : new(new NotFound());
 
 	/// <summary>Whether a place is hidden from <paramref name="viewer"/>.</summary>
 	public ValueTask<bool> HiddenAsync(AnySharpObject viewer, int x, int y, int level, CancellationToken ct) =>

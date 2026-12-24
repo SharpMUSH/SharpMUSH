@@ -141,9 +141,9 @@ public class WorldRealityStoreTests
 		await Assert.That(_store.Links(Umbra, 0, 0, 0).Select(way => (way.Way, way.Edge))).IsEquivalentTo([("road", WorldEdge.Wall), ("moon_bridge", WorldEdge.Open)]);
 		await Assert.That(_store.Links(Dream, 0, 0, 0).Count).IsEqualTo(1);
 
-		await Assert.That(await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", _ => null)).IsTrue();
+		await Assert.That(await _store.UnlinkAsync(Umbra, 0, 0, 0, "road")).IsEqualTo(WorldUnlinking.Removed);
 		await Assert.That(_store.Link(Umbra, 0, 0, 0, "road")!.Edge).IsEqualTo(WorldEdge.Open).Because("the ordinary way shows again");
-		await Assert.That(await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", _ => null)).IsFalse().Because("the ordinary way is not the reality's to remove");
+		await Assert.That(await _store.UnlinkAsync(Umbra, 0, 0, 0, "road")).IsEqualTo(WorldUnlinking.Ordinary).Because("the ordinary way is not the reality's to remove");
 	}
 
 	[Test]
@@ -159,7 +159,7 @@ public class WorldRealityStoreTests
 
 		await Assert.That(await _store.ResetWayAsync(Umbra, 0, 0, 0, "road")).IsTrue();
 		await Assert.That(_store.Link(Umbra, 0, 0, 0, "road")).IsEqualTo(_store.Link(Map, 0, 0, 0, "road"));
-		await Assert.That(await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", _ => null)).IsFalse().Because("nothing of its own is left");
+		await Assert.That(await _store.UnlinkAsync(Umbra, 0, 0, 0, "road")).IsEqualTo(WorldUnlinking.Ordinary).Because("nothing of its own is left");
 		await Assert.That(await _store.ResetWayAsync(Umbra, 0, 0, 0, "road")).IsTrue();
 		await Assert.That(await _store.ResetWayAsync(Umbra, 0, 0, 0, "alley")).IsFalse();
 
@@ -194,6 +194,36 @@ public class WorldRealityStoreTests
 		await Assert.That(await _store.LinkAsync(Map, (0, 0, 0), (1, 2, 0), "way1", null)).IsEqualTo(WorldLinking.Linked).Because("the umbra has its own of that name");
 		await Assert.That(await _store.LinkAsync(Umbra, (0, 0, 0), (1, 2, 0), "road", null)).IsEqualTo(WorldLinking.Linked).Because("it takes the place of the ordinary one");
 		await Assert.That(_store.Links(Umbra, 0, 0, 0).Count).IsEqualTo(WorldLinks.MaxWays);
+	}
+
+	[Test]
+	public async Task RemovingAWayThatHidesSeveralNeverLeavesTooMany()
+	{
+		await _store.CreateAsync(Map, "graph");
+		await _store.LinkAsync(Map, (0, 0, 0), (1, 0, 0), "road", null);
+		await _store.LinkAsync(Map, (0, 0, 0), (2, 0, 0), "path", null);
+		await _store.LinkAsync(Umbra, (0, 0, 0), (3, 0, 0), "moon;road;path", null);
+		for (var i = 1; i < WorldLinks.MaxWays; i++) await _store.LinkAsync(Umbra, (0, 0, 0), (i, 1, 0), $"way{i}", null);
+
+		await Assert.That(await _store.UnlinkAsync(Umbra, 0, 0, 0, "moon")).IsEqualTo(WorldUnlinking.TooMany);
+		await Assert.That(_store.Links(Umbra, 0, 0, 0).Count).IsEqualTo(WorldLinks.MaxWays);
+		await _store.UnlinkAsync(Umbra, 0, 0, 0, "way1");
+		await Assert.That(await _store.UnlinkAsync(Umbra, 0, 0, 0, "moon")).IsEqualTo(WorldUnlinking.Removed);
+		await Assert.That(_store.Link(Umbra, 0, 0, 0, "path")!.X).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task APlaceNamedNoneForARealityHasNoNameThere()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintAsync(Map, 0, 0, 0, 3, 3, "forest");
+		await _store.ChangePlaceAsync(Map, 1, 1, 0, place => place with { Name = "Old Oak" });
+		await _store.ChangePlaceAsync(Umbra, 1, 1, 0, place => place with { Name = "none" });
+		await _store.ChangePlaceAsync(Umbra, 2, 2, 0, place => place with { Name = "none" });
+
+		await Assert.That((_store.Place(Map, 1, 1, 0)?.Name, _store.Place(Umbra, 1, 1, 0)?.Name, _store.Place(Umbra, 2, 2, 0)?.Name)).IsEqualTo(("Old Oak", null, null));
+		await _store.ChangePlaceAsync(Umbra, 1, 1, 0, place => place with { Name = null });
+		await Assert.That(_store.Place(Umbra, 1, 1, 0)?.Name).IsEqualTo("Old Oak");
 	}
 
 	[Test]

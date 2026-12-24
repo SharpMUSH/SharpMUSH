@@ -1035,6 +1035,10 @@
             <div class="map-builder-row">
                 <MudTextField T="string" @bind-Value="_placeName" Label="@Loc["NavMapPlaceName"]" Variant="Variant.Outlined" Immediate="true" />
                 <MudButton Variant="Variant.Outlined" Disabled="@(_placeName.Trim() == (place?.Name ?? ""))" OnClick="() => NamePlaceAsync(x, y)">@Loc["NavMapSetName"]</MudButton>
+                @if (Plan.Reality is not null)
+                {
+                    <MudButton Variant="Variant.Text" OnClick="() => ResetPlaceNameAsync(x, y)">@Loc["NavMapRealityReset"]</MudButton>
+                }
             </div>
             @if (Layout.HasWays)
             {
@@ -1164,6 +1168,12 @@
     private async Task NamePlaceAsync(int x, int y)
     {
         Plan.NamePlace(x, y, Level, _placeName);
+        await OnChanged.InvokeAsync(null);
+    }
+
+    private async Task ResetPlaceNameAsync(int x, int y)
+    {
+        Plan.ResetPlaceName(x, y, Level);
         await OnChanged.InvokeAsync(null);
     }
 
@@ -1355,6 +1365,7 @@
         { Kind: MapChangeKind.MoveMap, Other.Length: 0 } => Loc["NavMapPlanUnparentMap", change.Name],
         { Kind: MapChangeKind.Side } => Loc["NavMapPlanSide", change.Name, Loc[$"NavMapSideState{change.Other}"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
+        { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
         { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Layout.Map.Tiles)],
