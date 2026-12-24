@@ -45,7 +45,8 @@ public class IdSetCommandTests : ServerTestBase
 	private Task<string> Mira(string expression) => EvalAs(_mira.DbRef, expression);
 	private Task<string> Stranger(string expression) => EvalAs(_stranger.DbRef, expression);
 
-	private bool Heard(TestIsolationHelpers.TestPlayer who, string text) => Notifications.For(who.DbRef).Any(line => line.Contains(text));
+	private bool Heard(TestIsolationHelpers.TestPlayer who, params string[] texts)
+		=> Notifications.For(who.DbRef).Any(line => texts.All(line.Contains));
 
 	private const string NotControlled = "#-1 PERMISSION DENIED: NOT CONTROLLED";
 	private const string NeedsAdmin = "#-1 PERMISSION DENIED: NEEDS IDS.ADMIN";
@@ -86,6 +87,22 @@ public class IdSetCommandTests : ServerTestBase
 		await Assert.That(Heard(_mira, $"{_boardName}/{_posts} (5): 1:5")).IsTrue();
 		await Assert.That(await AsMira($"@ids {_board}/{_posts}=")).IsEqualTo("5");
 		await Assert.That(await Mira($"[ids({_board})]|[ids({_board}/{_posts})]|[ids({_board}/{_posts}, , count)]")).IsEqualTo($"{_seen}||0");
+	}
+
+	/// <summary>Owners read as objects do elsewhere: the name, with the dbref and flags for someone who may examine it.</summary>
+	[Test]
+	public async Task Lists_ShowTheOwnersDbrefAndFlags()
+	{
+		await AsMira($"@set {_board}=VISUAL");
+		await AsMira($"@ids {_board}/{_posts}=1:5");
+		var board = $"{_boardName}(#{DBRef.Parse(_board).Number}TV";
+
+		await AsMira("@ids/list");
+		await Assert.That(Heard(_mira, _seen, board)).IsTrue();
+		await AsMira($"@ids {_board}");
+		await Assert.That(Heard(_mira, $"Id sets on {board}", _posts)).IsTrue();
+		await Cmd($"@ids/define {_posts}={_board}");
+		await Assert.That(Notifications.For(WebAppFactoryArg.ExecutorDBRef).Any(line => line.Contains($"Id set {_posts} is owned by {board}"))).IsTrue();
 	}
 
 	[Test]

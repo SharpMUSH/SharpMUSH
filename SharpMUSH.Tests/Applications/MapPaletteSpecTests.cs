@@ -4,7 +4,7 @@ using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Tests.Applications;
 
-/// <summary>The palettes a map defines (<c>MAP`PALETTES`&lt;NAME&gt;</c>): reading and writing one, what it makes of a tile set's colours, and what it says is wrong.</summary>
+/// <summary>The palettes a map defines (<c>MAP`PALETTE`&lt;NAME&gt;</c>): reading and writing one, what it makes of a tile set's colours, and what it says is wrong.</summary>
 public class MapPaletteSpecTests
 {
 	private const int Grass = 0x40A040, Roof = 0xA04030;

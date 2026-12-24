@@ -7330,6 +7330,45 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Тук сега: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Реалност</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Промените важат за</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Всички реалности</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Само {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>Това, което рисувате и настройвате, важи само за: {0}. Стаите, изходите, името и размерът на картата са еднакви във всички реалности.</value>
+  </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Реалност, която има собствен терен, страна или настройка, ги запазва.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Настроено само за: {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Картата ще покаже обичайните настройки, след като приложите промените.</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Както във всички реалности</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Различно в: {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>В друга реалност: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} както във всички реалности</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Както във всички реалности</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} тук сега</value>
   </data>

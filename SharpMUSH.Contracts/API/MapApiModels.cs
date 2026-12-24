@@ -59,6 +59,21 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// </summary>
 	public IReadOnlyList<MapLegendDto> Legend { get; init; } = [];
 
+	/// <summary>
+	/// The realities the viewer perceives the map in, when there is more than one to choose from, in the order
+	/// <c>@reality/list</c> gives; empty otherwise.
+	/// </summary>
+	public IReadOnlyList<MapRealityDto> Realities { get; init; } = [];
+
+	/// <summary>The layer of <see cref="Realities"/> the map is drawn in; null when there is none to choose.</summary>
+	public string? Reality { get; init; }
+
+	/// <summary>
+	/// For a viewer who <see cref="CanEdit"/>, the settings the map has for <see cref="Reality"/> alone, each named as the ordinary
+	/// attribute it takes the place of (<c>MAP`TILES</c>). Empty for anyone else, and on the ordinary land.
+	/// </summary>
+	public IReadOnlyList<string> OwnSettings { get; init; } = [];
+
 	/// <summary>The viewer controls the map, so may plan changes to it: its builder mode.</summary>
 	public bool CanEdit { get; init; }
 
@@ -120,6 +135,9 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 
 	/// <summary>The connected players the viewer may know are in the room, by name: as <c>loc()</c> would find them, and not DARK or hidden.</summary>
 	public IReadOnlyList<string> People { get; init; } = [];
+
+	/// <summary>Those of <see cref="People"/> who are not in the reality on show, whom the viewer perceives only through another.</summary>
+	public IReadOnlyList<string> Faded { get; init; } = [];
 }
 
 /// <summary>How a map draws the rooms of one kind.</summary>
@@ -230,6 +248,21 @@ public sealed record MapSpaceDto(string Kind, int Left, int Bottom, int Right, i
 	/// <summary>On a hex space, the greatest value of any place's <see cref="Lean"/>.</summary>
 	public int? LeanMost { get; init; }
 
+	/// <summary>This space reaching over <paramref name="other"/> too; one that holds no place adds nothing.</summary>
+	public MapSpaceDto With(MapSpaceDto other) =>
+		other.Levels.Count == 0 ? this
+		: Levels.Count == 0 ? other
+		: this with
+		{
+			Left = Math.Min(Left, other.Left),
+			Bottom = Math.Min(Bottom, other.Bottom),
+			Right = Math.Max(Right, other.Right),
+			Top = Math.Max(Top, other.Top),
+			Levels = [.. Levels.Union(other.Levels).Order()],
+			LeanLeast = LeanLeast is { } least && other.LeanLeast is { } otherLeast ? Math.Min(least, otherLeast) : null,
+			LeanMost = LeanMost is { } most && other.LeanMost is { } otherMost ? Math.Max(most, otherMost) : null,
+		};
+
 	/// <summary>
 	/// How far along the direction a hex map leans in the place at (x, y) is, in halves of a hexagon: north on a
 	/// flat-topped one, east on a pointy one.
@@ -254,7 +287,19 @@ public sealed record MapCellsDto(int Level, int Left, int Bottom, int Right, int
 
 	/// <summary>On a graph map, the ways out of these cells.</summary>
 	public IReadOnlyList<MapLinkDto> Links { get; init; } = [];
+
+	/// <summary>The places that are painted, walled, named or joined otherwise in another reality the viewer perceives the map in, by row from the north.</summary>
+	public IReadOnlyList<MapElsewhereDto> Elsewhere { get; init; } = [];
 }
+
+/// <summary>A place that is otherwise in other realities than the one on show; nothing may be there in this one.</summary>
+/// <param name="Realities">Their layers, of <see cref="MapDto.Realities"/>.</param>
+public sealed record MapElsewhereDto(int X, int Y, IReadOnlyList<string> Realities);
+
+/// <summary>A reality a map may be drawn in.</summary>
+/// <param name="Layer">Its <c>@reality</c> layer.</param>
+/// <param name="Name">What the map calls it: its <c>MAP`REALITY`&lt;layer&gt;</c>, or the layer itself when unset.</param>
+public sealed record MapRealityDto(string Layer, string Name);
 
 /// <summary>One place of a stored map, drawn from its terrain type, its own data and the map's render format.</summary>
 /// <param name="Type">Its terrain type, a legend type of the map (<see cref="MapDto.Legend"/>).</param>

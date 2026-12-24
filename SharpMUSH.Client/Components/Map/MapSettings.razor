@@ -13,27 +13,31 @@
 @* The map object itself, in builder mode: its name, the map it sits inside, the level it opens on, its picture and
    size, the tile set its places are drawn with, and its legend. Each change joins the plan as the command a builder would type. *@
 <div class="map-settings">
-    <div class="map-builder-row">
-        <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapSettingsName"]" Variant="Variant.Outlined" Immediate="true" />
-        <MudButton Variant="Variant.Outlined" Disabled="@(MapPlan.RoomNameProblem(_name) is not null || _name.Trim() == Shown.Map.Name)"
-                   OnClick="RenameAsync">@Loc["NavMapSetName"]</MudButton>
-    </div>
-    @if (MapPlan.RoomNameProblem(_name) == "character")
+    @if (Plan.Reality is null)
     {
-        <p class="map-note">@Loc["NavMapMapNameCharacter"]</p>
-    }
+        @* A map is one object: these are the same in every reality. *@
+        <div class="map-builder-row">
+            <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapSettingsName"]" Variant="Variant.Outlined" Immediate="true" />
+            <MudButton Variant="Variant.Outlined" Disabled="@(MapPlan.RoomNameProblem(_name) is not null || _name.Trim() == Shown.Map.Name)"
+                       OnClick="RenameAsync">@Loc["NavMapSetName"]</MudButton>
+        </div>
+        @if (MapPlan.RoomNameProblem(_name) == "character")
+        {
+            <p class="map-note">@Loc["NavMapMapNameCharacter"]</p>
+        }
 
-    <div class="map-builder-row">
-        <MudSelect T="string" @bind-Value="_parent" Label="@Loc["NavMapSettingsParent"]" Variant="Variant.Outlined" Dense="true">
-            <MudSelectItem T="string" Value="@None">@Loc["NavMapSettingsNoParent"]</MudSelectItem>
-            @foreach (var map in Maps.Where(map => map.Id != Shown.Map.Id))
-            {
-                <MudSelectItem T="string" Value="@map.Id">@map.Name</MudSelectItem>
-            }
-        </MudSelect>
-        <MudButton Variant="Variant.Outlined" Disabled="@(_parent == (Shown.Map.Parent ?? None))" OnClick="MoveAsync">@Loc["NavMapSettingsMove"]</MudButton>
-    </div>
-    <p class="map-note">@Loc["NavMapSettingsParentHelp"]</p>
+        <div class="map-builder-row">
+            <MudSelect T="string" @bind-Value="_parent" Label="@Loc["NavMapSettingsParent"]" Variant="Variant.Outlined" Dense="true">
+                <MudSelectItem T="string" Value="@None">@Loc["NavMapSettingsNoParent"]</MudSelectItem>
+                @foreach (var map in Maps.Where(map => map.Id != Shown.Map.Id))
+                {
+                    <MudSelectItem T="string" Value="@map.Id">@map.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudButton Variant="Variant.Outlined" Disabled="@(_parent == (Shown.Map.Parent ?? None))" OnClick="MoveAsync">@Loc["NavMapSettingsMove"]</MudButton>
+        </div>
+        <p class="map-note">@Loc["NavMapSettingsParentHelp"]</p>
+    }
 
     @if (!Graph)
     {
@@ -80,15 +84,18 @@
         <p class="map-builder-warning" role="alert">@_problem</p>
     }
 
-    <div class="map-builder-row">
-        <MudNumericField T="double?" @bind-Value="_width" Label="@Loc[Graph ? "NavMapSettingsWidthPixels" : "NavMapSettingsWidth"]" Variant="Variant.Outlined" Min="1" />
-        <MudNumericField T="double?" @bind-Value="_height" Label="@Loc[Graph ? "NavMapSettingsHeightPixels" : "NavMapSettingsHeight"]" Variant="Variant.Outlined" Min="1" />
-        @if (Graph)
-        {
-            <MudButton Variant="Variant.Outlined" Disabled="@string.IsNullOrWhiteSpace(_backdrop)" OnClick="SizeFromPictureAsync">@Loc["NavMapSettingsFromPicture"]</MudButton>
-        }
-        <MudButton Variant="Variant.Outlined" Disabled="@(_width is not > 0 || _height is not > 0)" OnClick="SizeAsync">@Loc["NavMapSettingsSet"]</MudButton>
-    </div>
+    @if (Plan.Reality is null)
+    {
+        <div class="map-builder-row">
+            <MudNumericField T="double?" @bind-Value="_width" Label="@Loc[Graph ? "NavMapSettingsWidthPixels" : "NavMapSettingsWidth"]" Variant="Variant.Outlined" Min="1" />
+            <MudNumericField T="double?" @bind-Value="_height" Label="@Loc[Graph ? "NavMapSettingsHeightPixels" : "NavMapSettingsHeight"]" Variant="Variant.Outlined" Min="1" />
+            @if (Graph)
+            {
+                <MudButton Variant="Variant.Outlined" Disabled="@string.IsNullOrWhiteSpace(_backdrop)" OnClick="SizeFromPictureAsync">@Loc["NavMapSettingsFromPicture"]</MudButton>
+            }
+            <MudButton Variant="Variant.Outlined" Disabled="@(_width is not > 0 || _height is not > 0)" OnClick="SizeAsync">@Loc["NavMapSettingsSet"]</MudButton>
+        </div>
+    }
 
     @if (Shown.Tiles is { } tiles)
     {
@@ -260,6 +267,24 @@
     @if (_type.Length > 0 && TypeProblem is { } problem)
     {
         <p class="map-builder-warning">@problem</p>
+    }
+
+    @if (Plan.OwnSettings.ToList() is { Count: > 0 } alone && Plan.Map.Realities.FirstOrDefault(reality => reality.Layer == Plan.Reality) is { } here)
+    {
+        <h4 class="map-builder-subtitle">@Loc["NavMapRealityOwn", here.Name]</h4>
+        <ul class="map-builder-list">
+            @foreach (var setting in alone)
+            {
+                <li class="map-builder-row" @key="setting">
+                    <span class="map-builder-dim">@setting</span>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => ResetAsync(setting)" aria-label="@Loc["NavMapPlanResetSetting", setting]">@Loc["NavMapRealityReset"]</MudButton>
+                </li>
+            }
+        </ul>
+    }
+    @if (Plan.Changes.Any(change => change.Kind == MapChangeKind.ResetSetting && change.Reality == Plan.Reality))
+    {
+        <p class="map-builder-note">@Loc["NavMapRealityResetNote"]</p>
     }
 </div>
 
@@ -469,6 +494,12 @@
     private Task NewLookAsync()
     {
         Plan.SetSeed(Random.Shared.Next(1, 1_000_000));
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task ResetAsync(string setting)
+    {
+        Plan.ResetSetting(setting);
         return OnChanged.InvokeAsync();
     }
 

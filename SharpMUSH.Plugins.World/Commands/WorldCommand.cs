@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Maps;
 using System.Text;
 using System.Text.RegularExpressions;
 using Mediator;
@@ -13,6 +14,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.World.Common;
 using SharpMUSH.Plugins.World.Storage;
@@ -21,10 +23,11 @@ using CB = SharpMUSH.Library.Definitions.CommandBehavior;
 namespace SharpMUSH.Plugins.World.Commands;
 
 /// <summary>
-/// <c>@world[/&lt;switch&gt;] &lt;map&gt;[/&lt;x&gt;,&lt;y&gt;[,&lt;z&gt;][/&lt;side&gt;]][=&lt;value&gt;]</c>: makes an object a stored
+/// <c>@world[/&lt;switch&gt;] &lt;map&gt;[/&lt;reality&gt;][/&lt;x&gt;,&lt;y&gt;[,&lt;z&gt;][/&lt;side&gt;]][=&lt;value&gt;]</c>: makes an object a stored
 /// map and paints, walls, names and fills in its places, and places rooms on them. A graph map's places have no sides:
 /// <c>/link</c> makes named ways between them, which <c>/wall</c> and <c>/lock</c> take in place of a side. Every change needs control of the
 /// map; reading it, examine. A locked side opens for whoever passes its key, as an exit's <c>@lock</c> does.
+/// With a reality, a change is for that reality alone, and what it does not set stays as it ordinarily is.
 /// The left side is evaluated, and the right side too except for <c>/data</c>, whose JSON is taken as typed.
 /// </summary>
 public static partial class WorldCommand
@@ -62,7 +65,10 @@ public static partial class WorldCommand
 			return await Say($"Took back {Rooms(returned)}, and destroyed {destroyed} spare{(destroyed == 1 ? "" : "s")}.", returned.ToString());
 		}
 
+		// <map>[/<reality>][/<place>[/<side or way>]]: a place has a comma, and a reality's layer never does.
 		var parts = left.Split('/', 3, StringSplitOptions.TrimEntries);
+		var layer = parts.Length > 1 && parts[1].Length > 0 && !parts[1].Contains(',') ? parts[1] : null;
+		if (layer is not null) parts = [parts[0], .. parts.Length > 2 ? parts[2].Split('/', 2, StringSplitOptions.TrimEntries) : []];
 		if (parts[0].Length == 0) return await Say("World what?", ErrorMessages.Returns.NoMatch);
 		if (await WorldMaps.LocateAsync(parser, executor, parts[0]) is not { } map)
 		{
@@ -84,13 +90,20 @@ public static partial class WorldCommand
 		var name = map.Object().Name;
 
 		if (switches.Contains("CREATE")) return await CreateAsync();
-		if (store.Map(dbref) is not { } record) return await Say($"{name} is not a world map.", "#-1 NOT A WORLD MAP");
+		var realities = parser.ServiceProvider.GetRequiredService<IRealityLayers>();
+		var reality = layer is not null && await realities.LayerAsync(layer) is string known ? known : null;
+		if (layer is not null && reality is null)
+			return await Say($"There is no reality named {layer}: @reality/list names them. A place is <x>,<y> or <x>,<y>,<z>.", "#-1 NO SUCH REALITY");
+		var land = new WorldLand(dbref, reality);
+		// What a line says of a place: which reality it is for, when it is for one.
+		var only = reality is null ? "" : $" in {reality}";
+		if (store.Map(land) is not { } record) return await Say($"{name} is not a world map.", "#-1 NOT A WORLD MAP");
 
 		if (switches.Contains("PAINT")) return await PaintAsync();
 		if (parts.Length < 2)
 		{
 			return reading
-				? await Say(Describe(record), "")
+				? await Say(await DescribeAsync(record), "")
 				: await Say("Which place? Give it as <map>/<x>,<y>[,<z>].", "#-1 NO PLACE");
 		}
 		if (WorldPosition.Parse(parts[1]) is not { } at)
@@ -102,7 +115,7 @@ public static partial class WorldCommand
 		if (switches.Contains("LOCK")) return graph ? await LockWayAsync(at) : await LockAsync(at);
 		if (switches.Contains("PLACE")) return await NameAsync(at);
 		if (switches.Contains("DATA")) return await DataAsync(at);
-		if (switches.Contains("ROOM")) return await RoomAsync(at);
+		if (switches.Contains("ROOM")) return reality is null ? await RoomAsync(at) : await Say("A room stands on a place in every reality; leave the reality out.", "#-1 BAD SWITCH");
 		return reading ? await Say(await DescribePlaceAsync(at), "") : await Say("Use /data with /merge or /clear.", "#-1 BAD SWITCH");
 
 		async ValueTask<Option<CallState>> CreateAsync()
@@ -141,9 +154,14 @@ public static partial class WorldCommand
 			if (type is not null && (type.Length > MaxTypeLength || !TypePattern().IsMatch(type)))
 				return await Say($"A terrain type is letters, digits, _ and -, at most {MaxTypeLength} of them.", "#-1 BAD TYPE");
 
-			if (await store.PaintAsync(dbref, from.Z, from.X, from.Y, to.X, to.Y, type) is not { } painted)
+			if (await store.PaintAsync(land, from.Z, from.X, from.Y, to.X, to.Y, type) is not { } painted)
 				return await Say($"{name} has as many terrain types as it can hold.", "#-1 TOO MANY TYPES");
-			return await Say(type is null ? $"Erased {Places(painted)}." : $"Painted {Places(painted)} as {type}.", painted.ToString());
+			return await Say((type, reality) switch
+			{
+				(null, null) => $"Erased {Places(painted)}.",
+				(null, _) => $"Erased {Places(painted)}{only}. The ordinary land shows there again.",
+				_ => await NotedAsync($"Painted {Places(painted)} as {type}{only}."),
+			}, painted.ToString());
 		}
 
 		async ValueTask<Option<CallState>> WallAsync(WorldPosition place)
@@ -160,8 +178,13 @@ public static partial class WorldCommand
 				_ => null,
 			};
 			if (edge is not { } set) return await Say("A side is open, wall, oneway or lock.", "#-1 BAD EDGE");
+			if (reality is not null && setting[0].Length == 0)
+			{
+				await store.SetEdgeAsync(land, place.X, place.Y, place.Z, side, null, null);
+				return await Say($"The {WorldGrid.Word(side)} side of {place}{only} is as it ordinarily is.", "");
+			}
 			var reason = setting.Length > 1 && setting[1].Length > 0 ? setting[1] : null;
-			await store.SetEdgeAsync(dbref, place.X, place.Y, place.Z, side, set, reason);
+			await store.SetEdgeAsync(land, place.X, place.Y, place.Z, side, set, reason);
 			var what = set switch
 			{
 				WorldEdge.Open => "open",
@@ -169,7 +192,7 @@ public static partial class WorldCommand
 				WorldEdge.OneWayOut => "one way, out",
 				_ => "locked",
 			};
-			return await Say($"The {WorldGrid.Word(side)} side of {place} is now {what}.", "");
+			return await Say(await NotedAsync($"The {WorldGrid.Word(side)} side of {place}{only} is now {what}."), "");
 		}
 
 		async ValueTask<Option<CallState>> LinkAsync(WorldPosition place)
@@ -179,9 +202,14 @@ public static partial class WorldCommand
 				if (!string.IsNullOrWhiteSpace(value))
 					return await Say("Give the way to remove as <map>/<x>,<y>[,<z>]/<way>, with nothing after =.", "#-1 BAD WAY");
 				var removed = Shown(place);
-				return await store.ChangeLinkAsync(dbref, place.X, place.Y, place.Z, parts[2], _ => null)
-					? await Say($"Removed the way {removed} out of {place}.", "")
-					: await NoWayAsync(place, parts[2]);
+				return await store.UnlinkAsync(land, place.X, place.Y, place.Z, parts[2]) switch
+				{
+					WorldUnlinking.Removed => await Say($"Removed the way {removed} out of {place}{only}.", ""),
+					WorldUnlinking.Ordinary => await Say($"The way {removed} out of {place} is an ordinary one: give it a wall{only} to close it there.", "#-1 NO WAY"),
+					WorldUnlinking.TooMany => await Say(
+						$"Without {removed}, the ordinary ways it hides would give {place} more than {WorldLinks.MaxWays} ways out{only}. Remove another first.", "#-1 TOO MANY WAYS"),
+					_ => await NoWayAsync(place, parts[2]),
+				};
 			}
 
 			// <x>,<y>[,<z>],<names>[,<back names>]: a third number is the level.
@@ -195,7 +223,7 @@ public static partial class WorldCommand
 				|| (fields.Length == count + 2 && WorldLinks.Normalize(fields[count + 1]) is null))
 				return await Say($"A way's names are separated by ;, each at most {WorldLinks.MaxNameLength} characters with no , = / or |.", "#-1 BAD NAME");
 			var back = fields.Length == count + 2 ? WorldLinks.Normalize(fields[count + 1]) : null;
-			switch (await store.LinkAsync(dbref, (place.X, place.Y, place.Z), (to.X, to.Y, to.Z), names, back))
+			switch (await store.LinkAsync(land, (place.X, place.Y, place.Z), (to.X, to.Y, to.Z), names, back))
 			{
 				case WorldLinking.TooMany:
 					return await Say($"A place has at most {WorldLinks.MaxWays} ways out.", "#-1 TOO MANY WAYS");
@@ -203,14 +231,14 @@ public static partial class WorldCommand
 					return await Say("Another way out of that place already goes by one of those names.", "#-1 NAME TAKEN");
 			}
 			var shown = WorldLinks.Split(names)[0];
-			return await Say(back is null
-				? $"{shown} leads from {place} to {to}."
-				: $"{shown} leads from {place} to {to}, and {WorldLinks.Split(back)[0]} from {to} back.", "");
+			return await Say(await NotedAsync(back is null
+				? $"{shown} leads from {place} to {to}{only}."
+				: $"{shown} leads from {place} to {to}, and {WorldLinks.Split(back)[0]} from {to} back{only}."), "");
 		}
 
 		// A way is told by its first name, whichever of its names it was given by.
 		string Shown(WorldPosition place) =>
-			store.Link(dbref, place.X, place.Y, place.Z, parts[2]) is { } link ? link.NameList[0] : parts[2];
+			store.Link(land, place.X, place.Y, place.Z, parts[2]) is { } link ? link.NameList[0] : parts[2];
 
 		ValueTask<Option<CallState>> NoWayAsync(WorldPosition place, string way) =>
 			Say($"{place} has no way out named {way}.", "#-1 NO WAY");
@@ -218,6 +246,7 @@ public static partial class WorldCommand
 		async ValueTask<Option<CallState>> WallWayAsync(WorldPosition place)
 		{
 			if (parts.Length < 3) return await Say("Which way? Give it as <map>/<x>,<y>[,<z>]/<way>.", "#-1 NO WAY");
+			if (reality is not null && string.IsNullOrWhiteSpace(value)) return await OrdinaryWayAsync(place);
 			var setting = (value ?? "").Split(',', 2, StringSplitOptions.TrimEntries);
 			WorldEdge? edge = setting[0].ToLowerInvariant() switch
 			{
@@ -233,7 +262,7 @@ public static partial class WorldCommand
 					: "A way is open, wall or lock.", "#-1 BAD EDGE");
 			}
 			var reason = set == WorldEdge.Open || setting.Length < 2 || setting[1].Length == 0 ? null : setting[1];
-			if (!await store.ChangeLinkAsync(dbref, place.X, place.Y, place.Z, parts[2],
+			if (!await store.ChangeLinkAsync(land, place.X, place.Y, place.Z, parts[2],
 				link => link with { Edge = set, Reason = reason, Key = set == WorldEdge.Lock ? link.Key : null }))
 				return await NoWayAsync(place, parts[2]);
 			var what = set switch
@@ -242,12 +271,19 @@ public static partial class WorldCommand
 				WorldEdge.Wall => "a wall",
 				_ => "locked",
 			};
-			return await Say($"The way {Shown(place)} out of {place} is now {what}.", "");
+			return await Say(await NotedAsync($"The way {Shown(place)} out of {place}{only} is now {what}."), "");
 		}
+
+		// In one reality, a way with nothing after the = is open, a wall or locked as it is in every other.
+		async ValueTask<Option<CallState>> OrdinaryWayAsync(WorldPosition place) =>
+			await store.ResetWayAsync(land, place.X, place.Y, place.Z, parts[2])
+				? await Say($"The way {Shown(place)} out of {place}{only} is as it ordinarily is.", "")
+				: await NoWayAsync(place, parts[2]);
 
 		async ValueTask<Option<CallState>> LockWayAsync(WorldPosition place)
 		{
 			if (parts.Length < 3) return await Say("Which way? Give it as <map>/<x>,<y>[,<z>]/<way>.", "#-1 NO WAY");
+			if (reality is not null && string.IsNullOrWhiteSpace(value)) return await OrdinaryWayAsync(place);
 			string? key = null;
 			if (!string.IsNullOrWhiteSpace(value))
 			{
@@ -257,11 +293,11 @@ public static partial class WorldCommand
 					return await Say($"I don't understand that key: {(bound is Error<string> error ? error.Value : "")}", ErrorMessages.Returns.InvalidLock);
 				key = await StampAsync(given);
 			}
-			if (!await store.ChangeLinkAsync(dbref, place.X, place.Y, place.Z, parts[2], link => key is null
+			if (!await store.ChangeLinkAsync(land, place.X, place.Y, place.Z, parts[2], link => key is null
 				? link with { Edge = WorldEdge.Open, Reason = null, Key = null }
 				: link with { Edge = WorldEdge.Lock, Key = key }))
 				return await NoWayAsync(place, parts[2]);
-			return await Say($"The way {Shown(place)} out of {place} is now {(key is null ? "open" : "locked")}.", "");
+			return await Say($"The way {Shown(place)} out of {place}{only} is now {(key is null ? "open" : "locked")}.", "");
 		}
 
 		// A side that names nothing, or one a place in this space does not have, is refused with the sides it has.
@@ -275,15 +311,15 @@ public static partial class WorldCommand
 				return await NoSideAsync();
 			if (string.IsNullOrWhiteSpace(value))
 			{
-				await store.SetLockAsync(dbref, place.X, place.Y, place.Z, side, null);
-				return await Say($"The {WorldGrid.Word(side)} side of {place} is now open.", "");
+				await store.SetLockAsync(land, place.X, place.Y, place.Z, side, null);
+				return await Say($"The {WorldGrid.Word(side)} side of {place}{only} is {(reality is null ? "now open" : "as it ordinarily is")}.", "");
 			}
 			var keys = parser.ServiceProvider.GetRequiredService<IBooleanExpressionParser>();
 			var bound = await keys.BindAsync(value.Trim(), executor);
 			if (bound is not string key)
 				return await Say($"I don't understand that key: {(bound is Error<string> error ? error.Value : "")}", ErrorMessages.Returns.InvalidLock);
-			await store.SetLockAsync(dbref, place.X, place.Y, place.Z, side, await StampAsync(key));
-			return await Say($"The {WorldGrid.Word(side)} side of {place} is now locked.", "");
+			await store.SetLockAsync(land, place.X, place.Y, place.Z, side, await StampAsync(key));
+			return await Say(await NotedAsync($"The {WorldGrid.Word(side)} side of {place}{only} is now locked."), "");
 		}
 
 		// Each object the key names is kept as its objid, as @lock keeps it, so the key fails once the object is
@@ -309,16 +345,16 @@ public static partial class WorldCommand
 		async ValueTask<Option<CallState>> NameAsync(WorldPosition place)
 		{
 			var placeName = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-			await store.ChangePlaceAsync(dbref, place.X, place.Y, place.Z, current => current with { Name = placeName });
-			return await Say(placeName is null ? $"Took the name off {place}." : $"Named {place} {placeName}.", "");
+			await store.ChangePlaceAsync(land, place.X, place.Y, place.Z, current => current with { Name = placeName });
+			return await Say(placeName is null || (reality is not null && MapRealities.IsNone(placeName)) ? $"Took the name off {place}{only}." : await NotedAsync($"Named {place} {placeName}{only}."), "");
 		}
 
 		async ValueTask<Option<CallState>> DataAsync(WorldPosition place)
 		{
 			if (switches.Contains("CLEAR"))
 			{
-				await store.ChangePlaceAsync(dbref, place.X, place.Y, place.Z, current => current with { Data = null });
-				return await Say($"Cleared the data of {place}.", "");
+				await store.ChangePlaceAsync(land, place.X, place.Y, place.Z, current => current with { Data = null });
+				return await Say($"Cleared the data of {place}{only}.", "");
 			}
 			if (WorldPlaceData.Parse(raw) is not { } given)
 				return await Say("The data must be a JSON object.", "#-1 NOT A JSON OBJECT");
@@ -326,7 +362,7 @@ public static partial class WorldCommand
 			var limit = (int)parser.ServiceProvider.GetRequiredService<IOptionsWrapper<SharpMUSHOptions>>().CurrentValue.Limit.MaxAttributeValueLength;
 			var merge = switches.Contains("MERGE");
 			var tooLong = false;
-			await store.ChangePlaceAsync(dbref, place.X, place.Y, place.Z, current =>
+			await store.ChangePlaceAsync(land, place.X, place.Y, place.Z, current =>
 			{
 				var data = (merge ? WorldPlaceData.Merge(WorldPlaceData.Parse(current.Data), given) : given).ToJsonString();
 				tooLong = Encoding.UTF8.GetByteCount(data) > limit;
@@ -334,7 +370,7 @@ public static partial class WorldCommand
 			});
 			return tooLong
 				? await Say($"That data is longer than {limit} bytes.", "#-1 TOO LONG")
-				: await Say($"Set the data of {place}.", "");
+				: await Say(await NotedAsync($"Set the data of {place}{only}."), "");
 		}
 
 		async ValueTask<Option<CallState>> RoomAsync(WorldPosition place)
@@ -375,18 +411,18 @@ public static partial class WorldCommand
 
 		async ValueTask<string> DescribePlaceAsync(WorldPosition place)
 		{
-			var legend = new WorldLegend(attributes, map);
-			var cell = store.Cell(dbref, place.X, place.Y, place.Z);
-			var held = store.Place(dbref, place.X, place.Y, place.Z);
+			var legend = new WorldLegend(attributes, map, reality);
+			var cell = store.Cell(land, place.X, place.Y, place.Z);
+			var held = store.Place(land, place.X, place.Y, place.Z);
 			var lines = new List<string>();
 			var type = record.Type(cell.Terrain);
 			var terrain = type is null ? null : await legend.TerrainAsync(type);
-			lines.Add($"{place} on {name}: {(terrain is null ? "nothing painted" : $"{terrain.Label} ({terrain.Type})")}"
+			lines.Add($"{place} on {name}{only}: {(terrain is null ? "nothing painted" : $"{terrain.Label} ({terrain.Type})")}"
 				+ (held?.Name is { } placeName ? $", named {placeName}" : "") + ".");
 			if (terrain?.Closed is { } closed) lines.Add($"Closed: {closed}");
 			foreach (var side in WorldGrid.Sides(record.Space))
 			{
-				var (edge, reason, key) = store.Edge(dbref, place.X, place.Y, place.Z, side);
+				var (edge, reason, key) = store.Edge(land, place.X, place.Y, place.Z, side);
 				if (edge == WorldEdge.Open) continue;
 				var what = edge switch
 				{
@@ -400,7 +436,7 @@ public static partial class WorldCommand
 					: $", key {await parser.ServiceProvider.GetRequiredService<IBooleanExpressionParser>().ReadbackAsync(key, executor)}";
 				lines.Add($"{char.ToUpperInvariant(WorldGrid.Word(side)[0])}{WorldGrid.Word(side)[1..]}: {what}{shown}{(reason is null ? "" : $" ({reason})")}");
 			}
-			foreach (var link in store.Links(dbref, place.X, place.Y, place.Z))
+			foreach (var link in store.Links(land, place.X, place.Y, place.Z))
 			{
 				var what = link.Edge switch
 				{
@@ -417,11 +453,24 @@ public static partial class WorldCommand
 			return string.Join("\n", lines);
 		}
 
-		string Describe(WorldMapRecord stored) =>
-			$"{name} is a {stored.Space} world map with {stored.Palette.Count} terrain type{(stored.Palette.Count == 1 ? "" : "s")}"
-			+ (stored.Painted
-				? $", painted from {stored.Left},{stored.Bottom} to {stored.Right},{stored.Top} on level{(stored.Levels.Count == 1 ? "" : "s")} {string.Join(", ", stored.Levels)}."
-				: ", nothing painted yet.");
+		// A change for a reality the map is not in shows to nobody until it is.
+		async ValueTask<string> NotedAsync(string said) =>
+			reality is null || (await realities.TransmittedAsync(dbref)).Contains(reality)
+				? said
+				: $"{said} {name} is not in {reality} yet: @reality/tx #{dbref.Number}={string.Join(' ', [.. await realities.TransmittedAsync(dbref), reality])} puts it there.";
+
+		async ValueTask<string> DescribeAsync(WorldMapRecord stored)
+		{
+			var said = $"{name}{only} is a {stored.Space} world map with {stored.Palette.Count} terrain type{(stored.Palette.Count == 1 ? "" : "s")}{Reach(stored.Painted, stored.Left, stored.Bottom, stored.Right, stored.Top, stored.Levels)}.";
+			if (reality is not null) return said;
+			var transmitted = await realities.TransmittedAsync(dbref);
+			return string.Join('\n', [said, .. (stored.Realities ?? []).Select(own =>
+				$"Only in {own.Layer}{Reach(own.Painted, own.Left, own.Bottom, own.Right, own.Top, own.Levels)}{(transmitted.Contains(own.Layer) ? "" : "; the map is not in it")}.")]);
+		}
+
+		static string Reach(bool painted, int west, int south, int east, int north, List<int> levels) => painted
+			? $", painted from {west},{south} to {east},{north} on level{(levels.Count == 1 ? "" : "s")} {string.Join(", ", levels)}"
+			: ", nothing painted yet";
 	}
 
 	private static string Places(long count) => count == 1 ? "1 place" : $"{count} places";

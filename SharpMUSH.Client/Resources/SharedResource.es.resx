@@ -7330,6 +7330,45 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Aquí ahora: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Realidad</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Los cambios son para</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Todas las realidades</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Solo {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>Lo que pintas y ajustas es solo para {0}. Las salas, las salidas y el nombre y tamaño del mapa son iguales en todas las realidades.</value>
+  </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Una realidad que tiene su propio terreno, lado o ajuste lo conserva.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Ajustado solo para {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>El mapa mostrará aquí los ajustes habituales cuando apliques los cambios.</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Como en todas las realidades</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Diferente en {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>En otra realidad: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} como en todas las realidades</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Como en todas las realidades</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} aquí ahora</value>
   </data>

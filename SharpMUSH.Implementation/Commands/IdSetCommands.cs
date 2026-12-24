@@ -1,9 +1,13 @@
+using System.Collections.Immutable;
 using System.Globalization;
+using MarkupString.Layout;
+using SharpMUSH.Configuration;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
+using SharpMUSH.Library.Common;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
@@ -11,8 +15,10 @@ using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models.IdSets;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using CB = SharpMUSH.Library.Definitions.CommandBehavior;
+using static MarkupString.MStringInterpolation;
 
 namespace SharpMUSH.Implementation.Commands;
 
@@ -58,6 +64,11 @@ public partial class Commands
 				_ => ListIdSetsAsync(parser, executor, holder)
 			});
 	}
+
+	/// <summary>An object as <c>examine</c> heads it: its name, with the dbref and flags where <paramref name="viewer"/> may see them.</summary>
+	private async ValueTask<MString> IdSetObjectAsync(AnySharpObject viewer, AnySharpObject shown)
+		=> await MessageFormatting.UnparseObjectMStringAsync(PermissionService, viewer, shown, ConnectionService,
+			await new NameFormatter(AttributeService, Configuration).UnparseNameAsync(shown, MonikerPlace.Unparse));
 
 	private async ValueTask<CallState> IdSetRefusedAsync(AnySharpObject executor, string said, string error)
 	{
@@ -105,7 +116,7 @@ public partial class Commands
 		if (await Mediator.Send(new DefineIdSetCommand(name, owner.Object().DBRef), ExecutionBudget.CurrentToken) is Error<string> error)
 			return await IdSetRefusedAsync(executor, "That object is not there any more.", error.Value);
 
-		if (!quiet) await NotifyService.Notify(executor, $"Id set {name} is owned by {owner.Object().Name}.");
+		if (!quiet) await NotifyService.Notify(executor, Format($"Id set {name} is owned by {await IdSetObjectAsync(executor, owner)}."));
 		return new CallState(owner.Object().DBRef.ToString());
 	}
 
@@ -153,9 +164,10 @@ public partial class Commands
 			return names;
 		}
 
+		var rows = new List<ImmutableArray<Block>>(readable.Count);
+		foreach (var entry in readable) rows.Add([new TextBlock(MarkupText.Plain(entry.Name)), new TextBlock(await IdSetObjectAsync(executor, entry.Owner))]);
 		var table = ServerLayout.Listing(
-			[new TableColumn(MarkupText.Plain("Set")) { Wrap = false }, new TableColumn(MarkupText.Plain("Owner"))],
-			readable.Select(entry => new[] { entry.Name, entry.Owner.Object().Name }));
+			[new TableColumn(MarkupText.Plain("Set")) { Wrap = false }, new TableColumn(MarkupText.Plain("Owner"))], rows);
 		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Id sets"), table), 78, parser.HouseLook()));
 		return names;
 	}
@@ -215,16 +227,20 @@ public partial class Commands
 			return names;
 		}
 
+		var rows = new List<ImmutableArray<Block>>(readable.Count);
+		foreach (var entry in readable)
+			rows.Add([new TextBlock(MarkupText.Plain(entry.Set.Name)),
+				new TextBlock(MarkupText.Plain(entry.Set.Count.ToString("N0", CultureInfo.InvariantCulture))),
+				new TextBlock(await IdSetObjectAsync(executor, entry.Owner))]);
 		var table = ServerLayout.Listing(
 			[
 				new TableColumn(MarkupText.Plain("Set")) { Wrap = false },
 				new TableColumn(MarkupText.Plain("Ids")) { Wrap = false },
 				new TableColumn(MarkupText.Plain("Owner")),
 			],
-			readable.Select(entry => new[]
-				{ entry.Set.Name, entry.Set.Count.ToString("N0", CultureInfo.InvariantCulture), entry.Owner.Object().Name }));
+			rows);
 		await NotifyService.Notify(executor, ServerLayout.Build(
-			ServerLayout.Panel(MarkupText.Plain($"Id sets on {holder.Object().Name}"), table), 78, parser.HouseLook()));
+			ServerLayout.Panel(Format($"Id sets on {await IdSetObjectAsync(executor, holder)}"), table), 78, parser.HouseLook()));
 		return names;
 	}
 }

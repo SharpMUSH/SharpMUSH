@@ -50,6 +50,25 @@ public class RealityPolicyTests
 	}
 
 	[Test]
+	public async Task WhatAnObjectReceivesIsNotLostToATransmissionWrittenOverMalformedData()
+	{
+		var factory = new TestObjectFactory();
+		var map = factory.CreatePlayer(50, "map");
+		var room = factory.CreatePlayer(51, "room");
+		(map.Object().Id, room.Object().Id) = ("map", "room");
+		var objects = Substitute.For<IObjectStore>();
+		objects.GetObjectNodeAsync(map.Object().DBRef, Arg.Any<CancellationToken>()).Returns(new AnyOptionalSharpObject(map));
+		objects.GetObjectNodeAsync(room.Object().DBRef, Arg.Any<CancellationToken>()).Returns(new AnyOptionalSharpObject(room));
+		var store = Substitute.For<IExpandedDataStore>();
+		store.GetExpandedObjectData<ObjectReality>("room", RealityPolicy.ObjectKey, Arg.Any<CancellationToken>())
+			.Returns(ObjectReality.Default(room.Object().DBRef) with { Version = 2, Transmit = ["ghost"] });
+
+		await new RealityPolicy(store, objects).TransmitAsAsync(room.Object().DBRef, map.Object().DBRef);
+
+		await store.DidNotReceiveWithAnyArgs().SetExpandedObjectData(default!, default!, default!, default);
+	}
+
+	[Test]
 	public async Task EnabledPolicyDoesNotTreatMissingObjectsAsVisible()
 	{
 		var store = Substitute.For<IExpandedDataStore>();

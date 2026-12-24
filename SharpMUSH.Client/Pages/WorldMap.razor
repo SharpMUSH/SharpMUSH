@@ -3,9 +3,11 @@
 @page "/map/{Id:int}"
 @using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Packages
 @using SharpMUSH.Library.Models.Portal.Maps
 @using SharpMUSH.Library.Maps
 @inject WorldMapService Maps
+@inject PreferencesService Preferences
 @inject IAccountAuthState AccountAuth
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Loc
@@ -25,7 +27,8 @@
    object with MAP`KIND, and its rooms are the rooms zoned to it; the server sends only what the acting character
    may see. Choosing a room lists its exits; an exit to another map opens that map. Choosing a room on the map you are
    on also shows the way there, as one walk line to paste into any client or to walk from here. The map follows the
-   character as it moves, to another map when it leaves this one. *@
+   character as it moves, to another map when it leaves this one. A map with several realities the character perceives is
+   drawn in one of them at a time; a switch chooses which, and while editing which one the changes are for. *@
 <FeatureGate Feature="@GameFeatures.WorldMap">
 <Pending><RouteSkeleton /></Pending>
 <ChildContent>
@@ -45,7 +48,7 @@
             {
                 @if (_layout.Map.CanEdit && !_editing)
                 {
-                    <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="StartEditing">@Loc["NavMapEdit"]</CapsuleButton>
+                    <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="EditAsync">@Loc["NavMapEdit"]</CapsuleButton>
                 }
                 else if (_editing)
                 {
@@ -157,6 +160,22 @@
                             <TypeChips Items="@ViewChips" Selected="@(View?.Key ?? "")" SelectedChanged="ShowViewAsync" AriaLabel="@Loc["NavMapViews"]" />
                         </div>
                     }
+                    @if (_layout.Map.Realities.Count > 0)
+                    {
+                        <div class="map-realities">
+                            <span id="map-realities-label" class="map-realities-label">@Loc[_editing ? "NavMapRealityFor" : "NavMapReality"]</span>
+                            <TypeChips Items="@RealityChips" Selected="@(Reality ?? "")" SelectedChanged="ChooseRealityAsync"
+                                       AriaLabel="@Loc[_editing ? "NavMapRealityFor" : "NavMapReality"]" />
+                        </div>
+                        @if (_editing && RealityName(_layout.Map.Reality) is { } only)
+                        {
+                            <p class="map-note">@Loc["NavMapRealityOnlyNote", only]</p>
+                        }
+                        else if (_editing)
+                        {
+                            <p class="map-note">@Loc["NavMapRealityEveryNote"]</p>
+                        }
+                    }
                     @if (Shown.Levels.Count > 1)
                     {
                         var at = Shown.Levels.ToList().IndexOf(_level);
@@ -179,7 +198,7 @@
                     }
                     else if (View is { } view)
                     {
-                        <MapViewFrame @ref="_viewFrame" @key="view.Key" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
+                        <MapViewFrame @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
                                       Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
                                       Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
                         @Legend()
@@ -255,6 +274,98 @@
 
     private string? CharacterId => AccountAuth.ActiveCharacter is { } acting ? $"#{acting.DbrefNumber}:{acting.CreationTime}" : null;
 
+    /// <summary>The reality to read the map in, as a switch chose it; null for the one the character last chose, which the game knows.</summary>
+    private string? _reality;
+
+    /// <summary>The reality that was on show when editing began, to go back to.</summary>
+    private string? _looked;
+    private int _realityAsked;
+    private bool _startingEdit;
+
+    /// <summary>
+    /// What every read of the map on show names: its reality, or <see cref="MapRealities.Every"/> for the land a builder
+    /// changes for every one. Null when there is none to choose.
+    /// </summary>
+    private string? Reality => _layout?.Map is { Realities.Count: > 0 } map ? map.Reality ?? MapRealities.Every : null;
+
+    private string? RealityName(string? layer) => _layout?.Map.Realities.FirstOrDefault(reality => reality.Layer == layer)?.Name;
+
+    private IReadOnlyList<(string Key, string Label)> RealityChips => _editing
+        ? [(MapRealities.Every, Loc["NavMapRealityEvery"].Value), .. _layout!.Map.Realities.Select(reality => (reality.Layer, Loc["NavMapRealityOnly", reality.Name].Value))]
+        : [.. _layout!.Map.Realities.Select(reality => (reality.Layer, reality.Name))];
+
+    /// <summary>Another reality was chosen: to look at, which the game remembers for the character, or for a builder's next changes.</summary>
+    private async Task ChooseRealityAsync(string layer)
+    {
+        if (layer == Reality) return;
+        if (!_editing) _ = RememberRealityAsync(layer);
+        if (!await ShowRealityAsync(layer)) Snackbar.Add(Loc["WidUnavailable"], Severity.Error);
+    }
+
+    /// <summary>Softcode that draws a map draws the same reality. The map changes whether or not the game could keep the choice.</summary>
+    private Task RememberRealityAsync(string layer) =>
+        Preferences.SetAsync(MapPreferences.GroupId, new Dictionary<string, System.Text.Json.JsonElement>
+        {
+            [MapPreferences.Reality] = System.Text.Json.JsonSerializer.SerializeToElement(layer),
+        });
+
+    /// <summary>
+    /// Reads the open map again in reality <paramref name="layer"/> and draws that in its place, on the same level, zoom and
+    /// choice; what a builder has planned stays. False when it could not be read.
+    /// </summary>
+    private async Task<bool> ShowRealityAsync(string layer)
+    {
+        if (Id is not { } id) return true;
+        var asked = ++_realityAsked;
+        var result = await Maps.GetAsync(id, layer);
+        if (asked != _realityAsked || id != Id || _layout is null) return true;
+        if (result is not MapDto map) return false;
+        (_layout, _reality) = (new MapLayout(map), layer);
+        (_pictures, _picturesOf, _effects) = (null, null, null);
+        _picturesAsked++;
+        _viewTypes.Clear();
+        _viewIcons.Clear();
+        if (_plan is not null)
+        {
+            _plan.Turn(map);
+            _preview = new MapLayout(_plan.Preview());
+        }
+        if (!Shown.Levels.Contains(_level) && Shown.Levels.Count > 0) _level = Shown.Levels[0];
+        if (_selected is { } chosen && !Shown.Rooms.ContainsKey(chosen))
+        {
+            _selected = null;
+            ForgetRoute();
+        }
+        (_tried, _triedEffect) = (null, null);
+        _effectsAsked++;
+        var before = _cells;
+        await ReadCellsAsync(again: true);
+        // The places of the reality left are not this one's, when its own could not be read or none are in view.
+        if (asked == _realityAsked && ReferenceEquals(_cells, before)) _cells = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Starts editing. Someone looking at the first reality changes the map for every one, as on a map with none; someone
+    /// looking at another changes that one.
+    /// </summary>
+    private async Task EditAsync()
+    {
+        // A press while an earlier one is still reading the map starts nothing again.
+        if (_layout is null || _editing || _startingEdit) return;
+        _looked = _layout.Map.Reality;
+        if (_looked is not null && _looked == _layout.Map.Realities[0].Layer)
+        {
+            _startingEdit = true;
+            var read = await ShowRealityAsync(MapRealities.Every);
+            _startingEdit = false;
+            if (!read) Snackbar.Add(Loc["WidUnavailable"], Severity.Error);
+            // Nor does it start when the reader chose another reality meanwhile.
+            if (Reality != MapRealities.Every) return;
+        }
+        StartEditing();
+    }
+
     private void StartEditing()
     {
         if (_layout is null) return;
@@ -295,6 +406,7 @@
     {
         if (Unapplied && !await ConfirmDiscardAsync()) return;
         StopEditing();
+        if (_looked is { } looked && looked != Reality) await ShowRealityAsync(looked);
     }
 
     /// <summary>A link, the map list or Back would leave the page or the map, and the plan with it.</summary>
@@ -443,10 +555,10 @@
     }
 
     private async Task<MapCellsDto?> ReadForViewAsync(int level, int left, int bottom, int right, int top) =>
-        Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells ? cells : null;
+        Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells ? cells : null;
 
     private async Task<MapPicturesDto?> ReadPicturesForViewAsync(int level, (int Left, int Bottom, int Right, int Top) window, int detail) =>
-        Id is { } id && _layout?.Map.Tiles?.Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true) is MapPicturesDto pictures ? pictures : null;
+        Id is { } id && _layout?.Map.Tiles?.Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true, reality: Reality) is MapPicturesDto pictures ? pictures : null;
 
     private void NoteCells(MapCellsDto cells)
     {
@@ -487,7 +599,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -506,7 +618,7 @@
     protected override async Task OnParametersSetAsync()
     {
         if (Id == _shown) return;
-        _shown = Id;
+        (_shown, _reality) = (Id, null);
         await LoadMapAsync();
     }
 
@@ -546,7 +658,8 @@
         StopEditing();
         if (Id is not { } id || AccountAuth.ActiveCharacter is null) return;
         _loading = true;
-        var result = await Maps.GetAsync(id);
+        _realityAsked++;
+        var result = await Maps.GetAsync(id, _reality);
         _loading = false;
         switch (result)
         {
@@ -568,7 +681,7 @@
 
     private void OnActingChanged() => _ = InvokeAsync(async () =>
     {
-        _shown = null;
+        (_shown, _reality) = (null, null);
         _maps = null;
         StateHasChanged();
         await Task.WhenAll(LoadListAsync(), LoadHereAsync());
@@ -642,12 +755,13 @@
     /// Reads the stored places around the view on the level on show. A read still out is dropped once another starts or
     /// the places already read hold the view, as they do on going back to a level before its read for elsewhere returns.
     /// </summary>
-    private async Task ReadCellsAsync()
+    /// <param name="again">Read them even when those here hold the view: they are of another reality.</param>
+    private async Task ReadCellsAsync(bool again = false)
     {
         if (_layout is null || Id is not { } id || _view is not { } view) return;
         var (asked, level) = (++_cellsAsked, _level);
-        if (!Shown.Holds(_cells, level, view) && Shown.Window(view) is var (left, bottom, right, top)
-            && await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
+        if ((again || !Shown.Holds(_cells, level, view)) && Shown.Window(view) is var (left, bottom, right, top)
+            && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
         FreshenPictures();
     }
 
@@ -700,7 +814,7 @@
         var effects = planned.OwnEffects.ToDictionary(effect => effect.Id, effect => effect.Text, StringComparer.OrdinalIgnoreCase);
         if (_triedEffect is { } tried) effects[tried.Id] = tried.Text;
         var (left, bottom, right, top) = read.Window;
-        var result = await Maps.TryEffectsAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, effects, read.Seed)
+        var result = await Maps.TryEffectsAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, effects, read.Seed, read.Reality)
         {
             Items = read.Items.Length == 0 ? null : read.Items,
             Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
@@ -777,14 +891,14 @@
         var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(density), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, _kinds ?? MapEffectKinds.BuiltIn) : null,
             _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
-            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "");
+            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", Reality);
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
             return;
         }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
-        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types);
+        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, reality: read.Reality);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         if (_untouched && _pictures is not null) (_untouched, _fit) = (false, true);
@@ -826,7 +940,7 @@
             while (await timer.WaitForNextTickAsync(_closed.Token))
             {
                 if (_editing || Id is not { } id || _pictures is not { } shown) continue;
-                if (await Maps.PicturesAsync(id, shown.Level, (0, 0, 0, 0)) is not MapPicturesDto { Palette: var palette, Stamp: var stamp } || _pictures != shown) continue;
+                if (await Maps.PicturesAsync(id, shown.Level, (0, 0, 0, 0), reality: Reality) is not MapPicturesDto { Palette: var palette, Stamp: var stamp } || _pictures != shown) continue;
                 if (shown.Stamp != stamp)
                 {
                     await ReadPicturesAsync(again: true);
@@ -883,6 +997,10 @@
                 @if (place.People > 0)
                 {
                     <p class="map-room-people">@Loc["NavMapPeopleCount", place.People]</p>
+                }
+                @if (Elsewhere(x, y) is { } elsewhere)
+                {
+                    <p class="map-place-elsewhere">@Loc["NavMapElsewhere", elsewhere]</p>
                 }
                 @if (place.Room is { } room && _layout?.Rooms.ContainsKey(room) == true)
                 {
@@ -1201,9 +1319,17 @@
                 {
                     <p class="map-room-desc">@description</p>
                 }
-                @if (room.Room.People.Count > 0)
+                @if (room.Room.People.Except(room.Room.Faded).ToList() is { Count: > 0 } present)
                 {
-                    <p class="map-room-people">@Loc["NavMapPeopleHere", string.Join(", ", room.Room.People)]</p>
+                    <p class="map-room-people">@Loc["NavMapPeopleHere", string.Join(", ", present)]</p>
+                }
+                @if (room.Room.Faded.Count > 0)
+                {
+                    <p class="map-room-people map-room-people--faded">@Loc["NavMapPeopleElsewhere", string.Join(", ", room.Room.Faded)]</p>
+                }
+                @if (room.Placed && _layout.Spot(room) is var (roomX, roomY, _) && Elsewhere((int)roomX, (int)roomY) is { } differs)
+                {
+                    <p class="map-place-elsewhere">@Loc["NavMapElsewhere", differs]</p>
                 }
                 @if (exits.Count == 0)
                 {
@@ -1254,12 +1380,19 @@
     };
 
     /// <summary>The kinds of place on this map that its legend names, each with its colour and icon.</summary>
+    /// <summary>The other realities the place at (x, y) on show is otherwise in, by name; null when it is the same in each.</summary>
+    private string? Elsewhere(int x, int y) =>
+        _cells?.Level == _level && _cells.Elsewhere.FirstOrDefault(place => place.X == x && place.Y == y) is { } place ? RealityNames(place.Realities) : null;
+
+    private string RealityNames(IEnumerable<string> layers) => string.Join(", ", layers.Select(layer => RealityName(layer) ?? layer));
+
     private RenderFragment Legend() => __builder =>
     {
+        var outlined = View is null && _cells?.Level == _level ? _cells.Elsewhere : [];
         var used = Shown.Map.Rooms.Select(room => room.Environment)
             .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? _cells.Cells.Select(place => place.Type) : []).ToHashSet();
         var kinds = Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
-        if (kinds.Count == 0) return;
+        if (kinds.Count == 0 && outlined.Count == 0) return;
         <ul class="map-legend" aria-label="@Loc["NavMapLegend"]">
             @foreach (var kind in kinds)
             {
@@ -1275,6 +1408,13 @@
                         }
                     </span>
                     @kind.Label
+                </li>
+            }
+            @if (outlined.Count > 0)
+            {
+                <li>
+                    <span class="map-legend-swatch map-legend-swatch--elsewhere" aria-hidden="true"></span>
+                    @Loc["NavMapElsewhere", RealityNames(_layout!.Map.Realities.Select(reality => reality.Layer).Where(layer => outlined.Any(place => place.Realities.Contains(layer))))]
                 </li>
             }
         </ul>
@@ -1386,11 +1526,16 @@
         FreshenPictures();
         StateHasChanged();
 
-        async Task<MapDto?> ReadMapAsync() => await Maps.GetAsync(Id!.Value) switch
+        // An answer for a reality the reader has switched from meanwhile is not the map on show.
+        async Task<MapDto?> ReadMapAsync()
         {
-            MapDto read => read,
-            _ => null,
-        };
+            while (true)
+            {
+                var reality = Reality;
+                var read = await Maps.GetAsync(Id!.Value, reality);
+                if (reality == Reality) return read is MapDto map ? map : null;
+            }
+        }
     }
 
     public void Dispose()

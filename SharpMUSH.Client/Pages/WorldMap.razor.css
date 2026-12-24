@@ -197,6 +197,27 @@
 }
 
 .map-views,
+.map-realities {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	align-items: center;
+}
+
+.map-realities-label {
+	color: var(--text-dim);
+	font: var(--text-sm)/1.2 var(--font-ui);
+}
+
+.map-place-elsewhere {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.map-room-people--faded {
+	opacity: 0.75;
+}
+
 .map-levels {
 	display: flex;
 	flex-wrap: wrap;
@@ -317,6 +338,10 @@
 	border-color: var(--room-tone);
 	color: color-mix(in srgb, var(--room-tone) 70%, var(--text));
 	background: color-mix(in srgb, var(--room-tone) 22%, var(--surface));
+}
+
+.map-legend-swatch--elsewhere {
+	border: 2px dashed var(--accent-2);
 }
 
 .map-new-form {

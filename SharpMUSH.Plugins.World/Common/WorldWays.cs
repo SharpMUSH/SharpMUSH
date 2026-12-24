@@ -79,7 +79,7 @@ public static class WorldWays
 	/// is as good as the better of its two routes, each as good as its worse step. Given <paramref name="unlock"/>, which
 	/// says whether the mover passes a lock key, a lock the mover passes is open; without it, every lock is a lock.
 	/// </summary>
-	public static async ValueTask<WorldWay> WayAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, DBRef map,
+	public static async ValueTask<WorldWay> WayAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, WorldLand map,
 		bool examine, WorldPosition from, IReadOnlyList<WorldSide> direction, Func<string, ValueTask<bool>>? unlock = null)
 	{
 		// A place hidden from the reader has no ways out that it may learn of.
@@ -94,7 +94,7 @@ public static class WorldWays
 		return best with { To = target };
 	}
 
-	private static async ValueTask<WorldWay> RouteAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, DBRef map,
+	private static async ValueTask<WorldWay> RouteAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, WorldLand map,
 		bool examine, WorldPosition from, WorldSide first, WorldSide second, Func<string, ValueTask<bool>>? unlock)
 	{
 		var step = await StepAsync(store, record, legend, map, examine, from, first, unlock);
@@ -108,7 +108,7 @@ public static class WorldWays
 	/// or closed terrain refuses; then a locked side, and the legend's lock on moving from this place's terrain into
 	/// that one's (<see cref="WorldLegend.LockAsync"/>), each for whoever does not pass it.
 	/// </summary>
-	public static async ValueTask<WorldWay> StepAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, DBRef map,
+	public static async ValueTask<WorldWay> StepAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, WorldLand map,
 		bool examine, WorldPosition from, WorldSide side, Func<string, ValueTask<bool>>? unlock = null)
 	{
 		var to = from.Toward(side);
@@ -129,7 +129,7 @@ public static class WorldWays
 	/// when the place has no way of that name, or the reader may not learn of it; then as a step across a side
 	/// (<see cref="StepAsync"/>), with the way's own wall or lock in place of the side's.
 	/// </summary>
-	public static async ValueTask<WorldWay> LinkAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, DBRef map,
+	public static async ValueTask<WorldWay> LinkAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, WorldLand map,
 		bool examine, WorldPosition from, string name, Func<string, ValueTask<bool>>? unlock = null)
 	{
 		if (Hidden(store, map, examine, from) || store.Link(map, from.X, from.Y, from.Z, name) is not { } link)
@@ -150,7 +150,7 @@ public static class WorldWays
 	/// a place with nothing painted or closed terrain refuses; then a lock, and the legend's lock on moving from this
 	/// place's terrain into that one's (<see cref="WorldLegend.LockAsync"/>), each for whoever does not pass it.
 	/// </summary>
-	private static async ValueTask<WorldWay> ArriveAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, DBRef map,
+	private static async ValueTask<WorldWay> ArriveAsync(WorldStore store, WorldMapRecord record, WorldLegend legend, WorldLand map,
 		WorldPosition from, WorldPosition to, WorldWayState state, string? reason, string? key, Func<string, ValueTask<bool>>? unlock)
 	{
 		if (state == WorldWayState.Wall) return new WorldWay(state, reason, to);
@@ -177,10 +177,10 @@ public static class WorldWays
 	/// Whether a reader learns of the way <paramref name="link"/> out of <paramref name="from"/>: not when either end is
 	/// hidden from them.
 	/// </summary>
-	public static bool Visible(WorldStore store, DBRef map, bool examine, WorldPosition from, WorldLinkRecord link) =>
+	public static bool Visible(WorldStore store, WorldLand map, bool examine, WorldPosition from, WorldLinkRecord link) =>
 		!Hidden(store, map, examine, from) && !Hidden(store, map, examine, new WorldPosition(link.X, link.Y, link.Z));
 
 	/// <summary>Whether the place at <paramref name="at"/> is hidden from a reader who may not examine the map.</summary>
-	private static bool Hidden(WorldStore store, DBRef map, bool examine, WorldPosition at) =>
+	private static bool Hidden(WorldStore store, WorldLand map, bool examine, WorldPosition at) =>
 		!examine && WorldGrid.InReach(at.X, at.Y, at.Z) && WorldPlaceData.Hidden(WorldPlaceData.Parse(store.Place(map, at.X, at.Y, at.Z)?.Data));
 }

@@ -4,6 +4,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.World.Storage;
 
@@ -20,6 +21,7 @@ public sealed class WorldRooms(
 	IMediator mediator,
 	WorldStore store,
 	IAttributeService attributes,
+	IRealityLayers realities,
 	IObjectDestructionService destruction,
 	IEnumerable<IFreedObjectCleanup> cleanups,
 	TimeProvider time)
@@ -29,6 +31,9 @@ public sealed class WorldRooms(
 
 	/// <summary>The attribute on a map naming the parent of the rooms it is lent.</summary>
 	public const string CellParentAttribute = "MAP`CELLPARENT";
+
+	/// <summary>The attribute on an exit of a map that names the way it walks, from whichever place its user is on.</summary>
+	public const string WayAttribute = "MAP`WAY";
 
 	/// <summary>The name a spare room waits under.</summary>
 	public const string SpareName = "Spare room";
@@ -43,21 +48,32 @@ public sealed class WorldRooms(
 	public static readonly TimeSpan SpareMaxIdle = TimeSpan.FromDays(7);
 
 	private static readonly string[] PlacePath = PlaceAttribute.Split('`');
+	private static readonly string[] WayPath = WayAttribute.Split('`');
 
 	/// <summary>
 	/// The room standing at <paramref name="at"/> on <paramref name="map"/>: the one placed or lent there, else one
-	/// lent there now. An error when nothing is painted there.
+	/// lent there now, which people perceive in the realities the place is in. An error when nothing is painted there in any
+	/// reality.
 	/// </summary>
 	public async ValueTask<Result<DBRef>> RoomAsync(AnySharpObject map, WorldMapRecord record, WorldPosition at)
 	{
 		var dbref = map.Object().DBRef;
-		if (await StandingAsync(dbref, at) is { } standing) return standing;
-		if (record.Type(store.Cell(dbref, at.X, at.Y, at.Z).Terrain) is not { } type)
+		await WaysAsync(map);
+		WorldLand[] lands = [.. new WorldLand[] { dbref }.Concat((record.Realities ?? []).Select(own => new WorldLand(dbref, own.Layer)))
+			.Where(land => store.Cell(land, at.X, at.Y, at.Z).Terrain != 0)];
+		// A place that only some realities have gets a room in those alone: to anyone else it would tell of them.
+		string[]? among = lands is [{ Reality: not null }, ..] ? [.. lands.Select(land => land.Reality!)] : null;
+		if (await StandingAsync(dbref, at) is { } standing)
+		{
+			// Once its place is erased, nothing says which realities the room belongs in: it stays in those it has.
+			if (lands.Length > 0 && store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref, among);
+			return standing;
+		}
+		var land = lands.FirstOrDefault(new WorldLand(dbref));
+		if (await NameAsync(store, new WorldLegend(attributes, map, land.Reality), land, at) is not { } name)
 			return new Error<string>("#-1 NOTHING THERE");
 
 		var owner = await map.Object().Owner.WithCancellation(CancellationToken.None);
-		var name = store.Place(dbref, at.X, at.Y, at.Z)?.Name
-			?? $"{(await new WorldLegend(attributes, map).TerrainAsync(type)).Label} ({at})";
 		var room = await SpareAsync(owner.Object.DBRef) ?? await mediator.Send(new CreateRoomCommand(name, owner));
 		if (await store.LendAsync(dbref, at.X, at.Y, at.Z, room) is not { } lent) return new Error<string>("#-1 NOT A WORLD MAP");
 		if (lent.Number != room.Number)
@@ -67,6 +83,8 @@ public sealed class WorldRooms(
 			return lent;
 		}
 
+		// First of all, so that a spare room still in the realities of its last place never shows this one's name in them.
+		await realities.TransmitAsAsync(room, dbref, among);
 		if (await mediator.Send(new GetObjectNodeQuery(room)) is not AnySharpObject lentRoom)
 			return new Error<string>("#-1 NOTHING THERE");
 		await mediator.Send(new SetNameCommand(lentRoom, MarkupText.Plain(name)));
@@ -78,6 +96,21 @@ public sealed class WorldRooms(
 			await mediator.Send(new SetObjectFlagCommand(lentRoom, floating));
 		await MarkAsync(lentRoom, owner, map, at);
 		return room;
+	}
+
+	/// <summary>What a room lent to a place is called: the place's name, or its terrain's label and where it is. Null when nothing is there.</summary>
+	public static async ValueTask<string?> NameAsync(WorldStore store, WorldLegend legend, WorldLand land, WorldPosition at) =>
+		store.Map(land)?.Type(store.Cell(land, at.X, at.Y, at.Z).Terrain) is not { } type ? null
+		: store.Place(land, at.X, at.Y, at.Z)?.Name ?? $"{(await legend.TerrainAsync(type)).Label} ({at})";
+
+	/// <summary>Everyone on the map uses the same exits for its ways, so those are in the realities the map is in.</summary>
+	private async ValueTask WaysAsync(AnySharpObject map)
+	{
+		if (!map.IsRoom) return;
+		var dbref = map.Object().DBRef;
+		await foreach (var exit in mediator.CreateStream(new GetExitsQuery(dbref)))
+			if (await mediator.CreateStream(new GetAttributeQuery(exit.Object.DBRef, WayPath)).AnyAsync())
+				await realities.TransmitAsAsync(exit.Object.DBRef, dbref);
 	}
 
 	/// <summary>The room standing at <paramref name="at"/>, when it still exists; a record for one that does not is dropped.</summary>

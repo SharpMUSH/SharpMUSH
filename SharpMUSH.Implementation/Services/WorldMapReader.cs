@@ -19,9 +19,12 @@ namespace SharpMUSH.Implementation.Services;
 /// where a variable exit goes) is read as the map's owner, the builder who published it, never as the viewer.
 /// A map whose places a map source (<see cref="IWorldMapSource"/>, from a plugin) stores is read the same way, and its
 /// places a window at a time from that source.
+/// With realities, a map is drawn in one the viewer perceives it in: its places and settings are that reality's, from
+/// <see cref="MapRealities"/>, and the ordinary ones where that says nothing.
 /// </summary>
 public sealed class WorldMapReader(IMediator mediator, IPermissionService permissions, IRealityPolicy reality,
-	IAttributeService attributes, IConnectionService connections, IEnumerable<IWorldMapSource>? sources = null)
+	IAttributeService attributes, IConnectionService connections, IEnumerable<IWorldMapSource>? sources = null,
+	IRealityLayers? layers = null)
 {
 	public const string KindAttribute = "MAP`KIND";
 	public const string WidthAttribute = "MAP`SIZE`W";
@@ -125,10 +128,15 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <param name="unpublished">
 	/// Also reads an object with no kind of its own, for a viewer who may examine it: nobody has published it to anyone else.
 	/// </param>
+	/// <param name="asked">
+	/// The reality to draw it in, when the viewer perceives the map in it; else the one they last chose. <see cref="MapRealities.Every"/>
+	/// is the ordinary land, which someone who controls the map edits for every reality.
+	/// </param>
 	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false, string? kind = null,
-		bool unpublished = false)
+		bool unpublished = false, string? asked = null)
 	{
 		if (await MapAsync(viewer, number, unpublished, ct) is not { } map) return new NotFound();
+		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
 		var publisher = new AnySharpObject(await map.Object().Owner.WithCancellation(ct));
 		var summary = await SummaryAsync(viewer, map, ct);
 		if (kind is not null) summary = summary with { Kind = kind };
@@ -136,7 +144,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var truncated = false;
 		// Only someone who controls the map may plan changes to it; they may change only the rooms they control.
 		var canEdit = !placesOnly && await permissions.Controls(viewer, map);
-		var (source, space) = await SourceAsync(map, ct) is var (found, stored) ? (found, stored) : (null, null);
+		var land = await LandAsync(map, shown, ct);
 
 		var rooms = new List<(AnySharpObject Room, MapRoomDto Dto)>();
 		var regions = new List<MapRoomDto>();
@@ -162,13 +170,17 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			// A room's place is read as the room, as a region's is: a builder may dig a room into a map someone else owns.
 			// A room standing on a place of a stored map has no coordinates of its own: it is drawn at its place, and left
 			// off the map with it when the place is hidden from the viewer.
-			var place = source is null ? null : PlacePosition(await OwnValueAsync(room, room, PlaceAttribute), map);
+			var place = land is null ? null : PlacePosition(await OwnValueAsync(room, room, PlaceAttribute), map);
 			var at = await NumbersAsync(room, room, position, ct);
-			var hidden = source is not null && place is not null
-				&& await source.HiddenAsync(viewer, map, (int)place[0], (int)place[1], (int)place[2], ct);
+			var hidden = land is not null && place is not null
+				&& await land.HiddenAsync(viewer, (int)place[0], (int)place[1], (int)place[2], ct);
 			if (at is null && hidden) continue;
 			at ??= place;
-			rooms.Add((room, new($"#{room.Object().DBRef.Number}", room.Object().Name, at,
+			var name = land?.Reality is not null && place is not null && !hidden
+				&& await land.LentNameAsync((int)place[0], (int)place[1], (int)place[2], ct) is string lent
+				? lent
+				: room.Object().Name;
+			rooms.Add((room, new($"#{room.Object().DBRef.Number}", name, at,
 				Positive(await NumbersAsync(room, room, Size, ct)))
 			{
 				Editable = canEdit && await permissions.Controls(viewer, room),
@@ -182,9 +194,13 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		}
 
 		var onMap = rooms.Select(entry => entry.Room.Object().DBRef.Number).ToHashSet();
-		var people = placesOnly ? [] : await PeopleAsync(viewer, onMap, ct);
+		var people = placesOnly ? [] : await PeopleAsync(viewer, onMap, shown, ct);
 		rooms = [.. rooms.Select(entry => people.TryGetValue(entry.Room.Object().DBRef.Number, out var here)
-			? (entry.Room, entry.Dto with { People = [.. here.Order(StringComparer.OrdinalIgnoreCase)] })
+			? (entry.Room, entry.Dto with
+			{
+				People = [.. here.Select(person => person.Name).Order(StringComparer.OrdinalIgnoreCase)],
+				Faded = [.. here.Where(person => person.Faded).Select(person => person.Name).Order(StringComparer.OrdinalIgnoreCase)],
+			})
 			: entry)];
 		var exits = new List<MapExitDto>();
 		var otherMaps = new Dictionary<int, MapSummaryDto?>();
@@ -224,13 +240,16 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			CanEdit = canEdit,
 			Nearby = nearby,
 			HereRegion = await HereRegionAsync(where, map, regions, ct),
-			Level = int.TryParse(await OwnValueAsync(map, map, LevelAttribute), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
+			Level = int.TryParse(await OwnSettingAsync(map, LevelAttribute, shown), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
 				out var level) ? level : null,
-			LevelNames = await LevelNamesAsync(map),
-			Legend = await LegendAsync(map, ct),
-			Backdrop = await OwnValueAsync(map, map, BackdropAttribute) is { Length: > 0 } backdrop ? backdrop : null,
-			Tiles = space is null || placesOnly ? null : await TileSettingsAsync(map, canEdit, ct),
-			Space = space,
+			LevelNames = await LevelNamesAsync(map, shown),
+			Legend = await LegendAsync(map, shown, ct),
+			Backdrop = await OwnSettingAsync(map, BackdropAttribute, shown) is { Length: > 0 } backdrop ? backdrop : null,
+			Tiles = land is null || placesOnly ? null : await TileSettingsAsync(map, shown, Edited(shown, perceived), canEdit, ct),
+			Space = land is null ? null : await ReachAsync(land, perceived, ct),
+			Realities = perceived.Count < 2 ? [] : await RealityNamesAsync(map, perceived, ct),
+			Reality = Edited(shown, perceived),
+			OwnSettings = canEdit && Edited(shown, perceived) is { } edited ? await BranchAsync(map, edited) : [],
 		};
 	}
 
@@ -239,12 +258,58 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <paramref name="viewer"/> may see them; NotFound when it is no map they may see, or no source stores its places.
 	/// </summary>
 	/// <param name="unpublished">Also reads an object with no kind of its own, as <see cref="ReadAsync"/> does.</param>
+	/// <param name="asked">The reality to draw it in, as <see cref="ReadAsync"/> has it.</param>
 	public async Task<Found<MapCellsDto>> CellsAsync(AnySharpObject viewer, int number, MapWindow window, CancellationToken ct,
-		bool unpublished = false)
+		bool unpublished = false, string? asked = null)
 	{
-		if (await MapAsync(viewer, number, unpublished, ct) is not { } map || await SourceAsync(map, ct) is not var (source, _))
-			return new NotFound();
-		return await source.CellsAsync(viewer, map, window, ct);
+		if (await MapAsync(viewer, number, unpublished, ct) is not { } map) return new NotFound();
+		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
+		return await LandAsync(map, shown, ct) is { } land ? await land.CellsAsync(viewer, window, perceived, ct) : new NotFound();
+	}
+
+	/// <summary>The realities <paramref name="viewer"/> perceives <paramref name="map"/> in, and the one it is drawn in.</summary>
+	private async ValueTask<MapRealityChoice> ChoiceAsync(AnySharpObject viewer, AnySharpObject map, string? asked, CancellationToken ct)
+	{
+		if (layers is null) return MapRealityChoice.Ordinary;
+		var choice = await MapRealityChoice.OfAsync(layers, attributes, viewer, map, asked, ct);
+		return asked == MapRealities.Every && choice.Perceived.Count > 1 && await permissions.Controls(viewer, map) ? choice with { Shown = null } : choice;
+	}
+
+	/// <summary>The reality a builder's changes to a map drawn in <paramref name="shown"/> are for: with one alone there is nothing to tell apart, and they are for every one.</summary>
+	private static string? Edited(string? shown, IReadOnlyList<string> perceived) => perceived.Count < 2 ? null : shown;
+
+	/// <summary>
+	/// The space <paramref name="land"/> takes with that of every reality in <paramref name="perceived"/>, so that switching between them
+	/// leaves the map where it is, and a place only one of them has can be pointed out in the others.
+	/// </summary>
+	private static async Task<MapSpaceDto> ReachAsync(MapLand land, IReadOnlyList<string> perceived, CancellationToken ct)
+	{
+		var reach = land.Space;
+		if (perceived.Count < 2) return reach;
+		foreach (var layer in perceived.Where(layer => layer != land.Reality))
+		{
+			if (await MapLand.OfAsync(land.Source, land.Map, layer, ct) is { Space: var other }) reach = reach.With(other);
+		}
+		return reach;
+	}
+
+	/// <summary>The settings <paramref name="map"/> has for reality <paramref name="reality"/> alone, as the ordinary attributes they take the place of.</summary>
+	private async Task<IReadOnlyList<string>> BranchAsync(AnySharpObject map, string reality)
+	{
+		var root = MapRealities.Of(reality);
+		return
+		[
+			.. (await ChildrenAsync(map, $"{root}`**")).Where(attribute => attribute.Value.ToPlainText().Trim().Length > 0)
+				.Select(attribute => MapRealities.Setting(attribute.LongName[(root.Length + 1)..])).Order(StringComparer.Ordinal),
+		];
+	}
+
+	/// <summary>What <paramref name="map"/>, or the nearest map around it that says, calls each of <paramref name="realities"/>.</summary>
+	private async Task<IReadOnlyList<MapRealityDto>> RealityNamesAsync(AnySharpObject map, IReadOnlyList<string> realities, CancellationToken ct)
+	{
+		var named = new List<MapRealityDto>(realities.Count);
+		foreach (var layer in realities) named.Add(new(layer, (await InheritedAsync(map, MapRealities.Of(layer), null, ct))?.Value ?? layer));
+		return named;
 	}
 
 	/// <summary>
@@ -253,18 +318,25 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// see, no source stores its places, or it is drawn plain.
 	/// </summary>
 	/// <param name="look">What a builder is trying on the map before setting it; for anyone else it changes nothing.</param>
-	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, MapLook look, CancellationToken ct)
+	/// <param name="asked">The reality to draw it in, as <see cref="ReadAsync"/> has it.</param>
+	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, MapLook look, CancellationToken ct, string? asked = null)
 	{
-		if (await MapAsync(viewer, number, ct) is not { } map || await SourceAsync(map, ct) is not var (source, space)) return new NotFound();
+		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
+		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
+		if (await LandAsync(map, shown, ct) is not { } land) return new NotFound();
 		if (look != default && !await permissions.Controls(viewer, map)) look = default;
-		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, ct))?.Value;
+		// With one reality alone what is tried is for every one, and what that one has of its own still comes first.
+		if (look != default && shown is not null && Edited(shown, perceived) is null) look = look.Under(await BranchAsync(map, shown));
+		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
 		if (set is null || IsPlain(set)) return new NotFound();
-		return new TiledMap(map, source, space, set, (await InheritedAsync(map, PaletteAttribute, ct))?.Holder,
-			look.Seed ?? Seed(await OwnValueAsync(map, map, SeedAttribute)),
-			Legend(await LegendAsync(map, ct), look.Types),
-			await PalettesAsync(map, ct), await EffectsAsync(map, look.Effects, ct))
+		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
+		return new TiledMap(map, land, set, palette?.Holder,
+			look.Seed ?? Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
+			Legend(await LegendAsync(map, shown, ct), look.Types),
+			await PalettesAsync(map, shown, ct), await EffectsAsync(map, look.Effects, shown, ct, Edited(shown, perceived)))
 		{
-			Pictures = await PicturesAsync(map, look.Pictures, ct),
+			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
+			Pictures = await PicturesAsync(map, look.Pictures, shown, ct),
 			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
 			TriedEdge = look.Edge,
@@ -283,29 +355,47 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>The effects of <paramref name="map"/> and the maps around it, the nearest map's of each name, in order of name.</summary>
 	/// <param name="tried">What a builder is trying in place of the map's own.</param>
-	private async Task<IReadOnlyList<MapEffectText>> EffectsAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, CancellationToken ct)
+	/// <param name="edited">The reality they are trying it for; null for every one.</param>
+	private async Task<IReadOnlyList<MapEffectText>> EffectsAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, string? shown, CancellationToken ct,
+		string? edited = null)
 	{
-		var effects = new Dictionary<string, MapEffectText>(StringComparer.Ordinal);
+		var found = new Dictionary<string, MapEffectText>(StringComparer.Ordinal);
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
-			var stored = (await OwnTextsAsync(at, EffectsAttribute, MapEffectSpec.Most)).ToDictionary(effect => effect.Id, effect => effect.Text);
-			foreach (var (id, text) in seen.Count == 1 && tried is not null ? tried.Where(effect => MapPaletteSpec.IsId(effect.Key) && effect.Value.Trim().Length > 0)
-				.Select(effect => KeyValuePair.Create(effect.Key.ToLowerInvariant(), effect.Value)) : stored)
-				effects.TryAdd(id, new(id, text.Trim(), at) { Stored = stored.GetValueOrDefault(id) == text.Trim() });
+			var stored = (await OwnTextsAsync(at, EffectsAttribute, shown, MapEffectSpec.Most)).ToDictionary(effect => effect.Id);
+			foreach (var (id, text) in seen.Count == 1 && tried is not null
+				? await TriedAsync(at, tried)
+				: stored.Values.Select(effect => (effect.Id, effect.Text)))
+			{
+				var held = stored.TryGetValue(id, out var own) && own.Text == text;
+				found.TryAdd(id, new(id, text, at) { Stored = held, Attribute = held ? own.Attribute : "" });
+			}
 		}
 
-		return [.. effects.Values.OrderBy(effect => effect.Id, StringComparer.Ordinal).Take(MapEffectSpec.Most)];
+		return [.. found.Values.OrderBy(effect => effect.Id, StringComparer.Ordinal).Take(MapEffectSpec.Most)];
+
+		// What is tried stands for the tree it is for; the map's other tree for this reality stays, and the reality's own counts for more.
+		async Task<IEnumerable<(string Id, string Text)>> TriedAsync(AnySharpObject at, IReadOnlyDictionary<string, string> texts)
+		{
+			var trying = texts.Where(effect => MapPaletteSpec.IsId(effect.Key) && effect.Value.Trim().Length > 0)
+				.Select(effect => (Id: effect.Key.ToLowerInvariant(), Text: effect.Value.Trim())).ToList();
+			if (shown is null) return trying;
+			var others = (await LeavesAsync(at, [edited is null ? MapRealities.Branch(shown, EffectsAttribute) : EffectsAttribute], MapEffectSpec.Most))
+				.Select(effect => (effect.Id, effect.Text)).ToList();
+			var (over, under) = edited is null ? (others, trying) : (trying, others);
+			return over.Concat(under.Where(effect => over.All(own => own.Id != effect.Id)));
+		}
 	}
 
 	/// <summary>The palettes <paramref name="map"/> and the maps around it define, the nearest map's first; one that cannot be read is left out.</summary>
-	private async Task<IReadOnlyDictionary<string, MapPaletteSpec>> PalettesAsync(AnySharpObject map, CancellationToken ct)
+	private async Task<IReadOnlyDictionary<string, MapPaletteSpec>> PalettesAsync(AnySharpObject map, string? shown, CancellationToken ct)
 	{
 		var palettes = new Dictionary<string, MapPaletteSpec>(StringComparer.Ordinal);
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
-			foreach (var written in await OwnTextsAsync(at, PalettesAttribute, MapPaletteSpec.Most))
+			foreach (var written in await OwnTextsAsync(at, PalettesAttribute, shown, MapPaletteSpec.Most))
 			{
 				if (palettes.Count == MapPaletteSpec.Most) return palettes;
 				if (MapPaletteSpec.Read(written.Text) is MapPaletteSpec palette) palettes.TryAdd(written.Id, palette);
@@ -317,7 +407,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>The pictures <paramref name="map"/> and the maps around it bring, the nearest map's of each id, in order of id; one that cannot be read is left out.</summary>
 	/// <param name="tried">What a builder is trying in place of the map's own of the same id; empty text takes that away, so the one of a map around it shows.</param>
-	private async Task<IReadOnlyList<MapOwnPicture>> PicturesAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, CancellationToken ct)
+	private async Task<IReadOnlyList<MapOwnPicture>> PicturesAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, string? shown, CancellationToken ct)
 	{
 		var pictures = new SortedDictionary<string, MapOwnPicture>(StringComparer.Ordinal);
 		var changed = (tried ?? new Dictionary<string, string>()).Where(picture => MapPaletteSpec.IsId(picture.Key)).Take(MapPictureSpec.Most * 2)
@@ -328,40 +418,69 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
 			var own = seen.Count == 1;
-			foreach (var (id, text) in await OwnTextsAsync(at, PicturesAttribute, MapPictureSpec.Most))
+			foreach (var (id, text, _) in await OwnTextsAsync(at, PicturesAttribute, shown, MapPictureSpec.Most))
 				if (!(own && changed.ContainsKey(id)) && MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
 		}
 
 		return [.. pictures.Values.Take(MapPictureSpec.Most)];
 	}
 
-	/// <summary>What each leaf of <paramref name="tree"/> on <paramref name="map"/> itself holds, by name in lower case, in order of name.</summary>
-	private async Task<IReadOnlyList<(string Id, string Text)>> OwnTextsAsync(AnySharpObject map, string tree, int most) =>
-		await attributes.GetAttributePatternAsync(map, map, $"{tree}`*", checkParents: false,
-			IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] found
-			? [.. found.Select(attribute => (Id: attribute.LongName[(tree.Length + 1)..].ToLowerInvariant(), Text: attribute.Value.ToPlainText().Trim()))
-				.Where(leaf => MapPaletteSpec.IsId(leaf.Id) && leaf.Text.Length > 0).OrderBy(leaf => leaf.Id, StringComparer.Ordinal).Take(most)]
-			: [];
+	/// <summary>
+	/// What each leaf of <paramref name="tree"/> on <paramref name="map"/> itself holds, by name in lower case, in order of
+	/// name, and the attribute it is in. In reality <paramref name="shown"/> its branch's leaves take the place of the ordinary ones of their names.
+	/// </summary>
+	private Task<IReadOnlyList<(string Id, string Text, string Attribute)>> OwnTextsAsync(AnySharpObject map, string tree, string? shown, int most) =>
+		LeavesAsync(map, Trees(tree, shown), most);
 
-	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, bool own, CancellationToken ct)
+	/// <summary>The leaves of <paramref name="roots"/> on <paramref name="map"/>, a later root's in place of an earlier one's of that name.</summary>
+	private async Task<IReadOnlyList<(string Id, string Text, string Attribute)>> LeavesAsync(AnySharpObject map, string[] roots, int most)
 	{
-		var set = (await InheritedAsync(map, TilesAttribute, ct))?.Value;
+		var leaves = new Dictionary<string, (string Id, string Text, string Attribute)>(StringComparer.Ordinal);
+		foreach (var root in roots)
+		{
+			foreach (var attribute in await ChildrenAsync(map, $"{root}`*"))
+			{
+				var (id, text) = (attribute.LongName[(root.Length + 1)..].ToLowerInvariant(), attribute.Value.ToPlainText().Trim());
+				if (!MapPaletteSpec.IsId(id) || text.Length == 0) continue;
+				// An effect keeps the word, which leaves out one of the map around it too.
+				if (roots[0] is PalettesAttribute or PicturesAttribute && root != roots[0] && MapRealities.IsNone(text)) leaves.Remove(id);
+				else leaves[id] = (id, text, attribute.LongName);
+			}
+		}
+
+		return [.. leaves.Values.OrderBy(leaf => leaf.Id, StringComparer.Ordinal).Take(most)];
+	}
+
+	/// <summary>Where the settings under <paramref name="tree"/> are for reality <paramref name="shown"/>, those that count for more later.</summary>
+	private static string[] Trees(string tree, string? shown) => shown is null ? [tree] : [tree, MapRealities.Branch(shown, tree)];
+
+	/// <summary>The attributes on <paramref name="map"/> itself that <paramref name="pattern"/> names, read as the map.</summary>
+	private async Task<SharpAttribute[]> ChildrenAsync(AnySharpObject map, string pattern) =>
+		await attributes.GetAttributePatternAsync(map, map, pattern, checkParents: false, IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] found ? found : [];
+
+	/// <param name="edited">The reality the settings are edited for: its own then are the map's own, over the ordinary ones.</param>
+	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, string? shown, string? edited, bool own, CancellationToken ct)
+	{
+		var set = (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
 		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set);
 		if (!own) return settings;
 		var above = await ParentMapAsync(map, ct);
-		var effects = await OwnTextsAsync(map, EffectsAttribute, MapEffectSpec.Most);
+		var ownSet = await OwnValueAsync(map, map, MapRealities.Branch(edited, TilesAttribute));
+		var ordinarySet = edited is null ? "" : await OwnValueAsync(map, map, TilesAttribute);
+		var under = above is null ? [] : (await EffectsAsync(above, null, shown, ct)).ToDictionary(effect => effect.Id, effect => effect.Text);
+		if (edited is not null) foreach (var effect in await LeavesAsync(map, [EffectsAttribute], MapEffectSpec.Most)) under[effect.Id] = effect.Text;
 		return settings with
 		{
-			OwnSet = await OwnValueAsync(map, map, TilesAttribute) is { Length: > 0 } ownSet ? ownSet : null,
-			OwnPalette = await OwnValueAsync(map, map, PaletteAttribute) is { Length: > 0 } palette ? palette : null,
-			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
-			OwnPictures = [.. (await OwnTextsAsync(map, PicturesAttribute, MapPictureSpec.Most)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Text))],
-			InheritedPictures = above is null ? [] : [.. (await PicturesAsync(above, null, ct)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Spec.Write()))],
-			OwnEffects = [.. effects.Select(effect => new MapOwnEffectDto(effect.Id, effect.Text))],
-			InheritedEffects = above is null ? [] : [.. (await EffectsAsync(above, null, ct))
-				.Select(effect => new MapOwnEffectDto(effect.Id, MapEffectSpec.IsWritten(effect.Text) ? effect.Text : ""))],
-			InheritedSet = above is null ? null : (await InheritedAsync(above, TilesAttribute, ct))?.Value,
-			Seed = Seed(await OwnValueAsync(map, map, SeedAttribute)),
+			OwnSet = ownSet.Length > 0 ? ownSet : null,
+			OwnPalette = await OwnSettingAsync(map, PaletteAttribute, shown) is { Length: > 0 } palette ? palette : null,
+			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, shown, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
+			OwnPictures = [.. (await OwnTextsAsync(map, PicturesAttribute, shown, MapPictureSpec.Most)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Text))],
+			InheritedPictures = above is null ? [] : [.. (await PicturesAsync(above, null, shown, ct)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Spec.Write()))],
+			OwnEffects = [.. (await LeavesAsync(map, [MapRealities.Branch(edited, EffectsAttribute)], MapEffectSpec.Most)).Select(effect => new MapOwnEffectDto(effect.Id, effect.Text))],
+			InheritedEffects = [.. under.OrderBy(effect => effect.Key, StringComparer.Ordinal)
+				.Select(effect => new MapOwnEffectDto(effect.Key, MapEffectSpec.IsWritten(effect.Value) ? effect.Value : ""))],
+			InheritedSet = ordinarySet.Length > 0 ? ordinarySet : above is null ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value,
+			Seed = Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
 		};
 	}
 
@@ -369,14 +488,29 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	private static int Seed(string value) => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed) ? seed : 0;
 
-	/// <summary>The value of <paramref name="name"/> on <paramref name="map"/>, or on the nearest map it is inside that sets it, and which that is.</summary>
-	private async Task<(string Value, AnySharpObject Holder)?> InheritedAsync(AnySharpObject map, string name, CancellationToken ct)
+	/// <summary>
+	/// The value of setting <paramref name="name"/> on <paramref name="map"/>, or on the nearest map it is inside that sets it,
+	/// which that is, and the attribute that holds it. On each map its branch for reality <paramref name="shown"/> comes first.
+	/// </summary>
+	private async Task<(string Value, AnySharpObject Holder, string Attribute)?> InheritedAsync(AnySharpObject map, string name, string? shown, CancellationToken ct)
 	{
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
-			if (await OwnValueAsync(at, at, name) is { Length: > 0 } value) return (value, at);
+			if (await SettingAsync(at, name, shown) is var (value, attribute)) return (value, at, attribute);
 		return null;
 	}
+
+	/// <summary>Setting <paramref name="name"/> on <paramref name="map"/> itself, from its branch for reality <paramref name="shown"/> or else the ordinary one, and which.</summary>
+	private async Task<(string Value, string Attribute)?> SettingAsync(AnySharpObject map, string name, string? shown)
+	{
+		foreach (var attribute in Trees(name, shown).Reverse())
+			if (await OwnValueAsync(map, map, attribute) is { Length: > 0 } value) return (value, attribute);
+		return null;
+	}
+
+	/// <summary><see cref="SettingAsync"/>'s value; empty when unset, or when the reality's branch takes it away.</summary>
+	private async Task<string> OwnSettingAsync(AnySharpObject map, string name, string? shown) =>
+		await SettingAsync(map, name, shown) is var (value, attribute) && !(attribute != name && name != TilesAttribute && MapRealities.IsNone(value)) ? value : "";
 
 	/// <summary>
 	/// Whether the map list shows <paramref name="map"/> to <paramref name="viewer"/>: they control it, a map source stores
@@ -384,7 +518,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// </summary>
 	private async Task<bool> ShownAsync(AnySharpObject viewer, AnySharpObject map, CancellationToken ct)
 	{
-		if (await permissions.Controls(viewer, map) || await SourceAsync(map, ct) is not null) return true;
+		if (await permissions.Controls(viewer, map) || await LandAsync(map, null, ct) is not null) return true;
 		await foreach (var member in mediator.CreateStream(new GetObjectsByZoneQuery(map.Object().DBRef), ct))
 		{
 			if (member.DBRef == map.Object().DBRef) continue;
@@ -398,12 +532,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		return false;
 	}
 
-	/// <summary>The first map source that stores <paramref name="map"/>'s places, and the space it stores them in.</summary>
-	private async Task<(IWorldMapSource Source, MapSpaceDto Space)?> SourceAsync(AnySharpObject map, CancellationToken ct)
+	/// <summary><paramref name="map"/>'s places in reality <paramref name="shown"/>, from the first map source that stores them.</summary>
+	private async Task<MapLand?> LandAsync(AnySharpObject map, string? shown, CancellationToken ct)
 	{
 		foreach (var source in sources ?? [])
 		{
-			if (await source.SpaceAsync(map, ct) is MapSpaceDto space) return (source, space);
+			if (await MapLand.OfAsync(source, map, shown, ct) is { } land) return land;
 		}
 		return null;
 	}
@@ -411,11 +545,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>
 	/// The connected players in each room of <paramref name="rooms"/> that <paramref name="viewer"/> may know are there, by
 	/// room: ones <c>loc()</c> would find for them (<c>Can_Locate</c>), that they can see, and that have not hidden from
-	/// <c>WHO</c>, unless they may examine them. At most <see cref="MaxPeople"/> players are looked at.
+	/// <c>WHO</c>, unless they may examine them. At most <see cref="MaxPeople"/> players are looked at. One who is not in
+	/// reality <paramref name="shown"/> is faded.
 	/// </summary>
-	private async Task<Dictionary<int, List<string>>> PeopleAsync(AnySharpObject viewer, HashSet<int> rooms, CancellationToken ct)
+	private async Task<Dictionary<int, List<(string Name, bool Faded)>>> PeopleAsync(AnySharpObject viewer, HashSet<int> rooms, string? shown, CancellationToken ct)
 	{
-		var people = new Dictionary<int, List<string>>();
+		var people = new Dictionary<int, List<(string Name, bool Faded)>>();
 		var players = connections.GetAll()
 			.Where(connection => connection.Ref is not null && connection.State == IConnectionService.ConnectionState.LoggedIn)
 			.Select(connection => connection.Ref!.Value.Number)
@@ -428,7 +563,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			if (!rooms.Contains(room) || !await permissions.CanLocate(viewer, player) || !await permissions.CanSee(viewer, player)) continue;
 			if (await connections.IsPlayerHiddenAsync(player.Object().DBRef) && !await permissions.CanExamine(viewer, player)) continue;
 			if (!people.TryGetValue(room, out var here)) people[room] = here = [];
-			here.Add(player.Object().Name);
+			here.Add((player.Object().Name, shown is not null && layers is not null && !(await layers.TransmittedAsync(player.Object().DBRef, ct)).Contains(shown)));
 		}
 		return people;
 	}
@@ -568,16 +703,19 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>The names <paramref name="map"/> gives its levels, one <c>MAP`LEVEL`&lt;level&gt;</c> each; a blank one names nothing.</summary>
-	private async Task<IReadOnlyDictionary<int, string>> LevelNamesAsync(AnySharpObject map)
+	private async Task<IReadOnlyDictionary<int, string>> LevelNamesAsync(AnySharpObject map, string? shown)
 	{
 		var names = new Dictionary<int, string>();
-		if (await attributes.GetAttributePatternAsync(map, map, $"{LevelAttribute}`*", checkParents: false,
-				IAttributeService.AttributePatternMode.Wildcard) is not SharpAttribute[] found) return names;
-		foreach (var attribute in found)
+		foreach (var root in Trees(LevelAttribute, shown))
 		{
-			var name = attribute.Value.ToPlainText().Trim();
-			if (name.Length > 0 && int.TryParse(attribute.LongName.AsSpan(LevelAttribute.Length + 1), NumberStyles.AllowLeadingSign,
-					CultureInfo.InvariantCulture, out var level)) names[level] = name;
+			foreach (var attribute in await ChildrenAsync(map, $"{root}`*"))
+			{
+				var name = attribute.Value.ToPlainText().Trim();
+				if (name.Length == 0 || !int.TryParse(attribute.LongName.AsSpan(root.Length + 1), NumberStyles.AllowLeadingSign,
+					CultureInfo.InvariantCulture, out var level)) continue;
+				if (root != LevelAttribute && MapRealities.IsNone(name)) names.Remove(level);
+				else names[level] = name;
+			}
 		}
 		return names;
 	}
@@ -586,31 +724,39 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c>,
 	/// <c>`CHAR</c>, <c>`TILE</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
 	/// names it. Each map's legend is read as that map. A type the map names itself also carries the entry the nearest
-	/// map above it gives the type, which a client shows once the map's own is cleared.
+	/// map above it gives the type, which a client shows once the map's own is cleared. On each map, what its branch for reality
+	/// <paramref name="shown"/> says of a type takes the place of the ordinary field of that name.
 	/// </summary>
-	private async Task<IReadOnlyList<MapLegendDto>> LegendAsync(AnySharpObject map, CancellationToken ct)
+	private async Task<IReadOnlyList<MapLegendDto>> LegendAsync(AnySharpObject map, string? shown, CancellationToken ct)
 	{
 		var legend = new Dictionary<string, MapLegendDto>(StringComparer.Ordinal);
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && legend.Count < MaxLegend && seen.Count < MaxDepth
 			&& seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
-			if (await attributes.GetAttributePatternAsync(at, at, $"{LegendAttribute}`*`*", checkParents: false,
-					IAttributeService.AttributePatternMode.Wildcard) is not SharpAttribute[] found) continue;
-			var types = found
-				.Select(attribute => (Name: attribute.LongName.Split('`'), Value: attribute.Value.ToPlainText().Trim()))
-				.Where(entry => entry.Name.Length == 4 && entry.Value.Length > 0)
-				.GroupBy(entry => entry.Name[2].ToLowerInvariant());
-			foreach (var type in types)
+			var types = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+			foreach (var root in Trees(LegendAttribute, shown))
 			{
-				string? Field(string field) => type.FirstOrDefault(entry => entry.Name[3].Equals(field, StringComparison.OrdinalIgnoreCase)).Value;
-				var entry = new MapLegendDto(type.Key, Field("LABEL") ?? type.Key, Field("TONE")?.ToLowerInvariant(), Field("ICON"))
+				foreach (var attribute in await ChildrenAsync(at, $"{root}`*`*"))
+				{
+					var value = attribute.Value.ToPlainText().Trim();
+					if (value.Length == 0 || attribute.LongName[(root.Length + 1)..].Split('`') is not [var name, var field]) continue;
+					name = name.ToLowerInvariant();
+					if (!types.TryGetValue(name, out var fields)) types[name] = fields = new(StringComparer.OrdinalIgnoreCase);
+					if (root != LegendAttribute && MapRealities.IsNone(value)) fields.Remove(field);
+					else fields[field] = value;
+				}
+			}
+			foreach (var (type, fields) in types)
+			{
+				string? Field(string field) => fields.GetValueOrDefault(field);
+				var entry = new MapLegendDto(type, Field("LABEL") ?? type, Field("TONE")?.ToLowerInvariant(), Field("ICON"))
 				{
 					Char = Field("CHAR"),
 					Tile = Field("TILE")?.ToLowerInvariant(),
 					Inherited = seen.Count > 1,
 				};
-				legend[type.Key] = legend.GetValueOrDefault(type.Key) switch
+				legend[type] = legend.GetValueOrDefault(type) switch
 				{
 					null => entry,
 					{ Inherited: false, Parent: null } own => own with { Parent = entry },
@@ -784,7 +930,17 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
 /// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
-	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null);
+	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null)
+{
+	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
+	public MapLook Under(IReadOnlyList<string> own) => this with
+	{
+		Set = own.Contains(WorldMapReader.TilesAttribute) ? null : Set,
+		Seed = own.Contains(WorldMapReader.SeedAttribute) ? null : Seed,
+		Pictures = Pictures?.Where(picture => !own.Contains($"{WorldMapReader.PicturesAttribute}`{picture.Key.ToUpperInvariant()}")).ToDictionary(),
+		Types = Types?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`TILE")).ToDictionary(),
+	};
+}
 
 /// <summary>An effect as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>
@@ -792,6 +948,37 @@ public sealed record MapEffectText(string Id, string Text, AnySharpObject Holder
 {
 	/// <summary>Whether that map holds it, rather than a builder trying it: only then is softcode run for it.</summary>
 	public bool Stored { get; init; }
+
+	/// <summary>The attribute of <see cref="Holder"/> that holds it, when <see cref="Stored"/>.</summary>
+	public string Attribute { get; init; } = "";
+}
+
+/// <summary>A stored map's places as they are in one reality.</summary>
+/// <param name="Reality">The reality's layer; null for the ordinary land, which is all a source that keeps no realities has.</param>
+/// <param name="Space">The space they are in and how far they reach there.</param>
+public sealed record MapLand(IWorldMapSource Source, AnySharpObject Map, string? Reality, MapSpaceDto Space)
+{
+	/// <summary><paramref name="map"/>'s places from <paramref name="source"/>; null when it does not store them.</summary>
+	public static async ValueTask<MapLand?> OfAsync(IWorldMapSource source, AnySharpObject map, string? reality, CancellationToken ct) =>
+		await (source is IWorldMapRealitySource realities ? realities.SpaceAsync(map, reality, ct) : source.SpaceAsync(map, ct)) is MapSpaceDto space
+			? new(source, map, reality, space)
+			: null;
+
+	/// <summary>The places of <paramref name="window"/>, marking those that are otherwise in another of <paramref name="perceived"/>.</summary>
+	public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, MapWindow window, IReadOnlyList<string> perceived, CancellationToken ct) =>
+		Source is IWorldMapRealitySource realities
+			? realities.CellsAsync(viewer, Map, window, Reality, [.. perceived.Where(layer => layer != Reality)], ct)
+			: Source.CellsAsync(viewer, Map, window, ct);
+
+	/// <summary>What the room lent to a place is called there, where that is not its own name; NotFound when it is.</summary>
+	public ValueTask<Found<string>> LentNameAsync(int x, int y, int level, CancellationToken ct) =>
+		Source is IWorldMapRealitySource realities ? realities.LentNameAsync(Map, x, y, level, Reality, ct) : new(new NotFound());
+
+	/// <summary>Whether a place is hidden from <paramref name="viewer"/>.</summary>
+	public ValueTask<bool> HiddenAsync(AnySharpObject viewer, int x, int y, int level, CancellationToken ct) =>
+		Source is IWorldMapRealitySource realities
+			? realities.HiddenAsync(viewer, Map, x, y, level, Reality, ct)
+			: Source.HiddenAsync(viewer, Map, x, y, level, ct);
 }
 
 /// <summary>A picture a map brings itself, and the id its places name it by.</summary>
@@ -799,15 +986,21 @@ public sealed record MapOwnPicture(string Id, MapPictureSpec Spec);
 
 /// <summary>A stored map drawn with a tile set.</summary>
 /// <param name="Set">The set it names, <c>package/set</c>, installed or not.</param>
-/// <param name="PaletteFrom">The map, this one or one around it, whose <see cref="WorldMapReader.PaletteAttribute"/> picks the palette; null when none does.</param>
+/// <param name="PaletteFrom">The map, this one or one around it, whose <see cref="PaletteAttribute"/> picks the palette; null when none does.</param>
 /// <param name="Seed">Its <see cref="WorldMapReader.SeedAttribute"/>, 0 when unset.</param>
 /// <param name="Legend">The ground or way of the set each terrain type is drawn as, where the legend says so.</param>
 /// <param name="Palettes">The palettes it and the maps around it define, by id.</param>
 /// <param name="Effects">What lies over its pictures, on any level.</param>
-public sealed record TiledMap(AnySharpObject Map, IWorldMapSource Source, MapSpaceDto Space, string Set, AnySharpObject? PaletteFrom, int Seed,
+public sealed record TiledMap(AnySharpObject Map, MapLand Land, string Set, AnySharpObject? PaletteFrom, int Seed,
 	IReadOnlyDictionary<string, string> Legend, IReadOnlyDictionary<string, MapPaletteSpec> Palettes,
 	IReadOnlyList<MapEffectText> Effects)
 {
+	/// <summary>The attribute that picks the palette: <see cref="WorldMapReader.PaletteAttribute"/>, or its place in a reality's branch.</summary>
+	public string PaletteAttribute { get; init; } = WorldMapReader.PaletteAttribute;
+
+	/// <summary>The space its places are in and how far they reach.</summary>
+	public MapSpaceDto Space => Land.Space;
+
 	/// <summary>The pictures it and the maps around it bring themselves, in order of id.</summary>
 	public IReadOnlyList<MapOwnPicture> Pictures { get; init; } = [];
 

@@ -15,6 +15,7 @@ using SharpMUSH.Library.Markup;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Functions;
@@ -28,6 +29,7 @@ public partial class Functions
 	private const string MapBadField = "#-1 BAD FIELD";
 	private const string MapBadKind = "#-1 BAD KIND";
 	private const string MapBadPlace = "#-1 BAD PLACE";
+	private const string MapNoReality = "#-1 NO SUCH REALITY";
 	private const string MapNoWorld = "#-1 NOT A WORLD MAP";
 
 	/// <summary>The screen of a target nobody has told the server of, as <c>width()</c> and <c>height()</c> have it.</summary>
@@ -39,7 +41,7 @@ public partial class Functions
 	private const int MapMost = 500;
 
 	/// <summary>What <c>mapinfo()</c> tells of a map, in the order JSON has it.</summary>
-	private static readonly string[] MapFields = ["map", "kind", "level", "rooms", "hidden", "exits", "types"];
+	private static readonly string[] MapFields = ["map", "kind", "level", "rooms", "hidden", "exits", "types", "reality"];
 
 	/// <summary>
 	/// <c>mapdraw([&lt;target&gt;[, &lt;where&gt;[, &lt;width&gt;[, &lt;height&gt;[, &lt;kind&gt;[, &lt;mark&gt;[, &lt;room-attr&gt;[,
@@ -69,12 +71,14 @@ public partial class Functions
 		var json = words.Contains("json");
 		var fields = words.Where(word => word != "json").ToList();
 		if (fields.Count > MapFields.Length || fields.Except(MapFields).Any()) return new CallState(MapBadField);
-		if (fields.Count == 0) fields = json ? [.. MapFields] : ["map"];
+		var every = fields.Count == 0;
+		if (every) fields = json ? [.. MapFields] : ["map"];
 
 		return await MapViewAsync(parser, "") switch
 		{
 			CallState refusal => refusal,
-			MapView view when json => new CallState(new JsonObject(fields.Distinct().Select(field => KeyValuePair.Create(field, MapNode(view, field))))
+			// Every field of a map with one reality to see says nothing of realities.
+			MapView view when json => new CallState(new JsonObject(fields.Distinct().Where(field => !every || field != "reality" || view.Reality is not null).Select(field => KeyValuePair.Create(field, MapNode(view, field))))
 				.ToJsonString(JsonHelpers.RelaxedJsonOptions)),
 			MapView view => await Told(view),
 			_ => new CallState(MapNone),
@@ -154,24 +158,24 @@ public partial class Functions
 			await Mediator.Send(new GetObjectNodeQuery(new DBRef(int.Parse(dbref.AsSpan(1), CultureInfo.InvariantCulture))));
 	}
 
-	/// <summary>A drawing, the map it is of by its dbref, whose view it is, and the exits they see on the map.</summary>
-	private sealed record MapView(string Map, IMapDrawing Drawing, AnySharpObject Target, IReadOnlyList<MapExitDto> Exits);
+	/// <summary>A drawing, the map it is of by its dbref, whose view it is, the exits they see on the map, and the reality it is drawn in when there are several.</summary>
+	private sealed record MapView(string Map, IMapDrawing Drawing, AnySharpObject Target, IReadOnlyList<MapExitDto> Exits, string? Reality);
 
 	/// <summary>A map as asked for, or what the function answers instead.</summary>
 	private union ReadMap(MapView, CallState);
 
 	/// <summary>
 	/// The map the first five arguments name, with <paramref name="mark"/> at its centre: <c>target</c>, whose view it is,
-	/// the executor when left out; <c>where</c>, a room or <c>&lt;map&gt;/&lt;x&gt; &lt;y&gt; &lt;z&gt;</c>, else the room the target is
-	/// in; <c>width</c> and <c>height</c>, else the target's screen; and <c>kind</c>, else what the map says.
+	/// the executor when left out; <c>where</c>, a room or <c>&lt;map&gt;[/&lt;reality&gt;]/&lt;x&gt; &lt;y&gt; &lt;z&gt;</c>, else the room the
+	/// target is in, a room taking <c>/&lt;reality&gt;</c> too; <c>width</c> and <c>height</c>, else the target's screen; and <c>kind</c>, else what the map says.
 	/// </summary>
 	private async ValueTask<ReadMap> MapViewAsync(IMUSHCodeParser parser, string mark)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		var target = executor;
-		if (GraphArgument(parser, 0) is { Length: > 0 } named)
+		if (GraphArgument(parser, 0) is { Length: > 0 } other)
 		{
-			switch (await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, named, LocateFlags.All))
+			switch (await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, other, LocateFlags.All))
 			{
 				case Error<CallState> error: return error.Value;
 				case AnySharpObject found: target = found; break;
@@ -187,8 +191,21 @@ public partial class Functions
 		AnySharpObject? map;
 		MapCentre centre;
 		var where = GraphArgument(parser, 1);
-		var slash = where.LastIndexOf('/');
-		if (where.Length == 0)
+		// <map>[/<reality>]/<position>, or [<room>][/<reality>].
+		var layers = parser.ServiceProvider.GetRequiredService<IRealityLayers>();
+		var last = where.LastIndexOf('/');
+		var position = last < 0 ? null : MapPosition(where[(last + 1)..]);
+		var named = position is null ? where : where[..last];
+		string? reality = null;
+		if (named.LastIndexOf('/') is >= 0 and var slash)
+		{
+			var layer = named[(slash + 1)..].Trim();
+			if (await layers.LayerAsync(layer, ct) is not string known)
+				return new CallState(position is null && !(RealityPolicy.ValidLayerName(layer) && layer.Any(char.IsAsciiLetter)) ? MapBadPlace : MapNoReality);
+			reality = known;
+			named = named[..slash].Trim();
+		}
+		if (named.Length == 0 && position is null)
 		{
 			var room = (await LocateService.Room(target)).WithExitOption();
 			(map, centre) = (await ZoneAsync(room), MapCentre.OfRoom($"#{room.Object().DBRef.Number}"));
@@ -196,12 +213,10 @@ public partial class Functions
 		else
 		{
 			var located = await LocateService.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor,
-				slash < 0 ? where : where[..slash], LocateFlags.All);
+				named, LocateFlags.All);
 			if (located is Error<CallState> error) return error.Value;
-			if (located is not AnySharpObject found || (slash < 0 && !found.IsRoom)) return new CallState(ErrorMessages.Returns.NotARoom);
-			if (slash < 0) (map, centre) = (await ZoneAsync(found), MapCentre.OfRoom($"#{found.Object().DBRef.Number}"));
-			else if (MapPosition(where[(slash + 1)..]) is { } position) (map, centre) = (found, position);
-			else return new CallState(MapBadPlace);
+			if (located is not AnySharpObject found || (position is null && !found.IsRoom)) return new CallState(ErrorMessages.Returns.NotARoom);
+			(map, centre) = position is { } at ? (found, at) : (await ZoneAsync(found), MapCentre.OfRoom($"#{found.Object().DBRef.Number}"));
 		}
 
 		if (await SizeAsync(2, "WIDTH", MapWidth) is not { } width) return new CallState(MapBadWidth);
@@ -210,8 +225,10 @@ public partial class Functions
 		var told = asked.Equals(PlaceDrawing.Places, StringComparison.OrdinalIgnoreCase) ? PlaceDrawing.Places : MapKinds.Parse(asked);
 		if (asked.Length > 0 && told is null) return new CallState(MapBadKind);
 		if (map is null) return new CallState(MapNone);
+		// One the target does not perceive the map in is told of as one there is not.
+		if (reality is not null && !(await layers.PerceivedAsync(target.Object().DBRef, map.Object().DBRef, ct)).Contains(reality)) return new CallState(MapNoReality);
 
-		return await DrawMapAsync(parser, target, map, centre, new(width, height, mark), told, ct) switch
+		return await DrawMapAsync(parser, target, map, centre, new(width, height, mark), told, reality, ct) switch
 		{
 			MapView view => view,
 			Error<string> refusal => new CallState(refusal.Value),
@@ -243,11 +260,12 @@ public partial class Functions
 	/// places when it is a world map and the centre is a position or a room standing on one, else its rooms by its own kind.
 	/// </summary>
 	private static async ValueTask<DrawnMap> DrawMapAsync(IMUSHCodeParser parser, AnySharpObject viewer, AnySharpObject map, MapCentre centre,
-		MapSheet sheet, string? told, CancellationToken ct)
+		MapSheet sheet, string? told, string? reality, CancellationToken ct)
 	{
 		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(parser.ServiceProvider);
 		var number = map.Object().DBRef.Number;
-		if (await reader.ReadAsync(viewer, number, ct, placesOnly: true, kind: MapKinds.Parse(told), unpublished: told is not null) is not MapDto read) return new Error<string>(MapNone);
+		if (await reader.ReadAsync(viewer, number, ct, placesOnly: true, kind: MapKinds.Parse(told), unpublished: told is not null,
+			asked: reality) is not MapDto read) return new Error<string>(MapNone);
 
 		var place = PlaceDrawing.Centre(read, centre);
 		if (told == PlaceDrawing.Places || (told is null && read.Space is not null && place is not null))
@@ -255,12 +273,12 @@ public partial class Functions
 			if (read.Space is null) return new Error<string>(MapNoWorld);
 			if (place is not { } at) return new Error<string>(MapNoPlace);
 			var view = PlaceDrawing.View.Of(read.Space, at, sheet.Width, sheet.Height);
-			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null) is MapCellsDto window ? window.Cells : [];
+			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null, asked: read.Reality ?? reality) is MapCellsDto window ? window.Cells : [];
 			return Seen(PlaceDrawing.Of(read, view, cells, sheet.Mark));
 		}
 		return RoomDrawing.Of(read, centre, sheet.Width, sheet.Height, sheet.Mark) is { } drawing ? Seen(drawing) : new Error<string>(MapNoPlace);
 
-		MapView Seen(IMapDrawing drawn) => new($"#{number}", drawn, viewer, read.Exits);
+		MapView Seen(IMapDrawing drawn) => new($"#{number}", drawn, viewer, read.Exits, read.Reality);
 	}
 
 	/// <summary>
@@ -301,6 +319,7 @@ public partial class Functions
 		"rooms" => view.Drawing.Rooms.Select(room => room.Id),
 		"hidden" => view.Drawing.Hidden,
 		"exits" => view.Drawing.Missed.Select(exit => $"{exit.From}/{exit.To}"),
+		"reality" => view.Reality is { } reality ? [reality] : [],
 		_ => view.Drawing.Types.Select(type => type.Type),
 	};
 
@@ -316,6 +335,7 @@ public partial class Functions
 			if (room.Standing is { } standing) node["room"] = standing;
 			return node;
 		})]),
+		"reality" => view.Reality,
 		"hidden" => new JsonArray([.. view.Drawing.Hidden.Select(room => JsonValue.Create(room))]),
 		"exits" => new JsonArray([.. view.Drawing.Missed.Select(exit => new JsonArray(exit.From, exit.To))]),
 		_ => new JsonArray([.. view.Drawing.Types.Select(type =>

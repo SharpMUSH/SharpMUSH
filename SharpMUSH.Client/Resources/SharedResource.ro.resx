@@ -7330,6 +7330,45 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Aici acum: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Realitate</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Modificările sunt pentru</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Toate realitățile</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Doar {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>Ce pictați și setați este doar pentru {0}. Camerele, ieșirile, numele și dimensiunea hărții sunt aceleași în toate realitățile.</value>
+  </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>O realitate care are propriul teren, propria latură sau setare le păstrează.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Setat doar pentru {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Harta va arăta aici setările obișnuite după ce aplicați modificările.</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Ca în toate realitățile</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Diferit în {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>În altă realitate: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} ca în toate realitățile</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Ca în toate realitățile</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} aici acum</value>
   </data>

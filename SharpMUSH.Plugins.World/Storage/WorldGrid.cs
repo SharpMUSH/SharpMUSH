@@ -21,6 +21,12 @@ public enum WorldEdge : byte
 
 	/// <summary>Passable for whoever passes its lock.</summary>
 	Lock = 4,
+
+	/// <summary>
+	/// Open in one reality, whatever stands there in the others. Stored only on an edge of a reality, where
+	/// <see cref="Open"/> means nothing is set; a read of the edge gives <see cref="Open"/>.
+	/// </summary>
+	Cleared = 5,
 }
 
 /// <summary>
@@ -81,22 +87,35 @@ public static class WorldGrid
 	public static int ReadOrdered(ReadOnlySpan<byte> bytes) =>
 		unchecked((int)(BinaryPrimitives.ReadUInt32BigEndian(bytes) ^ 0x8000_0000u));
 
-	/// <summary>The key of a map's tile: the map, the level, the tile's column and row.</summary>
-	public static byte[] TileKey(long map, int level, int tileX, int tileY) =>
-		Keys.Concat(Keys.Dbref(map), Ordered(level), Ordered(tileX), Ordered(tileY));
+	/// <summary>What a map's keys begin with: its number.</summary>
+	public static byte[] LandKey(long map) => Keys.Dbref(map);
 
-	/// <summary>The key of a map's place record: the map, the level, the column and the row.</summary>
-	public static byte[] PlaceKey(long map, int level, int x, int y) =>
-		Keys.Concat(Keys.Dbref(map), Ordered(level), Ordered(x), Ordered(y));
+	/// <summary>What the keys of one reality of a map begin with: the map's number and the reality's, in two bytes.</summary>
+	public static byte[] LandKey(long map, ushort reality) => Keys.Concat(Keys.Dbref(map), [(byte)(reality >> 8), (byte)reality]);
 
-	/// <summary>The prefix of one column of a map's place records on a level.</summary>
-	public static byte[] PlaceColumn(long map, int level, int x) => Keys.Concat(Keys.Dbref(map), Ordered(level), Ordered(x));
+	/// <summary>The key of a tile: the land (<see cref="LandKey(long)"/>), the level, the tile's column and row.</summary>
+	public static byte[] TileKey(byte[] land, int level, int tileX, int tileY) =>
+		Keys.Concat(land, Ordered(level), Ordered(tileX), Ordered(tileY));
 
-	public static (int Level, int X, int Y) ReadPlaceKey(ReadOnlySpan<byte> key) =>
-		(ReadOrdered(key[8..12]), ReadOrdered(key[12..16]), ReadOrdered(key[16..20]));
+	/// <summary>The key of a place record: the land, the level, the column and the row.</summary>
+	public static byte[] PlaceKey(byte[] land, int level, int x, int y) =>
+		Keys.Concat(land, Ordered(level), Ordered(x), Ordered(y));
 
-	/// <summary>The level and the tile's column and row, from a <see cref="TileKey"/>, laid out as a place key is.</summary>
-	public static (int Level, int TileX, int TileY) ReadTileKey(ReadOnlySpan<byte> key) => ReadPlaceKey(key);
+	/// <summary>The key of a place of a map, whatever the reality.</summary>
+	public static byte[] PlaceKey(long map, int level, int x, int y) => PlaceKey(LandKey(map), level, x, y);
+
+	/// <summary>The prefix of one column of a land's place records on a level.</summary>
+	public static byte[] PlaceColumn(byte[] land, int level, int x) => Keys.Concat(land, Ordered(level), Ordered(x));
+
+	/// <summary>The level, column and row in a key that begins with a land of <paramref name="land"/> bytes.</summary>
+	public static (int Level, int X, int Y) ReadPlaceKey(ReadOnlySpan<byte> key, int land)
+	{
+		var at = key[land..];
+		return (ReadOrdered(at[..4]), ReadOrdered(at[4..8]), ReadOrdered(at[8..12]));
+	}
+
+	/// <summary>The level and the tile's column and row, from a tile's key, laid out as a place key is.</summary>
+	public static (int Level, int TileX, int TileY) ReadTileKey(ReadOnlySpan<byte> key, int land) => ReadPlaceKey(key, land);
 
 	private static int Index(int column, int row) => (row * TileSide + column) * CellBytes;
 
@@ -170,6 +189,30 @@ public static class WorldGrid
 
 	public static ushort WithEdge(ushort edges, WorldSide owned, WorldEdge edge) =>
 		(ushort)((edges & ~(0b111 << Shift(owned))) | ((int)edge << Shift(owned)));
+
+	/// <summary>How many edges a place's bits have room for.</summary>
+	private const int EdgeSlots = 5;
+
+	/// <summary>
+	/// A place's edges in one reality: what is set there for the reality, else what stands there ordinarily.
+	/// </summary>
+	public static ushort Over(ushort ordinary, ushort reality)
+	{
+		if (reality == 0) return ordinary;
+		var edges = 0;
+		for (var slot = 0; slot < EdgeSlots; slot++)
+		{
+			var shift = slot * 3;
+			var own = (reality >> shift) & 0b111;
+			var stands = own switch { 0 => (ordinary >> shift) & 0b111, (int)WorldEdge.Cleared => 0, _ => own };
+			edges |= stands << shift;
+		}
+		return (ushort)edges;
+	}
+
+	/// <summary>The letters of the owned edges <paramref name="edges"/> sets; a pointy place's northeast edge is told by <paramref name="space"/>.</summary>
+	public static IEnumerable<string> Set(ushort edges, string space) =>
+		edges == 0 ? [] : Owned(space).Where(side => Edge(edges, side) != WorldEdge.Open).Select(Letter);
 
 	/// <summary>
 	/// The step a side takes. The hex sides step in axial coordinates, north being y + 1: a flat place's northeast is

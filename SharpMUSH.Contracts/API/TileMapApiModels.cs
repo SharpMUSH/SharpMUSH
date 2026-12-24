@@ -213,7 +213,9 @@ public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, str
 /// <param name="Tiles">The tile set the pictures are of; null for the map's own.</param>
 /// <param name="Effects">Every effect the plan leaves on the map, by name, as written.</param>
 /// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
-public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Effects, int? Seed = null)
+/// <param name="Reality">The reality the map is drawn in; null for the one the viewer last chose.</param>
+public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Effects, int? Seed = null,
+	string? Reality = null)
 {
 	/// <summary>What the plan leaves standing on single places, as <see cref="MapItemSpot.Write"/> gives it; null for no change.</summary>
 	public string? Items { get; init; }

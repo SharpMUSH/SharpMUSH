@@ -130,6 +130,11 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        if (_reality != Plan.Reality)
+        {
+            // The same place or level in another reality may hold something else.
+            (_reality, _formFor, _levelFor) = (Plan.Reality, null, null);
+        }
         if (Level != _levelFor)
         {
             _levelFor = Level;
@@ -780,6 +785,9 @@
 
     private bool _settingsOpen;
 
+    /// <summary>The reality the fields were filled for.</summary>
+    private string? _reality;
+
     /// <summary>The terrain types there are to put an effect on: those of the legend and of the places in view.</summary>
     private IReadOnlyList<string> PlaceTypes() =>
         [.. Layout.Map.Legend.Select(entry => entry.Type).Concat(Cells?.Cells.Select(place => place.Type) ?? []).Where(type => type.Length > 0)
@@ -863,7 +871,7 @@
             @if (_settingsOpen)
             {
                 <div id="map-settings-body">
-                    <MapSettings Plan="Plan" Shelf="Shelf" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryEffect="OnTryEffect"
+                    <MapSettings @key="@(Plan.Reality ?? "")" Plan="Plan" Shelf="Shelf" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryEffect="OnTryEffect"
                                  Place="@(Layout.Space is not null && Cell is var (x, y) ? ((int)x, (int)y) : null)" Types="PlaceTypes()" OnChanged="() => OnChanged.InvokeAsync(null)" />
                 </div>
             }
@@ -892,7 +900,7 @@
 
     /// <summary>A graph map's way leads one way already, so it is open, a wall or locked.</summary>
     private static readonly string[] WayStates = ["open", "wall", "lock"];
-    private string[] States => Layout.HasWays ? WayStates : SideStates;
+    private string[] States => (Layout.HasWays ? WayStates : SideStates) is var states && Plan.Reality is null ? states : [MapPlan.OrdinarySide, .. states];
 
     /// <summary>On a graph map, the ways out of the place chosen, as the view read them.</summary>
     private IEnumerable<MapLinkDto> PlaceLinks() =>
@@ -1027,6 +1035,10 @@
             <div class="map-builder-row">
                 <MudTextField T="string" @bind-Value="_placeName" Label="@Loc["NavMapPlaceName"]" Variant="Variant.Outlined" Immediate="true" />
                 <MudButton Variant="Variant.Outlined" Disabled="@(_placeName.Trim() == (place?.Name ?? ""))" OnClick="() => NamePlaceAsync(x, y)">@Loc["NavMapSetName"]</MudButton>
+                @if (Plan.Reality is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" OnClick="() => ResetPlaceNameAsync(x, y)">@Loc["NavMapRealityReset"]</MudButton>
+                }
             </div>
             @if (Layout.HasWays)
             {
@@ -1050,7 +1062,7 @@
             </div>
             <div class="map-builder-row">
                 <MudTextField T="string" @bind-Value="_sideReason" Label="@Loc["NavMapSideReason"]" Variant="Variant.Outlined" Immediate="true"
-                              Disabled="@(_sideState == "open")" />
+                              Disabled="@(_sideState is "open" or MapPlan.OrdinarySide)" />
                 <MudButton Variant="Variant.Outlined" OnClick="() => SideAsync(x, y)">@Loc[Layout.HasWays ? "NavMapSetWay" : "NavMapSetSide"]</MudButton>
             </div>
             @if (_sideState == "lock")
@@ -1159,9 +1171,15 @@
         await OnChanged.InvokeAsync(null);
     }
 
+    private async Task ResetPlaceNameAsync(int x, int y)
+    {
+        Plan.ResetPlaceName(x, y, Level);
+        await OnChanged.InvokeAsync(null);
+    }
+
     private async Task SideAsync(int x, int y)
     {
-        Plan.Side(x, y, Level, _side, _sideState, _sideState == "open" ? "" : _sideReason);
+        Plan.Side(x, y, Level, _side, _sideState, _sideState is "open" or MapPlan.OrdinarySide ? "" : _sideReason);
         await OnChanged.InvokeAsync(null);
     }
 
@@ -1335,13 +1353,19 @@
         </section>
     };
 
-    private string Title(MapChange change) => change switch
+    /// <summary>What a change does, and for which reality when it is for one alone.</summary>
+    private string Title(MapChange change) => change.Reality is { } layer
+        ? $"{Plan.Map.Realities.FirstOrDefault(reality => reality.Layer == layer)?.Name ?? layer}: {What(change)}"
+        : What(change);
+
+    private string What(MapChange change) => change switch
     {
         { Kind: MapChangeKind.NameLevel, Name.Length: 0 } => Loc["NavMapPlanClearLevel", change.Other ?? ""],
         { Kind: MapChangeKind.MapSetting, Other.Length: 0 } => Loc["NavMapPlanClearSetting", change.Name],
         { Kind: MapChangeKind.MoveMap, Other.Length: 0 } => Loc["NavMapPlanUnparentMap", change.Name],
         { Kind: MapChangeKind.Side } => Loc["NavMapPlanSide", change.Name, Loc[$"NavMapSideState{change.Other}"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
+        { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
         { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Layout.Map.Tiles)],

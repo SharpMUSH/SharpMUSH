@@ -7,6 +7,7 @@ using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
+using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.World.Common;
 using SharpMUSH.Plugins.World.Storage;
@@ -32,6 +33,7 @@ public static class WorldFunctions
 	public const string BadDirection = "#-1 BAD DIRECTION";
 	public const string BadRadius = "#-1 BAD RADIUS";
 	public const string NotARoom = "#-1 NOT A ROOM";
+	public const string NoSuchReality = "#-1 NO SUCH REALITY";
 
 	/// <summary>The furthest <c>worlddraw()</c> reaches from its centre.</summary>
 	public const int MaxRadius = 20;
@@ -46,7 +48,7 @@ public static class WorldFunctions
 	private const string FieldSeparator = "^";
 
 	/// <summary>What <c>worldmap()</c> tells of a map.</summary>
-	private enum MapField { Space, Sides, Ways, Names, Levels, Box }
+	private enum MapField { Space, Sides, Ways, Names, Levels, Box, Realities, Reality }
 
 	/// <summary>What <c>worldway()</c> tells of a way.</summary>
 	private enum WayField { State, Reason, To }
@@ -54,7 +56,15 @@ public static class WorldFunctions
 	/// <summary>What <c>worldplace()</c> tells of where a room stands.</summary>
 	private enum StandField { Coords, X, Y, Z, Map, Id, Permanent }
 
-	private sealed record Reading(AnySharpObject Map, WorldMapRecord Record, WorldStore Store, WorldLegend Legend, bool Examine);
+	private sealed record Reading(AnySharpObject Map, WorldLand Land, WorldMapRecord Record, WorldStore Store, WorldLegend Legend, bool Examine)
+	{
+		/// <summary>The same map as <paramref name="reality"/> has it.</summary>
+		public Reading In(string reality, IAttributeService attributes)
+		{
+			var land = Land with { Reality = reality };
+			return this with { Land = land, Record = Store.Map(land) ?? Record, Legend = new WorldLegend(attributes, Map, reality) };
+		}
+	}
 
 	/// <summary>What a row or a window may still write before it passes the evaluation's output ceiling.</summary>
 	private sealed class OutputRoom(ParserState state)
@@ -68,18 +78,33 @@ public static class WorldFunctions
 	private static string Arg(IMUSHCodeParser parser, int index) =>
 		parser.CurrentState.ArgumentList.TryGetValue(index.ToString(), out var arg) ? arg.Message?.ToPlainText().Trim() ?? "" : "";
 
+	/// <summary>
+	/// Reads the map argument 0 names: <c>&lt;map&gt;</c>, its ordinary land, or <c>&lt;map&gt;/&lt;reality&gt;</c>. A reality the
+	/// executor neither perceives the map in nor may examine the map for is answered as one there is none of, as each is while reality is off.
+	/// </summary>
 	private static async ValueTask<CallState> ReadAsync(IMUSHCodeParser parser, Func<Reading, ValueTask<CallState>> read)
 	{
 		var executor = await WorldMaps.ExecutorAsync(parser);
 		var locate = parser.ServiceProvider.GetRequiredService<ILocateService>();
-		return await locate.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, Arg(parser, 0), LocateFlags.All,
+		var named = Arg(parser, 0).Split('/', 2, StringSplitOptions.TrimEntries);
+		return await locate.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, named[0], LocateFlags.All,
 			async map =>
 			{
 				var store = parser.ServiceProvider.GetRequiredService<WorldStore>();
 				if (store.Map(map.Object().DBRef) is not { } record) return new CallState(NotAWorldMap);
 				var examine = await parser.ServiceProvider.GetRequiredService<IPermissionService>().CanExamine(executor, map);
-				var legend = new WorldLegend(parser.ServiceProvider.GetRequiredService<IAttributeService>(), map);
-				return await read(new Reading(map, record, store, legend, examine));
+				var attributes = parser.ServiceProvider.GetRequiredService<IAttributeService>();
+				var reading = new Reading(map, map.Object().DBRef, record, store, new WorldLegend(attributes, map), examine);
+				if (named is [_, { Length: > 0 } name])
+				{
+					var layers = parser.ServiceProvider.GetRequiredService<IRealityLayers>();
+					if (!await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync()
+						|| await layers.LayerAsync(name) is not string reality
+						|| (!examine && !(await layers.PerceivedAsync(executor.Object().DBRef, map.Object().DBRef)).Contains(reality)))
+						return new CallState(NoSuchReality);
+					reading = reading.In(reality, attributes);
+				}
+				return await read(reading);
 			});
 	}
 
@@ -92,7 +117,7 @@ public static class WorldFunctions
 	/// <c>&lt;low&gt;:&lt;high&gt;</c>. Reads their records only when one of <paramref name="fields"/> needs them.
 	/// </summary>
 	private static WorldView View(Reading reading, WorldLevels levels, WorldFieldList<WorldPlaceField>? fields, int left, int bottom, int right, int top) =>
-		new(reading.Store, reading.Map.Object().DBRef, reading.Record, reading.Examine, levels, left, bottom, right, top,
+		new(reading.Store, reading.Land, reading.Record, reading.Examine, levels, left, bottom, right, top,
 			fields is not null && fields.Fields.Any(WorldPlaceFields.NeedsRecords));
 
 	/// <summary>What <paramref name="field"/> gives where nothing is painted: nothing, or for the character drawn, a space.</summary>
@@ -141,9 +166,8 @@ public static class WorldFunctions
 	private static WorldItems PlaceWays(Reading reading, WorldPosition at)
 	{
 		if (reading.Record.Space != MapSpaces.Graph) return WorldItems.Of([.. WorldWays.Directions(reading.Record.Space)]);
-		var dbref = reading.Map.Object().DBRef;
-		return WorldItems.Of([.. reading.Store.Links(dbref, at.X, at.Y, at.Z)
-			.Where(link => WorldWays.Visible(reading.Store, dbref, reading.Examine, at, link))
+		return WorldItems.Of([.. reading.Store.Links(reading.Land, at.X, at.Y, at.Z)
+			.Where(link => WorldWays.Visible(reading.Store, reading.Land, reading.Examine, at, link))
 			.Select(link => link.Way)]);
 	}
 
@@ -331,14 +355,54 @@ public static class WorldFunctions
 	/// or <c>graph</c>), <c>sides</c> (its places' sides, by letter), <c>ways</c> (the directions worldway() takes there; on a
 	/// graph map, every way of every place, by name), <c>names</c> (on a graph map, each of those ways' full names,
 	/// <c>|</c> between them), <c>levels</c> (the levels painted, lowest first) or <c>box</c> (the painted box as
-	/// <c>left bottom right top</c>, empty before anything is painted).
+	/// <c>left bottom right top</c>, empty before anything is painted), <c>realities</c> (those the viewer, the executor when
+	/// left out, perceives the map in) or <c>reality</c> (the one of them drawn for the viewer).
 	/// </summary>
-	[SharpFunction(Name = "worldmap", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["map", "fields", "osep"])]
+	[SharpFunction(Name = "worldmap", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["map", "fields", "osep", "viewer"])]
 	public static ValueTask<CallState> WorldMap(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
-		ReadAsync(parser, reading => ValueTask.FromResult(
-			WorldFieldList<MapField>.Parse(Arg(parser, 1), MapField.Space) is { } fields
-				? Result(parser, fields, [.. fields.Fields.Select(field => (field, MapValue(reading, field)))], 2)
-				: new CallState(BadField)));
+		ReadAsync(parser, async reading =>
+		{
+			if (WorldFieldList<MapField>.Parse(Arg(parser, 1), MapField.Space) is not { } fields)
+				return new CallState(BadField);
+			var choice = MapRealityChoice.Ordinary;
+			if (fields.Fields.Contains(MapField.Realities) || fields.Fields.Contains(MapField.Reality))
+			{
+				switch (await SomeoneAsync(parser, reading, 3))
+				{
+					case CallState refusal: return refusal;
+					case AnySharpObject viewer:
+						choice = await MapRealityChoice.OfAsync(parser.ServiceProvider.GetRequiredService<IRealityLayers>(),
+							parser.ServiceProvider.GetRequiredService<IAttributeService>(), viewer, reading.Map);
+						break;
+				}
+			}
+			return Result(parser, fields, [.. fields.Fields.Select(field => (field, field switch
+			{
+				MapField.Realities => WorldItems.Of([.. choice.Perceived]),
+				MapField.Reality => choice.Shown ?? "",
+				_ => MapValue(reading, field),
+			}))], 2);
+		});
+
+	/// <summary>Someone an argument names, or what the function answers instead.</summary>
+	private union Someone(AnySharpObject, CallState);
+
+	/// <summary>
+	/// The object argument <paramref name="index"/> names, the executor when it is empty. What another object may see or do
+	/// on a map is told to who may examine the map.
+	/// </summary>
+	private static async ValueTask<Someone> SomeoneAsync(IMUSHCodeParser parser, Reading reading, int index)
+	{
+		var executor = await WorldMaps.ExecutorAsync(parser);
+		if (Arg(parser, index) is not { Length: > 0 } name) return executor;
+		switch (await parser.ServiceProvider.GetRequiredService<ILocateService>()
+			.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, name, LocateFlags.All))
+		{
+			case Error<CallState> error: return error.Value;
+			case AnySharpObject found when found.Object().DBRef.Number == executor.Object().DBRef.Number || reading.Examine: return found;
+			default: return new CallState(ErrorMessages.Returns.PermissionDenied);
+		}
+	}
 
 	private static WorldValue MapValue(Reading reading, MapField field)
 	{
@@ -364,9 +428,8 @@ public static class WorldFunctions
 	/// </summary>
 	private static IEnumerable<(string Way, string Names)> Ways(Reading reading)
 	{
-		var dbref = reading.Map.Object().DBRef;
-		return reading.Store.AllLinks(dbref)
-			.Where(entry => WorldWays.Visible(reading.Store, dbref, reading.Examine, entry.From, entry.Link))
+		return reading.Store.AllLinks(reading.Land)
+			.Where(entry => WorldWays.Visible(reading.Store, reading.Land, reading.Examine, entry.From, entry.Link))
 			.GroupBy(entry => entry.Link.Way)
 			.OrderBy(group => group.Key, StringComparer.Ordinal)
 			.Select(group => (group.Key, string.Join(";", group
@@ -378,8 +441,9 @@ public static class WorldFunctions
 	/// worldway(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;direction&gt;[, &lt;fields&gt;[, &lt;mover&gt;[, &lt;osep&gt;]]]): the way out of a
 	/// place toward one of its sides, or on a square map a diagonal: its <c>state</c> (the default: open, oneway, lock, closed, wall or none),
 	/// <c>reason</c>, or <c>to</c>, the place it leads to. Given a mover, each lock on the way is evaluated for them, as an
-	/// exit's lock is, with the map as the locked object: a lock they pass is open. Naming a mover other than yourself
-	/// needs examine of the map.
+	/// exit's lock is, with the map as the locked object: a lock they pass is open. They walk in the realities of the map they
+	/// are present in, receiving and transmitting its layer, unless the map is given with one: the way is the best of those.
+	/// Naming a mover other than yourself needs examine of the map.
 	/// </summary>
 	[SharpFunction(Name = "worldway", MinArgs = 5, MaxArgs = 8, Flags = FunctionFlags.Regular,
 		ParameterNames = ["map", "x", "y", "z", "direction", "fields", "mover", "osep"])]
@@ -397,21 +461,28 @@ public static class WorldFunctions
 			if (WorldFieldList<WayField>.Parse(Arg(parser, 5), WayField.State) is not { } fields) return new CallState(BadField);
 
 			Func<string, ValueTask<bool>>? unlock = null;
-			if (Arg(parser, 6) is { Length: > 0 } moverName)
+			IReadOnlyList<Reading> lands = [reading];
+			if (Arg(parser, 6).Length > 0)
 			{
-				var executor = await WorldMaps.ExecutorAsync(parser);
-				var locate = parser.ServiceProvider.GetRequiredService<ILocateService>();
-				if (await locate.Locate(parser, executor, executor, moverName, LocateFlags.All) is not AnySharpObject mover)
-					return new CallState(ErrorMessages.Returns.NoMatch);
-				if (mover.Object().DBRef.Number != executor.Object().DBRef.Number && !reading.Examine)
-					return new CallState(ErrorMessages.Returns.PermissionDenied);
-				unlock = Unlock(parser, reading.Map, mover);
+				switch (await SomeoneAsync(parser, reading, 6))
+				{
+					case CallState refusal: return refusal;
+					case AnySharpObject mover:
+						unlock = Unlock(parser, reading.Map, mover);
+						if (reading.Land.Reality is null) lands = await WalkedAsync(parser, reading, mover);
+						break;
+				}
 			}
 
-			var dbref = reading.Map.Object().DBRef;
-			var way = direction is not null
-				? await WorldWays.WayAsync(reading.Store, reading.Record, reading.Legend, dbref, reading.Examine, at, direction, unlock)
-				: await WorldWays.LinkAsync(reading.Store, reading.Record, reading.Legend, dbref, reading.Examine, at, Arg(parser, 4), unlock);
+			WorldWay? found = null;
+			foreach (var land in lands)
+			{
+				var each = await WayAsync(land);
+				if (found is null || each.State < found.State) found = each;
+				if (found.State == WorldWayState.Open) break;
+			}
+			// With reality on, someone in none of the map's realities has no way through any of them.
+			var way = found ?? await WayAsync(reading) with { State = WorldWayState.None, Reason = null };
 			return Result(parser, fields, [.. fields.Fields.Select(field => (field, field switch
 			{
 				WayField.State => (WorldValue)way.StateWord,
@@ -420,7 +491,24 @@ public static class WorldFunctions
 				_ when graph && way.State == WorldWayState.None => "",
 				_ => way.To.ToString(),
 			}))], 7);
+
+			ValueTask<WorldWay> WayAsync(Reading land) => direction is not null
+				? WorldWays.WayAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, direction, unlock)
+				: WorldWays.LinkAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, Arg(parser, 4), unlock);
 		});
+
+	/// <summary>
+	/// The map as each reality <paramref name="mover"/> walks in has it: those of the map they are present in, or its
+	/// ordinary land while reality is disabled.
+	/// </summary>
+	private static async ValueTask<IReadOnlyList<Reading>> WalkedAsync(IMUSHCodeParser parser, Reading reading, AnySharpObject mover)
+	{
+		if (!await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync()) return [reading];
+		var present = await parser.ServiceProvider.GetRequiredService<IRealityLayers>()
+			.PresentAsync(mover.Object().DBRef, reading.Map.Object().DBRef);
+		var attributes = parser.ServiceProvider.GetRequiredService<IAttributeService>();
+		return [.. present.Select(reality => reading.In(reality, attributes))];
+	}
 
 	/// <summary>
 	/// Whether <paramref name="mover"/> passes a lock key, with <paramref name="map"/> as the locked object. A side's key

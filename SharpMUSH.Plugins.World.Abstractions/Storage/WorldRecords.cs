@@ -24,8 +24,34 @@ public sealed record WorldMapRecord(string Space, long Created, List<string> Pal
 	/// <summary>The levels anything has been painted on, lowest first.</summary>
 	public List<int> Levels { get; init; } = [];
 
+	/// <summary>The realities something is painted or set for alone, each by its layer. A reality keeps its place in the list for good: its places are stored under it.</summary>
+	public List<WorldRealityRecord>? Realities { get; init; }
+
 	/// <summary>The terrain type a terrain id stands for; null for 0 or an id the palette does not have.</summary>
 	public string? Type(ushort terrain) => terrain > 0 && terrain <= Palette.Count ? Palette[terrain - 1] : null;
+}
+
+/// <summary>How far the places painted for one reality of a map reach.</summary>
+/// <param name="Layer">The reality's layer, as <c>@reality/list</c> names it.</param>
+public sealed record WorldRealityRecord(string Layer)
+{
+	/// <summary>Whether anything is painted for it, and so whether the box below means anything.</summary>
+	public bool Painted { get; init; }
+
+	/// <summary>The lowest column painted.</summary>
+	public int Left { get; init; }
+
+	/// <summary>The lowest row painted.</summary>
+	public int Bottom { get; init; }
+
+	/// <summary>The highest column painted.</summary>
+	public int Right { get; init; }
+
+	/// <summary>The highest row painted.</summary>
+	public int Top { get; init; }
+
+	/// <summary>The levels anything is painted on, lowest first.</summary>
+	public List<int> Levels { get; init; } = [];
 }
 
 /// <summary>What a place has beyond its terrain and edges.</summary>

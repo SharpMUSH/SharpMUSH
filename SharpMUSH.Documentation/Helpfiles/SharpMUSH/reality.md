@@ -119,11 +119,15 @@ Layer checks apply to:
 - movement;
 - messages with a sender, and listeners, including debug output and puppet relays.
 
-Wizard flags and ownership do not bypass them. Internal database maintenance is not filtered; the `@reality` switches that take a dbref are the way to repair an object.
+An object perceives whoever set off the code it is running, as `%#`, whatever reality they are in: the game's commands answer a ghost, though the object they are on does not see it. It finds no other ghost that way. To use those commands, a ghost must receive the layer their object transmits, `normal` unless you change it.
+
+Wizard flags and ownership do not bypass the layers. Internal database maintenance is not filtered; the `@reality` switches that take a dbref are the way to repair an object.
 
 ## Portal visibility
 
 The web portal and the object API follow the same rules. Room events go only to signed-in characters whose current location and RX set let them perceive the sender. While reality is enabled, an event with no full sender identity is not broadcast. An old room subscription or an unlinked character cannot reveal hidden events. System messages with no sender in the world are still delivered.
+
+A world map in several realities is drawn in one at a time, with a switch between those the character receives. See `help world realities`.
 
 ## Persistence
 

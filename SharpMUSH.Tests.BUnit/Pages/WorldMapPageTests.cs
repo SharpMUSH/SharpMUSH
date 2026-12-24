@@ -169,6 +169,28 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			new(-1, 1, "se", MapWallKinds.Wall, null)],
 		false);
 
+	/// <summary>The wilds in three realities: a mire grows over the ford in the umbra, where Bram stands.</summary>
+	public static MapDto MoorMap(string? reality) => WildsMap with
+	{
+		Map = new("#66", "Moor", MapKinds.Coordinates, null),
+		Rooms = [new("#85", "Camp", [0, 0, 0], null) { People = ["Ada", "Bram"], Faded = reality == "umbra" ? ["Ada"] : ["Bram"] }],
+		Legend = reality == "umbra" ? [new("forest", "Spirit wood", "purple", "forest"), new("mire", "Mire", "green", "~")] : WildsMap.Legend,
+		Realities = [new("normal", "normal"), new("umbra", "The Umbra"), new("dream", "The Dreaming")],
+		Reality = reality,
+		OwnSettings = reality == "umbra" ? ["MAP`LEGEND`FOREST`LABEL"] : [],
+		CanEdit = true,
+	};
+
+	/// <summary>The reads of the moor and its places, as their queries, and what was put in <c>api/preferences</c>.</summary>
+	public List<string> MoorAsked { get; } = [];
+
+	/// <summary>When set, a read of the moor waits for it.</summary>
+	public Task? MoorWaits { get; set; }
+
+	/// <summary>The beginning of the reads of the moor that fail from now on; null when none do.</summary>
+	public string? MoorFails { get; set; }
+	public List<string> Preferred { get; } = [];
+
 	/// <summary>The windows of the wilds' places read, as their queries.</summary>
 	public List<string> CellsAsked { get; } = [];
 
@@ -257,6 +279,25 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		{
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
 			return Json(DownsCells(int.Parse(query["left"]!), int.Parse(query["bottom"]!), int.Parse(query["right"]!), int.Parse(query["top"]!)));
+		}
+		if (path == "api/preferences/portal.map" && request.Content is not null)
+		{
+			Preferred.Add(await request.Content.ReadAsStringAsync(cancellationToken));
+			return new(HttpStatusCode.NotFound);
+		}
+		if (path is "api/maps/66" or "api/maps/66/cells")
+		{
+			MoorAsked.Add($"{path[9..]}{request.RequestUri.Query}");
+			if (path == "api/maps/66" && MoorWaits is { } waits) await waits;
+			if (MoorFails is { } fails && MoorAsked[^1].StartsWith(fails, StringComparison.Ordinal)) return new(HttpStatusCode.InternalServerError);
+			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
+			var reality = query["reality"];
+			if (path == "api/maps/66") return Json(MoorMap(reality switch { "*" => null, null => "normal", _ => reality }));
+			return Json(new MapCellsDto(0, int.Parse(query["left"]!), int.Parse(query["bottom"]!), int.Parse(query["right"]!), int.Parse(query["top"]!),
+				[new(0, 0, "forest") { Room = "#85" }, new(1, 0, reality == "umbra" ? "mire" : "water") { Name = "Ford" }], [], false)
+			{
+				Elsewhere = [new(1, 0, reality == "umbra" ? ["normal", "dream"] : ["umbra"]), new(3, 3, ["dream"])],
+			});
 		}
 		if (path == "api/maps/63/cells")
 		{
@@ -538,6 +579,121 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(kinds).Count().IsEqualTo(2);
 		await Assert.That(kinds[0]).Contains("Forest");
 		await Assert.That(kinds[1]).Contains("Deep water");
+	}
+
+	/// <summary>The choice labelled <paramref name="label"/> in the switch over the map.</summary>
+	private static AngleSharp.Dom.IElement RealityChip(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll(".map-realities button[role=radio]").Single(chip => chip.TextContent.Trim() == label);
+
+	[Test]
+	public async Task AMapInSeveralRealitiesIsDrawnInOneAndOutlinesWhatAnotherHasOtherwise()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("path.map-elsewhere"));
+
+		await Assert.That(cut.FindAll(".map-realities button[role=radio]").Select(chip => chip.TextContent.Trim())).IsEquivalentTo(["normal", "The Umbra", "The Dreaming"]);
+		await Assert.That(RealityChip(cut, "normal").GetAttribute("aria-checked")).IsEqualTo("true");
+		await Assert.That(cut.Find("path.map-elsewhere").GetAttribute("d")!.Count(at => at == 'M')).IsEqualTo(8).Because("a place only another reality has is pointed out too");
+		await Assert.That(cut.Find(".map-legend").TextContent).Contains("NavMapElsewhere(The Umbra, The Dreaming)");
+		await Assert.That(cut.Find(".map-room--place").GetAttribute("aria-label")).IsEqualTo("Ford, Deep water, NavMapElsewhere(The Umbra)");
+		await Assert.That(cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Camp")).GetAttribute("aria-label"))
+			.IsEqualTo("Camp, NavMapPeopleCount(1), NavMapPeopleElsewhere(1), NavMapYouAreHere");
+		await Assert.That(cut.FindAll(".map-room-people").Select(line => line.TextContent)).IsEquivalentTo(["NavMapPeopleHere(Ada)", "NavMapPeopleElsewhere(Bram)"]);
+
+		await RealityChip(cut, "The Umbra").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-legend li").Single(kind => kind.TextContent.Contains("Mire")));
+		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Spirit wood");
+		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
+		await Assert.That(cut.Find(".map-room--selected").TextContent).Contains("Camp").Because("what was chosen stays chosen");
+		await Assert.That(_api.MoorAsked[^2..]).IsEquivalentTo(["66?reality=umbra", "66/cells?level=0&left=-16&bottom=-16&right=16&top=16&reality=umbra"]);
+		await Assert.That(_api.Preferred.Single()).Contains("\"reality\":\"umbra\"").Because("the game remembers it for softcode that draws a map");
+	}
+
+	[Test]
+	public async Task AMapInOneRealityHasNoSwitch()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+
+		await Assert.That(cut.FindAll(".map-realities")).IsEmpty();
+		await Assert.That(_api.CellsAsked.Any(query => query.Contains("reality"))).IsFalse();
+	}
+
+	[Test]
+	public async Task ABuilderChoosesWhichRealityTheirChangesAreFor()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+
+		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-editing"));
+		await Assert.That(RealityChip(cut, "NavMapRealityEvery").GetAttribute("aria-checked")).IsEqualTo("true")
+			.Because("someone looking at the first reality edits the map every one shares");
+		await Assert.That(_api.MoorAsked[^1]).EndsWith("&reality=%2A").Or.EndsWith("&reality=*");
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapPaint").ClickAsync();
+
+		await RealityChip(cut, "NavMapRealityOnly(The Umbra)").ClickAsync();
+		cut.WaitForAssertion(() => cut.FindAll(".map-note").Single(note => note.TextContent == "NavMapRealityOnlyNote(The Umbra)"));
+		await Assert.That(_api.Preferred).IsEmpty().Because("where changes go is not what the character looks at");
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapPaint").ClickAsync();
+		await cut.FindAll("button").First(button => button.TextContent.Contains("NavMapReview")).ClickAsync();
+
+		var planned = cut.FindAll(".map-review li").Select(change => change.TextContent).ToList();
+		await Assert.That(planned.Count).IsEqualTo(2).Because("what was planned for every reality stays in the plan");
+		await Assert.That(planned[0]).DoesNotContain("The Umbra:");
+		await Assert.That(planned[1]).Contains("The Umbra: ").And.Contains("@world/paint #66/umbra/");
+	}
+
+	[Test]
+	public async Task ThePlacesOfOneRealityAreNeverLeftUnderAnother()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		_api.MoorFails = "66/cells";
+
+		await RealityChip(cut, "The Umbra").ClickAsync();
+
+		cut.WaitForState(() => cut.FindAll("rect.map-place").Count == 0);
+		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
+	}
+
+	[Test]
+	public async Task PressingEditTwiceStartsEditingOnce()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		_api.MoorWaits = read.Task;
+		_api.MoorAsked.Clear();
+
+		AngleSharp.Dom.IElement Edit() => cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit");
+		var first = Edit().ClickAsync();
+		await Edit().ClickAsync();
+		read.SetResult();
+		await first;
+
+		cut.WaitForAssertion(() => cut.Find(".map-editing"));
+		await Assert.That(_api.MoorAsked.Count(asked => asked.StartsWith("66?", StringComparison.Ordinal))).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task AMapThatCannotBeReadForEveryRealityIsNotEditedForOne()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		_api.MoorFails = "66?";
+
+		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+
+		await Assert.That(cut.FindAll(".map-editing")).IsEmpty();
+		await Assert.That(RealityChip(cut, "normal").GetAttribute("aria-checked")).IsEqualTo("true");
 	}
 
 	[Test]

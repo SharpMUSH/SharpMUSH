@@ -286,6 +286,38 @@ public class RealityGameTests
 			await mediator.Send(new MoveObjectCommand(player, originalLocation, room.Object.DBRef));
 		}
 	}
+	/// <summary>A command object that perceives only the ordinary world still answers a ghost, and finds no other ghost.</summary>
+	[Test, NotInParallel(RealityGameServerFactory.WorldKey)]
+	public async Task AnObjectFindsWhoeverSetItsCodeOffInAnyReality()
+	{
+		var objects = Get<IObjectStore>();
+		var mediator = Get<IMediator>();
+		var policy = Get<RealityPolicy>();
+		var original = await policy.ConfigurationAsync();
+		var god = (await objects.GetObjectNodeAsync(new DBRef(1))).Expect<SharpPlayer>();
+		var room = (await objects.GetObjectNodeAsync(await mediator.Send(new CreateRoomCommand("ghost room", god)))).Expect<SharpRoom>();
+		async Task<SharpThing> Thing(string name, params string[] layers)
+		{
+			var thing = (await objects.GetObjectNodeAsync(await mediator.Send(new CreateThingCommand(name, room, god, room)))).Expect<SharpThing>();
+			await policy.SaveObjectAsync(thing.Object.Id!, ObjectReality.Default(thing.Object.DBRef) with { Receive = ["normal", "ghost"], Transmit = layers }, default);
+			return thing;
+		}
+
+		var commands = (await objects.GetObjectNodeAsync(await mediator.Send(new CreateThingCommand("commands", room, god, room)))).Expect<SharpThing>();
+		var ghost = await Thing("ghost", "ghost");
+		var another = await Thing("another ghost", "ghost");
+		try
+		{
+			await policy.SaveConfigurationAsync(new(1, true, ["normal", "ghost"]), default);
+			var parser = Factory.FunctionParser.FromState(ParserState.RootFor(commands.Object.DBRef) with { Enactor = ghost.Object.DBRef });
+
+			var said = await parser.EvaluateAsync(MarkupText.Plain($"[name(%#)]/[locate(%!,{another.Object.DBRef},a)]/[locate(%!,ghost,n)]"));
+
+			await Assert.That(said.ToPlainText()).IsEqualTo("ghost/#-1 NO MATCH/#-1 NO MATCH").Because("only by its reference, which its code already has as %#");
+		}
+		finally { await policy.SaveConfigurationAsync(original, default); }
+	}
+
 	[Test, NotInParallel(RealityGameServerFactory.WorldKey)]
 	public async Task GameAdministrationUsesLinkedPlayerCapability()
 	{

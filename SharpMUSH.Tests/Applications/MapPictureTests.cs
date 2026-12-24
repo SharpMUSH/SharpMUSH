@@ -266,6 +266,19 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task WhatARealityHasOfItsOwnShowsOverWhatIsTriedForEveryOne()
+	{
+		var look = new MapLook("a/b", 7, Pictures: new Dictionary<string, string> { ["oak"] = "{}", ["elm"] = "{}" },
+			Types: new Dictionary<string, string> { ["forest"] = "wood", ["water"] = "sea" });
+
+		var shown = look.Under(["MAP`TILES", "MAP`PICTURES`OAK", "MAP`LEGEND`FOREST`TILE", "MAP`LEGEND`WATER`LABEL"]);
+
+		await Assert.That((shown.Set, shown.Seed)).IsEqualTo((null, 7));
+		await Assert.That(shown.Pictures!.Keys).IsEquivalentTo(["elm"]);
+		await Assert.That(shown.Types!.Keys).IsEquivalentTo(["water"]);
+	}
+
+	[Test]
 	public async Task APictureIsServedByItsAddress()
 	{
 		var scene = await SceneAsync();
