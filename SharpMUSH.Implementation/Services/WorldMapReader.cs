@@ -47,6 +47,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
 
+	/// <summary>The tree a map's own pictures are in, one leaf each (<see cref="MapPictureSpec"/>).</summary>
+	public const string PicturesAttribute = "MAP`PICTURES";
+
 	/// <summary>What <see cref="TilesAttribute"/> holds for a map that is drawn plain, whatever the map it is inside uses.</summary>
 	public const string NoTiles = "none";
 
@@ -262,6 +265,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal),
 			await PalettesAsync(map, ct), await EffectsAsync(map, look.Effects, ct))
 		{
+			Pictures = await PicturesAsync(map, look.Pictures, ct),
+			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
 			TriedEdge = look.Edge,
 		};
@@ -301,6 +306,23 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		return palettes;
 	}
 
+	/// <summary>The pictures <paramref name="map"/> and the maps around it bring, the nearest map's of each id, in order of id; one that cannot be read is left out.</summary>
+	/// <param name="tried">What a builder is trying beside them; one of the same id is shown in its place.</param>
+	private async Task<IReadOnlyList<MapOwnPicture>> PicturesAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, CancellationToken ct)
+	{
+		var pictures = new SortedDictionary<string, MapOwnPicture>(StringComparer.Ordinal);
+		foreach (var (id, text) in (tried ?? new Dictionary<string, string>()).Where(picture => MapPaletteSpec.IsId(picture.Key)).Take(MapPictureSpec.Most))
+			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id.ToLowerInvariant(), new(id.ToLowerInvariant(), spec));
+		var seen = new HashSet<int>();
+		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
+		{
+			foreach (var (id, text) in await OwnTextsAsync(at, PicturesAttribute, MapPictureSpec.Most))
+				if (MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
+		}
+
+		return [.. pictures.Values.Take(MapPictureSpec.Most)];
+	}
+
 	/// <summary>What each leaf of <paramref name="tree"/> on <paramref name="map"/> itself holds, by name in lower case, in order of name.</summary>
 	private async Task<IReadOnlyList<(string Id, string Text)>> OwnTextsAsync(AnySharpObject map, string tree, int most) =>
 		await attributes.GetAttributePatternAsync(map, map, $"{tree}`*", checkParents: false,
@@ -321,6 +343,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			OwnSet = await OwnValueAsync(map, map, TilesAttribute) is { Length: > 0 } ownSet ? ownSet : null,
 			OwnPalette = await OwnValueAsync(map, map, PaletteAttribute) is { Length: > 0 } palette ? palette : null,
 			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
+			OwnPictures = [.. (await OwnTextsAsync(map, PicturesAttribute, MapPictureSpec.Most)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Text))],
+			InheritedPictures = above is null ? [] : [.. (await PicturesAsync(above, null, ct)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Spec.Write()))],
 			OwnEffects = [.. effects.Select(effect => new MapOwnEffectDto(effect.Id, effect.Text))],
 			InheritedEffects = above is null ? [] : [.. (await EffectsAsync(above, null, ct))
 				.Select(effect => new MapOwnEffectDto(effect.Id, MapEffectSpec.IsWritten(effect.Text) ? effect.Text : ""))],
@@ -744,7 +768,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 }
 
 /// <summary>A tile set, seed and effects to draw a map with in place of its own; null for any leaves the map's.</summary>
-public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null);
+/// <param name="Items">What stands on single places of the level drawn, over what is there.</param>
+/// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
+public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
+	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null);
 
 /// <summary>An effect as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>
@@ -753,6 +780,9 @@ public sealed record MapEffectText(string Id, string Text, AnySharpObject Holder
 	/// <summary>Whether that map holds it, rather than a builder trying it: only then is softcode run for it.</summary>
 	public bool Stored { get; init; }
 }
+
+/// <summary>A picture a map brings itself, and the id its places name it by.</summary>
+public sealed record MapOwnPicture(string Id, MapPictureSpec Spec);
 
 /// <summary>A stored map drawn with a tile set.</summary>
 /// <param name="Set">The set it names, <c>package/set</c>, installed or not.</param>
@@ -765,8 +795,14 @@ public sealed record TiledMap(AnySharpObject Map, IWorldMapSource Source, MapSpa
 	IReadOnlyDictionary<string, string> Legend, IReadOnlyDictionary<string, MapPaletteSpec> Palettes,
 	IReadOnlyList<MapEffectText> Effects)
 {
+	/// <summary>The pictures it and the maps around it bring themselves, in order of id.</summary>
+	public IReadOnlyList<MapOwnPicture> Pictures { get; init; } = [];
+
 	/// <summary>Whether some of it is what a builder is trying, who may edit the map.</summary>
 	public bool Tried { get; init; }
+
+	/// <summary>What a builder is trying on single places of the level drawn, in place of what stands there.</summary>
+	public IReadOnlyDictionary<(int X, int Y), MapItemSpot> TriedItems { get; init; } = new Dictionary<(int X, int Y), MapItemSpot>();
 
 	/// <summary>The effect a builder is trying for the ground past the edge, in place of the map's, or <c>none</c>; null for the map's.</summary>
 	public string? TriedEdge { get; init; }

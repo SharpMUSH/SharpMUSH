@@ -1,0 +1,21 @@
+.map-thumb {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 64px;
+	height: 64px;
+}
+
+.map-thumb > span {
+	background-repeat: no-repeat;
+}
+
+.map-thumb > .map-thumb-pixels {
+	image-rendering: pixelated;
+}
+
+.map-thumb img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+}

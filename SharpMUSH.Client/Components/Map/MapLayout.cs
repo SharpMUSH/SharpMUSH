@@ -411,6 +411,21 @@ public sealed class MapLayout
 	}
 
 	/// <summary>
+	/// The place an arrow key (dx, dy, down the screen) goes to from another, as steps along the map's own axes; on a hex map
+	/// <paramref name="big"/> takes the other of the two ways that lead that way.
+	/// </summary>
+	public (int X, int Y) Step(int dx, int dy, bool big) => (IsHex, IsPointy, dx, dy) switch
+	{
+		(true, false, 0, _) => (0, -dy),
+		(true, false, 1, _) => big ? (1, 0) : (1, -1),
+		(true, false, -1, _) => big ? (-1, 1) : (-1, 0),
+		(true, true, _, 0) => (dx, 0),
+		(true, true, _, -1) => big ? (-1, 1) : (0, 1),
+		(true, true, _, 1) => big ? (1, -1) : (0, -1),
+		_ => (dx, -dy),
+	};
+
+	/// <summary>
 	/// Where an arrow key takes <paramref name="room"/>: <paramref name="dx"/> and <paramref name="dy"/> are -1, 0 or 1
 	/// across and down the screen. A grid room moves a cell, a picture's room <see cref="PictureStep"/> pixels (five times
 	/// that with <paramref name="big"/>). A flat-topped hexagon has no east or west neighbour: left and right step to its
@@ -426,16 +441,7 @@ public sealed class MapLayout
 		}
 		var (x, y, _) = Spot(room);
 		var (q, r) = ((int)x, (int)y);
-		var (stepX, stepY) = (IsHex, IsPointy, dx, dy) switch
-		{
-			(true, false, 0, _) => (0, -dy),
-			(true, false, 1, _) => big ? (1, 0) : (1, -1),
-			(true, false, -1, _) => big ? (-1, 1) : (-1, 0),
-			(true, true, _, 0) => (dx, 0),
-			(true, true, _, -1) => big ? (-1, 1) : (0, 1),
-			(true, true, _, 1) => big ? (1, -1) : (0, -1),
-			_ => (dx, -dy),
-		};
+		var (stepX, stepY) = Step(dx, dy, big);
 		if (IsHex) return Taken(room, q + stepX, r + stepY, 1, 1) ? null : new(q + stepX, r + stepY, room.Level);
 		var (columns, rows) = (Math.Max(1, (int)Math.Round(room.Width / Cell)), Math.Max(1, (int)Math.Round(room.Height / Cell)));
 		return Taken(room, q + stepX, r + stepY, columns, rows) ? null : new(q + stepX, r + stepY, room.Level);

@@ -31,6 +31,7 @@ public sealed partial class TileSet
 	{
 		(Spec, Version, Side) = (spec, version, side);
 		_half = new(Halved);
+		_page = new(PageColours);
 	}
 
 	public PackageTileMapSpec Spec { get; }
@@ -51,7 +52,7 @@ public sealed partial class TileSet
 	public int Reach { get; private set; }
 
 	/// <summary>The height of the tallest picture that stands on a place, in pixels.</summary>
-	public int Tallest => Grounds.SelectMany(ground => ground.Cover).Select(cover => cover.Height + cover.Spec.Stray).DefaultIfEmpty(0).Max();
+	public int Tallest => Covers.Select(cover => cover.Height + cover.Spec.Stray).DefaultIfEmpty(0).Max();
 
 	public IReadOnlyList<TilePalette> Palettes { get; private set; } = [];
 
@@ -70,7 +71,7 @@ public sealed partial class TileSet
 	internal IReadOnlyList<int[]> WayKinds { get; private set; } = [];
 
 	/// <summary>The number of each colour in shadow.</summary>
-	internal byte[] Shade { get; } = new byte[256];
+	internal byte[] Shade { get; private init; } = new byte[PageSize];
 
 	/// <summary>
 	/// What a place of terrain <paramref name="type"/> is drawn as: a ground's number, or past the last of them a kind of
@@ -155,6 +156,16 @@ public sealed partial class TileSet
 
 	internal sealed record Way(TileWaySpec Spec, Art Tile, Art? Rim, IReadOnlySet<int> Over, IReadOnlySet<int> Joins);
 
+	/// <summary>What <paramref name="change"/> makes of evenly spread colours: <see cref="GradeSteps"/> of blue for each of green for each of red, from number 1.</summary>
+	private static int[] Grid(Func<int, int> change)
+	{
+		static int Channel(int step) => step * 255 / (GradeSteps - 1);
+		return [0, .. from red in Enumerable.Range(0, GradeSteps)
+			from green in Enumerable.Range(0, GradeSteps)
+			from blue in Enumerable.Range(0, GradeSteps)
+			select change(Channel(red) << 16 | Channel(green) << 8 | Channel(blue))];
+	}
+
 	private sealed class Builder(PackageTileMapSpec spec, ITilePictureCodec codec)
 	{
 		/// <summary>The most of a picture's width that melts away from each side, at its foot.</summary>
@@ -226,6 +237,7 @@ public sealed partial class TileSet
 
 			set.Frames = spec.Grounds.SelectMany(ground => ground.Cover.Select(cover => cover.Frames).Append(ground.Frames)).DefaultIfEmpty(1).Max();
 			set.Reach = ReachOf(set);
+			set.Open = set.OpenLayer();
 			Colours(set);
 			return set;
 		}
@@ -425,16 +437,6 @@ public sealed partial class TileSet
 		}
 
 		private static int Graded(TilePaletteSpec palette, int colour) => palette.Grade?.Grade(colour) ?? colour;
-
-		/// <summary>What <paramref name="change"/> makes of evenly spread colours: <see cref="GradeSteps"/> of blue for each of green for each of red, from number 1.</summary>
-		private static int[] Grid(Func<int, int> change)
-		{
-			static int Channel(int step) => step * 255 / (GradeSteps - 1);
-			return [0, .. from red in Enumerable.Range(0, GradeSteps)
-				from green in Enumerable.Range(0, GradeSteps)
-				from blue in Enumerable.Range(0, GradeSteps)
-				select change(Channel(red) << 16 | Channel(green) << 8 | Channel(blue))];
-		}
 
 		private Dictionary<int, int> Changes(TilePaletteSpec palette)
 		{

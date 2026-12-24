@@ -11022,4 +11022,100 @@
   <data name="NavMapEffectPackage" xml:space="preserve">
     <value>Fra en pakke</value>
   </data>
+  <data name="NavMapItems" xml:space="preserve">
+    <value>Gjenstander</value>
+  </data>
+  <data name="NavMapItemsNote" xml:space="preserve">
+    <value>Enkeltstående ting på kartet: en borg, et vrak, en portal. Bilder fra alle flissett kan brukes sammen.</value>
+  </data>
+  <data name="NavMapItemAdd" xml:space="preserve">
+    <value>Legg til en gjenstand</value>
+  </data>
+  <data name="NavMapItemClose" xml:space="preserve">
+    <value>Lukk bildene</value>
+  </data>
+  <data name="NavMapItemSearch" xml:space="preserve">
+    <value>Søk i bilder</value>
+  </data>
+  <data name="NavMapItemFrom" xml:space="preserve">
+    <value>Fra</value>
+  </data>
+  <data name="NavMapItemAllSets" xml:space="preserve">
+    <value>Alle flissett</value>
+  </data>
+  <data name="NavMapItemNone" xml:space="preserve">
+    <value>Ingen bilder passer.</value>
+  </data>
+  <data name="NavMapItemPlacing" xml:space="preserve">
+    <value>Klikk på kartet der {0} skal stå.</value>
+  </data>
+  <data name="NavMapItemMoving" xml:space="preserve">
+    <value>Klikk på kartet dit {0} skal.</value>
+  </data>
+  <data name="NavMapItemPutHere" xml:space="preserve">
+    <value>Sett den på {0}, {1}</value>
+  </data>
+  <data name="NavMapItemKeep" xml:space="preserve">
+    <value>Fortsett å plassere</value>
+  </data>
+  <data name="NavMapItemStop" xml:space="preserve">
+    <value>Slutt å plassere</value>
+  </data>
+  <data name="NavMapItemSize" xml:space="preserve">
+    <value>Størrelse</value>
+  </data>
+  <data name="NavMapItemAny" xml:space="preserve">
+    <value>Hvilket som helst</value>
+  </data>
+  <data name="NavMapItemWhich" xml:space="preserve">
+    <value>Hvilket bilde</value>
+  </data>
+  <data name="NavMapItemMove" xml:space="preserve">
+    <value>Flytt</value>
+  </data>
+  <data name="NavMapItemRemove" xml:space="preserve">
+    <value>Fjern gjenstanden</value>
+  </data>
+  <data name="NavMapItemNoGround" xml:space="preserve">
+    <value>Det er ikke noe terreng på {0}, {1}. Mal det først.</value>
+  </data>
+  <data name="NavMapItemsHere" xml:space="preserve">
+    <value>I denne delen av kartet</value>
+  </data>
+  <data name="NavMapItemOwn" xml:space="preserve">
+    <value>Kartets egne bilder</value>
+  </data>
+  <data name="NavMapItemUpload" xml:space="preserve">
+    <value>Last opp et bilde</value>
+  </data>
+  <data name="NavMapItemUploadNote" xml:space="preserve">
+    <value>En PNG, GIF eller WebP med gjennomsiktig bakgrunn, tegnet forfra.</value>
+  </data>
+  <data name="NavMapItemOwnFile" xml:space="preserve">
+    <value>Bildefil</value>
+  </data>
+  <data name="NavMapItemOwnName" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="NavMapItemOwnWidth" xml:space="preserve">
+    <value>Bredde i steder</value>
+  </data>
+  <data name="NavMapItemOwnLibrary" xml:space="preserve">
+    <value>Velg eller last opp en fil i mediebiblioteket.</value>
+  </data>
+  <data name="NavMapItemOwnSave" xml:space="preserve">
+    <value>Bruk dette bildet</value>
+  </data>
+  <data name="NavMapItemOwnDelete" xml:space="preserve">
+    <value>Slett bildet</value>
+  </data>
+  <data name="NavMapSettingsTileOther" xml:space="preserve">
+    <value>Bilde fra et annet sett</value>
+  </data>
+  <data name="NavMapPlanItem" xml:space="preserve">
+    <value>Sett {1} på sted {0}</value>
+  </data>
+  <data name="NavMapPlanClearItem" xml:space="preserve">
+    <value>Fjern gjenstanden fra sted {0}</value>
+  </data>
 </root>

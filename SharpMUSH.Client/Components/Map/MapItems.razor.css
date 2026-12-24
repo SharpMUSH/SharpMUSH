@@ -1,0 +1,124 @@
+.map-items {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+}
+
+.map-builder-title {
+	margin: 0;
+	font: 600 var(--text-base)/1.3 var(--font-ui);
+}
+
+.map-items-note {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.map-items-problem {
+	margin: 0;
+	color: var(--warn);
+}
+
+.map-items-subtitle {
+	margin: var(--space-3) 0 0;
+	color: var(--text-dim);
+	font: 600 var(--text-sm)/1.2 var(--font-ui);
+}
+
+.map-items-card {
+	display: grid;
+	gap: var(--space-3);
+	padding: var(--space-4);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface-2);
+}
+
+.map-items-head,
+.map-items-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.map-items-head {
+	flex-wrap: nowrap;
+}
+
+.map-items-row ::deep .mud-input-control {
+	flex: 1 1 8rem;
+}
+
+.map-items-row > .map-items-size {
+	flex: 0 1 8rem;
+}
+
+.map-items-which {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	max-height: 220px;
+	overflow-y: auto;
+}
+
+.map-items-which button,
+.map-items-item {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--text);
+	cursor: pointer;
+}
+
+.map-items-which button {
+	padding: var(--space-1);
+}
+
+.map-items-which .map-items-any {
+	min-width: 72px;
+}
+
+.map-items-which button[aria-pressed="true"],
+.map-items-item[aria-pressed="true"] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+
+.map-items-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+	gap: var(--space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	max-height: 320px;
+	overflow-y: auto;
+}
+
+.map-items-item,
+.map-items-own {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	width: 100%;
+	padding: var(--space-1) var(--space-3);
+	text-align: start;
+}
+
+.map-items-own {
+	flex-wrap: wrap;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+.map-items-name {
+	flex: 1 1 6rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.map-items-at {
+	color: var(--text-dim);
+	font-variant-numeric: tabular-nums;
+}

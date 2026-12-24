@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharpMUSH.Library.DiscriminatedUnions;
 
@@ -53,21 +54,32 @@ public sealed record MapField(string Id, MapFieldType Type)
 	/// <summary>A colour, <paramref name="usual"/> when it is left out.</summary>
 	public static MapField Colour(string id, string usual) => new(id, MapFieldType.Colour) { Default = usual };
 
+	private static double? NumberOf(JsonValue? value) => value?.GetValueKind() switch
+	{
+		// A number made here rather than read from text may be a whole one, which JsonValue does not give as a double.
+		JsonValueKind.Number => double.Parse(value.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture),
+		JsonValueKind.String when double.TryParse(value.GetValue<string>(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) => number,
+		_ => null,
+	};
+
+	private static bool? SwitchOf(JsonValue? value) => value is null ? null
+		: value.TryGetValue<bool>(out var on) || value.TryGetValue<string>(out var text) && bool.TryParse(text, out on) ? on : null;
+
 	/// <summary>Whether a browser may be told to show the picture at <paramref name="address"/>, or it is empty.</summary>
 	private static bool IsPicture(string address) => address.Length == 0 || address.Length <= 500 && !address.Any(letter => char.IsControl(letter) || char.IsWhiteSpace(letter) || letter is '\\' or '"')
 		&& (address.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || address.StartsWith('/') && !address.StartsWith("//", StringComparison.Ordinal));
 
-	/// <summary>What <paramref name="node"/> sets it to, or what is wrong with that.</summary>
+	/// <summary>What <paramref name="node"/> sets it to, or what is wrong with that. A number or a switch may be written as text, as it is in YAML.</summary>
 	public Result<MapSetting> Read(JsonNode? node)
 	{
 		var value = node as JsonValue;
 		switch (Type)
 		{
-			case MapFieldType.Number when value is not null && value.TryGetValue<double>(out var number) && number >= Least && number <= Most:
+			case MapFieldType.Number when NumberOf(value) is { } number && number >= Least && number <= Most:
 				return (MapSetting)Math.Clamp(Step == Math.Truncate(Step) ? Math.Round(number) : Math.Round(number, 2), Least, Most);
 			case MapFieldType.Colour when value is not null && value.TryGetValue<string>(out var text) && TileColours.Read(text) is { } colour:
 				return (MapSetting)("#" + TileColours.Hex(colour));
-			case MapFieldType.Switch when value is not null && value.TryGetValue<bool>(out var on):
+			case MapFieldType.Switch when SwitchOf(value) is { } on:
 				return (MapSetting)on;
 			case MapFieldType.Choice when value is not null && value.TryGetValue<string>(out var text) && Choices.Contains(text.Trim().ToLowerInvariant()):
 				return (MapSetting)text.Trim().ToLowerInvariant();

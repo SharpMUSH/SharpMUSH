@@ -11022,4 +11022,100 @@
   <data name="NavMapEffectPackage" xml:space="preserve">
     <value>Csomagból</value>
   </data>
+  <data name="NavMapItems" xml:space="preserve">
+    <value>Tárgyak</value>
+  </data>
+  <data name="NavMapItemsNote" xml:space="preserve">
+    <value>Egyedi dolgok a térképen: vár, roncs, kapu. Bármelyik csempekészlet képei használhatók bármelyik másikkal.</value>
+  </data>
+  <data name="NavMapItemAdd" xml:space="preserve">
+    <value>Tárgy hozzáadása</value>
+  </data>
+  <data name="NavMapItemClose" xml:space="preserve">
+    <value>Képek bezárása</value>
+  </data>
+  <data name="NavMapItemSearch" xml:space="preserve">
+    <value>Képek keresése</value>
+  </data>
+  <data name="NavMapItemFrom" xml:space="preserve">
+    <value>Innen</value>
+  </data>
+  <data name="NavMapItemAllSets" xml:space="preserve">
+    <value>Minden csempekészlet</value>
+  </data>
+  <data name="NavMapItemNone" xml:space="preserve">
+    <value>Nincs megfelelő kép.</value>
+  </data>
+  <data name="NavMapItemPlacing" xml:space="preserve">
+    <value>Kattints a térképen oda, ahol ez álljon: {0}.</value>
+  </data>
+  <data name="NavMapItemMoving" xml:space="preserve">
+    <value>Kattints a térképen oda, ahová ez kerüljön: {0}.</value>
+  </data>
+  <data name="NavMapItemPutHere" xml:space="preserve">
+    <value>Ide helyezem: {0}, {1}</value>
+  </data>
+  <data name="NavMapItemKeep" xml:space="preserve">
+    <value>Folyamatos elhelyezés</value>
+  </data>
+  <data name="NavMapItemStop" xml:space="preserve">
+    <value>Elhelyezés vége</value>
+  </data>
+  <data name="NavMapItemSize" xml:space="preserve">
+    <value>Méret</value>
+  </data>
+  <data name="NavMapItemAny" xml:space="preserve">
+    <value>Bármelyik</value>
+  </data>
+  <data name="NavMapItemWhich" xml:space="preserve">
+    <value>Melyik kép</value>
+  </data>
+  <data name="NavMapItemMove" xml:space="preserve">
+    <value>Áthelyezés</value>
+  </data>
+  <data name="NavMapItemRemove" xml:space="preserve">
+    <value>Tárgy eltávolítása</value>
+  </data>
+  <data name="NavMapItemNoGround" xml:space="preserve">
+    <value>Itt nincs terep: {0}, {1}. Előbb fesd meg.</value>
+  </data>
+  <data name="NavMapItemsHere" xml:space="preserve">
+    <value>A térkép ezen részén</value>
+  </data>
+  <data name="NavMapItemOwn" xml:space="preserve">
+    <value>A térkép saját képei</value>
+  </data>
+  <data name="NavMapItemUpload" xml:space="preserve">
+    <value>Kép feltöltése</value>
+  </data>
+  <data name="NavMapItemUploadNote" xml:space="preserve">
+    <value>Átlátszó hátterű PNG, GIF vagy WebP, szemből rajzolva.</value>
+  </data>
+  <data name="NavMapItemOwnFile" xml:space="preserve">
+    <value>Képfájl</value>
+  </data>
+  <data name="NavMapItemOwnName" xml:space="preserve">
+    <value>Név</value>
+  </data>
+  <data name="NavMapItemOwnWidth" xml:space="preserve">
+    <value>Szélesség helyekben</value>
+  </data>
+  <data name="NavMapItemOwnLibrary" xml:space="preserve">
+    <value>Válassz vagy tölts fel egy fájlt a médiatárból.</value>
+  </data>
+  <data name="NavMapItemOwnSave" xml:space="preserve">
+    <value>Kép használata</value>
+  </data>
+  <data name="NavMapItemOwnDelete" xml:space="preserve">
+    <value>Kép törlése</value>
+  </data>
+  <data name="NavMapSettingsTileOther" xml:space="preserve">
+    <value>Kép másik készletből</value>
+  </data>
+  <data name="NavMapPlanItem" xml:space="preserve">
+    <value>{1} a(z) {0} helyre</value>
+  </data>
+  <data name="NavMapPlanClearItem" xml:space="preserve">
+    <value>Tárgy levétele a(z) {0} helyről</value>
+  </data>
 </root>

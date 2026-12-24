@@ -19,7 +19,7 @@
    where it goes (to the nearest cell or hexagon, or on a picture to the point, kept on the picture), the chosen one
    is resized by its corners, and the arrow keys move it (Ctrl+Shift resizes it); each change goes to the page as
    OnReshape and is read out. The builder's fields do the same without a drag (portal-interop.js, mapEdit). *@
-<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
+<div class="map-frame @(Editing ? "map-frame--editing" : null) @(Placing ? "map-frame--placing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
     <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); --map-zoom: @Num(Zoom); --map-dots: @Px(DotSpacing);"
             data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
         @if (_pictured.Count > 0)
@@ -209,8 +209,10 @@
             @foreach (var place in _marked)
             {
                 var chosen = SelectedPlace == (place.X, place.Y);
-                <button type="button" class="map-room map-room--place @(chosen ? "map-room--selected" : null)" style="@PlaceButtonBox(place.X, place.Y) @PlaceStyle(place)"
+                var item = Editing && place.Tile is not null;
+                <button type="button" class="map-room map-room--place @(item ? "map-room--item" : null) @(item && !Placing ? "map-room--movable" : null) @(chosen ? "map-room--selected" : null)" style="@PlaceButtonBox(place.X, place.Y) @PlaceStyle(place)"
                         aria-pressed="@(chosen ? "true" : "false")" aria-label="@PlaceLabel(place)" title="@PlaceName(place)"
+                        data-room-id="@(item ? ItemId(place.X, place.Y) : null)" data-map-drag="@(item && !Placing ? "box" : null)" aria-describedby="@(item ? HintId : null)"
                         @onclick="() => OnPlace.InvokeAsync(place)">
                     @if (MapLegendStyle.Svg(Icon(place)) is { } svg)
                     {
@@ -324,6 +326,12 @@
     /// <summary>The view settled after a scroll or resize: the cells it shows, as (left, bottom, right, top).</summary>
     [Parameter] public EventCallback<(int Left, int Bottom, int Right, int Top)> OnView { get; set; }
 
+    /// <summary>The next place chosen gets an item, so what stands on the map is not dragged, and the pointer says so.</summary>
+    [Parameter] public bool Placing { get; set; }
+
+    /// <summary>A builder moved what stands on a place, by pointer or keys, to the place at (x, y).</summary>
+    [Parameter] public EventCallback<(MapCellDto From, int X, int Y)> OnMoveItem { get; set; }
+
     /// <summary>The place chosen for its panel, by position.</summary>
     [Parameter] public (int X, int Y)? SelectedPlace { get; set; }
 
@@ -433,7 +441,7 @@
         // Read in the order the eye does: rows top to bottom, cells left to right.
         _marked =
         [
-            .. _places.Where(place => place.Name is not null || place.Info.Count > 0 || place.Image is not null
+            .. _places.Where(place => place.Name is not null || Editing && place.Tile is not null || place.Info.Count > 0 || place.Image is not null
                                       || place.Room is { } room && !(Layout.Rooms.TryGetValue(room, out var drawn) && drawn.Placed))
                 .OrderByDescending(place => place.Y).ThenBy(place => place.X),
         ];
@@ -674,10 +682,40 @@
         if (_disposed) await ReleaseGesturesAsync();
     }
 
-    /// <summary>A room was dragged (x, y) pixels of the figure.</summary>
+    private const string ItemPrefix = "item:";
+
+    /// <summary>What a drag of the item on a place names it by.</summary>
+    private static string ItemId(int x, int y) => string.Create(CultureInfo.InvariantCulture, $"{ItemPrefix}{x},{y}");
+
+    private MapCellDto? Item(string id) => Editing && id.StartsWith(ItemPrefix, StringComparison.Ordinal) ? _marked.FirstOrDefault(place => place.Tile is not null && ItemId(place.X, place.Y) == id) : null;
+
+    /// <summary>Moves an item, and gives the name it has where it went, for the keyboard to follow it.</summary>
+    private async Task<string?> MoveItemAsync(MapCellDto item, int x, int y)
+    {
+        if ((item.X, item.Y) == (x, y)) return null;
+        if (!_placeAt.ContainsKey((x, y)))
+        {
+            await Announce(Loc["NavMapItemNoGround", x, y].Value);
+            return null;
+        }
+        await OnMoveItem.InvokeAsync((item, x, y));
+        await Announce(Loc["NavMapMovedTo", PlaceName(item), x, y].Value);
+        return ItemId(x, y);
+    }
+
+    /// <summary>A room, or the item on a place, was dragged (x, y) pixels of the figure. Gives the item's new name when it has one.</summary>
     [JSInvokable]
-    public Task Dragged(string id, double x, double y) =>
-        Room(id) is { } room ? ReshapeAsync(room, Layout.Moved(room, x / Zoom, y / Zoom)) : Task.CompletedTask;
+    public async Task<string?> Dragged(string id, double x, double y)
+    {
+        if (Item(id) is { } item)
+        {
+            var (centreX, centreY) = Layout.PlaceCentre(item.X, item.Y);
+            var (toX, toY) = Layout.PlaceAt(centreX + x / Zoom, centreY + y / Zoom);
+            return await MoveItemAsync(item, toX, toY);
+        }
+        if (Room(id) is { } room) await ReshapeAsync(room, Layout.Moved(room, x / Zoom, y / Zoom));
+        return null;
+    }
 
     /// <summary>A corner of a room was dragged (x, y) pixels of the figure.</summary>
     [JSInvokable]
@@ -695,7 +733,18 @@
     /// <paramref name="big"/>; with <paramref name="resize"/> it moves the room's east or south edge instead.
     /// </summary>
     [JSInvokable]
-    public Task Nudged(string id, int dx, int dy, bool big, bool resize)
+    public async Task<string?> Nudged(string id, int dx, int dy, bool big, bool resize)
+    {
+        if (Item(id) is { } item)
+        {
+            var (stepX, stepY) = Layout.Step(dx, dy, big);
+            return resize ? null : await MoveItemAsync(item, item.X + stepX, item.Y + stepY);
+        }
+        await NudgedAsync(id, dx, dy, big, resize);
+        return null;
+    }
+
+    private Task NudgedAsync(string id, int dx, int dy, bool big, bool resize)
     {
         if (Room(id) is not { } room) return Task.CompletedTask;
         if (!resize) return ReshapeAsync(room, Layout.Nudged(room, dx, dy, big));
@@ -1007,7 +1056,7 @@
     private string? PlaceStyle(MapCellDto place) => MapLegendStyle.Style(place.Tone ?? Terrain(place)?.Tone);
 
     /// <summary>What a place is called: its own name, else its label, else its terrain's.</summary>
-    private string PlaceName(MapCellDto place) => place.Name ?? place.Label ?? Terrain(place)?.Label ?? place.Type;
+    private string PlaceName(MapCellDto place) => place.Name ?? (Editing && place.Tile is { } tile ? MapNames.Picture(tile, Layout.Map.Tiles) : null) ?? place.Label ?? Terrain(place)?.Label ?? place.Type;
 
     /// <summary>The place's name, then its terrain, whether it is closed and why, and who is there, as a screen reader hears it.</summary>
     private string PlaceLabel(MapCellDto place) => string.Join(", ", new[]

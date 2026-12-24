@@ -67,9 +67,12 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 	}
 
 	/// <summary>The box of places a rectangle drawn with <paramref name="set"/> needs: those in it, and those that reach into it.</summary>
-	public (int Left, int Bottom, int Right, int Top) Near(TileSet set, int px, int py, int width, int height)
+	public (int Left, int Bottom, int Right, int Top) Near(TileSet set, int px, int py, int width, int height) => Near(set.Reach, px, py, width, height);
+
+	/// <param name="reach">How far places reach into it, in pixels.</param>
+	public (int Left, int Bottom, int Right, int Top) Near(int reach, int px, int py, int width, int height)
 	{
-		var (left, bottom, right, top) = Box(px - set.Reach, py - set.Reach, width + 2 * set.Reach, height + 2 * set.Reach);
+		var (left, bottom, right, top) = Box(px - reach, py - reach, width + 2 * reach, height + 2 * reach);
 		// Two places more: what a place is drawn as takes its neighbours, and a road's ground takes theirs.
 		return (left - 2, bottom - 2, right + 2, top + 2);
 	}

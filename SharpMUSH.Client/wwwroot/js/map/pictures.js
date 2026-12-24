@@ -14,7 +14,7 @@ import { Flock } from './flock.js';
 import { falls, flashes, laid, stirs } from './effects.js';
 import { lightning } from './lightning.js';
 import { painted, shaded } from './painter.js';
-import { between, paletteRows } from './palette.js';
+import { alike, between, paletteRows } from './palette.js';
 
 const FRAME_MS = 345;
 // A smooth set's frames each melt into the next over this long, in steps this far apart.
@@ -251,7 +251,7 @@ export function mount(canvas, dotNet) {
         painter ??= shaded(canvas) ?? painted(canvas, next.side);
         if (!painter) return;
         const rows = paletteRows(next.palette, next.smooth), light = lightOf(unlit() ? { ...next.palette, light: null } : next.palette), another = state?.set !== next.set;
-        if (!after || another || rows.some((value, i) => value !== after[i]) || JSON.stringify(light) !== JSON.stringify(lightAfter)) {
+        if (!after || another || !alike(rows, after) || JSON.stringify(light) !== JSON.stringify(lightAfter)) {
             const now = performance.now(), fades = after && !another;
             [before, lightBefore] = fades ? [between(before, after, fade(now)), lightBetween(lightBefore, lightAfter, fade(now))] : [rows, light];
             [after, lightAfter, faded] = [rows, light, fades ? now : -FADE_MS];

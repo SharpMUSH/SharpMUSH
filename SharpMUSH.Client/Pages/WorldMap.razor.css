@@ -19,6 +19,31 @@
 	min-width: 0;
 }
 
+.map-placing-top {
+	margin-bottom: calc(-1 * var(--space-4));
+}
+
+/* While an item waits for its place: what to do, kept over the map as it scrolls. */
+.map-placing {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-4);
+	border: 1px solid var(--accent);
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--text);
+}
+
+.map-placing > span {
+	flex: 1 1 14rem;
+}
+
 .map-note {
 	color: var(--text-dim);
 	margin: 0;

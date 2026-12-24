@@ -60,6 +60,8 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				Icon = WorldPlaceData.Render(data, "icon"),
 				Tone = WorldPlaceData.Render(data, "tone")?.ToLowerInvariant(),
 				Label = WorldPlaceData.Render(data, "label"),
+				Tile = WorldPlaceData.Render(data, "tile"),
+				TileSize = WorldPlaceData.TileSize(data),
 				Badge = WorldPlaceData.Render(data, "badge"),
 				Image = WorldPlaceData.Render(data, "image"),
 				Info = WorldPlaceData.Info(data),

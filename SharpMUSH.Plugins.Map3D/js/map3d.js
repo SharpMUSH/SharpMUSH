@@ -216,6 +216,7 @@ class Map3D {
 		this.forgetTiles(onto);
 		onto.tiles = made;
 		if (spread) this.measure();
+		else this.overhang(onto);
 		this.remake(onto);
 		return lost;
 	}
@@ -428,13 +429,19 @@ class Map3D {
 			const { edge } = level.tiles ?? {};
 			if (edge) take(box, edge.x, edge.z, edge.w, edge.d);
 			level.box = box.left < box.right ? box : null;
-			level.outer = (level.tiles?.things ?? []).filter(([x, , z, , , tall]) => Math.min(x - box.left, box.right - x, z - box.top, box.bottom - z) < tall);
+			this.overhang(level);
 			if (level.box) take(all, (box.left + box.right) / 2, (box.top + box.bottom) / 2, box.right - box.left, box.bottom - box.top);
 		}
 		if (this.scene.picture) take(all, this.scene.picture.w / UNIT / 2, this.scene.picture.h / UNIT / 2, this.scene.picture.w / UNIT, this.scene.picture.h / UNIT);
 		this.box = all.left < all.right ? all : { left: 0, right: 1, top: 0, bottom: 1 };
 		this.gap = fullGap(this.levels.length, Math.max(this.box.right - this.box.left, this.box.bottom - this.box.top));
 		this.refit();
+	}
+
+	/** Notes what stands so near a level's sides that its top may be past them. */
+	overhang(level) {
+		const { box } = level;
+		level.outer = box ? (level.tiles?.things ?? []).filter(([x, , z, , , tall]) => Math.min(x - box.left, box.right - x, z - box.top, box.bottom - z) < tall) : [];
 	}
 
 	/** Rooms alone, and the places of a graph, have no ground between them: a sheet as wide as the map says they are one level. */
@@ -957,6 +964,7 @@ class Map3D {
 
 	/** The dyed picture with most of a level's land in it: one past the land's sides may hold nothing but the top of a tree. */
 	fullest({ box, tiles }) {
+		if (!box) return undefined;
 		const land = ({ box: [x, z, w, d] }) => Math.max(0, Math.min(x + w, box.right) - Math.max(x, box.left)) * Math.max(0, Math.min(z + d, box.bottom) - Math.max(z, box.top));
 		return tiles.pictures.reduce((most, one) => one.cloth && land(one) > (most ? land(most) : 0) ? one : most, null)?.cloth;
 	}
@@ -1043,7 +1051,8 @@ class Map3D {
 
 	/** Rain, snow or whatever falls over a level, behind what stands in front of it. */
 	renderParticles({ index, tiles, box }, m, alpha) {
-		if (!this.tools.falls(tiles.over) || !tiles.field || this.quiet) return;
+		if (!this.tools.falls(tiles.over)) return tiles.falling?.rest();
+		if (!tiles.field || this.quiet) return;
 		const { gl, camera } = this, base = this.height(index), above = this.levels[index + 1], b = box ?? this.box;
 		const seen = Math.max(6, 1.2 * this.across() * Math.max(1, this.aspect)), land = 1.5 * Math.max(b.right - b.left, b.bottom - b.top);
 		tiles.falling ??= this.tools.particles(gl);
