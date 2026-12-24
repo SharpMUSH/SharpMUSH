@@ -8,6 +8,7 @@
   "listedIn": ["@world"],
   "sections": [
     {"id": "painting", "heading": "Painting one reality", "lookup": "world reality painting"},
+    {"id": "items", "heading": "Items in one reality", "lookup": "world reality items"},
     {"id": "settings", "heading": "Settings of one reality", "lookup": "world reality settings"},
     {"id": "walking", "heading": "Walking", "lookup": "world reality walking"},
     {"id": "viewing", "heading": "What each player sees", "lookup": "world reality viewing"},
@@ -20,6 +21,7 @@
 A world map can differ from one [@reality] layer to another: an umbral version of a forest, a bridge that only the dead can cross. It stays one map, with one set of rooms and attributes. Places are painted, and settings set, for one reality alone; everything else is the same in all of them.
 
 - [world reality painting]: places, sides, names and data of one reality
+- [world reality items]: a ruin or a castle that stands in one reality alone
 - [world reality settings]: pictures, colours, effects and legend of one reality
 - [world reality walking]: which reality's walls stop a player
 - [world reality viewing]: the switch on the World map, and who is told of a reality
@@ -71,6 +73,10 @@ wall/open
 The north side of 4,4,0 in umbra is as it ordinarily is.
 ```
 
+Rooms are not painted: `@world/room` puts a room on a place in every reality. Give a room another description for a reality with `@reality/describe`.
+
+## Items in one reality
+
 An item, such as a ruin, stands in one reality alone when its data is given for that one. In a place's data `null` puts the ordinary value back, so an empty picture takes an ordinary item away there (see [world tile items]):
 
 ```sharp
@@ -83,8 +89,6 @@ Output:
 Set the data of 2,3,0 in umbra.
 Set the data of 4,1,0 in umbra.
 ```
-
-Rooms are not painted: `@world/room` puts a room on a place in every reality. Give a room another description for a reality with `@reality/describe`.
 
 ## Settings of one reality
 
