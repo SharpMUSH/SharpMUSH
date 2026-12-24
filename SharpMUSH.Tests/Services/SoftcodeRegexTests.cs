@@ -53,7 +53,7 @@ public class SoftcodeRegexTests
 	/// The cache is one static, least-recently-used bound shared by the whole test process, and
 	/// <see cref="ConcurrentMissesDoNotPushTheCacheOverItsBound"/> fills it past capacity on purpose. Run
 	/// alongside it, the first instance here can be evicted between the two calls and the identity check
-	/// depend on cache state therefore take turns; the rest of the class still runs in parallel.
+	/// fail. Tests that depend on cache state therefore take turns; the rest of the class still runs in parallel.
 	/// </remarks>
 	[Test, NotInParallel(CacheState)]
 	public async Task TheSamePatternIsOnlyBuiltOnce()
@@ -76,10 +76,8 @@ public class SoftcodeRegexTests
 	}
 
 	/// <summary>
-	/// The bound exists because the pattern text is player-supplied. It is a least-recently-used bound,
-	/// not a stop-admitting one: a cache that refuses everything once full would let the first thousand
-	/// patterns a server saw lock out every pattern after them, including the ones actually being used.
-	/// So this both fills it past capacity and then checks a fresh pattern still gets in.
+	/// The bound exists because the pattern text is player-supplied, so it holds however many patterns
+	/// arrive at once.
 	/// </summary>
 	[Test, NotInParallel(CacheState)]
 	public async Task ConcurrentMissesDoNotPushTheCacheOverItsBound()
@@ -94,25 +92,39 @@ public class SoftcodeRegexTests
 			})));
 
 		await Assert.That(SoftcodeRegex.CachedCount).IsLessThanOrEqualTo(SoftcodeRegex.Capacity);
+	}
 
-		// And a pattern arriving after saturation is still admitted, or the cache is useless on any
-		// server that has been up long enough to see a thousand of them. Eventually, not instantly:
-		// MemoryCache compacts on a background thread, and until it has caught up with a burst this
-		// size a Set is simply dropped. Retried rather than slept on, and bounded so it can still fail.
-		var readmitted = false;
-		for (var attempt = 0; attempt < 100 && !readmitted; attempt++)
+	/// <summary>
+	/// A server that has been up for a while has a full cache, and a new pattern still has to be kept the
+	/// first time it is built: one that is turned away is compiled again on its next use.
+	/// </summary>
+	[Test, NotInParallel(CacheState)]
+	public async Task EveryNewPatternIsKeptWhenTheCacheIsFull()
+	{
+		var builtTwice = Enumerable.Range(0, SoftcodeRegex.Capacity * 3)
+			.Count(i => !ReferenceEquals(
+				SoftcodeRegex.Create($"^kept{i}$", RegexOptions.None),
+				SoftcodeRegex.Create($"^kept{i}$", RegexOptions.None)));
+
+		await Assert.That(builtTwice).IsEqualTo(0);
+	}
+
+	/// <summary>A pattern in regular use outlives any number of patterns used once.</summary>
+	[Test, NotInParallel(CacheState)]
+	public async Task APatternInUseIsNotPushedOutByOnesUsedOnce()
+	{
+		var hot = SoftcodeRegex.Create("^hot (.*)$", RegexOptions.None);
+		var rebuilt = 0;
+		for (var i = 0; i < SoftcodeRegex.Capacity * 3; i++)
 		{
-			var first = SoftcodeRegex.Create("^admitted after the flood$", RegexOptions.None);
-			readmitted = ReferenceEquals(first,
-				SoftcodeRegex.Create("^admitted after the flood$", RegexOptions.None));
-			if (!readmitted)
+			SoftcodeRegex.Create($"^once{i}$", RegexOptions.None);
+			if (i % 100 == 0 && !ReferenceEquals(hot, SoftcodeRegex.Create("^hot (.*)$", RegexOptions.None)))
 			{
-				await Task.Delay(20);
+				rebuilt++;
 			}
 		}
 
-		await Assert.That(readmitted).IsTrue()
-			.Because("a bound that stops admitting for good would lock out the patterns actually in use");
+		await Assert.That(rebuilt).IsEqualTo(0);
 	}
 
 	/// <summary>
