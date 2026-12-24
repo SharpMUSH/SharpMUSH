@@ -97,6 +97,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- A server that has seen more than 1,024 different softcode patterns keeps each new one from its first use, instead of
+  sometimes compiling it again on the next.
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
   code. A command object that did not transmit their reality answered them with nothing.
 - The package queue finds a dependency in the remote it comes from when that remote names no branch, as SharpMUSH Official
