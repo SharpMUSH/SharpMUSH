@@ -20804,6 +20804,14 @@
     ],
     "sections": [
       {
+        "id": "list",
+        "lookup": "world tile list",
+        "heading": "Sets that come with the map",
+        "aliases": [
+          "tile set list"
+        ]
+      },
+      {
         "id": "example",
         "lookup": "world tiles example",
         "heading": "A small island",
@@ -20894,6 +20902,12 @@
         "id": "code-layers",
         "lookup": "world tile layers softcode",
         "heading": "Layers from softcode",
+        "aliases": []
+      },
+      {
+        "id": "package-layers",
+        "lookup": "world tile layers packages",
+        "heading": "Layers from packages",
         "aliases": []
       },
       {

@@ -42,6 +42,18 @@ Two version numbers matter:
   or a picture can show behind it. Each can keep to some levels, and softcode can give one for each player. The
   map's settings have an editor for them; they are kept in ``MAP`LAYERS`<name>``. A tile set can bring torches, glowing
   ground and creatures. See `help world tile layers`.
+- Packages can bring map effects. A softcode or tile map package lists kinds of layer of its own under `map_layers:`
+  (package format 1.34), made of light, fog, tints and particles, which can be small moving pictures. An attribute in the
+  slot `engine/map-layer` puts layers on every map, for each player. A plugin draws with a script of its own through
+  `engine/map-effect`. Map settings offers all of them, and a map can leave a package's layers out. See
+  `help world tile layers packages`.
+- Eighteen tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon, Blossom,
+  Far Shores), Modern (City, Manor House), Science Fiction (Star Map, Station, Frontier, Neon City), Horror (Gothic),
+  Historical (Middle Sea, Steamworks, Front Line) and Adventure (Lost Jungle, Wasteland). Together they cover every MSSP
+  genre and subgenre, and a map's settings list the sets for the game's own genre first. The packages also bring fifteen
+  kinds of layer, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
+  `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
+  (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 
