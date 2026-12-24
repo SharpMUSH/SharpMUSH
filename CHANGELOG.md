@@ -73,9 +73,13 @@ Two version numbers matter:
 - `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
   cell. A longer exit is a longer line, and on a hex map exits slant as the hexagons do. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
   draw, and rooms a builder stored on one cell, are listed under it.
+- Bulletin boards (bboards 1.14.0) keep what each reader has read, and what they follow, in id sets instead of an
+  attribute per post, so `+bbread`, `+bblist` and `+bbnext` stay quick on boards with hundreds of posts. Updating the
+  package moves everyone's marks over in the background, once.
 
 ### Fixed
 
+- `+bbscan` puts commas between the numbers of the posts with new comments.
 - The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
   instead of the real clock.
 
