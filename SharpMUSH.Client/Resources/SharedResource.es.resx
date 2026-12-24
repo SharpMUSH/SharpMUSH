@@ -11230,7 +11230,7 @@
     <value>Distancia, en lugares</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>El terreno y los muros planeados cuentan cuando se aplican.</value>
+    <value>El terreno planeado cuenta cuando se aplica.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Se ve, y también lo que hay detrás</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Visión en el lado {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Muros</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Elige qué dibujar y arrastra por los lados de los lugares del mapa.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Qué dibujar</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Cómo dibuja el arrastre</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>A lo largo de los lados</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Alrededor de los lugares que abarca</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>En el otro sentido</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Deshacer {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Dejar de dibujar</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Dibujando: {0}. Arrastra por los lados de los lugares o haz clic en un lado.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Dibujando: {0}. Arrastra un recuadro sobre los lugares que quieras rodear o haz clic en uno.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Ventana</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Cortina</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Nadie pasa. La visión sigue las reglas del mapa: los muros la detienen salvo que lo cambies.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Nadie pasa, pero se ve a través.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Solo pasa quien tiene la llave. Define la llave en el juego con @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Solo se pasa en un sentido, el de la flecha.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Se pasa libremente, pero no se ve a través.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Quita lo que hay en un lado: muros, cerraduras, ventanas y cortinas.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Deja un lado como está en todas las demás realidades.</value>
   </data>
 </root>

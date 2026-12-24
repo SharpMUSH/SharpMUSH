@@ -11230,7 +11230,7 @@
     <value>Как далеко, в местах</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Запланированные местность и стены учитываются после применения.</value>
+    <value>Запланированная местность учитывается после применения.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Видно, и дальше тоже</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Обзор на стороне {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Стены</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Выберите, что рисовать, и проведите вдоль сторон мест на карте.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Что рисовать</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Как рисует движение</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>Вдоль сторон</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Вокруг охваченных мест</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>В другую сторону</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Отменить: {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Закончить рисование</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Вы рисуете: {0}. Проведите вдоль сторон мест или щёлкните одну сторону.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Вы рисуете: {0}. Обведите рамкой места, которые нужно окружить, или щёлкните одно место.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Окно</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Занавес</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Никто не пройдёт. Обзор подчиняется правилам карты: стены его закрывают, если вы это не измените.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Никто не пройдёт, но сквозь него видно.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Пройдёт только тот, у кого есть ключ. Ключ задаётся в игре командой @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Пройти можно только в одну сторону, туда, куда указывает стрелка.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Пройти можно свободно, но сквозь него не видно.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Убирает то, что есть на стороне: стены, замки, окна и занавесы.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Возвращает стороне тот вид, который она имеет во всех других реальностях.</value>
   </data>
 </root>

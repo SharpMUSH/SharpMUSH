@@ -333,30 +333,64 @@ public sealed class MapLayout
 	/// </summary>
 	public IEnumerable<(double X1, double Y1, double X2, double Y2)> Outline(IReadOnlySet<(int X, int Y)> places)
 	{
-		(string Side, int X, int Y)[] sides = (IsHex, IsPointy) switch
-		{
-			(false, _) => [("n", 0, 1), ("e", 1, 0), ("s", 0, -1), ("w", -1, 0)],
-			(true, false) => [("n", 0, 1), ("ne", 1, 0), ("se", 1, -1), ("s", 0, -1), ("sw", -1, 0), ("nw", -1, 1)],
-			(true, true) => [("ne", 0, 1), ("e", 1, 0), ("se", 1, -1), ("sw", 0, -1), ("w", -1, 0), ("nw", -1, 1)],
-		};
 		foreach (var (x, y) in places)
 		{
-			foreach (var (side, dx, dy) in sides)
+			foreach (var side in Sides)
 			{
-				if (places.Contains((x + dx, y + dy))) continue;
-				if (HexEdge(x, y, side) is var (x1, y1, x2, y2, _, _) && IsHex)
-				{
-					yield return (x1, y1, x2, y2);
-					continue;
-				}
-				var (left, top, width, height) = PlaceBox(x, y);
-				yield return side switch
-				{
-					"n" => (left, top, left + width, top),
-					"e" => (left + width, top, left + width, top + height),
-					"s" => (left + width, top + height, left, top + height),
-					_ => (left, top + height, left, top),
-				};
+				var (beyondX, beyondY, _) = MapSides.Beyond(SpaceKind, x, y, side);
+				if (places.Contains((beyondX, beyondY)) || SideLine(x, y, side) is not var (x1, y1, x2, y2, _, _)) continue;
+				yield return (x1, y1, x2, y2);
+			}
+		}
+	}
+
+	/// <summary>The space the places are laid out in.</summary>
+	public string SpaceKind => Space?.Kind ?? MapSpaces.Square;
+
+	/// <summary>The sides of a place, clockwise from the north.</summary>
+	public IReadOnlyList<string> Sides => MapSides.Of(SpaceKind);
+
+	/// <summary>
+	/// Side <paramref name="side"/> of the place at (x, y), clockwise round it, and the way out across it as a unit vector on
+	/// screen; null for up, down or a side such a place does not have.
+	/// </summary>
+	public (double X1, double Y1, double X2, double Y2, double Dx, double Dy)? SideLine(int x, int y, string side)
+	{
+		if (IsHex) return HexEdge(x, y, side);
+		var (left, top, width, height) = PlaceBox(x, y);
+		return side switch
+		{
+			"n" => (left, top, left + width, top, 0, -1),
+			"e" => (left + width, top, left + width, top + height, 1, 0),
+			"s" => (left + width, top + height, left, top + height, 0, 1),
+			"w" => (left, top + height, left, top, -1, 0),
+			_ => null,
+		};
+	}
+
+	private IEnumerable<(Corner From, Corner To)> Edges((int X, int Y) place) => Sides.Select(side => SideLine(place.X, place.Y, side))
+		.OfType<(double X1, double Y1, double X2, double Y2, double Dx, double Dy)>().Select(line => (Corner.At(line.X1, line.Y1), Corner.At(line.X2, line.Y2)));
+
+	/// <summary>The corner of a place nearest to a point of the drawing.</summary>
+	public Corner NearestCorner(double x, double y) =>
+		Edges(PlaceAt(x, y)).Select(edge => edge.From).MinBy(corner => corner.Distance(new(x, y)));
+
+	/// <summary>The corners a side joins to <paramref name="corner"/>.</summary>
+	public IReadOnlyList<Corner> CornersBeside(Corner corner) =>
+		[.. Enumerable.Range(0, 12).Select(turn => PlaceAt(corner.X + 4 * Math.Cos((turn + 0.5) * Math.PI / 6), corner.Y + 4 * Math.Sin((turn + 0.5) * Math.PI / 6)))
+			.Distinct().SelectMany(Edges).Where(edge => edge.From == corner || edge.To == corner)
+			.Select(edge => edge.From == corner ? edge.To : edge.From).Distinct()];
+
+	/// <summary>The places whose middle is inside a box of the drawing.</summary>
+	public IEnumerable<(int X, int Y)> PlacesOver(double left, double top, double right, double bottom)
+	{
+		var (west, south, east, north) = PlacesIn(left, top, right, bottom);
+		for (var y = south; y <= north; y++)
+		{
+			for (var x = west; x <= east; x++)
+			{
+				var (cx, cy) = PlaceCentre(x, y);
+				if (cx >= left && cx <= right && cy >= top && cy <= bottom) yield return (x, y);
 			}
 		}
 	}

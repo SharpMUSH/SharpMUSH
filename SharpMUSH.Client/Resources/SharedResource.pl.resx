@@ -11230,7 +11230,7 @@
     <value>Jak daleko, w miejscach</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Planowany teren i ściany liczą się dopiero po zastosowaniu.</value>
+    <value>Planowany teren liczy się dopiero po zastosowaniu.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Widoczny, widać też dalej</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Widoczność przy stronie {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Ściany</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Wybierz, co rysować, a potem przeciągnij wzdłuż boków miejsc na mapie.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Co rysować</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Jak rysuje przeciągnięcie</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>Wzdłuż boków</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Wokół objętych miejsc</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>W drugą stronę</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Cofnij: {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Zakończ rysowanie</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Rysujesz: {0}. Przeciągnij wzdłuż boków miejsc albo kliknij jeden bok.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Rysujesz: {0}. Zaznacz ramką miejsca do otoczenia albo kliknij jedno miejsce.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Okno</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Zasłona</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Nikt nie przejdzie. Widoczność zależy od zasad mapy: ściany ją zasłaniają, chyba że to zmienisz.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Nikt nie przejdzie, ale widać na drugą stronę.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Przejdzie tylko ten, kto ma klucz. Klucz ustawia się w grze poleceniem @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Przejść można tylko w jedną stronę, tę, którą wskazuje strzałka.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Można swobodnie przejść, ale nic przez nią nie widać.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Usuwa to, co jest na boku: ściany, zamki, okna i zasłony.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Przywraca bok do stanu z każdej innej rzeczywistości.</value>
   </data>
 </root>

@@ -16921,7 +16921,7 @@
     <value>How far, in places</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Planned paint and walls count once they are applied.</value>
+    <value>Planned paint counts once it is applied.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Seen, and seen past</value>
@@ -16949,5 +16949,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Sight at side {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Walls</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Pick what to draw, then drag along the sides of places on the map.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>What to draw</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>How a drag draws</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>Along the sides</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Around the places it covers</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>Point the other way</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Undo {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Stop drawing</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Drawing: {0}. Drag along the sides of places, or click one side.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Drawing: {0}. Drag a box over the places to go around, or click one place.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Curtain</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Nobody walks through it. Sight follows the map's rules, which stop it at walls unless you change them.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Nobody walks through it, but it can be seen through.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Only those with the key walk through it. Set the key in the game, with @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Walked through one way only. The arrow shows which way.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Walked through freely, but not seen through.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Takes away what is on a side: walls, locks, windows and curtains.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Puts a side back as it is in every other reality.</value>
   </data>
 </root>

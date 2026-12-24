@@ -927,4 +927,124 @@ public class MapPlanTests
 		plan.Drop(plan.Changes[0].Key);
 		await Assert.That(Seen(0)).IsEqualTo("0");
 	}
+
+	private static MapWallBrush Brush(string key) => MapWallBrush.For("umbra").Single(brush => brush.Key == key);
+
+	/// <summary>The vale read whole: a wall with a reason east of 0,0, a lock north of 2,2, and a window east of 3,3.</summary>
+	private static MapCellsDto ValeCells() => new(0, 0, 0, 4, 4, [],
+		[new(0, 0, "e", MapWallKinds.Wall, "A hedge."), new(2, 2, "n", MapWallKinds.Lock, null), new(3, 3, "e", MapWallKinds.Wall, null)], false)
+	{ Panes = [new(3, 3, "e", MapSight.Clear)] };
+
+	private static string Walls(MapCellsDto cells) => string.Join(' ', cells.Walls.Select(wall => $"{wall.X},{wall.Y}/{wall.Side}:{wall.Kind}").Order());
+
+	[Test]
+	public async Task AWallAlongARowIsOneCommandAndShowsBeforeItIsApplied()
+	{
+		var plan = new MapPlan(Vale()) { Stored = ValeCells() };
+
+		// Along the tops of 0,4 to 2,4 and down the east side of 2,4 and 2,3, as a drag gives them: from the outside.
+		await Assert.That(plan.DrawSides([new(0, 5, "s"), new(1, 5, "s"), new(2, 5, "s"), new(3, 4, "w"), new(3, 3, "w")], 0, Brush("wall"), " A cliff. ")).IsTrue();
+
+		var change = plan.Changes.Single();
+		await Assert.That((change.Kind, change.Other, change.Name)).IsEqualTo((MapChangeKind.Walls, "wall", "5"));
+		await Assert.That(change.Steps).IsEquivalentTo(
+		[
+			new MapStep("@world/wall #50/0,4,0:2,4/n=wall,A cliff.", "t(match(wall none closed,worldway(#50,0,4,0,n)))", "1"),
+			new MapStep("@world/wall #50/2,3,0:2,4/e=wall,A cliff.", "t(match(wall none closed,worldway(#50,2,3,0,e)))", "1"),
+		]);
+		var shown = plan.Preview(ValeCells());
+		await Assert.That(shown.Walls).Count().IsEqualTo(8);
+		await Assert.That(shown.Walls.Count(wall => wall.Reason == "A cliff.")).IsEqualTo(5);
+
+		plan.Drop(change.Key);
+		await Assert.That(Walls(plan.Preview(ValeCells()))).IsEqualTo(Walls(ValeCells()));
+	}
+
+	[Test]
+	public async Task WhatStandsAlreadyIsNotDrawnAgain()
+	{
+		var plan = new MapPlan(Vale()) { Stored = ValeCells() };
+
+		await Assert.That(plan.DrawSides([new(0, 0, "e"), new(1, 0, "w")], 0, Brush("wall"), "")).IsFalse().Because("it is a wall, and keeps its reason");
+		await Assert.That(plan.DrawSides([new(1, 1, "n")], 0, Brush("open"), "")).IsFalse();
+		await Assert.That(plan.DrawSides([new(3, 3, "e")], 0, Brush("window"), "")).IsFalse();
+		await Assert.That(plan.Changes).IsEmpty();
+
+		await Assert.That(plan.DrawSides([new(0, 0, "e")], 0, Brush("wall"), "A fence.")).IsTrue();
+		// A window made a plain wall is a wall already: only sight changes.
+		await Assert.That(plan.DrawSides([new(3, 3, "e")], 0, Brush("wall"), "")).IsTrue();
+		await Assert.That(Commands(plan.Changes[1])).IsEquivalentTo(["@world/sight #50/3,3,0/e="]);
+		// Past the window read, what stands is not known.
+		await Assert.That(plan.DrawSides([new(20, 20, "n")], 0, Brush("open"), "")).IsTrue();
+	}
+
+	[Test]
+	public async Task AWindowAndACurtainSetBothWalkingAndSight()
+	{
+		var plan = new MapPlan(Vale()) { Stored = ValeCells() };
+
+		plan.DrawSides([new(1, 1, "e"), new(1, 2, "e")], 0, Brush("window"), "");
+		plan.DrawSides([new(2, 2, "n")], 0, Brush("curtain"), "not told");
+
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(
+		[
+			"@world/wall #50/1,1,0:1,2/e=wall", "@world/sight #50/1,1,0:1,2/e=clear",
+			"@world/wall #50/2,2,0/n=open", "@world/sight #50/2,2,0/n=blocked",
+		]);
+		var shown = plan.Preview(ValeCells());
+		await Assert.That(shown.Panes).IsEquivalentTo([new MapPaneDto(3, 3, "e", "clear"), new(1, 1, "e", "clear"), new(1, 2, "e", "clear"), new(2, 2, "n", "blocked")]);
+		await Assert.That(Walls(shown)).IsEqualTo("0,0/e:wall 1,1/e:wall 1,2/e:wall 3,3/e:wall");
+
+		// The eraser takes all of it away.
+		plan.DrawSides([new(1, 1, "e"), new(2, 2, "n"), new(0, 0, "e")], 0, Brush("open"), "");
+		await Assert.That(Commands(plan.Changes[^1])).IsEquivalentTo(["@world/wall #50/1,1,0/e=open", "@world/wall #50/0,0,0/e=open", "@world/sight #50/1,1,0/e=", "@world/sight #50/2,2,0/n="]);
+		await Assert.That(Walls(plan.Preview(ValeCells()))).IsEqualTo("1,2/e:wall 3,3/e:wall");
+	}
+
+	[Test]
+	public async Task AOneWaySideLeadsOutOfThePlaceItIsDrawnOn()
+	{
+		var plan = new MapPlan(Vale()) { Stored = ValeCells() };
+
+		plan.DrawSides([new(1, 2, "s"), new(2, 2, "s")], 0, Brush("oneway"), "");
+		await Assert.That(Commands(plan.Changes[0])).IsEquivalentTo(["@world/wall #50/1,2,0:2,2/s=oneway"]);
+		await Assert.That(plan.DrawSides([new(1, 2, "s")], 0, Brush("oneway"), "")).IsFalse();
+		await Assert.That(plan.DrawSides([new(1, 1, "n")], 0, Brush("oneway"), "")).IsTrue();
+		await Assert.That(plan.Preview(ValeCells()).Walls.Where(wall => wall.Kind == MapWallKinds.OneWay))
+			.IsEquivalentTo([new MapWallDto(1, 1, "n", "oneway", null), new(2, 2, "s", "oneway", null)]);
+	}
+
+	[Test]
+	public async Task TheLastThingDoneToASideCounts()
+	{
+		var plan = new MapPlan(Vale()) { Stored = ValeCells() };
+
+		plan.Side(1, 1, 0, "n", "lock", "");
+		plan.DrawSides([new(1, 1, "n"), new(2, 1, "n")], 0, Brush("wall"), "");
+		await Assert.That(Walls(plan.Preview(ValeCells()))).Contains("1,1/n:wall");
+		plan.Side(1, 1, 0, "n", "open", "");
+
+		await Assert.That(plan.Changes.Select(change => change.Kind)).IsEquivalentTo([MapChangeKind.Walls, MapChangeKind.Side]);
+		await Assert.That(Walls(plan.Preview(ValeCells()))).DoesNotContain("1,1/n");
+		// Another level has its own.
+		await Assert.That(plan.Preview(ValeCells() with { Level = 1 }).Walls).Count().IsEqualTo(3);
+	}
+
+	[Test]
+	public async Task WallsOfOneRealityAreItsOwn()
+	{
+		var plan = new MapPlan(Umbra()) { Stored = ValeCells() };
+
+		plan.DrawSides([new(1, 1, "n")], 0, Brush("wall"), "");
+		plan.DrawSides([new(0, 0, "e")], 0, Brush(MapPlan.OrdinarySide), "");
+
+		await Assert.That(plan.Changes[0].Reality).IsEqualTo("umbra");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(
+			["@world/wall #50/umbra/1,1,0/n=wall", "@world/wall #50/umbra/0,0,0/e=", "@world/sight #50/umbra/0,0,0/e="]);
+		await Assert.That(plan.Changes[1].Steps[0].Check).IsEqualTo(
+			"cor(strmatch(worldway(#50,0,0,0,e),none),not(comp(worldway(#50/umbra,0,0,0,e),worldway(#50,0,0,0,e))))");
+
+		plan.Turn(Vale());
+		await Assert.That(Walls(plan.Preview(ValeCells()))).IsEqualTo(Walls(ValeCells())).Because("the ordinary map is as it was");
+	}
 }

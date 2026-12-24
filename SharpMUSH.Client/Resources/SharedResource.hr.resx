@@ -11230,7 +11230,7 @@
     <value>Koliko daleko, u mjestima</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Planirani teren i zidovi vrijede tek kad se primijene.</value>
+    <value>Planirani teren vrijedi tek kad se primijeni.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Vidi se, i ono iza njega</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Vidljivost na strani {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Zidovi</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Odaberi što crtaš, a zatim povuci uz strane mjesta na karti.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Što se crta</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Kako povlačenje crta</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>Uz strane</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Oko obuhvaćenih mjesta</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>U drugom smjeru</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Poništi: {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Prestani crtati</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Crtaš: {0}. Povuci uz strane mjesta ili klikni jednu stranu.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Crtaš: {0}. Povuci okvir preko mjesta koja želiš okružiti ili klikni jedno mjesto.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Prozor</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Zavjesa</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Nitko ne prolazi. Vidljivost slijedi pravila karte: zidovi je zaustavljaju, osim ako to promijeniš.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Nitko ne prolazi, ali se kroz njega vidi.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Prolazi samo tko ima ključ. Ključ postavi u igri naredbom @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Prolazi se samo u jednom smjeru, onom koji pokazuje strelica.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Prolazi se slobodno, ali se kroz nju ne vidi.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Uklanja ono što je na strani: zidove, brave, prozore i zavjese.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Vraća stranu na ono što je u svim drugim stvarnostima.</value>
   </data>
 </root>

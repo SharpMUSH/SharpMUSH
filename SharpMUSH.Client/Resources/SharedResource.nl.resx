@@ -11230,7 +11230,7 @@
     <value>Hoe ver, in plaatsen</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Gepland terrein en geplande muren tellen pas mee als ze zijn toegepast.</value>
+    <value>Gepland terrein telt pas mee als het is toegepast.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Zichtbaar, zicht gaat verder</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Zicht bij zijde {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Muren</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Kies wat je tekent en sleep dan langs de zijden van plaatsen op de kaart.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Wat je tekent</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Hoe slepen tekent</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>Langs de zijden</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Rond de plaatsen die het bedekt</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>De andere kant op</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>{0} ongedaan maken</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Stoppen met tekenen</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Je tekent: {0}. Sleep langs de zijden van plaatsen of klik op één zijde.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Je tekent: {0}. Sleep een kader over de plaatsen om eromheen te tekenen of klik op één plaats.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Raam</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Gordijn</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Niemand loopt erdoor. Zicht volgt de regels van de kaart: muren houden het tegen, tenzij je dat wijzigt.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Niemand loopt erdoor, maar je kunt erdoor kijken.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Alleen wie de sleutel heeft, komt erdoor. Stel de sleutel in het spel in met @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Je kunt er maar in één richting door, die van de pijl.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Je loopt er vrij door, maar kunt er niet doorheen kijken.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Haalt weg wat op een zijde staat: muren, sloten, ramen en gordijnen.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Zet een zijde terug zoals die in elke andere realiteit is.</value>
   </data>
 </root>

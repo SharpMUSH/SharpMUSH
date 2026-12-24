@@ -33,7 +33,7 @@ Sight and walking are separate. A closed lake can be seen across, and a window l
 
 When one place sees another, it is seen from there too. Sight stays on one level of the map: a place never sees one above or below it.
 
-In the portal, pick Edit map and choose a place. "Shade what cannot be seen from here" shows its view, with your planned changes to terrain types and sides counted.
+In the portal, pick Edit map and choose a place. "Shade what cannot be seen from here" shows its view, with your planned changes to terrain types and sides counted. Walls draws windows and curtains on the map.
 
 ::: seealso
 - [@world]
@@ -105,9 +105,9 @@ Output of the lines with `think`:
 
 ## Sight at one side
 
-`@world/sight <map>[/<reality>]/<x>,<y>[,<z>]/<side>=[<clear or blocked>]`
+`@world/sight <map>[/<reality>]/<x>,<y>[,<z>][:<x2>,<y2>]/<side>=[<clear or blocked>]`
 
-Sets what sight does at one side, whatever stands there: a window in a wall, or a curtain across an open side. The place on the other side shares it. It stays when the wall is changed. With nothing after `=`, the map's rules decide again (see [world sight walls]). The sides are those [@world wall] takes, except up and down.
+Sets what sight does at one side, whatever stands there: a window in a wall, or a curtain across an open side. The place on the other side shares it. It stays when the wall is changed. With nothing after `=`, the map's rules decide again (see [world sight walls]). The sides are those [@world wall] takes, except up and down, and so is the box of places.
 
 ```sharp
 > @world/sight Vale/1,1/e=clear

@@ -75,6 +75,9 @@ Two version numbers matter:
   reality can have its own rules, so the umbra can see through walls. `worldsight()` lists the places seen from a
   place and `worldline()` tells whether one sees another and what is in the way. In Edit map, a builder sets all of it and
   shades what cannot be seen from a place. See `help world sight`.
+- Walls are drawn on the World map itself. In Edit map, Walls has walls, windows, locked and one-way sides, curtains and
+  an eraser: drag along the sides of places, or a box to go round some, see it on the map, then review and apply.
+  `@world/wall`, `@world/lock` and `@world/sight` take a box of places, so a long wall is one command.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 

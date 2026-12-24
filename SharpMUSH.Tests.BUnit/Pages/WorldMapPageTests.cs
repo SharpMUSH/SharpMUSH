@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Web;
 using System.Globalization;
 using System.Net;
 using Bunit;
@@ -1433,8 +1434,56 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(seen).Contains((0, 1)).And.DoesNotContain((3, 1));
 		await Assert.That(cut.FindAll(".map-unseen").Count).IsEqualTo(1);
 
+		// A room chosen on the map is looked from too, from the place it stands on.
+		var room = cut.FindComponent<MapCanvas>().Instance.Layout.Rooms.Values.First(room => room is { Placed: true, Region: false, Level: 0 });
+		await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnSelect.InvokeAsync(room.Room.Id));
+		var (x, y, _) = cut.FindComponent<MapCanvas>().Instance.Layout.Spot(room);
+		await Assert.That(cut.FindComponent<MapCanvas>().Instance.InSight!).Contains(((int)x, (int)y));
+
 		await Press(cut, "NavMapLeaveEdit");
 		await Assert.That(cut.FindAll(".map-unseen")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABuilderDrawsWallsOnTheMap()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+		await Assert.That(cut.FindAll(".map-pen")).IsEmpty();
+		await Press(cut, "NavMapSideStatewall");
+
+		// Across the middle of place 0,1, from one corner of its top side to the other.
+		var layout = cut.FindComponent<MapCanvas>().Instance.Layout;
+		var pen = cut.FindComponent<MapWallPen>().Instance;
+		var (x1, y1, x2, y2, _, _) = layout.SideLine(0, 1, "n")!.Value;
+		PointerEventArgs At(double x, double y, long buttons = 1) =>
+			new() { OffsetX = (x - pen.Left) * pen.Zoom, OffsetY = (y - pen.Top) * pen.Zoom, Buttons = buttons, PointerId = 7, PointerType = "mouse" };
+		var walls = cut.FindAll(".map-wall").Count;
+
+		await cut.Find(".map-pen").TriggerEventAsync("onpointermove", At((x1 + x2) / 2, y1 + 4, buttons: 0));
+		await Assert.That(cut.FindAll(".map-pen-line--next").Count).IsEqualTo(1).Because("the side a press would take shows first");
+		await cut.Find(".map-pen").TriggerEventAsync("onpointerdown", At(x1, y1));
+		await cut.Find(".map-pen").TriggerEventAsync("onpointermove", At(x2, y2));
+		await Assert.That(cut.FindAll(".map-pen-line").Count).IsEqualTo(1);
+		// A second finger gives the drag up; the next one counts.
+		await cut.Find(".map-pen").TriggerEventAsync("onpointerdown", new PointerEventArgs { PointerId = 8, PointerType = "touch" });
+		await Assert.That(cut.FindAll(".map-pen-line")).IsEmpty();
+		await cut.Find(".map-pen").TriggerEventAsync("onpointerdown", At(x1, y1));
+		await cut.Find(".map-pen").TriggerEventAsync("onpointermove", At(x2, y2));
+		await cut.Find(".map-pen").TriggerEventAsync("onpointerup", At(x2, y2, buttons: 0));
+
+		cut.WaitForState(() => cut.FindAll(".map-wall").Count == walls + 1);
+		await Press(cut, "NavMapReview");
+		await Assert.That(cut.FindAll(".map-pen")).IsEmpty().Because("the map is only looked at while the plan is reviewed");
+		await Assert.That(cut.Find(".map-review-commands").TextContent).IsEqualTo("@world/wall #59/0,1,0/n=wall");
+		await Press(cut, "NavMapBackToMap");
+		await cut.FindAll(".map-walls button").First(button => button.TextContent.Contains("NavMapWallsUndo")).ClickAsync();
+		await Assert.That(cut.FindAll(".map-wall").Count).IsEqualTo(walls);
+		await Press(cut, "NavMapWallsStop");
+		await Assert.That(cut.FindAll(".map-pen")).IsEmpty();
 	}
 
 	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>

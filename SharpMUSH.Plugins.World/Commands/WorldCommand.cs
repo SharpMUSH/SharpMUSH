@@ -23,7 +23,7 @@ using CB = SharpMUSH.Library.Definitions.CommandBehavior;
 namespace SharpMUSH.Plugins.World.Commands;
 
 /// <summary>
-/// <c>@world[/&lt;switch&gt;] &lt;map&gt;[/&lt;reality&gt;][/&lt;x&gt;,&lt;y&gt;[,&lt;z&gt;][/&lt;side&gt;]][=&lt;value&gt;]</c>: makes an object a stored
+/// <c>@world[/&lt;switch&gt;] &lt;map&gt;[/&lt;reality&gt;][/&lt;x&gt;,&lt;y&gt;[,&lt;z&gt;][:&lt;x2&gt;,&lt;y2&gt;][/&lt;side&gt;]][=&lt;value&gt;]</c>: makes an object a stored
 /// map and paints, walls, names and fills in its places, and places rooms on them. A graph map's places have no sides:
 /// <c>/link</c> makes named ways between them, which <c>/wall</c> and <c>/lock</c> take in place of a side. Every change needs control of the
 /// map; reading it, examine. A locked side opens for whoever passes its key, as an exit's <c>@lock</c> does.
@@ -106,10 +106,21 @@ public static partial class WorldCommand
 				? await Say(await DescribeAsync(record), "")
 				: await Say("Which place? Give it as <map>/<x>,<y>[,<z>].", "#-1 NO PLACE");
 		}
+		var graph = record.Space == MapSpaces.Graph;
+		// A side may be set for a box of places at once: the wall of a whole row.
+		if (!graph && parts[1].Contains(':') && (switches.Contains("WALL") || switches.Contains("LOCK") || switches.Contains("SIGHT")))
+			return await BoxAsync() switch
+			{
+				WorldBox { Count: > WorldStore.MaxSides } many =>
+					await Say($"That is {many.Count} places, more than {WorldStore.MaxSides} at once; set their sides in parts.", "#-1 TOO MANY PLACES"),
+				WorldBox box when switches.Contains("WALL") => await WallAsync(box),
+				WorldBox box when switches.Contains("LOCK") => await LockAsync(box),
+				WorldBox box => await SightAsync(box),
+				null => new CallState("#-1 BAD PLACE"),
+			};
 		if (WorldPosition.Parse(parts[1]) is not { } at)
 			return await Say($"{parts[1]} is not a place: give it as <x>,<y> or <x>,<y>,<z>.", "#-1 BAD PLACE");
 
-		var graph = record.Space == MapSpaces.Graph;
 		if (switches.Contains("LINK")) return graph ? await LinkAsync(at) : await Say("Only a graph map's places are linked; give a side to /wall instead.", "#-1 NOT A GRAPH MAP");
 		if (switches.Contains("WALL")) return graph ? await WallWayAsync(at) : await WallAsync(at);
 		if (switches.Contains("LOCK")) return graph ? await LockWayAsync(at) : await LockAsync(at);
@@ -135,21 +146,34 @@ public static partial class WorldCommand
 			return await Say($"{name} is now a world map.", dbref.ToString());
 		}
 
+		// The places parts[1] names, <x>,<y>[,<z>][:<x2>,<y2>]; null once told that it names none.
+		async ValueTask<WorldBox?> BoxAsync()
+		{
+			var range = parts[1].Split(':', 2, StringSplitOptions.TrimEntries);
+			if (WorldPosition.Parse(range[0]) is not { } from)
+			{
+				await notify.Notify(executor, "Which places? Give them as <map>/<x>,<y>[,<z>][:<x2>,<y2>].");
+				return null;
+			}
+			if (range.Length < 2) return from;
+			if (range[1].Count(letter => letter == ',') == 1 && WorldPosition.Parse($"{range[1]},{from.Z}") is { } corner) return new WorldBox(from, corner);
+			await notify.Notify(executor, $"{range[1]} is not a corner: give it as <x2>,<y2>.");
+			return null;
+		}
+
+		// "The north side of 3,4,0 is", or for a box of places "The north sides of 7 places are".
+		string SideOf(WorldBox box, WorldSide side, bool capital = true) =>
+			$"{(capital ? "The" : "the")} {WorldGrid.Word(side)} {(box.Count == 1 ? $"side of {box.From}" : $"sides of {box.Count} places")}{only}";
+		static string Are(WorldBox box) => box.Count == 1 ? "is" : "are";
+		static string Ordinarily(WorldBox box) => box.Count == 1 ? "is as it ordinarily is" : "are as they ordinarily are";
+
 		async ValueTask<Option<CallState>> PaintAsync()
 		{
-			var range = parts.Length > 1 ? parts[1].Split(':', 2, StringSplitOptions.TrimEntries) : [];
-			if (range.Length == 0 || WorldPosition.Parse(range[0]) is not { } from)
-				return await Say("Which places? Give them as <map>/<x>,<y>[,<z>][:<x2>,<y2>].", "#-1 NO PLACE");
-			var to = from;
-			if (range.Length == 2)
-			{
-				if (WorldPosition.Parse($"{range[1]},{from.Z}") is not { } corner)
-					return await Say($"{range[1]} is not a corner: give it as <x2>,<y2>.", "#-1 BAD PLACE");
-				to = corner;
-			}
-			var covers = (Math.Abs((long)to.X - from.X) + 1) * (Math.Abs((long)to.Y - from.Y) + 1);
-			if (covers > WorldStore.MaxPaint)
-				return await Say($"That is {covers} places, more than {WorldStore.MaxPaint} at once; paint it in parts.", "#-1 TOO MANY PLACES");
+			if (parts.Length < 2) return await Say("Which places? Give them as <map>/<x>,<y>[,<z>][:<x2>,<y2>].", "#-1 NO PLACE");
+			if (await BoxAsync() is not { } box) return new CallState("#-1 BAD PLACE");
+			if (box.Count > WorldStore.MaxPaint)
+				return await Say($"That is {box.Count} places, more than {WorldStore.MaxPaint} at once; paint it in parts.", "#-1 TOO MANY PLACES");
+			var (from, to) = box;
 
 			var type = string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
 			if (type is not null && (type.Length > MaxTypeLength || !TypePattern().IsMatch(type)))
@@ -165,7 +189,7 @@ public static partial class WorldCommand
 			}, painted.ToString());
 		}
 
-		async ValueTask<Option<CallState>> WallAsync(WorldPosition place)
+		async ValueTask<Option<CallState>> WallAsync(WorldBox places)
 		{
 			if (parts.Length < 3 || WorldGrid.ParseSide(parts[2], record.Space) is not { } side)
 				return await NoSideAsync();
@@ -181,30 +205,30 @@ public static partial class WorldCommand
 			if (edge is not { } set) return await Say("A side is open, wall, oneway or lock.", "#-1 BAD EDGE");
 			if (reality is not null && setting[0].Length == 0)
 			{
-				await store.SetEdgeAsync(land, place.X, place.Y, place.Z, side, null, null);
-				return await Say($"The {WorldGrid.Word(side)} side of {place}{only} is as it ordinarily is.", "");
+				await store.SetEdgeAsync(land, places, side, null, null);
+				return await Say($"{SideOf(places, side)} {Ordinarily(places)}.", "");
 			}
 			var reason = setting.Length > 1 && setting[1].Length > 0 ? setting[1] : null;
-			await store.SetEdgeAsync(land, place.X, place.Y, place.Z, side, set, reason);
+			await store.SetEdgeAsync(land, places, side, set, reason);
 			var what = set switch
 			{
 				WorldEdge.Open => "open",
-				WorldEdge.Wall => "a wall",
+				WorldEdge.Wall => places.Count == 1 ? "a wall" : "walls",
 				WorldEdge.OneWayOut => "one way, out",
 				_ => "locked",
 			};
-			return await Say(await NotedAsync($"The {WorldGrid.Word(side)} side of {place}{only} is now {what}."), "");
+			return await Say(await NotedAsync($"{SideOf(places, side)} {Are(places)} now {what}."), "");
 		}
 
-		async ValueTask<Option<CallState>> SightAsync(WorldPosition place)
+		async ValueTask<Option<CallState>> SightAsync(WorldBox places)
 		{
 			if (parts.Length < 3 || WorldGrid.ParseSide(parts[2], record.Space) is not { } side) return await NoSideAsync();
 			if (side is WorldSide.Up or WorldSide.Down) return await Say("Sight stays on one level: up and down have none to set.", "#-1 NO SIDE");
 			var given = (value ?? "").Trim().ToLowerInvariant();
 			if (given is not ("" or MapSight.Clear or MapSight.Blocked))
 				return await Say("Sight at a side is clear or blocked; with nothing after =, the map's rules decide.", "#-1 BAD SIGHT");
-			await store.SetSightAsync(land, place.X, place.Y, place.Z, side, given.Length > 0 ? given : null);
-			var where = $"the {WorldGrid.Word(side)} side of {place}{only}";
+			await store.SetSightAsync(land, places, side, given.Length > 0 ? given : null);
+			var where = SideOf(places, side, capital: false);
 			return await Say(given switch
 			{
 				MapSight.Clear => await NotedAsync($"Sight now passes {where}."),
@@ -324,21 +348,21 @@ public static partial class WorldCommand
 			Say($"Which side? A {record.Space} place's sides are {WorldGrid.SideLetters(record.Space)}: give one as <map>/<x>,<y>[,<z>]/<side>.",
 				"#-1 NO SIDE");
 
-		async ValueTask<Option<CallState>> LockAsync(WorldPosition place)
+		async ValueTask<Option<CallState>> LockAsync(WorldBox places)
 		{
 			if (parts.Length < 3 || WorldGrid.ParseSide(parts[2], record.Space) is not { } side)
 				return await NoSideAsync();
 			if (string.IsNullOrWhiteSpace(value))
 			{
-				await store.SetLockAsync(land, place.X, place.Y, place.Z, side, null);
-				return await Say($"The {WorldGrid.Word(side)} side of {place}{only} is {(reality is null ? "now open" : "as it ordinarily is")}.", "");
+				await store.SetLockAsync(land, places, side, null);
+				return await Say($"{SideOf(places, side)} {(reality is null ? $"{Are(places)} now open" : Ordinarily(places))}.", "");
 			}
 			var keys = parser.ServiceProvider.GetRequiredService<IBooleanExpressionParser>();
 			var bound = await keys.BindAsync(value.Trim(), executor);
 			if (bound is not string key)
 				return await Say($"I don't understand that key: {(bound is Error<string> error ? error.Value : "")}", ErrorMessages.Returns.InvalidLock);
-			await store.SetLockAsync(land, place.X, place.Y, place.Z, side, await StampAsync(key));
-			return await Say(await NotedAsync($"The {WorldGrid.Word(side)} side of {place}{only} is now locked."), "");
+			await store.SetLockAsync(land, places, side, await StampAsync(key));
+			return await Say(await NotedAsync($"{SideOf(places, side)} {Are(places)} now locked."), "");
 		}
 
 		// Each object the key names is kept as its objid, as @lock keeps it, so the key fails once the object is

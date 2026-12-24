@@ -134,10 +134,34 @@
 	stroke-linecap: round;
 }
 
+.map-wall-under {
+	stroke: var(--surface);
+	stroke-width: 7;
+	stroke-linecap: round;
+}
+
 /* A locked way: passable for some, so broken rather than solid. */
 .map-wall--lock {
 	stroke: var(--accent);
 	stroke-dasharray: 8 6;
+}
+
+/* Where sight is set apart from what stands on a side: a window's light gap, or a curtain's dots. */
+.map-pane {
+	stroke: var(--surface);
+	stroke-width: 2;
+}
+
+.map-pane--clear {
+	stroke: var(--info);
+	stroke-width: 6;
+}
+
+.map-pane--blocked {
+	stroke: var(--text);
+	stroke-width: 5;
+	stroke-dasharray: 0.1 9;
+	stroke-linecap: round;
 }
 
 /* A graph map's way between two places. */

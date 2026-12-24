@@ -1,0 +1,78 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The wall pen's box: what to draw, along sides or round places, and why a mover is refused there. The drawing is done on
+   the map (MapWallPen); each drag joins the plan as one change. *@
+<section class="map-builder-section map-walls" aria-labelledby="map-walls-title">
+    <h3 id="map-walls-title" class="map-builder-title">@Loc["NavMapWalls"]</h3>
+    <p class="map-walls-note">@Loc["NavMapWallsNote"]</p>
+    <div class="map-walls-row" role="group" aria-label="@Loc["NavMapWallsBrush"]">
+        @foreach (var brush in MapWallBrush.For(Plan.Reality))
+        {
+            var taken = Tool.Brush?.Key == brush.Key;
+            <MudButton Variant="@ButtonKinds.Variant(Kind(brush))" Color="@ButtonKinds.Color(Kind(brush))" Size="Size.Small"
+                       aria-pressed="@(taken ? "true" : "false")" OnClick="() => TakeAsync(taken ? null : brush)">
+                @Loc[Label(brush)]
+            </MudButton>
+        }
+    </div>
+    @if (Tool.Brush is { } drawing)
+    {
+        <p class="map-walls-note" role="status">@Loc[$"NavMapWallsAbout{drawing.Key}"]</p>
+        <MudRadioGroup T="bool" Value="Tool.Around" ValueChanged="SetAroundAsync" aria-label="@Loc["NavMapWallsShape"]">
+            <MudRadio T="bool" Value="false" Dense="true">@Loc["NavMapWallsAlong"]</MudRadio>
+            <MudRadio T="bool" Value="true" Dense="true">@Loc["NavMapWallsAround"]</MudRadio>
+        </MudRadioGroup>
+        @if (drawing.State == "oneway")
+        {
+            <MudCheckBox T="bool" @bind-Value="Tool.Reverse" Label="@Loc["NavMapWallsReverse"]" Dense="true" />
+        }
+        @if (drawing.Refuses)
+        {
+            <MudTextField T="string" @bind-Value="Tool.Reason" Label="@Loc["NavMapSideReason"]" Variant="Variant.Outlined" Immediate="true" />
+        }
+    }
+    @if (Last is { } last)
+    {
+        <div class="map-walls-row">
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => UndoAsync(last)">@Loc["NavMapWallsUndo", $"{Loc[Label(last.Other!)].Value} × {last.Name}"]</MudButton>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapWallTool Tool { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>A brush was taken or put down, or draws another way.</summary>
+    [Parameter] public EventCallback OnTool { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private ButtonKind Kind(MapWallBrush brush) => Tool.Brush?.Key == brush.Key ? ButtonKind.Primary : ButtonKind.Secondary;
+
+    private MapChange? Last => Plan.Changes.LastOrDefault(change => change.Kind == MapChangeKind.Walls && change.Reality == Plan.Reality && change.Sides[0].Z == Level);
+
+    private Task TakeAsync(MapWallBrush? brush)
+    {
+        Tool.Brush = brush;
+        return OnTool.InvokeAsync();
+    }
+
+    private Task SetAroundAsync(bool around)
+    {
+        Tool.Around = around;
+        return OnTool.InvokeAsync();
+    }
+
+    private Task UndoAsync(MapChange change)
+    {
+        Plan.Drop(change.Key);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>The string that names a brush.</summary>
+    public static string Label(MapWallBrush brush) => Label(brush.Key);
+
+    public static string Label(string brush) => brush is "window" or "curtain" ? $"NavMapWalls{brush}" : $"NavMapSideState{brush}";
+}

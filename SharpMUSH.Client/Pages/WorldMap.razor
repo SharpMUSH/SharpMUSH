@@ -207,7 +207,15 @@
                     }
                     else
                     {
-                        @if (Placing is { } waiting)
+                        @if (Drawing is { } drawing)
+                        {
+                            <div class="map-placing-top" @ref="_placingTop"></div>
+                            <div class="map-placing" role="status">
+                                <span>@drawing</span>
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => _builder?.StopDrawing())">@Loc["NavMapWallsStop"]</MudButton>
+                            </div>
+                        }
+                        else if (Placing is { } waiting)
                         {
                             <div class="map-placing-top" @ref="_placingTop"></div>
                             <div class="map-placing" role="status">
@@ -222,7 +230,7 @@
                         <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                    Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                    Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="ShownCells()" Placing="@(Placing is not null)" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                   Cells="ShownCells()" Placing="@(Placing is not null)" Pen="@(_editing ? _builder?.Pen : null)" OnDrawn="DrawnAsync" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
@@ -422,13 +430,18 @@
     /// <summary>What the builder is to do on the map while an item is being placed; null when none is.</summary>
     private string? Placing => _editing && _builder is { Placing: true } builder ? builder.PlacingText : null;
 
+    /// <summary>What the builder is drawing on the sides of places; null when they are not.</summary>
+    private string? Drawing => _editing && _builder is { Pen: not null } builder ? builder.PenText : null;
+
+    private Task DrawnAsync(IReadOnlyList<MapSide> sides) => _builder?.DrawAsync(sides) ?? Task.CompletedTask;
+
     /// <summary>Where the bar over the map starts, which stays put as the bar follows the page.</summary>
     private ElementReference _placingTop;
 
-    /// <summary>The builder took a picture, or stopped: the map comes into view for the click that puts it down.</summary>
+    /// <summary>The builder took a picture or a wall brush, or stopped: the map comes into view for what they do on it.</summary>
     private async Task PlacingAsync()
     {
-        if (Placing is null) return;
+        if (Placing is null && Drawing is null) return;
         // The page draws the bar over the map first.
         await Task.Yield();
         try
@@ -472,9 +485,14 @@
     /// <summary>How far a builder asked to see from the place they chose; null shows no sight.</summary>
     private int? _sight;
 
+    /// <summary>The place that is looked from: the one chosen, or the one the room chosen stands on.</summary>
+    private (int X, int Y)? LookedFrom => _cell is var (x, y) ? ((int)x, (int)y)
+        : _selected is not null && Shown.Rooms.TryGetValue(_selected, out var room) && room is { Placed: true, Region: false } && room.Level == _level
+            && Shown.Spot(room) is var (roomX, roomY, _) ? ((int)roomX, (int)roomY) : null;
+
     private IReadOnlySet<(int X, int Y)>? InSight() =>
-        _editing && _sight is { } radius && _cell is var (x, y) && Shown.Space is { } space && ShownCells() is { } cells && cells.Level == _level
-            ? MapSightPreview.From(Shown.Map, space.Kind, cells, (int)x, (int)y, radius)
+        _editing && _sight is { } radius && LookedFrom is var (x, y) && Shown.Space is { } space && ShownCells() is { } cells && cells.Level == _level
+            ? MapSightPreview.From(Shown.Map, space.Kind, cells, x, y, radius)
             : null;
 
     /// <summary>The plan changed: draw the map as it now will be, and choose the room it names, on its level.</summary>

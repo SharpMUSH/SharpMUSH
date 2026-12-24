@@ -149,6 +149,31 @@ public class WorldCommandIntegrationTests
 	}
 
 	[Test]
+	public async Task TheSidesOfABoxOfPlacesAreSetAtOnce()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Fort");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:9,9=grass", "Painted");
+
+		await Assert.That(await God($"@world/wall {map}/2,4:6,4/n=wall,A palisade.", "north sides")).Contains("The north sides of 5 places are now walls.");
+		await Assert.That(await Eval($"worldway({map},4,5,0,s,reason)")).IsEqualTo("A palisade.");
+		await Assert.That(await Eval($"iter(2 3 4 5 6,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("1 1 1 1 1");
+		await Assert.That(await Eval($"iter(1 7,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("0 0");
+
+		await Assert.That(await God($"@world/sight {map}/6,4:3,4,/n=clear", "corner")).Contains("3,4, is not a corner: give it as <x2>,<y2>.");
+		await Assert.That(await God($"@world/sight {map}/6,4:3,4/n=clear", "Sight")).Contains("Sight now passes the north sides of 4 places.");
+		await Assert.That(await Eval($"worldline({map},4 3,4 6)/[worldline({map},2 4,2 5)]")).IsEqualTo("1/0");
+		await Assert.That(await God($"@world/lock {map}/3,4:4,4/n=#TRUE", "north sides")).Contains("The north sides of 2 places are now locked.");
+		await Assert.That(await God($"@world/lock {map}/3,4:4,4/n=", "north sides")).Contains("The north sides of 2 places are now open.");
+		await Assert.That(await Eval($"iter(2 3 4 5,strmatch(worldway({map},##,4,0,n),wall))")).IsEqualTo("1 0 0 1");
+
+		await Assert.That(await God($"@world/wall {map}/0,0:99,99/n=wall", "at once")).Contains("That is 10000 places, more than 4096 at once; set their sides in parts.");
+		await Assert.That(await God($"@world/wall {map}/x:3,4/n=wall", "Which places")).Contains("Which places? Give them as <map>/<x>,<y>[,<z>][:<x2>,<y2>].");
+		await Assert.That(await God($"@world/place {map}/1,1:3,3=Fort", "is not a place")).Contains("1,1:3,3 is not a place: give it as <x>,<y> or <x>,<y>,<z>.");
+	}
+
+	[Test]
 	public async Task ARowAndAWindowOfPlacesAreReadAtOnce()
 	{
 		var map = TestIsolationHelpers.GenerateUniqueName("Hill");

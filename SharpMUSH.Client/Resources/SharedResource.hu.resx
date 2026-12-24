@@ -11230,7 +11230,7 @@
     <value>Milyen messze, helyekben</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>A tervezett terep és falak csak alkalmazás után számítanak.</value>
+    <value>A tervezett terep csak alkalmazás után számít.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Látszik, és mögé is látni</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Kilátás a(z) {0} oldalon: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Falak</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Válassza ki, mit rajzol, majd húzza végig a helyek oldalai mentén a térképen.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Mit rajzol</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Hogyan rajzol a húzás</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>Az oldalak mentén</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>A lefedett helyek körül</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>A másik irányba</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Visszavonás: {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Rajzolás befejezése</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Rajzolás: {0}. Húzza végig a helyek oldalai mentén, vagy kattintson egy oldalra.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Rajzolás: {0}. Húzzon keretet a körülvenni kívánt helyek köré, vagy kattintson egy helyre.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Ablak</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Függöny</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Senki sem jut át rajta. A kilátás a térkép szabályait követi: a falak eltakarják, hacsak nem változtat rajta.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Senki sem jut át rajta, de át lehet látni rajta.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Csak az jut át, akinél a kulcs van. A kulcsot a játékban állíthatja be a @world/lock paranccsal.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Csak egy irányba lehet átjutni, amerre a nyíl mutat.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Szabadon át lehet menni rajta, de átlátni nem.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Eltávolítja, ami az oldalon van: falakat, zárakat, ablakokat és függönyöket.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Visszaállítja az oldalt olyanra, amilyen minden más valóságban.</value>
   </data>
 </root>

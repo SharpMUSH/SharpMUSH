@@ -5,6 +5,8 @@ using SharpMUSH.Library.Plugins.Storage;
 using SharpMUSH.Library.Plugins.Storage.Lightning;
 using SharpMUSH.Library.Services.Interfaces;
 
+using SharpMUSH.Plugins.World.Common;
+
 namespace SharpMUSH.Plugins.World.Storage;
 
 /// <summary>A window of a stored map read at once: its record, its places' cells, and their records.</summary>
@@ -30,6 +32,9 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 
 	/// <summary>The most places one paint may cover.</summary>
 	public const long MaxPaint = 512 * 512;
+
+	/// <summary>The most places whose side one change sets.</summary>
+	public const long MaxSides = 4096;
 
 	private readonly ILightningStorageAccessor _store;
 	private readonly TableDef _maps;
@@ -223,7 +228,11 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// ordinarily is. False when <paramref name="map"/> is no stored map.
 	/// </summary>
 	public ValueTask<bool> SetEdgeAsync(WorldLand map, int x, int y, int z, WorldSide side, WorldEdge? edge, string? reason) =>
-		_store.WriteAsync(tx => SetEdgeIn(tx, map, x, y, z, side, edge, (place, letter) =>
+		SetEdgeAsync(map, new WorldPosition(x, y, z), side, edge, reason);
+
+	/// <summary>Sets that edge of every place in <paramref name="box"/>, all in one write.</summary>
+	public ValueTask<bool> SetEdgeAsync(WorldLand map, WorldBox box, WorldSide side, WorldEdge? edge, string? reason) =>
+		EachAsync(box, (tx, at) => SetEdgeIn(tx, map, at.X, at.Y, at.Z, side, edge, (place, letter) =>
 		{
 			var reasons = new Dictionary<string, string>(place.Reasons ?? []);
 			if (edge is null or WorldEdge.Open || string.IsNullOrWhiteSpace(reason)) reasons.Remove(letter);
@@ -238,7 +247,11 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// opens it, or in a reality leaves it as it ordinarily is. False when <paramref name="map"/> is no stored map.
 	/// </summary>
 	public ValueTask<bool> SetLockAsync(WorldLand map, int x, int y, int z, WorldSide side, string? key) =>
-		_store.WriteAsync(tx => SetEdgeIn(tx, map, x, y, z, side, key is null ? null : WorldEdge.Lock, (place, letter) =>
+		SetLockAsync(map, new WorldPosition(x, y, z), side, key);
+
+	/// <summary>Locks or opens that edge of every place in <paramref name="box"/>, all in one write.</summary>
+	public ValueTask<bool> SetLockAsync(WorldLand map, WorldBox box, WorldSide side, string? key) =>
+		EachAsync(box, (tx, at) => SetEdgeIn(tx, map, at.X, at.Y, at.Z, side, key is null ? null : WorldEdge.Lock, (place, letter) =>
 		{
 			var reasons = new Dictionary<string, string>(place.Reasons ?? []);
 			var keys = new Dictionary<string, string>(place.Keys ?? []);
@@ -292,20 +305,24 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	}
 
 	/// <summary>
-	/// Sets what sight does at <paramref name="side"/> of (x, y, z), <c>clear</c> or <c>blocked</c>, whatever stands there; null
+	/// Sets what sight does at <paramref name="side"/> of each place in <paramref name="box"/>, <c>clear</c> or <c>blocked</c>, whatever stands there; null
 	/// leaves it to the map's rules, or in a reality to what is ordinarily set. False when <paramref name="map"/> is no stored map.
 	/// </summary>
-	public ValueTask<bool> SetSightAsync(WorldLand map, int x, int y, int z, WorldSide side, string? sight)
+	public ValueTask<bool> SetSightAsync(WorldLand map, WorldBox box, WorldSide side, string? sight) => EachAsync(box, (tx, at) =>
 	{
-		var (ox, oy, oz, owned, _) = WorldGrid.Owner(x, y, z, side);
-		return ChangePlaceAsync(map, ox, oy, oz, place =>
+		var (x, y, z, owned, _) = WorldGrid.Owner(at.X, at.Y, at.Z, side);
+		return ChangePlaceIn(tx, map, x, y, z, place =>
 		{
 			var sides = new Dictionary<string, string>(place.Sight ?? []);
 			if (sight is null) sides.Remove(WorldGrid.Letter(owned));
 			else sides[WorldGrid.Letter(owned)] = sight;
 			return place with { Sight = sides.Count > 0 ? sides : null };
 		});
-	}
+	});
+
+	/// <summary>Makes one change to each place of <paramref name="box"/> in one write; false once one is refused.</summary>
+	private ValueTask<bool> EachAsync(WorldBox box, Func<ITx, WorldPosition, bool> change) =>
+		_store.WriteAsync(tx => box.Places.All(at => change(tx, at)));
 
 	/// <summary>The record of the place at (x, y, z); null when it has none.</summary>
 	public WorldPlaceRecord? Place(WorldLand map, int x, int y, int z) => _store.Read(tx => StandsIn(tx, map, x, y, z).Place);
@@ -342,12 +359,14 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// <paramref name="map"/> is no stored map.
 	/// </summary>
 	public ValueTask<bool> ChangePlaceAsync(WorldLand map, int x, int y, int z, Func<WorldPlaceRecord, WorldPlaceRecord> change) =>
-		_store.WriteAsync(tx =>
-		{
-			if (StoreIn(tx, map) is not var (_, plane)) return false;
-			PutPlace(tx, plane, x, y, z, change(PlaceIn(tx, plane, x, y, z) ?? WorldPlaceRecord.Empty));
-			return true;
-		});
+		_store.WriteAsync(tx => ChangePlaceIn(tx, map, x, y, z, change));
+
+	private bool ChangePlaceIn(ITx tx, WorldLand map, int x, int y, int z, Func<WorldPlaceRecord, WorldPlaceRecord> change)
+	{
+		if (StoreIn(tx, map) is not var (_, plane)) return false;
+		PutPlace(tx, plane, x, y, z, change(PlaceIn(tx, plane, x, y, z) ?? WorldPlaceRecord.Empty));
+		return true;
+	}
 
 	/// <summary>
 	/// The window from (left, bottom) to (right, top) of <paramref name="level"/>: its cells, with the row below and

@@ -19,6 +19,33 @@ public static class MapSides
 		_ => "nw",
 	};
 
+	/// <summary>The sides of a place that others on its level lie beyond, clockwise from the north; none on a graph map.</summary>
+	public static IReadOnlyList<string> Of(string space) => space switch
+	{
+		MapSpaces.Hex => ["n", "ne", "se", "s", "sw", "nw"],
+		MapSpaces.PointyHex => ["ne", "e", "se", "sw", "w", "nw"],
+		MapSpaces.Graph => [],
+		_ => ["n", "e", "s", "w"],
+	};
+
+	/// <summary>The same side as the place beyond it has it: the south side of the place to the north.</summary>
+	public static (int X, int Y, string Side) Beyond(string space, int x, int y, string side)
+	{
+		var pointy = space == MapSpaces.PointyHex;
+		return side switch
+		{
+			"n" => (x, y + 1, "s"),
+			"s" => (x, y - 1, "n"),
+			"e" => (x + 1, y, "w"),
+			"w" => (x - 1, y, "e"),
+			"ne" => pointy ? (x, y + 1, "sw") : (x + 1, y, "sw"),
+			"sw" => pointy ? (x, y - 1, "ne") : (x - 1, y, "ne"),
+			"se" => (x + 1, y - 1, "nw"),
+			"nw" => (x - 1, y + 1, "se"),
+			_ => (x, y, side),
+		};
+	}
+
 	/// <summary>The place and side that own the side <paramref name="side"/> of the place at x and y.</summary>
 	public static (int X, int Y, string Side) Owner(string space, int x, int y, string side) => side switch
 	{

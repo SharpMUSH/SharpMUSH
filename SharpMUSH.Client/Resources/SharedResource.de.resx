@@ -11230,7 +11230,7 @@
     <value>Wie weit, in Orten</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Geplantes Gelände und geplante Wände zählen erst, wenn sie angewendet sind.</value>
+    <value>Geplantes Gelände zählt erst, wenn es angewendet ist.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Sichtbar, Sicht geht weiter</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Sicht an Seite {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Wände</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Wähle, was du zeichnen willst, und ziehe dann auf der Karte an den Seiten der Orte entlang.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Was gezeichnet wird</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Wie ein Zug zeichnet</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>An den Seiten entlang</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Um die überdeckten Orte herum</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>In die andere Richtung</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>{0} zurücknehmen</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Zeichnen beenden</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Du zeichnest: {0}. Ziehe an den Seiten der Orte entlang oder klicke auf eine Seite.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Du zeichnest: {0}. Ziehe einen Kasten über die Orte, die umrandet werden sollen, oder klicke auf einen Ort.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Fenster</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Vorhang</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Niemand kommt hindurch. Für die Sicht gelten die Regeln der Karte, nach denen Wände sie versperren, solange du nichts änderst.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Niemand kommt hindurch, aber man kann hindurchsehen.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Nur wer den Schlüssel hat, kommt hindurch. Den Schlüssel legst du im Spiel mit @world/lock fest.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Nur in eine Richtung begehbar. Der Pfeil zeigt, in welche.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Frei begehbar, aber man kann nicht hindurchsehen.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Entfernt, was an einer Seite ist: Wände, Schlösser, Fenster und Vorhänge.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Setzt eine Seite auf das zurück, was sie in jeder anderen Realität ist.</value>
   </data>
 </root>

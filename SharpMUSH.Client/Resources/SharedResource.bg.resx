@@ -11230,7 +11230,7 @@
     <value>Колко далеч, в места</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>Планираните терен и стени важат, след като бъдат приложени.</value>
+    <value>Планираният терен важи, след като бъде приложен.</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>Вижда се, и отвъд него</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>Видимост при страна {0}: {1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>Стени</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>Изберете какво да рисувате, после плъзнете по страните на местата на картата.</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>Какво се рисува</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>Как рисува плъзгането</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>По страните</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>Около обхванатите места</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>В другата посока</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>Отмяна на {0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>Край на рисуването</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>Рисувате: {0}. Плъзнете по страните на местата или щракнете върху една страна.</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>Рисувате: {0}. Очертайте с рамка местата за ограждане или щракнете върху едно място.</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>Прозорец</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>Завеса</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>Никой не минава. Видимостта следва правилата на картата: стените я спират, освен ако не го промените.</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>Никой не минава, но се вижда през него.</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>Минава само който има ключа. Задайте ключа в играта с @world/lock.</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>Минава се само в едната посока, която сочи стрелката.</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>Минава се свободно, но не се вижда през нея.</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>Премахва това, което е на страната: стени, ключалки, прозорци и завеси.</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>Връща страната такава, каквато е във всички други реалности.</value>
   </data>
 </root>

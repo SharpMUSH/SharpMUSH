@@ -11230,7 +11230,7 @@
     <value>距离（格）</value>
   </data>
   <data name="NavMapSightNote" xml:space="preserve">
-    <value>计划中的地形和墙在应用后才会计入。</value>
+    <value>计划中的地形在应用后才会计入。</value>
   </data>
   <data name="NavMapTypeSightclear" xml:space="preserve">
     <value>可见，也能看到后面</value>
@@ -11258,5 +11258,65 @@
   </data>
   <data name="NavMapPlanSideSight" xml:space="preserve">
     <value>边{0}的视线：{1}</value>
+  </data>
+  <data name="NavMapWalls" xml:space="preserve">
+    <value>墙</value>
+  </data>
+  <data name="NavMapWallsNote" xml:space="preserve">
+    <value>先选择要画什么，再沿着地图上各地点的边拖动。</value>
+  </data>
+  <data name="NavMapWallsBrush" xml:space="preserve">
+    <value>画什么</value>
+  </data>
+  <data name="NavMapWallsShape" xml:space="preserve">
+    <value>拖动方式</value>
+  </data>
+  <data name="NavMapWallsAlong" xml:space="preserve">
+    <value>沿着边</value>
+  </data>
+  <data name="NavMapWallsAround" xml:space="preserve">
+    <value>围住所覆盖的地点</value>
+  </data>
+  <data name="NavMapWallsReverse" xml:space="preserve">
+    <value>改为反方向</value>
+  </data>
+  <data name="NavMapWallsUndo" xml:space="preserve">
+    <value>撤销{0}</value>
+  </data>
+  <data name="NavMapWallsStop" xml:space="preserve">
+    <value>停止绘制</value>
+  </data>
+  <data name="NavMapWallsDrawing" xml:space="preserve">
+    <value>正在绘制：{0}。沿着地点的边拖动，或点击一条边。</value>
+  </data>
+  <data name="NavMapWallsDrawingAround" xml:space="preserve">
+    <value>正在绘制：{0}。拖出方框围住地点，或点击一个地点。</value>
+  </data>
+  <data name="NavMapWallswindow" xml:space="preserve">
+    <value>窗</value>
+  </data>
+  <data name="NavMapWallscurtain" xml:space="preserve">
+    <value>帘</value>
+  </data>
+  <data name="NavMapWallsAboutwall" xml:space="preserve">
+    <value>无法通过。视线按地图的规则处理：除非您更改，否则墙会挡住视线。</value>
+  </data>
+  <data name="NavMapWallsAboutwindow" xml:space="preserve">
+    <value>无法通过，但可以看穿。</value>
+  </data>
+  <data name="NavMapWallsAboutlock" xml:space="preserve">
+    <value>只有持有钥匙的人才能通过。请在游戏中用 @world/lock 设置钥匙。</value>
+  </data>
+  <data name="NavMapWallsAboutoneway" xml:space="preserve">
+    <value>只能单向通过，箭头指示方向。</value>
+  </data>
+  <data name="NavMapWallsAboutcurtain" xml:space="preserve">
+    <value>可以自由通过，但看不穿。</value>
+  </data>
+  <data name="NavMapWallsAboutopen" xml:space="preserve">
+    <value>移除边上的一切：墙、锁、窗和帘。</value>
+  </data>
+  <data name="NavMapWallsAboutordinary" xml:space="preserve">
+    <value>将此边恢复为与其他所有现实相同。</value>
   </data>
 </root>

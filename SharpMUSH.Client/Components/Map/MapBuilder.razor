@@ -28,12 +28,17 @@
         else if (Selected is { } id && Layout.Rooms.TryGetValue(id, out var room) && !room.Region)
         {
             @RoomEditor(room)
+            @SightFrom()
             @Items()
         }
         else
         {
             <p class="map-note">@Loc[Layout.IsGraph ? "NavMapNoChangesPicture" : "NavMapNoChanges"]</p>
             @Items()
+        }
+        @if (HasSight)
+        {
+            <MapWalls Plan="Plan" Tool="_pen" Level="Level" OnTool="PenAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
         }
         @Tray()
         @LevelEditor()
@@ -224,7 +229,7 @@
         if (chosen == _scrolledFor) return;
         _scrolledFor = chosen;
         // The map stays in view for the next one.
-        if (Placing) return;
+        if (Placing || Pen is not null) return;
         if (firstRender || (Selected is null && Cell is null)) return;
         await PanelIntoViewAsync();
     }
@@ -827,6 +832,40 @@
         }
     }
 
+    private readonly MapWallTool _pen = new();
+
+    /// <summary>What the builder is drawing on the sides of places; null when they are not.</summary>
+    public MapWallTool? Pen => _pen.Brush is not null && !_reviewing && HasSight ? _pen : null;
+
+    /// <summary>What the page says over the map while <see cref="Pen"/> draws.</summary>
+    public string PenText => Loc[_pen.Around ? "NavMapWallsDrawingAround" : "NavMapWallsDrawing", Loc[MapWalls.Label(_pen.Brush!)].Value].Value;
+
+    /// <summary>A brush was taken or put down: only one thing is done on the map at a time.</summary>
+    private async Task PenAsync()
+    {
+        if (_pen.Brush is not null) _tool.Stop();
+        await OnPlacing.InvokeAsync();
+    }
+
+    public void StopDrawing()
+    {
+        _pen.Brush = null;
+        StateHasChanged();
+    }
+
+    /// <summary>Plans what is being drawn on <paramref name="sides"/>.</summary>
+    public async Task DrawAsync(IReadOnlyList<MapSide> sides)
+    {
+        if (_pen.Brush is { } brush && Plan.DrawSides(sides, Level, brush, _pen.Reason)) await OnChanged.InvokeAsync(null);
+    }
+
+    /// <summary>An item was taken or put down.</summary>
+    private async Task ItemAsync()
+    {
+        if (_tool.Placing) _pen.Brush = null;
+        await OnPlacing.InvokeAsync();
+    }
+
     /// <summary>What the page says over the map while <see cref="Placing"/>.</summary>
     public string PlacingText => _tool.Problem ?? (_tool.From is { } from
         ? Loc["NavMapItemMoving", from.Name ?? MapNames.Picture(from.Tile!, Layout.Map.Tiles)].Value
@@ -861,7 +900,7 @@
     {
         if (Layout.Space is null || Layout.HasWays || Layout.Map.Tiles is not { Set: not null } tiles) return;
         <MapItems Plan="Plan" Tool="_tool" Shelf="Shelf" Level="Level" Tiles="tiles" Cells="Cells" Place="@(Cell is var (x, y) ? ((int)x, (int)y) : null)"
-                  OnPlace="at => PlaceAsync(at.X, at.Y)" OnChoosePlace="OnChoosePlace" OnPlacing="OnPlacing" OnChanged="() => OnChanged.InvokeAsync(null)" />
+                  OnPlace="at => PlaceAsync(at.X, at.Y)" OnChoosePlace="OnChoosePlace" OnPlacing="ItemAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
     };
 
     private RenderFragment Settings() => __builder =>
@@ -1115,22 +1154,26 @@
                 <MudButton Variant="Variant.Outlined" Disabled="@(_placeRoom.Trim() is { Length: > 0 } typed && !MapPlan.IsDbref(typed))"
                            OnClick="() => PlaceRoomAsync(x, y)">@Loc["NavMapPlaceRoomHere"]</MudButton>
             </div>
-            @if (HasSight)
-            {
-                <div class="map-builder-row">
-                    <MudCheckBox T="bool" Value="_sightOn" ValueChanged="on => SightAsync(on, _sightRadius)" Label="@Loc["NavMapSightFrom"]" Dense="true" />
-                    @if (_sightOn)
-                    {
-                        <MudNumericField T="int" Value="_sightRadius" ValueChanged="radius => SightAsync(true, radius)" Min="1" Max="@MostSight"
-                                         Label="@Loc["NavMapSightRadius"]" Variant="Variant.Outlined" />
-                    }
-                </div>
-                @if (_sightOn)
-                {
-                    <p class="map-note">@Loc["NavMapSightNote"]</p>
-                }
-            }
+            @SightFrom()
         </section>
+    };
+
+    /// <summary>Shades what cannot be seen from the place chosen, or the one the room chosen stands on.</summary>
+    private RenderFragment SightFrom() => __builder =>
+    {
+        if (!HasSight) return;
+        <div class="map-builder-row">
+            <MudCheckBox T="bool" Value="_sightOn" ValueChanged="on => SightAsync(on, _sightRadius)" Label="@Loc["NavMapSightFrom"]" Dense="true" />
+            @if (_sightOn)
+            {
+                <MudNumericField T="int" Value="_sightRadius" ValueChanged="radius => SightAsync(true, radius)" Min="1" Max="@MostSight"
+                                 Label="@Loc["NavMapSightRadius"]" Variant="Variant.Outlined" />
+            }
+        </div>
+        @if (_sightOn)
+        {
+            <p class="map-note">@Loc["NavMapSightNote"]</p>
+        }
     };
 
     /// <summary>
@@ -1414,6 +1457,7 @@
         { Kind: MapChangeKind.MapSetting, Other.Length: 0 } => Loc["NavMapPlanClearSetting", change.Name],
         { Kind: MapChangeKind.MoveMap, Other.Length: 0 } => Loc["NavMapPlanUnparentMap", change.Name],
         { Kind: MapChangeKind.Side } => Loc["NavMapPlanSide", change.Name, Loc[$"NavMapSideState{change.Other}"].Value],
+        { Kind: MapChangeKind.Walls } => $"{Loc[MapWalls.Label(change.Other!)].Value} × {change.Name}",
         { Kind: MapChangeKind.SideSight } => Loc["NavMapPlanSideSight", change.Name,
             Loc[change.Other is { Length: > 0 } sight ? $"NavMapSight{sight}" : change.Reality is null ? "NavMapSightRules" : "NavMapSideStateordinary"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],

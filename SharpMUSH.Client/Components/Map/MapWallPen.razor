@@ -1,0 +1,115 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+
+@* The sheet over the map a builder draws walls on: it takes every press while a brush is out, shows the sides a drag has
+   gone along so far and gives them to the map when it ends. A redraw is this sheet alone, however large the map. Two
+   fingers still zoom and move the map, and give up the drag. The keyboard's way is the chosen place's own side fields. *@
+<svg class="map-pen" viewBox="@Num(Left) @Num(Top) @Num(Width) @Num(Height)" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-map-pen
+     @onpointerdown="Down" @onpointermove="Move" @onpointerup="UpAsync" @onpointercancel="Cancel" @onpointerleave="Leave">
+    <defs>
+        <marker id="@ArrowId" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" class="map-pen-arrow" />
+        </marker>
+    </defs>
+    @foreach (var side in _shown)
+    {
+        @if (Layout.SideLine(side.X, side.Y, side.Side) is var (x1, y1, x2, y2, dx, dy))
+        {
+            <line class="map-pen-under" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+            <line class="map-pen-line @(_stroke is null ? "map-pen-line--next" : null)" x1="@Num(x1)" y1="@Num(y1)" x2="@Num(x2)" y2="@Num(y2)" />
+            @if (Tool.Brush?.State == MapWallKinds.OneWay)
+            {
+                var (mx, my) = ((x1 + x2) / 2, (y1 + y2) / 2);
+                <line class="map-pen-way" x1="@Num(mx - dx * 16)" y1="@Num(my - dy * 16)" x2="@Num(mx + dx * 16)" y2="@Num(my + dy * 16)" marker-end="@($"url(#{ArrowId})")" />
+            }
+        }
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public MapWallTool Tool { get; set; } = default!;
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+    [Parameter] public double Left { get; set; }
+    [Parameter] public double Top { get; set; }
+    [Parameter] public double Width { get; set; }
+    [Parameter] public double Height { get; set; }
+
+    /// <summary>Pixels per drawing unit.</summary>
+    [Parameter] public double Zoom { get; set; } = 1;
+
+    /// <summary>Whether the map has a place at x and y.</summary>
+    [Parameter, EditorRequired] public Func<(int X, int Y), bool> Ground { get; set; } = default!;
+
+    [Parameter] public EventCallback<IReadOnlyList<MapSide>> OnDrawn { get; set; }
+
+    private readonly string _id = Guid.NewGuid().ToString("N")[..8];
+    private string ArrowId => $"map-pen-arrow-{_id}";
+
+    private MapStroke? _stroke;
+    private long _pointer;
+
+    /// <summary>The sides drawn so far, or the one a press would take.</summary>
+    private IReadOnlyList<MapSide> _shown = [];
+
+    private (double X, double Y) At(PointerEventArgs e) => (Left + e.OffsetX / Zoom, Top + e.OffsetY / Zoom);
+
+    private MapStroke Stroke(PointerEventArgs e)
+    {
+        var (x, y) = At(e);
+        return new(Layout, Tool.Around, Ground, x, y);
+    }
+
+    private IReadOnlyList<MapSide> Sides(MapStroke stroke) => Tool.Reverse
+        ? [.. stroke.Sides().Select(side => MapSides.Beyond(Layout.SpaceKind, side.X, side.Y, side.Side)).Select(side => new MapSide(side.X, side.Y, side.Side))]
+        : stroke.Sides();
+
+    private void Down(PointerEventArgs e)
+    {
+        if (_stroke is not null)
+        {
+            // A second finger is a pinch: the map's own gestures take it.
+            if (e.PointerId != _pointer) Cancel();
+            return;
+        }
+        if (e.Button != 0) return;
+        (_stroke, _pointer) = (Stroke(e), e.PointerId);
+        _shown = Sides(_stroke);
+    }
+
+    private async Task Move(PointerEventArgs e)
+    {
+        if (_stroke is null)
+        {
+            _shown = e.PointerType == "touch" ? [] : Sides(Stroke(e));
+            return;
+        }
+        if (e.PointerId != _pointer) return;
+        // The button was let go off the map, which heard nothing of it.
+        if (e.Buttons == 0)
+        {
+            await FinishAsync();
+            return;
+        }
+        var (x, y) = At(e);
+        _stroke.To(x, y);
+        _shown = Sides(_stroke);
+    }
+
+    private Task UpAsync(PointerEventArgs e) => _stroke is null || e.PointerId != _pointer ? Task.CompletedTask : FinishAsync();
+
+    private Task FinishAsync()
+    {
+        var drawn = Sides(_stroke!);
+        Cancel();
+        return drawn.Count > 0 ? OnDrawn.InvokeAsync(drawn) : Task.CompletedTask;
+    }
+
+    private void Cancel() => (_stroke, _shown) = (null, []);
+
+    private void Leave()
+    {
+        if (_stroke is null) _shown = [];
+    }
+
+    private static string Num(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}
