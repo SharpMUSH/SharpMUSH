@@ -223,7 +223,7 @@ public partial class LightningDatabase
 	/// <summary>What an object's attribute, id set and expanded-data rows occupy, keys and values.</summary>
 	private static long ContentBytes(ITx tx, long n)
 		=> new[] { (Tables.AttrMeta, Keys.AttrPrefix(n)), (Tables.AttrVal, Keys.AttrPrefix(n)), (Tables.ExpandedObj, Keys.Composite(n, "")),
-				(Tables.IdSet, Keys.AttrPrefix(n)), (Tables.IdSetOwner, Keys.AttrPrefix(n)) }
+				(Tables.IdSet, Keys.AttrPrefix(n)) }
 			.Sum(part => tx.Range(part.Item1, part.Item2).Sum(row => (long)row.Key.Length + row.Value.Length));
 
 	/// <summary>The players holding any of <paramref name="names"/>, by name or alias.</summary>

@@ -1,4 +1,5 @@
 using Mediator;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.IdSets;
 
@@ -10,5 +11,8 @@ public record ScanIdSetsQuery(IdSetScan Scan) : IQuery<IdSetScanResult>;
 /// <summary>The id sets <paramref name="Holder"/> has. Not cached, as <see cref="ScanIdSetsQuery"/>.</summary>
 public record GetIdSetsQuery(DBRef Holder) : IQuery<IReadOnlyList<IdSetSummary>>;
 
-/// <summary>The object <paramref name="Set"/> belongs to. Not cached, as <see cref="ScanIdSetsQuery"/>.</summary>
-public record GetIdSetOwnerQuery(IdSetRef Set) : IQuery<DBRef>;
+/// <summary>What the set name <paramref name="Name"/> is defined as. Not cached, as <see cref="ScanIdSetsQuery"/>.</summary>
+public record GetIdSetDefinitionQuery(string Name) : IQuery<Found<IdSetDefinition>>;
+
+/// <summary>Every set name the game has defined. Not cached, as <see cref="ScanIdSetsQuery"/>.</summary>
+public record GetIdSetDefinitionsQuery : IQuery<IReadOnlyList<IdSetDefinition>>;

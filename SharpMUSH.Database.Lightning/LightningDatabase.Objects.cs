@@ -1116,7 +1116,6 @@ public partial class LightningDatabase
 		tx.Delete(Tables.AttrCount, Keys.Dbref(n));
 		tx.DeletePrefix(Tables.ExpandedObj, Keys.Composite(n, ""));
 		tx.DeletePrefix(Tables.IdSet, Keys.AttrPrefix(n));
-		tx.DeletePrefix(Tables.IdSetOwner, Keys.AttrPrefix(n));
 	}
 
 	#endregion

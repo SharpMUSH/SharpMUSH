@@ -14,16 +14,28 @@ public class ChangeIdSetCommandHandler(IIdSetStore store) : ICommandHandler<Chan
 		=> store.ChangeIdSetAsync(command.Set, command.Ids, command.Change, cancellationToken);
 }
 
-public class SetIdSetOwnerCommandHandler(IIdSetStore store) : ICommandHandler<SetIdSetOwnerCommand, Result<Success>>
+public class DefineIdSetCommandHandler(IIdSetStore store) : ICommandHandler<DefineIdSetCommand, Result<Success>>
 {
-	public ValueTask<Result<Success>> Handle(SetIdSetOwnerCommand command, CancellationToken cancellationToken)
-		=> store.SetIdSetOwnerAsync(command.Set, command.Owner, cancellationToken);
+	public ValueTask<Result<Success>> Handle(DefineIdSetCommand command, CancellationToken cancellationToken)
+		=> store.DefineIdSetAsync(command.Name, command.Owner, cancellationToken);
 }
 
-public class GetIdSetOwnerQueryHandler(IIdSetStore store) : IQueryHandler<GetIdSetOwnerQuery, DBRef>
+public class UndefineIdSetCommandHandler(IIdSetStore store) : ICommandHandler<UndefineIdSetCommand, bool>
 {
-	public ValueTask<DBRef> Handle(GetIdSetOwnerQuery query, CancellationToken cancellationToken)
-		=> store.GetIdSetOwnerAsync(query.Set, cancellationToken);
+	public ValueTask<bool> Handle(UndefineIdSetCommand command, CancellationToken cancellationToken)
+		=> store.UndefineIdSetAsync(command.Name, cancellationToken);
+}
+
+public class GetIdSetDefinitionQueryHandler(IIdSetStore store) : IQueryHandler<GetIdSetDefinitionQuery, Found<IdSetDefinition>>
+{
+	public ValueTask<Found<IdSetDefinition>> Handle(GetIdSetDefinitionQuery query, CancellationToken cancellationToken)
+		=> store.GetIdSetDefinitionAsync(query.Name, cancellationToken);
+}
+
+public class GetIdSetDefinitionsQueryHandler(IIdSetStore store) : IQueryHandler<GetIdSetDefinitionsQuery, IReadOnlyList<IdSetDefinition>>
+{
+	public ValueTask<IReadOnlyList<IdSetDefinition>> Handle(GetIdSetDefinitionsQuery query, CancellationToken cancellationToken)
+		=> store.GetIdSetDefinitionsAsync(cancellationToken);
 }
 
 public class ScanIdSetsQueryHandler(IIdSetStore store) : IQueryHandler<ScanIdSetsQuery, IdSetScanResult>

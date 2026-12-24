@@ -15,8 +15,11 @@ public enum IdSetChange
 /// <summary>What a write did: how many ids it added and how many it took away.</summary>
 public readonly record struct IdSetChanged(long Added, long Removed);
 
-/// <summary>A set an object holds, how many ids are in it, and the object it belongs to.</summary>
-public readonly record struct IdSetSummary(string Name, long Count, DBRef Owner);
+/// <summary>A set an object holds, and how many ids are in it.</summary>
+public readonly record struct IdSetSummary(string Name, long Count);
+
+/// <summary>A set name a game has defined, and the object (its objid) whose controllers use the sets of that name.</summary>
+public readonly record struct IdSetDefinition(string Name, DBRef Owner);
 
 /// <summary>Which ids to keep of those read: those the other sets hold, or those they do not.</summary>
 public enum IdSetFilter

@@ -91,7 +91,7 @@ public partial class LightningDatabase
 	{
 		byte[] negative = [0xFF, 0xFF, 0xFF, 0xFF];
 		static bool HolderRow(byte[] key) => key.Length >= 8 && Keys.ReadDbref(key) < AccountHolders.Ceiling;
-		foreach (var table in new[] { Tables.AttrMeta, Tables.AttrVal, Tables.AttrCount, Tables.IdSet, Tables.IdSetOwner })
+		foreach (var table in new[] { Tables.AttrMeta, Tables.AttrVal, Tables.AttrCount, Tables.IdSet })
 			foreach (var key in target.Range(table, negative).Select(row => row.Key).Where(HolderRow).ToList()) target.Delete(table, key);
 
 		var dictionaries = new Dictionary<int, DictionaryCodec?>();
@@ -101,11 +101,9 @@ public partial class LightningDatabase
 			target.Put(Tables.AttrVal, row.Key, Uncompressed(source, row.Value, dictionaries));
 		foreach (var row in source.Range(Tables.AttrCount, negative).Where(row => HolderRow(row.Key)))
 			target.Put(Tables.AttrCount, row.Key, row.Value);
-		// A set given to an object of the world it leaves is the account's own again; one given to an account stays given.
-		TransferAccountIdSets(
-			source.Range(Tables.IdSet, negative).Where(row => HolderRow(row.Key)).Select(row => (Tables.IdSet, row.Key, row.Value))
-				.Concat(source.Range(Tables.IdSetOwner, negative).Where(row => HolderRow(row.Key) && HolderRow(row.Value))
-					.Select(row => (Tables.IdSetOwner, row.Key, row.Value))), target);
+		// The sets' names are defined by the world the accounts come to, as attribute entries are: a set whose name it does not
+		// define waits for the definition.
+		TransferAccountIdSets(source.Range(Tables.IdSet, negative).Where(row => HolderRow(row.Key)), target);
 
 		TransferAccountBuckets(source, target);
 	}
@@ -114,12 +112,12 @@ public partial class LightningDatabase
 	/// A world staged by an older server is migrated after it is promoted, so one that is given id sets takes the format
 	/// with them: a server that does not know them must not open it in between.
 	/// </summary>
-	private static void TransferAccountIdSets(IEnumerable<(TableDef Table, byte[] Key, byte[] Value)> rows, ITx target)
+	private static void TransferAccountIdSets(IEnumerable<(byte[] Key, byte[] Value)> rows, ITx target)
 	{
 		var moved = false;
-		foreach (var (table, key, value) in rows)
+		foreach (var (key, value) in rows)
 		{
-			target.Put(table, key, value);
+			target.Put(Tables.IdSet, key, value);
 			moved = true;
 		}
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
+using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -15,37 +16,45 @@ using CB = SharpMUSH.Library.Definitions.CommandBehavior;
 
 namespace SharpMUSH.Implementation.Commands;
 
+/// <summary>Whether someone may define or remove a set's name, or why not.</summary>
+internal union IdSetDefining(Success, PermissionRefusal, Error<string>);
+
 /// <summary><c>@ids</c> (<c>help @ids</c>): named sets of ids and points on an object, such as the posts a player has read.</summary>
 public partial class Commands
 {
 	/// <summary>The most ranges and boxes <c>@ids</c> shows; <c>ids()</c> writes more.</summary>
 	private const int MaxIdsShown = 200;
 
-	/// <summary>The command's value is the number of ids it changed, or the ids shown.</summary>
-	[SharpCommand(Name = "@IDS", Switches = ["ADD", "REMOVE", "OWNER", "QUIET"], Behavior = CB.Default | CB.EqSplit | CB.NoGagged,
-		MinArgs = 1, MaxArgs = 2, ParameterNames = ["object/set", "ids"])]
+	/// <summary>The command's value is the number of ids it changed, the ids or set names shown, or the owner a set was given.</summary>
+	[SharpCommand(Name = "@IDS", Switches = ["ADD", "REMOVE", "DEFINE", "UNDEFINE", "LIST", "QUIET"],
+		Behavior = CB.Default | CB.EqSplit | CB.NoGagged, MinArgs = 0, MaxArgs = 2, ParameterNames = ["object/set", "ids"])]
 	public async ValueTask<Option<CallState>> IdSet(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		var switches = parser.CurrentState.Switches.ToArray();
-		var (adds, removes, owner) = (switches.Contains("ADD"), switches.Contains("REMOVE"), switches.Contains("OWNER"));
-		if ((adds && removes) || (owner && (adds || removes)))
-			return await IdSetRefusedAsync(executor, "Choose one of /add, /remove and /owner.", "#-1 CHOOSE ONE OPERATION");
+		var quiet = parser.CurrentState.Switches.Contains("QUIET");
+		return parser.CurrentState.Switches.Where(name => name != "QUIET").ToArray() switch
+		{
+			["DEFINE"] => await DefineIdSetAsync(parser, executor, quiet),
+			["UNDEFINE"] => await UndefineIdSetAsync(parser, executor, quiet),
+			["LIST"] => await ListIdSetDefinitionsAsync(parser, executor),
+			["ADD"] => await UseIdSetAsync(parser, executor, IdSetChange.Add, changes: true, quiet),
+			["REMOVE"] => await UseIdSetAsync(parser, executor, IdSetChange.Remove, changes: true, quiet),
+			[] => await UseIdSetAsync(parser, executor, IdSetChange.Replace, parser.CurrentState.ArgumentList.ContainsKey("1"), quiet),
+			_ => await IdSetRefusedAsync(executor, "Choose one of /add, /remove, /define, /undefine and /list.", "#-1 CHOOSE ONE OPERATION")
+		};
+	}
 
+	private async ValueTask<CallState> UseIdSetAsync(IMUSHCodeParser parser, AnySharpObject executor, IdSetChange change, bool changes, bool quiet)
+	{
 		var target = IdSets.Split(PlainArgument(parser, "0"));
-		var given = parser.CurrentState.ArgumentList.ContainsKey("1");
-		var changes = adds || removes || given;
-		if ((changes || owner) && target.Set is null)
+		if (target.Object.Length == 0 || (changes && target.Set is null))
 			return await IdSetRefusedAsync(executor, "Name the set as <object>/<set>.", IdSets.InvalidSetName);
 
-		var change = adds ? IdSetChange.Add : removes ? IdSetChange.Remove : IdSetChange.Replace;
 		return await LocateService.LocateAttributeTargetAndNotifyIfInvalidWithCallStateFunction(parser, executor, target.Object, holder =>
-			(changes, target.Set) switch
+			target.Set switch
 			{
-				(true, { } name) when owner => GiveIdSetAsync(parser, executor, holder, name, switches.Contains("QUIET")),
-				(_, { } name) when owner => ShowIdSetOwnerAsync(parser, executor, holder, name),
-				(true, { } name) => ChangeIdSetAsync(parser, executor, holder, name, change, switches.Contains("QUIET")),
-				(_, { } name) => ShowIdSetAsync(parser, executor, holder, name),
+				{ } name when changes => ChangeIdSetAsync(parser, executor, holder, name, change, quiet),
+				{ } name => ShowIdSetAsync(parser, executor, holder, name),
 				_ => ListIdSetsAsync(parser, executor, holder)
 			});
 	}
@@ -67,49 +76,88 @@ public partial class Commands
 					"Give ids such as 5, 1:5 or 60:80/30:40/0, with spaces between, or all.", error.Value)
 			},
 			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
-			Error<string> error => await InvalidSetNameAsync(executor, error)
+			Error<string> error => await NoIdSetAsync(executor, name, error)
 		};
 
-	private ValueTask<CallState> InvalidSetNameAsync(AnySharpObject executor, Error<string> error)
-		=> IdSetRefusedAsync(executor, $"A set's name has no spaces or slashes in it, and is at most {IIdSetStore.MaxNameBytes} bytes.", error.Value);
+	/// <summary>Says that a set's name is not one, or that nobody has defined it.</summary>
+	private ValueTask<CallState> NoIdSetAsync(AnySharpObject executor, string name, Error<string> error)
+		=> IdSetRefusedAsync(executor, error.Value == IdSets.InvalidSetName
+			? $"A set's name has no spaces or slashes in it, and is at most {IIdSetStore.MaxNameBytes} bytes."
+			: $"No id set named {name} is defined. See help @ids/define.", error.Value);
 
-	/// <summary>Gives a set to the object named, or back to its holder. Both the set and the object must be the executor's to control.</summary>
-	private async ValueTask<CallState> GiveIdSetAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name, bool quiet)
-		=> await IdSets.GivableAsync(parser, executor, holder, name) switch
-		{
-			IdSetRef set when PlainArgument(parser, "1").Trim() is { Length: > 0 } named
-				=> await LocateService.LocateAttributeTargetAndNotifyIfInvalidWithCallStateFunction(parser, executor, named,
-					owner => GiveIdSetAsync(executor, holder, set, owner, quiet)),
-			IdSetRef set => await GiveIdSetAsync(executor, holder, set, holder, quiet),
-			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
-			Error<string> error => await InvalidSetNameAsync(executor, error)
-		};
-
-	private async ValueTask<CallState> GiveIdSetAsync(AnySharpObject executor, AnySharpObject holder, IdSetRef set, AnySharpObject owner, bool quiet)
+	/// <summary><c>@ids/define &lt;set&gt;=&lt;owner&gt;</c>: needs <c>ids.admin</c>, and control of the owner and of the one it had.</summary>
+	private async ValueTask<CallState> DefineIdSetAsync(IMUSHCodeParser parser, AnySharpObject executor, bool quiet)
 	{
-		if (owner.Object().DBRef != holder.Object().DBRef && !await PermissionService.Controls(executor, owner))
-			return await NotifyService.PermissionDeniedNotControlled(executor, owner);
+		var (name, named) = (PlainArgument(parser, "0").Trim().ToUpperInvariant(), PlainArgument(parser, "1").Trim());
+		return await DefinableAsync(parser, executor, name) switch
+		{
+			Success when named.Length == 0 => await IdSetRefusedAsync(executor, "Name the set and its owner as <set>=<object>.", ErrorMessages.Returns.NoMatch),
+			Success => await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, named, LocateFlags.All,
+				owner => DefineIdSetAsync(executor, name, owner, quiet)),
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
+			Error<string> error => await NoIdSetAsync(executor, name, error)
+		};
+	}
 
-		if (await Mediator.Send(new SetIdSetOwnerCommand(set, owner.Object().DBRef), ExecutionBudget.CurrentToken) is Error<string> error)
+	private async ValueTask<CallState> DefineIdSetAsync(AnySharpObject executor, string name, AnySharpObject owner, bool quiet)
+	{
+		if (!await PermissionService.Controls(executor, owner)) return await NotifyService.PermissionDeniedNotControlled(executor, owner);
+		if (await Mediator.Send(new DefineIdSetCommand(name, owner.Object().DBRef), ExecutionBudget.CurrentToken) is Error<string> error)
 			return await IdSetRefusedAsync(executor, "That object is not there any more.", error.Value);
 
-		if (!quiet && !await holder.Object().AreQuietAsync(executor))
-			await NotifyService.Notify(executor, $"{holder.Object().Name}/{set.Name} - Belongs to {owner.Object().Name} now.");
+		if (!quiet) await NotifyService.Notify(executor, $"Id set {name} is owned by {owner.Object().Name}.");
 		return new CallState(owner.Object().DBRef.ToString());
 	}
 
-	private async ValueTask<CallState> ShowIdSetOwnerAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name)
-		=> await IdSets.ReadableAsync(parser, executor, holder, name) switch
-		{
-			IdSetRef => await ShowIdSetOwnerAsync(executor, holder, name, await IdSets.OwnerAsync(parser, holder, name)),
-			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
-			Error<string> error => await InvalidSetNameAsync(executor, error)
-		};
-
-	private async ValueTask<CallState> ShowIdSetOwnerAsync(AnySharpObject executor, AnySharpObject holder, string name, AnySharpObject owner)
+	/// <summary><c>@ids/undefine &lt;set&gt;</c>: removes the name and the set of that name on every object.</summary>
+	private async ValueTask<CallState> UndefineIdSetAsync(IMUSHCodeParser parser, AnySharpObject executor, bool quiet)
 	{
-		await NotifyService.Notify(executor, $"{holder.Object().Name}/{name} belongs to {owner.Object().Name}.");
-		return new CallState(owner.Object().DBRef.ToString());
+		var name = PlainArgument(parser, "0").Trim().ToUpperInvariant();
+		return await DefinableAsync(parser, executor, name) switch
+		{
+			Success => await UndefineIdSetAsync(executor, name, quiet),
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
+			Error<string> error => await NoIdSetAsync(executor, name, error)
+		};
+	}
+
+	private async ValueTask<CallState> UndefineIdSetAsync(AnySharpObject executor, string name, bool quiet)
+	{
+		if (!await Mediator.Send(new UndefineIdSetCommand(name), ExecutionBudget.CurrentToken))
+			return await NoIdSetAsync(executor, name, new Error<string>(IdSets.NoSuchSet));
+
+		if (!quiet) await NotifyService.Notify(executor, $"Id set {name} is gone, with the ids in it on every object.");
+		return new CallState(name);
+	}
+
+	/// <summary>Whether <paramref name="executor"/> may define or remove <paramref name="name"/>: one in use is its owner's controllers' to change.</summary>
+	private async ValueTask<IdSetDefining> DefinableAsync(IMUSHCodeParser parser, AnySharpObject executor, string name)
+	{
+		if (!await executor.Can(PortalPermission.IdsAdmin)) return PermissionRefusal.Needs(PortalPermission.IdsAdmin);
+		if (!IdSets.IsName(name)) return new Error<string>(IdSets.InvalidSetName);
+		return await Mediator.Send(new GetIdSetDefinitionQuery(name), ExecutionBudget.CurrentToken) is IdSetDefinition definition
+			&& await IdSets.OwnerAsync(parser, definition) is AnySharpObject owner
+			&& !await PermissionService.Controls(executor, owner)
+				? PermissionRefusal.NotControlled(owner)
+				: new Success();
+	}
+
+	/// <summary><c>@ids/list</c>: the defined sets whose owners <paramref name="executor"/> controls.</summary>
+	private async ValueTask<CallState> ListIdSetDefinitionsAsync(IMUSHCodeParser parser, AnySharpObject executor)
+	{
+		var readable = await IdSets.ReadableDefinitionsAsync(parser, executor);
+		var names = new CallState(string.Join(' ', readable.Select(entry => entry.Name)));
+		if (readable.Count == 0)
+		{
+			await NotifyService.Notify(executor, "No id sets you control are defined.");
+			return names;
+		}
+
+		var table = ServerLayout.Listing(
+			[new TableColumn(MarkupText.Plain("Set")) { Wrap = false }, new TableColumn(MarkupText.Plain("Owner"))],
+			readable.Select(entry => new[] { entry.Name, entry.Owner.Object().Name }));
+		await NotifyService.Notify(executor, ServerLayout.Build(ServerLayout.Panel(MarkupText.Plain("Id sets"), table), 78, parser.HouseLook()));
+		return names;
 	}
 
 	private async ValueTask<CallState> ChangeIdSetAsync(AnySharpObject executor, AnySharpObject holder, IdSetRef set, IdSelection ids,
@@ -145,7 +193,7 @@ public partial class Commands
 		{
 			IdSetRef set => await ShowIdSetAsync(executor, holder, set),
 			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
-			Error<string> error => await InvalidSetNameAsync(executor, error)
+			Error<string> error => await NoIdSetAsync(executor, name, error)
 		};
 
 	private async ValueTask<CallState> ShowIdSetAsync(AnySharpObject executor, AnySharpObject holder, IdSetRef set)
@@ -157,15 +205,9 @@ public partial class Commands
 	}
 
 	private async ValueTask<CallState> ListIdSetsAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
-		=> await IdSets.ReadableSetsAsync(parser, executor, holder) switch
-		{
-			List<(IdSetSummary Set, AnySharpObject Owner)> readable => await ListIdSetsAsync(parser, executor, holder, readable),
-			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal)
-		};
-
-	private async ValueTask<CallState> ListIdSetsAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder,
-		List<(IdSetSummary Set, AnySharpObject Owner)> readable)
 	{
+		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
+
 		var names = new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name)));
 		if (readable.Count == 0)
 		{
@@ -177,7 +219,7 @@ public partial class Commands
 			[
 				new TableColumn(MarkupText.Plain("Set")) { Wrap = false },
 				new TableColumn(MarkupText.Plain("Ids")) { Wrap = false },
-				new TableColumn(MarkupText.Plain("Belongs to")),
+				new TableColumn(MarkupText.Plain("Owner")),
 			],
 			readable.Select(entry => new[]
 				{ entry.Set.Name, entry.Set.Count.ToString("N0", CultureInfo.InvariantCulture), entry.Owner.Object().Name }));

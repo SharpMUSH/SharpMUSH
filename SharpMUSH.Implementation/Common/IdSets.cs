@@ -14,20 +14,18 @@ using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Common;
 
-/// <summary>A set someone may use, or why not: what they lack, or that the name is not a set's.</summary>
+/// <summary>A set someone may use, or why not: they do not control its owner, or the name is no set's.</summary>
 internal union IdSetAccess(IdSetRef, PermissionRefusal, Error<string>);
 
-/// <summary>The sets on an object that someone may read, each with the object it belongs to, or what they lack to read any.</summary>
-internal union IdSetListing(List<(IdSetSummary Set, AnySharpObject Owner)>, PermissionRefusal);
-
 /// <summary>
-/// Naming an id set, for <c>@ids</c>, <c>ids()</c> and <c>idscan()</c>, and who may use it. <see cref="PortalPermission.IdsAdmin"/>,
-/// which wizards hold, uses the sets whose object (<see cref="IIdSetStore.GetIdSetOwnerAsync"/>) the holder controls. A set's own
-/// permission (<see cref="PortalPermission.IdSet"/>) uses the sets of that name on every object, and nothing else.
+/// Naming an id set, for <c>@ids</c>, <c>ids()</c> and <c>idscan()</c>, and who may use it. One rule guards sets, as it does feeds:
+/// a holder of <see cref="PortalPermission.IdsAdmin"/> defines a set's name and the object that owns it, and whoever controls
+/// that object uses the sets of that name, on any object.
 /// </summary>
 internal static class IdSets
 {
 	public const string InvalidSetName = "#-1 INVALID SET NAME";
+	public const string NoSuchSet = "#-1 NO SUCH SET";
 
 	/// <summary>
 	/// The object and the set name of <c>&lt;object&gt;/&lt;set&gt;</c>, the name upper case, or null when there is no set in it.
@@ -51,66 +49,42 @@ internal static class IdSets
 	public static ValueTask<IdSetAccess> WritableAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name)
 		=> UsableAsync(parser, executor, holder, name, owner => Permissions(parser).Controls(executor, owner));
 
-	/// <summary>
-	/// The set <paramref name="name"/> on <paramref name="holder"/> when <paramref name="executor"/> may give it to another object,
-	/// else why not. A set's own permission does not reach this far.
-	/// </summary>
-	public static async ValueTask<IdSetAccess> GivableAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name)
-	{
-		if (!await executor.Can(PortalPermission.IdsAdmin)) return PermissionRefusal.Needs(PortalPermission.IdsAdmin);
-		return IsName(name)
-			? await ControlledAsync(parser, holder, name, owner => Permissions(parser).Controls(executor, owner))
-			: new Error<string>(InvalidSetName);
-	}
-
 	private static async ValueTask<IdSetAccess> UsableAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name,
 		Func<AnySharpObject, ValueTask<bool>> controls)
 	{
-		var named = IsName(name);
-		if (named && await executor.Can(PortalPermission.IdSet(name))) return new IdSetRef(holder.Object().DBRef, name);
-		if (!await executor.Can(PortalPermission.IdsAdmin)) return PermissionRefusal.Needs(Allowing(name));
-		return named ? await ControlledAsync(parser, holder, name, controls) : new Error<string>(InvalidSetName);
-	}
-
-	private static async ValueTask<IdSetAccess> ControlledAsync(IMUSHCodeParser parser, AnySharpObject holder, string name,
-		Func<AnySharpObject, ValueTask<bool>> controls)
-	{
-		var owner = await OwnerAsync(parser, holder, name);
+		if (!IsName(name)) return new Error<string>(InvalidSetName);
+		if (await Requests(parser).Send(new GetIdSetDefinitionQuery(name), ExecutionBudget.CurrentToken) is not IdSetDefinition definition)
+			return new Error<string>(NoSuchSet);
+		// Nobody controls an owner that is gone, so the set waits until it is defined again.
+		if (await OwnerAsync(parser, definition) is not AnySharpObject owner) return PermissionRefusal.Needs(PortalPermission.IdsAdmin);
 		return await controls(owner) ? new IdSetRef(holder.Object().DBRef, name) : PermissionRefusal.NotControlled(owner);
 	}
 
-	/// <summary>The permissions that let someone use a set: its own is one only when its name can be a permission's.</summary>
-	private static string[] Allowing(string name)
-		=> CustomPermissions.IsValidName(PortalPermission.IdSet(name))
-			? [PortalPermission.IdsAdmin, PortalPermission.IdSet(name)]
-			: [PortalPermission.IdsAdmin];
-
-	/// <summary>The sets on <paramref name="holder"/> that <paramref name="executor"/> may read, or what they lack to read any.</summary>
-	public static async ValueTask<IdSetListing> ReadableSetsAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
+	/// <summary>The sets on <paramref name="holder"/> that <paramref name="executor"/> may read, each with its owner.</summary>
+	public static async ValueTask<List<(IdSetSummary Set, AnySharpObject Owner)>> ReadableSetsAsync(IMUSHCodeParser parser,
+		AnySharpObject executor, AnySharpObject holder)
 	{
-		var administers = await executor.Can(PortalPermission.IdsAdmin);
-		var readable = await (await Requests(parser).Send(new GetIdSetsQuery(holder.Object().DBRef), ExecutionBudget.CurrentToken))
-			.ToAsyncEnumerable()
-			.Select(async (IdSetSummary set, CancellationToken _) => (Set: set, Owner: await ObjectAsync(parser, set.Owner, holder)))
-			.Where(async (entry, _) => await executor.Can(PortalPermission.IdSet(entry.Set.Name))
-				|| (administers && await Permissions(parser).Oversees(executor, entry.Owner)))
-			.ToListAsync(ExecutionBudget.CurrentToken);
-		return administers || readable.Count > 0 ? readable : PermissionRefusal.Needs(PortalPermission.IdsAdmin);
+		var sets = await Requests(parser).Send(new GetIdSetsQuery(holder.Object().DBRef), ExecutionBudget.CurrentToken);
+		var owners = (await ReadableDefinitionsAsync(parser, executor)).ToDictionary(entry => entry.Name, entry => entry.Owner);
+		return [.. sets.Where(set => owners.ContainsKey(set.Name)).Select(set => (set, owners[set.Name]))];
 	}
 
-	/// <summary>The object the set <paramref name="name"/> on <paramref name="holder"/> belongs to.</summary>
-	public static async ValueTask<AnySharpObject> OwnerAsync(IMUSHCodeParser parser, AnySharpObject holder, string name)
-		=> await ObjectAsync(parser,
-			await Requests(parser).Send(new GetIdSetOwnerQuery(new IdSetRef(holder.Object().DBRef, name)), ExecutionBudget.CurrentToken), holder);
-
-	/// <summary>The object an owner names, or <paramref name="holder"/> when it is gone.</summary>
-	private static async ValueTask<AnySharpObject> ObjectAsync(IMUSHCodeParser parser, DBRef owner, AnySharpObject holder)
+	/// <summary>The set names whose sets <paramref name="executor"/> may read, each with its owner.</summary>
+	public static async ValueTask<List<(string Name, AnySharpObject Owner)>> ReadableDefinitionsAsync(IMUSHCodeParser parser, AnySharpObject executor)
 	{
-		if (owner == holder.Object().DBRef) return holder;
-		if (owner.IsAccountHolder())
-			return await Requests(parser).Send(new GetAccountHolderQuery(owner), ExecutionBudget.CurrentToken) is SharpAccountHolder account ? account : holder;
-		return await Requests(parser).Send(new GetObjectNodeQuery(owner), ExecutionBudget.CurrentToken) is AnySharpObject found ? found : holder;
+		var readable = new List<(string, AnySharpObject)>();
+		foreach (var definition in await Requests(parser).Send(new GetIdSetDefinitionsQuery(), ExecutionBudget.CurrentToken))
+		{
+			if (await OwnerAsync(parser, definition) is AnySharpObject owner && await Permissions(parser).Oversees(executor, owner))
+				readable.Add((definition.Name, owner));
+		}
+
+		return readable;
 	}
+
+	/// <summary>The object that owns a definition's sets, or none when it is gone.</summary>
+	public static ValueTask<AnyOptionalSharpObject> OwnerAsync(IMUSHCodeParser parser, IdSetDefinition definition)
+		=> Requests(parser).Send(new GetObjectNodeQuery(definition.Owner), ExecutionBudget.CurrentToken);
 
 	private static IMediator Requests(IMUSHCodeParser parser) => parser.ServiceProvider.GetRequiredService<IMediator>();
 

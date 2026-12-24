@@ -8,5 +8,8 @@ namespace SharpMUSH.Library.Commands.Database;
 /// <summary>Adds, removes or replaces ids in a set. See <see cref="IIdSetStore.ChangeIdSetAsync"/>.</summary>
 public record ChangeIdSetCommand(IdSetRef Set, IdSelection Ids, IdSetChange Change) : ICommand<Result<IdSetChanged>>;
 
-/// <summary>Gives a set to an object, which then decides who controls it. See <see cref="IIdSetStore.SetIdSetOwnerAsync"/>.</summary>
-public record SetIdSetOwnerCommand(IdSetRef Set, DBRef Owner) : ICommand<Result<Success>>;
+/// <summary>Defines a set name, owned by an object. See <see cref="IIdSetStore.DefineIdSetAsync"/>.</summary>
+public record DefineIdSetCommand(string Name, DBRef Owner) : ICommand<Result<Success>>;
+
+/// <summary>Removes a set name and every set that has it. See <see cref="IIdSetStore.UndefineIdSetAsync"/>.</summary>
+public record UndefineIdSetCommand(string Name) : ICommand<bool>;

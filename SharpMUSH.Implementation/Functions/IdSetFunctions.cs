@@ -41,11 +41,10 @@ public partial class Functions
 	}
 
 	private static async ValueTask<CallState> ReadableSetNamesAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
-		=> await IdSets.ReadableSetsAsync(parser, executor, holder) switch
-		{
-			List<(IdSetSummary Set, AnySharpObject Owner)> readable => new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name))),
-			PermissionRefusal refusal => refusal.Return
-		};
+	{
+		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
+		return new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name)));
+	}
 
 	/// <summary>
 	/// <c>idscan(&lt;sets&gt;, with|without, &lt;sets&gt;[, &lt;ids&gt;[, &lt;output&gt;]])</c>: the ids in any of the first
