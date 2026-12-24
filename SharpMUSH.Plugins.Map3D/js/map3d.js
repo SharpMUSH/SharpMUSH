@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, STEP, clamp, dot, fullGap, ghost, leaves, levelHeight, mix, nearest, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
+import { HEX, STEP, clamp, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, SHADOW, SPRITE, STANDING, STRIPED, UNDER, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, outline, prism, program, rounded, roundness, shape, tube } from './shapes.js';
 
@@ -29,7 +29,7 @@ const BEHIND = 0.22, LIT_BEHIND = 0.45;
 const FRONT = { yaw: -0.62, pitch: 0.72 }, SLANT = { yaw: 0, pitch: 0.62 };
 
 /** How many places high the slanted view starts, at the most. */
-const SLANT_HIGH = 13;
+const SLANT_HIGH = 19;
 
 /** The steepest a tree or a house leans back to face the camera: from straight above it still stands on its foot. */
 const LEAN = 1.15;
@@ -329,8 +329,12 @@ class Map3D {
 		const at = this.indexOf(this.chosen.level), level = this.levels[at], b = level.box ?? this.box;
 		const here = this.byRoom.get(this.chosen.room ?? this.scene.here ?? this.scene.hereRegion);
 		const middle = here?.level === level ? { x: here.room.cx, z: here.room.cz } : { x: (b.left + b.right) / 2, z: (b.top + b.bottom) / 2 };
-		const high = Math.min(SLANT_HIGH, (b.bottom - b.top) * Math.sin(SLANT.pitch));
-		this.glide({ ...SLANT, ...middle, at, far: this.reach(high / (2 * Math.tan(FOV / 2))) });
+		const { yaw, pitch } = this.camera;
+		Object.assign(this.camera, SLANT);
+		const all = this.frameAll(), far = SLANT_HIGH / (2 * Math.tan(FOV / 2));
+		Object.assign(this.camera, { yaw, pitch });
+		// A map no larger than the view is shown whole; of a larger one, the part around the reader's place.
+		this.glide({ ...SLANT, ...(all.far <= far ? all : { ...middle, at, far: this.reach(far) }) });
 	}
 
 	centre(id) {
@@ -424,6 +428,7 @@ class Map3D {
 			const { edge } = level.tiles ?? {};
 			if (edge) take(box, edge.x, edge.z, edge.w, edge.d);
 			level.box = box.left < box.right ? box : null;
+			level.outer = (level.tiles?.things ?? []).filter(([x, , z, , , tall]) => Math.min(x - box.left, box.right - x, z - box.top, box.bottom - z) < tall);
 			if (level.box) take(all, (box.left + box.right) / 2, (box.top + box.bottom) / 2, box.right - box.left, box.bottom - box.top);
 		}
 		if (this.scene.picture) take(all, this.scene.picture.w / UNIT / 2, this.scene.picture.h / UNIT / 2, this.scene.picture.w / UNIT, this.scene.picture.h / UNIT);
@@ -460,31 +465,28 @@ class Map3D {
 
 	/** Where the camera stands to have all of the map in view at its present turn, with room beside it for the levels' names. */
 	frameAll() {
-		const { right, up, ahead } = this.axes();
+		const { right, up, ahead } = this.axes(), lean = this.lean();
 		const tall = Math.tan(FOV / 2), wide = tall * this.aspect;
 		const [w, h] = [Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight)];
 		const [west, east] = [-1 + 2 * (this.levels.length > 1 ? Math.min(150, 0.26 * w) : 16) / w, 1 - 32 / w], [south, north] = [-1 + 40 / h, 1 - 72 / h];
 		const points = this.levels.flatMap(level => {
 			const b = this.extent(level), y = this.height(level.index);
-			return [b.left, b.right].flatMap(x => [b.top, b.bottom].flatMap(z => [[x, y - SLAB, z], [x, y + ROOM, z]]));
+			const ground = [b.left, b.right].flatMap(x => [b.top, b.bottom].flatMap(z => [[x, y - SLAB, z], [x, y + ROOM, z]]));
+			// The mountains and towers along its sides, to their tops.
+			const tops = (level.outer ?? []).flatMap(([x, , z, , broad, tall]) =>
+				[-0.5, 0.5].map(side => [x, y, z].map((part, i) => part + lean[i] * tall + right[i] * side * broad)));
+			return [...ground, ...tops];
 		});
 		const b = this.box, step = STEP + this.spread_ * this.gap;
-		let target = [(b.left + b.right) / 2, this.height((this.levels.length - 1) / 2), (b.top + b.bottom) / 2];
-		let far = 2 * Math.max(b.right - b.left, b.bottom - b.top, this.height(this.levels.length - 1), 2);
-		// Perspective makes the near side larger, so the middle and the distance are found by coming closer to them.
-		for (let turn = 0; turn < 12; turn++) {
-			const across = [], upward = [];
-			for (const point of points) {
-				const d = point.map((part, i) => part - target[i]), deep = Math.max(0.1 * far, dot(d, ahead) + far);
-				across.push(dot(d, right) / (deep * wide));
-				upward.push(dot(d, up) / (deep * tall));
-			}
-			const [l, r, s, n] = [Math.min(...across), Math.max(...across), Math.min(...upward), Math.max(...upward)];
-			far = Math.max(3, far * Math.max((r - l) / (east - west), (n - s) / (north - south)));
-			const [aside, above] = [((l + r) - (west + east)) / 2 * far * wide, ((s + n) - (south + north)) / 2 * far * tall];
-			target = target.map((part, i) => part + right[i] * aside + up[i] * above);
-		}
+		const middle = [(b.left + b.right) / 2, this.height((this.levels.length - 1) / 2), (b.top + b.bottom) / 2];
+		const { target, far } = framed(points, middle, { right, up, ahead }, [tall, wide], [west, east, south, north]);
 		return { x: target[0], z: target[2], at: target[1] / step, far };
+	}
+
+	/** Which way is up for a tree or a house as it leans back to face the camera. */
+	lean() {
+		const { yaw } = this.camera, pitch = Math.min(this.camera.pitch, LEAN);
+		return [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)];
 	}
 
 	refit() {
@@ -953,6 +955,12 @@ class Map3D {
 		return [0, 1].every(axis => [-1, 1].every(way => points.some(at => way * at[axis] <= at[2])));
 	}
 
+	/** The dyed picture with most of a level's land in it: one past the land's sides may hold nothing but the top of a tree. */
+	fullest({ box, tiles }) {
+		const land = ({ box: [x, z, w, d] }) => Math.max(0, Math.min(x + w, box.right) - Math.max(x, box.left)) * Math.max(0, Math.min(z + d, box.bottom) - Math.max(z, box.top));
+		return tiles.pictures.reduce((most, one) => one.cloth && land(one) > (most ? land(most) : 0) ? one : most, null)?.cloth;
+	}
+
 	/** Colours the tile pictures in view for the frame and the palette they are at. Gives the light to draw them in, or null when none are shown. */
 	dyeSeen(m) {
 		const shown = this.shade ? this.levels.filter(level => this.laid(level) && this.alpha(level) > 0) : [];
@@ -1123,7 +1131,7 @@ class Map3D {
 
 	/** Pictures cut from a sheet, dark and lit, that face the camera. */
 	sprites({ index, tiles }, m, alpha, cloths, many) {
-		const { gl } = this, { yaw } = this.camera, p = this.use('sprite', m), { right } = this.axes(), pitch = Math.min(this.camera.pitch, LEAN);
+		const { gl } = this, p = this.use('sprite', m), { right } = this.axes();
 		this.airOf(p, tiles);
 		gl.uniform1f(p.y, this.height(index));
 		gl.uniform1f(p.alpha, alpha);
@@ -1131,7 +1139,7 @@ class Map3D {
 		gl.uniform1f(p.frame, this.step.first % 4);
 		gl.uniform1f(p.melt, this.step.melt);
 		gl.uniform3fv(p.right, right);
-		gl.uniform3f(p.up, -Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch));
+		gl.uniform3fv(p.up, this.lean());
 		gl.uniform1i(p.picture, 0);
 		gl.uniform1i(p.lit, 1);
 		cloths.forEach((cloth, unit) => {
@@ -1172,7 +1180,7 @@ class Map3D {
 			gl.colorMask(true, true, true, true);
 		}
 		// Under tile pictures the plain ground is further by a hair, most of all the sides seen edge-on, which would show as slivers.
-		const dyed = this.laid(level) ? level.tiles.pictures.filter(one => one.cloth) : [], cloth = dyed[dyed.length >> 1]?.cloth;
+		const cloth = this.laid(level) ? this.fullest(level) : null;
 		if (cloth) {
 			gl.enable(gl.POLYGON_OFFSET_FILL);
 			gl.uniform1i(p.above, 0);

@@ -23,6 +23,13 @@ tile_maps:
   - id: gothic
     name: Gothic Moor
     genres: [Horror, Gothic, Dark Fantasy, Frankenstein, Paranormal, Weird Fiction, Urban Fantasy]
+    sample:
+      - mountain mountain hills forest forest forest forest forest forest water
+      - mountain hills plains manor manor plains forest forest water water
+      - plains plains plains manor manor plains forest plains water water
+      - road road road road road road road road road road
+      - haunted graveyard graveyard church plains village village plains swamp swamp
+      - haunted haunted graveyard plains plains village village plains swamp swamp
     size: 32
     light: { mist: 30, blur: 25 }
     ground:
@@ -50,7 +57,7 @@ tile_maps:
       - { id: dead-wood, types: [dead-forest, haunted, blight], on: forest, cover: [ { file: tiles/gothic/dead.png, variants: 3, shadow: 9, stray: 5, between: true } ] }
       - { id: graveyard, types: [graveyard, cemetery, graves, barrow], on: grass, cover: [ { file: tiles/gothic/graves.png, variants: 3, stray: 3 } ] }
       - { id: crypt, types: [crypt, tomb, mausoleum], on: grass, cover: [ { file: tiles/gothic/crypt.png, shadow: 15 } ] }
-      - { id: village, types: [village, town, hamlet, settlement], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 6, shadow: 14, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -52], null, [-9, -52], null, [9, -52], null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: village, types: [village, town, hamlet, settlement], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 6, shadow: 14, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -56], null, [-9, -56], null, [9, -56], null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
       - { id: manor, types: [manor, castle, estate, asylum], on: grass, cover: [ { file: tiles/gothic/manor.png, landmark: true, shadow: 40, light: [[0, -6, 70]], smoke: { at: [[14, -87]], colour: "#a8a4ac", strength: 50, size: 0.9, rise: 1.8 } }, { file: tiles/gothic/lodge.png, shadow: 18, light: [[0, -8, 70]], smoke: { at: [[16, -67]], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
       - { id: church, types: [church, chapel, cathedral, abbey], on: grass, cover: [ { file: tiles/gothic/church.png, shadow: 20, light: [[0, -4, 56]] } ] }
       - id: rock
@@ -85,9 +92,9 @@ map_layers:
     name: Grave mist
     fields: [strength]
     parts:
-      - { draw: tint, set: { colour: "#8a98b4", strength: 32 } }
-      - { draw: haze, set: { colour: "#a8bcb8", strength: 42, drift: 22 } }
-      - { draw: haze, set: { colour: "#8a98b0", strength: 20, drift: 46 } }
+      - { draw: tint, set: { colour: "#a8b4c8", strength: 10 } }
+      - { draw: haze, set: { colour: "#c4d4d0", strength: 24, drift: 22 } }
+      - { draw: haze, set: { colour: "#a8b4c8", strength: 9, drift: 46 } }
       - { draw: particles, set: { shape: spark, colour: "#a8ffd8", strength: 70, count: 50, size: 3, fall: 0, height: 1, carry: 0.5, sway: 1.4 } }
   - id: blood-rain
     name: Blood rain

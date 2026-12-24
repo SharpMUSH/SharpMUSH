@@ -23,12 +23,19 @@ tile_maps:
   - id: star-map
     name: Star Map
     genres: [Science Fiction, Military Science Fiction, Star Wars, Exploration, Time Travel, Multiverse]
+    sample:
+      - space space nebula nebula nebula nebula space space space asteroids
+      - space star star nebula nebula space space planet asteroids asteroids
+      - space star star lane lane lane space asteroids asteroids space
+      - lane lane station station space black-hole black-hole space space space
+      - space space station station space black-hole black-hole space haze haze
+      - planet space space space fleet space space haze haze haze
     size: 32
     light: { glow: 55, blur: 20 }
     ground:
       - { id: space, types: [space, void, vacuum, deep-space, water, plains], tiles: tiles/star-map/space.png, texture: true, frames: 2 }
-      - { id: nebula, types: [nebula, cloud, forest], tiles: tiles/star-map/nebula.png, texture: true, frames: 2, rim: tiles/star-map/rim-neb.png }
-      - { id: haze, types: [haze, gas, ion-storm, anomaly], tiles: tiles/star-map/haze.png, texture: true, frames: 2, rim: tiles/star-map/rim-haze.png }
+      - { id: nebula, types: [nebula, cloud, forest], tiles: tiles/star-map/nebula.png, texture: true, frames: 2, rim: tiles/star-map/thin.png }
+      - { id: haze, types: [haze, gas, ion-storm, anomaly], tiles: tiles/star-map/haze.png, texture: true, frames: 2, rim: tiles/star-map/thin.png }
       - { id: star, types: [star, sun], on: space, cover: [ { file: tiles/star-map/great-sun.png, frames: 4, landmark: true, light: [[0, -47, 96]], flame: { colour: "#ffb45a", strength: 90, flicker: 10 } }, { file: tiles/star-map/suns.png, variants: 3, frames: 4, light: [[0, -20, 96]], flame: { colour: "#ffc87a", strength: 80, flicker: 10 } } ] }
       - { id: planet, types: [planet, world, colony, city, village], on: space, cover: [ { file: tiles/star-map/worlds.png, variants: 6 } ] }
       - { id: giant, types: [gas-giant, giant], on: space, cover: [ { file: tiles/star-map/giants.png, variants: 3 } ] }
@@ -50,6 +57,13 @@ tile_maps:
   - id: station
     name: Space Station
     genres: [Science Fiction, Military Science Fiction, Star Wars, Suspense]
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall quarters quarters wall bridge bridge wall garden garden wall
+      - wall quarters quarters wall bridge bridge wall garden garden wall
+      - wall corridor corridor corridor corridor corridor corridor corridor corridor wall
+      - wall cargo cargo corridor hangar hangar corridor reactor reactor wall
+      - wall cargo cargo corridor hangar hangar corridor reactor reactor wall
     size: 32
     light: { glow: 40, blur: 15 }
     ground:
@@ -90,6 +104,13 @@ tile_maps:
   - id: frontier
     name: Frontier World
     genres: [Science Fiction, Star Wars, Exploration, Military Science Fiction]
+    sample:
+      - mountain mountain plains plains mesa mesa plains desert desert desert
+      - mountain plains plains spaceport spaceport plaza plains forest forest plains
+      - crystal crystal plains spaceport spaceport plaza city plains forest plains
+      - road road road road road road road road road road
+      - plains base base plains plains water water desert village village
+      - plains base base plains plains water water desert desert desert
     size: 32
     light: { blur: 25, clouds: 6 }
     ground:
@@ -145,6 +166,13 @@ tile_maps:
   - id: neon-city
     name: Neon City
     genres: [Science Fiction, Cyberpunk, Anime, Crime]
+    sample:
+      - plaza plaza plaza plaza plaza plaza water water park park
+      - plaza city city city plaza plaza water water park park
+      - plaza city city city corp corp water water plaza plaza
+      - plaza plaza bar plaza corp corp water water plaza plaza
+      - road road road road road road road road road road
+      - market market plaza slums slums plaza water water pad pad
     size: 32
     light: { glow: 55, mist: 14, blur: 25 }
     ground:
@@ -166,7 +194,7 @@ tile_maps:
       - { id: market, types: [market, bazaar, stalls], on: paving, cover: [ { file: tiles/neon-city/stalls.png, variants: 2, shadow: 12, light: [[0, -2, 44]], flame: { colour: "#ffb060", strength: 60, flicker: 12 } } ] }
       - { id: corp, types: [corporation, corp, tower, hall, palace, government], on: paving, cover: [ { file: tiles/neon-city/corp.png, landmark: true, shadow: 44, light: [[0, -16, 90]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } }, { file: tiles/neon-city/towers.png, variants: 6, shadow: 15, light: [[0, -4, 46]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } } ] }
       - { id: pad, types: [pad, landing, port, airport], on: paving, cover: [ { file: tiles/neon-city/pad.png, shadow: 16, light: [[0, -10, 44]], flame: { colour: "#f8d048", strength: 45, flicker: 10 } } ] }
-      - { id: works, types: [factory, works, industry, plant, docks], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: 17, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -58]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
+      - { id: works, types: [factory, works, industry, plant, docks], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: 17, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -62]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
     ways:
       - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, turn: true }
       - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, turn: true }

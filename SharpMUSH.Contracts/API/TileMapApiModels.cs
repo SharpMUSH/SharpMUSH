@@ -76,6 +76,12 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// </summary>
 	public IReadOnlyList<int>? Edge { get; init; }
 
+	/// <summary>
+	/// The box the level's pictures take, in the same pixels as <see cref="Edge"/>: its places, and the treetops, towers and
+	/// mountains that stand out past the outermost of them. Null when <see cref="Edge"/> or a view of its own bounds the map.
+	/// </summary>
+	public IReadOnlyList<int>? Reach { get; init; }
+
 	/// <summary>Names what the level's layers say: another when one of them changed, for a page left open to read the pictures again.</summary>
 	public string Stamp { get; init; } = "";
 

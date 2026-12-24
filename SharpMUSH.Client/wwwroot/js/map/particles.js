@@ -78,6 +78,9 @@ void main() {
         ink = vec4(1., 1., 1., shows);
         wide = thin;
         if (shape == 5) {
+            // It fades towards the edge of the land, so none of it falls on the page beside.
+            vec2 inside = min(ground - bounds.xy, bounds.zw - ground - vec2(size.y, 0.));
+            ink.a *= clamp(min(inside.x, inside.y) * .5, 0., 1.);
             // It stands on the ground and leans over by its length.
             vec4 head = view * vec4(foot + vec3(size.y, goes.z - high, 0.), 1.), end = corner.y > 0. ? head : view * vec4(foot - vec3(0., high, 0.), 1.);
             gl_Position = end + vec4(corner.x * thin / canvas.x * end.w, 0., 0., 0.);
@@ -115,6 +118,11 @@ void main() {
         return;
     }
     float part, r = length(way);
+    if (shape == 0 && ring < .5 && wide > 2.5) {
+        // One wide enough to have a shape runs from a point to a round head.
+        float along = way.y * .5 + .5, head = max(0., along - .92) / .08;
+        if (abs(way.x) > min(along / .92, 1.) * sqrt(1. - head * head)) discard;
+    }
     if (ring > .5) part = smoothstep(.55, .8, r) * (1. - smoothstep(.85, 1., r));
     else if (shape == 0) part = .85 * (way.y * .5 + .5) * (soft > .5 ? 1. - way.x * way.x : 1.);
     else if (shape == 5) part = pow(1. - way.x * way.x, 1.6) * smoothstep(-1., -.4, way.y) * (1. - smoothstep(-.2, 1., way.y));

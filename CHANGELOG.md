@@ -52,8 +52,8 @@ Two version numbers matter:
   Historical (Middle Sea, Steamworks, Front Line) and Adventure (Lost Jungle, Wasteland). Together they cover every MSSP
   genre and subgenre, and a map's settings list the sets for the game's own genre first. The packages also bring fifteen
   kinds of layer, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
-  `genres`, draw four places as one large picture (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in
-  package format 1.34. See `help world tile list`.
+  `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
+  (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 

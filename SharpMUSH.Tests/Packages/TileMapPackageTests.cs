@@ -2,6 +2,7 @@ using Mediator;
 using NSubstitute;
 using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
+using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
@@ -215,6 +216,30 @@ public class TileMapPackageTests
 		await Assert.That(world.Installed["small-land"].Kind).IsEqualTo(PackageKind.TileMap);
 		await Assert.That(world.Revisions.Single().Kind).IsEqualTo(PackageRevisionKind.Install);
 	}
+
+	[Test]
+	public async Task ThePreviewIsTheSetsOwnSampleWhenItHasOne()
+	{
+		var world = new World();
+		await world.ApplyAsync(Manifest(format: "\"1.34\"", sets: Sampled("water grass village", "water road road")));
+
+		var preview = new TilePictureCodec().Read((await world.Tiles.PreviewAsync("small-land/land")).Expect<byte[]>()).Expect<TilePicture>();
+
+		await Assert.That((preview.Width, preview.Height)).IsEqualTo((48, 32)).Because("three places by two of 16 pixels");
+	}
+
+	[Test]
+	[Arguments("water lagoon", "grass grass", "'lagoon' is not a type this set draws.")]
+	[Arguments("water grass", "grass", "Every row of a sample has as many terrain types as the first.")]
+	public async Task AMistakeInASampleIsNamed(string north, string south, string message)
+	{
+		var errors = Errors(Manifest(format: "\"1.34\"", sets: Sampled(north, south)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	private static string Sampled(params string[] rows) =>
+		Set("land", "Land").Replace("name: Land", $"name: Land\n    sample: [{string.Join(", ", rows)}]");
 
 	[Test]
 	public async Task SetsForTheGamesGenreAreListedFirst()

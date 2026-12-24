@@ -366,6 +366,10 @@ public abstract class TileDrawing
 			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
 		}
 
+		/// <summary>Whether a place is one of several of its ground that touch.</summary>
+		private bool Widens(int x, int y, int code) =>
+			_d._lattice.Around.Take(_d._lattice.Sides).Any(step => _d._grid[x + step.X, y + step.Y] == code);
+
 		/// <summary>
 		/// Whether a way goes by a place beside it that it could lead into: one of a row along the way, as houses by a street,
 		/// and not straight ahead.
@@ -381,6 +385,8 @@ public abstract class TileDrawing
 				var (ox, oy) = around[i];
 				// The place next along the row, with the way running on beside it.
 				if (_d._grid[x + dx + ox, y + dy + oy] == code && Runs(way, x + ox, y + oy)) return true;
+				// The corner of a square or a quarter, with the way running on both ahead and behind.
+				if (Runs(way, x + ox, y + oy) && Runs(way, x - ox, y - oy) && Widens(x + dx, y + dy, code)) return true;
 			}
 
 			return false;

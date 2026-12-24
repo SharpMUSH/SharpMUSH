@@ -239,6 +239,21 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task HowFarThePicturesReachTakesInWhatStandsPastTheLand()
+	{
+		var list = await ListAsync(await SceneAsync(), (await SceneAsync()).Builder);
+
+		// The land is from the middle of place 0 to that of place 69, and half a place more to each side.
+		var side = list.Size;
+		var land = new[] { -side / 2, -69 * side - side / 2, 69 * side + side / 2, side / 2 };
+		await Assert.That(list.Edge).IsNull();
+		await Assert.That(list.Reach!.Take(2).Zip(land).All(pair => pair.First <= pair.Second)).IsTrue();
+		await Assert.That(list.Reach!.Skip(2).Zip(land.Skip(2)).All(pair => pair.First >= pair.Second)).IsTrue();
+		await Assert.That(list.Pictures.All(picture => (picture.X + 1) * list.Side > list.Reach![0] && picture.X * list.Side < list.Reach[2]
+			&& (picture.Y + 1) * list.Side > list.Reach[1] && picture.Y * list.Side < list.Reach[3])).IsTrue();
+	}
+
+	[Test]
 	public async Task APictureIsServedByItsAddress()
 	{
 		var scene = await SceneAsync();

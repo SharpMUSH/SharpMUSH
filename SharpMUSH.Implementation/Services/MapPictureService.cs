@@ -37,7 +37,7 @@ public sealed class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 1;
+	private const int DrawingVersion = 2;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -102,6 +102,8 @@ public sealed class MapPictureService(
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
+		var reach = fill is null && !apart ? await ReachAsync(map, set, lattice, viewer, window.Level, ct) : null;
+		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
 		var given = new Given();
@@ -127,6 +129,7 @@ public sealed class MapPictureService(
 			Size = set.Side,
 			Smooth = set.Smooth,
 			Standing = apart && things.Count > 0 ? Standing(set, things) : null,
+			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
 			Layers = over.Layers.Count == 0 ? null : over,
 			Stamp = MapLayers.Stamp(layers),
@@ -264,11 +267,67 @@ public sealed class MapPictureService(
 		{
 			var box = lattice.Pictures(window, Side);
 			var smaller = set.At(set.Side / 2);
-			if (((long)box.Right - box.Left + 1) * ((long)box.Bottom - box.Top + 1) <= MapPicturesDto.MaxPictures || smaller == set) return (set, lattice, box);
+			// With room for one more on each side but the south, for what stands out past the land.
+			if (((long)box.Right - box.Left + 3) * ((long)box.Bottom - box.Top + 2) <= MapPicturesDto.MaxPictures || smaller == set) return (set, lattice, box);
 			set = smaller;
 		}
 
 		return null;
+	}
+
+	/// <summary>The most places read whole to learn how far a level's pictures reach; of a larger one, only those along its sides are.</summary>
+	private const int WholeLevel = 4096;
+
+	/// <summary>The box a level's pictures take, in pixels of the map: its places, and what stands out past the outermost of them.</summary>
+	private static async Task<(int Left, int Top, int Right, int Bottom)?> ReachAsync(TiledMap map, TileSet set, TileLattice lattice, AnySharpObject viewer, int level, CancellationToken ct)
+	{
+		var space = map.Space;
+		var reach = lattice.Bounds(space, 0);
+		if (!space.Levels.Contains(level)) return null;
+
+		foreach (var window in Outermost(space, level, set.Tallest / set.Side + 1))
+		{
+			foreach (var place in (await map.Source.CellsAsync(viewer, map.Map, window, ct)).Cells)
+			{
+				// A way has a number past the grounds', and nothing stands on it.
+				if (set.Code(place.Type, map.Legend.GetValueOrDefault(place.Type)) is not (>= 0 and var code) || code >= set.Grounds.Count) continue;
+				var (x, y) = lattice.Centre(place.X, place.Y);
+				foreach (var cover in set.Grounds[code].Cover)
+				{
+					// A picture over four places stands between them: half a place in from the side, and on the row below the first.
+					var (half, stray, inward) = (cover.Width / 2, cover.Spec.Stray, cover.Spec.Group ? set.Side / 2 : 0);
+					reach = (Math.Min(reach.Left, x + inward - half - stray), Math.Min(reach.Top, y + 2 * inward - cover.Height - stray),
+						Math.Max(reach.Right, x - inward + half + stray), reach.Bottom);
+				}
+			}
+		}
+
+		return reach;
+	}
+
+	/// <summary>The places whose pictures may stand out past a level: all of a small one, else the first <paramref name="rows"/> rows and the outer columns.</summary>
+	private static IEnumerable<MapWindow> Outermost(MapSpaceDto space, int level, int rows)
+	{
+		var whole = new MapWindow(level, space.Left, space.Bottom, space.Right, space.Top);
+		if (whole.Cells <= WholeLevel) return [whole];
+		// As much of each side as one read may hold.
+		var (across, down) = (Math.Min(space.Right, space.Left + MapWindow.MaxCells / rows - 1), Math.Max(space.Bottom, space.Top - MapWindow.MaxCells / 2 + 1));
+		return
+		[
+			new(level, space.Left, Math.Max(space.Bottom, space.Top - rows + 1), across, space.Top),
+			new(level, space.Left, down, Math.Min(space.Right, space.Left + 1), space.Top),
+			new(level, Math.Max(space.Left, space.Right - 1), down, space.Right, space.Top),
+		];
+	}
+
+	/// <summary>A box of pictures, with those past each side of the land it comes to that something stands out into.</summary>
+	private static (int Left, int Top, int Right, int Bottom) Widened((int Left, int Top, int Right, int Bottom) box,
+		(int Left, int Top, int Right, int Bottom) land, (int Left, int Top, int Right, int Bottom) reach)
+	{
+		return (At(land.Left) >= box.Left ? At(reach.Left) : box.Left, At(land.Top) >= box.Top ? At(reach.Top) : box.Top,
+			At(land.Right - 1) <= box.Right ? At(reach.Right - 1) : box.Right, box.Bottom);
+
+		static int At(int pixels) => (int)Math.Floor((double)pixels / Side);
 	}
 
 	/// <summary>Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.</summary>

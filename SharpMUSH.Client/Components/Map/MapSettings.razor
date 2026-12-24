@@ -172,7 +172,7 @@
                     }
                 </ul>
             }
-            <div class="map-builder-row">
+            <div class="map-builder-row map-builder-row--long">
                 <MudTextField T="string" @bind-Value="_newPalette" Label="@Loc["NavMapPaletteName"]" Variant="Variant.Outlined" Immediate="true" />
                 <MudButton Variant="Variant.Outlined" Disabled="@(NewId is null || Given.Count == 0 || Taken(NewId, used, tiles))" OnClick="CreateAsync">@Loc["NavMapPaletteNew"]</MudButton>
             </div>

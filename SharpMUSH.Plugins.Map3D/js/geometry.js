@@ -110,3 +110,31 @@ export function leaves(half, way, round = 0, six = 0) {
 }
 
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/**
+ * Where the camera stands to have all of `points` between the sides of its view, when it looks the way `ahead` and starts
+ * from `middle`: what it looks at, and how far that is.
+ * @param {number[][]} points
+ * @param {number[]} middle
+ * @param {{ right: number[], up: number[], ahead: number[] }} axes
+ * @param {number[]} slopes How fast the view widens upwards and sideways.
+ * @param {number[]} sides West, east, south and north, from -1 to 1 across the view.
+ */
+export function framed(points, middle, { right, up, ahead }, [tall, wide], [west, east, south, north]) {
+	const apart = points.map(point => point.map((part, i) => part - middle[i]));
+	let target = middle, far = 2 * Math.max(1, ...apart.map(d => Math.sqrt(dot(d, d))));
+	// Perspective makes the near side larger, so the middle and the distance are found by coming closer to them.
+	for (let turn = 0; turn < 12; turn++) {
+		const across = [], upward = [];
+		for (const point of points) {
+			const d = point.map((part, i) => part - target[i]), deep = Math.max(0.1 * far, dot(d, ahead) + far);
+			across.push(dot(d, right) / (deep * wide));
+			upward.push(dot(d, up) / (deep * tall));
+		}
+		const [l, r, s, n] = [Math.min(...across), Math.max(...across), Math.min(...upward), Math.max(...upward)];
+		far = Math.max(3, far * Math.max((r - l) / (east - west), (n - s) / (north - south)));
+		const [aside, above] = [((l + r) - (west + east)) / 2 * far * wide, ((s + n) - (south + north)) / 2 * far * tall];
+		target = target.map((part, i) => part + right[i] * aside + up[i] * above);
+	}
+	return { target, far };
+}

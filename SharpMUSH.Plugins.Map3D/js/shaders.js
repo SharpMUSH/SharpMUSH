@@ -42,8 +42,10 @@ float line(float edge, float width) {
 void main() {
 	vec3 colour = vColour.rgb; float alpha = vColour.a;
 	if (laid > 0.5) {
-		// Under tile pictures the ground is as dark as they are, on the whole: the smallest copy of one is its mean colour.
-		vec4 mean = textureLod(above, vec2(0.5), 16.0);
+		// Under tile pictures the ground is as dark as they are, on the whole: the mean of the smallest copy of one, which
+		// may be empty where the land ends.
+		vec4 mean = vec4(0.0);
+		for (int i = 0; i < 16; i++) mean += textureLod(above, (vec2(i & 3, i >> 2) + 0.5) / 4.0, 16.0);
 		if (mean.a > 0.0) colour = mean.rgb / mean.a * vLight * (vTop < 0.5 ? 0.8 : 1.0);
 	}
 	if (vTop < 0.5) colour *= mix(0.88, 1.04, vTall);

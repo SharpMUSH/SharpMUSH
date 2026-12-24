@@ -23,6 +23,13 @@ tile_maps:
   - id: city
     name: City
     genres: [Modern, Adult, Mystery, Romance, Crime, Detective, Suspense, Urban Fantasy, Paranormal, Erotic, Magical Realism, Christian Fiction]
+    sample:
+      - water water park forest forest park park park park park
+      - water water park park suburb suburb park park park forest
+      - water water plaza city city city plaza road park park
+      - water shops plaza city city city plaza road suburb suburb
+      - road road road road road road road road road road
+      - water water plaza plaza plaza plaza plaza road park forest
     size: 32
     light: { clouds: 12, blur: 20 }
     ground:
@@ -43,7 +50,7 @@ tile_maps:
         types: [village, suburb, suburbs, residential, houses]
         on: grass
         cover:
-          - { file: tiles/city/houses.png, variants: 9, shadow: 14, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -46], null, null, null, [9, -46], null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
+          - { file: tiles/city/houses.png, variants: 9, shadow: 14, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -47], null, null, null, [9, -47], null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
           - { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: 11, stray: 5 }
       - id: forest
         types: [forest, wood, woods]
@@ -79,7 +86,7 @@ tile_maps:
           - { file: tiles/city/highrise.png, variants: 3, group: true, shadow: 30, chance: 0.5, light: [[0, -4, 90]] }
           - { file: tiles/city/towers.png, variants: 6, shadow: 15, light: [[0, -2, 50]] }
       - { id: shops, types: [shop, shops, mall, market, bar, club, restaurant, diner], on: paving, cover: [ { file: tiles/city/shops.png, variants: 5, shadow: 15, light: [[0, -2, 54]] } ] }
-      - { id: works, types: [factory, warehouse, industry, industrial, docks, dock, plant], on: paving, cover: [ { file: tiles/city/works.png, variants: 3, shadow: 18, light: [[0, -4, 40]], smoke: { at: [null, [15, -58], null], colour: "#c4c0bc", strength: 60, size: 1.1, rise: 2.6 } } ] }
+      - { id: works, types: [factory, warehouse, industry, industrial, docks, dock, plant], on: paving, cover: [ { file: tiles/city/works.png, variants: 3, shadow: 18, light: [[0, -4, 40]], smoke: { at: [null, [15, -64], null], colour: "#c4c0bc", strength: 60, size: 1.1, rise: 2.6 } } ] }
       - { id: church, types: [church, chapel, cathedral, temple], on: paving, cover: [ { file: tiles/city/church.png, shadow: 18, light: [[0, -4, 50]] } ] }
       - { id: hospital, types: [hospital, clinic], on: paving, cover: [ { file: tiles/city/hospital.png, shadow: 18, light: [[0, -4, 60]] } ] }
       - { id: school, types: [school, university, library, museum], on: paving, cover: [ { file: tiles/city/school.png, shadow: 18, light: [[0, -6, 50]] } ] }
@@ -96,6 +103,13 @@ tile_maps:
   - id: manor-house
     name: Manor House
     genres: [Mystery, Horror, Romance, Adult, Detective, Suspense, Gothic, Erotic, Paranormal]
+    sample:
+      - wall library library wall stairs stairs wall bedroom bedroom wall
+      - wall library library wall stairs stairs wall bedroom bedroom wall
+      - wall hall hall hall hall hall hall hall hall wall
+      - wall parlour parlour wall hall hall wall kitchen kitchen wall
+      - wall parlour parlour hearth hall hall wall kitchen kitchen wall
+      - wall wall wall wall hall hall wall wall wall wall
     size: 32
     light: { glow: 45, blur: 25 }
     ground:
@@ -150,5 +164,5 @@ map_layers:
     name: Dust in the light
     fields: [strength]
     parts:
-      - { draw: particles, set: { shape: shaft, colour: "#fff0d0", strength: 40, length: 30, count: 70, size: 24, fall: 0, height: 5, carry: 0, sway: 0.1 } }
+      - { draw: particles, set: { shape: shaft, colour: "#fff0d0", strength: 26, length: 30, count: 70, size: 24, fall: 0, height: 5, carry: 0, sway: 0.1 } }
       - { draw: particles, set: { shape: spark, colour: "#fff0d0", strength: 55, count: 260, size: 1.2, fall: 0, height: 2.5, carry: 0.3, sway: 0.6 } }

@@ -29,6 +29,12 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// </summary>
 	public IReadOnlyList<string> Genres { get; init; } = [];
 
+	/// <summary>
+	/// The land on the set's small picture where one is chosen (<c>sample:</c>, format 1.34): rows from north to south, each
+	/// of the terrain types on it from west to east. Empty for land made up from every ground.
+	/// </summary>
+	public IReadOnlyList<IReadOnlyList<string>> Sample { get; init; } = [];
+
 	/// <summary>Roads and paths (<c>ways:</c>): places drawn as a line to each neighbour they join.</summary>
 	public IReadOnlyList<TileWaySpec> Ways { get; init; } = [];
 

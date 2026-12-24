@@ -31,7 +31,10 @@ public partial class PackageManifestService
 	/// <summary>The most kinds of creature, leaf or snow one set may have.</summary>
 	public const int MaxTileSky = 24;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "size", "style", "ground", "ways", "palettes", "light", "sky");
+	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
+	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
+
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
@@ -151,6 +154,7 @@ public partial class PackageManifestService
 				Size = _size,
 				Smooth = _smooth,
 				Genres = Genres(entry, path),
+				Sample = Sample(entry, path, [.. grounds.SelectMany(ground => ground.Types), .. ways.SelectMany(way => way.Types)]),
 				Ways = ways,
 				Palettes = palettes,
 				Light = Light(entry, path),
@@ -165,6 +169,27 @@ public partial class PackageManifestService
 				.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 			if (genres.Count > MaxTileMapGenres) Error($"{path}.genres", $"A tile set names at most {MaxTileMapGenres} genres.");
 			return genres;
+		}
+
+		private IReadOnlyList<IReadOnlyList<string>> Sample(Dictionary<string, object?> entry, string path, HashSet<string> types)
+		{
+			IReadOnlyList<IReadOnlyList<string>> rows =
+				[.. Strings(entry, "sample").Select(row => row.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))];
+			if (rows.Count > MaxTileSampleHeight || rows.Any(row => row.Count > MaxTileSampleWidth))
+			{
+				Error($"{path}.sample", $"A sample is at most {MaxTileSampleWidth} places wide and {MaxTileSampleHeight} high.");
+			}
+			else if (rows.Any(row => row.Count == 0 || row.Count != rows[0].Count))
+			{
+				Error($"{path}.sample", "Every row of a sample has as many terrain types as the first.");
+			}
+
+			foreach (var type in rows.SelectMany(row => row).Distinct().Where(type => !types.Contains(type)))
+			{
+				Error($"{path}.sample", $"'{type}' is not a type this set draws.");
+			}
+
+			return rows;
 		}
 
 		private TileGroundSpec Ground(Dictionary<string, object?> entry, string path, IReadOnlyList<TileGroundSpec> before)

@@ -90,9 +90,11 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 	public byte[] Preview(TileSet set)
 	{
 		set = set.At(PreviewTile);
-		var grid = TileSample.Land(set, PreviewWidth, PreviewHeight);
-		var drawn = TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, 0, -PreviewHeight, PreviewWidth, PreviewHeight);
-		return codec.Write(TileDrawing.Colour(drawn, PreviewWidth, PreviewHeight, set, set.Palettes[0]), set.Smooth);
+		var (grid, left, top, width, height) = set.Spec.Sample.Count > 0
+			? TileSample.Own(set)
+			: (TileSample.Land(set, PreviewWidth, PreviewHeight), 0, -PreviewHeight, PreviewWidth, PreviewHeight);
+		var drawn = TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, left, top, width, height);
+		return codec.Write(TileDrawing.Colour(drawn, width, height, set, set.Palettes[0]), set.Smooth);
 	}
 
 	/// <summary>The set <paramref name="spec"/> describes, ready to draw with, or every mistake in its pictures.</summary>

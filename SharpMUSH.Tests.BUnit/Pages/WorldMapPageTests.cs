@@ -219,6 +219,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public IReadOnlyList<MapLayerKind> LayerKinds { get; set; } = [];
 
 	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
+	public IReadOnlyList<int>? PicturesReach { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
 	/// <summary>A set that draws forest and not water, in two palettes.</summary>
@@ -277,7 +278,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			if (PicturesHeld is { } held) await held.Task;
 			return Json(new MapPicturesDto("land/overworld", 0, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
-				[new(0, 0, "/api/map-pictures/abc.webp")]));
+				[new(0, 0, "/api/map-pictures/abc.webp")])
+			{ Reach = PicturesReach });
 		}
 		if (path == "api/maps/59/layers")
 		{
@@ -925,6 +927,29 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find("canvas.map-pictures").GetAttribute("aria-hidden")).IsEqualTo("true");
 		await Assert.That(_api.PicturesAsked).All(asked => !asked.Contains("tiles=") && !asked.Contains("seed="))
 			.Because("the map's own settings are the game's to read");
+	}
+
+	[Test]
+	public async Task TheMapMakesRoomForPicturesThatStandOutPastItsLand()
+	{
+		Arrange();
+		_api.WildsTiles = Tiles("land/overworld");
+		var plain = Box(null);
+		var tall = Box([-400, -400, 400, 400]);
+
+		await Assert.That(tall.Left).IsLessThan(plain.Left);
+		await Assert.That(tall.Top).IsLessThan(plain.Top);
+		await Assert.That(tall.Width).IsGreaterThan(plain.Width);
+		await Assert.That(tall.Height).IsGreaterThan(plain.Height);
+
+		(double Left, double Top, double Width, double Height) Box(IReadOnlyList<int>? reach)
+		{
+			_api.PicturesReach = reach;
+			var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+			cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+			var box = cut.Find("svg.map-svg").GetAttribute("viewBox")!.Split(' ').Select(number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+			return (box[0], box[1], box[2], box[3]);
+		}
 	}
 
 	[Test]

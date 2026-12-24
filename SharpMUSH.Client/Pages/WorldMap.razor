@@ -399,6 +399,9 @@
     private double _zoom = 1;
     private bool _fit;
 
+    /// <summary>Whether the map stands at the zoom it was opened at, and fits its frame again once its pictures say how far they reach.</summary>
+    private bool _untouched;
+
     /// <summary>The room to bring to the middle of the view once the map is drawn.</summary>
     private string? _centre;
     private string? _selected;
@@ -487,7 +490,7 @@
         switch (result)
         {
             case MapDto map:
-                (_layout, _fit, _centre) = (new MapLayout(map), true, map.Here);
+                (_layout, _fit, _untouched, _centre) = (new MapLayout(map), true, true, map.Here);
                 _selected = map.Here;
                 _level = map.Here is { } here && _layout.Rooms.TryGetValue(here, out var room)
                     ? room.Level
@@ -695,6 +698,7 @@
         var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
+        if (_untouched && _pictures is not null) (_untouched, _fit) = (false, true);
         await ReadLayersAsync();
         StateHasChanged();
     }
@@ -813,6 +817,7 @@
 
     private void ZoomBy(double factor)
     {
+        _untouched = false;
         _zoom = Math.Clamp(_zoom * factor, MinZoom, MaxZoom);
         FreshenPictures();
     }

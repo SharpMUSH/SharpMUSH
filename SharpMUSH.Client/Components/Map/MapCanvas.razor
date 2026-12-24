@@ -458,10 +458,10 @@
             // Every graph map leaves the same room, so the drawing does not shift as ways scroll in and out of view. A way's name stands beside its line, and a way to another level reaches out of its place: room for both.
             bounds = (bounds.Left - WayRoom, bounds.Top - MapLayout.Cell, bounds.Right + WayRoom, bounds.Bottom + MapLayout.Cell);
         }
-        if (_pictured.Count > 0 && Pictures?.Edge is [var west, var north, var east, var south])
+        if (_pictured.Count > 0 && Pictures is { } tiled && (tiled.Edge ?? tiled.Reach) is [var west, var north, var east, var south])
         {
-            // Ground past the places is part of the map to scroll over.
-            var (originX, originY, across, down) = Layout.Pictures(Pictures.Size);
+            // Ground past the places is part of the map to scroll over, and so are the towers and treetops that stand out past them.
+            var (originX, originY, across, down) = Layout.Pictures(tiled.Size);
             bounds = (Math.Min(bounds.Left, originX + west * across), Math.Min(bounds.Top, originY + north * down),
                 Math.Max(bounds.Right, originX + east * across), Math.Max(bounds.Bottom, originY + south * down));
         }

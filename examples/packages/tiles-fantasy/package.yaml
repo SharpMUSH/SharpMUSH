@@ -23,6 +23,13 @@ tile_maps:
   - id: overworld
     name: Overworld
     genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Classical Fantasy, Dragonlance, Forgotten Realms, Discworld, Mythology, Exploration]
+    sample:
+      - water water beach plains plains plains plains forest forest forest
+      - water water beach plains village village plains plains forest forest
+      - water beach plains plains village village plains plains forest forest
+      - road road road road road road road road road road
+      - water beach plains hills hills plains mountain mountain mountain plains
+      - water water beach plains plains plains mountain mountain mountain mountain
     light: { clouds: 15, blur: 30 }
     # Lowest first: where two meet, the later one stands over the earlier.
     ground:
@@ -111,6 +118,13 @@ tile_maps:
   - id: land
     name: Painted Land
     genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Classical Fantasy, Magical Realism, Romance]
+    sample:
+      - water water beach plains plains plains plains forest forest forest
+      - water water beach plains village village plains plains forest forest
+      - water beach plains plains village village plains plains forest forest
+      - road road road road road road road road road road
+      - water beach plains hills hills plains mountain mountain mountain plains
+      - water water beach plains plains plains mountain mountain mountain mountain
     style: smooth
     size: 64
     light: { clouds: 25, blur: 30 }
@@ -215,6 +229,13 @@ tile_maps:
   - id: cavern
     name: Cavern
     genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Dark Fantasy, Dragonlance, Forgotten Realms, Exploration]
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall cave cave cave wall wall wall crystal crystal wall
+      - wall cave torch cave path cave cave crystal crystal wall
+      - wall mushroom mushroom cave path cave torch cave cave wall
+      - water water cave cave path path path path lava lava
+      - water water water rubble wall wall wall lava lava lava
     light: { glow: 45, blur: 25 }
     # Lowest first: where two meet, the later one stands over the earlier.
     ground:
@@ -289,6 +310,13 @@ tile_maps:
   - id: dungeon
     name: Dungeon
     genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Dark Fantasy, Dragonlance, Forgotten Realms, Discworld, Horror]
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall treasure wall wall throne throne wall crypt crypt wall
+      - wall treasure floor hall throne throne floor crypt crypt wall
+      - wall floor floor hall path hall floor floor floor wall
+      - water cave wall altar path hall wall lava lava lava
+      - water water wall wall path wall wall lava lava lava
     size: 32
     light: { glow: 40, blur: 25 }
     ground:
@@ -303,7 +331,7 @@ tile_maps:
       - { id: treasury, types: [treasure, treasury, vault, hoard], on: hall, cover: [ { file: tiles/dungeon/chest.png, variants: 2, shadow: 15, stray: 2, light: [[0, -8, 36]] } ] }
       - { id: crypt, types: [crypt, tomb, grave, catacomb], on: floor, cover: [ { file: tiles/dungeon/tomb.png, variants: 3, shadow: 13 } ] }
       - { id: cells, types: [cell, prison, jail, gaol], on: floor, cover: [ { file: tiles/dungeon/cell.png, variants: 2, shadow: 16 } ] }
-      - { id: throne, types: [throne, court, boss], on: hall, cover: [ { file: tiles/dungeon/throne.png, landmark: true, shadow: 40, light: [[0, -48, 80]], flame: { colour: "#c8a0ff", strength: 50, flicker: 8 } }, { file: tiles/dungeon/seat.png, shadow: 14, light: [[0, -26, 44]] } ] }
+      - { id: throne, types: [throne, court, boss], on: hall, cover: [ { file: tiles/dungeon/throne.png, landmark: true, shadow: 40, light: [[0, -48, 80]], flame: { colour: "#c8a0ff", strength: 32, flicker: 8 } }, { file: tiles/dungeon/seat.png, shadow: 14, light: [[0, -26, 44]] } ] }
       - { id: altar, types: [altar, shrine, temple, chapel], on: hall, cover: [ { file: tiles/dungeon/altar.png, frames: 4, shadow: 15, light: [[0, -26, 80]], flame: { colour: "#a070ff", strength: 85, flicker: 20 } } ] }
       - { id: armoury, types: [armoury, armory, barracks, guard], on: floor, cover: [ { file: tiles/dungeon/arms.png, variants: 2, shadow: 15 } ] }
       - { id: library, types: [library, study, archive, laboratory], on: hall, cover: [ { file: tiles/dungeon/books.png, variants: 2, shadow: 15, light: [[0, -8, 36]] } ] }
@@ -325,6 +353,13 @@ tile_maps:
   - id: blossom
     name: Blossom Valley
     genres: [Fantasy, Anime, Romance, Spiritual, Mythology, Historical]
+    sample:
+      - mountain hills hills plains plains plains plains water plains plains
+      - plains cherry cherry plains castle castle plains water plains bamboo
+      - plains cherry cherry plains castle castle plains water shrine bamboo
+      - road road road road road road road road road road
+      - rice rice plains village village plaza water plaza village village
+      - rice rice plains village village plaza water cherry maple maple
     size: 32
     light: { blur: 25, mist: 10 }
     ground:
@@ -387,6 +422,13 @@ tile_maps:
   - id: far-shores
     name: Far Shores
     genres: [Fantasy, Weird Fiction, Multiverse, Magical Realism, Spiritual, Time Travel]
+    sample:
+      - plains forest forest plains plains void void void void void
+      - plains forest forest temple temple plains void island island void
+      - plains plains plains temple temple plains void island island void
+      - plains road road road road road road road road road
+      - mushroom mushroom plains city city plaza void crystal crystal plains
+      - mushroom mushroom plains city city plaza void void door plains
     size: 32
     light: { glow: 40, mist: 14, blur: 30 }
     ground:
@@ -459,5 +501,5 @@ map_layers:
     fields: [strength]
     parts:
       - { draw: tint, set: { colour: "#fff0c8", strength: 20 } }
-      - { draw: particles, set: { shape: shaft, colour: "#fff0c0", strength: 42, length: 40, count: 70, size: 34, fall: 0, height: 9, carry: 0, sway: 0.2 } }
+      - { draw: particles, set: { shape: shaft, colour: "#fff0c0", strength: 32, length: 40, count: 70, size: 34, fall: 0, height: 9, carry: 0, sway: 0.2 } }
       - { draw: particles, set: { shape: spark, colour: "#ffe8a8", strength: 60, count: 160, size: 1.4, fall: 0, height: 3, carry: 0.6, sway: 0.8 } }

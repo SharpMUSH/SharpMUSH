@@ -334,6 +334,18 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoadRunningPastTheCornerOfASquareSendsNothingIntoIt()
+	{
+		var set = await TileMapFixture.CompiledAsync();
+		// One place of the village is beside the road, which runs on both ways, and the rest are further in.
+		static string? Corner(int x, int y) => (x, y) switch { (0, _) => "road", ( > 0 and < 4, 1) or (2 or 3, 2) => "village", _ => "grass" };
+
+		var beside = Shown(set, Draw(set, MapSpaces.Square, 5, -20, 6, 8, land: Corner), 6, 8).ToList();
+
+		await Assert.That(beside).DoesNotContain(TileMapFixture.Road);
+	}
+
+	[Test]
 	public async Task ARoadLeadsIntoTheHouseAheadWhenOnlyAPathRunsBesideIt()
 	{
 		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("    palettes:", "      - { id: path, types: [path], tiles: t/bridge.png, width: 8 }\n    palettes:"));

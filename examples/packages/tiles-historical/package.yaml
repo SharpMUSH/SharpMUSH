@@ -23,6 +23,13 @@ tile_maps:
   - id: middle-sea
     name: Middle Sea
     genres: [Historical, Spiritual, Mythology, Classical Fantasy, Christian Fiction, Alternate History]
+    sample:
+      - water water water beach plains plains plains mountain mountain plains
+      - water plaza temple temple city city road plains plains plains
+      - water plaza temple temple city city road vineyard vineyard plains
+      - water water city arena arena city road road road road
+      - harbour water city arena arena city road village village plains
+      - water water city city city city beach beach beach plains
     size: 32
     light: { blur: 25, clouds: 8 }
     ground:
@@ -84,6 +91,13 @@ tile_maps:
   - id: steamworks
     name: Steamworks
     genres: [Historical, Steampunk, Alternate History, Frankenstein, Detective, Discworld]
+    sample:
+      - plains plains plains plains forest forest forest plains water water
+      - rail rail rail rail rail rail rail rail rail rail
+      - city city city road plaza factory factory plaza water water
+      - city city city road plaza factory factory plaza water water
+      - plaza plaza plaza road plaza plaza clock plaza water water
+      - city city city road city city city plaza water water
     size: 32
     light: { mist: 18, blur: 25 }
     ground:
@@ -107,7 +121,7 @@ tile_maps:
         bank: tiles/steamworks/bank.png
         rim: tiles/steamworks/rim-forest.png
         cover: [ { file: tiles/steamworks/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
-      - { id: village, types: [village, hamlet, settlement], on: grass, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: 14, stray: 2, chance: 0.9, light: [[0, -4, 44]], smoke: { at: [[-11, -50], null, [-11, -50], null, [-11, -50], [11, -50], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
+      - { id: village, types: [village, hamlet, settlement], on: grass, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: 14, stray: 2, chance: 0.9, light: [[0, -4, 44]], smoke: { at: [[-11, -53], null, [-11, -51], null, [-11, -61], [11, -53], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/steamworks/rock.png
@@ -125,8 +139,8 @@ tile_maps:
         rim: tiles/steamworks/kerb-light.png
         rim_shade: tiles/steamworks/kerb-dark.png
         cover: [ { file: tiles/steamworks/lamp.png, chance: 0.22, shadow: 4, light: [[0, -26, 60]] } ]
-      - { id: city, types: [city, town, houses, slum], on: paving, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: 14, light: [[0, -4, 44]], smoke: { at: [[-11, -50], null, [-11, -50], null, [-11, -50], [11, -50], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
-      - { id: works, types: [factory, works, industry, foundry, mill, gasworks], on: paving, cover: [ { file: tiles/steamworks/works.png, variants: 3, shadow: 18, light: [[0, -6, 50]], smoke: { at: [[-11, -74], [-13, -74], null], colour: "#5c5450", strength: 75, size: 1.6, rise: 3.2 } } ] }
+      - { id: city, types: [city, town, houses, slum], on: paving, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: 14, light: [[0, -4, 44]], smoke: { at: [[-11, -53], null, [-11, -51], null, [-11, -61], [11, -53], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
+      - { id: works, types: [factory, works, industry, foundry, mill, gasworks], on: paving, cover: [ { file: tiles/steamworks/works.png, variants: 3, shadow: 18, light: [[0, -6, 50]], smoke: { at: [[-11, -79], [-13, -75], null], colour: "#5c5450", strength: 75, size: 1.6, rise: 3.2 } } ] }
       - { id: clock, types: [clock, tower, hall, palace], on: paving, cover: [ { file: tiles/steamworks/clock.png, shadow: 14, light: [[0, -58, 60]] } ] }
       - { id: station, types: [station, terminus, depot], on: paving, cover: [ { file: tiles/steamworks/station.png, landmark: true, shadow: 40, light: [[0, -6, 60]] }, { file: tiles/steamworks/halt.png, shadow: 18, light: [[0, -6, 60]] } ] }
     ways:
@@ -143,6 +157,13 @@ tile_maps:
   - id: front-line
     name: Front Line
     genres: [Historical, World War II, Military Science Fiction, Alternate History, Time Travel]
+    sample:
+      - plains plains forest forest plains plains plains water village village
+      - plains camp camp plains plains plains flak water village village
+      - road road road road road road road road road road
+      - trench trench trench trench trench trench trench trench trench trench
+      - mud crater mud wire wire wire mud bunker mud mud
+      - mud mud tank mud mud ruins ruins mud wire wire
     size: 32
     light: { mist: 18, blur: 20 }
     ground:
@@ -175,7 +196,7 @@ tile_maps:
       - { id: gun, types: [gun, battery, flak, artillery], on: grass, cover: [ { file: tiles/front-line/gun.png, shadow: 14 } ] }
       - { id: camp, types: [camp, tents, headquarters], on: grass, cover: [ { file: tiles/front-line/camp.png, variants: 2, shadow: 15 } ] }
       - { id: ruins, types: [ruins, ruin, rubble], on: mud, cover: [ { file: tiles/front-line/ruins.png, variants: 6, shadow: 14, stray: 2, smoke: { at: [[0, -20], null, null, null, [0, -20], null], colour: "#3c3836", strength: 70, size: 1.3, rise: 3 } } ] }
-      - { id: village, types: [village, town, city, hamlet, settlement], on: grass, cover: [ { file: tiles/front-line/houses.png, variants: 6, shadow: 14, stray: 2, light: [[0, -4, 40]], smoke: { at: [[8, -42], null, null, [-8, -42], null, null], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: village, types: [village, town, city, hamlet, settlement], on: grass, cover: [ { file: tiles/front-line/houses.png, variants: 6, shadow: 14, stray: 2, light: [[0, -4, 40]], smoke: { at: [[8, -48], null, null, [-8, -48], null, null], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/front-line/rock.png
@@ -204,14 +225,14 @@ map_layers:
     name: Smog
     fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
     parts:
-      - { draw: tint, set: { colour: "#b09a78", strength: 50 } }
-      - { draw: haze, set: { colour: "#a8946e", strength: 48, drift: 16 } }
+      - { draw: tint, set: { colour: "#c8b48c", strength: 16 } }
+      - { draw: haze, set: { colour: "#b8a888", strength: 22, drift: 16 } }
       - { draw: particles, set: { shape: flake, colour: "#4a4440", count: 420, size: 1.6, fall: 0.5, height: 5, carry: 3, sway: 0.6 } }
   - id: barrage
     name: Barrage
     fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
     parts:
-      - { draw: tint, set: { colour: "#6e6258", strength: 60 } }
-      - { draw: haze, set: { colour: "#8a8078", strength: 36, drift: 34 } }
+      - { draw: tint, set: { colour: "#a89888", strength: 18 } }
+      - { draw: haze, set: { colour: "#a09890", strength: 17, drift: 34 } }
       - { draw: flash, set: { strength: 70 } }
       - { draw: particles, set: { shape: spark, colour: "#ff9a4a", count: 160, size: 2, fall: -1, height: 4, carry: 6, sway: 0.5 } }
