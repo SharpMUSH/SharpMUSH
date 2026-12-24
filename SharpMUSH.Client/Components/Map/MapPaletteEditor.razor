@@ -50,7 +50,7 @@
                             var from = _from[number];
                             var swapped = Spec.Swap.ContainsKey(from);
                             <span class="map-palette-swatch" @key="number">
-                                <input type="color" value="@Hash(_now[number])" aria-label="@($"{ground.Id} {Hash(from)}")" title="@Hash(from)"
+                                <input type="color" name="palette-colour-@number" value="@Hash(_now[number])" aria-label="@($"{ground.Id} {Hash(from)}")" title="@Hash(from)"
                                        @onchange="@(change => SwapAsync(from, change))" />
                                 @if (swapped)
                                 {
@@ -69,7 +69,7 @@
                           Error="@(_onlyWrong is not null)" ErrorText="@_onlyWrong" Lines="3" Variant="Variant.Outlined" />
         </details>
     }
-    <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapPaletteDelete"]</MudButton>
+    <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapPaletteDelete"]</MudButton>
 </fieldset>
 
 @code {
@@ -157,7 +157,7 @@
     {
         <label class="map-palette-slider">
             <span>@Loc[label]</span>
-            <input type="range" min="@least" max="@most" step="1" value="@value" @oninput="change => TryAsync(changed(Number(change)))"
+            <input type="range" name="@label" min="@least" max="@most" step="1" value="@value" @oninput="change => TryAsync(changed(Number(change)))"
                    @onchange="change => SetAsync(changed(Number(change)))" />
             <output>@value.ToString(CultureInfo.CurrentCulture)</output>
         </label>
@@ -167,13 +167,13 @@
     {
         <span class="map-palette-lean">
             <label>
-                <input type="color" class="@(colour is null ? "map-palette-unset" : null)" value="@Hash(colour ?? 0x808080)"
+                <input type="color" name="@label" class="@(colour is null ? "map-palette-unset" : null)" value="@Hash(colour ?? 0x808080)"
                        @onchange="change => SetAsync(changed(TileColours.Read(change.Value?.ToString())))" />
                 <span>@Loc[label]</span>
             </label>
             @if (colour is not null)
             {
-                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SetAsync(changed(null))">@Loc["NavMapPaletteNoLean"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(changed(null))">@Loc["NavMapPaletteNoLean"]</MudButton>
             }
         </span>
     };

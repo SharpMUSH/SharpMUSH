@@ -142,13 +142,13 @@
                             @switch (MapPaletteSpec.Read(own.Text))
                             {
                                 case MapPaletteSpec spec:
-                                    <span>@(spec.Name ?? own.Id) <span class="map-builder-dim">@own.Id</span></span>
+                                    <span>@(spec.Name ?? own.Id) @if (spec.Name is not null && spec.Name != own.Id) { <span class="map-builder-dim">@own.Id</span> }</span>
                                     <MudButton Variant="Variant.Outlined" Size="Size.Small" aria-expanded="@(_open == own.Id ? "true" : "false")"
                                                OnClick="() => OpenAsync(_open == own.Id ? null : own.Id)">@Loc[_open == own.Id ? "NavMapPaletteClose" : "NavMapSettingsEdit"]</MudButton>
                                     break;
                                 case Error<string> error:
                                     <span class="map-builder-warning">@Loc["NavMapPaletteUnread", own.Id, error.Value]</span>
-                                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => DeleteAsync(own.Id)">@Loc["NavMapPaletteDelete"]</MudButton>
+                                    <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteAsync(own.Id)">@Loc["NavMapPaletteDelete"]</MudButton>
                                     break;
                             }
                         </li>

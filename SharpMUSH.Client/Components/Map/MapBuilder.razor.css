@@ -16,7 +16,8 @@
 	font: 600 var(--text-base)/1.3 var(--font-ui);
 }
 
-.map-builder-subtitle {
+.map-builder-subtitle,
+.map-builder-section ::deep .map-builder-subtitle {
 	margin: 8px 0 0;
 	font: 600 var(--text-sm)/1.2 var(--font-ui);
 	color: var(--text-dim);
@@ -25,7 +26,8 @@
 }
 
 .map-builder-fields,
-.map-builder-row {
+.map-builder-row,
+.map-builder-section ::deep .map-builder-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-3);
@@ -36,7 +38,8 @@
 	flex: 1 1 6rem;
 }
 
-.map-builder-list {
+.map-builder-list,
+.map-builder-section ::deep .map-builder-list {
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -45,14 +48,16 @@
 	gap: var(--space-2);
 }
 
-.map-builder-list li {
+.map-builder-list li,
+.map-builder-section ::deep .map-builder-list li {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
 	gap: var(--space-3);
 }
 
-.map-builder-dim {
+.map-builder-dim,
+.map-builder-section ::deep .map-builder-dim {
 	color: var(--text-faint);
 }
 
@@ -68,7 +73,8 @@
 	gap: var(--space-2);
 }
 
-.map-builder-warning {
+.map-builder-warning,
+.map-builder-section ::deep .map-builder-warning {
 	margin: 0;
 	color: var(--warn);
 }
@@ -101,7 +107,8 @@
 	overflow-wrap: anywhere;
 }
 
-.map-builder-row ::deep .mud-input-control {
+.map-builder-row ::deep .mud-input-control,
+.map-builder-section ::deep .map-builder-row .mud-input-control {
 	flex: 1 1 10rem;
 }
 
@@ -114,6 +121,29 @@
 
 .map-builder-leads {
 	margin-inline-start: 0.5em;
+}
+
+/* The settings and their palette editor are components of their own, so what they share with the builder is reached from here. */
+.map-builder-section ::deep .map-settings {
+	display: grid;
+	gap: var(--space-4);
+}
+
+.map-builder-section ::deep .map-settings li {
+	justify-content: flex-start;
+}
+
+.map-builder-section ::deep .map-settings li > .mud-button-root {
+	margin-inline-start: auto;
+}
+
+.map-builder-section ::deep .map-settings li .map-builder-dim {
+	margin-inline-start: 0.5em;
+}
+
+.map-builder-section ::deep .map-note {
+	margin: 0;
+	color: var(--text-dim);
 }
 
 .map-builder-section ::deep .map-settings-library {
@@ -208,6 +238,7 @@
 
 /* A palette's own editor. */
 .map-builder-section ::deep .map-palette {
+	flex: 1;
 	display: grid;
 	gap: var(--space-3);
 	margin: 0;
@@ -263,7 +294,7 @@
 .map-builder-section ::deep .map-palette input[type="color"] {
 	width: 32px;
 	height: 32px;
-	padding: 2px;
+	padding: var(--space-1);
 	border: 1px solid var(--line);
 	border-radius: 6px;
 	background: var(--surface);

@@ -155,20 +155,37 @@ vec3 graded(vec3 c, float row) {
     vec3 p = c.bgr * ${STEPS - 1}. + .5;
     return texture(colours, vec3(p.xy, p.z + row * ${STEPS}.) / vec3(${STEPS}., ${STEPS}., ${STEPS * 4}.)).rgb;
 }
-vec4 seen(vec2 p) {
+// What was taken so far: colour and how much of it is drawn, and lamp light.
+vec4 sum = vec4(0.); float lamp = 0.;
+void take(vec2 p, vec2 corner, float weight) {
+    vec4 c = textureLod(sheet, (p + corner) / vec2(textureSize(sheet, 0)), 0.);
+    if (c.a > .998) { sum += vec4(c.rgb, 1.) * weight; return; }
+    // Lit, or beside nothing. An alpha between two pixels cannot tell which, so each of the four is asked.
+    ivec2 first = ivec2(floor(p - .5)), last = ivec2(int(side) - 1);
+    vec2 part = fract(p - .5);
+    for (int k = 0; k < 4; k++) {
+        ivec2 step = ivec2(k & 1, k >> 1);
+        c = texelFetch(sheet, clamp(first + step, ivec2(0), last) + ivec2(corner), 0);
+        if (c.a < ${DRAWN}. / 255.) continue;
+        float share = weight * (step.x == 1 ? part.x : 1. - part.x) * (step.y == 1 ? part.y : 1. - part.y);
+        sum += vec4(c.rgb, 1.) * share;
+        lamp += clamp((1. - c.a) * 2.55, 0., 1.) * share;
+    }
+}
+void see(vec2 p, float weight) {
     p = clamp(p, vec2(.5), vec2(side - .5));
-    vec2 whole = vec2(textureSize(sheet, 0));
-    return mix(texture(sheet, (p + frame.xy) / whole), texture(sheet, (p + frame.zw) / whole), melt);
+    take(p, frame.xy, weight * (1. - melt));
+    if (melt > 0.) take(p, frame.zw, weight * melt);
 }
 void main() {
-    vec4 c = seen(at);
     if (texels.x > 1.2) {
         vec2 q = texels / 4.;
-        c = (seen(at - q) + seen(at + q) + seen(at + vec2(q.x, -q.y)) + seen(at + vec2(-q.x, q.y))) / 4.;
-    }
-    if (c.a < ${DRAWN}. / 255.) discard;
-    float light = clamp((1. - c.a) * 2.55, 0., 1.);
-    vec3 before = mix(graded(c.rgb, 0.), graded(c.rgb, 1.), light), after = mix(graded(c.rgb, 2.), graded(c.rgb, 3.), light);
+        see(at - q, .25); see(at + q, .25); see(at + vec2(q.x, -q.y), .25); see(at + vec2(-q.x, q.y), .25);
+    } else see(at, 1.);
+    if (sum.a < .5) discard;
+    vec3 c = sum.rgb / sum.a;
+    float light = lamp / sum.a;
+    vec3 before = mix(graded(c, 0.), graded(c, 1.), light), after = mix(graded(c, 2.), graded(c, 3.), light);
     shown = vec4(aired(mix(before, after, fade), (corner0 + at) * unit, 1.), 1.);
 }`;
 

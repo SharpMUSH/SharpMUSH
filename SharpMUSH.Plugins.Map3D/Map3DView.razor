@@ -78,7 +78,7 @@
             <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
             <span class="m3d-probe" aria-hidden="true"></span>
         </div>
-        <p class="m3d-note" id="m3d-hint">@Text("hint")</p>
+        <p class="m3d-note" id="m3d-hint">@Text(_slanted ? "slantHint" : "hint")</p>
         @if (_clipped)
         {
             <p class="m3d-note" role="note">@Text("clipped")</p>

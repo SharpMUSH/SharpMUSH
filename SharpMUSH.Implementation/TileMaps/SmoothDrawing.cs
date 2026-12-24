@@ -89,7 +89,6 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		var bend = straight ? 0 : Ragged(_x0 + px, _y0 + py) + 0.3f * Ragged(3 * (_x0 + px) + 977, 3 * (_y0 + py));
 		for (var i = 1; i < count; i++)
 		{
-			var layer = _set.Layers[layers[i]];
 			if (straight)
 			{
 				var (most, other) = (0f, 0f);
@@ -100,7 +99,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				continue;
 			}
 
-			inside[i] = From(layers[i], kinds, shares).Share - 0.5f + (Under(layers[i], layers[i - 1]) ? 0 : bend * (layer.Liquid ? LiquidStray : LandStray));
+			inside[i] = From(layers[i], kinds, shares).Share - 0.5f + bend * Stray(layers[i], layers[i - 1]);
 		}
 
 		return count;
@@ -108,6 +107,9 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 
 	/// <summary>Whether a layer is the shallows over a liquid's deep middle.</summary>
 	private bool Under(int layer, int below) => below >= 0 && _set.Layers[below].DeepOf == layer;
+
+	/// <summary>How far a layer's edge strays: a deep middle's not at all, and neither does water's at the end of the map, where it would only leave notches.</summary>
+	private float Stray(int layer, int below) => !_set.Layers[layer].Liquid ? LandStray : below < 0 || Under(layer, below) ? 0 : LiquidStray;
 
 	/// <summary>Half the band a layer's edge blends over, in tiles.</summary>
 	private float Band(int layer, int below)
