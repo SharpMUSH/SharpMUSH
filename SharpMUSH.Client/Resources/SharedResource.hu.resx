@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Korlát</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>A térkép szabályai szerint</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Kilátás ezen az oldalon át</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Szabad</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Takart</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Kilátás beállítása</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Sötétítse el, ami innen nem látszik</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Milyen messze, helyekben</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>A tervezett terep és falak csak alkalmazás után számítanak.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Látszik, és mögé is látni</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Látszik, de mögé nem látni</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Kívülről nem látszik</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Kilátás</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>A falak és a zárt oldalak eltakarják-e a kilátást. Egyetlen oldalhoz válassza ki a helyét a térképen.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>A talaj magassága</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Falak</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Zárt oldalak</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Kilátás a(z) {0} oldalon: {1}</value>
+  </data>
 </root>

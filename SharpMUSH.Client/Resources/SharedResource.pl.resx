@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limit</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Według zasad mapy</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Widoczność przez tę stronę</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Swobodna</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Zablokowana</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Ustaw widoczność</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Przyciemnij to, czego stąd nie widać</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Jak daleko, w miejscach</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Planowany teren i ściany liczą się dopiero po zastosowaniu.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Widoczny, widać też dalej</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Widoczny, ale nie dalej</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Niewidoczny z zewnątrz</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Widoczność</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Czy ściany i zamknięte strony zasłaniają widok. Aby ustawić jedną stronę, wybierz jej miejsce na mapie.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Wysokość gruntu</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Ściany</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Zamknięte strony</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Widoczność przy stronie {0}: {1}</value>
+  </data>
 </root>

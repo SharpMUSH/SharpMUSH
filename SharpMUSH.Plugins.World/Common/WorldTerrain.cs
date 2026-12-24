@@ -30,7 +30,7 @@ public sealed record WorldTerrainLock(string Key, string? Reason);
 /// <summary>
 /// The legend of a stored map: <c>MAP`LEGEND`&lt;type&gt;`LABEL</c>, <c>`TONE</c>, <c>`ICON</c>, <c>`CHAR</c> and <c>`CLOSED</c> on
 /// the map, read as the map, as the World map reads them, and <c>`LOCK</c> and <c>`FAILURE</c>, which gate moving
-/// into a type. In a reality each is read from its <c>MAP`REALITY`&lt;layer&gt;</c> branch first, where <c>none</c>
+/// into a type, and what it does to sight (<see cref="MapSight"/>). In a reality each is read from its <c>MAP`REALITY`&lt;layer&gt;</c> branch first, where <c>none</c>
 /// takes the ordinary one away. A type the legend does not name is labelled by itself.
 /// </summary>
 public sealed class WorldLegend
@@ -40,6 +40,7 @@ public sealed class WorldLegend
 
 	private readonly Func<string, ValueTask<string?>> _read;
 	private readonly Dictionary<string, WorldTerrain> _terrain = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, MapSightPlace> _sight = new(StringComparer.Ordinal);
 
 	/// <param name="reality">The reality whose branch comes before the map's ordinary legend; null for the ordinary one alone.</param>
 	public WorldLegend(IAttributeService attributes, AnySharpObject map, string? reality = null) : this(async name =>
@@ -84,6 +85,18 @@ public sealed class WorldLegend
 		var reason = (from is null ? null : await ValueAsync(to, $"FAILURE`{from.ToUpperInvariant()}")) ?? await ValueAsync(to, "FAILURE");
 		return new WorldTerrainLock(key, reason);
 	}
+
+	/// <summary>What a type does to sight: its <c>`SIGHT</c> and <c>`HEIGHT</c>, clear and level 0 when unset.</summary>
+	public async ValueTask<MapSightPlace> SightAsync(string type)
+	{
+		if (_sight.TryGetValue(type, out var known)) return known;
+		return _sight[type] = new MapSightPlace(MapSight.Kind(await ValueAsync(type, MapSight.LegendSight)),
+			MapSight.Height(await ValueAsync(type, MapSight.LegendHeight)));
+	}
+
+	/// <summary>What the map says of sight at its walls and at its locked sides, as written; null for each it leaves unsaid.</summary>
+	public async ValueTask<(string? Wall, string? Lock)> SightRulesAsync() =>
+		(await _read(MapSight.WallAttribute), await _read(MapSight.LockAttribute));
 
 	private ValueTask<string?> ValueAsync(string type, string field) => _read($"MAP`LEGEND`{type.ToUpperInvariant()}`{field}");
 }

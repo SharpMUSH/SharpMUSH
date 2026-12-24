@@ -1413,6 +1413,30 @@ public class WorldMapPageTests : TrackingBunitContext
 		]).Because("the paint box starts on the place chosen, with its terrain");
 	}
 
+	[Test]
+	public async Task ABuilderShadesWhatCannotBeSeenFromAPlace()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+		await PlaceAsync(cut, 0, 1);
+		await Assert.That(cut.FindAll(".map-unseen")).IsEmpty();
+
+		var box = cut.FindComponents<MudBlazor.MudCheckBox<bool>>().Single(field => field.Instance.Label == "NavMapSightFrom");
+		await box.Find("input").ChangeAsync(true);
+		var near = cut.FindComponents<MudBlazor.MudNumericField<int>>().Single(field => field.Instance.Label == "NavMapSightRadius");
+		await cut.InvokeAsync(() => near.Instance.ValueChanged.InvokeAsync(1));
+
+		var seen = cut.FindComponent<MapCanvas>().Instance.InSight!;
+		await Assert.That(seen).Contains((0, 1)).And.DoesNotContain((3, 1));
+		await Assert.That(cut.FindAll(".map-unseen").Count).IsEqualTo(1);
+
+		await Press(cut, "NavMapLeaveEdit");
+		await Assert.That(cut.FindAll(".map-unseen")).IsEmpty();
+	}
+
 	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>
 	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync(MapTilesDto? tiles = null)
 	{

@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Gräns</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Enligt kartans regler</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Sikt genom den här sidan</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Fri</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Spärrad</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Ange sikt</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Skugga det som inte syns härifrån</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Hur långt, i platser</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Planerad terräng och planerade väggar räknas först när de har tillämpats.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Syns, och sikten går vidare</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Syns, men sikten slutar här</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Syns inte utifrån</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Sikt</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Om väggar och låsta sidor stoppar sikten. Välj platsen på kartan för en enskild sida.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Markens höjd</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Väggar</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Låsta sidor</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Sikt vid sida {0}: {1}</value>
+  </data>
 </root>

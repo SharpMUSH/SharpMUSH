@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limit</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Nach den Regeln der Karte</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Sicht durch diese Seite</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Frei</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Versperrt</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Sicht setzen</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Abdunkeln, was von hier nicht zu sehen ist</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Wie weit, in Orten</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Geplantes Gelände und geplante Wände zählen erst, wenn sie angewendet sind.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Sichtbar, Sicht geht weiter</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Sichtbar, Sicht endet hier</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Von außen nicht sichtbar</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Sicht</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Ob Wände und verschlossene Seiten die Sicht versperren. Für eine einzelne Seite den Ort auf der Karte wählen.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Höhe des Bodens</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Wände</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Verschlossene Seiten</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Sicht an Seite {0}: {1}</value>
+  </data>
 </root>

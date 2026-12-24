@@ -86,6 +86,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		var places = Changed(one.Cells, other.Cells, cell => (cell.X, cell.Y, ""),
 			(a, b) => a with { Closed = false, Reason = null, Info = [] } == b with { Closed = false, Reason = null, Info = [] } && a.Info.SequenceEqual(b.Info));
 		places.UnionWith(Changed(one.Walls, other.Walls, wall => (wall.X, wall.Y, wall.Side), (a, b) => a.Kind == b.Kind));
+		places.UnionWith(Changed(one.Panes, other.Panes, pane => (pane.X, pane.Y, pane.Side), (a, b) => a.Sight == b.Sight));
 		places.UnionWith(Changed(one.Links, other.Links, link => (link.X, link.Y, link.Way), (a, b) => a with { Reason = null } == b with { Reason = null }));
 		return places;
 	}
@@ -222,6 +223,11 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 			}
 		}
 
-		return empty with { Cells = cells, Walls = walls, Links = links };
+		// What sight does at a side is the map's keeping: a player learns of it by looking.
+		var panes = examine
+			? read.Places.Where(entry => entry.Value.Sight is not null).OrderByDescending(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
+				.SelectMany(entry => entry.Value.Sight!.Select(side => new MapPaneDto(entry.Key.X, entry.Key.Y, side.Key, side.Value)))
+			: [];
+		return empty with { Cells = cells, Walls = walls, Links = links, Panes = [.. panes] };
 	}
 }

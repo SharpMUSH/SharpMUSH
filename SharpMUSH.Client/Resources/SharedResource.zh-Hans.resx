@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>限制</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>按地图的规则</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>透过此边的视线</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>通过</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>阻挡</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>设置视线</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>将此处看不到的地方变暗</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>距离（格）</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>计划中的地形和墙在应用后才会计入。</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>可见，也能看到后面</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>可见，但看不到后面</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>从外面看不到</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>视线</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>墙和锁住的边是否阻挡视线。要单独设置一条边，请在地图上选择它所在的地点。</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>地面高度</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>墙</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>锁住的边</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>边{0}的视线：{1}</value>
+  </data>
 </root>

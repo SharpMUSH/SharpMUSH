@@ -249,6 +249,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			Space = land is null ? null : await ReachAsync(land, perceived, ct),
 			Realities = perceived.Count < 2 ? [] : await RealityNamesAsync(map, perceived, ct),
 			Reality = Edited(shown, perceived),
+			Sight = canEdit && land is not null
+				? new(await OwnSettingAsync(map, MapSight.WallAttribute, shown) is { Length: > 0 } wall ? wall : null,
+					await OwnSettingAsync(map, MapSight.LockAttribute, shown) is { Length: > 0 } locked ? locked : null)
+				: null,
 			OwnSettings = canEdit && Edited(shown, perceived) is { } edited ? await BranchAsync(map, edited) : [],
 		};
 	}
@@ -722,7 +726,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>
 	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c>,
-	/// <c>`CHAR</c>, <c>`TILE</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
+	/// <c>`CHAR</c>, <c>`TILE</c>, <c>`SIGHT</c>, <c>`HEIGHT</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
 	/// names it. Each map's legend is read as that map. A type the map names itself also carries the entry the nearest
 	/// map above it gives the type, which a client shows once the map's own is cleared. On each map, what its branch for reality
 	/// <paramref name="shown"/> says of a type takes the place of the ordinary field of that name.
@@ -754,6 +758,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				{
 					Char = Field("CHAR"),
 					Tile = Field("TILE")?.ToLowerInvariant(),
+					// The game looks at the map alone for these, so what a map around it says does not count.
+					Sight = seen.Count == 1 ? Field(MapSight.LegendSight)?.ToLowerInvariant() : null,
+					Height = seen.Count == 1 && Field(MapSight.LegendHeight) is { } height ? MapSight.Height(height) : null,
 					Inherited = seen.Count > 1,
 				};
 				legend[type] = legend.GetValueOrDefault(type) switch

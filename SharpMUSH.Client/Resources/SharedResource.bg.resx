@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Ограничение</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>По правилата на картата</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Видимост през тази страна</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Свободна</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Закрита</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Задай видимост</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Затъмни това, което не се вижда оттук</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Колко далеч, в места</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Планираните терен и стени важат, след като бъдат приложени.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Вижда се, и отвъд него</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Вижда се, но не и отвъд него</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Не се вижда отвън</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Видимост</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Дали стените и заключените страни спират видимостта. За отделна страна изберете мястото ѝ на картата.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Височина на земята</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Стени</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Заключени страни</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Видимост при страна {0}: {1}</value>
+  </data>
 </root>

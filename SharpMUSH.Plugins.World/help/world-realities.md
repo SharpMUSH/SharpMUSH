@@ -51,7 +51,7 @@ Output of the last line: Painted 1 place as mire in umbra.
 Put the reality between the map and the place in any of these switches of [@world]:
 
 - `@world/paint <map>/<reality>/<x>,<y>[,<z>][:<x2>,<y2>]=[<type>]`
-- `@world/wall <map>/<reality>/<x>,<y>[,<z>]/<side>=[<state>[,<reason>]]`, and `/lock` the same way
+- `@world/wall <map>/<reality>/<x>,<y>[,<z>]/<side>=[<state>[,<reason>]]`, and `/lock` and `/sight` the same way
 - `@world/link <map>/<reality>/<x>,<y>[,<z>]=<way>`, on a graph map
 - `@world/place <map>/<reality>/<x>,<y>[,<z>]=[<name>]`
 - `@world/data/merge` and `@world/data/clear`
@@ -107,7 +107,8 @@ Output of the last line: `Old forest/Spirit wood`
 These can differ:
 
 - the tile set, its palette, palettes and look, the map's own pictures, and the effects over the pictures (see [world tiles])
-- the legend, field by field: labels, tones, icons, characters, pictures, descriptions, closed types and terrain locks
+- the legend, field by field: labels, tones, icons, characters, pictures, descriptions, closed types, terrain locks, sight and height
+- whether walls and locked sides stop sight (see [world sight realities])
 - the names of levels, and the level the map opens on
 
 What a reality does not set is taken from the map's ordinary settings. `none` leaves an ordinary setting out in that reality. When a map lies inside another, the nearest map that has a setting gives it, and on one map the reality's own comes first.

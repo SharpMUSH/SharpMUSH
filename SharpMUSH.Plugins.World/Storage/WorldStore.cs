@@ -291,6 +291,22 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 			text is null ? texts : new(texts ?? []) { [letter] = text };
 	}
 
+	/// <summary>
+	/// Sets what sight does at <paramref name="side"/> of (x, y, z), <c>clear</c> or <c>blocked</c>, whatever stands there; null
+	/// leaves it to the map's rules, or in a reality to what is ordinarily set. False when <paramref name="map"/> is no stored map.
+	/// </summary>
+	public ValueTask<bool> SetSightAsync(WorldLand map, int x, int y, int z, WorldSide side, string? sight)
+	{
+		var (ox, oy, oz, owned, _) = WorldGrid.Owner(x, y, z, side);
+		return ChangePlaceAsync(map, ox, oy, oz, place =>
+		{
+			var sides = new Dictionary<string, string>(place.Sight ?? []);
+			if (sight is null) sides.Remove(WorldGrid.Letter(owned));
+			else sides[WorldGrid.Letter(owned)] = sight;
+			return place with { Sight = sides.Count > 0 ? sides : null };
+		});
+	}
+
 	/// <summary>The record of the place at (x, y, z); null when it has none.</summary>
 	public WorldPlaceRecord? Place(WorldLand map, int x, int y, int z) => _store.Read(tx => StandsIn(tx, map, x, y, z).Place);
 

@@ -222,14 +222,14 @@
                         <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                    Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                    Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="ShownCells()" Placing="@(Placing is not null)" OnMoveItem="MoveItemAsync" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                   Cells="ShownCells()" Placing="@(Placing is not null)" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
                             <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
                                 <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
                                             Character="@CharacterId" OnPlacing="PlacingAsync" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                             </KitCard>
                         }
                         else
@@ -388,7 +388,7 @@
 
     private void StopEditing()
     {
-        (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects) = (false, null, null, null, null, null, null);
+        (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects, _sight) = (false, null, null, null, null, null, null, null);
         // An answer still on its way is for the plan that is gone.
         _effectsAsked++;
         FreshenPictures();
@@ -468,6 +468,14 @@
         _plan.Stored = _cells;
         return _plan.Preview(_cells);
     }
+
+    /// <summary>How far a builder asked to see from the place they chose; null shows no sight.</summary>
+    private int? _sight;
+
+    private IReadOnlySet<(int X, int Y)>? InSight() =>
+        _editing && _sight is { } radius && _cell is var (x, y) && Shown.Space is { } space && ShownCells() is { } cells && cells.Level == _level
+            ? MapSightPreview.From(Shown.Map, space.Kind, cells, (int)x, (int)y, radius)
+            : null;
 
     /// <summary>The plan changed: draw the map as it now will be, and choose the room it names, on its level.</summary>
     private Task PlanChangedAsync(string? room)

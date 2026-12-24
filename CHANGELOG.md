@@ -70,6 +70,11 @@ Two version numbers matter:
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
   there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
   `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
+- World maps know what can be seen from where. Woods and buildings can hide what is behind them, high ground sees over
+  low, and walls stop sight unless the map says otherwise. `@world/sight` puts a window or a curtain on one side, and each
+  reality can have its own rules, so the umbra can see through walls. `worldsight()` lists the places seen from a
+  place and `worldline()` tells whether one sees another and what is in the way. In Edit map, a builder sets all of it and
+  shades what cannot be seen from a place. See `help world sight`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant.
 

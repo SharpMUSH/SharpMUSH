@@ -851,4 +851,80 @@ public class MapPlanTests
 		plan.Turn(every);
 		await Assert.That((plan.Preview().LevelNames[0], plan.Preview().Legend.Single().Label)).IsEqualTo(("Ground", "Wood"));
 	}
+
+	private static MapDto Vale() => Grid() with
+	{
+		Space = new(MapSpaces.Square, 0, 0, 4, 4, [0]),
+		Sight = new(null, null),
+		Legend = [new("grass", "grass", null, null), new("wood", "wood", null, null) { Sight = "near" }],
+	};
+
+	[Test]
+	public async Task SightIsSetForASideForTheMapAndForATerrainType()
+	{
+		var plan = new MapPlan(Vale());
+
+		plan.SideSight(1, 1, 0, "s", MapSight.Clear);
+		plan.SetWallSight(MapSight.Clear);
+		plan.SetLegend("wood", "Old wood", "", "", null, "blocked", "2");
+
+		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
+		[
+			new MapStep("@world/sight #50/1,1,0/s=clear", "grab(worldcell(#50,1,1,0,panes),s:*)", "s:clear"),
+			new MapStep("&MAP`SIGHT`WALL #50=clear", "get(#50/MAP`SIGHT`WALL)", "clear"),
+			new MapStep("&MAP`LEGEND`WOOD`LABEL #50=Old wood", "get(#50/MAP`LEGEND`WOOD`LABEL)", "Old wood"),
+			new MapStep("&MAP`LEGEND`WOOD`TONE #50=", "get(#50/MAP`LEGEND`WOOD`TONE)", ""),
+			new MapStep("&MAP`LEGEND`WOOD`ICON #50=", "get(#50/MAP`LEGEND`WOOD`ICON)", ""),
+			new MapStep("&MAP`LEGEND`WOOD`SIGHT #50=blocked", "get(#50/MAP`LEGEND`WOOD`SIGHT)", "blocked"),
+			new MapStep("&MAP`LEGEND`WOOD`HEIGHT #50=2", "get(#50/MAP`LEGEND`WOOD`HEIGHT)", "2"),
+		]);
+		var preview = plan.Preview();
+		await Assert.That(preview.Sight).IsEqualTo(new MapSightRulesDto("clear", null));
+		await Assert.That(preview.Legend.Single(entry => entry.Type == "wood")).IsEqualTo(new MapLegendDto("wood", "Old wood", null, null) { Sight = "blocked", Height = 2 });
+	}
+
+	[Test]
+	public async Task ATypeKeepsItsSightWhenItsFieldsAreNotOffered()
+	{
+		var plan = new MapPlan(Vale());
+
+		plan.SetLegend("wood", "Old wood", "", "");
+
+		await Assert.That(plan.Preview().Legend.Single(entry => entry.Type == "wood").Sight).IsEqualTo("near");
+	}
+
+	[Test]
+	public async Task ASideGoesBackToTheMapsRulesOrToWhatEveryRealityHas()
+	{
+		var plan = new MapPlan(Vale());
+		plan.SideSight(1, 1, 0, "n", "");
+		await Assert.That(plan.Changes.Single().Steps.Single()).IsEqualTo(new MapStep("@world/sight #50/1,1,0/n=", "grab(worldcell(#50,1,1,0,panes),n:*)", ""));
+
+		var umbra = new MapPlan(Umbra() with { Sight = new("clear", null) });
+		umbra.SideSight(1, 1, 0, "n", "");
+		umbra.SetWallSight(MapSight.Blocked);
+		await Assert.That(umbra.Changes[0].Steps.Single()).IsEqualTo(
+			new MapStep("@world/sight #50/umbra/1,1,0/n=", "comp(grab(worldcell(#50/umbra,1,1,0,panes),n:*),grab(worldcell(#50,1,1,0,panes),n:*))", "0"));
+		await Assert.That(Commands(umbra.Changes[1])).IsEquivalentTo(["&MAP`REALITY`UMBRA`SIGHT`WALL #50=blocked"]);
+	}
+
+	[Test]
+	public async Task WhatIsSeenFollowsThePlan()
+	{
+		var plan = new MapPlan(Vale());
+		// A row of grass with a wood in the middle, and a wall between the first two places.
+		var cells = new MapCellsDto(0, 0, 0, 4, 0, [new(0, 0, "grass"), new(1, 0, "grass"), new(2, 0, "wood"), new(3, 0, "grass"), new(4, 0, "grass")],
+			[new(0, 0, "e", MapWallKinds.Wall, null)], false);
+		string Seen(int from) => string.Join(' ', MapSightPreview.From(plan.Preview(), MapSpaces.Square, plan.Preview(cells), from, 0, 4)
+			.Where(place => place.Y == 0 && place.X is >= 0 and <= 4).Select(place => place.X).Order());
+
+		await Assert.That((Seen(0), Seen(1), Seen(4))).IsEqualTo(("0", "1 2", "2 3 4"));
+		// The side is the same one, named from the place on its other side.
+		plan.SideSight(1, 0, 0, "w", MapSight.Clear);
+		await Assert.That((Seen(0), Seen(1))).IsEqualTo(("0 1 2", "0 1 2"));
+		plan.SetLegend("wood", "", "", "", null, "", "");
+		await Assert.That(Seen(0)).IsEqualTo("0 1 2 3 4");
+		plan.Drop(plan.Changes[0].Key);
+		await Assert.That(Seen(0)).IsEqualTo("0");
+	}
 }

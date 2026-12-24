@@ -602,6 +602,13 @@ span.map-room-icon {
 	opacity: 0.8;
 }
 
+/* Out of sight of the place a builder chose. */
+.map-unseen {
+	fill: var(--bg);
+	opacity: 0.72;
+	pointer-events: none;
+}
+
 /* Someone in the room only in another reality. */
 .map-room-count--faded {
 	display: inline-flex;

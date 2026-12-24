@@ -1,5 +1,6 @@
 @using System.Globalization
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
 @using SharpMUSH.Library.Models.Portal
 @inject GameCommandService Commands
 @inject IStringLocalizer<SharedResource> Loc
@@ -75,6 +76,9 @@
 
     /// <summary>Shows the map with an effect as its editor has it; null goes back to the plan's.</summary>
     [Parameter] public EventCallback<MapOwnEffectDto?> OnTryEffect { get; set; }
+
+    /// <summary>Shows what is seen from the place chosen, this far; null shows it no more.</summary>
+    [Parameter] public EventCallback<int?> OnSight { get; set; }
 
     /// <summary>The plan changed: the page draws the map again, and chooses <c>string</c> when given (a room just dug).</summary>
     [Parameter] public EventCallback<string?> OnChanged { get; set; }
@@ -953,22 +957,42 @@
             return;
         }
         MapWallDto? wall = null;
+        _sideSight = "";
         if (Cell is var (cx, cy) && Cells is { } cells && cells.Level == Level)
         {
             var (x, y) = ((int)cx, (int)cy);
-            var (ownerX, ownerY, ownerSide) = side switch
-            {
-                "s" => (x, y - 1, "n"),
-                "w" => (x - 1, y, "e"),
-                "sw" when Layout.IsPointy => (x, y - 1, "ne"),
-                "sw" => (x - 1, y, "ne"),
-                "nw" => (x - 1, y + 1, "se"),
-                _ => (x, y, side),
-            };
+            var (ownerX, ownerY, ownerSide) = MapSides.Owner(Space, x, y, side);
+            _sideSight = cells.Panes.FirstOrDefault(pane => pane.X == ownerX && pane.Y == ownerY && pane.Side == ownerSide)?.Sight ?? "";
             wall = cells.Walls.FirstOrDefault(wall => wall.X == x && wall.Y == y && wall.Side == side && wall.Kind == MapWallKinds.OneWay)
                 ?? cells.Walls.FirstOrDefault(wall => wall.X == ownerX && wall.Y == ownerY && wall.Side == ownerSide && wall.Kind is MapWallKinds.Wall or MapWallKinds.Lock);
         }
         (_sideState, _sideReason) = wall is { } found ? (found.Kind, found.Reason ?? "") : ("open", "");
+    }
+
+    private string Space => Layout.Space?.Kind ?? MapSpaces.Square;
+
+    /// <summary>What the chosen side is set to do to sight; empty when it is left to the map's rules.</summary>
+    private string _sideSight = "";
+
+    /// <summary>Sight runs along one level of a map whose places have neighbours.</summary>
+    private bool HasSight => Layout.Space is not null && !Layout.HasWays;
+
+    private bool _sightOn;
+    private int _sightRadius = 8;
+
+    /// <summary>How far the preview looks: enough for any window of places a builder has on show.</summary>
+    private const int MostSight = 30;
+
+    private async Task SightAsync(bool on, int radius)
+    {
+        (_sightOn, _sightRadius) = (on, Math.Clamp(radius, 1, MostSight));
+        await OnSight.InvokeAsync(_sightOn ? _sightRadius : null);
+    }
+
+    private async Task SideSightAsync(int x, int y)
+    {
+        Plan.SideSight(x, y, Level, _side, _sideSight);
+        await OnChanged.InvokeAsync(null);
     }
 
     private bool WorldPlanned => Plan.Changes.Any(change => change.Kind == MapChangeKind.CreateWorld);
@@ -1069,6 +1093,17 @@
             {
                 <p class="map-note">@Loc["NavMapSideLockNote"]</p>
             }
+            @if (HasSight && _side is not ("u" or "d"))
+            {
+                <div class="map-builder-row">
+                    <MudSelect T="string" @bind-Value="_sideSight" Label="@Loc["NavMapSideSight"]" Variant="Variant.Outlined">
+                        <MudSelectItem T="string" Value="@("")">@Loc[Plan.Reality is null ? "NavMapSightRules" : "NavMapSideStateordinary"]</MudSelectItem>
+                        <MudSelectItem T="string" Value="@MapSight.Clear">@Loc["NavMapSightclear"]</MudSelectItem>
+                        <MudSelectItem T="string" Value="@MapSight.Blocked">@Loc["NavMapSightblocked"]</MudSelectItem>
+                    </MudSelect>
+                    <MudButton Variant="Variant.Outlined" OnClick="() => SideSightAsync(x, y)">@Loc["NavMapSetSight"]</MudButton>
+                </div>
+            }
             }
             <div class="map-builder-row">
                 <MudButton Variant="Variant.Outlined" OnClick="() => HidePlaceAsync(x, y, true)">@Loc["NavMapHidePlace"]</MudButton>
@@ -1080,6 +1115,21 @@
                 <MudButton Variant="Variant.Outlined" Disabled="@(_placeRoom.Trim() is { Length: > 0 } typed && !MapPlan.IsDbref(typed))"
                            OnClick="() => PlaceRoomAsync(x, y)">@Loc["NavMapPlaceRoomHere"]</MudButton>
             </div>
+            @if (HasSight)
+            {
+                <div class="map-builder-row">
+                    <MudCheckBox T="bool" Value="_sightOn" ValueChanged="on => SightAsync(on, _sightRadius)" Label="@Loc["NavMapSightFrom"]" Dense="true" />
+                    @if (_sightOn)
+                    {
+                        <MudNumericField T="int" Value="_sightRadius" ValueChanged="radius => SightAsync(true, radius)" Min="1" Max="@MostSight"
+                                         Label="@Loc["NavMapSightRadius"]" Variant="Variant.Outlined" />
+                    }
+                </div>
+                @if (_sightOn)
+                {
+                    <p class="map-note">@Loc["NavMapSightNote"]</p>
+                }
+            }
         </section>
     };
 
@@ -1364,6 +1414,8 @@
         { Kind: MapChangeKind.MapSetting, Other.Length: 0 } => Loc["NavMapPlanClearSetting", change.Name],
         { Kind: MapChangeKind.MoveMap, Other.Length: 0 } => Loc["NavMapPlanUnparentMap", change.Name],
         { Kind: MapChangeKind.Side } => Loc["NavMapPlanSide", change.Name, Loc[$"NavMapSideState{change.Other}"].Value],
+        { Kind: MapChangeKind.SideSight } => Loc["NavMapPlanSideSight", change.Name,
+            Loc[change.Other is { Length: > 0 } sight ? $"NavMapSight{sight}" : change.Reality is null ? "NavMapSightRules" : "NavMapSideStateordinary"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],

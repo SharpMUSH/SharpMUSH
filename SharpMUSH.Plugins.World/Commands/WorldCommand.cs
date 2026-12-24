@@ -38,7 +38,7 @@ public static partial class WorldCommand
 	[GeneratedRegex("^[a-z0-9_-]+$")]
 	private static partial Regex TypePattern();
 
-	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP"],
+	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "value"])]
 	public static async ValueTask<Option<CallState>> World(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -113,6 +113,7 @@ public static partial class WorldCommand
 		if (switches.Contains("LINK")) return graph ? await LinkAsync(at) : await Say("Only a graph map's places are linked; give a side to /wall instead.", "#-1 NOT A GRAPH MAP");
 		if (switches.Contains("WALL")) return graph ? await WallWayAsync(at) : await WallAsync(at);
 		if (switches.Contains("LOCK")) return graph ? await LockWayAsync(at) : await LockAsync(at);
+		if (switches.Contains("SIGHT")) return graph ? await Say("A graph map has no sides to see through.", "#-1 NO SIDE") : await SightAsync(at);
 		if (switches.Contains("PLACE")) return await NameAsync(at);
 		if (switches.Contains("DATA")) return await DataAsync(at);
 		if (switches.Contains("ROOM")) return reality is null ? await RoomAsync(at) : await Say("A room stands on a place in every reality; leave the reality out.", "#-1 BAD SWITCH");
@@ -193,6 +194,24 @@ public static partial class WorldCommand
 				_ => "locked",
 			};
 			return await Say(await NotedAsync($"The {WorldGrid.Word(side)} side of {place}{only} is now {what}."), "");
+		}
+
+		async ValueTask<Option<CallState>> SightAsync(WorldPosition place)
+		{
+			if (parts.Length < 3 || WorldGrid.ParseSide(parts[2], record.Space) is not { } side) return await NoSideAsync();
+			if (side is WorldSide.Up or WorldSide.Down) return await Say("Sight stays on one level: up and down have none to set.", "#-1 NO SIDE");
+			var given = (value ?? "").Trim().ToLowerInvariant();
+			if (given is not ("" or MapSight.Clear or MapSight.Blocked))
+				return await Say("Sight at a side is clear or blocked; with nothing after =, the map's rules decide.", "#-1 BAD SIGHT");
+			await store.SetSightAsync(land, place.X, place.Y, place.Z, side, given.Length > 0 ? given : null);
+			var where = $"the {WorldGrid.Word(side)} side of {place}{only}";
+			return await Say(given switch
+			{
+				MapSight.Clear => await NotedAsync($"Sight now passes {where}."),
+				MapSight.Blocked => await NotedAsync($"Sight no longer passes {where}."),
+				_ when reality is null => $"The map's rules now decide sight at {where}.",
+				_ => $"Sight at {where} is as it ordinarily is.",
+			}, "");
 		}
 
 		async ValueTask<Option<CallState>> LinkAsync(WorldPosition place)
@@ -435,6 +454,12 @@ public static partial class WorldCommand
 					: key is null ? ", no key"
 					: $", key {await parser.ServiceProvider.GetRequiredService<IBooleanExpressionParser>().ReadbackAsync(key, executor)}";
 				lines.Add($"{char.ToUpperInvariant(WorldGrid.Word(side)[0])}{WorldGrid.Word(side)[1..]}: {what}{shown}{(reason is null ? "" : $" ({reason})")}");
+			}
+			foreach (var side in WorldGrid.Sides(record.Space))
+			{
+				var (x, y, z, owned, _) = WorldGrid.Owner(place.X, place.Y, place.Z, side);
+				if (store.Place(land, x, y, z)?.Sight?.GetValueOrDefault(WorldGrid.Letter(owned)) is { } sight)
+					lines.Add($"Sight {WorldGrid.Word(side)}: {sight}");
 			}
 			foreach (var link in store.Links(land, place.X, place.Y, place.Z))
 			{

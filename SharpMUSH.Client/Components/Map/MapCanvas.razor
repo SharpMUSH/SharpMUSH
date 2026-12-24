@@ -94,6 +94,10 @@
                     @SvgText("map-place-badge", px + pw - (Layout.IsHex ? MapLayout.HexSide / 2 : 0) - Inset, py + Inset, badge)
                 }
             }
+            @if (_unseen.Length > 0)
+            {
+                <path class="map-unseen" d="@_unseen" />
+            }
             @if (_elsewhereLine.Length > 0)
             {
                 @* What another reality has here is otherwise, or only there. *@
@@ -346,6 +350,9 @@
     /// <summary>A builder moved what stands on a place, by pointer or keys, to the place at (x, y).</summary>
     [Parameter] public EventCallback<(MapCellDto From, int X, int Y)> OnMoveItem { get; set; }
 
+    /// <summary>The places in sight of a builder's chosen one: the rest are shaded. Null shades none.</summary>
+    [Parameter] public IReadOnlySet<(int X, int Y)>? InSight { get; set; }
+
     /// <summary>The place chosen for its panel, by position.</summary>
     [Parameter] public (int X, int Y)? SelectedPlace { get; set; }
 
@@ -415,6 +422,9 @@
     private IReadOnlyList<MapElsewhereDto> _elsewhere = [];
     private string _elsewhereLine = "";
 
+    /// <summary>The ground of the places out of sight, as one shape.</summary>
+    private string _unseen = "";
+
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
 
@@ -437,6 +447,15 @@
     /// <summary>The places on show by where they are, to name a way's ends.</summary>
     private Dictionary<(int X, int Y), MapCellDto> _placeAt = [];
 
+    /// <summary>A place's ground as a path.</summary>
+    private string Ground(MapCellDto place)
+    {
+        if (Layout.IsHex)
+            return $"M{string.Join('L', Layout.HexCorners(place.X, place.Y).Select(corner => $"{Num(corner.X)} {Num(corner.Y)}"))}z";
+        var (left, top, width, height) = Layout.PlaceBox(place.X, place.Y);
+        return $"M{Num(left)} {Num(top)}h{Num(width)}v{Num(height)}h{Num(-width)}z";
+    }
+
     protected override void OnParametersSet()
     {
         _rooms = [.. Layout.On(Level), .. Layout.Unplaced(Level)];
@@ -446,6 +465,7 @@
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
             .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));
+        _unseen = InSight is { } seen ? string.Concat(_places.Where(place => !seen.Contains((place.X, place.Y))).Select(Ground)) : "";
         var ways = Layout.HasWays && Cells is { } read && read.Level == Level ? read.Links : [];
         _links = [.. ways.Where(link => link.ToZ == Level)];
         _climbs = [.. ways.Where(link => link.ToZ != Level)];

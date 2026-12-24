@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Ограничение</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>По правилам карты</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Обзор через эту сторону</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Открыт</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Закрыт</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Задать обзор</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Затемнить то, чего отсюда не видно</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Как далеко, в местах</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Запланированные местность и стены учитываются после применения.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Видно, и дальше тоже</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Видно, но не дальше</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Не видно снаружи</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Обзор</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Закрывают ли обзор стены и запертые стороны. Чтобы задать одну сторону, выберите её место на карте.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Высота земли</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Стены</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Запертые стороны</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Обзор на стороне {0}: {1}</value>
+  </data>
 </root>

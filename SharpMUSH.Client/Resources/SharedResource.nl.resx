@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limiet</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Volgens de regels van de kaart</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Zicht door deze zijde</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Vrij</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Geblokkeerd</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Zicht instellen</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Verduister wat hiervandaan niet te zien is</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Hoe ver, in plaatsen</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Gepland terrein en geplande muren tellen pas mee als ze zijn toegepast.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Zichtbaar, zicht gaat verder</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Zichtbaar, zicht stopt hier</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Van buiten niet zichtbaar</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Zicht</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Of muren en vergrendelde zijden het zicht tegenhouden. Kies voor één zijde de plaats op de kaart.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Hoogte van de grond</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Muren</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Vergrendelde zijden</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Zicht bij zijde {0}: {1}</value>
+  </data>
 </root>

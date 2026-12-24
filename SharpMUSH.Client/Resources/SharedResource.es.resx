@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Límite</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Según las reglas del mapa</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Visión a través de este lado</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Libre</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Bloqueada</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Fijar visión</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Oscurecer lo que no se ve desde aquí</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Distancia, en lugares</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>El terreno y los muros planeados cuentan cuando se aplican.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Se ve, y también lo que hay detrás</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Se ve, pero no lo que hay detrás</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>No se ve desde fuera</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Visión</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Si los muros y los lados cerrados con llave detienen la visión. Para un solo lado, elige su lugar en el mapa.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Altura del suelo</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Muros</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Lados cerrados con llave</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Visión en el lado {0}: {1}</value>
+  </data>
 </root>

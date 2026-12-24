@@ -11208,4 +11208,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limită</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>După regulile hărții</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Vederea prin această latură</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Liberă</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Blocată</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Setează vederea</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Umbrește ce nu se vede de aici</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Cât de departe, în locuri</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Terenul și zidurile planificate contează după ce sunt aplicate.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Se vede, la fel și ce e dincolo</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Se vede, dar nu și ce e dincolo</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Nu se vede din afară</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Vedere</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Dacă zidurile și laturile încuiate opresc vederea. Pentru o singură latură, alege locul ei pe hartă.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Înălțimea solului</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Ziduri</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Laturi încuiate</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Vederea la latura {0}: {1}</value>
+  </data>
 </root>

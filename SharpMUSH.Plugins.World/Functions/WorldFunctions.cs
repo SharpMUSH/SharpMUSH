@@ -5,6 +5,7 @@ using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Reality;
@@ -33,6 +34,7 @@ public static class WorldFunctions
 	public const string BadDirection = "#-1 BAD DIRECTION";
 	public const string BadRadius = "#-1 BAD RADIUS";
 	public const string NotARoom = "#-1 NOT A ROOM";
+	public const string TooFar = "#-1 TOO FAR";
 	public const string NoSuchReality = "#-1 NO SUCH REALITY";
 
 	/// <summary>The furthest <c>worlddraw()</c> reaches from its centre.</summary>
@@ -52,6 +54,9 @@ public static class WorldFunctions
 
 	/// <summary>What <c>worldway()</c> tells of a way.</summary>
 	private enum WayField { State, Reason, To }
+
+	/// <summary>What <c>worldline()</c> tells of the line between two places.</summary>
+	private enum LineField { Clear, Places, Stop, Distance }
 
 	/// <summary>What <c>worldplace()</c> tells of where a room stands.</summary>
 	private enum StandField { Coords, X, Y, Z, Map, Id, Permanent }
@@ -130,6 +135,7 @@ public static class WorldFunctions
 		// A place may be named, or given data and ways, before it is painted.
 		if (field == WorldPlaceField.Name) return view.Place(at)?.Name ?? "";
 		if (field == WorldPlaceField.Ways) return PlaceWays(reading, at);
+		if (field == WorldPlaceField.Panes) return Walls(view.Panes(at));
 		if (field == WorldPlaceField.Data)
 			return WorldPlaceData.Visible(view.Place(at)?.Data, reading.Examine) is { Length: > 0 } data ? new WorldJson(data) : "";
 		if (reading.Record.Type(view.Cell(at).Terrain) is not { } type) return Blank(field);
@@ -148,6 +154,10 @@ public static class WorldFunctions
 			WorldPlaceField.Tone => view.Render(at, "tone")?.ToLowerInvariant() ?? (await reading.Legend.TerrainAsync(type)).Tone ?? "",
 			WorldPlaceField.Image => view.Render(at, "image") ?? "",
 			WorldPlaceField.Walls => Walls(view.Walls(at)),
+			WorldPlaceField.Coords => at.ToString(),
+			WorldPlaceField.Sight => (await reading.Legend.SightAsync(type)).Sight.ToString().ToLowerInvariant(),
+			WorldPlaceField.Height => (await reading.Legend.SightAsync(type)).Height,
+			WorldPlaceField.Screens => WorldItems.Of([.. view.Screens(at, await reading.Legend.SightRulesAsync())]),
 			WorldPlaceField.Permanent => await StandingAsync(parser, reading, view, at) is { } room && reading.Store.Room(room) is { Permanent: true },
 			_ => await StandingAsync(parser, reading, view, at) is { } room ? $"#{room.Number}" : "",
 		};
@@ -680,6 +690,138 @@ public static class WorldFunctions
 		view.Top(x, y) is { } at && reading.Record.Type(view.Cell(at).Terrain) is { } type
 			? (await reading.Legend.TerrainAsync(type)).Glyph
 			: " ";
+
+	/// <summary>
+	/// worldsight(&lt;map&gt;, &lt;place&gt;[, &lt;radius&gt;[, &lt;fields&gt;[, &lt;osep&gt;[, &lt;fsep&gt;[, &lt;viewer&gt;]]]]]): the painted places
+	/// within &lt;radius&gt; (3 by default, at most 20) that can be seen from a place, itself among them, by row from the
+	/// north: each <see cref="WorldPlaceField"/> asked for, <c>coords</c> by default. Given a viewer, a place counts when it can be seen in any reality
+	/// they perceive the map in, and is told as the first of those has it.
+	/// </summary>
+	[SharpFunction(Name = "worldsight", MinArgs = 2, MaxArgs = 7, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "place", "radius", "fields", "osep", "fsep", "viewer"])]
+	public static ValueTask<CallState> WorldSightFrom(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
+		ReadAsync(parser, async reading =>
+		{
+			if (GivenPlace(parser, 1) is not { } at) return new CallState(BadPlace);
+			var radius = 3;
+			if (Arg(parser, 2) is { Length: > 0 } given && (!int.TryParse(given, out radius) || radius is < 0 or > MaxRadius))
+				return new CallState(BadRadius);
+			if (WorldFieldList<WorldPlaceField>.Parse(Arg(parser, 3), WorldPlaceField.Coords, WorldPlaceFields.All) is not { } fields)
+				return new CallState(BadField);
+			switch (await SeenAsync(parser, reading, 6))
+			{
+				case CallState refusal: return refusal;
+				case IReadOnlyList<Reading> lands: return await InSightAsync(parser, lands, at, radius, fields);
+				default: return new CallState("");
+			}
+		});
+
+	private static async ValueTask<CallState> InSightAsync(IMUSHCodeParser parser, IReadOnlyList<Reading> lands, WorldPosition at, int radius,
+		WorldFieldList<WorldPlaceField> fields)
+	{
+		var seen = new Dictionary<(int X, int Y), (Reading Land, WorldView View)>();
+		foreach (var land in lands)
+		{
+			var view = SightView(land, at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius);
+			var sight = await view.SightAsync(land.Legend, at.Z);
+			foreach (var place in sight.From(at.X, at.Y, radius))
+			{
+				if (land.Record.Type(view.Cell(new WorldPosition(place.X, place.Y, at.Z)).Terrain) is not null) seen.TryAdd(place, (land, view));
+			}
+		}
+
+		var left = new OutputRoom(parser.CurrentState);
+		var places = seen.OrderByDescending(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
+			.Select(entry => (At: new WorldPosition(entry.Key.X, entry.Key.Y, at.Z), entry.Value.Land, entry.Value.View));
+		if (fields.Json)
+		{
+			var row = new JsonArray();
+			foreach (var place in places)
+				if (!await AddNodeAsync(parser, place.Land, place.View, place.At, fields, left, row)) return FunctionLimits.RejectOutput(parser.CurrentState);
+			return new CallState(WorldValues.Write(row));
+		}
+		var (separator, fieldSeparator) = (Separator(parser, 4, "|"), Separator(parser, 5, FieldSeparator));
+		var elements = new List<MarkupText>(seen.Count);
+		foreach (var place in places)
+		{
+			if (await ElementAsync(parser, place.Land, place.View, place.At, fields, fieldSeparator, left) is not { } element)
+				return FunctionLimits.RejectOutput(parser.CurrentState);
+			elements.Add(element);
+		}
+		return Joined(parser, separator, elements);
+	}
+
+	/// <summary>
+	/// worldline(&lt;map&gt;, &lt;from&gt;, &lt;to&gt;[, &lt;fields&gt;[, &lt;osep&gt;[, &lt;viewer&gt;]]]): the line of sight between two places: whether
+	/// it is <c>clear</c> (the default), the <c>places</c> it crosses after the first, up to and with the last, the first of
+	/// them that ends it (<c>stop</c>), and how many steps apart the two are (<c>distance</c>). Given a viewer, it is the line in the first reality they
+	/// perceive the map in where it is clear. Places on two levels never see each other.
+	/// </summary>
+	[SharpFunction(Name = "worldline", MinArgs = 3, MaxArgs = 6, Flags = FunctionFlags.Regular,
+		ParameterNames = ["map", "from", "to", "fields", "osep", "viewer"])]
+	public static ValueTask<CallState> WorldLine(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
+		ReadAsync(parser, async reading =>
+		{
+			if (GivenPlace(parser, 1) is not { } from || GivenPlace(parser, 2) is not { } to) return new CallState(BadPlace);
+			if (WorldFieldList<LineField>.Parse(Arg(parser, 3), LineField.Clear) is not { } fields) return new CallState(BadField);
+			var distance = MapSight.Distance(reading.Record.Space, to.X - from.X, to.Y - from.Y);
+			if (distance > MapSight.MostDistance) return new CallState(TooFar);
+			IReadOnlyList<Reading> lands = [];
+			switch (await SeenAsync(parser, reading, 5))
+			{
+				case CallState refusal: return refusal;
+				case IReadOnlyList<Reading> given: lands = given; break;
+			}
+
+			MapSightLine? found = null;
+			foreach (var land in from.Z == to.Z ? lands : [])
+			{
+				var view = SightView(land, from.Z, Math.Min(from.X, to.X), Math.Min(from.Y, to.Y), Math.Max(from.X, to.X), Math.Max(from.Y, to.Y));
+				var line = (await view.SightAsync(land.Legend, from.Z)).Line(from.X, from.Y, to.X, to.Y);
+				if (line.Clear || found is null) found = line;
+				if (line.Clear) break;
+			}
+			return Result(parser, fields, [.. fields.Fields.Select(field => (field, field switch
+			{
+				LineField.Clear => (WorldValue)(found is { Clear: true }),
+				LineField.Places => WorldItems.Of([.. (found?.Places ?? []).Select(place => new WorldPosition(place.X, place.Y, from.Z).ToString())]),
+				LineField.Stop => found?.Stop is var (x, y) ? new WorldPosition(x, y, from.Z).ToString() : "",
+				_ => distance,
+			}))], 4);
+		});
+
+	/// <summary>The places a line or a look needs, with their records, and one more all round: the front of a wood may be just outside.</summary>
+	private static WorldView SightView(Reading land, int level, int left, int bottom, int right, int top) =>
+		new(land.Store, land.Land, land.Record, land.Examine, new WorldLevels(level, level), left - 1, bottom - 1, right + 1, top + 1, records: true);
+
+	/// <summary>A place in one argument: <c>x y</c> or <c>x y z</c>, or with commas as <c>worldplace()</c> gives it.</summary>
+	private static WorldPosition? GivenPlace(IMUSHCodeParser parser, int index) =>
+		WorldPosition.Parse(string.Join(',', Arg(parser, index).Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)));
+
+	/// <summary>The map as each reality someone sees in has it, or what the function answers instead.</summary>
+	private union Seen(IReadOnlyList<Reading>, CallState);
+
+	/// <summary>
+	/// The land the viewer argument <paramref name="index"/> names sees: that of each reality they perceive the map in. It
+	/// is the land the function was given when that is one reality's, when no one is named, and while reality is disabled.
+	/// </summary>
+	private static async ValueTask<Seen> SeenAsync(IMUSHCodeParser parser, Reading reading, int index)
+	{
+		IReadOnlyList<Reading> given = [reading];
+		if (Arg(parser, index).Length == 0) return new Seen(given);
+		switch (await SomeoneAsync(parser, reading, index))
+		{
+			case CallState refusal: return refusal;
+			case AnySharpObject viewer when reading.Land.Reality is null
+				&& await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync():
+				var attributes = parser.ServiceProvider.GetRequiredService<IAttributeService>();
+				var perceived = await parser.ServiceProvider.GetRequiredService<IRealityLayers>()
+					.PerceivedAsync(viewer.Object().DBRef, reading.Map.Object().DBRef);
+				given = [.. perceived.Select(reality => reading.In(reality, attributes))];
+				return new Seen(given);
+			default: return new Seen(given);
+		}
+	}
 
 	/// <summary>
 	/// worldroom(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;[, &lt;z&gt;]), or worldroom(&lt;map&gt;, &lt;x&gt;,&lt;y&gt;,&lt;z&gt;) with the

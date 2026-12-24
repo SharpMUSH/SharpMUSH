@@ -66,8 +66,11 @@ public sealed record WorldPlaceRecord(string? Name, string? Data, Dictionary<str
 	/// <summary>The lock key of each locked edge it owns, by side letter, bound to objids as <c>@lock</c> stores one.</summary>
 	public Dictionary<string, string>? Keys { get; init; }
 
+	/// <summary>What sight does at each edge it owns that is set apart from the map's rules, by side letter: <c>clear</c> or <c>blocked</c>.</summary>
+	public Dictionary<string, string>? Sight { get; init; }
+
 	/// <summary>Whether nothing is kept about the place.</summary>
-	public bool IsEmpty => Name is null && Data is null && Reasons is not { Count: > 0 } && Keys is not { Count: > 0 };
+	public bool IsEmpty => Name is null && Data is null && Reasons is not { Count: > 0 } && Keys is not { Count: > 0 } && Sight is not { Count: > 0 };
 }
 
 /// <summary>One place read out of the store: its terrain id and the edges it owns.</summary>

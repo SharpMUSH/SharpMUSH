@@ -16899,4 +16899,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limit</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>By the map's rules</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Sight through this side</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Passes</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Set sight</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Shade what cannot be seen from here</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>How far, in places</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Planned paint and walls count once they are applied.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Seen, and seen past</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Seen, but not past</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Not seen from outside</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Sight</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Whether walls and locked sides stop sight. For a single side, choose its place on the map.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Ground height</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Walls</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Locked sides</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Sight at side {0}: {1}</value>
+  </data>
 </root>

@@ -10522,4 +10522,55 @@
   <data name="ThrLimit" xml:space="preserve">
     <value>Limite</value>
   </data>
+  <data name="NavMapSightRules" xml:space="preserve">
+    <value>Selon les règles de la carte</value>
+  </data>
+  <data name="NavMapSideSight" xml:space="preserve">
+    <value>Vue à travers ce côté</value>
+  </data>
+  <data name="NavMapSightclear" xml:space="preserve">
+    <value>Libre</value>
+  </data>
+  <data name="NavMapSightblocked" xml:space="preserve">
+    <value>Bloquée</value>
+  </data>
+  <data name="NavMapSetSight" xml:space="preserve">
+    <value>Définir la vue</value>
+  </data>
+  <data name="NavMapSightFrom" xml:space="preserve">
+    <value>Assombrir ce qui n’est pas visible d’ici</value>
+  </data>
+  <data name="NavMapSightRadius" xml:space="preserve">
+    <value>Distance, en lieux</value>
+  </data>
+  <data name="NavMapSightNote" xml:space="preserve">
+    <value>Le terrain et les murs prévus comptent une fois appliqués.</value>
+  </data>
+  <data name="NavMapTypeSightclear" xml:space="preserve">
+    <value>Visible, la vue continue</value>
+  </data>
+  <data name="NavMapTypeSightnear" xml:space="preserve">
+    <value>Visible, la vue s’arrête</value>
+  </data>
+  <data name="NavMapTypeSightblocked" xml:space="preserve">
+    <value>Invisible de l’extérieur</value>
+  </data>
+  <data name="NavMapSettingsSight" xml:space="preserve">
+    <value>Vue</value>
+  </data>
+  <data name="NavMapSettingsSightHelp" xml:space="preserve">
+    <value>Indique si les murs et les côtés verrouillés arrêtent la vue. Pour un seul côté, choisissez son lieu sur la carte.</value>
+  </data>
+  <data name="NavMapSettingsGround" xml:space="preserve">
+    <value>Hauteur du sol</value>
+  </data>
+  <data name="NavMapSettingsWalls" xml:space="preserve">
+    <value>Murs</value>
+  </data>
+  <data name="NavMapSettingsLocks" xml:space="preserve">
+    <value>Côtés verrouillés</value>
+  </data>
+  <data name="NavMapPlanSideSight" xml:space="preserve">
+    <value>Vue au côté {0} : {1}</value>
+  </data>
 </root>
