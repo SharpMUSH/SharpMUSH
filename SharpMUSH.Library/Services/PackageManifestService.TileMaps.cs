@@ -1,4 +1,8 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.Services;
@@ -21,13 +25,19 @@ public partial class PackageManifestService
 	/// <summary>The most palettes one set may have, besides its own.</summary>
 	public const int MaxTilePalettes = 12;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "ground", "ways", "palettes");
-	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "straight", "patch", "cover");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "size", "style", "ground", "ways", "palettes", "light");
+	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "shadow", "light");
 	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "joins", "tiles", "width", "rim", "turn");
-	private static readonly IReadOnlySet<string> KnownTilePaletteKeys = Keys("id", "name", "colours", "night");
+	private static readonly IReadOnlySet<string> KnownTilePaletteKeys = Keys("id", "name", "colours", "night", "grade", "light");
+	private static readonly IReadOnlySet<string> KnownTileLightKeys = Keys("glow", "clouds", "mist", "blur");
+
+	private static readonly IReadOnlySet<string> KnownTileGradeKeys =
+		Keys("brightness", "contrast", "saturation", "hue", "shadows", "highlights", "strength");
+
+	private static readonly string[] TilePictureEndings = [".png", ".webp"];
 
 	private static HashSet<string> Keys(params string[] keys) => new(keys, StringComparer.Ordinal);
 
@@ -92,12 +102,19 @@ public partial class PackageManifestService
 	/// <summary>Reads one tile set, noting each picture it names and every mistake.</summary>
 	private sealed class TileMapReader(List<PackageManifestIssue> issues)
 	{
+		/// <summary>The side of the set's tiles, which every other size in it is measured against, and whether its pictures keep every colour.</summary>
+		private int _size = 16;
+		private bool _smooth;
+
 		private readonly List<string> _files = [];
 
 		public PackageTileMapSpec Read(Dictionary<string, object?> entry, string path)
 		{
 			var id = Id(entry, path);
 			var name = Name(entry, path);
+			_size = Number(entry, "size", path, 16, 16, MaxTileSize);
+			if (_size % 8 != 0) Error($"{path}.size", $"'size' is a multiple of 8, from 16 to {MaxTileSize}.");
+			_smooth = Style(entry, path);
 			var grounds = new List<TileGroundSpec>();
 			foreach (var (ground, at) in List(entry, "ground", $"{path}.ground", KnownTileGroundKeys, MaxTileGrounds, required: true))
 			{
@@ -118,8 +135,11 @@ public partial class PackageManifestService
 
 			return new PackageTileMapSpec(id, name, grounds)
 			{
+				Size = _size,
+				Smooth = _smooth,
 				Ways = ways,
 				Palettes = palettes,
+				Light = Light(entry, path),
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
 		}
@@ -134,7 +154,7 @@ public partial class PackageManifestService
 					Error($"{path}.on", $"'{on}' is not a ground with tiles of its own, listed before this one.");
 				}
 
-				foreach (var key in new[] { "tiles", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "straight", "patch" }
+				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch" }
 					.Where(entry.ContainsKey))
 				{
 					Error($"{path}.{key}", $"A ground that is 'on' another has that one's tiles and edges. Remove '{key}'.");
@@ -147,6 +167,9 @@ public partial class PackageManifestService
 				if (entry.ContainsKey(key)) Error($"{path}.{key}", $"'{key}' is for ground that {(liquid ? "is not" : "is")} 'liquid'.");
 			}
 
+			if (!_smooth && entry.ContainsKey("soft")) Error($"{path}.soft", "Only a set with 'style: smooth' blends its grounds. Remove 'soft'.");
+			var texture = Switch(entry, "texture", path);
+			if (texture && entry.ContainsKey("weights")) Error($"{path}.weights", "A texture's tiles lie in order, so none is picked. Remove 'weights'.");
 			var tiles = Picture(entry, "tiles", path);
 			if (tiles is null && on is null) Error($"{path}.tiles", "A ground needs 'tiles', or another ground it is 'on'.");
 			var patch = entry.GetValueOrDefault("patch") is null ? null : Patch(Map(entry, "patch", $"{path}.patch", KnownTilePatchKeys), $"{path}.patch");
@@ -154,6 +177,7 @@ public partial class PackageManifestService
 			{
 				On = on,
 				Tiles = tiles,
+				Texture = texture,
 				Frames = Frames(entry, path),
 				Weights = Strings(entry, "weights").Select(weight => Whole(weight, $"{path}.weights", 0, 1000)).ToList(),
 				Liquid = liquid,
@@ -163,6 +187,7 @@ public partial class PackageManifestService
 				Rim = Picture(entry, "rim", path),
 				RimShade = Picture(entry, "rim_shade", path),
 				Foam = Picture(entry, "foam", path),
+				Soft = Number(entry, "soft", path, TileGroundSpec.DefaultSoft, 0, 100),
 				Straight = Switch(entry, "straight", path),
 				Patch = patch,
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
@@ -179,7 +204,7 @@ public partial class PackageManifestService
 			Chance = Share(entry, path, 1),
 			Group = Switch(entry, "group", path),
 			Between = Switch(entry, "between", path),
-			Shadow = Number(entry, "shadow", path, 0, 0, 24),
+			Shadow = Number(entry, "shadow", path, 0, 0, _size * 3 / 2),
 			Light = Lights(entry, path),
 		};
 
@@ -191,8 +216,8 @@ public partial class PackageManifestService
 			{
 				if (item is List<object> { Count: 3 } lamp)
 				{
-					lights.Add(new(Whole(lamp[0].ToString(), $"{path}.light", -32, 32), Whole(lamp[1].ToString(), $"{path}.light", -64, 16),
-						Whole(lamp[2].ToString(), $"{path}.light", 1, MaxTileLightReach)));
+					lights.Add(new(Whole(lamp[0].ToString(), $"{path}.light", -2 * _size, 2 * _size), Whole(lamp[1].ToString(), $"{path}.light", -4 * _size, _size),
+						Whole(lamp[2].ToString(), $"{path}.light", 1, 3 * _size)));
 				}
 				else
 				{
@@ -223,7 +248,7 @@ public partial class PackageManifestService
 			{
 				Over = over,
 				Joins = joins,
-				Width = Number(entry, "width", path, 8, 2, 16),
+				Width = Number(entry, "width", path, _size / 2, 2, _size),
 				Rim = Picture(entry, "rim", path),
 				Turn = Switch(entry, "turn", path),
 			};
@@ -235,9 +260,41 @@ public partial class PackageManifestService
 			{
 				Colours = Picture(entry, "colours", path),
 				Night = Switch(entry, "night", path),
+				Grade = Grade(entry, path),
+				Light = Light(entry, path),
 			};
-			if (palette is { Colours: null, Night: false }) Error(path, "A palette needs 'colours', or 'night: true'.");
+			if (_smooth && entry.ContainsKey("colours")) Error($"{path}.colours", "A smooth set has too many colours to list. Use 'grade'.");
+			else if (palette is { Colours: null, Night: false, Grade: null }) Error(path, "A palette needs 'colours', 'grade' or 'night: true'.");
 			return palette;
+		}
+
+		/// <summary>Changes to every colour, read as a map's own palette is.</summary>
+		private MapPaletteSpec? Grade(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("grade") is null) return null;
+			var grade = Map(entry, "grade", $"{path}.grade", KnownTileGradeKeys);
+			var json = new JsonObject(grade.Where(part => part.Value is not null).Select(part => KeyValuePair.Create(part.Key,
+				(JsonNode?)(int.TryParse(part.Value!.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
+					&& part.Key is not ("shadows" or "highlights") ? number : part.Value.ToString()))));
+			var read = MapPaletteSpec.Read(json.ToJsonString());
+			if (read is Error<string> error) Error($"{path}.grade", error.Value);
+			return read is MapPaletteSpec spec ? spec : null;
+		}
+
+		/// <summary>Whether the set is smooth.</summary>
+		private bool Style(Dictionary<string, object?> entry, string path)
+		{
+			var style = Text(entry, "style")?.ToLowerInvariant() ?? "pixel";
+			if (style is not ("pixel" or "smooth")) Error($"{path}.style", $"'{style}' is not a style: it is 'pixel' or 'smooth'.");
+			return style == "smooth";
+		}
+
+		private MapLightDto? Light(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("light") is null) return null;
+			var light = Map(entry, "light", $"{path}.light", KnownTileLightKeys);
+			int Part(string key) => Number(light, key, $"{path}.light", 0, 0, 100);
+			return new(Part("glow"), Part("clouds"), Part("mist"), Part("blur"));
 		}
 
 		private IEnumerable<(Dictionary<string, object?> Entry, string Path)> List(Dictionary<string, object?> entry, string key, string path,
@@ -277,10 +334,10 @@ public partial class PackageManifestService
 		private string? Picture(Dictionary<string, object?> entry, string key, string path)
 		{
 			if (Text(entry, key) is not { } given) return null;
-			if (PackageFilePath.Normalize(given) is not { } file || !file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+			if (PackageFilePath.Normalize(given) is not { } file || !TilePictureEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
 				|| !PackageThemeFiles.SafePath().IsMatch(file))
 			{
-				Error($"{path}.{key}", $"'{given}' is not a picture in the package: a relative path of {SafePathCharacters} ending in .png.");
+				Error($"{path}.{key}", $"'{given}' is not a picture in the package: a relative path of {SafePathCharacters} ending in .png or .webp.");
 				return null;
 			}
 
@@ -360,6 +417,6 @@ public partial class PackageManifestService
 		private void Error(string path, string message) => issues.Add(PackageManifestIssue.Error(path, message));
 	}
 
-	/// <summary>The furthest a lamp's light may reach, in pixels.</summary>
-	public const int MaxTileLightReach = 48;
+	/// <summary>The largest a set's tiles may be, in pixels.</summary>
+	public const int MaxTileSize = 128;
 }

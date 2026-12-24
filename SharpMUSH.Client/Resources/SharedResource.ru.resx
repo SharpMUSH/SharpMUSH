@@ -10713,6 +10713,99 @@
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
     <value>Возвращает идентификатор палитры для каждого зрителя, например night. %# — это зритель.</value>
   </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Свои цвета</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Измените цвета набора плиток и свет над картой и сохраните результат на этой карте под именем.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Название новых цветов</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Цвета с именем {0} уже есть.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>Не удаётся прочитать {0}: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Softcode называет эти цвета {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Начать с</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Яркость</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Контраст</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Насыщенность</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Сдвиг всех оттенков</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Оттенок тёмных частей</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Оттенок светлых частей</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Без оттенка</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Сила оттенка</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Свет</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Сияние вокруг ламп и ярких мест</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Тени облаков</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Туман</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Ближнее и дальнее не в фокусе (3D-вид)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Изменить отдельные цвета</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Нажмите на цвет, чтобы выбрать другой. Его тень изменится вместе с ним, а ползунки его не тронут.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Вернуть {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Только цвета из списка</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Цвета, например #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Каждый цвет карты становится ближайшим из списка. Оставьте пустым, чтобы использовать любые.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} — не цвет вида #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>В списке может быть не больше {0} цветов.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Удалить эти цвета</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Новый вид</value>
   </data>

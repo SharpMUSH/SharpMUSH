@@ -6,8 +6,8 @@ public static class TileSample
 	/// <summary>Land for a picture whose bottom left corner is the middle of place 0, 0.</summary>
 	public static TileGrid Land(TileSet set, int width, int height)
 	{
-		var grid = TileGrid.Around(set, TileLattice.Square, 0, -height, width, height);
-		var (across, up) = (width / TileSet.Side, height / TileSet.Side);
+		var grid = TileGrid.Around(set, TileLattice.Square(set.Side), 0, -height, width, height);
+		var (across, up) = (width / set.Side, height / set.Side);
 		var grounds = set.Grounds.Count;
 		if (grounds == 0) return grid;
 		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++)

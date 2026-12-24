@@ -1,3 +1,6 @@
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
+
 namespace SharpMUSH.Library.Models.Packages;
 
 /// <summary>
@@ -10,11 +13,24 @@ namespace SharpMUSH.Library.Models.Packages;
 /// <param name="Grounds">What places are drawn as, lowest first: where two meet, the later one stands over the earlier.</param>
 public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<TileGroundSpec> Grounds)
 {
+	/// <summary>The side of a tile, in pixels (<c>size:</c>): 16 to 128, a multiple of 8. Every other size in the set is in the same pixels.</summary>
+	public int Size { get; init; } = 16;
+
+	/// <summary>
+	/// Whether the pictures are painted rather than pixelled (<c>style: smooth</c>): they keep every colour and any
+	/// see-through edge, and grounds blend into each other. Otherwise each pixel keeps a sharp edge and the set has at most
+	/// 120 colours (<c>style: pixel</c>).
+	/// </summary>
+	public bool Smooth { get; init; }
+
 	/// <summary>Roads and paths (<c>ways:</c>): places drawn as a line to each neighbour they join.</summary>
 	public IReadOnlyList<TileWaySpec> Ways { get; init; } = [];
 
 	/// <summary>Other colours the same pictures may be shown in (<c>palettes:</c>), after the pictures' own.</summary>
 	public IReadOnlyList<TilePaletteSpec> Palettes { get; init; } = [];
+
+	/// <summary>The light over the pictures in their own colours (<c>light:</c>); null for none.</summary>
+	public MapLightDto? Light { get; init; }
 
 	/// <summary>Every picture the set names, each once, with its bytes once they have been read.</summary>
 	public IReadOnlyList<PackageTileFile> Files { get; init; } = [];
@@ -23,7 +39,7 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	public bool Loaded => Files.All(file => file.Content is not null);
 }
 
-/// <summary>A PNG picture in a tile map package.</summary>
+/// <summary>A picture in a tile map package, PNG or WebP.</summary>
 /// <param name="File">Its path in the package.</param>
 /// <param name="Content">Its bytes, read before the package is planned; null until then.</param>
 public sealed record PackageTileFile(string File, byte[]? Content = null);
@@ -36,8 +52,14 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// <summary>Another ground's id, listed before this one, whose tiles and edges these places have (<c>on:</c>); null for tiles of its own.</summary>
 	public string? On { get; init; }
 
-	/// <summary>A row of 16 by 16 tiles, one picked for each square of ground, with a row for each frame (<c>tiles:</c>).</summary>
+	/// <summary>A row of tiles, one picked for each square of ground, with a row for each frame (<c>tiles:</c>).</summary>
 	public string? Tiles { get; init; }
+
+	/// <summary>
+	/// Whether <see cref="Tiles"/>, <see cref="Deep"/> and a patch's tiles are each one picture that repeats over the land,
+	/// any number of tiles wide and high, instead of a row to pick from (<c>texture:</c>).
+	/// </summary>
+	public bool Texture { get; init; }
 
 	/// <summary>How many frames <see cref="Tiles"/> has: 1, 2 or 4.</summary>
 	public int Frames { get; init; } = 1;
@@ -66,6 +88,11 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// <summary>On a liquid, the strip drawn along land (<c>foam:</c>): one row of pixels for each step out, and the rows again for each frame.</summary>
 	public string? Foam { get; init; }
 
+	/// <summary>In a smooth set, how far its edge blends into lower ground, from 0, which is sharp, to 100, a whole tile (<c>soft:</c>).</summary>
+	public int Soft { get; init; } = DefaultSoft;
+
+	public const int DefaultSoft = 40;
+
 	/// <summary>Whether its sides are straight, as paving's are, instead of ragged.</summary>
 	public bool Straight { get; init; }
 
@@ -77,7 +104,7 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 }
 
 /// <summary>Patches of other tiles on a ground.</summary>
-/// <param name="Tiles">A row of 16 by 16 tiles, one picked for each square inside a patch.</param>
+/// <param name="Tiles">A row of tiles, one picked for each square inside a patch.</param>
 /// <param name="Size">About how many tiles across a patch is.</param>
 /// <param name="Chance">The share of the ground inside a patch, 0 to 1.</param>
 public sealed record TilePatchSpec(string Tiles, int Size, double Chance);
@@ -113,7 +140,7 @@ public sealed record TileLight(int X, int Y, int Reach);
 /// <summary>A road, path or bridge: places drawn as a line to each neighbour they join, over the ground around them.</summary>
 /// <param name="Id">Its id within the set, a lower-case slug.</param>
 /// <param name="Types">The terrain types that are ways; two neighbours of these types join.</param>
-/// <param name="Tiles">A 16 by 16 tile the line is filled with.</param>
+/// <param name="Tiles">A tile the line is filled with.</param>
 public sealed record TileWaySpec(string Id, IReadOnlyList<string> Types, string Tiles)
 {
 	/// <summary>The grounds, by id, it is for (<c>over:</c>); empty for any that no other way of its type names.</summary>
@@ -142,6 +169,12 @@ public sealed record TilePaletteSpec(string Id, string Name)
 
 	/// <summary>Whether it is night: every colour <see cref="Colours"/> does not name is darkened, and lamps are lit.</summary>
 	public bool Night { get; init; }
+
+	/// <summary>Changes to every colour after that (<c>grade:</c>), as a map's own palette makes them; null for none.</summary>
+	public MapPaletteSpec? Grade { get; init; }
+
+	/// <summary>The light over the pictures in these colours (<c>light:</c>); null for none.</summary>
+	public MapLightDto? Light { get; init; }
 }
 
 /// <summary>One packaged tile set's line in a plan.</summary>

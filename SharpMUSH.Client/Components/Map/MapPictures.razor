@@ -11,8 +11,8 @@
     [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
     [Parameter, EditorRequired] public MapPicturesDto Pictures { get; set; } = default!;
 
-    /// <summary>The palette to show, when the viewer is trying one; else the one the map asks for.</summary>
-    [Parameter] public string? Palette { get; set; }
+    /// <summary>The palette to show; null for the tile set's own colours.</summary>
+    [Parameter] public MapPaletteDto? Palette { get; set; }
 
     /// <summary>The drawing units at the figure's top left corner.</summary>
     [Parameter] public double Left { get; set; }
@@ -30,7 +30,7 @@
     private IJSObjectReference? _module;
     private IJSObjectReference? _drawing;
     private bool _disposed;
-    private (MapPicturesDto, string?, double, double, double, MapSpaceDto?) _drawn;
+    private (MapPicturesDto, MapPaletteDto?, double, double, double, MapSpaceDto?) _drawn;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -50,7 +50,7 @@
         }
         if (_drawing is null || _drawn == Now) return;
         _drawn = Now;
-        var (originX, originY, across, down) = Layout.Pictures;
+        var (originX, originY, across, down) = Layout.Pictures(Pictures.Size);
         try
         {
             await _drawing.InvokeVoidAsync("update", new
@@ -58,8 +58,10 @@
                 set = Pictures.Set,
                 side = Pictures.Side,
                 frames = Pictures.Frames,
+                size = Pictures.Size,
+                smooth = Pictures.Smooth,
                 pictures = Pictures.Pictures.Select(picture => new { x = picture.X, y = picture.Y, address = ApiUrl.Resolve(picture.Address) }),
-                palette = Pictures.Palettes.FirstOrDefault(palette => palette.Id == (Palette ?? Pictures.Palette)) ?? Pictures.Palettes[0],
+                palette = Palette ?? Pictures.Palettes[0],
                 originX,
                 originY,
                 scaleX = across,
@@ -75,7 +77,7 @@
         }
     }
 
-    private (MapPicturesDto, string?, double, double, double, MapSpaceDto?) Now => (Pictures, Palette, Left, Top, Zoom, Layout.Space);
+    private (MapPicturesDto, MapPaletteDto?, double, double, double, MapSpaceDto?) Now => (Pictures, Palette, Left, Top, Zoom, Layout.Space);
 
     [JSInvokable]
     public Task Gone() => InvokeAsync(OnGone.InvokeAsync);

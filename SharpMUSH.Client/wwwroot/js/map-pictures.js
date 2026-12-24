@@ -2,16 +2,29 @@
 //
 // A picture holds palette numbers, not colours: red is a pixel's number, green how much lamp light reaches it, 0 to 4, and
 // its frames stand two to a row. The colours are looked up as it is drawn, so water moves and evening falls without another
-// picture. Each pixel of a tile keeps a sharp edge at any zoom. Without WebGL the first frame is coloured once and stands still.
+// picture. Each pixel of a tile keeps a sharp edge at any zoom. The palette's light (map-light.js) goes over them. Without
+// WebGL the first frame is coloured once and stands still, with no light over it.
+//
+// A smooth set's pictures hold colours, with the lamp light in what is missing from their alpha, and a palette holds what
+// evenly spread colours become: each colour is graded by those around it. Their frames melt into each other.
 
-const NUMBERS = 256;
+import { AIR, AIR_MS, AIR_UNIFORMS, compile, drifts, lightBetween, lightOf, setAir, stage, unlit } from './map-light.js';
+
+export const NUMBERS = 256;
+// The steps of blue, of green and of red a smooth set's palette has colours for, and the least alpha of a pixel that is drawn.
+export const STEPS = 9, DRAWN = 128;
+const GRADES = STEPS ** 3;
 const FRAME_MS = 345;
+// A smooth set's frames each melt into the next over this long, in steps this far apart.
+const MELT_MS = 700, SMOOTH_MS = 70;
 const FADE_MS = 900;
 // How far past the view the canvas reaches, in CSS pixels: a short scroll shows what is already drawn.
 const MARGIN = 200;
 // The most pictures kept once out of view, for scrolling back.
 const KEPT = 24;
 const TRIES = 3;
+// How far a bright spot shines, in pixels of a tile, and at the most in those of the canvas.
+const SHINE = 14, SHINE_MOST = 90;
 
 /** The part of a figure a canvas covers: what the frame shows of it and a margin, in the figure's pixels. */
 export function cover(frame, figure, margin = MARGIN) {
@@ -38,12 +51,16 @@ export function placed(state, picture) {
 export const overlaps = (place, box) =>
     place.left < box.right && place.top < box.bottom && place.left + place.width > box.left && place.top + place.height > box.top;
 
-/** A palette's two rows, dark then lit, as red, green, blue and 255 for each number; 0 is see-through. */
-export function paletteRows(palette) {
-    const rows = new Uint8Array(NUMBERS * 2 * 4);
+/**
+ * A palette's two rows, dark then lit, as red, green, blue and 255 for each number; 0 is see-through. A smooth set's rows
+ * start at its first colour.
+ */
+export function paletteRows(palette, smooth = false) {
+    const count = smooth ? GRADES : NUMBERS, skipped = smooth ? 1 : 0;
+    const rows = new Uint8Array(count * 2 * 4);
     [palette.colours, palette.lit ?? palette.colours].forEach((colours, row) => {
-        for (let i = 1; i * 6 < colours.length; i++) {
-            const colour = parseInt(colours.slice(i * 6, i * 6 + 6), 16), at = (row * NUMBERS + i) * 4;
+        for (let i = 1; i * 6 < colours.length && i - skipped < count; i++) {
+            const colour = parseInt(colours.slice(i * 6, i * 6 + 6), 16), at = (row * count + i - skipped) * 4;
             rows[at] = colour >> 16; rows[at + 1] = colour >> 8 & 255; rows[at + 2] = colour & 255; rows[at + 3] = 255;
         }
     });
@@ -53,12 +70,37 @@ export function paletteRows(palette) {
 /** The rows part of the way from one palette to another. */
 export const between = (from, to, part) => from.map((value, i) => Math.round(value + (to[i] - value) * part));
 
+/** A smooth picture's colour in one of a palette's rows, blended from the evenly spread colours around it. */
+export function graded(red, green, blue, rows, row) {
+    const at = [red, green, blue].map(part => part * (STEPS - 1) / 255), first = at.map(part => Math.min(STEPS - 2, Math.floor(part)));
+    const sum = [0, 0, 0];
+    for (let corner = 0; corner < 8; corner++) {
+        let weight = 1, number = 0;
+        for (let c = 0; c < 3; c++) {
+            const next = corner >> c & 1, part = at[c] - first[c];
+            weight *= next ? part : 1 - part;
+            number = number * STEPS + first[c] + next;
+        }
+        for (let c = 0; c < 3; c++) sum[c] += weight * rows[(row * GRADES + number) * 4 + c];
+    }
+    return sum;
+}
+
 /** The first frame of a sheet's pixels in a palette's colours, for a browser that draws it without WebGL. */
-export function coloured(pixels, width, side, rows) {
+export function coloured(pixels, width, side, rows, smooth = false) {
     const out = new Uint8ClampedArray(side * side * 4);
     for (let y = 0; y < side; y++) {
         for (let x = 0; x < side; x++) {
-            const from = (y * width + x) * 4, to = (y * side + x) * 4, number = pixels[from], light = Math.min(4, pixels[from + 1]) / 4;
+            const from = (y * width + x) * 4, to = (y * side + x) * 4;
+            if (smooth) {
+                if (pixels[from + 3] < DRAWN) continue;
+                const given = [pixels[from], pixels[from + 1], pixels[from + 2]], light = (255 - pixels[from + 3]) / 100;
+                const dark = graded(...given, rows, 0), lit = light > 0 ? graded(...given, rows, 1) : dark;
+                for (let c = 0; c < 3; c++) out[to + c] = dark[c] * (1 - light) + lit[c] * light;
+                out[to + 3] = 255;
+                continue;
+            }
+            const number = pixels[from], light = Math.min(4, pixels[from + 1]) / 4;
             if (number === 0) continue;
             for (let c = 0; c < 3; c++) out[to + c] = rows[number * 4 + c] * (1 - light) + rows[(NUMBERS + number) * 4 + c] * light;
             out[to + 3] = 255;
@@ -73,8 +115,9 @@ void main() { at = corner * side; gl_Position = vec4(box.xy + corner * box.zw, 0
 
 const FRAGMENT = `#version 300 es
 precision highp float; precision highp int;
-uniform sampler2D sheet, colours; uniform ivec2 frame; uniform float side, fade; uniform vec2 texels;
+uniform sampler2D sheet, colours; uniform ivec2 frame; uniform float side, fade, unit; uniform vec2 texels, corner0;
 in vec2 at; out vec4 shown;
+${AIR}
 vec4 tile(ivec2 p) {
     vec2 s = texelFetch(sheet, clamp(p, ivec2(0), ivec2(int(side) - 1)) + frame, 0).rg * 255. + .5;
     int n = int(s.r);
@@ -91,49 +134,85 @@ vec4 pixel(vec2 p) {
     ivec2 i = ivec2(first);
     return mix(mix(tile(i), tile(i + ivec2(1, 0)), part.x), mix(tile(i + ivec2(0, 1)), tile(i + ivec2(1, 1)), part.x), part.y);
 }
-void main() {
-    if (texels.x <= 1. && texels.y <= 1.) { shown = pixel(at); return; }
+vec4 land() {
+    if (texels.x <= 1. && texels.y <= 1.) return pixel(at);
     vec2 q = texels / 4.;
-    shown = (pixel(at - q) + pixel(at + q) + pixel(at + vec2(q.x, -q.y)) + pixel(at + vec2(-q.x, q.y))) / 4.;
+    return (pixel(at - q) + pixel(at + q) + pixel(at + vec2(q.x, -q.y)) + pixel(at + vec2(-q.x, q.y))) / 4.;
+}
+void main() {
+    shown = land();
+    if (shown.a > 0.) shown.rgb = aired(shown.rgb / shown.a, (corner0 + at) * unit, step(1.01, texels.x)) * shown.a;
+}`;
+
+// A smooth set's: `next` is the frame that follows and `melt` how far towards it the water has come. A palette's rows are four
+// blocks of the colours, one behind another: before and after a change, each dark then lit.
+const SMOOTH = `#version 300 es
+precision highp float; precision highp sampler3D;
+uniform sampler2D sheet; uniform sampler3D colours; uniform vec4 frame; uniform float side, fade, melt; uniform vec2 texels, corner0; uniform float unit;
+in vec2 at; out vec4 shown;
+${AIR}
+vec3 graded(vec3 c, float row) {
+    vec3 p = c.bgr * ${STEPS - 1}. + .5;
+    return texture(colours, vec3(p.xy, p.z + row * ${STEPS}.) / vec3(${STEPS}., ${STEPS}., ${STEPS * 4}.)).rgb;
+}
+vec4 seen(vec2 p) {
+    p = clamp(p, vec2(.5), vec2(side - .5));
+    vec2 whole = vec2(textureSize(sheet, 0));
+    return mix(texture(sheet, (p + frame.xy) / whole), texture(sheet, (p + frame.zw) / whole), melt);
+}
+void main() {
+    vec4 c = seen(at);
+    if (texels.x > 1.2) {
+        vec2 q = texels / 4.;
+        c = (seen(at - q) + seen(at + q) + seen(at + vec2(q.x, -q.y)) + seen(at + vec2(-q.x, q.y))) / 4.;
+    }
+    if (c.a < ${DRAWN}. / 255.) discard;
+    float light = clamp((1. - c.a) * 2.55, 0., 1.);
+    vec3 before = mix(graded(c.rgb, 0.), graded(c.rgb, 1.), light), after = mix(graded(c.rgb, 2.), graded(c.rgb, 3.), light);
+    shown = vec4(aired(mix(before, after, fade), (corner0 + at) * unit, 1.), 1.);
 }`;
 
 /** Draws with WebGL; null where the browser has none. */
 function shaded(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
     if (!gl) return null;
-    let uniforms, colours;
+    // The stage that lets the picture glow is made the first time a palette asks for it; null where the browser cannot.
+    let lit;
+    const styles = {};
 
-    function texture(unit) {
+    function texture(unit, filter = gl.NEAREST, kind = gl.TEXTURE_2D) {
         const made = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, made);
-        for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
-        for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
+        gl.bindTexture(kind, made);
+        for (const name of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(kind, name, filter);
+        for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(kind, wrap, gl.CLAMP_TO_EDGE);
         return made;
     }
 
+    /** The program that draws a style, and the texture its palette is in; null when the browser cannot. */
+    function style(smooth) {
+        const name = smooth ? 'smooth' : 'pixel';
+        if (styles[name]) return styles[name];
+        const made = compile(gl, VERTEX, smooth ? SMOOTH : FRAGMENT, ['box', 'side', 'frame', 'fade', 'melt', 'texels', 'corner0', 'unit', 'sheet', 'colours', ...AIR_UNIFORMS], ['corner']);
+        if (!made) return null;
+        gl.useProgram(made.program);
+        gl.uniform1i(made.sheet, 0);
+        gl.uniform1i(made.colours, 1);
+        made.kind = smooth ? gl.TEXTURE_3D : gl.TEXTURE_2D;
+        made.palette = texture(1, smooth ? gl.LINEAR : gl.NEAREST, made.kind);
+        return styles[name] = made;
+    }
+
     function start() {
-        const program = gl.createProgram();
-        for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-            const shader = gl.createShader(type);
-            gl.shaderSource(shader, source);
-            gl.compileShader(shader);
-            gl.attachShader(program, shader);
-        }
-        gl.linkProgram(program);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
-        gl.useProgram(program);
-        uniforms = Object.fromEntries(['box', 'side', 'frame', 'fade', 'texels', 'sheet', 'colours'].map(name => [name, gl.getUniformLocation(program, name)]));
+        for (const name of Object.keys(styles)) delete styles[name];
+        lit = undefined;
+        if (!style(false)) return false;
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-        const corner = gl.getAttribLocation(program, 'corner');
-        gl.enableVertexAttribArray(corner);
-        gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
         gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-        gl.uniform1i(uniforms.sheet, 0);
-        gl.uniform1i(uniforms.colours, 1);
-        colours = texture(1);
         return true;
     }
 
@@ -141,35 +220,56 @@ function shaded(canvas) {
     return {
         moves: true,
         restart: start,
-        make(bitmap) {
-            const made = texture(0);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, bitmap);
+        make(bitmap, { side, smooth }) {
+            const made = { texture: texture(0, smooth ? gl.LINEAR : gl.NEAREST), frames: bitmap.width / side * (bitmap.height / side) };
+            const [inner, format] = smooth ? [gl.RGBA8, gl.RGBA] : [gl.RG8, gl.RG];
+            gl.texImage2D(gl.TEXTURE_2D, 0, inner, format, gl.UNSIGNED_BYTE, bitmap);
             return made;
         },
-        free: made => gl.deleteTexture(made),
-        colour(before, after) {
+        free: made => gl.deleteTexture(made.texture),
+        colour(before, after, smooth) {
+            const { kind, palette } = style(smooth) ?? {};
+            if (!palette) return;
             const rows = new Uint8Array(before.length * 2);
             rows.set(before);
             rows.set(after, before.length);
             gl.activeTexture(gl.TEXTURE1);
-            gl.bindTexture(gl.TEXTURE_2D, colours);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
+            gl.bindTexture(kind, palette);
+            if (smooth) gl.texImage3D(kind, 0, gl.RGBA, STEPS, STEPS, STEPS * 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
+            else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
         },
-        draw(items, side, frame, fade) {
-            const { width, height } = canvas;
+        /** `step` is the frame to show, and how far it has gone towards the next. */
+        draw(items, { side, smooth }, step, fade, light, now) {
+            const { width, height } = canvas, glows = light.glow > 0 && items.length > 0 && (lit ??= stage(gl) ?? null);
+            const uniforms = style(smooth);
+            if (glows) glows.begin(width, height);
             gl.viewport(0, 0, width, height);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
+            if (!uniforms) return;
+            gl.useProgram(uniforms.program);
             gl.uniform1f(uniforms.side, side);
             gl.uniform1f(uniforms.fade, fade);
-            gl.uniform2i(uniforms.frame, frame % 2 * side, (frame >> 1) * side);
+            setAir(gl, uniforms, light, now);
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(uniforms.kind, uniforms.palette);
             gl.activeTexture(gl.TEXTURE0);
-            for (const { made, left, top, right, bottom } of items) {
-                gl.bindTexture(gl.TEXTURE_2D, made);
+            for (const { made, x, y, size, left, top, right, bottom } of items) {
+                const corner = frame => [frame % 2 * side, (frame >> 1) * side], first = Math.floor(step) % made.frames;
+                if (smooth) {
+                    gl.uniform4f(uniforms.frame, ...corner(first), ...corner((first + 1) % made.frames));
+                    gl.uniform1f(uniforms.melt, step % 1);
+                } else gl.uniform2i(uniforms.frame, ...corner(first));
+                gl.uniform2f(uniforms.corner0, x * side, y * side);
+                gl.uniform1f(uniforms.unit, 16 / size);
+                gl.bindTexture(gl.TEXTURE_2D, made.texture);
                 gl.uniform2f(uniforms.texels, side / (right - left), side / (bottom - top));
                 gl.uniform4f(uniforms.box, left / width * 2 - 1, 1 - top / height * 2, (right - left) / width * 2, -(bottom - top) / height * 2);
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             }
+            // The flat map is seen from straight above, so none of it is out of focus.
+            const { size, left, right } = items[0] ?? {};
+            if (glows) glows.end({ ...light, blur: 0 }, Math.min(SHINE_MOST, SHINE * (right - left) / side * size / 16));
         },
         end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };
@@ -183,26 +283,26 @@ function painted(canvas, side) {
     let rows = null;
 
     function colour(made) {
-        made.canvas.getContext('2d').putImageData(new ImageData(coloured(made.pixels, made.width, side, rows), side, side), 0, 0);
+        made.canvas.getContext('2d').putImageData(new ImageData(coloured(made.pixels, made.width, side, rows, made.smooth), side, side), 0, 0);
     }
 
     return {
         moves: false,
-        make(bitmap) {
+        make(bitmap, { smooth }) {
             const sheet = document.createElement('canvas');
             [sheet.width, sheet.height] = [bitmap.width, side];
             const reader = sheet.getContext('2d', { willReadFrequently: true });
             reader.drawImage(bitmap, 0, 0);
-            const made = { width: bitmap.width, pixels: reader.getImageData(0, 0, bitmap.width, side).data, canvas: document.createElement('canvas') };
+            const made = { smooth, width: bitmap.width, pixels: reader.getImageData(0, 0, bitmap.width, side).data, canvas: document.createElement('canvas') };
             made.canvas.width = made.canvas.height = side;
             colour(made);
             drawn.add(made);
             return made;
         },
         free: made => drawn.delete(made),
-        colour(_, after) {
+        colour(_, after, smooth) {
             rows = after;
-            for (const made of drawn) colour(made);
+            for (const made of drawn) if (made.smooth === smooth) colour(made);
         },
         draw(items) {
             context.clearRect(0, 0, canvas.width, canvas.height);
@@ -217,7 +317,7 @@ function painted(canvas, side) {
 
 /**
  * Draws a map's pictures on a canvas in its figure. `update` takes what to draw: the pictures ({ x, y, address }) with
- * their side and frames, the palette to show, and where they go: the drawing unit (originX, originY) their corner 0, 0 is
+ * their side and frames, the size of a tile in them and whether they are smooth, the palette to show, and where they go: the drawing unit (originX, originY) their corner 0, 0 is
  * at, the units a pixel of them takes (scaleX, scaleY), the units at the figure's corner (left, top), and the zoom.
  * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
  * picture it listed: the list it then gives has another address for it.
@@ -227,6 +327,7 @@ export function mount(canvas, dotNet) {
     const pictures = new Map();
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let state = null, painter = null, before = null, after = null, faded = 0, box = null, zoom = 0, asked = 0, timer = 0, told = null, over = false, lost = false;
+    let lightBefore = null, lightAfter = null, last = null;
 
     const still = () => motion.matches || document.documentElement.dataset.reduceMotion === 'on';
     const fade = now => still() ? 1 : Math.min(1, (now - faded) / FADE_MS);
@@ -281,15 +382,21 @@ export function mount(canvas, dotNet) {
         const now = performance.now();
         cast();
         const across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
-        const items = [];
+        const items = [], under = [];
         let waiting = false, failed = false;
+        // Edges on whole pixels, worked out from where they are, so neighbours meet.
+        const item = (made, entry, size, place) => ({
+            made, x: entry.x, y: entry.y, size,
+            left: Math.round((place.left - box.left) * across), top: Math.round((place.top - box.top) * down),
+            right: Math.round((place.left + place.width - box.left) * across), bottom: Math.round((place.top + place.height - box.top) * down),
+        });
         for (const entry of state.pictures) {
             const place = placed(state, entry);
             if (!overlaps(place, box)) continue;
             const picture = pictures.get(entry.address) ?? load(entry.address);
             picture.used = now;
             if (picture.bitmap) {
-                picture.made = painter.make(picture.bitmap);
+                picture.made = painter.make(picture.bitmap, state);
                 picture.bitmap.close();
                 picture.bitmap = null;
             }
@@ -299,25 +406,32 @@ export function mount(canvas, dotNet) {
                 // Until a changed picture is here, the one it replaces stays.
                 made = pictures.get(entry.before)?.made;
             }
-            // Edges on whole pixels, worked out from where they are, so neighbours meet.
-            if (made) items.push({
-                made,
-                left: Math.round((place.left - box.left) * across), top: Math.round((place.top - box.top) * down),
-                right: Math.round((place.left + place.width - box.left) * across), bottom: Math.round((place.top + place.height - box.top) * down),
-            });
+            if (made) items.push(item(made, entry, state.size, place));
         }
-        const part = fade(now), moving = painter.moves && !still();
-        painter.draw(items, state.side, moving ? Math.floor(now / FRAME_MS) % state.frames : 0, part);
+        // Until every picture of another size is here, those of the last one lie under them.
+        if (last && waiting) {
+            for (const entry of last.pictures) {
+                const place = placed({ ...state, scaleX: last.scaleX, scaleY: last.scaleY }, entry), picture = pictures.get(entry.address);
+                if (!picture?.made || !overlaps(place, box)) continue;
+                picture.used = now;
+                under.push(item(picture.made, entry, last.size, place));
+            }
+        } else last = null;
+        const part = fade(now), moving = painter.moves && !still(), light = lightBetween(lightBefore, lightAfter, part);
+        painter.draw([...under, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0);
         if (failed && !waiting) delete figure.dataset.pictured;
         else if (!waiting) figure.dataset.pictured = '';
         forget();
         if (part < 1) soon();
-        else if (moving && state.frames > 1 && !timer) timer = setTimeout(() => { timer = 0; soon(); }, FRAME_MS - now % FRAME_MS);
+        else if (moving && (state.frames > 1 || drifts(light)) && !timer) {
+            const wait = state.smooth ? SMOOTH_MS : drifts(light) ? AIR_MS : FRAME_MS;
+            timer = setTimeout(() => { timer = 0; soon(); }, wait - now % wait);
+        }
     }
 
     /** Drops the pictures longest out of view. */
     function forget() {
-        const listed = new Set(state.pictures.flatMap(entry => [entry.address, entry.before]));
+        const listed = new Set([...state.pictures, ...last?.pictures ?? []].flatMap(entry => [entry.address, entry.before]));
         const idle = [...pictures].filter(([address, picture]) => picture.used < performance.now() - 1000 && (picture.made || !listed.has(address)))
             .sort((a, b) => b[1].used - a[1].used);
         for (const [address, picture] of idle.slice(KEPT)) {
@@ -330,14 +444,17 @@ export function mount(canvas, dotNet) {
         if (over) return;
         painter ??= shaded(canvas) ?? painted(canvas, next.side);
         if (!painter) return;
-        const rows = paletteRows(next.palette), another = state?.set !== next.set;
-        if (!after || another || rows.some((value, i) => value !== after[i])) {
-            const now = performance.now();
-            before = after && !another ? between(before, after, fade(now)) : rows;
-            [after, faded] = [rows, before === rows ? -FADE_MS : now];
-            painter.colour(before, after);
+        const rows = paletteRows(next.palette, next.smooth), light = lightOf(unlit() ? { ...next.palette, light: null } : next.palette), another = state?.set !== next.set;
+        if (!after || another || rows.some((value, i) => value !== after[i]) || JSON.stringify(light) !== JSON.stringify(lightAfter)) {
+            const now = performance.now(), fades = after && !another;
+            [before, lightBefore] = fades ? [between(before, after, fade(now)), lightBetween(lightBefore, lightAfter, fade(now))] : [rows, light];
+            [after, lightAfter, faded] = [rows, light, fades ? now : -FADE_MS];
+            painter.colour(before, after, next.smooth);
         }
-        const shown = another ? new Map() : new Map(state.pictures.map(entry => [`${entry.x},${entry.y}`, pictures.get(entry.address)?.made ? entry.address : entry.before]));
+        const resized = !another && state.size !== next.size;
+        if (resized) last ??= state;
+        else if (another) last = null;
+        const shown = another || resized ? new Map() : new Map(state.pictures.map(entry => [`${entry.x},${entry.y}`, pictures.get(entry.address)?.made ? entry.address : entry.before]));
         if (next.pictures !== state?.pictures) {
             for (const entry of next.pictures) {
                 entry.before = shown.get(`${entry.x},${entry.y}`);
@@ -360,7 +477,7 @@ export function mount(canvas, dotNet) {
         // The browser keeps the files, so asking again costs no trip to the game.
         pictures.clear();
         painter.restart();
-        painter.colour(before, after);
+        painter.colour(before, after, state?.smooth ?? false);
         soon();
     }
 

@@ -205,3 +205,91 @@
 	border-radius: 4px;
 	background: var(--surface-2);
 }
+
+/* A palette's own editor. */
+.map-builder-section ::deep .map-palette {
+	display: grid;
+	gap: var(--space-3);
+	margin: 0;
+	padding: var(--space-4);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	min-width: 0;
+}
+
+.map-builder-section ::deep .map-palette legend {
+	padding: 0 var(--space-2);
+	font-weight: 600;
+}
+
+.map-builder-section ::deep .map-palette summary {
+	cursor: pointer;
+}
+
+.map-builder-section ::deep .map-palette-slider {
+	display: grid;
+	grid-template-columns: minmax(7rem, 1fr) minmax(6rem, 2fr) 3ch;
+	align-items: center;
+	gap: var(--space-3);
+	font-size: var(--text-sm);
+}
+
+.map-builder-section ::deep .map-palette-slider input {
+	min-width: 0;
+	accent-color: var(--accent);
+}
+
+.map-builder-section ::deep .map-palette-slider output {
+	color: var(--text-dim);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.map-builder-section ::deep .map-palette-leans,
+.map-builder-section ::deep .map-palette-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2) var(--space-3);
+}
+
+.map-builder-section ::deep .map-palette-lean label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.map-builder-section ::deep .map-palette input[type="color"] {
+	width: 32px;
+	height: 32px;
+	padding: 2px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--surface);
+	cursor: pointer;
+}
+
+.map-builder-section ::deep .map-palette input.map-palette-unset {
+	opacity: 0.35;
+}
+
+.map-builder-section ::deep .map-palette-ground {
+	display: grid;
+	gap: var(--space-1);
+	margin-top: var(--space-3);
+}
+
+.map-builder-section ::deep .map-palette-swatch {
+	display: inline-flex;
+	align-items: center;
+}
+
+.map-builder-section ::deep .map-palette-swatch button {
+	min-width: 24px;
+	min-height: 32px;
+	border: 0;
+	background: none;
+	color: var(--text-dim);
+	cursor: pointer;
+}

@@ -24,7 +24,7 @@
             data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
         @if (_pictured.Count > 0)
         {
-            <MapPictures Layout="Layout" Pictures="Pictures!" Palette="@Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
+            <MapPictures Layout="Layout" Pictures="Pictures!" Palette="Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
         }
         <svg viewBox="@Num(_left) @Num(_top) @Num(_width) @Num(_height)" class="map-svg" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs>
@@ -315,8 +315,8 @@
     /// <summary>The pictures a tile set draws those places with, when the map has one; places of a kind it does not draw stay plain.</summary>
     [Parameter] public MapPicturesDto? Pictures { get; set; }
 
-    /// <summary>The palette to show the pictures in, when a builder is trying one; else the one the map asks for.</summary>
-    [Parameter] public string? Palette { get; set; }
+    /// <summary>The palette to show the pictures in; null shows them in the tile set's own colours.</summary>
+    [Parameter] public MapPaletteDto? Palette { get; set; }
 
     /// <summary>The game has dropped a picture it listed: <see cref="Pictures"/> is read again.</summary>
     [Parameter] public EventCallback OnPicturesGone { get; set; }

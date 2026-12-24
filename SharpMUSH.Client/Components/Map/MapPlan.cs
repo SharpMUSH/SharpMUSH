@@ -300,6 +300,12 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>The palette those pictures are shown in: its id, or softcode that gives one; empty for the set's own colours.</summary>
 	public void SetPalette(string palette) => SetMap("palette", MapAttributes.Palette, palette.Trim());
 
+	/// <summary>A palette the map defines itself, for <see cref="SetPalette"/> to name by <paramref name="id"/>; null takes it away.</summary>
+	public void SetOwnPalette(string id, MapPaletteSpec? palette) =>
+		SetMap($"{OwnPaletteKey}{id}", $"{MapAttributes.Palettes}`{id.ToUpperInvariant()}", palette?.Write() ?? "");
+
+	private const string OwnPaletteKey = "palettes:";
+
 	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
 	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
 
@@ -317,8 +323,21 @@ public sealed partial class MapPlan(MapDto map)
 			OwnSet = own,
 			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
 			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Value(palette)) : tiles.OwnPalette,
+			OwnPalettes = PlannedPalettes(tiles),
 			Seed = Changed("map:seed") is { } seed ? int.Parse(Value(seed), CultureInfo.InvariantCulture) : tiles.Seed,
 		};
+	}
+
+	private IReadOnlyList<MapOwnPaletteDto> PlannedPalettes(MapTilesDto tiles)
+	{
+		const string prefix = $"map:{OwnPaletteKey}";
+		var planned = _changes.Where(change => change.Key.StartsWith(prefix, StringComparison.Ordinal))
+			.ToDictionary(change => change.Key[prefix.Length..], change => Value(change), StringComparer.Ordinal);
+		return planned.Count == 0
+			? tiles.OwnPalettes
+			: [.. tiles.OwnPalettes.Where(own => !planned.ContainsKey(own.Id))
+				.Concat(planned.Where(palette => palette.Value.Length > 0).Select(palette => new MapOwnPaletteDto(palette.Key, palette.Value)))
+				.OrderBy(own => own.Id, StringComparer.Ordinal)];
 	}
 
 	private void SetMap(string key, string attribute, string value)
@@ -857,5 +876,6 @@ public static class MapAttributes
 	public const string Legend = "MAP`LEGEND";
 	public const string Tiles = "MAP`TILES";
 	public const string Palette = "MAP`PALETTE";
+	public const string Palettes = "MAP`PALETTES";
 	public const string Seed = "MAP`SEED";
 }

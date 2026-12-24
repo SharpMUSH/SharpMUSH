@@ -10713,6 +10713,99 @@
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
     <value>Daje id palete za svakog gledatelja, na primjer night. %# je gledatelj.</value>
   </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Vlastite boje</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Promijenite boje skupa pločica i svjetlo nad kartom te rezultat sačuvajte na ovoj karti pod imenom.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Ime novih boja</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Napravi</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Već postoje boje pod imenom {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Zatvori</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} se ne može pročitati: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Softcode ove boje zove {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Kreni od</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Svjetlina</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Kontrast</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Zasićenost</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Zakreni sve nijanse</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Oboji tamne dijelove</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Oboji svijetle dijelove</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Bez nijanse</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Jačina nijanse</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Svjetlo</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Sjaj oko svjetiljki i svijetlih mjesta</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Sjene oblaka</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Magla</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Blisko i daleko izvan fokusa (3D prikaz)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Promijeni pojedine boje</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Kliknite boju da odaberete drugu. Njezina je sjena prati, a klizači je ne mijenjaju.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Vrati {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Samo boje s popisa</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Boje, primjerice #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Svaka boja na karti postaje najbliža s popisa. Ostavite prazno za sve boje.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} nije boja poput #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>Popis može imati najviše {0} boja.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Izbriši ove boje</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Novi izgled</value>
   </data>

@@ -28,14 +28,15 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 			$"api/maps/{dbref}/cells?level={level}&left={left}&bottom={bottom}&right={right}&top={top}", "The server returned no places.");
 
 	/// <summary>
-	/// The pictures a map's tile set draws a window of it with, counted in pictures; <paramref name="tiles"/> and
-	/// <paramref name="seed"/> show it as a builder's plan would have it. A failure with status 404 means it is drawn plain.
+	/// The pictures a map's tile set draws a window of its places with, <paramref name="detail"/> pixels to a place or a little more.
+	/// <paramref name="tiles"/> and <paramref name="seed"/> show it as a builder's plan would have it, and with
+	/// <paramref name="apart"/> what stands on the ground is listed instead of drawn. A failure with status 404 means it is drawn plain.
 	/// </summary>
-	public Task<ApiResult<MapPicturesDto>> PicturesAsync(int dbref, int level, (int Left, int Top, int Right, int Bottom) window,
-		string? tiles = null, int? seed = null)
+	public Task<ApiResult<MapPicturesDto>> PicturesAsync(int dbref, int level, (int Left, int Bottom, int Right, int Top) window,
+		int detail = 0, string? tiles = null, int? seed = null, bool apart = false)
 		=> Client.GetFeatureApiAsync<MapPicturesDto>(serverInfo, GameFeatures.WorldMap,
-			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&top={window.Top}&right={window.Right}&bottom={window.Bottom}"
-			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}"), "The server returned no pictures.");
+			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}&detail={detail}"
+			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : ""), "The server returned no pictures.");
 
 	/// <summary>The tile sets a map may be drawn with.</summary>
 	public Task<ApiResult<TileMapsResponse>> TileSetsAsync()

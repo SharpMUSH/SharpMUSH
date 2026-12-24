@@ -1,45 +1,59 @@
 using System.Security.Cryptography;
 using System.Text;
+using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Implementation.TileMaps;
 
 /// <summary>
-/// A tile set ready to draw with: its pictures as grids of palette numbers, its grounds stacked lowest first, and the
-/// colours of each palette. Number 0 is see-through.
+/// A tile set ready to draw with: its pictures as grids of palette numbers, or of colours when the set is smooth, its
+/// grounds stacked lowest first, and the colours of each palette. Number 0 is see-through.
 /// </summary>
-public sealed class TileSet
+public sealed partial class TileSet
 {
-	/// <summary>The side of a tile, in pixels.</summary>
-	public const int Side = 16;
+	/// <summary>The side of a tile in the smallest set, and how much finer than that the shapes of a place are measured.</summary>
+	public const int LeastSide = 16;
 
 	/// <summary>The most colours a set's pictures may have between them: each may need a shadowed one beside it, and a pixel's number is one byte.</summary>
 	public const int MaxColours = 120;
 
-	/// <summary>The deepest bank, cliff or foam strip.</summary>
-	public const int MaxStrip = 16;
-
-	/// <summary>The largest one picture of something standing on a place may be.</summary>
-	public const int MaxCoverWidth = 48, MaxCoverHeight = 64;
+	/// <summary>How many steps of red, of green and of blue a smooth set's palettes give the colours for; a browser blends those between.</summary>
+	public const int GradeSteps = 9;
 
 	private readonly Dictionary<string, int> _codes = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, int> _ids = new(StringComparer.Ordinal);
 
-	private TileSet(PackageTileMapSpec spec, string version) => (Spec, Version) = (spec, version);
+	private readonly Lazy<TileSet> _half;
+
+	private TileSet(PackageTileMapSpec spec, string version, int side)
+	{
+		(Spec, Version, Side) = (spec, version, side);
+		_half = new(Halved);
+	}
 
 	public PackageTileMapSpec Spec { get; }
 
 	/// <summary>Changes whenever the set or one of its pictures does.</summary>
 	public string Version { get; }
 
+	/// <summary>The side of a tile, in pixels.</summary>
+	public int Side { get; }
+
+	/// <summary>Whether its pictures keep every colour and its grounds blend into each other, instead of meeting along a line of pixels.</summary>
+	public bool Smooth => Spec.Smooth;
+
 	/// <summary>How many frames a drawing has.</summary>
 	public int Frames { get; private set; } = 1;
 
 	/// <summary>How far outside a picture a place may reach into it, in pixels.</summary>
-	public int Reach { get; private set; } = MaxStrip + 4;
+	public int Reach { get; private set; }
 
 	public IReadOnlyList<TilePalette> Palettes { get; private set; } = [];
+
+	/// <summary>What stands on places, on one sheet.</summary>
+	public TileSheet Sheet { get; private set; } = new([]);
 
 	internal IReadOnlyList<Layer> Layers { get; private set; } = [];
 	internal IReadOnlyList<Ground> Grounds { get; private set; } = [];
@@ -58,6 +72,25 @@ public sealed class TileSet
 	public int Code(string type, string? id = null) =>
 		id is not null && _ids.TryGetValue(id, out var named) ? named : _codes.GetValueOrDefault(type, -1);
 
+	/// <summary>
+	/// The numbers of the colours a ground or way, by its <see cref="Code"/>, is drawn with, what stands on it included,
+	/// most used first. A smooth set has none to number.
+	/// </summary>
+	public IEnumerable<int> ColoursOf(int code)
+	{
+		if (Smooth) return [];
+		var arts = code < Grounds.Count ? OfGround(Grounds[code]) : WayKinds[code - Grounds.Count].SelectMany(way => (Art?[])[Ways[way].Tile, Ways[way].Rim]);
+		return arts.OfType<Art>().SelectMany(art => art.Pixels).Where(number => number != 0).CountBy(number => number)
+			.OrderByDescending(count => count.Value).ThenBy(count => count.Key).Select(count => count.Key);
+
+		IEnumerable<Art?> OfGround(Ground ground)
+		{
+			var layer = Layers[ground.Layer];
+			var deep = layer.Deep < 0 ? null : Layers[layer.Deep].Tiles;
+			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. ground.Cover.Select(cover => cover.Picture)];
+		}
+	}
+
 	/// <summary>The set <paramref name="spec"/> describes, or every mistake in its pictures.</summary>
 	public static Result<TileSet> Compile(PackageTileMapSpec spec, ITilePictureCodec codec)
 	{
@@ -66,10 +99,10 @@ public sealed class TileSet
 		return build.Problems.Count > 0 ? new Error<string>(string.Join(" ", build.Problems.Distinct())) : set;
 	}
 
-	/// <summary>A grid of palette numbers.</summary>
-	internal sealed record Art(int Width, int Height, byte[] Numbers)
+	/// <summary>A picture of the set: palette numbers, or in a smooth set colours as <c>0xaarrggbb</c>; 0 is see-through.</summary>
+	internal sealed record Art(int Width, int Height, int[] Pixels)
 	{
-		public byte At(int x, int y) => Numbers[y * Width + x];
+		public int At(int x, int y) => Pixels[y * Width + x];
 	}
 
 	/// <summary>Ground that is drawn: one of the set's, or a liquid's deep middle just below it.</summary>
@@ -94,9 +127,17 @@ public sealed class TileSet
 		/// <summary>The layer of this liquid's deep middle; -1 when it has none.</summary>
 		public int Deep { get; set; } = -1;
 
-		public int Variants => Tiles.Width / Side;
+		/// <summary>How far its edge blends into the ground below it, in tiles, in a smooth set.</summary>
+		public float Soft { get; init; }
+
+		/// <summary>Whether its tiles are one picture, laid side by side in order, instead of picked by chance (<c>texture:</c>).</summary>
+		public bool Texture { get; init; }
+
+		/// <summary>How many tiles there are in each frame.</summary>
+		public int Variants { get; init; } = 1;
 	}
 
+	/// <summary>One of the set's grounds: the layer it is drawn as, and what stands on it.</summary>
 	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover);
 
 	internal sealed record Cover(TileCoverSpec Spec, Art Picture)
@@ -109,6 +150,7 @@ public sealed class TileSet
 
 	private sealed class Builder(PackageTileMapSpec spec, ITilePictureCodec codec)
 	{
+		private readonly int _side = spec.Size;
 		private readonly Dictionary<string, TilePicture> _pictures = new(StringComparer.Ordinal);
 		private readonly Dictionary<int, byte> _numbers = [];
 		private readonly List<int> _colours = [0];
@@ -121,28 +163,32 @@ public sealed class TileSet
 			{
 				if (file.Content is null) Problems.Add($"{file.File} has not been read.");
 				else if (codec.Read(file.Content) is TilePicture picture) _pictures[file.File] = picture;
-				else Problems.Add($"{file.File} is not a PNG picture that can be read.");
+				else Problems.Add($"{file.File} is not a picture that can be read.");
 			}
 
-			var set = new TileSet(spec, VersionOf(spec));
+			var set = new TileSet(spec, VersionOf(spec), _side);
 			var layers = new List<Layer>();
 			var layerOf = new Dictionary<string, int>(StringComparer.Ordinal);
 			foreach (var ground in spec.Grounds.Where(ground => ground.On is null))
 			{
-				var tiles = Tiles(ground.Tiles, ground.Frames);
-				if (ground.Weights.Count > 0 && (ground.Weights.Count != tiles.Width / Side || ground.Weights.Sum() == 0))
-					Problems.Add($"{ground.Id}: 'weights' needs one number for each of the {tiles.Width / Side} tiles, not all 0.");
+				var tiles = Tiles(ground.Tiles, ground.Frames, ground.Texture);
+				if (ground.Weights.Count > 0 && (ground.Weights.Count != tiles.Width / _side || ground.Weights.Sum() == 0))
+					Problems.Add($"{ground.Id}: 'weights' needs one number for each of the {tiles.Width / _side} tiles, not all 0.");
 				var deep = -1;
 				if (ground.Deep is not null)
 				{
 					deep = layers.Count;
-					layers.Add(new Layer { Tiles = Tiles(ground.Deep, ground.Frames), Frames = ground.Frames, Liquid = true, DeepOf = deep + 1 });
+					var middle = Tiles(ground.Deep, ground.Frames, ground.Texture);
+					layers.Add(new Layer { Tiles = middle, Variants = Count(middle, ground.Frames), Texture = ground.Texture, Frames = ground.Frames, Liquid = true, DeepOf = deep + 1 });
 				}
 
 				layerOf[ground.Id] = layers.Count;
 				layers.Add(new Layer
 				{
 					Tiles = tiles,
+					Variants = Count(tiles, ground.Frames),
+					Texture = ground.Texture,
+					Soft = ground.Soft / 100f,
 					Frames = ground.Frames,
 					Weights = [.. ground.Weights],
 					Liquid = ground.Liquid,
@@ -153,28 +199,21 @@ public sealed class TileSet
 					RimShade = Strip(ground.RimShade) ?? Strip(ground.Rim),
 					Foam = Strip(ground.Foam, ground.Frames),
 					Patch = ground.Patch,
-					PatchTiles = ground.Patch is { } patch ? Tiles(patch.Tiles, 1) : null,
+					PatchTiles = ground.Patch is { } patch ? Tiles(patch.Tiles, 1, ground.Texture) : null,
 					Deep = deep,
 				});
 			}
 
 			set.Layers = layers;
 			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)]))];
+			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover));
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
 			set.Ways = [.. spec.Ways.Select(way => new Way(way, Tiles(way.Tiles, 1, one: true), Strip(way.Rim),
 				way.Over.Select(id => layerOf.GetValueOrDefault(id, -1)).ToHashSet(), way.Joins.Select(id => groundIds.GetValueOrDefault(id, -1)).ToHashSet()))];
 			Name(set);
 
-			var frames = spec.Grounds.SelectMany(ground => ground.Cover.Select(cover => cover.Frames).Append(ground.Frames)).DefaultIfEmpty(1).Max();
-			set.Frames = frames;
-			foreach (var cover in spec.Grounds.SelectMany(ground => ground.Cover))
-			{
-				var size = _pictures.GetValueOrDefault(cover.File);
-				var reach = Math.Max((size?.Width ?? 0) / cover.Variants / 2 + Side, (size?.Height ?? 0) / cover.Frames + Side);
-				foreach (var light in cover.Light) reach = Math.Max(reach, Math.Max(Math.Abs(light.X), Math.Abs(light.Y)) + light.Reach + Side);
-				set.Reach = Math.Max(set.Reach, reach);
-			}
-
+			set.Frames = spec.Grounds.SelectMany(ground => ground.Cover.Select(cover => cover.Frames).Append(ground.Frames)).DefaultIfEmpty(1).Max();
+			set.Reach = ReachOf(set);
 			Colours(set);
 			return set;
 		}
@@ -201,52 +240,57 @@ public sealed class TileSet
 
 		private Cover Cover(TileCoverSpec cover)
 		{
-			var art = Numbered(cover.File);
+			var art = Drawn(cover.File);
 			if (art.Width % cover.Variants != 0 || art.Height % cover.Frames != 0)
 				Problems.Add($"{cover.File} does not divide into {cover.Variants} across and {cover.Frames} down.");
-			else if (art.Width / cover.Variants > MaxCoverWidth || art.Height / cover.Frames > MaxCoverHeight)
-				Problems.Add($"{cover.File}: each picture may be at most {MaxCoverWidth} by {MaxCoverHeight} pixels.");
+			else if (art.Width / cover.Variants > 3 * _side || art.Height / cover.Frames > 4 * _side)
+				Problems.Add($"{cover.File}: each picture may be at most {3 * _side} by {4 * _side} pixels.");
 			return new(cover, art);
 		}
 
-		private Art Tiles(string? file, int frames, bool one = false)
+		private Art Tiles(string? file, int frames, bool texture = false, bool one = false)
 		{
-			var art = Numbered(file);
-			if (file is null || art.Numbers.Length == 0) return new(Side, Side * frames, new byte[Side * Side * frames]);
-			if (art.Height != Side * frames || art.Width % Side != 0 || (one && art.Width != Side))
+			var art = Drawn(file);
+			var none = new Art(_side, _side * frames, new int[_side * _side * frames]);
+			if (file is null || !_pictures.ContainsKey(file)) return none;
+			if ((texture ? art.Height % (_side * frames) != 0 : art.Height != _side * frames) || art.Width % _side != 0 || (one && art.Width != _side))
 			{
 				Problems.Add(one
-					? $"{file} is {art.Width} by {art.Height}; it needs one tile, {Side} by {Side}."
-					: $"{file} is {art.Width} by {art.Height}; it needs a row of {Side} by {Side} tiles{(frames > 1 ? $" for each of {frames} frames" : "")}.");
-				return new(Side, Side * frames, new byte[Side * Side * frames]);
+					? $"{file} is {art.Width} by {art.Height}; it needs one tile, {_side} by {_side}."
+					: texture ? $"{file} is {art.Width} by {art.Height}; a texture is a whole number of {_side} by {_side} tiles each way{(frames > 1 ? $", for each of {frames} frames" : "")}."
+					: $"{file} is {art.Width} by {art.Height}; it needs a row of {_side} by {_side} tiles{(frames > 1 ? $" for each of {frames} frames" : "")}.");
+				return none;
 			}
 
-			if (art.Numbers.Contains((byte)0)) Problems.Add($"{file} has see-through pixels; ground has none.");
+			if (art.Pixels.Any(pixel => spec.Smooth ? pixel >>> 24 < 255 : pixel == 0)) Problems.Add($"{file} has see-through pixels; ground has none.");
 			return art;
 		}
+
+		private int Count(Art tiles, int frames) => tiles.Width / _side * (tiles.Height / _side / frames);
 
 		private Art? Strip(string? file, int frames = 1)
 		{
 			if (file is null) return null;
-			var art = Numbered(file);
-			if (art.Width > MaxCoverHeight || art.Height > MaxStrip * frames || art.Height % frames != 0)
-				Problems.Add($"{file} is {art.Width} by {art.Height}; a strip is at most {MaxCoverHeight} wide and {MaxStrip} high"
+			var art = Drawn(file);
+			if (art.Width > 4 * _side || art.Height > _side * frames || art.Height % frames != 0)
+				Problems.Add($"{file} is {art.Width} by {art.Height}; a strip is at most {4 * _side} wide and {_side} high"
 					+ $"{(frames > 1 ? $" for each of {frames} frames" : "")}.");
 			return art;
 		}
 
-		private Art Numbered(string? file)
+		private Art Drawn(string? file)
 		{
 			if (file is null || !_pictures.TryGetValue(file, out var picture)) return new(1, 1, [0]);
-			var numbers = new byte[picture.Width * picture.Height];
-			for (var i = 0; i < numbers.Length; i++)
+			var pixels = new int[picture.Width * picture.Height];
+			for (var i = 0; i < pixels.Length; i++)
 			{
 				var at = i * 4;
-				if (picture.Pixels[at + 3] < 128) continue;
-				numbers[i] = Number(picture.Pixels[at] << 16 | picture.Pixels[at + 1] << 8 | picture.Pixels[at + 2]);
+				var (alpha, colour) = (picture.Pixels[at + 3], picture.Pixels[at] << 16 | picture.Pixels[at + 1] << 8 | picture.Pixels[at + 2]);
+				if (spec.Smooth) pixels[i] = alpha == 0 ? 0 : alpha << 24 | colour;
+				else if (alpha >= 128) pixels[i] = Number(colour);
 			}
 
-			return new(picture.Width, picture.Height, numbers);
+			return new(picture.Width, picture.Height, pixels);
 		}
 
 		private byte Number(int colour)
@@ -265,10 +309,19 @@ public sealed class TileSet
 		/// <summary>Gives each colour its shadowed one, and works out every palette's colours by number.</summary>
 		private void Colours(TileSet set)
 		{
+			if (spec.Smooth)
+			{
+				set.Palettes = [new(TilePaletteIds.Own, "", Grid(colour => colour), null, spec.Light), .. spec.Palettes.Select(palette => palette.Night
+					? new TilePalette(palette.Id, palette.Name, Grid(colour => Graded(palette, TileColours.Dark(colour, even: true))),
+						Grid(colour => Graded(palette, TileColours.Lamplit(colour, even: true))), palette.Light)
+					: new(palette.Id, palette.Name, Grid(colour => Graded(palette, colour)), null, palette.Light))];
+				return;
+			}
+
 			var drawn = _colours.Count;
 			for (var i = 1; i < drawn; i++)
 			{
-				var shaded = Shaded(_colours[i]);
+				var shaded = TileColours.Shaded(_colours[i]);
 				if (!_numbers.TryGetValue(shaded, out var number))
 				{
 					_colours.Add(shaded);
@@ -284,22 +337,34 @@ public sealed class TileSet
 			{
 				var filled = new int[_colours.Count];
 				for (var i = 1; i < drawn; i++) filled[i] = colour(_colours[i]);
-				for (var i = 1; i < drawn; i++) if (set.Shade[i] >= drawn) filled[set.Shade[i]] = Shaded(filled[i]);
+				for (var i = 1; i < drawn; i++) if (set.Shade[i] >= drawn) filled[set.Shade[i]] = TileColours.Shaded(filled[i]);
 				return filled;
 			}
 
-			var palettes = new List<TilePalette> { new(TilePaletteIds.Own, "", [.. _colours], null) };
+			var palettes = new List<TilePalette> { new(TilePaletteIds.Own, "", [.. _colours], null, spec.Light) };
 			foreach (var palette in spec.Palettes)
 			{
 				var changes = Changes(palette);
 				palettes.Add(palette.Night
 					// Where a lamp shines, night shows what it changes, such as lit windows, and the set's own colours elsewhere.
-					? new(palette.Id, palette.Name, Filled(colour => changes.TryGetValue(colour, out var lit) ? lit : Dark(colour)),
-						Filled(colour => changes.TryGetValue(colour, out var lit) ? lit : Lamplit(colour)))
-					: new(palette.Id, palette.Name, Filled(colour => changes.GetValueOrDefault(colour, colour)), null));
+					? new(palette.Id, palette.Name, Filled(colour => Graded(palette, changes.TryGetValue(colour, out var lit) ? lit : TileColours.Dark(colour))),
+						Filled(colour => Graded(palette, changes.TryGetValue(colour, out var lit) ? lit : TileColours.Lamplit(colour))), palette.Light)
+					: new(palette.Id, palette.Name, Filled(colour => Graded(palette, changes.GetValueOrDefault(colour, colour))), null, palette.Light));
 			}
 
 			set.Palettes = palettes;
+		}
+
+		private static int Graded(TilePaletteSpec palette, int colour) => palette.Grade?.Grade(colour) ?? colour;
+
+		/// <summary>What <paramref name="change"/> makes of evenly spread colours: <see cref="GradeSteps"/> of blue for each of green for each of red, from number 1.</summary>
+		private static int[] Grid(Func<int, int> change)
+		{
+			static int Channel(int step) => step * 255 / (GradeSteps - 1);
+			return [0, .. from red in Enumerable.Range(0, GradeSteps)
+				from green in Enumerable.Range(0, GradeSteps)
+				from blue in Enumerable.Range(0, GradeSteps)
+				select change(Channel(red) << 16 | Channel(green) << 8 | Channel(blue))];
 		}
 
 		private Dictionary<int, int> Changes(TilePaletteSpec palette)
@@ -322,22 +387,6 @@ public sealed class TileSet
 			return changes;
 		}
 
-		private static int Shaded(int colour) => Mix(colour, 0.68, 0, 0.70, 0, 0.80, 0);
-		private static int Dark(int colour) => Mix(colour, 0.38, 6, 0.40, 12, 0.38, 28);
-		private static int Lamplit(int colour) => Mix(colour, 0.98, 10, 0.86, 4, 0.62, 0);
-
-		/// <summary>A colour made from another, rounded to the 32 steps a channel the pictures of the time had.</summary>
-		private static int Mix(int colour, double r, int addR, double g, int addG, double b, int addB)
-		{
-			static int Step(double value)
-			{
-				var five = (int)Math.Clamp(value, 0, 255) >> 3;
-				return five << 3 | five >> 2;
-			}
-
-			return Step((colour >> 16) * r + addR) << 16 | Step((colour >> 8 & 255) * g + addG) << 8 | Step((colour & 255) * b + addB);
-		}
-
 		private static string VersionOf(PackageTileMapSpec spec)
 		{
 			using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -353,6 +402,10 @@ public sealed class TileSet
 	}
 }
 
-/// <summary>A tile set's colours by number, as <c>0xrrggbb</c>; the first is see-through.</summary>
+/// <summary>
+/// A tile set's colours by number, as <c>0xrrggbb</c>; the first is see-through. A smooth set's are what evenly spread
+/// colours become, <see cref="TileSet.GradeSteps"/> of blue for each of green for each of red.
+/// </summary>
 /// <param name="Lit">The colours where a lamp shines; null when this palette lights none.</param>
-public sealed record TilePalette(string Id, string Name, int[] Colours, int[]? Lit);
+/// <param name="Light">The light the browser adds over them; null for none.</param>
+public sealed record TilePalette(string Id, string Name, int[] Colours, int[]? Lit, MapLightDto? Light = null);

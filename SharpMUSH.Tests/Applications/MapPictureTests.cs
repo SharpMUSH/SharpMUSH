@@ -146,7 +146,7 @@ public sealed class MapPictureTests : IDisposable
 		public required AnySharpObject Viewer { get; init; }
 	}
 
-	private async Task<Scene> SceneAsync()
+	private async Task<Scene> SceneAsync(params (string Id, string Text)[] palettes)
 	{
 		var objects = new TestObjectFactory();
 		var start = objects.CreateRoom(1, "Elsewhere");
@@ -170,6 +170,9 @@ public sealed class MapPictureTests : IDisposable
 				: new None()));
 		attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), WorldMapReader.PaletteAttribute,
 			Arg.Any<Dictionary<string, CallState>>()).Returns(ValueTask.FromResult(MarkupText.Plain("Autumn")));
+		attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.PalettesAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(ValueTask.FromResult<SharpAttributesOrError>(palettes.Select(palette =>
+				new SharpAttribute("a", "a", palette.Id.ToUpperInvariant(), [], null, $"{WorldMapReader.PalettesAttribute}`{palette.Id.ToUpperInvariant()}", null!, null!, null!) { Value = MarkupText.Plain(palette.Text) }).ToArray()));
 		var tiles = TileMapPackageTests.TileMapsInMemory();
 		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await TileMapFixture.LoadedAsync()).PackagedTileMaps.Single() }]);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
@@ -184,9 +187,9 @@ public sealed class MapPictureTests : IDisposable
 		};
 	}
 
-	/// <summary>The pictures over the whole of <see cref="Land"/> and two past it.</summary>
-	private static async Task<MapPicturesDto> ListAsync(Scene scene, AnySharpObject viewer) =>
-		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, 0, -2, -4, 3, 1, default, default)).Expect<MapPicturesDto>();
+	/// <summary>The pictures over the whole of <see cref="Land"/> and 40 places past it.</summary>
+	private static async Task<MapPicturesDto> ListAsync(Scene scene, AnySharpObject viewer, bool apart = false) =>
+		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -40, -40, 110, 110), 0, default, apart, default)).Expect<MapPicturesDto>();
 
 	[Test]
 	public async Task PicturesCoverTheLandAndNothingPastIt()
@@ -242,6 +245,40 @@ public sealed class MapPictureTests : IDisposable
 		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), WorldMapReader.PaletteAttribute,
 			Arg.Any<Dictionary<string, CallState>>()).Returns(ValueTask.FromResult(MarkupText.Plain("#-1 NO SUCH SEASON")));
 		await Assert.That((await ListAsync(scene, scene.Viewer)).Palette).IsEqualTo("day");
+	}
+
+	[Test]
+	public async Task AMapsOwnPalettesAreListedAfterTheSetsAndTakeTheirPlaceByName()
+	{
+		var scene = await SceneAsync(("dusk", """{"name":"Dusk","from":"autumn","brightness":-40,"light":{"glow":60}}"""), ("night", """{"hue":90}"""), ("broken", "{"));
+
+		var list = await ListAsync(scene, scene.Viewer);
+
+		await Assert.That(list.Palettes.Select(palette => (palette.Id, palette.Defined)).ToArray())
+			.IsEquivalentTo([("day", false), ("autumn", false), ("night", true), ("dusk", true)]);
+		var dusk = list.Palettes.Single(palette => palette.Id == "dusk");
+		await Assert.That((dusk.Name, dusk.Light)).IsEqualTo(("Dusk", new MapLightDto(Glow: 60)));
+
+		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), WorldMapReader.PaletteAttribute,
+			Arg.Any<Dictionary<string, CallState>>()).Returns(ValueTask.FromResult(MarkupText.Plain("dusk")));
+		await Assert.That((await ListAsync(scene, scene.Viewer)).Palette).IsEqualTo("dusk");
+	}
+
+	[Test]
+	public async Task WhatStandsOnTheGroundIsListedApartWhenAskedFor()
+	{
+		var scene = await SceneAsync();
+
+		var together = await ListAsync(scene, scene.Builder);
+		var apart = await ListAsync(scene, scene.Builder, apart: true);
+
+		await Assert.That(together.Standing).IsNull();
+		await Assert.That(apart.Standing!.Things.Count).IsEqualTo(5).Because("the one village has one house");
+		await Assert.That(apart.Standing.Cuts[apart.Standing.Things[0]].Width).IsEqualTo(14);
+		await Assert.That((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(apart.Standing.Address), default)) is byte[]).IsTrue();
+		await Assert.That((await ListAsync(scene, scene.Viewer, apart: true)).Standing).IsNull().Because("this viewer is not told of the village");
+		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address)
+			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
 	}
 
 	private static string Name(MapPictureDto picture) => Path.GetFileNameWithoutExtension(picture.Address);

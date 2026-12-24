@@ -3,6 +3,7 @@
 @using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Models.Portal.Maps
+@using SharpMUSH.Library.Maps
 @inject WorldMapService Maps
 @inject IAccountAuthState AccountAuth
 @inject NavigationManager Nav
@@ -179,7 +180,7 @@
                     {
                         <MapViewFrame @ref="_viewFrame" @key="view.Key" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
                                       Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
-                                      Read="ReadForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
+                                      Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
                         @Legend()
                         @RoomPanel()
                         @PlacePanel()
@@ -189,13 +190,14 @@
                         <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                    Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                    Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="_cells" Pictures="_pictures" Palette="@TriedPalette" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                   Cells="_cells" Pictures="_pictures" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
                             <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
                                 <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="_cells"
-                                            Character="@CharacterId" Maps="@(_maps ?? [])" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                            Character="@CharacterId" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                            OnTry="palette => _tried = palette" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                             </KitCard>
                         }
                         else
@@ -262,7 +264,7 @@
 
     private void StopEditing()
     {
-        (_editing, _plan, _preview, _cell) = (false, null, null, null);
+        (_editing, _plan, _preview, _cell, _tried) = (false, null, null, null, null);
         FreshenPictures();
     }
 
@@ -380,6 +382,9 @@
     private async Task<MapCellsDto?> ReadForViewAsync(int level, int left, int bottom, int right, int top) =>
         Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top) is MapCellsDto cells ? cells : null;
 
+    private async Task<MapPicturesDto?> ReadPicturesForViewAsync(int level, (int Left, int Bottom, int Right, int Top) window, int detail) =>
+        Id is { } id && _layout?.Map.Tiles?.Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true) is MapPicturesDto pictures ? pictures : null;
+
     private void NoteCells(MapCellsDto cells)
     {
         _viewTypes.UnionWith(cells.Cells.Select(place => place.Type));
@@ -416,7 +421,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Top, int Right, int Bottom) Window, string Set, int? Seed);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -583,11 +588,22 @@
     /// <summary>The map's tile settings on show: as a builder's plan will leave them, else as they are.</summary>
     private MapTilesDto? Tiles => _layout is null ? null : Shown.Map.Tiles;
 
-    /// <summary>The palette a builder has planned, when it is one the set has; softcode is worked out once it is applied.</summary>
-    private string? TriedPalette => _editing && Tiles is { } planned && planned.OwnPalette != _layout!.Map.Tiles?.OwnPalette
-        && _pictures?.Palettes is { Count: > 0 } palettes
-        ? palettes.FirstOrDefault(palette => string.Equals(palette.Id, planned.OwnPalette ?? palettes[0].Id, StringComparison.OrdinalIgnoreCase))?.Id
-        : null;
+    /// <summary>The palette a builder has open, as its editor has it; null when none is.</summary>
+    private MapPaletteDto? _tried;
+
+    /// <summary>The palette to show the pictures in: the one being edited, else the one planned, else the one the map asks for. Softcode is worked out once it is applied.</summary>
+    private MapPaletteDto? ShownPalette()
+    {
+        if (_pictures?.Palettes is not { Count: > 0 } palettes) return null;
+        var asked = palettes.FirstOrDefault(palette => palette.Id == _pictures.Palette) ?? palettes[0];
+        if (!_editing || Tiles is not { } planned) return asked;
+        if (_tried is not null) return _tried;
+        var id = planned.OwnPalette == _layout!.Map.Tiles?.OwnPalette ? asked.Id : planned.OwnPalette ?? palettes[0].Id;
+        return planned.OwnPalettes.FirstOrDefault(own => string.Equals(own.Id, id, StringComparison.OrdinalIgnoreCase)) is { } own
+            && MapPaletteSpec.Read(own.Text) is MapPaletteSpec spec
+            ? spec.Of(own.Id, [.. palettes.Where(palette => !palette.Defined)])
+            : palettes.FirstOrDefault(palette => string.Equals(palette.Id, id, StringComparison.OrdinalIgnoreCase)) ?? asked;
+    }
 
     /// <summary>Reads the pictures over the places on show, without holding up what asked: the map is drawn plain until they come.</summary>
     private void FreshenPictures() => _ = InvokeAsync(() => ReadPicturesAsync());
@@ -606,14 +622,39 @@
             return;
         }
         var stored = _layout.Map.Tiles!;
-        var read = new PictureRead(id, cells.Level, Shown.PicturesOver((cells.Left, cells.Bottom, cells.Right, cells.Top), MapPicturesDto.PictureSide), set,
+        var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(_density ??= await DensityAsync()), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed);
         if (read == _picturesOf && !again) return;
         (_picturesOf, var asked) = (read, ++_picturesAsked);
-        var result = await Maps.PicturesAsync(id, read.Level, read.Window, set == stored.Set ? null : set, read.Seed);
+        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         StateHasChanged();
+    }
+
+    /// <summary>The pixels of the screen to each of the page's; the canvas draws at most two.</summary>
+    private double? _density;
+
+    private async Task<double> DensityAsync()
+    {
+        try
+        {
+            return Math.Clamp(await JS.GetValueAsync<double>("devicePixelRatio"), 1, 2);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or NotImplementedException)
+        {
+            return 2;
+        }
+    }
+
+    /// <summary>The sizes pictures are asked for at. A few, so that a small step of zoom does not read them again.</summary>
+    private static readonly int[] Details = [16, 24, 32, 48, 64, 96, 128];
+
+    /// <summary>How many pixels of the screen a place takes, nearly: a set's tile a little smaller than that is as sharp to the eye.</summary>
+    private int Detail(double density)
+    {
+        var wanted = Shown.TileWidth * _zoom * density * 0.85;
+        return Details.FirstOrDefault(detail => detail >= wanted, Details[^1]);
     }
 
     /// <summary>Asks for the palette alone, over a single picture, while pictures are on show.</summary>
@@ -698,7 +739,11 @@
         </KitCard>
     };
 
-    private void ZoomBy(double factor) => _zoom = Math.Clamp(_zoom * factor, MinZoom, MaxZoom);
+    private void ZoomBy(double factor)
+    {
+        _zoom = Math.Clamp(_zoom * factor, MinZoom, MaxZoom);
+        FreshenPictures();
+    }
 
     /// <summary>
     /// A map just opened is drawn to fit its frame, which it has only once it is drawn; then the room the character
@@ -732,7 +777,11 @@
 
     private async Task FitAsync()
     {
-        if (_canvas is not null && await _canvas.FitAsync() is { } fit) _zoom = Math.Clamp(fit, MinZoom, MaxFit);
+        if (_canvas is not null && await _canvas.FitAsync() is { } fit) 
+        {
+            _zoom = Math.Clamp(fit, MinZoom, MaxFit);
+            FreshenPictures();
+        }
     }
 
     private async Task Select(string id)

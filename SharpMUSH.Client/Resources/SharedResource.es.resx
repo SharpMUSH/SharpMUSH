@@ -10713,6 +10713,99 @@
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
     <value>Da el identificador de una paleta para cada persona, como night. %# es quien mira.</value>
   </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Colores propios</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Cambia los colores del juego de casillas y la luz sobre el mapa, y guarda el resultado en este mapa con un nombre.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Nombre de los colores nuevos</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Crear</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Ya hay colores llamados {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} no se puede leer: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>El softcode llama a estos colores {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Partir de</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Contraste</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Intensidad del color</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Girar todos los tonos</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Teñir lo oscuro</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Teñir lo claro</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Sin tinte</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Fuerza del tinte</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Luz</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Resplandor de lámparas y puntos claros</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Sombras de nubes</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Niebla</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Lo cercano y lo lejano desenfocado (vista 3D)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Cambiar colores sueltos</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Haz clic en un color para elegir otro. Su sombra lo sigue y los controles deslizantes no lo tocan.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Restaurar {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Usar solo una lista de colores</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Colores, como #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Cada color del mapa pasa a ser el más cercano de la lista. Déjalo vacío para usar cualquier color.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} no es un color como #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>Una lista puede tener {0} colores como máximo.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Eliminar estos colores</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Nuevo aspecto</value>
   </data>

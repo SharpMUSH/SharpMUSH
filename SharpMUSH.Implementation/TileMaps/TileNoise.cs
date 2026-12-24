@@ -36,6 +36,19 @@ internal static class TileNoise
 		return Edges[Mod(y + (shift >> 8), EdgePeriod) * EdgePeriod + Mod(x + (shift & 0xff), EdgePeriod)];
 	}
 
+	/// <summary><see cref="Ragged(int,int,int)"/> between whole pixels.</summary>
+	public static float Ragged(int seed, float x, float y)
+	{
+		var (i, j) = ((int)MathF.Floor(x), (int)MathF.Floor(y));
+		var (fx, fy) = (x - i, y - j);
+		return (Ragged(seed, i, j) * (1 - fx) + Ragged(seed, i + 1, j) * fx) * (1 - fy)
+			+ (Ragged(seed, i, j + 1) * (1 - fx) + Ragged(seed, i + 1, j + 1) * fx) * fy;
+	}
+
+	/// <summary>How far inside a patch a point is, in noise; below 0 outside. As <see cref="InPatch"/>, with places between tiles.</summary>
+	public static float PatchDepth(int seed, double x, double y, int size, double share, int purpose) => share <= 0 ? -1 : share >= 1 ? 1
+		: (float)(PatchShares[(int)(share * PatchShares.Length)] - Smooth(seed, x / size, y / size, purpose));
+
 	/// <summary>Whether the tile at <paramref name="x"/>, <paramref name="y"/> is in a patch, of patches about <paramref name="size"/> tiles across that take up <paramref name="share"/> of the ground.</summary>
 	public static bool InPatch(int seed, int x, int y, int size, double share, int purpose)
 	{

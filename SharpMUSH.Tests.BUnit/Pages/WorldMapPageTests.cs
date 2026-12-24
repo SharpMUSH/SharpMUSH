@@ -953,6 +953,46 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderMakesAPaletteOfTheirOwnAndTakesItAwayAgain()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld"));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Press("NavMapEdit");
+		await Press("NavMapSettingsShow");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+		var name = cut.FindAll(".map-settings label").First(label => label.TextContent.Contains("NavMapPaletteName")).GetAttribute("for");
+
+		await cut.Find($"#{name}").InputAsync("Night");
+		await Assert.That(Button("NavMapPaletteNew").HasAttribute("disabled")).IsTrue().Because("the set has a palette of that name");
+		await cut.Find($"#{name}").InputAsync("Blood Moon!");
+		await Press("NavMapPaletteNew");
+		cut.WaitForAssertion(() => cut.Find(".map-palette"));
+		await cut.FindAll(".map-palette input[type=range]")[0].ChangeAsync("-30");
+		await Press("NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`PALETTES`BLOOD-MOON #59={\"name\":\"Blood Moon!\",\"brightness\":-30}");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`PALETTE #59=blood-moon");
+
+		AngleSharp.Dom.IElement Button(string label) => cut.FindAll("button").First(button => button.TextContent.Trim() == label);
+		Task Press(string label) => Button(label).ClickAsync();
+	}
+
+	[Test]
+	public async Task APaletteThatCannotBeReadSaysWhy()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnPalettes = [new("dusk", "{\"hue\":900}")] });
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-builder-warning").First(warning => warning.TextContent.Contains("NavMapPaletteUnread")));
+	}
+
+	[Test]
 	public async Task PicturesThatArriveAfterPlainDrawingIsChosenAreDropped()
 	{
 		Arrange();
@@ -1554,7 +1594,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var drawing = JSInterop.SetupModule(_ => true).SetupModule("open", _ => true);
 		drawing.Mode = JSRuntimeMode.Loose;
-		drawing.Setup<double[]>("show", _ => true).SetResult([0.55, 0.2]);
+		drawing.Setup<double[]>("show", _ => true).SetResult([0.55, 0.2, 0, 1]);
 		return drawing;
 	}
 
@@ -1588,6 +1628,28 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(drawing.Invocations["fade"].Single().Arguments).IsEquivalentTo(new object?[] { 0.75 });
 		await Assert.That(JSInterop.Invocations.Any(call => call.Arguments.Contains("map-view") && call.Arguments.Contains("map-3d/levels"))).IsTrue();
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Deep water").Because("the view told the page which places it drew");
+	}
+
+	[Test]
+	public async Task The3DViewDrawsTheMapsTilePicturesAndMaySlantOrLeaveThem()
+	{
+		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		Arrange();
+		_api.WildsTiles = Tiles("land/overworld");
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForState(() => drawing.Invocations["pictures"].Count == 2, TimeSpan.FromSeconds(5));
+
+		await Assert.That(drawing.Invocations["lend"].Single().Arguments[0]!.ToString()!).EndsWith("/js/map-view.js");
+		await Assert.That(_api.PicturesAsked.Count(asked => asked.Contains("apart=true"))).IsEqualTo(2).Because("each of the two levels is read once");
+		await cut.FindAll(".m3d-button").First(button => button.TextContent.Trim() == "2.5D").ClickAsync();
+		await cut.FindAll(".m3d-button").First(button => button.TextContent.Trim() == "Tile pictures").ClickAsync();
+		await Assert.That(drawing.Invocations["slant"].Single().Arguments).IsEquivalentTo(new object?[] { true });
+		await Assert.That(drawing.Invocations["tiles"].Single().Arguments).IsEquivalentTo(new object?[] { false });
+		await Assert.That(cut.FindAll(".m3d-buttons [aria-pressed=true]").Select(button => button.TextContent.Trim())).IsEquivalentTo(["2.5D"]);
 	}
 
 	[Test]

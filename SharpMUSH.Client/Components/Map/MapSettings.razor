@@ -3,6 +3,7 @@
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Authorization
 @using SharpMUSH.Library.DiscriminatedUnions
+@using SharpMUSH.Library.Maps
 @inject WikiAssetService Library
 @inject WorldMapService Api
 @inject IAuthorizationService Authorization
@@ -112,9 +113,9 @@
             <div class="map-builder-row">
                 <MudSelect T="string" Value="@PaletteChoice(used, tiles)" ValueChanged="PaletteAsync" Label="@Loc["NavMapPalette"]" Variant="Variant.Outlined" Dense="true">
                     <MudSelectItem T="string" Value="@("")">@Loc["NavMapPaletteOwn"]</MudSelectItem>
-                    @foreach (var palette in used.Palettes.Skip(1))
+                    @foreach (var (id, name) in Choices(used, tiles))
                     {
-                        <MudSelectItem T="string" Value="@palette.Id">@palette.Name</MudSelectItem>
+                        <MudSelectItem T="string" Value="@id">@name</MudSelectItem>
                     }
                     <MudSelectItem T="string" Value="@Softcode">@Loc["NavMapPaletteCode"]</MudSelectItem>
                 </MudSelect>
@@ -129,6 +130,46 @@
                 </div>
             }
             <p class="map-note">@Loc["NavMapNewLookHelp"]</p>
+
+            <h4 class="map-builder-subtitle">@Loc["NavMapPalettes"]</h4>
+            <p class="map-note">@Loc["NavMapPalettesHelp"]</p>
+            @if (tiles.OwnPalettes.Count > 0)
+            {
+                <ul class="map-builder-list">
+                    @foreach (var own in tiles.OwnPalettes)
+                    {
+                        <li class="map-builder-row" @key="own.Id">
+                            @switch (MapPaletteSpec.Read(own.Text))
+                            {
+                                case MapPaletteSpec spec:
+                                    <span>@(spec.Name ?? own.Id) <span class="map-builder-dim">@own.Id</span></span>
+                                    <MudButton Variant="Variant.Outlined" Size="Size.Small" aria-expanded="@(_open == own.Id ? "true" : "false")"
+                                               OnClick="() => OpenAsync(_open == own.Id ? null : own.Id)">@Loc[_open == own.Id ? "NavMapPaletteClose" : "NavMapSettingsEdit"]</MudButton>
+                                    break;
+                                case Error<string> error:
+                                    <span class="map-builder-warning">@Loc["NavMapPaletteUnread", own.Id, error.Value]</span>
+                                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => DeleteAsync(own.Id)">@Loc["NavMapPaletteDelete"]</MudButton>
+                                    break;
+                            }
+                        </li>
+                        @if (_open == own.Id && Given.Count > 0 && MapPaletteSpec.Read(own.Text) is MapPaletteSpec edited)
+                        {
+                            <li @key="@($"{own.Id}/edit")">
+                                <MapPaletteEditor Id="@own.Id" Spec="edited" Given="Given" Grounds="used.Grounds" OnTry="spec => OnTry.InvokeAsync(spec.Of(own.Id, Given))"
+                                                  OnSet="spec => SetPaletteAsync(own.Id, spec)" OnDelete="() => DeleteAsync(own.Id)" />
+                            </li>
+                        }
+                    }
+                </ul>
+            }
+            <div class="map-builder-row">
+                <MudTextField T="string" @bind-Value="_newPalette" Label="@Loc["NavMapPaletteName"]" Variant="Variant.Outlined" Immediate="true" />
+                <MudButton Variant="Variant.Outlined" Disabled="@(NewId is null || Given.Count == 0 || Taken(NewId, used, tiles))" OnClick="CreateAsync">@Loc["NavMapPaletteNew"]</MudButton>
+            </div>
+            @if (NewId is { } taken && Taken(taken, used, tiles))
+            {
+                <p class="map-builder-warning">@Loc["NavMapPaletteTaken", taken]</p>
+            }
         }
     }
 
@@ -206,6 +247,12 @@
     /// <summary>The plan changed.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
 
+    /// <summary>The palettes the pictures on the map may be shown in, the tile set's own first.</summary>
+    [Parameter] public IReadOnlyList<MapPaletteDto> Palettes { get; set; } = [];
+
+    /// <summary>Shows the map in this palette until the plan changes; null goes back to the plan's.</summary>
+    [Parameter] public EventCallback<MapPaletteDto?> OnTry { get; set; }
+
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private MapDto Shown => Plan.Preview();
@@ -220,6 +267,8 @@
     private IReadOnlyList<TileMapSummaryDto>? _sets;
     private string _palette = "";
     private bool _paletteCode;
+    private string _newPalette = "";
+    private string? _open;
 
     /// <summary>The palette choice that is a line of softcode.</summary>
     private const string Softcode = "[]";
@@ -271,9 +320,65 @@
         </button>
     };
 
+    /// <summary>The tile set's palettes, without those the map defines.</summary>
+    private IReadOnlyList<MapPaletteDto> Given => [.. Palettes.Where(palette => !palette.Defined)];
+
+    /// <summary>The palettes that may be chosen by name, after the set's own colours.</summary>
+    private static IEnumerable<(string Id, string Name)> Choices(TileMapSummaryDto set, MapTilesDto tiles) =>
+        set.Palettes.Skip(1).Select(palette => (palette.Id, palette.Name)).Where(palette => tiles.OwnPalettes.All(own => own.Id != palette.Id))
+            .Concat(tiles.OwnPalettes.Select(own => (own.Id, MapPaletteSpec.Read(own.Text) is MapPaletteSpec { Name: { } name } ? name : own.Id)));
+
+    /// <summary>The id a new palette's name gives it, for softcode to name it by: null while there is no letter or digit in it.</summary>
+    private string? NewId => string.Join('-', _newPalette.ToLowerInvariant().Split([.. _newPalette.ToLowerInvariant().Where(letter => !char.IsAsciiLetterOrDigit(letter))],
+        StringSplitOptions.RemoveEmptyEntries)) is { Length: > 0 } id ? id[..Math.Min(id.Length, 40)].TrimEnd('-') : null;
+
+    private static bool Taken(string id, TileMapSummaryDto set, MapTilesDto tiles) =>
+        set.Palettes.Any(palette => palette.Id == id) || tiles.OwnPalettes.Any(own => own.Id == id);
+
+    /// <summary>A new palette starts as the one the map shows now, and is shown unless softcode decides.</summary>
+    private async Task CreateAsync()
+    {
+        if (NewId is not { } id || UsedSet is not { } set || Shown.Tiles is not { } tiles) return;
+        var (choice, name) = (PaletteChoice(set, tiles), _newPalette.Trim());
+        var from = Given.FirstOrDefault(palette => palette.Id == choice)?.Id;
+        Plan.SetOwnPalette(id, new MapPaletteSpec { Name = name.Length > MapPaletteSpec.LongestName ? name[..MapPaletteSpec.LongestName] : name, From = from });
+        if (choice != Softcode) Plan.SetPalette(_palette = id);
+        _newPalette = "";
+        await OnChanged.InvokeAsync();
+        await OpenAsync(id);
+    }
+
+    /// <summary>Opens a palette's editor, and shows the map in it while it is open.</summary>
+    private Task OpenAsync(string? id)
+    {
+        _open = id;
+        return ShowOpenAsync();
+    }
+
+    private Task ShowOpenAsync() => OnTry.InvokeAsync(
+        Shown.Tiles?.OwnPalettes.FirstOrDefault(own => own.Id == _open) is { } open && Given is { Count: > 0 } given && MapPaletteSpec.Read(open.Text) is MapPaletteSpec spec
+            ? spec.Of(open.Id, given)
+            : null);
+
+    private async Task SetPaletteAsync(string id, MapPaletteSpec spec)
+    {
+        Plan.SetOwnPalette(id, spec);
+        await OnChanged.InvokeAsync();
+        await ShowOpenAsync();
+    }
+
+    private async Task DeleteAsync(string id)
+    {
+        Plan.SetOwnPalette(id, null);
+        if (Is(id, Shown.Tiles?.OwnPalette)) Plan.SetPalette(_palette = "");
+        await OnChanged.InvokeAsync();
+        await OpenAsync(null);
+    }
+
     private string PaletteChoice(TileMapSummaryDto set, MapTilesDto tiles) =>
         _paletteCode ? Softcode
         : tiles.OwnPalette is not { } own ? ""
+        : tiles.OwnPalettes.FirstOrDefault(palette => Is(palette.Id, own)) is { } defined ? defined.Id
         : set.Palettes.FirstOrDefault(palette => Is(palette.Id, own)) is { } known ? known.Id == set.Palettes[0].Id ? "" : known.Id
         : Softcode;
 
@@ -283,12 +388,14 @@
         return OnChanged.InvokeAsync();
     }
 
-    private Task PaletteAsync(string? palette)
+    private async Task PaletteAsync(string? palette)
     {
         _paletteCode = palette == Softcode;
-        if (_paletteCode) return Task.CompletedTask;
+        if (_paletteCode) return;
         _palette = palette ?? "";
-        return PaletteCodeAsync();
+        await PaletteCodeAsync();
+        // The one just chosen is what the map shows, whichever was open.
+        await OpenAsync(null);
     }
 
     private Task PaletteCodeAsync()

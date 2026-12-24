@@ -1,0 +1,183 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A palette the map defines: where it starts from, how its colours are changed, and the light over them. The map shows
+   each change as it is made; the plan takes it once a control is let go. *@
+<fieldset class="map-palette">
+    <legend>@(Spec.Name ?? Id)</legend>
+    <p class="map-note">@Loc["NavMapPaletteCalled", Id]</p>
+    <MudSelect T="string" Value="@(Spec.From ?? Given[0].Id)" ValueChanged="@(from => SetAsync(Spec with { From = from == Given[0].Id ? null : from }))"
+               Label="@Loc["NavMapPaletteFrom"]" Variant="Variant.Outlined" Dense="true">
+        @foreach (var palette in Given)
+        {
+            <MudSelectItem T="string" Value="@palette.Id">@(palette.Name.Length == 0 ? Loc["NavMapPaletteOwn"].Value : palette.Name)</MudSelectItem>
+        }
+    </MudSelect>
+    @Slider("NavMapPaletteBrightness", Spec.Brightness, -100, 100, value => Spec with { Brightness = value })
+    @Slider("NavMapPaletteContrast", Spec.Contrast, -100, 100, value => Spec with { Contrast = value })
+    @Slider("NavMapPaletteSaturation", Spec.Saturation, -100, 100, value => Spec with { Saturation = value })
+    @Slider("NavMapPaletteHue", Spec.Hue, -180, 180, value => Spec with { Hue = value })
+    <div class="map-palette-leans">
+        @Lean("NavMapPaletteShadows", Spec.Shadows, colour => Spec with { Shadows = colour })
+        @Lean("NavMapPaletteHighlights", Spec.Highlights, colour => Spec with { Highlights = colour })
+    </div>
+    @if (Spec.Shadows is not null || Spec.Highlights is not null)
+    {
+        @Slider("NavMapPaletteStrength", Spec.Strength, 0, 100, value => Spec with { Strength = value })
+    }
+
+    <h5 class="map-builder-subtitle">@Loc["NavMapPaletteLight"]</h5>
+    @Slider("NavMapPaletteGlow", Light.Glow, 0, 100, value => Spec with { Light = Light with { Glow = value } })
+    @Slider("NavMapPaletteClouds", Light.Clouds, 0, 100, value => Spec with { Light = Light with { Clouds = value } })
+    @Slider("NavMapPaletteMist", Light.Mist, 0, 100, value => Spec with { Light = Light with { Mist = value } })
+    @Slider("NavMapPaletteBlur", Light.Blur, 0, 100, value => Spec with { Light = Light with { Blur = value } })
+
+    @* A smooth set has every colour there is, so there are none to pick one by one. *@
+    @if (!From.Smooth)
+    {
+        <details>
+            <summary>@Loc["NavMapPaletteSwap"]</summary>
+            <p class="map-note">@Loc["NavMapPaletteSwapHelp"]</p>
+            @foreach (var ground in Grounds.Where(ground => ground.Colours.Count > 0))
+            {
+                <div class="map-palette-ground">
+                    <span class="map-builder-dim">@ground.Id</span>
+                    <span class="map-palette-swatches">
+                        @foreach (var number in ground.Colours.Where(number => number < _from.Length))
+                        {
+                            var from = _from[number];
+                            var swapped = Spec.Swap.ContainsKey(from);
+                            <span class="map-palette-swatch" @key="number">
+                                <input type="color" value="@Hash(_now[number])" aria-label="@($"{ground.Id} {Hash(from)}")" title="@Hash(from)"
+                                       @onchange="@(change => SwapAsync(from, change))" />
+                                @if (swapped)
+                                {
+                                    <button type="button" aria-label="@Loc["NavMapPalettePutBack", Hash(from)]" title="@Loc["NavMapPalettePutBack", Hash(from)]"
+                                            @onclick="() => PutBackAsync(from)">×</button>
+                                }
+                            </span>
+                        }
+                    </span>
+                </div>
+            }
+        </details>
+        <details>
+            <summary>@Loc["NavMapPaletteOnly"]</summary>
+            <MudTextField T="string" Value="_only" ValueChanged="OnlyAsync" Label="@Loc["NavMapPaletteOnlyLabel"]" HelperText="@Loc["NavMapPaletteOnlyHelp"]"
+                          Error="@(_onlyWrong is not null)" ErrorText="@_onlyWrong" Lines="3" Variant="Variant.Outlined" />
+        </details>
+    }
+    <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapPaletteDelete"]</MudButton>
+</fieldset>
+
+@code {
+    /// <summary>The least time between two looks at a slider being moved: each draws the map again.</summary>
+    private static readonly TimeSpan Between = TimeSpan.FromMilliseconds(60);
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public MapPaletteSpec Spec { get; set; } = default!;
+
+    /// <summary>The tile set's palettes, its own first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MapPaletteDto> Given { get; set; } = default!;
+
+    /// <summary>What the set draws places as, with the colours of each.</summary>
+    [Parameter] public IReadOnlyList<TileGroundDto> Grounds { get; set; } = [];
+
+    /// <summary>A control is being moved: show the palette like this for now.</summary>
+    [Parameter] public EventCallback<MapPaletteSpec> OnTry { get; set; }
+
+    /// <summary>A control was let go: this is the palette.</summary>
+    [Parameter] public EventCallback<MapPaletteSpec> OnSet { get; set; }
+
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private int[] _from = [], _now = [];
+    private MapPaletteSpec? _drawn;
+    private MapPaletteSpec? _waiting;
+    private bool _showing;
+    private string _only = "";
+    private string? _onlyWrong;
+
+    private MapPaletteDto From => Given.FirstOrDefault(palette => palette.Id == Spec.From) ?? Given[0];
+    private MapLightDto Light => Spec.Light ?? From.Light ?? new();
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_drawn, Spec)) return;
+        if (_onlyWrong is null) _only = string.Join(" ", Spec.Only.Select(Hash));
+        _drawn = Spec;
+        (_from, _now) = (TileColours.Split(From.Colours), TileColours.Split(Spec.Of(Id, Given).Colours));
+    }
+
+    private static string Hash(int colour) => "#" + TileColours.Hex(colour);
+
+    private Task SetAsync(MapPaletteSpec spec)
+    {
+        _waiting = null;
+        return OnSet.InvokeAsync(spec);
+    }
+
+    /// <summary>Shows the last of what a moving slider asked for, not every step of it.</summary>
+    private async Task TryAsync(MapPaletteSpec spec)
+    {
+        _waiting = spec;
+        if (_showing) return;
+        _showing = true;
+        while (_waiting is { } next)
+        {
+            _waiting = null;
+            await OnTry.InvokeAsync(next);
+            await Task.Delay(Between);
+        }
+        _showing = false;
+    }
+
+    private Task SwapAsync(int from, ChangeEventArgs change) =>
+        TileColours.Read(change.Value?.ToString()) is { } to ? SetAsync(Spec with { Swap = new Dictionary<int, int>(Spec.Swap) { [from] = to } }) : Task.CompletedTask;
+
+    private Task PutBackAsync(int from) =>
+        SetAsync(Spec with { Swap = Spec.Swap.Where(change => change.Key != from).ToDictionary(change => change.Key, change => change.Value) });
+
+    private Task OnlyAsync(string text)
+    {
+        (_only, _onlyWrong) = (text, null);
+        var colours = new List<int>();
+        foreach (var word in text.Split([' ', ',', ';', '\n', '\r', '\t', '"', '[', ']'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (TileColours.Read(word) is { } colour) colours.Add(colour);
+            else _onlyWrong ??= Loc["NavMapPaletteOnlyWrong", word];
+        }
+        if (colours.Count > MapPaletteSpec.MostColours) _onlyWrong ??= Loc["NavMapPaletteOnlyMany", MapPaletteSpec.MostColours];
+        return _onlyWrong is null ? SetAsync(Spec with { Only = [.. colours.Distinct()] }) : Task.CompletedTask;
+    }
+
+    private RenderFragment Slider(string label, int value, int least, int most, Func<int, MapPaletteSpec> changed) => __builder =>
+    {
+        <label class="map-palette-slider">
+            <span>@Loc[label]</span>
+            <input type="range" min="@least" max="@most" step="1" value="@value" @oninput="change => TryAsync(changed(Number(change)))"
+                   @onchange="change => SetAsync(changed(Number(change)))" />
+            <output>@value.ToString(CultureInfo.CurrentCulture)</output>
+        </label>
+    };
+
+    private RenderFragment Lean(string label, int? colour, Func<int?, MapPaletteSpec> changed) => __builder =>
+    {
+        <span class="map-palette-lean">
+            <label>
+                <input type="color" class="@(colour is null ? "map-palette-unset" : null)" value="@Hash(colour ?? 0x808080)"
+                       @onchange="change => SetAsync(changed(TileColours.Read(change.Value?.ToString())))" />
+                <span>@Loc[label]</span>
+            </label>
+            @if (colour is not null)
+            {
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => SetAsync(changed(null))">@Loc["NavMapPaletteNoLean"]</MudButton>
+            }
+        </span>
+    };
+
+    private static int Number(ChangeEventArgs change) =>
+        int.TryParse(change.Value?.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : 0;
+}

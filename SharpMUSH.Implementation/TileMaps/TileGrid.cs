@@ -19,8 +19,7 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>The box of places a picture of <paramref name="set"/> needs: those in it, and those that reach into it.</summary>
 	public static TileGrid Around(TileSet set, TileLattice lattice, int px, int py, int width, int height)
 	{
-		var (left, bottom, right, top) = lattice.Box(px - set.Reach, py - set.Reach, width + 2 * set.Reach, height + 2 * set.Reach);
-		// Two places more: what a place is drawn as takes its neighbours, and a road's ground takes theirs.
-		return Empty(left - 2, bottom - 2, right + 2, top + 2);
+		var (left, bottom, right, top) = lattice.Near(set, px, py, width, height);
+		return Empty(left, bottom, right, top);
 	}
 }

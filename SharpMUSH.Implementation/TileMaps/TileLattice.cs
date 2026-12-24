@@ -1,26 +1,25 @@
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.TileMaps;
 
 /// <summary>
 /// Where the places of a map fall in its picture, in pixels: place (x, y) is centred at x·A + y·B, with north up and so
-/// B pointing up the picture. Square places are 16 by 16. Hexagons are 16 wide or high with rows 14 apart, which is
-/// within a hundredth of regular and keeps every centre on a whole pixel.
+/// B pointing up the picture. A square place is as large as a tile. A hexagon is as wide or high as one with rows seven
+/// eighths of that apart, which is within a hundredth of regular and keeps every centre on a whole pixel.
 /// </summary>
 public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 {
-	public static readonly TileLattice Square = new(16, 0, 0, -16, false);
-	public static readonly TileLattice FlatHex = new(14, -8, 0, -16, true);
-	public static readonly TileLattice PointyHex = new(16, 0, 8, -14, true);
-
-	/// <summary>The lattice of a <see cref="MapSpaces"/> kind; null for one whose places do not touch.</summary>
-	public static TileLattice? For(string space) => space switch
+	/// <summary>The lattice of a <see cref="MapSpaces"/> kind for tiles <paramref name="side"/> pixels each way; null for one whose places do not touch.</summary>
+	public static TileLattice? For(string space, int side) => space switch
 	{
-		MapSpaces.Square => Square,
-		MapSpaces.Hex => FlatHex,
-		MapSpaces.PointyHex => PointyHex,
+		MapSpaces.Square => Square(side),
+		MapSpaces.Hex => new(side * 7 / 8, -side / 2, 0, -side, true),
+		MapSpaces.PointyHex => new(side, 0, side / 2, -side * 7 / 8, true),
 		_ => null,
 	};
+
+	public static TileLattice Square(int side) => new(side, 0, 0, -side, false);
 
 	/// <summary>The steps to the places that touch one: across a side, and on a square map across a corner too.</summary>
 	public IReadOnlyList<(int X, int Y)> Around { get; } = Hex
@@ -37,6 +36,25 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 	{
 		double area = Ax * By - Ay * Bx;
 		return ((px * By - py * Bx) / area, (py * Ax - px * Ay) / area);
+	}
+
+	/// <summary>The pictures, <paramref name="side"/> pixels each way and counted from the middle of place 0, 0, that hold any of the places in a window.</summary>
+	public (int Left, int Top, int Right, int Bottom) Pictures(MapWindow window, int side)
+	{
+		var corners = new[] { Centre(window.Left, window.Bottom), Centre(window.Left, window.Top), Centre(window.Right, window.Bottom), Centre(window.Right, window.Top) };
+		// A hexagon's corners reach a little past half a tile.
+		var half = Hex ? Math.Max(Ax, -By) * 5 / 8 : Ax / 2;
+		return (At(corners.Min(c => c.X) - half), At(corners.Min(c => c.Y) - half), At(corners.Max(c => c.X) + half - 1), At(corners.Max(c => c.Y) + half - 1));
+
+		int At(int pixels) => (int)Math.Floor((double)pixels / side);
+	}
+
+	/// <summary>The box of places a rectangle drawn with <paramref name="set"/> needs: those in it, and those that reach into it.</summary>
+	public (int Left, int Bottom, int Right, int Top) Near(TileSet set, int px, int py, int width, int height)
+	{
+		var (left, bottom, right, top) = Box(px - set.Reach, py - set.Reach, width + 2 * set.Reach, height + 2 * set.Reach);
+		// Two places more: what a place is drawn as takes its neighbours, and a road's ground takes theirs.
+		return (left - 2, bottom - 2, right + 2, top + 2);
 	}
 
 	/// <summary>The box of places whose centres may lie in a rectangle of the picture.</summary>

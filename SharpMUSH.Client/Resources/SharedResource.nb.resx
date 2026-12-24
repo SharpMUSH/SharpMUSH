@@ -10713,6 +10713,99 @@
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
     <value>Gir id-en til en palett for hver person, for eksempel night. %# er den som ser på.</value>
   </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Dine egne farger</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Endre flissettets farger og lyset over kartet, og behold resultatet på dette kartet under et navn.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Navn på de nye fargene</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Lag dem</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Det finnes allerede farger som heter {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Lukk</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} kan ikke leses: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Softcode kaller disse fargene {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Start fra</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Lysstyrke</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Kontrast</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Fargemetning</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Vri alle fargetoner</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Farg mørke deler</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Farg lyse deler</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Ingen toning</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Toningens styrke</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Lys</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Glød rundt lamper og lyse steder</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Skyskygger</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Dis</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Nært og fjernt ute av fokus (3D-visning)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Bytt enkeltfarger</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Klikk på en farge for å velge en annen. Skyggen følger med, og glidebryterne lar den være.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Sett tilbake {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Bruk bare farger fra en liste</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Farger, for eksempel #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Hver farge på kartet blir den nærmeste på listen. La stå tomt for å bruke alle farger.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} er ikke en farge som #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>En liste kan ha høyst {0} farger.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Slett disse fargene</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Nytt utseende</value>
   </data>

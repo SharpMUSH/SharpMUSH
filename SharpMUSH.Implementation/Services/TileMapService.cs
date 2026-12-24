@@ -35,8 +35,11 @@ public sealed class StoredTileMap
 /// </summary>
 public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 {
-	/// <summary>The side of a preview, in pixels.</summary>
+	/// <summary>The sides of a preview, in pixels.</summary>
 	private const int PreviewWidth = 320, PreviewHeight = 192;
+
+	/// <summary>The least a tile in a preview is drawn at when its set is larger.</summary>
+	private const int PreviewTile = 24;
 
 	// One record holds every set: two package operations at once must not each drop the other's change.
 	private readonly SemaphoreSlim _writeLock = new(1, 1);
@@ -51,13 +54,21 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 		{
 			if (Ready(stored) is not TileSet set) continue;
 			sets.Add(new(stored.Key, stored.Set.Name, stored.Package, $"/api/tile-maps/{stored.Key}/preview.webp?v={set.Version[..12]}",
-				[.. stored.Set.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types)),
-					// A road and the bridge that carries it over water are one kind of way, listed by the first.
-					.. stored.Set.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types))],
+				Grounds(stored.Set, set),
 				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits));
 		}
 
 		return new(sets);
+	}
+
+	/// <summary>What places may be drawn as, with the colours each brings.</summary>
+	private static List<TileGroundDto> Grounds(PackageTileMapSpec spec, TileSet set)
+	{
+		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types))
+			// A road and the bridge that carries it over water are one kind of way, listed by the first.
+			.Concat(spec.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types)));
+		var listed = new HashSet<int>();
+		return [.. grounds.Select(ground => ground with { Colours = [.. set.ColoursOf(set.Code(string.Empty, ground.Id)).Where(listed.Add)] })];
 	}
 
 	/// <summary>The set <paramref name="key"/> names (<c>package/set</c>), ready to draw with.</summary>
@@ -74,16 +85,17 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 	/// <summary>A small picture of made-up land drawn with <paramref name="set"/>, as WebP.</summary>
 	public byte[] Preview(TileSet set)
 	{
+		set = set.At(PreviewTile);
 		var grid = TileSample.Land(set, PreviewWidth, PreviewHeight);
-		var drawn = TileDrawing.Draw(set, TileLattice.Square, grid, 0, 0, -PreviewHeight, PreviewWidth, PreviewHeight);
-		return codec.Write(TileDrawing.Colour(drawn, set.Frames, set.Palettes[0]));
+		var drawn = TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, 0, -PreviewHeight, PreviewWidth, PreviewHeight);
+		return codec.Write(TileDrawing.Colour(drawn, PreviewWidth, PreviewHeight, set, set.Palettes[0]), set.Smooth);
 	}
 
 	/// <summary>The set <paramref name="spec"/> describes, ready to draw with, or every mistake in its pictures.</summary>
 	public Result<TileSet> Compile(PackageTileMapSpec spec) => TileSet.Compile(spec, codec);
 
-	/// <summary><paramref name="picture"/> as a WebP file that keeps every pixel exactly.</summary>
-	public byte[] Write(TilePicture picture) => codec.Write(picture);
+	/// <inheritdoc cref="ITilePictureCodec.Write"/>
+	public byte[] Write(TilePicture picture, bool painted) => codec.Write(picture, painted);
 
 	/// <summary>The sets as stored, for a plan.</summary>
 	public ValueTask<TileMapsData> GetStoredAsync() => LoadAsync();

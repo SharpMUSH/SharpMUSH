@@ -10713,6 +10713,99 @@
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
     <value>Dă id-ul unei palete pentru fiecare privitor, de exemplu night. %# este privitorul.</value>
   </data>
+  <data name="NavMapPalettes" xml:space="preserve">
+    <value>Culori proprii</value>
+  </data>
+  <data name="NavMapPalettesHelp" xml:space="preserve">
+    <value>Schimbă culorile setului de dale și lumina de deasupra hărții și păstrează rezultatul pe această hartă sub un nume.</value>
+  </data>
+  <data name="NavMapPaletteName" xml:space="preserve">
+    <value>Numele culorilor noi</value>
+  </data>
+  <data name="NavMapPaletteNew" xml:space="preserve">
+    <value>Creează</value>
+  </data>
+  <data name="NavMapPaletteTaken" xml:space="preserve">
+    <value>Există deja culori numite {0}.</value>
+  </data>
+  <data name="NavMapPaletteClose" xml:space="preserve">
+    <value>Închide</value>
+  </data>
+  <data name="NavMapPaletteUnread" xml:space="preserve">
+    <value>{0} nu poate fi citit: {1}</value>
+  </data>
+  <data name="NavMapPaletteCalled" xml:space="preserve">
+    <value>Softcode numește aceste culori {0}.</value>
+  </data>
+  <data name="NavMapPaletteFrom" xml:space="preserve">
+    <value>Pornește de la</value>
+  </data>
+  <data name="NavMapPaletteBrightness" xml:space="preserve">
+    <value>Luminozitate</value>
+  </data>
+  <data name="NavMapPaletteContrast" xml:space="preserve">
+    <value>Contrast</value>
+  </data>
+  <data name="NavMapPaletteSaturation" xml:space="preserve">
+    <value>Saturație</value>
+  </data>
+  <data name="NavMapPaletteHue" xml:space="preserve">
+    <value>Rotește toate nuanțele</value>
+  </data>
+  <data name="NavMapPaletteShadows" xml:space="preserve">
+    <value>Nuanțează părțile închise</value>
+  </data>
+  <data name="NavMapPaletteHighlights" xml:space="preserve">
+    <value>Nuanțează părțile deschise</value>
+  </data>
+  <data name="NavMapPaletteNoLean" xml:space="preserve">
+    <value>Fără nuanță</value>
+  </data>
+  <data name="NavMapPaletteStrength" xml:space="preserve">
+    <value>Intensitatea nuanței</value>
+  </data>
+  <data name="NavMapPaletteLight" xml:space="preserve">
+    <value>Lumină</value>
+  </data>
+  <data name="NavMapPaletteGlow" xml:space="preserve">
+    <value>Strălucire în jurul lămpilor și punctelor luminoase</value>
+  </data>
+  <data name="NavMapPaletteClouds" xml:space="preserve">
+    <value>Umbre de nori</value>
+  </data>
+  <data name="NavMapPaletteMist" xml:space="preserve">
+    <value>Ceață</value>
+  </data>
+  <data name="NavMapPaletteBlur" xml:space="preserve">
+    <value>Aproape și departe neclare (vedere 3D)</value>
+  </data>
+  <data name="NavMapPaletteSwap" xml:space="preserve">
+    <value>Schimbă culori individuale</value>
+  </data>
+  <data name="NavMapPaletteSwapHelp" xml:space="preserve">
+    <value>Apasă pe o culoare ca să alegi alta. Umbra ei o urmează, iar glisoarele n-o schimbă.</value>
+  </data>
+  <data name="NavMapPalettePutBack" xml:space="preserve">
+    <value>Restabilește {0}</value>
+  </data>
+  <data name="NavMapPaletteOnly" xml:space="preserve">
+    <value>Doar culorile dintr-o listă</value>
+  </data>
+  <data name="NavMapPaletteOnlyLabel" xml:space="preserve">
+    <value>Culori, de exemplu #0f380f #8bac0f</value>
+  </data>
+  <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
+    <value>Fiecare culoare de pe hartă devine cea mai apropiată din listă. Lasă gol pentru orice culoare.</value>
+  </data>
+  <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
+    <value>{0} nu este o culoare ca #3a5f8c.</value>
+  </data>
+  <data name="NavMapPaletteOnlyMany" xml:space="preserve">
+    <value>O listă poate avea cel mult {0} culori.</value>
+  </data>
+  <data name="NavMapPaletteDelete" xml:space="preserve">
+    <value>Șterge aceste culori</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Aspect nou</value>
   </data>

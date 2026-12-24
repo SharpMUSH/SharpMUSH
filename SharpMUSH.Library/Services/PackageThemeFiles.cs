@@ -27,10 +27,10 @@ public static partial class PackageThemeFiles
 	public const long MaxTotalBytes = 32L * 1024 * 1024;
 
 	/// <summary>The largest picture a tile set may carry.</summary>
-	public const int MaxTileBytes = 256 * 1024;
+	public const int MaxTileBytes = 512 * 1024;
 
 	/// <summary>The most picture bytes one tile map package may carry in all: the game keeps them in one record.</summary>
-	public const long MaxTileTotalBytes = 2L * 1024 * 1024;
+	public const long MaxTileTotalBytes = 4L * 1024 * 1024;
 
 	/// <summary>
 	/// The address a stylesheet's pictures are checked against before the game has stored them; the apply replaces it

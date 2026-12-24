@@ -55,6 +55,37 @@ internal static class TileMapFixture
 		      - { id: night, name: Night, colours: t/windows.png, night: true }
 		""";
 
+	/// <summary>A smooth set, 32 pixels to a tile: water that moves, grass with a soft edge, and a house with a soft edge and a lamp.</summary>
+	public const string SmoothSet = """
+		  - id: painted
+		    name: Painted
+		    style: smooth
+		    size: 32
+		    light: { clouds: 20 }
+		    ground:
+		      - { id: water, types: [water], tiles: s/water.png, texture: true, frames: 2, liquid: true }
+		      - { id: grass, types: [grass], tiles: s/grass.png, texture: true, soft: 60 }
+		      - id: village
+		        types: [village]
+		        on: grass
+		        cover:
+		          - { file: s/house.png, light: [[0, -8, 40]] }
+		    palettes:
+		      - { id: dusk, name: Dusk, grade: { brightness: -40 }, light: { glow: 50 } }
+		      - { id: night, name: Night, night: true }
+		""";
+
+	/// <summary>Pictures of <see cref="SmoothSet"/>.</summary>
+	public static Dictionary<string, byte[]> SmoothPictures() => new()
+	{
+		["s/water.png"] = Png(32, 64, (_, y) => y < 32 ? Water : 0x3050B0),
+		["s/grass.png"] = Png(64, 64, (x, y) => (x / 8 + y / 8) % 2 == 0 ? Grass : 0x389038),
+		["s/house.png"] = Png(24, 24, (_, _) => House, (x, y) => x is 0 or 23 ? (byte)0x40 : x is 1 or 22 ? (byte)0xC0 : (byte)0xFF),
+	};
+
+	public static async Task<TileSet> SmoothAsync() =>
+		TileSet.Compile((await LoadedAsync(Manifest(sets: SmoothSet), SmoothPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+
 	public static Dictionary<string, byte[]> Pictures() => new()
 	{
 		["t/water.png"] = Png(16, 32, (x, y) => (x + y) % 7 == 0 ? 0x3050B0 : Water),
@@ -71,13 +102,13 @@ internal static class TileMapFixture
 		["t/windows.png"] = Png(1, 2, (_, y) => y == 0 ? Window : 0xFFE080),
 	};
 
-	/// <summary>A PNG of the colour <paramref name="at"/> gives each pixel, <c>0xrrggbb</c>, see-through where it gives none.</summary>
-	public static byte[] Png(int width, int height, Func<int, int, uint?> at)
+	/// <summary>A PNG of the colour <paramref name="at"/> gives each pixel, <c>0xrrggbb</c>, see-through where it gives none, and as solid as <paramref name="alpha"/> says.</summary>
+	public static byte[] Png(int width, int height, Func<int, int, uint?> at, Func<int, int, byte>? alpha = null)
 	{
 		using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
 		for (var y = 0; y < height; y++)
 			for (var x = 0; x < width; x++)
-				bitmap.SetPixel(x, y, at(x, y) is { } colour ? new SKColor(0xFF000000 | colour) : SKColors.Empty);
+				bitmap.SetPixel(x, y, at(x, y) is { } colour ? new SKColor((uint)(alpha?.Invoke(x, y) ?? 0xFF) << 24 | colour) : SKColors.Empty);
 		using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
 		return data.ToArray();
 	}

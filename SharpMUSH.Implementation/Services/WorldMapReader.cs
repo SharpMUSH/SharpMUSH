@@ -4,6 +4,7 @@ using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
@@ -36,6 +37,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>The palette the tile set is shown in, run as a function for each viewer.</summary>
 	public const string PaletteAttribute = "MAP`PALETTE";
+
+	/// <summary>The palettes a map defines: each leaf is one, as the JSON <see cref="MapPaletteSpec"/> reads.</summary>
+	public const string PalettesAttribute = "MAP`PALETTES";
 
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
@@ -252,8 +256,33 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		return new TiledMap(map, source, space, set, (await InheritedAsync(map, PaletteAttribute, ct))?.Holder,
 			look.Seed ?? Seed(await OwnValueAsync(map, map, SeedAttribute)),
 			(await LegendAsync(map, ct)).Where(entry => entry.Tile is not null)
-				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal));
+				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal),
+			await PalettesAsync(map, ct));
 	}
+
+	/// <summary>The palettes <paramref name="map"/> and the maps around it define, the nearest map's first; one that cannot be read is left out.</summary>
+	private async Task<IReadOnlyDictionary<string, MapPaletteSpec>> PalettesAsync(AnySharpObject map, CancellationToken ct)
+	{
+		var palettes = new Dictionary<string, MapPaletteSpec>(StringComparer.Ordinal);
+		var seen = new HashSet<int>();
+		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
+		{
+			foreach (var written in await OwnPalettesAsync(at))
+			{
+				if (palettes.Count == MapPaletteSpec.Most) return palettes;
+				if (MapPaletteSpec.Read(written.Text) is MapPaletteSpec palette) palettes.TryAdd(written.Id, palette);
+			}
+		}
+
+		return palettes;
+	}
+
+	private async Task<IReadOnlyList<MapOwnPaletteDto>> OwnPalettesAsync(AnySharpObject map) =>
+		await attributes.GetAttributePatternAsync(map, map, $"{PalettesAttribute}`*", checkParents: false,
+			IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] found
+			? [.. found.Select(attribute => new MapOwnPaletteDto(attribute.LongName[(PalettesAttribute.Length + 1)..].ToLowerInvariant(), attribute.Value.ToPlainText().Trim()))
+				.Where(palette => MapPaletteSpec.IsId(palette.Id) && palette.Text.Length > 0).OrderBy(palette => palette.Id, StringComparer.Ordinal).Take(MapPaletteSpec.Most)]
+			: [];
 
 	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, bool own, CancellationToken ct)
 	{
@@ -265,6 +294,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		{
 			OwnSet = await OwnValueAsync(map, map, TilesAttribute) is { Length: > 0 } ownSet ? ownSet : null,
 			OwnPalette = await OwnValueAsync(map, map, PaletteAttribute) is { Length: > 0 } palette ? palette : null,
+			OwnPalettes = await OwnPalettesAsync(map),
 			InheritedSet = above is null ? null : (await InheritedAsync(above, TilesAttribute, ct))?.Value,
 			Seed = Seed(await OwnValueAsync(map, map, SeedAttribute)),
 		};
@@ -692,5 +722,6 @@ public readonly record struct MapLook(string? Set, int? Seed);
 /// <param name="PaletteFrom">The map, this one or one around it, whose <see cref="WorldMapReader.PaletteAttribute"/> picks the palette; null when none does.</param>
 /// <param name="Seed">Its <see cref="WorldMapReader.SeedAttribute"/>, 0 when unset.</param>
 /// <param name="Legend">The ground or way of the set each terrain type is drawn as, where the legend says so.</param>
+/// <param name="Palettes">The palettes it and the maps around it define, by id.</param>
 public sealed record TiledMap(AnySharpObject Map, IWorldMapSource Source, MapSpaceDto Space, string Set, AnySharpObject? PaletteFrom, int Seed,
-	IReadOnlyDictionary<string, string> Legend);
+	IReadOnlyDictionary<string, string> Legend, IReadOnlyDictionary<string, MapPaletteSpec> Palettes);

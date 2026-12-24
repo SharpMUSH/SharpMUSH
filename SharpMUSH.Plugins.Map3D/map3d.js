@@ -30,6 +30,21 @@ const SHADOW = 0, OUTLINE = 1, GLOW = 2, UNDER = 3;
 /** How much of a way shows where something stands in front of it, and of the lit one. */
 const BEHIND = 0.22, LIT_BEHIND = 0.45;
 
+/** How the camera stands at the start, and in the slanted view: straight south of the map, looking down at it. */
+const FRONT = { yaw: -0.62, pitch: 0.72 }, SLANT = { yaw: 0, pitch: 0.62 };
+
+/** How many places high the slanted view starts, at the most. */
+const SLANT_HIGH = 13;
+
+/** The steepest a tree or a house leans back to face the camera: from straight above it still stands on its foot. */
+const LEAN = 1.15;
+
+/** How long another palette takes to come over the pictures, in milliseconds. */
+const FADE_MS = 900;
+
+/** The sizes tile pictures are asked for in, in pixels of a place. */
+const DETAILS = [16, 32, 64, 128];
+
 const FOV = 0.6;
 const MIN_PITCH = 0.14;
 const MAX_PITCH = Math.PI / 2 - 0.001;
@@ -312,6 +327,66 @@ void main() { vUv = p.xz + 0.5; gl_Position = view * vec4((p.x + 0.5) * size.x, 
 const PICTURE_INK = `#version 300 es
 precision mediump float; in vec2 vUv; uniform sampler2D picture; out vec4 pixel; void main() { pixel = texture(picture, vUv); }`;
 
+// The ground of a tile set: its pictures laid on a level. A pixel of a tile keeps its edges however near it is.
+const GROUND = `#version 300 es
+layout(location=0) in vec3 p; uniform mat4 view; uniform float y; uniform vec4 box; uniform float side; out vec2 at; out vec2 place;
+void main() {
+	at = (p.xz + 0.5) * side; place = box.xy + (p.xz + 0.5) * box.zw;
+	gl_Position = view * vec4(place.x, y + 0.002, place.y, 1.0);
+}`;
+
+const CRISP = `
+uniform float smoothed;
+vec2 crisp(vec2 p, vec2 size) {
+	vec2 step1 = fwidth(p);
+	if (smoothed > 0.5 || max(step1.x, step1.y) >= 1.0) return p / size;
+	vec2 first = floor(p - 0.5) + 0.5;
+	return (first + clamp((p - first - 0.5) / max(step1, vec2(0.0001)) + 0.5, 0.0, 1.0)) / size;
+}`;
+
+const groundInk = air => `#version 300 es
+precision highp float; precision highp int; in vec2 at; in vec2 place; uniform sampler2D picture; uniform float side, alpha; out vec4 pixel;
+${air}${CRISP}
+void main() {
+	vec4 c = texture(picture, crisp(at, vec2(side)));
+	if (c.a < 0.004) discard;
+	pixel = vec4(aired(c.rgb / c.a, place * 16.0, max(smoothed, step(1.0, fwidth(at.x)))), 1.0) * c.a * alpha;
+}`;
+
+// What stands on that ground, facing the camera from its foot: `size` is its width and height in places, how many frames it
+// has and how far apart they are on the sheet; `cut` its part of the sheet in pixels.
+const SPRITE = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut;
+uniform mat4 view; uniform float y, frame; uniform vec3 right, up;
+out vec2 at, next; flat out vec4 part, partNext; flat out float vLamps; flat out vec2 vFoot;
+void main() {
+	vec2 way = p.xz + 0.5;
+	float phase = floor(foot.w / 8.0), first = mod(frame + phase, size.z), second = mod(frame + phase + 1.0, size.z);
+	part = cut + vec4(0.0, first * size.w, 0.0, 0.0); partNext = cut + vec4(0.0, second * size.w, 0.0, 0.0);
+	at = part.xy + way * cut.zw; next = partNext.xy + way * cut.zw;
+	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz;
+	gl_Position = view * vec4(vec3(foot.x, y + 0.004, foot.z) + right * p.x * size.x + up * (1.0 - way.y) * size.y, 1.0);
+}`;
+
+const spriteInk = air => `#version 300 es
+precision highp float; precision highp int; in vec2 at, next; flat in vec4 part, partNext; flat in float vLamps; flat in vec2 vFoot;
+uniform sampler2D picture, lit; uniform float alpha, melt; out vec4 pixel;
+${air}${CRISP}
+vec4 seen(vec2 p, vec4 part) {
+	// A smaller copy of the sheet blends neighbours, so its edge is kept as far inside as that reaches.
+	vec2 size = vec2(textureSize(picture, 0));
+	float edge = 0.5 * exp2(clamp(ceil(log2(max(length(dFdx(p)), length(dFdy(p))))), 0.0, 3.0));
+	vec2 where = clamp(crisp(p, size) * size, part.xy + min(vec2(edge), part.zw * 0.5), part.xy + part.zw - min(vec2(edge), part.zw * 0.5)) / size;
+	return mix(texture(picture, where), texture(lit, where), vLamps);
+}
+void main() {
+	vec4 c = mix(seen(at, part), seen(next, partNext), melt);
+	float cover = clamp((c.a - 0.5) / max(fwidth(c.a), 0.004) + 0.5, 0.0, 1.0);
+	if (cover < 0.02) discard;
+	pixel = vec4(aired(c.rgb / max(c.a, 0.004), vFoot * 16.0, 1.0), 1.0) * cover * alpha;
+}`;
+
 /** The colour of the picture at an address, or null: read small, and only when its server lets a drawing read it. */
 async function colourOf(url) {
 	const image = Object.assign(new Image(), { crossOrigin: 'anonymous', referrerPolicy: 'no-referrer', src: url }), side = 48;
@@ -402,7 +477,10 @@ class Map3D {
 		this.levels = [];
 		this.spread_ = 0.55;
 		this.clear = 0.5;
-		this.camera = { x: 0, z: 0, at: 0, yaw: -0.62, pitch: 0.72, far: 10 };
+		this.camera = { x: 0, z: 0, at: 0, ...FRONT, far: 10 };
+		// Whether the map is shown in its tile pictures, once it has some, and whether at a fixed slant.
+		this.tiled = true;
+		this.slanted = false;
 		this.auto = true;
 		this.chosen = { level: 0, room: null, place: null, route: [] };
 		this.icons = new Map();
@@ -417,7 +495,7 @@ class Map3D {
 
 	// ── What to draw ────────────────────────────────────────────────────────────────────────────────────────────
 
-	/** Another map, or the same one read again: its rooms and exits. Gives the spread and the transparency to start from. */
+	/** Another map, or the same one read again: its rooms and exits. Gives the spread and the transparency to start from, and whether it is slanted and in tiles. */
 	show(scene) {
 		const same = this.scene?.id === scene.id;
 		this.scene = scene;
@@ -426,7 +504,7 @@ class Map3D {
 		this.canvas.style.cursor = '';
 		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
 		this.levels = scene.levels.map((level, index) => ({
-			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(),
+			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), tiles: kept.get(level.level)?.tiles ?? null,
 			rooms: scene.rooms.filter(room => room.level === level.level).map(room => ({
 				...room, cx: (room.x + room.w / 2) / UNIT, cz: (room.y + room.h / 2) / UNIT, sx: room.w / UNIT, sz: room.h / UNIT,
 			})),
@@ -434,6 +512,8 @@ class Map3D {
 		this.byRoom = new Map(this.levels.flatMap(level => level.rooms.map(room => [room.id, { room, level }])));
 		this.loadPicture();
 		if (!same) {
+			this.slanted = false;
+			this.forgetPictures();
 			this.auto = true;
 			this.forgetLabels();
 			const before = left.get(scene.id);
@@ -442,12 +522,14 @@ class Map3D {
 				this.spread_ = before.spread;
 				this.clear = before.clear;
 				this.auto = before.auto;
+				this.slanted = before.slanted;
+				this.tiled = before.tiled;
 			}
 		}
 		this.measure();
 		this.build();
 		this.readPictures();
-		return [this.spread_, this.clear];
+		return [this.spread_, this.clear, this.slanted ? 1 : 0, this.tiled ? 1 : 0];
 	}
 
 	/** The places of one level. */
@@ -472,6 +554,151 @@ class Map3D {
 		this.buildMarks();
 		if (moved && !this.auto) this.glide({ at: this.indexOf(chosen.level) });
 		this.draw();
+	}
+
+	/** The module that colours tile pictures: map-view.js, which the page serves. */
+	async lend(address) {
+		this.tools ??= await import(address);
+	}
+
+	/**
+	 * A level's tile pictures: their addresses, where they go in drawing units, and the palette. What stands on the ground
+	 * comes apart, to stand up from it. The level keeps the ones it has until these are all here.
+	 */
+	async pictures(level, given) {
+		if (!this.tools || this.off.signal.aborted) return;
+		this.asked = new Map(this.asked).set(level, given);
+		this.palette(given.palette, given.smooth);
+		const target = () => this.asked.get(level) === given && !this.off.signal.aborted ? this.levels.find(entry => entry.level === level) : null;
+		const waiting = [...given.pictures], sheets = [];
+		const read = async () => {
+			for (let one; (one = waiting.shift()) && target();) sheets.push({ ...one, bitmap: await this.bitmap(one.address) });
+		};
+		const [standing] = await Promise.all([given.standing && this.bitmap(given.standing.address), ...Array.from({ length: PICTURES * 2 }, read)]);
+		const onto = target(), dyer = onto && this.dyer(given.smooth);
+		if (!dyer) return;
+		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing);
+		const { side, across, down, x, y } = given, frames = sheet => sheet.width / side * (sheet.height / side);
+		const made = {
+			...given, types: new Set(given.types),
+			pictures: sheets.filter(one => one.bitmap).map(one => {
+				const sheet = dyer.sheet(one.bitmap);
+				one.bitmap.close();
+				return {
+					sheet, frames: frames(sheet), cloth: null,
+					box: [(x + one.x * side * across) / UNIT, (y + one.y * side * down) / UNIT, side * across / UNIT, side * down / UNIT],
+				};
+			}),
+			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
+			things: standing ? this.standing(given) : [],
+		};
+		standing?.close();
+		this.forgetTiles(onto);
+		onto.tiles = made;
+		this.remake(onto);
+		return lost;
+	}
+
+	/** What stands on a level, in cells: where its foot is, its lamps and first frame, its size and its part of the sheet. */
+	standing({ standing: { cuts, things }, x, y, across, down }) {
+		const made = [];
+		for (let i = 0; i < things.length; i += 5) {
+			const cut = cuts[things[i]];
+			made.push([(x + things[i + 2] * across) / UNIT, 0, (y + things[i + 3] * down) / UNIT, (things[i + 4] >> 2) + 8 * (things[i + 4] & 3),
+				cut.width * across / UNIT, cut.height * down / UNIT, cut.frames, cut.height, cut.left + things[i + 1] * cut.width, cut.top, cut.width, cut.height]);
+		}
+		return made;
+	}
+
+	async bitmap(address) {
+		try {
+			const answer = await fetch(address, { signal: this.off.signal });
+			return answer.ok ? await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) : null;
+		} catch {
+			return null;
+		}
+	}
+
+	/** Shows the pictures in a palette, coming over from the last one. */
+	palette(palette, smoothed) {
+		if (!this.tools) return;
+		const { paletteRows, between, lightOf, lightBetween, unlit } = this.tools, now = performance.now();
+		const rows = paletteRows(palette, smoothed), light = lightOf(unlit() ? { ...palette, light: null } : palette), was = this.shade;
+		if (was?.smoothed === smoothed && was.key === JSON.stringify(palette)) return;
+		const part = was?.smoothed === smoothed && !this.quiet ? this.faded(now) : null;
+		this.shade = {
+			key: JSON.stringify(palette), smoothed, number: (was?.number ?? 0) + 1, since: part === null ? -FADE_MS : now, after: rows, light,
+			before: part === null ? rows : between(was.before, was.after, part), lightBefore: part === null ? light : lightBetween(was.lightBefore, was.light, part),
+		};
+		this.dyer(smoothed)?.palette(this.shade.before, rows);
+		this.draw();
+	}
+
+	faded(now) { return this.quiet ? 1 : clamp((now - this.shade.since) / FADE_MS, 0, 1); }
+
+	/** What puts pictures into their colours, and the shaders that draw them; null when the browser cannot. */
+	dyer(smoothed) {
+		const name = smoothed ? 'smooth' : 'pixel';
+		if (this.dyers[name] === undefined) {
+			const { gl } = this, { AIR } = this.tools;
+			this.dyers[name] = this.tools.dyer(gl, smoothed);
+			this.programs.ground ??= program(gl, GROUND, groundInk(AIR));
+			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR));
+			if (this.shade?.smoothed === smoothed) this.dyers[name]?.palette(this.shade.before, this.shade.after);
+		}
+		return this.dyers[name];
+	}
+
+	forgetTiles(level) {
+		const { tiles } = level, dyer = tiles && this.dyers[tiles.smooth ? 'smooth' : 'pixel'];
+		level.tiles = null;
+		if (!dyer) return;
+		for (const { sheet, cloth } of tiles.pictures) for (const one of [sheet, cloth]) if (one) dyer.free(one);
+		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? []]) if (one) dyer.free(one);
+	}
+
+	forgetPictures() {
+		for (const level of this.levels) this.forgetTiles(level);
+		this.asked = new Map();
+		this.shade = null;
+	}
+
+	/** Whether a level shows its tile pictures. */
+	laid(level) { return this.tiled && level.tiles !== null; }
+
+	/** Whether the ground under a room is a picture of a tile set. */
+	pictured(level, room) {
+		const at = this.laid(level) ? level.found.get(placeAt(this.kind, room.cx, room.cz).join()) : undefined;
+		return at !== undefined && level.tiles.types.has(level.cells.palette[level.cells.cells[at + 2]].type);
+	}
+
+	remake(level) {
+		this.buildLevel(level);
+		this.buildJoins();
+		this.buildMarks();
+		this.draw();
+	}
+
+	/** Shows the map in its tile pictures, or plain. */
+	tiles(on) {
+		this.tiled = on;
+		this.build();
+		this.keep();
+	}
+
+	/** Stands the camera south of the map at a fixed slant, or lets it turn again. */
+	slant(on) {
+		this.slanted = on;
+		if (!on) {
+			this.reset();
+			return;
+		}
+		this.auto = false;
+		const at = this.indexOf(this.chosen.level), level = this.levels[at], b = level.box ?? this.box;
+		const here = this.byRoom.get(this.chosen.room ?? this.scene.here ?? this.scene.hereRegion);
+		const middle = here?.level === level ? { x: here.room.cx, z: here.room.cz } : { x: (b.left + b.right) / 2, z: (b.top + b.bottom) / 2 };
+		const high = Math.min(SLANT_HIGH, (b.bottom - b.top) * Math.sin(SLANT.pitch));
+		this.glide({ ...SLANT, ...middle, at, far: this.reach(high / (2 * Math.tan(FOV / 2))) });
 	}
 
 	centre(id) {
@@ -513,8 +740,8 @@ class Map3D {
 	}
 
 	reset() {
-		this.auto = true;
-		const { yaw, pitch } = this.camera, front = { yaw: -0.62, pitch: 0.72 };
+		this.auto = !this.slanted;
+		const { yaw, pitch } = this.camera, front = this.slanted ? SLANT : FRONT;
 		Object.assign(this.camera, front);
 		const all = this.frameAll();
 		Object.assign(this.camera, { yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)), pitch });
@@ -528,6 +755,8 @@ class Map3D {
 		this.sizes?.disconnect();
 		cancelAnimationFrame(this.frame);
 		clearTimeout(this.settling);
+		clearTimeout(this.timer);
+		clearTimeout(this.asking);
 		this.overlay.replaceChildren();
 		this.gl.getExtension('WEBGL_lose_context')?.loseContext();
 	}
@@ -693,6 +922,8 @@ class Map3D {
 
 	alpha(level) {
 		const on = this.indexOf(this.chosen.level);
+		// At a slant the levels over the chosen one would only be in the way.
+		if (this.slanted && level.index > on) return 0;
 		return level.index === on ? 1 : Math.min(seen(this.clear), level.index > on ? ghost(this.spread_) : 1);
 	}
 
@@ -712,6 +943,8 @@ class Map3D {
 		this.sheet = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
 		this.sheetTexture = gl.createTexture();
 		this.icons.clear();
+		this.dyers = {};
+		this.lit = undefined;
 		this.joins = null;
 		this.pictureTexture = null;
 	}
@@ -747,7 +980,8 @@ class Map3D {
 		const kind = this.kind, cells = level.cells;
 		if (cells) {
 			const size = kind === 'graph' ? GRAPH : 1;
-			const look = cells.palette.map(entry => ({ ground: this.ground(entry.token), mark: this.mark(entry.token), icon: this.icon(entry) }));
+			const drawn = this.laid(level) ? level.tiles.types : null;
+			const look = cells.palette.map(entry => ({ ground: this.ground(entry.token), mark: this.mark(entry.token), icon: drawn?.has(entry.type) ? null : this.icon(entry) }));
 			for (let i = 0; i < cells.cells.length; i += 4) {
 				const [x, z] = placeCentre(kind, cells.cells[i], cells.cells[i + 1]);
 				const { ground, mark, icon } = look[cells.cells[i + 2]], flags = cells.cells[i + 3];
@@ -763,6 +997,8 @@ class Map3D {
 				...this.colour('color-mix(in srgb, var(--text) 30%, var(--surface))'), 0.22);
 		}
 		for (const room of level.rooms) {
+			// The picture shows what stands there.
+			if (this.pictured(level, room)) continue;
 			const here = room.id === this.scene.here || room.id === this.scene.hereRegion;
 			const token = room.token ?? this.toneUnder(level, room), tint = token ? null : pictureColours.get(room.picture);
 			const top = here ? this.colour('color-mix(in srgb, var(--accent) 60%, var(--surface-2))')
@@ -781,6 +1017,7 @@ class Map3D {
 		level.stands = instances(gl, this.shapes[kind] ?? this.shapes.room, rooms, level.stands);
 		level.shadows = instances(gl, this.shapes.flat, shadows, level.shadows);
 		level.decals = instances(gl, this.shapes.flat, decals, level.decals);
+		level.sorted = null;
 		if (this.stale) this.upload();
 	}
 
@@ -852,7 +1089,10 @@ class Map3D {
 			if (!from || !to) continue;
 			const path = over ? this.arch(from, to) : this.span(this.stop(from), this.stop(to));
 			if (!path) continue;
-			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`), look = on ? [accent, 1, LIT_BEHIND] : [plain, between(from.level, to.level)];
+			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`);
+			// On tile pictures the roads show the way.
+			if (!on && from.level === to.level && this.pictured(from.level, from.room) && this.pictured(to.level, to.room)) continue;
+			const look = on ? [accent, 1, LIT_BEHIND] : [plain, between(from.level, to.level)];
 			for (let i = 1; i < path.length; i++) beam(path[i - 1], path[i], on ? 0.1 : 0.05, ...look);
 			// An arch's pieces are short, so its chevron lies along the middle three.
 			const middle = path.length / 2, each = over ? 1 : 0;
@@ -874,11 +1114,11 @@ class Map3D {
 	/** What a way ends at: the middle of a room or of a place, and half its size each way. */
 	stop({ room, place, level }) {
 		const y = this.height(level.index);
-		if (room) {
+		if (room && !this.pictured(level, room)) {
 			const [w, d] = this.fit(room);
 			return { at: [room.cx, y + ROOM / 2, room.cz], half: [w / 2, ROOM / 2, d / 2], round: roundness(w, d), six: this.six };
 		}
-		const [x, z] = placeCentre(this.kind, ...place);
+		const [x, z] = place ? placeCentre(this.kind, ...place) : [room.cx, room.cz];
 		// Places that touch are joined from middle to middle, just over the ground; a graph's stand apart, as rooms do.
 		return this.kind === 'graph'
 			? { at: [x, y - this.thick / 2, z], half: [GRAPH / 2, this.thick / 2, GRAPH / 2], round: roundness(GRAPH, GRAPH) }
@@ -900,7 +1140,8 @@ class Map3D {
 	}
 
 	/** Where a room or a place stands on its level: its centre, its width and depth, and how round its corners are. */
-	footprint({ room, place }) {
+	footprint({ level, room, place }) {
+		if (room && this.pictured(level, room)) return { cx: room.cx, cz: room.cz, size: [1, 1], round: 0 };
 		if (room) return { cx: room.cx, cz: room.cz, size: this.fit(room), round: 0.25 };
 		const [cx, cz] = placeCentre(this.kind, place.x, place.y);
 		return this.kind === 'graph' ? { cx, cz, size: [GRAPH, GRAPH], round: 0.25 } : { cx, cz, size: [1, 1], round: 0 };
@@ -911,10 +1152,10 @@ class Map3D {
 		if (!this.scene || !this.tones) return;
 		const marks = this.levels.map(() => []), line = this.colour('color-mix(in srgb, var(--accent) 82%, var(--text))');
 		const add = ({ level, room, place }, chosen) => {
-			const { cx, cz, size, round } = this.footprint({ room, place });
+			const { cx, cz, size, round } = this.footprint({ level, room, place });
 			const shape = [...size, Math.min(0.1, round * Math.min(...size))], list = marks[level.index];
 			if (chosen) list.push(cx, 0.008, cz, 0, ...shape, GLOW, ...this.colour('var(--accent)'), 0.45);
-			list.push(cx, room ? ROOM + 0.004 : 0.01, cz, 0, ...shape, chosen ? OUTLINE : UNDER, ...line, chosen ? 1 : 0.8);
+			list.push(cx, room && !this.pictured(level, room) ? ROOM + 0.004 : 0.01, cz, 0, ...shape, chosen ? OUTLINE : UNDER, ...line, chosen ? 1 : 0.8);
 		};
 		const { room, place } = this.chosen, found = room ? this.byRoom.get(room) : place && { place, level: this.levels[this.indexOf(place.level)] };
 		if (found?.level) add(found, true);
@@ -1007,8 +1248,15 @@ class Map3D {
 		if (width === 0 || height === 0) return;
 		if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
 		if (this.stale) this.upload();
+		const m = this.matrix(), { thick } = this, light = this.dyeSeen(m), shines = light !== null && (light.glow > 0 || light.blur > 0);
+		// Made the first time a palette glows or blurs; null where the browser cannot.
+		if (shines) this.lit ??= this.lit === undefined ? this.tools.stage(gl, { solid: true }) : null;
+		if (shines && this.lit) this.lit.begin(width, height);
+		else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
-		gl.clearColor(0, 0, 0, 0);
+		// Past the edge of a slanted map lies the sky, as dark as the land.
+		if (light && this.slanted) gl.clearColor(...light.haze, 1);
+		else gl.clearColor(0, 0, 0, 0);
 		gl.colorMask(true, true, true, true);
 		gl.depthMask(true);
 		gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1016,7 +1264,6 @@ class Map3D {
 		gl.depthFunc(gl.LEQUAL);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-		const m = this.matrix(), { thick } = this;
 		if (this.pictureTexture) {
 			const p = this.use('picture', m);
 			gl.uniform1f(p.y, -0.01);
@@ -1025,7 +1272,7 @@ class Map3D {
 			gl.bindVertexArray(this.shapes.flat.bare);
 			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
 		}
-		const solid = this.levels.filter(level => this.alpha(level) > 0.995), faint = this.levels.filter(level => !solid.includes(level));
+		const solid = this.levels.filter(level => this.alpha(level) > 0.995), faint = this.levels.filter(level => !solid.includes(level) && this.alpha(level) > 0);
 		for (const level of solid) this.renderLevel(level, m, thick, 1);
 		// Lowest first: the camera is always above, so what is behind is drawn before what it is seen through.
 		for (const level of faint) this.renderLevel(level, m, thick, this.alpha(level));
@@ -1039,7 +1286,116 @@ class Map3D {
 			this.paint(level.sheet);
 		}
 		gl.depthMask(true);
+		if (shines && this.lit) this.lit.end(light, Math.min(90, 0.9 * height / this.across()));
 		this.renderLabels(m);
+		this.ask();
+	}
+
+	/** How many places high the view is, about its middle. */
+	across() { return 2 * this.camera.far * Math.tan(FOV / 2); }
+
+	/** Asks for larger pictures once the ones there are would be stretched. */
+	ask() {
+		if (!this.tools || !this.levels.some(level => this.laid(level))) return;
+		const wanted = 0.8 * this.canvas.height / this.across(), detail = DETAILS.find(size => size >= wanted) ?? DETAILS.at(-1);
+		if (detail === this.detail) return;
+		this.detail = detail;
+		clearTimeout(this.asking);
+		this.asking = setTimeout(() => void this.dotnet.invokeMethodAsync('Detail', detail), 300);
+	}
+
+	/** Whether any of a box of ground, in cells, is in view. */
+	inView(m, y, [x, z, w, d]) {
+		const points = [[x, z], [x + w, z], [x, z + d], [x + w, z + d]].map(([px, pz]) => [0, 1, 3].map(row => m[row] * px + m[4 + row] * y + m[8 + row] * pz + m[12 + row]));
+		return [0, 1].every(axis => [-1, 1].every(way => points.some(at => way * at[axis] <= at[2])));
+	}
+
+	/** Colours the tile pictures in view for the frame and the palette they are at. Gives the light to draw them in, or null when none are shown. */
+	dyeSeen(m) {
+		const shown = this.shade ? this.levels.filter(level => this.laid(level) && this.alpha(level) > 0) : [];
+		if (shown.length === 0) return null;
+		const { gl, tools, shade } = this, now = performance.now(), part = this.faded(now), dyer = this.dyer(shade.smoothed);
+		const step = this.quiet ? 0 : shade.smoothed ? Math.floor(now / tools.MELT_MS * 6) / 6 : Math.floor(now / tools.FRAME_MS), first = Math.floor(step), melt = step - first;
+		const fade = Math.round(part * 12) / 12, colours = `${shade.number}:${fade}`;
+		this.step = { first, melt };
+		let moves = false;
+		for (const { index, tiles } of shown) {
+			if (tiles.smooth !== shade.smoothed) continue;
+			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
+			for (const picture of tiles.pictures) {
+				picture.seen = this.inView(m, y, picture.box);
+				if (!picture.seen) continue;
+				moves ||= picture.frames > 1;
+				const stamp = picture.frames > 1 ? `${colours}:${step}` : colours;
+				if (picture.stamp === stamp) continue;
+				picture.stamp = stamp;
+				picture.cloth ??= dyer.cloth(tiles.side, tiles.side);
+				dyer.dye(picture.cloth, picture.sheet, { from: corner(first % picture.frames), next: corner((first + 1) % picture.frames), melt, fade });
+			}
+			const { standing } = tiles;
+			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1);
+			if (!standing || standing.stamp === colours) continue;
+			standing.stamp = colours;
+			standing.cloths ??= [0, 1].map(() => dyer.cloth(standing.sheet.width, standing.sheet.height, 3));
+			standing.cloths.forEach((cloth, lamps) => dyer.dye(cloth, standing.sheet, { fade, lamps }));
+		}
+		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && tools.drifts(light);
+		if (part < 1) this.draw();
+		else if (!this.quiet && (moves || air) && !this.timer) {
+			const wait = air ? 90 : shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS;
+			this.timer = setTimeout(() => {
+				this.timer = 0;
+				this.draw();
+			}, wait - now % wait);
+		}
+		return this.light = { ...light, blur: this.slanted ? light.blur : 0 };
+	}
+
+	/** A level's ground in the pictures of its tile set. */
+	renderGround(level, m, alpha) {
+		const { gl, tiles } = { gl: this.gl, tiles: level.tiles }, p = this.use('ground', m);
+		this.airOf(p);
+		gl.uniform1f(p.y, this.height(level.index));
+		gl.uniform1f(p.alpha, alpha);
+		gl.uniform1f(p.side, tiles.side);
+		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
+		gl.bindVertexArray(this.shapes.flat.bare);
+		for (const { cloth, box, seen } of tiles.pictures) {
+			if (!seen || !cloth) continue;
+			gl.uniform4f(p.box, ...box);
+			gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
+			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
+		}
+	}
+
+	airOf(p) { this.tools.setAir(this.gl, p, this.light, this.quiet ? 0 : performance.now()); }
+
+	/** What stands on it: the furthest first, so each one's soft edge lies on what is behind it. */
+	renderStanding(level, m, alpha) {
+		const { gl } = this, { tiles } = level, { yaw } = this.camera;
+		if (!tiles.standing?.cloths) return;
+		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
+			level.sorted = yaw;
+			const [ax, az] = [-Math.sin(yaw), -Math.cos(yaw)], far = thing => thing[0] * ax + thing[2] * az;
+			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things);
+		}
+		const p = this.use('sprite', m), { right } = this.axes(), pitch = Math.min(this.camera.pitch, LEAN);
+		this.airOf(p);
+		gl.uniform1f(p.y, this.height(level.index));
+		gl.uniform1f(p.alpha, alpha);
+		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
+		gl.uniform1f(p.frame, this.step.first % 4);
+		gl.uniform1f(p.melt, this.step.melt);
+		gl.uniform3f(p.right, ...right);
+		gl.uniform3f(p.up, -Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch));
+		gl.uniform1i(p.picture, 0);
+		gl.uniform1i(p.lit, 1);
+		tiles.standing.cloths.forEach((cloth, unit) => {
+			gl.activeTexture(gl.TEXTURE0 + unit);
+			gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
+		});
+		gl.activeTexture(gl.TEXTURE0);
+		this.paint(level.things);
 	}
 
 	/** The joins, over every level: first what of them something stands in front of, faintly, then the rest. */
@@ -1071,7 +1427,12 @@ class Map3D {
 			for (const part of [level.places, level.stands, level.boxes]) this.paint(part);
 			gl.colorMask(true, true, true, true);
 		}
-		for (const part of [level.places, level.stands, level.boxes]) this.paint(part);
+		// Under tile pictures the plain ground is further by a hair, most of all the sides seen edge-on, which would show as slivers.
+		if (this.laid(level)) gl.enable(gl.POLYGON_OFFSET_FILL);
+		gl.polygonOffset(1, 1);
+		this.paint(level.places);
+		gl.disable(gl.POLYGON_OFFSET_FILL);
+		for (const part of [level.stands, level.boxes]) this.paint(part);
 		gl.depthMask(false);
 		const k = this.use('mark', m);
 		gl.uniform1f(k.y, y);
@@ -1081,6 +1442,11 @@ class Map3D {
 		// A mark lies on the ground: nearer by a hair, or the two would flicker where the map is far.
 		gl.enable(gl.POLYGON_OFFSET_FILL);
 		gl.polygonOffset(-1, -2);
+		if (this.laid(level)) {
+			this.renderGround(level, m, alpha);
+			gl.polygonOffset(-2, -4);
+			gl.useProgram(k.program);
+		}
 		this.paint(level.shadows);
 		this.paint(level.marks);
 		gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -1090,6 +1456,7 @@ class Map3D {
 		gl.bindTexture(gl.TEXTURE_2D, this.sheetTexture);
 		this.paint(level.decals);
 		gl.depthMask(true);
+		if (this.laid(level)) this.renderStanding(level, m, alpha);
 	}
 
 	use(name, m) {
@@ -1109,7 +1476,7 @@ class Map3D {
 
 	/** Where the name of a marked room or place stands: over its middle, clear of its outline however near it is seen from. */
 	above(m, { level, room, place }) {
-		const { cx, cz, size: [w, d] } = this.footprint({ room, place }), y = this.height(level.index) + (room ? ROOM : 0);
+		const { cx, cz, size: [w, d] } = this.footprint({ level, room, place }), y = this.height(level.index) + (room && !this.pictured(level, room) ? ROOM : 0);
 		const middle = this.project(m, cx, y, cz);
 		const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => this.project(m, cx + i * w / 2, y, cz + j * d / 2)).filter(Boolean);
 		return middle && [middle[0], Math.min(middle[1], ...corners.map(at => at[1])) - 7];
@@ -1235,7 +1602,7 @@ class Map3D {
 	}
 
 	keep() {
-		if (this.scene) left.set(this.scene.id, { camera: { ...this.camera }, spread: this.spread_, clear: this.clear, auto: this.auto });
+		if (this.scene) left.set(this.scene.id, { camera: { ...this.camera }, spread: this.spread_, clear: this.clear, auto: this.auto, slanted: this.slanted, tiled: this.tiled });
 	}
 
 	/** Moves the middle of the view by pixels, along the level it is on. */
@@ -1248,6 +1615,11 @@ class Map3D {
 	}
 
 	orbit(dx, dy) {
+		// The slanted view keeps its slant, so a drag moves the map instead.
+		if (this.slanted) {
+			this.pan(dx, dy);
+			return;
+		}
 		this.camera.yaw -= dx * 0.008;
 		this.camera.pitch = clamp(this.camera.pitch + dy * 0.008, MIN_PITCH, MAX_PITCH);
 	}
@@ -1317,10 +1689,12 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = null;
+			for (const level of this.levels) level.places = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.tiles = null;
+			this.detail = 0;
 			if (!this.scene) return;
 			this.loadPicture();
 			this.build();
+			void this.dotnet.invokeMethodAsync('Restored');
 		});
 		this.watcher = new MutationObserver(() => this.retheme());
 		this.watcher.observe(document.documentElement, { attributes: true });
@@ -1349,6 +1723,7 @@ class Map3D {
 		if (event.altKey || event.metaKey || event.ctrlKey) return;
 		if (dx || dy) {
 			if (event.shiftKey) this.pan(dx, dy);
+			else if (this.slanted) this.pan(dx, dy);
 			else this.orbit(dx, -dy);
 			this.moved();
 		}
@@ -1385,6 +1760,8 @@ class Map3D {
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+const UNIFORMS = ['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden', 'box', 'side', 'smoothed', 'frame', 'melt', 'right', 'up', 'picture', 'lit', 'air', 'haze', 'airTime'];
+
 function program(gl, vertex, fragment) {
 	const made = gl.createProgram();
 	for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -1395,7 +1772,7 @@ function program(gl, vertex, fragment) {
 		gl.attachShader(made, shader);
 	}
 	gl.linkProgram(made);
-	return Object.fromEntries([['program', made], ...['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden'].map(name => [name, gl.getUniformLocation(made, name)])]);
+	return Object.fromEntries([['program', made], ...UNIFORMS.map(name => [name, gl.getUniformLocation(made, name)])]);
 }
 
 /** A shape's own corners, and an array that draws it once with nothing beside them. */

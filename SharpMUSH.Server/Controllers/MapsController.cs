@@ -90,21 +90,23 @@ public class MapsController(
 	}
 
 	/// <summary>
-	/// The pictures that cover a window of a stored map drawn with a tile set, counted in pictures from the middle of place
-	/// 0, 0, south down. Each is served by <see cref="MapPicturesController"/>. <paramref name="tiles"/> and
-	/// <paramref name="seed"/> show a builder of the map how it would look with them.
+	/// The pictures that cover a window of cells of a stored map drawn with a tile set, at a size for a screen on which a place
+	/// takes <paramref name="detail"/> pixels. Each is served by <see cref="MapPicturesController"/>. <paramref name="tiles"/> and
+	/// <paramref name="seed"/> show a builder of the map how it would look with them. <paramref name="apart"/> lists what stands
+	/// on the ground, such as trees, instead of drawing it in the pictures.
 	/// </summary>
 	[HttpGet("{dbref:int}/pictures")]
-	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int top,
-		[FromQuery] int right, [FromQuery] int bottom, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, CancellationToken ct = default)
+	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
+		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
-		const int far = int.MaxValue / MapPictureService.Side / 2;
-		if (right < left || bottom < top || left < -far || top < -far || right > far || bottom > far
-			|| ((long)right - left + 1) * ((long)bottom - top + 1) > MapPicturesDto.MaxPictures)
-			return BadRequest(new ApiErrorDto($"A window is at most {MapPicturesDto.MaxPictures} pictures, with right at least left and bottom at least top."));
+		// A place this far out is still a pixel that a number can hold, at any size.
+		const int far = int.MaxValue / 1024;
+		var window = new MapWindow(level, left, bottom, right, top);
+		if (right < left || top < bottom || left < -far || bottom < -far || right > far || top > far || window.Cells > MapWindow.MaxCells)
+			return BadRequest(new ApiErrorDto($"A window is at most {MapWindow.MaxCells} cells, with right at least left and top at least bottom."));
 		Response.Headers.CacheControl = "no-store";
-		return await pictures.ListAsync(Reader, viewer, dbref, level, left, top, right, bottom, new(tiles, seed), ct) switch
+		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, new(tiles, seed), apart, ct) switch
 		{
 			MapPicturesDto found => Ok(found),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))

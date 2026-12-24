@@ -237,26 +237,17 @@ public sealed class MapLayout
 
 	/// <summary>
 	/// Where a tile set's pictures fall in the drawing: the point their pixel 0, 0 is at, which is the middle of place 0, 0,
-	/// and how many drawing units one of their pixels takes each way. A tile is 16 pixels, and a hex map's rows and columns 14
-	/// apart, so each is stretched by a hundredth or so to the hexagons drawn here.
+	/// and how many drawing units one of their pixels takes each way. A tile is <paramref name="size"/> pixels, and a hex map's
+	/// rows and columns seven eighths of that apart, so each is stretched by a hundredth or so to the hexagons drawn here.
 	/// </summary>
-	public (double X, double Y, double Across, double Down) Pictures => IsPointy
-		? (0, 0, HexHeight / 16, 1.5 * HexSide / 14)
+	public (double X, double Y, double Across, double Down) Pictures(int size) => IsPointy
+		? (0, 0, HexHeight / size, 1.5 * HexSide * 8 / (7 * size))
 		: IsHex
-		? (0, 0, 1.5 * HexSide / 14, HexHeight / 16)
-		: (Cell / 2, -Cell / 2, Cell / 16, Cell / 16);
+		? (0, 0, 1.5 * HexSide * 8 / (7 * size), HexHeight / size)
+		: (Cell / 2, -Cell / 2, Cell / size, Cell / size);
 
-	/// <summary>The pictures, <paramref name="side"/> pixels each way, that hold any of the places in <paramref name="window"/>.</summary>
-	public (int Left, int Top, int Right, int Bottom) PicturesOver((int Left, int Bottom, int Right, int Top) window, int side)
-	{
-		var (x0, y0, across, down) = Pictures;
-		var boxes = new[] { (window.Left, window.Bottom), (window.Left, window.Top), (window.Right, window.Bottom), (window.Right, window.Top) }
-			.Select(place => PlaceBox(place.Item1, place.Item2)).ToList();
-		return (At(boxes.Min(box => box.Left) - x0, across), At(boxes.Min(box => box.Top) - y0, down),
-			At(boxes.Max(box => box.Left + box.Width) - x0 - 1, across), At(boxes.Max(box => box.Top + box.Height) - y0 - 1, down));
-
-		int At(double units, double scale) => (int)Math.Floor(units / scale / side);
-	}
+	/// <summary>How many drawing units a tile set's tile takes across a place.</summary>
+	public double TileWidth => IsHex ? HexHeight : Cell;
 
 	/// <summary>The box around the place at (x, y), in drawing units: its cell, or the box its hexagon fits in.</summary>
 	public (double Left, double Top, double Width, double Height) PlaceBox(int x, int y)

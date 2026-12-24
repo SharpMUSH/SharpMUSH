@@ -64,6 +64,32 @@ public class TileMapPackageTests
 			.Because(string.Join("\n", Errors(Manifest().Replace(good, bad))));
 
 	[Test]
+	[Arguments("size: 32", "size: 20", "'size' is a multiple of 8, from 16 to 128.")]
+	[Arguments("size: 32", "size: 256", "'256' is not a whole number from 16 to 128.")]
+	[Arguments("style: smooth", "style: round", "'round' is not a style: it is 'pixel' or 'smooth'.")]
+	[Arguments("style: smooth", "style: pixel", "Only a set with 'style: smooth' blends its grounds. Remove 'soft'.")]
+	[Arguments("texture: true, soft: 60", "texture: true, weights: [1, 2]", "A texture's tiles lie in order, so none is picked. Remove 'weights'.")]
+	[Arguments("name: Night, night: true", "name: Night, colours: s/night.png", "A smooth set has too many colours to list. Use 'grade'.")]
+	[Arguments("grade: { brightness: -40 }, light: { glow: 50 }", "light: { glow: 50 }", "A palette needs 'colours', 'grade' or 'night: true'.")]
+	[Arguments("glow: 50", "glow: 500", "'500' is not a whole number from 0 to 100.")]
+	public async Task AMistakeInASmoothSetIsNamed(string good, string bad, string message)
+	{
+		await Assert.That(Errors(Manifest(sets: SmoothSet))).IsEmpty();
+		var errors = Errors(Manifest(sets: SmoothSet.Replace(good, bad)));
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
+	public async Task APictureThatIsTooLargeIsRefused()
+	{
+		var pictures = Pictures();
+		pictures["t/rock.png"] = new byte[PackageThemeFiles.MaxTileBytes + 1];
+
+		var error = (await PackageThemeFiles.LoadAsync(Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest, new Files(pictures))).Expect<Error<string>>();
+		await Assert.That(error.Value).Contains("t/rock.png is larger than");
+	}
+
+	[Test]
 	public async Task AMissingPictureIsRefused()
 	{
 		var pictures = Pictures();

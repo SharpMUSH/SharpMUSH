@@ -349,6 +349,12 @@ public sealed record MapTilesDto(string? Set)
 	/// <summary>For a viewer who may edit the map: its own <c>MAP`PALETTE</c>, as written; null when unset.</summary>
 	public string? OwnPalette { get; init; }
 
+	/// <summary>For a viewer who may edit the map: the palettes it defines, <c>MAP`PALETTES`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
+	public IReadOnlyList<MapOwnPaletteDto> OwnPalettes { get; init; } = [];
+
 	/// <summary>For a viewer who may edit the map: its <c>MAP`SEED</c>, 0 when unset.</summary>
 	public int Seed { get; init; }
 }
+
+/// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>
+public sealed record MapOwnPaletteDto(string Id, string Text);

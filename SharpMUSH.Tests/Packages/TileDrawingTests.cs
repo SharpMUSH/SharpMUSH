@@ -26,12 +26,19 @@ public class TileDrawingTests
 
 	private static TilePicture Draw(TileSet set, string space, int left, int top, int width, int height, int seed = 0, Func<int, int, string?>? land = null)
 	{
-		var lattice = TileLattice.For(space)!;
+		var lattice = TileLattice.For(space, set.Side)!;
 		var grid = TileGrid.Around(set, lattice, left, top, width, height);
 		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++)
 			for (var x = grid.Left; x < grid.Left + grid.Width; x++)
 				if ((land ?? Land)(x, y) is { } type) grid[x, y] = set.Code(type);
 		return TileDrawing.Draw(set, lattice, grid, seed, left, top, width, height);
+	}
+
+	/// <summary>The colour and alpha of a pixel of a smooth picture's first frame.</summary>
+	private static (uint Colour, byte Alpha) Painted(TilePicture sheet, int x, int y)
+	{
+		var pixel = sheet.Pixels.AsSpan((y * sheet.Width + x) * 4, 4);
+		return ((uint)(pixel[0] << 16 | pixel[1] << 8 | pixel[2]), pixel[3]);
 	}
 
 	/// <summary>The palette number and lamp light of a pixel of one frame.</summary>
@@ -178,6 +185,111 @@ public class TileDrawingTests
 
 		await Assert.That((read.Width, read.Height)).IsEqualTo((drawn.Width, drawn.Height));
 		await Assert.That(read.Pixels.SequenceEqual(drawn.Pixels)).IsTrue();
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square, 32)]
+	[Arguments(MapSpaces.Hex, 32)]
+	[Arguments(MapSpaces.PointyHex, 32)]
+	[Arguments(MapSpaces.Square, 16)]
+	public async Task SmoothPicturesSideBySideMeetWithoutASeam(string space, int side)
+	{
+		var set = (await TileMapFixture.SmoothAsync()).At(side);
+		const int half = 192;
+		static string Terrain(int x, int y) => (Math.Abs(x * 3 + y * 5) % 11) switch { < 4 => "water", 9 => "village", _ => "grass" };
+		var whole = Draw(set, space, -half, -half, 2 * half, 2 * half, 7, Terrain);
+
+		var differs = 0;
+		foreach (var (left, top) in new[] { (-half, -half), (0, -half), (-half, 0), (0, 0) })
+		{
+			var part = Draw(set, space, left, top, half, half, 7, Terrain);
+			for (var y = 0; y < half; y++)
+				for (var x = 0; x < half; x++)
+					if (Painted(part, x, y) != Painted(whole, x + left + half, y + top + half)) differs++;
+		}
+
+		await Assert.That(set.Side).IsEqualTo(side);
+		await Assert.That(differs).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task ASetIsDrawnAtTheSmallestSizeThatIsLargeEnough()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+
+		await Assert.That(new[] { 0, 16, 17, 32, 500 }.Select(detail => set.At(detail).Side).ToArray()).IsEquivalentTo([16, 16, 32, 32, 32]);
+		await Assert.That((await TileMapFixture.CompiledAsync()).At(0).Side).IsEqualTo(16).Because("a tile is never smaller than that");
+	}
+
+	[Test]
+	public async Task SmoothGroundsBlendWhereTheyMeet()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+
+		var drawn = Draw(set, MapSpaces.Square, 0, 0, 256, 256, land: (x, _) => x < 4 ? "grass" : "water");
+
+		var colours = Enumerable.Range(0, 256 * 256).Select(at => Painted(drawn, at % 256, at / 256).Colour).ToHashSet();
+		await Assert.That(colours.Contains(TileMapFixture.Grass) && colours.Contains(TileMapFixture.Water)).IsTrue();
+		await Assert.That(colours.Count).IsGreaterThan(20).Because("a soft edge has many shades between the two");
+	}
+
+	[Test]
+	public async Task ASmoothPictureWithNothingMovingHasOneFrame()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+
+		await Assert.That(Draw(set, MapSpaces.Square, 0, 0, 64, 64, land: (_, _) => "grass").Width).IsEqualTo(64);
+		await Assert.That(Draw(set, MapSpaces.Square, 0, 0, 64, 64, land: (_, _) => "water").Width).IsEqualTo(128);
+	}
+
+	[Test]
+	public async Task ASmoothPictureKeepsItsLampLightInItsAlpha()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+
+		var drawn = Draw(set, MapSpaces.Square, -128, -128, 256, 256, land: (x, y) => x == 0 && y == 0 ? "village" : "grass");
+
+		await Assert.That((int)Painted(drawn, 2, 2).Alpha).IsEqualTo(255);
+		await Assert.That((int)Painted(drawn, 128, 128).Alpha).IsBetween(155, 254);
+		await Assert.That((int)Painted(Draw(set, MapSpaces.Square, 0, 0, 64, 64, land: (_, _) => null), 5, 5).Alpha).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task ASmoothSetsPalettesGradeEveryColour()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+
+		var (own, dusk, night) = (set.Palettes[0], set.Palettes.Single(palette => palette.Id == "dusk"), set.Palettes.Single(palette => palette.Id == "night"));
+
+		await Assert.That(own.Colours.Length).IsEqualTo(9 * 9 * 9 + 1);
+		await Assert.That((own.Colours[1], own.Colours[^1])).IsEqualTo((0, 0xFFFFFF)).Because("a set's own colours are left as they are");
+		await Assert.That(dusk.Colours[^1] & 255).IsLessThan(255);
+		await Assert.That((own.Light, dusk.Light)).IsEqualTo((new MapLightDto(Clouds: 20), new MapLightDto(Glow: 50)));
+		await Assert.That(night.Lit).IsNotNull();
+	}
+
+	[Test]
+	public async Task WhatStandsOnTheGroundMayComeApartFromIt()
+	{
+		var set = await TileMapFixture.SmoothAsync();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, -64, -64, 128, 128);
+		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++)
+			for (var x = grid.Left; x < grid.Left + grid.Width; x++)
+				grid[x, y] = set.Code((x, y) == (0, 0) ? "village" : "grass");
+
+		var thing = TileDrawing.Things(set, lattice, grid, 0, -64, -64, 128, 128).Single();
+		var ground = TileDrawing.Draw(set, lattice, grid, 0, -64, -64, 128, 128, apart: true);
+		var whole = TileDrawing.Draw(set, lattice, grid, 0, -64, -64, 128, 128);
+		var (sheet, cut) = (set.Sheet.Draw(set.Smooth), set.Sheet.Cuts[thing.Cut]);
+
+		var (middleX, middleY) = (thing.X + 64, thing.Y + 64 - cut.Height / 2);
+		await Assert.That(Painted(whole, middleX, middleY).Colour).IsEqualTo(TileMapFixture.House);
+		await Assert.That(Painted(ground, middleX, middleY).Colour).IsNotEqualTo(TileMapFixture.House);
+		await Assert.That(thing.Light).IsGreaterThan(0);
+		await Assert.That((cut.Width, cut.Height, cut.Frames)).IsEqualTo((24, 24, 1));
+		await Assert.That((int)Painted(sheet, cut.Left, cut.Top + 12).Alpha).IsEqualTo(0).Because("less than half of that pixel is there");
+		await Assert.That((int)Painted(sheet, cut.Left + 1, cut.Top + 12).Alpha).IsGreaterThanOrEqualTo(155).Because("alpha holds the light, not how solid it is");
 	}
 
 	[Test]
