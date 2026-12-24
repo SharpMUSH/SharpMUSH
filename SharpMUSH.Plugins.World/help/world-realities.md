@@ -105,7 +105,7 @@ A player walks in the realities they are present in: those they transmit, receiv
 - A seer who receives `normal umbra` and transmits `normal` sees the gap in the umbra and is stopped too.
 - A spirit who transmits `umbra` walks through.
 
-A place that only one reality has can be entered only by those present in it. Everyone on a place shares its room, and [@reality] decides whom they see and hear there. A room lent to a place is in the realities its map is in; for a room you placed yourself, set them with `@reality/tx`.
+A place that only one reality has can be entered only by those present in it. Everyone on a place shares its room, and [@reality] decides whom they see and hear there. A room lent to a place is in the realities its map is in; for a room you placed yourself, set them with `@reality/tx`. The map's own exits with a ``MAP`WAY``, which lead along its ways from every place, are in the realities of the map too.
 
 ## What each player sees
 
@@ -114,7 +114,7 @@ A player is told only of realities they receive and the map transmits. With one,
 - A dashed outline marks a place that is different in another reality they see, and one that only exists there.
 - People who are in the room in another reality only are faded, and listed apart.
 
-The switch changes what is drawn, not where the player is. The choice is kept on the character and holds for every map. ``+map`` and [mapdraw()] draw the reality chosen, and rooms lent to places are described as they are in it.
+The switch changes what is drawn, not where the player is. The choice is kept on the character and holds for every map. Until they choose, a player sees the first reality they are present in. ``+map`` and [mapdraw()] draw the reality chosen, and rooms lent to places are described as they are in it.
 
 ## Realities in functions
 

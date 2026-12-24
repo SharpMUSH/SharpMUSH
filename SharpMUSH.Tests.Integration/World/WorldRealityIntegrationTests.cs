@@ -6,6 +6,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Tests.Integration.World;
@@ -191,6 +192,30 @@ public class WorldRealityIntegrationTests
 		await Assert.That(await Eval($"parent({room})")).IsEqualTo(await Eval($"num({parent})"));
 		await Assert.That(await Eval($"u({room}/DESCRIBE)", mortal)).IsEqualTo("Tall oaks.");
 		await Assert.That(await Eval($"u({room}/DESCRIBE)", seer)).IsEqualTo("Black water.");
+
+		var spirit = await PlayerAsync("normal umbra", "umbra");
+		await Assert.That(await Eval($"u({room}/DESCRIBE)", spirit)).IsEqualTo("Black water.")
+			.Because("until they choose, someone looks at the reality they are in, which the room itself does not perceive");
+	}
+
+	[Test]
+	public async Task TheExitsForAMapsWaysAreInTheRealitiesOfTheMap()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Vale");
+		await God($"@dig {map}");
+		var number = await Eval($"first(lsearch(all,rooms,{map}))");
+		await God($"@reality/tx {number}=normal umbra");
+		await God($"@world/create {number}");
+		await God($"@world/paint {number}/0,0:1,0=forest");
+		var way = await Eval($"open(East;e,variable,{number})");
+		await God($"&MAP`WAY {way}=e");
+		var other = await Eval($"open(Trapdoor,variable,{number})");
+
+		await Eval($"worldroom({number},0,0)");
+
+		var layers = Get<IRealityLayers>();
+		await Assert.That(await layers.TransmittedAsync(DBRef.Parse(way))).IsEquivalentTo(["normal", "umbra"]);
+		await Assert.That(await layers.TransmittedAsync(DBRef.Parse(other))).IsEquivalentTo(["normal"]).Because("it walks no way of the map");
 	}
 
 	/// <summary>The world-grid package's own description of a lent room.</summary>

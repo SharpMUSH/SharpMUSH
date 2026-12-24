@@ -72,6 +72,10 @@ public class LocateService(
 	private static AnySharpObject? Sender(AnyOptionalSharpObject caller)
 		=> caller is AnySharpObject found ? found : null;
 
+	/// <summary>Whoever set off the code <paramref name="parser"/> runs; null when it runs none.</summary>
+	private static DBRef? EnactorOf(IMUSHCodeParser parser)
+		=> parser.State is { IsEmpty: false } && parser.CurrentState is { } state ? state.Enactor : null;
+
 	/// <summary>What a failed noisy locate tells the executor. match.c picks between exactly these three.</summary>
 	private static string LocateNotifyMessage(AnyOptionalSharpObjectOrError loc, bool noControl)
 		=> loc switch
@@ -90,7 +94,7 @@ public class LocateService(
 	public async ValueTask<AnyOptionalSharpObjectOrError> LocateAndNotifyIfInvalid(IMUSHCodeParser parser,
 		AnySharpObject looker, AnySharpObject executor, string name, LocateFlags flags)
 	{
-		var (loc, noControl) = await LocateWithDiagnosis(looker, executor, name, flags);
+		var (loc, noControl) = await LocateWithDiagnosis(parser, looker, executor, name, flags);
 		if (!loc.IsValid())
 		{
 			var caller = await parser.CurrentState.CallerObject(mediator);
@@ -106,7 +110,7 @@ public class LocateService(
 		AnySharpObject executor,
 		string name,
 		LocateFlags flags)
-		=> (await LocateWithDiagnosis(looker, executor, name, flags)).Result;
+		=> (await LocateWithDiagnosis(parser, looker, executor, name, flags)).Result;
 
 	/// <summary>
 	/// Everything that is not a place to look, and so does not count as having named a scope.
@@ -170,6 +174,7 @@ public class LocateService(
 	/// and it stays off the public surface because it changes nothing about what is found.
 	/// </summary>
 	private async ValueTask<(AnyOptionalSharpObjectOrError Result, bool NoControl)> LocateWithDiagnosis(
+		IMUSHCodeParser parser,
 		AnySharpObject looker,
 		AnySharpObject executor,
 		string name,
@@ -215,7 +220,7 @@ public class LocateService(
 		// fun_locate, which applies it to what match_result hands back; it lives in Functions.Locate now.
 		// Having it here put fun_locate's filter on every caller, so commands rejected objects PennMUSH
 		// resolves and reported them as "I can't see that here" rather than as a suppressed match.
-		return await LocateMatch(executor, looker, flags, name, absolute);
+		return await LocateMatch(executor, looker, EnactorOf(parser), flags, name, absolute);
 	}
 
 	private async ValueTask<Found<DBRef>> TaggedAsync(AnySharpObject executor, string name)
@@ -241,6 +246,7 @@ public class LocateService(
 	private async ValueTask<(AnyOptionalSharpObjectOrError Match, bool NoControl)> LocateMatch(
 		AnySharpObject executor,
 		AnySharpObject looker,
+		DBRef? enactor,
 		LocateFlags flags,
 		string name,
 		Option<DBRef> absolute)
@@ -346,7 +352,9 @@ public class LocateService(
 		if (absolute.TryGetValue(out var reference) && flags.HasFlag(LocateFlags.AbsoluteMatch)
 				&& await mediator.Send(new GetObjectNodeQuery(reference)) is AnySharpObject known)
 		{
-			if (await permissionService.CanInteract(executor, known, MatchInteraction(flags))
+			// Whoever set the executor's code off is there for it in every reality: a game's own commands answer a
+			// ghost that the object they are on does not perceive.
+			if ((await permissionService.CanInteract(executor, known, MatchInteraction(flags)) || known.Object().DBRef.Equals(enactor))
 					&& TypeAllows(preferred, flags, TypeOf(known))
 					&& await InLookerContents(known)
 					&& (!flags.HasFlag(LocateFlags.OnlyMatchObjectsInLookerLocation)

@@ -32,6 +32,9 @@ public sealed class WorldRooms(
 	/// <summary>The attribute on a map naming the parent of the rooms it is lent.</summary>
 	public const string CellParentAttribute = "MAP`CELLPARENT";
 
+	/// <summary>The attribute on an exit of a map that names the way it walks, from whichever place its user is on.</summary>
+	public const string WayAttribute = "MAP`WAY";
+
 	/// <summary>The name a spare room waits under.</summary>
 	public const string SpareName = "Spare room";
 
@@ -45,6 +48,7 @@ public sealed class WorldRooms(
 	public static readonly TimeSpan SpareMaxIdle = TimeSpan.FromDays(7);
 
 	private static readonly string[] PlacePath = PlaceAttribute.Split('`');
+	private static readonly string[] WayPath = WayAttribute.Split('`');
 
 	/// <summary>
 	/// The room standing at <paramref name="at"/> on <paramref name="map"/>: the one placed or lent there, else one
@@ -54,6 +58,7 @@ public sealed class WorldRooms(
 	public async ValueTask<Result<DBRef>> RoomAsync(AnySharpObject map, WorldMapRecord record, WorldPosition at)
 	{
 		var dbref = map.Object().DBRef;
+		await WaysAsync(map);
 		if (await StandingAsync(dbref, at) is { } standing)
 		{
 			if (store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref);
@@ -88,6 +93,16 @@ public sealed class WorldRooms(
 		await realities.TransmitAsAsync(room, dbref);
 		await MarkAsync(lentRoom, owner, map, at);
 		return room;
+	}
+
+	/// <summary>Everyone on the map uses the same exits for its ways, so those are in the realities the map is in.</summary>
+	private async ValueTask WaysAsync(AnySharpObject map)
+	{
+		if (!map.IsRoom) return;
+		var dbref = map.Object().DBRef;
+		await foreach (var exit in mediator.CreateStream(new GetExitsQuery(dbref)))
+			if (await mediator.CreateStream(new GetAttributeQuery(exit.Object.DBRef, WayPath)).AnyAsync())
+				await realities.TransmitAsAsync(exit.Object.DBRef, dbref);
 	}
 
 	/// <summary>The room standing at <paramref name="at"/>, when it still exists; a record for one that does not is dropped.</summary>

@@ -16,14 +16,16 @@ public sealed record MapRealityChoice(string? Shown, IReadOnlyList<string> Perce
 
 	/// <summary>
 	/// The realities <paramref name="viewer"/> perceives <paramref name="map"/> in, and which of them is drawn:
-	/// <paramref name="asked"/> when it is one of them, else the one they last chose, else the first.
+	/// <paramref name="asked"/> when it is one of them, else the one they last chose, else the first they are present in,
+	/// else the first.
 	/// </summary>
 	public static async ValueTask<MapRealityChoice> OfAsync(IRealityLayers layers, IAttributeService attributes, AnySharpObject viewer,
 		AnySharpObject map, string? asked = null, CancellationToken ct = default)
 	{
 		var perceived = await layers.PerceivedAsync(viewer.Object().DBRef, map.Object().DBRef, ct);
 		if (perceived.Count < 2) return perceived.Count == 0 ? Ordinary : new(perceived[0], perceived);
-		return new(Of(asked) ?? Of(await ChosenAsync(attributes, viewer)) ?? perceived[0], perceived);
+		return new(Of(asked) ?? Of(await ChosenAsync(attributes, viewer))
+			?? (await layers.PresentAsync(viewer.Object().DBRef, map.Object().DBRef, ct)).FirstOrDefault() ?? perceived[0], perceived);
 
 		string? Of(string? name) => perceived.FirstOrDefault(layer => string.Equals(layer, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 	}
