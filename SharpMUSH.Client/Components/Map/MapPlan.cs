@@ -528,7 +528,8 @@ public sealed partial class MapPlan(MapDto map)
 		var at = Place(x, y, z);
 		_changes.RemoveAll(change => change.Key == Scoped($"link:{at}/{way}"));
 		Upsert(new(Scoped($"unlink:{at}/{way}"), MapChangeKind.Unlink, id, $"{at}/{way}",
-			[new($"@world/link {Land}/{at}/{way}", $"worldway({Land},{x},{y},{z},{way},to)", "")]) { Reality = Reality });
+			[new($"@world/link {Land}/{at}/{way}", $"worldway({Land},{x},{y},{z},{way},to)", "")])
+		{ Reality = Reality });
 	}
 
 	/// <summary>A way's names as <c>@world/link</c> takes them: trimmed, <c>;</c> between them.</summary>

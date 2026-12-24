@@ -54,7 +54,7 @@
 mapdraw() draws a map as text, north up, with what `<target>` may see. `mapdraw(%#)` is the map where the player is, as large as their screen. [mapinfo()] tells what is on it.
 
 - `<target>`: who the map is drawn for, you by default. For anyone else, you must control them or have See_All.
-- `<where>`: the room to draw around, the one `<target>` is in by default, or `<map>/<x> <y> <z>`: a position on a map. `<z>` is 0 by default. A room's map is its zone. On a map that differs between realities, `<room>/<reality>` or `<map>/<reality>/<x> <y> <z>` names the one to draw; without one it is the one `<target>` last chose on the World map (see [world realities]). The drawing shows one level, that of `<where>`.
+- `<where>`: the room to draw around, the one `<target>` is in by default, or `<map>/<x> <y> <z>`: a position on a map. `<z>` is 0 by default. A room's map is its zone. On a map that differs between realities, `<room>/<reality>` or `<map>/<reality>/<x> <y> <z>` names the one to draw; without one it is the one `<target>` last chose on the World map (see `help world realities`). The drawing shows one level, that of `<where>`.
 - `<width>` and `<height>`: the most characters across and lines down, from 3 to 500 each. By default the [width()] and [height()] of `<target>`. A map that fits is drawn whole; a larger one is cut around `<where>`.
 - `<kind>`: how to draw the map: `compass`, `coordinates`, `graph` or `places`. By default the map says. See [mapdraw() kinds].
 - `<mark>`: the character drawn at `<where>`. Without one, or with one not one column wide, it has its own.

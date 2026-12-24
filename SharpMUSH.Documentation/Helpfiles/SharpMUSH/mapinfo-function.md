@@ -31,7 +31,7 @@ mapinfo() tells what is on the map that [mapdraw()] draws. The first five argume
 - `hidden`: the rooms left out because another is stored on their cell.
 - `exits`: the exits not drawn, each the two rooms it joins, as `#12/#15`. Such an exit leads another way than its name says, or a room stands in its path.
 - `types`: the types of room drawn, as the map's legend names them.
-- `reality`: the reality the map is drawn in; empty when it has none for the player. See [world realities].
+- `reality`: the reality the map is drawn in; empty when it has none for the player. See `help world realities`.
 
 `<osep>` goes between fields, `|` by default. For one field that is a list, it goes between the items, a space by default. Errors are those of mapdraw(), and `#-1 BAD FIELD` for a word that is not a field.
 
