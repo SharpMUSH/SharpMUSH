@@ -253,7 +253,8 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 
 	/// <summary>
 	/// Stores <paramref name="edge"/> on the place that owns the edge on <paramref name="side"/> of (x, y, z), and that
-	/// place's record as <paramref name="change"/> leaves it, handed the record and the owned edge's letter.
+	/// place's record as <paramref name="change"/> leaves it, handed the record and the owned edge's letter. In a reality
+	/// the record begins with the reason and key that side has there now, ordinary ones too.
 	/// </summary>
 	private bool SetEdgeIn(ITx tx, WorldLand map, int x, int y, int z, WorldSide side, WorldEdge? edge,
 		Func<WorldPlaceRecord, string, WorldPlaceRecord> change)
@@ -264,6 +265,16 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		var (tileY, row) = WorldGrid.Split(oy);
 		var key = WorldGrid.TileKey(plane.Key, oz, tileX, tileY);
 		var tile = tx.TryGet(plane.Tiles, key, out var stored) ? stored : new byte[WorldGrid.TileBytes];
+		var letter = WorldGrid.Letter(owned);
+		var place = PlaceIn(tx, plane, ox, oy, oz) ?? WorldPlaceRecord.Empty;
+		if (map.Reality is not null && StandsIn(tx, map, ox, oy, oz).Place is { } stands)
+		{
+			place = place with
+			{
+				Reasons = With(place.Reasons, letter, stands.Reasons?.GetValueOrDefault(letter)),
+				Keys = With(place.Keys, letter, stands.Keys?.GetValueOrDefault(letter)),
+			};
+		}
 		var set = edge switch
 		{
 			null => WorldEdge.Open,
@@ -273,8 +284,11 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		var stores = flipped ? WorldGrid.Flip(set) : set;
 		WorldGrid.SetEdges(tile, column, row, WorldGrid.WithEdge(WorldGrid.Edges(tile, column, row), owned, stores));
 		PutTile(tx, plane, key, tile);
-		PutPlace(tx, plane, ox, oy, oz, change(PlaceIn(tx, plane, ox, oy, oz) ?? WorldPlaceRecord.Empty, WorldGrid.Letter(owned)));
+		PutPlace(tx, plane, ox, oy, oz, change(place, letter));
 		return true;
+
+		static Dictionary<string, string>? With(Dictionary<string, string>? texts, string letter, string? text) =>
+			text is null ? texts : new(texts ?? []) { [letter] = text };
 	}
 
 	/// <summary>The record of the place at (x, y, z); null when it has none.</summary>
@@ -336,7 +350,8 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		var (cells, places) = read[0];
 		foreach (var (ownCells, ownPlaces) in read.Skip(1))
 		{
-			foreach (var at in ownPlaces.Keys.Union(ownCells.Where(entry => entry.Value.Edges != 0).Select(entry => entry.Key)).ToList())
+			var changed = ownPlaces.Keys.Union(ownCells.Where(entry => entry.Value.Edges != 0).Select(entry => entry.Key)).ToList();
+			foreach (var at in changed)
 			{
 				if (Over(places.GetValueOrDefault(at), ownPlaces.GetValueOrDefault(at), WorldGrid.Set(ownCells.GetValueOrDefault(at).Edges, record.Space)) is { } place)
 					places[at] = place;

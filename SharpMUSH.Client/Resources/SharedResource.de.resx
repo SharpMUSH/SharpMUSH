@@ -7343,10 +7343,16 @@
     <value>Nur {0}</value>
   </data>
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
-    <value>Was du malst und einstellst, gilt nur für {0}. Räume, Ausgänge sowie Name und Größe der Karte sind in jeder Realität gleich.</value>
+    <value>Was Sie malen und einstellen, gilt nur für {0}. Räume, Ausgänge sowie Name und Größe der Karte sind in jeder Realität gleich.</value>
+  </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Eine Realität, die eigenes Gelände, eigene Seiten oder Einstellungen hat, behält sie.</value>
   </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Nur für {0} eingestellt</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Die Karte zeigt hier die gewöhnlichen Einstellungen, sobald Sie die Änderungen anwenden.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Wie in jeder Realität</value>

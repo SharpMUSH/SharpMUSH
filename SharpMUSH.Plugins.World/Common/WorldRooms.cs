@@ -65,7 +65,8 @@ public sealed class WorldRooms(
 		string[]? among = lands is [{ Reality: not null }, ..] ? [.. lands.Select(land => land.Reality!)] : null;
 		if (await StandingAsync(dbref, at) is { } standing)
 		{
-			if (store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref, among);
+			// Once its place is erased, nothing says which realities the room belongs in: it stays in those it has.
+			if (lands.Length > 0 && store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref, among);
 			return standing;
 		}
 		var land = lands.FirstOrDefault(new WorldLand(dbref));

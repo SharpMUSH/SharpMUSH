@@ -151,7 +151,7 @@ public sealed partial class WorldStore
 	public ValueTask<WorldLinking> LinkAsync(WorldLand map, (int X, int Y, int Z) from, (int X, int Y, int Z) to, string names, string? back) =>
 		_store.WriteAsync(tx =>
 		{
-			if (StoreIn(tx, map) is not var (_, plane)) return WorldLinking.NotAMap;
+			if (StoreIn(tx, map) is not var (record, plane)) return WorldLinking.NotAMap;
 			var there = new WorldLinkRecord(names, to.X, to.Y, to.Z, WorldEdge.Open, null, null);
 			var home = back is null ? null : new WorldLinkRecord(back, from.X, from.Y, from.Z, WorldEdge.Open, null, null);
 			if (Full(from, there) || (home is not null && Full(to, home))) return WorldLinking.TooMany;
@@ -160,16 +160,36 @@ public sealed partial class WorldStore
 			if (home is not null) PutLink(tx, plane, to, home);
 			return WorldLinking.Linked;
 
-			bool Full((int X, int Y, int Z) at, WorldLinkRecord link)
-			{
-				var ways = LinksIn(tx, map, at.X, at.Y, at.Z);
-				return ways.Count >= WorldLinks.MaxWays && ways.All(way => way.Way != link.Way);
-			}
+			// An ordinary way is one more in every reality that does not have its own in its place.
+			bool Full((int X, int Y, int Z) at, WorldLinkRecord link) =>
+				(map.Reality is null ? [map, .. record.Realities?.Select(own => new WorldLand(map.Map, own.Layer)) ?? []] : (WorldLand[])[map])
+				.Any(land => Laid(PlanesIn(tx, land).Select(each => each.Key.AsSpan().SequenceEqual(plane.Key) && each.Links == plane.Links
+					? Own(at).Where(way => way.Link.Way != link.Way).Append((new WorldPosition(at.X, at.Y, at.Z), link))
+					: PlaneLinks(tx, each, WorldGrid.PlaceKey(each.Key, at.Z, at.X, at.Y)))).Count() > WorldLinks.MaxWays);
 
-			// One name, one way out of a place: a way it would replace keeps none of its names.
+			// One name, one way out of a place: a way it would replace keeps none of its names. A reality's own way takes
+			// the place of the ordinary ones that go by any of its names.
 			bool Taken((int X, int Y, int Z) at, WorldLinkRecord link) =>
-				LinksIn(tx, map, at.X, at.Y, at.Z).Any(way => way.Way != link.Way && link.NameList.Any(way.Answers));
+				Own(at).Any(way => way.Link.Way != link.Way && link.NameList.Any(way.Link.Answers));
+
+			IEnumerable<(WorldPosition From, WorldLinkRecord Link)> Own((int X, int Y, int Z) at) =>
+				PlaneLinks(tx, plane, WorldGrid.PlaceKey(plane.Key, at.Z, at.X, at.Y));
 		});
+
+	/// <summary>
+	/// Opens, walls or locks the way out of (x, y, z) that <paramref name="name"/> names as it ordinarily is, with the reason
+	/// and key it ordinarily has; one that only the reality of <paramref name="map"/> has is opened. False when there is no such way.
+	/// </summary>
+	public ValueTask<bool> ResetWayAsync(WorldLand map, int x, int y, int z, string name) => _store.WriteAsync(tx =>
+	{
+		if (LinkIn(tx, map, x, y, z, name) is not { } link) return false;
+		if (PlanesIn(tx, map) is not [_, var plane] || !tx.TryGet(plane.Links, LinkKey(plane, x, y, z, link.Way), out _)) return true;
+		var ordinary = link.NameList.Select(own => LinkIn(tx, map.Map, x, y, z, own)).FirstOrDefault(way => way is not null);
+		var reset = link with { Edge = ordinary?.Edge ?? WorldEdge.Open, Reason = ordinary?.Reason, Key = ordinary?.Key };
+		if (reset == ordinary) tx.Delete(plane.Links, LinkKey(plane, x, y, z, link.Way));
+		else PutLink(tx, plane, (x, y, z), reset);
+		return true;
+	});
 
 	private static void PutLink(ITx tx, WorldPlane plane, (int X, int Y, int Z) at, WorldLinkRecord link) =>
 		tx.Put(plane.Links, LinkKey(plane, at.X, at.Y, at.Z, link.Way), JsonSerializer.SerializeToUtf8Bytes(link, Json));

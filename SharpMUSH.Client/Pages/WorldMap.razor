@@ -171,6 +171,10 @@
                         {
                             <p class="map-note">@Loc["NavMapRealityOnlyNote", only]</p>
                         }
+                        else if (_editing)
+                        {
+                            <p class="map-note">@Loc["NavMapRealityEveryNote"]</p>
+                        }
                     }
                     @if (Shown.Levels.Count > 1)
                     {
@@ -331,7 +335,12 @@
             _selected = null;
             ForgetRoute();
         }
+        (_tried, _triedEffect) = (null, null);
+        _effectsAsked++;
+        var before = _cells;
         await ReadCellsAsync(again: true);
+        // The places of the reality left are not this one's, when its own could not be read or none are in view.
+        if (asked == _realityAsked && ReferenceEquals(_cells, before)) _cells = null;
         return true;
     }
 
@@ -343,7 +352,11 @@
     {
         if (_layout is null) return;
         _looked = _layout.Map.Reality;
-        if (_looked is not null && _looked == _layout.Map.Realities[0].Layer) await ShowRealityAsync(MapRealities.Every);
+        if (_looked is not null && _looked == _layout.Map.Realities[0].Layer && !await ShowRealityAsync(MapRealities.Every))
+        {
+            Snackbar.Add(Loc["WidUnavailable"], Severity.Error);
+            return;
+        }
         StartEditing();
     }
 

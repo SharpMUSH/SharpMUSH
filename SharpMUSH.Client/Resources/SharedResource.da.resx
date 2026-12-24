@@ -7345,8 +7345,14 @@
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
     <value>Det, du maler og indstiller, gælder kun for {0}. Rum, udgange og kortets navn og størrelse er ens i alle virkeligheder.</value>
   </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>En virkelighed, der har sit eget terræn, sin egen side eller indstilling, beholder det.</value>
+  </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Kun indstillet for {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Kortet viser de almindelige indstillinger her, når du anvender ændringerne.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Som i alle virkeligheder</value>

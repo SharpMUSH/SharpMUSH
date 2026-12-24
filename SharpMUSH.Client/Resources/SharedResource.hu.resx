@@ -7343,10 +7343,16 @@
     <value>Csak {0}</value>
   </data>
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
-    <value>Amit festesz és beállítasz, csak itt érvényes: {0}. A szobák, a kijáratok, valamint a térkép neve és mérete minden valóságban ugyanaz.</value>
+    <value>Amit fest és beállít, csak itt érvényes: {0}. A szobák, a kijáratok, valamint a térkép neve és mérete minden valóságban ugyanaz.</value>
+  </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Az a valóság, amelynek saját terepe, oldala vagy beállítása van, megtartja azt.</value>
   </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Csak itt beállítva: {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>A térkép az alkalmazás után a szokásos beállításokat mutatja itt.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Mint minden valóságban</value>

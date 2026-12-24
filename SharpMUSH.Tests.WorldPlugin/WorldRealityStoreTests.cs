@@ -92,6 +92,27 @@ public class WorldRealityStoreTests
 	}
 
 	[Test]
+	public async Task ALockForOneRealityKeepsTheKeyAndReasonTheSideHasUntilItIsGivenOthers()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintAsync(Map, 0, 0, 0, 3, 3, "forest");
+		await _store.SetEdgeAsync(Map, 1, 1, 0, WorldSide.North, WorldEdge.Lock, "The gate is shut.");
+		await _store.SetLockAsync(Map, 1, 1, 0, WorldSide.North, "=#1:1");
+
+		await _store.SetEdgeAsync(Umbra, 1, 1, 0, WorldSide.North, WorldEdge.Lock, "Thorns bar it.");
+		await Assert.That(_store.Edge(Umbra, 1, 1, 0, WorldSide.North)).IsEqualTo((WorldEdge.Lock, (string?)"Thorns bar it.", (string?)"=#1:1"));
+		await _store.SetLockAsync(Dream, 1, 2, 0, WorldSide.South, "=#2:2");
+		await Assert.That(_store.Edge(Dream, 1, 1, 0, WorldSide.North)).IsEqualTo((WorldEdge.Lock, (string?)"The gate is shut.", (string?)"=#2:2"));
+		await Assert.That(_store.Edge(Map, 1, 1, 0, WorldSide.North)).IsEqualTo((WorldEdge.Lock, (string?)"The gate is shut.", (string?)"=#1:1"));
+
+		await _store.SetEdgeAsync(Umbra, 1, 1, 0, WorldSide.North, WorldEdge.Wall, null);
+		await Assert.That(_store.Edge(Umbra, 1, 1, 0, WorldSide.North)).IsEqualTo((WorldEdge.Wall, null, null)).Because("a wall has the reason it is given, and no key");
+		await _store.SetLockAsync(Dream, 1, 1, 0, WorldSide.North, null);
+		await Assert.That(_store.Edge(Dream, 1, 1, 0, WorldSide.North).Key).IsEqualTo("=#1:1");
+		await Assert.That(_store.Window(Dream, 0, 0, 0, 3, 3)!.Places[(1, 1)].Keys!.Count).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task ANameAndDataSetForARealityLieOverTheOrdinaryOnes()
 	{
 		await _store.CreateAsync(Map, "square");
@@ -123,6 +144,56 @@ public class WorldRealityStoreTests
 		await Assert.That(await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", _ => null)).IsTrue();
 		await Assert.That(_store.Link(Umbra, 0, 0, 0, "road")!.Edge).IsEqualTo(WorldEdge.Open).Because("the ordinary way shows again");
 		await Assert.That(await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", _ => null)).IsFalse().Because("the ordinary way is not the reality's to remove");
+	}
+
+	[Test]
+	public async Task AWayIsPutBackAsItOrdinarilyIsForOneReality()
+	{
+		await _store.CreateAsync(Map, "graph");
+		await _store.LinkAsync(Map, (0, 0, 0), (1, 0, 0), "road", null);
+		await _store.ChangeLinkAsync(Map, 0, 0, 0, "road", way => way with { Edge = WorldEdge.Lock, Reason = "A toll.", Key = "=#1:1" });
+		await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", way => way with { Edge = WorldEdge.Open, Reason = null, Key = null });
+		await _store.LinkAsync(Dream, (0, 0, 0), (2, 0, 0), "road", null);
+		await _store.LinkAsync(Dream, (0, 0, 0), (3, 0, 0), "stair", null);
+		await _store.ChangeLinkAsync(Dream, 0, 0, 0, "stair", way => way with { Edge = WorldEdge.Wall });
+
+		await Assert.That(await _store.ResetWayAsync(Umbra, 0, 0, 0, "road")).IsTrue();
+		await Assert.That(_store.Link(Umbra, 0, 0, 0, "road")).IsEqualTo(_store.Link(Map, 0, 0, 0, "road"));
+		await Assert.That(await _store.ChangeLinkAsync(Umbra, 0, 0, 0, "road", _ => null)).IsFalse().Because("nothing of its own is left");
+		await Assert.That(await _store.ResetWayAsync(Umbra, 0, 0, 0, "road")).IsTrue();
+		await Assert.That(await _store.ResetWayAsync(Umbra, 0, 0, 0, "alley")).IsFalse();
+
+		await _store.ResetWayAsync(Dream, 0, 0, 0, "road");
+		await _store.ResetWayAsync(Dream, 0, 0, 0, "stair");
+		await Assert.That(_store.Link(Dream, 0, 0, 0, "road")).IsEqualTo(new WorldLinkRecord("road", 2, 0, 0, WorldEdge.Lock, "A toll.", "=#1:1")).Because("it still leads where it does there");
+		await Assert.That(_store.Link(Dream, 0, 0, 0, "stair")!.Edge).IsEqualTo(WorldEdge.Open);
+	}
+
+	[Test]
+	public async Task ARealitysWayTakesThePlaceOfOrdinaryOnesByAnyOfItsNames()
+	{
+		await _store.CreateAsync(Map, "graph");
+		await _store.LinkAsync(Map, (0, 0, 0), (1, 0, 0), "road", null);
+
+		await Assert.That(await _store.LinkAsync(Umbra, (0, 0, 0), (2, 0, 0), "moon bridge;road", null)).IsEqualTo(WorldLinking.Linked);
+		await Assert.That(_store.Links(Umbra, 0, 0, 0).Select(way => way.Way)).IsEquivalentTo(["moon_bridge"]);
+		await Assert.That(_store.Links(Map, 0, 0, 0).Select(way => way.Way)).IsEquivalentTo(["road"]);
+		await Assert.That(await _store.LinkAsync(Umbra, (0, 0, 0), (3, 0, 0), "road", null)).IsEqualTo(WorldLinking.NameTaken).Because("another way of its own has the name");
+	}
+
+	[Test]
+	public async Task AnOrdinaryWayCountsAgainstTheWaysOfEveryReality()
+	{
+		await _store.CreateAsync(Map, "graph");
+		await _store.LinkAsync(Map, (0, 0, 0), (1, 0, 0), "road", null);
+		for (var i = 1; i < WorldLinks.MaxWays; i++) await _store.LinkAsync(Umbra, (0, 0, 0), (i, 1, 0), $"way{i}", null);
+
+		await Assert.That(_store.Links(Umbra, 0, 0, 0).Count).IsEqualTo(WorldLinks.MaxWays);
+		await Assert.That(await _store.LinkAsync(Umbra, (0, 0, 0), (1, 2, 0), "extra", null)).IsEqualTo(WorldLinking.TooMany);
+		await Assert.That(await _store.LinkAsync(Map, (0, 0, 0), (1, 2, 0), "extra", null)).IsEqualTo(WorldLinking.TooMany);
+		await Assert.That(await _store.LinkAsync(Map, (0, 0, 0), (1, 2, 0), "way1", null)).IsEqualTo(WorldLinking.Linked).Because("the umbra has its own of that name");
+		await Assert.That(await _store.LinkAsync(Umbra, (0, 0, 0), (1, 2, 0), "road", null)).IsEqualTo(WorldLinking.Linked).Because("it takes the place of the ordinary one");
+		await Assert.That(_store.Links(Umbra, 0, 0, 0).Count).IsEqualTo(WorldLinks.MaxWays);
 	}
 
 	[Test]

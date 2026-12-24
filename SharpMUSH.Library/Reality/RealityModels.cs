@@ -1,3 +1,4 @@
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 
 namespace SharpMUSH.Library.Reality;
@@ -45,8 +46,8 @@ public interface IRealityPolicy
 /// <summary>Which layers of reality there are, and which of them two objects share. Every list is in the order <c>@reality/list</c> gives.</summary>
 public interface IRealityLayers
 {
-	/// <summary>The layer <paramref name="name"/> names, itself or through an alias, or null when it names none.</summary>
-	ValueTask<string?> LayerAsync(string name, CancellationToken ct = default);
+	/// <summary>The layer <paramref name="name"/> names, itself or through an alias.</summary>
+	ValueTask<Found<string>> LayerAsync(string name, CancellationToken ct = default);
 
 	/// <summary>The layers <paramref name="receiver"/> receives and <paramref name="target"/> transmits; none while reality is disabled.</summary>
 	ValueTask<IReadOnlyList<string>> PerceivedAsync(DBRef receiver, DBRef target, CancellationToken ct = default);

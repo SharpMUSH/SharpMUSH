@@ -367,8 +367,28 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		if (Reality is null) return;
 		var step = Set(Map.Map.Id, MapRealities.Branch(Reality, setting), "");
-		_changes.RemoveAll(change => change.Reality == Reality && change.Steps.All(planned => planned.Check == step.Check));
+		foreach (var change in _changes.Where(change => change.Reality == Reality && change.Steps.Any(planned => planned.Check == step.Check)).ToList())
+		{
+			MapStep[] left = [.. change.Steps.Where(planned => planned.Check != step.Check)];
+			if (left.Length == 0) _changes.Remove(change);
+			else _changes[_changes.IndexOf(change)] = change with { Steps = left, Legend = Without(change.Legend, setting) };
+		}
 		Upsert(new(Scoped($"reset:{setting}"), MapChangeKind.ResetSetting, Map.Map.Id, setting, [step]) { Reality = Reality });
+	}
+
+	/// <summary>A planned legend entry with the field <paramref name="setting"/> names as the map has it.</summary>
+	private MapLegendDto? Without(MapLegendDto? planned, string setting)
+	{
+		if (planned is null) return null;
+		var stored = Map.Legend.FirstOrDefault(entry => string.Equals(entry.Type, planned.Type, StringComparison.OrdinalIgnoreCase));
+		return setting[(setting.LastIndexOf('`') + 1)..] switch
+		{
+			"LABEL" => planned with { Label = stored?.Label ?? planned.Type },
+			"TONE" => planned with { Tone = stored?.Tone },
+			"ICON" => planned with { Icon = stored?.Icon },
+			"TILE" => planned with { Tile = stored?.Tile },
+			_ => planned,
+		};
 	}
 
 	/// <summary>The settings <see cref="Reality"/> has of its own once the plan has run, as the ordinary attributes they take the place of.</summary>
@@ -504,7 +524,8 @@ public sealed partial class MapPlan(MapDto map)
 		var value = state == OrdinarySide ? "" : reason.Trim().Length > 0 ? $"{state},{reason.Trim()}" : state;
 		var way = $"{x},{y},{z},{side}";
 		var (check, expected) = state == OrdinarySide
-			? ($"comp(worldway({Land},{way}),worldway({id},{way}))", "0")
+			// Where only this reality has a place or a way, there is no ordinary one to be the same as.
+			? ($"cor(strmatch(worldway({id},{way}),none),not(comp(worldway({Land},{way}),worldway({id},{way}))))", "1")
 			: ($"t(match({state} none closed,worldway({Land},{way})))", "1");
 		Upsert(new(Scoped($"side:{at}/{side}"), MapChangeKind.Side, id, $"{at}/{side}",
 			[new($"@world/wall {Land}/{at}/{side}={value}", check, expected)])
@@ -527,14 +548,19 @@ public sealed partial class MapPlan(MapDto map)
 		Upsert(new(Scoped($"link:{at}/{way}"), MapChangeKind.Link, id, at, steps) { Other = given.Split(';')[0], Reality = Reality });
 	}
 
-	/// <summary>On a graph map, removes the way <paramref name="way"/> out of place (x, y, z); the way back stays.</summary>
+	/// <summary>
+	/// On a graph map, removes the way <paramref name="way"/> out of place (x, y, z); the way back stays. Taken away for one
+	/// reality, an ordinary way of that name shows there again.
+	/// </summary>
 	public void Unlink(int x, int y, int z, string way)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
 		_changes.RemoveAll(change => change.Key == Scoped($"link:{at}/{way}"));
+		var to = $"{x},{y},{z},{way},to";
+		var (check, expected) = Reality is null ? ($"worldway({Land},{to})", "") : ($"comp(worldway({Land},{to}),worldway({id},{to}))", "0");
 		Upsert(new(Scoped($"unlink:{at}/{way}"), MapChangeKind.Unlink, id, $"{at}/{way}",
-			[new($"@world/link {Land}/{at}/{way}", $"worldway({Land},{x},{y},{z},{way},to)", "")])
+			[new($"@world/link {Land}/{at}/{way}", check, expected)])
 		{ Reality = Reality });
 	}
 
@@ -960,6 +986,10 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>Adds <paramref name="change"/>, in place of an earlier one with its key, so a room moved twice moves once.</summary>
 	private void Upsert(MapChange change)
 	{
+		// What is set again after it was reset stays set.
+		if (change is { Kind: not MapChangeKind.ResetSetting, Reality: not null })
+			_changes.RemoveAll(planned => planned.Kind == MapChangeKind.ResetSetting && planned.Reality == change.Reality
+				&& change.Steps.Any(step => step.Check == planned.Steps[0].Check));
 		var at = _changes.FindIndex(existing => existing.Key == change.Key);
 		if (at >= 0) _changes[at] = change;
 		else _changes.Add(change);

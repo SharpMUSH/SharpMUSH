@@ -228,6 +228,6 @@ objects:
       NAMEFORMAT: |-
         [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(place,worldplace(me,x)%,[worldplace(me,y)]%,[worldplace(me,z)])][setq(named,if(strlen(%q<reality>),edit(%1,name(me),strfirstof(worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),name),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label) %(%q<place>%))),%1))][if(visible(me,config(ancestor_room)/NAMEFORMAT),u(config(ancestor_room)/NAMEFORMAT,%0,%q<named>),rule(stripansi(%q<named>),,json(object,title,json(string,left))))]
       # The legend's description of the place's terrain, else its label, in the reality the looker has the map drawn in.
-      # A map's MAP`REALITY`<layer> holds what is said otherwise there.
+      # A map's MAP`REALITY`<layer> holds what is said otherwise there, and none leaves the ordinary description out.
       DESCRIBE: |-
-        [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(type,worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z)))][strfirstof(if(strlen(%q<reality>),get(zone(me)/MAP`REALITY`%q<reality>`LEGEND`%q<type>`DESC)),get(zone(me)/MAP`LEGEND`%q<type>`DESC),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label).)]
+        [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(type,worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z)))][setq(own,if(strlen(%q<reality>),get(zone(me)/MAP`REALITY`%q<reality>`LEGEND`%q<type>`DESC)))][strfirstof(if(strmatch(%q<own>,none),,strfirstof(%q<own>,get(zone(me)/MAP`LEGEND`%q<type>`DESC))),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label).)]

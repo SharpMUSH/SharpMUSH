@@ -7345,8 +7345,14 @@
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
     <value>Lo que pintas y ajustas es solo para {0}. Las salas, las salidas y el nombre y tamaño del mapa son iguales en todas las realidades.</value>
   </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Una realidad que tiene su propio terreno, lado o ajuste lo conserva.</value>
+  </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Ajustado solo para {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>El mapa mostrará aquí los ajustes habituales cuando apliques los cambios.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Como en todas las realidades</value>

@@ -90,7 +90,7 @@ public static partial class WorldCommand
 
 		if (switches.Contains("CREATE")) return await CreateAsync();
 		var realities = parser.ServiceProvider.GetRequiredService<IRealityLayers>();
-		var reality = layer is null ? null : await realities.LayerAsync(layer);
+		var reality = layer is not null && await realities.LayerAsync(layer) is string known ? known : null;
 		if (layer is not null && reality is null)
 			return await Say($"There is no reality named {layer}: @reality/list names them. A place is <x>,<y> or <x>,<y>,<z>.", "#-1 NO SUCH REALITY");
 		var land = new WorldLand(dbref, reality);
@@ -242,6 +242,7 @@ public static partial class WorldCommand
 		async ValueTask<Option<CallState>> WallWayAsync(WorldPosition place)
 		{
 			if (parts.Length < 3) return await Say("Which way? Give it as <map>/<x>,<y>[,<z>]/<way>.", "#-1 NO WAY");
+			if (reality is not null && string.IsNullOrWhiteSpace(value)) return await OrdinaryWayAsync(place);
 			var setting = (value ?? "").Split(',', 2, StringSplitOptions.TrimEntries);
 			WorldEdge? edge = setting[0].ToLowerInvariant() switch
 			{
@@ -269,9 +270,16 @@ public static partial class WorldCommand
 			return await Say(await NotedAsync($"The way {Shown(place)} out of {place}{only} is now {what}."), "");
 		}
 
+		// In one reality, a way with nothing after the = is open, a wall or locked as it is in every other.
+		async ValueTask<Option<CallState>> OrdinaryWayAsync(WorldPosition place) =>
+			await store.ResetWayAsync(land, place.X, place.Y, place.Z, parts[2])
+				? await Say($"The way {Shown(place)} out of {place}{only} is as it ordinarily is.", "")
+				: await NoWayAsync(place, parts[2]);
+
 		async ValueTask<Option<CallState>> LockWayAsync(WorldPosition place)
 		{
 			if (parts.Length < 3) return await Say("Which way? Give it as <map>/<x>,<y>[,<z>]/<way>.", "#-1 NO WAY");
+			if (reality is not null && string.IsNullOrWhiteSpace(value)) return await OrdinaryWayAsync(place);
 			string? key = null;
 			if (!string.IsNullOrWhiteSpace(value))
 			{

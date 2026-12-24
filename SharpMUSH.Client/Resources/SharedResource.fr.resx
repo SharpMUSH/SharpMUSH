@@ -6659,8 +6659,14 @@
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
     <value>Ce que vous peignez et réglez ne concerne que {0}. Les salles, les sorties, le nom et la taille de la carte sont les mêmes dans toutes les réalités.</value>
   </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Une réalité qui a son propre terrain, côté ou réglage le conserve.</value>
+  </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Réglé seulement pour {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>La carte affichera ici les réglages ordinaires une fois les changements appliqués.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Comme dans toutes les réalités</value>

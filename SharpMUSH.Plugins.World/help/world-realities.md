@@ -56,7 +56,7 @@ Put the reality between the map and the place in any of these switches of [@worl
 - `@world/place <map>/<reality>/<x>,<y>[,<z>]=[<name>]`
 - `@world/data/merge` and `@world/data/clear`
 
-Only what you give differs there. A place painted for the umbra keeps its ordinary name, sides and data until you change those for the umbra too. With nothing after `=`, the place is as it ordinarily is again. A side that is a wall in every reality is opened in one with `open`:
+Only what you give differs there. A place painted for the umbra keeps its ordinary name, sides and data until you change those for the umbra too. With nothing after `=`, the place, side or way is as it ordinarily is again. A side you lock for one reality keeps the ordinary key until you give another. A side that is a wall in every reality is opened in one with `open`:
 
 ```sharp
 > @world/wall Wilds/4,4/n=wall,A fallen oak blocks the path.
@@ -116,7 +116,7 @@ The map's kind, its size and its place inside other maps are the same in every r
 
 ## Walking
 
-A player walks in the realities they are present in: those they transmit, receive, and the map transmits. When they are present in several, a way is open if it is open in any of them. Seeing a reality is not enough to walk in it.
+A player walks in the realities they are present in: those they transmit, receive, and the map transmits. When they are present in several, a way is open if it is open in any of them. Seeing a reality is not enough to walk in it, and someone present in none of the map's realities cannot walk on it.
 
 - A mortal who transmits `normal` is stopped by the wall.
 - A seer who receives `normal umbra` and transmits `normal` sees the gap in the umbra and is stopped too.
@@ -137,7 +137,7 @@ The switch changes what is drawn, not where the player is. The choice is kept on
 
 ## Realities in functions
 
-[worldcell()], [worldrow()], [worlddraw()] and [worldway()] take `<map>/<reality>` for the map. Without one, they read the ordinary map; `worldway()` with a mover reads the realities that mover walks in. A reality that does not exist, or that you do not receive on that map, gives `#-1 NO SUCH REALITY`.
+[worldcell()], [worldrow()], [worlddraw()] and [worldway()] take `<map>/<reality>` for the map. Without one, they read the ordinary map; `worldway()` with a mover reads the realities that mover walks in, and gives `none` when there are none. A reality that does not exist, or that you do not receive on that map, gives `#-1 NO SUCH REALITY`.
 
 [mapdraw()] and [mapinfo()] take one in the position: `<map>/<reality>/<x> <y>`, or `<room>/<reality>`. Without one, they use the reality the player last chose.
 

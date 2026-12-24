@@ -7345,8 +7345,14 @@
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
     <value>То, что вы рисуете и настраиваете, относится только к: {0}. Комнаты, выходы, название и размер карты одинаковы во всех реальностях.</value>
   </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>Реальность, у которой есть свой рельеф, сторона или настройка, сохраняет их.</value>
+  </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Настроено только для: {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Карта покажет здесь обычные настройки, когда вы примените изменения.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Как во всех реальностях</value>

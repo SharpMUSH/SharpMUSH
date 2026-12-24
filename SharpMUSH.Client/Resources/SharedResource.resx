@@ -11329,8 +11329,14 @@
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
     <value>What you paint and set is for {0} alone. Rooms, exits and the map's name and size are the same in every reality.</value>
   </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>A reality that has its own terrain, side or setting keeps it.</value>
+  </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Set for {0} alone</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>The map shows the ordinary settings here once you apply.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>As in every reality</value>

@@ -103,7 +103,7 @@ public class WorldRealityIntegrationTests
 	[Test]
 	public async Task SomeoneWalksInTheRealitiesTheyArePresentIn()
 	{
-		var (map, _) = await WildsAsync();
+		var (map, number) = await WildsAsync();
 		var mortal = await PlayerAsync("normal", "normal");
 		var seer = await PlayerAsync("normal umbra", "normal");
 		var spirit = await PlayerAsync("normal umbra", "umbra");
@@ -115,6 +115,9 @@ public class WorldRealityIntegrationTests
 		await Assert.That(await North(spirit)).IsEqualTo("open");
 		await Assert.That(await North(both)).IsEqualTo("open");
 		await Assert.That(await Eval($"worldway({map}/umbra,2,2,0,n,state,#{mortal.Number})")).IsEqualTo("open").Because("a reality named is the one asked about");
+
+		var ghost = await PlayerAsync("normal umbra", "dream");
+		await Assert.That(await Eval($"worldway(#{number},0,0,0,n,state reason,me,|)", ghost)).IsEqualTo("none|").Because("they are in none of the map's realities");
 	}
 
 	[Test]
@@ -244,7 +247,7 @@ public class WorldRealityIntegrationTests
 	/// <summary>An attribute the world-grid package gives the parent of the rooms a map lends.</summary>
 	private static string CellAttribute(string name)
 	{
-		var package = File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "examples", "packages", "world-grid", "package.yaml"));
+		var package = File.ReadAllText(Path.Join(TestPaths.RepositoryRoot, "examples", "packages", "world-grid", "package.yaml"));
 		var at = package.IndexOf($"      {name}: |-\n", StringComparison.Ordinal);
 		return package[at..].Split('\n')[1].Trim();
 	}
@@ -277,6 +280,9 @@ public class WorldRealityIntegrationTests
 		await God($"@world/paint {map}/umbra/9,9=crypt");
 		var crypt = await Eval($"worldroom(#{number},9,9)");
 		await Assert.That(await Eval($"txlevel({crypt})")).IsEqualTo("umbra").Because("the ordinary map has nothing there");
+		await God($"@world/paint {map}/umbra/9,9");
+		await Assert.That(await Eval($"worldroom(#{number},9,9)")).IsEqualTo(crypt);
+		await Assert.That(await Eval($"txlevel({crypt})")).IsEqualTo("umbra").Because("a room whose place was erased is shown to nobody new");
 		await God($"@world/paint {map}/9,9=forest");
 		await Assert.That(await Eval($"worldroom(#{number},9,9)")).IsEqualTo(crypt);
 		await Assert.That(await Eval($"txlevel({crypt})")).IsEqualTo("normal umbra");
@@ -319,6 +325,78 @@ public class WorldRealityIntegrationTests
 
 		await Assert.That(await Items("normal")).IsEquivalentTo(["2,2 a/b/castle 2"]);
 		await Assert.That(await Items("umbra")).IsEquivalentTo(["3,3 a/b/ruin 1"]).Because("an empty picture takes the ordinary one away");
+	}
+
+	[Test]
+	public async Task AWayIsLockedForOneRealityAndPutBack()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Roads");
+		await God($"@create {map}");
+		await God($"@world/create {map}=graph");
+		await God($"@reality/tx {await Eval($"num({map})")}=normal umbra");
+		await God($"@world/paint {map}/0,0:1,0=town");
+		await God($"@world/link {map}/0,0=1,0,Old Road;road");
+		await God($"@world/wall {map}/0,0/road=wall,Fallen stones.");
+		await God($"@world/wall {map}/umbra/0,0/road=open");
+		await Assert.That(await Eval($"worldway({map},0,0,0,road)/[worldway({map}/umbra,0,0,0,road)]")).IsEqualTo("wall/open");
+
+		await Assert.That(await God($"@world/wall {map}/umbra/0,0/road=", "way")).Contains("The way Old Road out of 0,0,0 in umbra is as it ordinarily is.");
+		await Assert.That(await Eval($"worldway({map}/umbra,0,0,0,road,state reason,,|)")).IsEqualTo("wall|Fallen stones.");
+		await God($"@world/wall {map}/umbra/0,0/road=open");
+		await God($"@world/lock {map}/umbra/0,0/road=");
+		await Assert.That(await Eval($"worldway({map}/umbra,0,0,0,road)")).IsEqualTo("wall");
+	}
+
+	[Test]
+	public async Task ALegendDescriptionOfNoneLeavesTheTerrainsLabel()
+	{
+		var (map, number) = await WildsAsync();
+		var parent = TestIsolationHelpers.GenerateUniqueName("CellParent");
+		await God($"@create {parent}");
+		await God($"&DESCRIBE {parent}={CellAttribute("DESCRIBE")}");
+		await God($"&MAP`CELLPARENT {map}={await Eval($"num({parent})")}");
+		await God($"&MAP`LEGEND`FOREST`DESC {map}=Tall pines.");
+		var room = await Eval($"worldroom(#{number},0,0)");
+		await God($"@set {room}=visual");
+		var seer = await PlayerAsync("normal umbra", "normal umbra");
+		await God($"&PREF`PORTAL`MAP`REALITY #{seer.Number}=umbra");
+		Task<string> Described() => Eval($"u({room}/DESCRIBE)", seer);
+
+		await Assert.That(await Described()).IsEqualTo("Tall pines.");
+		await God($"&MAP`REALITY`UMBRA`LEGEND`FOREST`DESC {map}=Pale trunks.");
+		await Assert.That(await Described()).IsEqualTo("Pale trunks.");
+		await God($"&MAP`REALITY`UMBRA`LEGEND`FOREST`DESC {map}=none");
+		await Assert.That(await Described()).IsEqualTo("Spirit wood.");
+	}
+
+	[Test]
+	public async Task ALevelIsTitledAsTheRealityOnShowCallsIt()
+	{
+		var (map, _) = await WildsAsync();
+		var holder = TestIsolationHelpers.GenerateUniqueName("MapCommand");
+		await God($"@create {holder}");
+		var package = File.ReadAllText(Path.Join(TestPaths.RepositoryRoot, "examples", "packages", "world-map", "package.yaml"));
+		var title = package[package.IndexOf("      FUN`TITLE:\n", StringComparison.Ordinal)..].Split('\n')[2].Trim();
+		await God($"&FUN`TITLE {holder}={title}");
+		await God($"&MAP`LEVEL`1 {map}=Upper floor");
+		Task<string> Title(string shown) => Eval($"u({holder}/FUN`TITLE,num({map}),1,,{shown})");
+
+		await Assert.That(await Title("umbra")).IsEqualTo($"{map} · Upper floor");
+		await God($"&MAP`REALITY`UMBRA`LEVEL`1 {map}=Canopy");
+		await Assert.That(await Title("umbra") + "/" + await Title("normal")).IsEqualTo($"{map} · Canopy/{map} · Upper floor");
+		await God($"&MAP`REALITY`UMBRA`LEVEL`1 {map}=none");
+		await Assert.That(await Title("umbra")).IsEqualTo($"{map} · Level 1");
+	}
+
+	[Test]
+	public async Task ARealityThereIsNotIsToldApartFromABadPlace()
+	{
+		var (map, number) = await WildsAsync();
+		var room = await Eval($"worldroom(#{number},1,1)");
+
+		await Assert.That(await Eval($"mapdraw(,{room}/shadow)/[mapdraw(,{map}/shadow/1 1)]")).IsEqualTo("#-1 NO SUCH REALITY/#-1 NO SUCH REALITY");
+		await Assert.That(await Eval($"mapdraw(,{map}/1 x)")).IsEqualTo("#-1 BAD PLACE");
+		await Assert.That(await God($"think worldmap({map},realities,,Nobody{map})", "can't see")).IsNotEmpty().Because("a lookup that finds no one says so");
 	}
 
 	[Test]

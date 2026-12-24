@@ -7343,10 +7343,16 @@
     <value>Doar {0}</value>
   </data>
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
-    <value>Ce pictezi și setezi este doar pentru {0}. Camerele, ieșirile, numele și dimensiunea hărții sunt aceleași în toate realitățile.</value>
+    <value>Ce pictați și setați este doar pentru {0}. Camerele, ieșirile, numele și dimensiunea hărții sunt aceleași în toate realitățile.</value>
+  </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>O realitate care are propriul teren, propria latură sau setare le păstrează.</value>
   </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Setat doar pentru {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Harta va arăta aici setările obișnuite după ce aplicați modificările.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Ca în toate realitățile</value>

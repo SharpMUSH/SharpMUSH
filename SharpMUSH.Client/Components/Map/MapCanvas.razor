@@ -1113,7 +1113,7 @@
         Kind(room)?.Label,
         room.Room.People.Count > room.Room.Faded.Count ? Loc["NavMapPeopleCount", room.Room.People.Count - room.Room.Faded.Count].Value : null,
         room.Room.Faded.Count > 0 ? Loc["NavMapPeopleElsewhere", room.Room.Faded.Count].Value : null,
-        room.Placed && Layout.Space is not null && Layout.Spot(room) is var (x, y, _) ? Elsewhere((int)x, (int)y) : null,
+        room.Placed && Layout.Space is not null && Layout.Spot(room) is { } spot ? Elsewhere((int)spot.X, (int)spot.Y) : null,
         here ? Loc["NavMapYouAreHere"].Value : null,
     }.Where(part => part is not null));
 

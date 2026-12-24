@@ -716,7 +716,7 @@ public class MapPlanTests
 			new MapStep("@world/paint #50/umbra/1,1,0=mire", "worldcell(#50/umbra,1,1,0)", "mire"),
 			new("@world/paint #50/umbra/2,2,0=", "comp(worldcell(#50/umbra,2,2,0),worldcell(#50,2,2,0))", "0"),
 			new("@world/wall #50/umbra/1,1,0/n=wall,Thorns.", "t(match(wall none closed,worldway(#50/umbra,1,1,0,n)))", "1"),
-			new("@world/wall #50/umbra/1,1,0/e=", "comp(worldway(#50/umbra,1,1,0,e),worldway(#50,1,1,0,e))", "0"),
+			new("@world/wall #50/umbra/1,1,0/e=", "cor(strmatch(worldway(#50,1,1,0,e),none),not(comp(worldway(#50/umbra,1,1,0,e),worldway(#50,1,1,0,e))))", "1"),
 			new("@world/place #50/umbra/1,1,0=Bog", "worldcell(#50/umbra,1,1,0,name)", "Bog"),
 			new("@world/data/merge #50/umbra/1,1,0={\"render\":{\"hidden\":false}}", "t(strmatch(worldcell(#50/umbra,1,1,0,data),*\"hidden\":true*))", "0"),
 		]);
@@ -763,6 +763,36 @@ public class MapPlanTests
 
 		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(["&MAP`REALITY`UMBRA`TILES #50="]);
 		await Assert.That(plan.OwnSettings).IsEquivalentTo(["MAP`LEGEND`FOREST`LABEL"]);
+	}
+
+	[Test]
+	public async Task ASettingChangedAgainAfterItWasResetStaysChanged()
+	{
+		var plan = new MapPlan(Umbra(new("land/spirit") { OwnSet = "land/spirit" }));
+
+		plan.ResetSetting("MAP`TILES");
+		plan.SetTiles("land/overworld");
+		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(["&MAP`REALITY`UMBRA`TILES #50=land/overworld"]);
+		plan.Drop(plan.Changes.Single().Key);
+
+		plan.SetLegend("forest", "Ghost wood", "red", "forest");
+		plan.ResetSetting("MAP`LEGEND`FOREST`LABEL");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`REALITY`UMBRA`LEGEND`FOREST`TONE #50=red", "&MAP`REALITY`UMBRA`LEGEND`FOREST`LABEL #50="])
+			.Because("only the field that was reset is given up");
+		await Assert.That((plan.Preview().Legend.Single().Label, plan.Preview().Legend.Single().Tone)).IsEqualTo(("Spirit wood", "red"));
+		plan.SetLegend("forest", "Pale wood", "red", "forest");
+		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(["&MAP`REALITY`UMBRA`LEGEND`FOREST`LABEL #50=Pale wood", "&MAP`REALITY`UMBRA`LEGEND`FOREST`TONE #50=red"]);
+	}
+
+	[Test]
+	public async Task AWayRemovedForARealityMayLeaveTheOrdinaryOne()
+	{
+		var plan = new MapPlan(Umbra());
+
+		plan.Unlink(4, 2, 1, "back");
+
+		await Assert.That(plan.Changes.Single().Steps.Single()).IsEqualTo(
+			new MapStep("@world/link #50/umbra/4,2,1/back", "comp(worldway(#50/umbra,4,2,1,back,to),worldway(#50,4,2,1,back,to))", "0"));
 	}
 
 	[Test]

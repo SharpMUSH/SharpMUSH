@@ -9,6 +9,7 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 	public const string ConfigurationKey = "sharpmush.reality.config.v1";
 	public const string ObjectKey = "sharpmush.reality.object.v1";
 	private readonly SemaphoreSlim configurationGate = new(1, 1);
+	private readonly SemaphoreSlim objectGate = new(1, 1);
 	private RealityConfiguration? configuration;
 
 	public async ValueTask<bool> IsEnabledAsync(CancellationToken ct = default)
@@ -58,8 +59,8 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 		=> config.Layers.Where(layer => receiver.Receive.Contains(layer, StringComparer.OrdinalIgnoreCase)
 			&& target.Transmit.Contains(layer, StringComparer.OrdinalIgnoreCase));
 
-	public async ValueTask<string?> LayerAsync(string name, CancellationToken ct = default)
-		=> (await ConfigurationAsync(ct)).Layer(name);
+	public async ValueTask<Found<string>> LayerAsync(string name, CancellationToken ct = default)
+		=> (await ConfigurationAsync(ct)).Layer(name) is { } layer ? layer : new NotFound();
 
 	public async ValueTask<IReadOnlyList<string>> PerceivedAsync(DBRef receiver, DBRef target, CancellationToken ct = default)
 		=> await SharedAsync(receiver, target, present: false, ct);
@@ -86,11 +87,18 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 
 	public async ValueTask TransmitAsAsync(DBRef target, DBRef source, IReadOnlyCollection<string>? among = null, CancellationToken ct = default)
 	{
-		if (await ReadObjectCoreAsync(source, false, ct) is not { } from || await ReadObjectCoreAsync(target, false, ct) is not { } to) return;
+		ct = ReadToken(ct);
+		if (await ReadObjectCoreAsync(source, false, ct) is not { } from
+			|| await objects.GetObjectNodeAsync(target, ct) is not AnySharpObject found || found.Object().Id is not { } id) return;
 		string[] transmit = [.. from.Transmit.Where(layer => among is null || among.Contains(layer, StringComparer.OrdinalIgnoreCase))];
-		if (transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit)
-			|| await objects.GetObjectNodeAsync(target, ReadToken(ct)) is not AnySharpObject found || found.Object().Id is not { } id) return;
-		await SaveObjectAsync(id, to with { Transmit = transmit }, ReadToken(ct));
+		// Read and written as one, so that what someone else saves for the target meanwhile is not put back.
+		await objectGate.WaitAsync(ct);
+		try
+		{
+			if (await ReadObjectCoreAsync(target, false, ct) is { } to && !transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit))
+				await store.SetExpandedObjectData(id, ObjectKey, to with { Transmit = transmit }, ct);
+		}
+		finally { objectGate.Release(); }
 	}
 
 	public async ValueTask<RealityConfiguration> ConfigurationAsync(CancellationToken ct = default)
@@ -155,7 +163,11 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 	}
 
 	internal async ValueTask SaveObjectAsync(string id, ObjectReality value, CancellationToken ct)
-		=> await store.SetExpandedObjectData(id, ObjectKey, value, ct);
+	{
+		await objectGate.WaitAsync(ct);
+		try { await store.SetExpandedObjectData(id, ObjectKey, value, ct); }
+		finally { objectGate.Release(); }
+	}
 
 	// Engine callers inherit the queue deadline; web/admin callers retain their
 	// explicit request token. Resolve scan tokens at invocation, not capture time.

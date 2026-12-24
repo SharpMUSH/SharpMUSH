@@ -25,7 +25,7 @@ public sealed record MapRealityChoice(string? Shown, IReadOnlyList<string> Perce
 		var perceived = await layers.PerceivedAsync(viewer.Object().DBRef, map.Object().DBRef, ct);
 		if (perceived.Count < 2) return perceived.Count == 0 ? Ordinary : new(perceived[0], perceived);
 		return new(Of(asked) ?? Of(await ChosenAsync(attributes, viewer))
-			?? (await layers.PresentAsync(viewer.Object().DBRef, map.Object().DBRef, ct)).FirstOrDefault() ?? perceived[0], perceived);
+			?? (await layers.PresentAsync(viewer.Object().DBRef, map.Object().DBRef, ct)).FirstOrDefault(perceived.Contains) ?? perceived[0], perceived);
 
 		string? Of(string? name) => perceived.FirstOrDefault(layer => string.Equals(layer, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 	}

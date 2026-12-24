@@ -282,6 +282,10 @@
             }
         </ul>
     }
+    @if (Plan.Changes.Any(change => change.Kind == MapChangeKind.ResetSetting && change.Reality == Plan.Reality))
+    {
+        <p class="map-builder-note">@Loc["NavMapRealityResetNote"]</p>
+    }
 </div>
 
 @code {

@@ -183,6 +183,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The reads of the moor and its places, as their queries, and what was put in <c>api/preferences</c>.</summary>
 	public List<string> MoorAsked { get; } = [];
+
+	/// <summary>The beginning of the reads of the moor that fail from now on; null when none do.</summary>
+	public string? MoorFails { get; set; }
 	public List<string> Preferred { get; } = [];
 
 	/// <summary>The windows of the wilds' places read, as their queries.</summary>
@@ -282,6 +285,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path is "api/maps/66" or "api/maps/66/cells")
 		{
 			MoorAsked.Add($"{path[9..]}{request.RequestUri.Query}");
+			if (MoorFails is { } fails && MoorAsked[^1].StartsWith(fails, StringComparison.Ordinal)) return new(HttpStatusCode.InternalServerError);
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
 			var reality = query["reality"];
 			if (path == "api/maps/66") return Json(MoorMap(reality switch { "*" => null, null => "normal", _ => reality }));
@@ -638,6 +642,34 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(planned.Count).IsEqualTo(2).Because("what was planned for every reality stays in the plan");
 		await Assert.That(planned[0]).DoesNotContain("The Umbra:");
 		await Assert.That(planned[1]).Contains("The Umbra: ").And.Contains("@world/paint #66/umbra/");
+	}
+
+	[Test]
+	public async Task ThePlacesOfOneRealityAreNeverLeftUnderAnother()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		_api.MoorFails = "66/cells";
+
+		await RealityChip(cut, "The Umbra").ClickAsync();
+
+		cut.WaitForState(() => cut.FindAll("rect.map-place").Count == 0);
+		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
+	}
+
+	[Test]
+	public async Task AMapThatCannotBeReadForEveryRealityIsNotEditedForOne()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
+		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		_api.MoorFails = "66?";
+
+		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+
+		await Assert.That(cut.FindAll(".map-editing")).IsEmpty();
+		await Assert.That(RealityChip(cut, "normal").GetAttribute("aria-checked")).IsEqualTo("true");
 	}
 
 	[Test]

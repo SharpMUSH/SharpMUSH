@@ -7345,8 +7345,14 @@
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
     <value>Det du målar och ställer in gäller bara för {0}. Rum, utgångar och kartans namn och storlek är desamma i alla verkligheter.</value>
   </data>
+  <data name="NavMapRealityEveryNote" xml:space="preserve">
+    <value>En verklighet som har egen terräng, sida eller inställning behåller den.</value>
+  </data>
   <data name="NavMapRealityOwn" xml:space="preserve">
     <value>Inställt bara för {0}</value>
+  </data>
+  <data name="NavMapRealityResetNote" xml:space="preserve">
+    <value>Kartan visar de vanliga inställningarna här när du verkställer ändringarna.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Som i alla verkligheter</value>

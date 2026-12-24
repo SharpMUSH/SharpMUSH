@@ -98,7 +98,7 @@ public static class WorldFunctions
 				if (named is [_, { Length: > 0 } name])
 				{
 					var layers = parser.ServiceProvider.GetRequiredService<IRealityLayers>();
-					if (await layers.LayerAsync(name) is not { } reality
+					if (await layers.LayerAsync(name) is not string reality
 						|| (!examine && !(await layers.PerceivedAsync(executor.Object().DBRef, map.Object().DBRef)).Contains(reality)))
 						return new CallState(NoSuchReality);
 					reading = reading.In(reality, attributes);
@@ -394,11 +394,13 @@ public static class WorldFunctions
 	{
 		var executor = await WorldMaps.ExecutorAsync(parser);
 		if (Arg(parser, index) is not { Length: > 0 } name) return executor;
-		if (await parser.ServiceProvider.GetRequiredService<ILocateService>().Locate(parser, executor, executor, name, LocateFlags.All) is not AnySharpObject found)
-			return new CallState(ErrorMessages.Returns.NoMatch);
-		if (found.Object().DBRef.Number != executor.Object().DBRef.Number && !reading.Examine)
-			return new CallState(ErrorMessages.Returns.PermissionDenied);
-		return found;
+		switch (await parser.ServiceProvider.GetRequiredService<ILocateService>()
+			.LocateAndNotifyIfInvalidWithCallState(parser, executor, executor, name, LocateFlags.All))
+		{
+			case Error<CallState> error: return error.Value;
+			case AnySharpObject found when found.Object().DBRef.Number == executor.Object().DBRef.Number || reading.Examine: return found;
+			default: return new CallState(ErrorMessages.Returns.PermissionDenied);
+		}
 	}
 
 	private static WorldValue MapValue(Reading reading, MapField field)
@@ -474,13 +476,12 @@ public static class WorldFunctions
 			WorldWay? found = null;
 			foreach (var land in lands)
 			{
-				var each = direction is not null
-					? await WorldWays.WayAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, direction, unlock)
-					: await WorldWays.LinkAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, Arg(parser, 4), unlock);
+				var each = await WayAsync(land);
 				if (found is null || each.State < found.State) found = each;
 				if (found.State == WorldWayState.Open) break;
 			}
-			var way = found!;
+			// With reality on, someone in none of the map's realities has no way through any of them.
+			var way = found ?? await WayAsync(reading) with { State = WorldWayState.None, Reason = null };
 			return Result(parser, fields, [.. fields.Fields.Select(field => (field, field switch
 			{
 				WayField.State => (WorldValue)way.StateWord,
@@ -489,18 +490,23 @@ public static class WorldFunctions
 				_ when graph && way.State == WorldWayState.None => "",
 				_ => way.To.ToString(),
 			}))], 7);
+
+			ValueTask<WorldWay> WayAsync(Reading land) => direction is not null
+				? WorldWays.WayAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, direction, unlock)
+				: WorldWays.LinkAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, Arg(parser, 4), unlock);
 		});
 
 	/// <summary>
 	/// The map as each reality <paramref name="mover"/> walks in has it: those of the map they are present in, or its
-	/// ordinary land when there is none.
+	/// ordinary land while reality is disabled.
 	/// </summary>
 	private static async ValueTask<IReadOnlyList<Reading>> WalkedAsync(IMUSHCodeParser parser, Reading reading, AnySharpObject mover)
 	{
+		if (!await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync()) return [reading];
 		var present = await parser.ServiceProvider.GetRequiredService<IRealityLayers>()
 			.PresentAsync(mover.Object().DBRef, reading.Map.Object().DBRef);
 		var attributes = parser.ServiceProvider.GetRequiredService<IAttributeService>();
-		return present.Count == 0 ? [reading] : [.. present.Select(reality => reading.In(reality, attributes))];
+		return [.. present.Select(reality => reading.In(reality, attributes))];
 	}
 
 	/// <summary>

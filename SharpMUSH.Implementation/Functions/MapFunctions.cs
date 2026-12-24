@@ -199,8 +199,10 @@ public partial class Functions
 		string? reality = null;
 		if (named.LastIndexOf('/') is >= 0 and var slash)
 		{
-			reality = await layers.LayerAsync(named[(slash + 1)..].Trim(), ct);
-			if (reality is null) return new CallState(position is null ? MapBadPlace : MapNoReality);
+			var layer = named[(slash + 1)..].Trim();
+			if (await layers.LayerAsync(layer, ct) is not string known)
+				return new CallState(position is null && !(RealityPolicy.ValidLayerName(layer) && layer.Any(char.IsAsciiLetter)) ? MapBadPlace : MapNoReality);
+			reality = known;
 			named = named[..slash].Trim();
 		}
 		if (named.Length == 0 && position is null)
@@ -271,7 +273,7 @@ public partial class Functions
 			if (read.Space is null) return new Error<string>(MapNoWorld);
 			if (place is not { } at) return new Error<string>(MapNoPlace);
 			var view = PlaceDrawing.View.Of(read.Space, at, sheet.Width, sheet.Height);
-			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null, asked: reality) is MapCellsDto window ? window.Cells : [];
+			var cells = !view.Empty && await reader.CellsAsync(viewer, number, view.Window, ct, unpublished: told is not null, asked: read.Reality ?? reality) is MapCellsDto window ? window.Cells : [];
 			return Seen(PlaceDrawing.Of(read, view, cells, sheet.Mark));
 		}
 		return RoomDrawing.Of(read, centre, sheet.Width, sheet.Height, sheet.Mark) is { } drawing ? Seen(drawing) : new Error<string>(MapNoPlace);
