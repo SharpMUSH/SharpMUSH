@@ -226,6 +226,29 @@ public class IdSetStoreTests : LightningDatabaseFixture
 	}
 
 	[Test]
+	public async Task Undefining_TakesTheSetOffWhatTheRecoverListHolds()
+	{
+		var god = (await Db.GetObjectNodeAsync(Holder)).Expect<SharpPlayer>();
+		var room = await Db.CreateRoomAsync("Hall", god);
+		await Db.DefineIdSetAsync("VISITORS", Holder);
+		await ChangeAsync(Set("KEPT", room), "1:5", IdSetChange.Add);
+		var without = await RetiredBytesAsync();
+		await ChangeAsync(Set("VISITORS", room), "1:5 9000", IdSetChange.Add);
+		await Assert.That(await RetiredBytesAsync(leave: true)).IsGreaterThan(without);
+
+		await Db.UndefineIdSetAsync("VISITORS");
+		await Assert.That((await Db.MeasureRecoverListAsync()).Bytes).IsEqualTo(without);
+
+		async Task<long> RetiredBytesAsync(bool leave = false)
+		{
+			await Db.RetireObjectAsync(room, null);
+			var bytes = (await Db.MeasureRecoverListAsync()).Bytes;
+			if (!leave) await Db.RestoreRecoverEntryAsync(new RecoverRestore(room, Holder, Holder, null, null, null, false));
+			return bytes;
+		}
+	}
+
+	[Test]
 	public async Task ADefinition_NamesItsOwner_AndIsThereAfterARestart()
 	{
 		var god = (await Db.GetObjectNodeAsync(Holder)).Expect<SharpPlayer>();

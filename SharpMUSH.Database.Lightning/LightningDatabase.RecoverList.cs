@@ -224,7 +224,11 @@ public partial class LightningDatabase
 	private static long ContentBytes(ITx tx, long n)
 		=> new[] { (Tables.AttrMeta, Keys.AttrPrefix(n)), (Tables.AttrVal, Keys.AttrPrefix(n)), (Tables.ExpandedObj, Keys.Composite(n, "")),
 				(Tables.IdSet, Keys.AttrPrefix(n)) }
-			.Sum(part => tx.Range(part.Item1, part.Item2).Sum(row => (long)row.Key.Length + row.Value.Length));
+			.Sum(part => RowBytes(tx, part.Item1, part.Item2));
+
+	/// <summary>What the rows of <paramref name="table"/> under <paramref name="prefix"/> occupy, keys and values.</summary>
+	private static long RowBytes(ITx tx, TableDef table, byte[] prefix)
+		=> tx.Range(table, prefix).Sum(row => (long)row.Key.Length + row.Value.Length);
 
 	/// <summary>The players holding any of <paramref name="names"/>, by name or alias.</summary>
 	private static IEnumerable<long> NamedPlayers(ITx tx, IEnumerable<string> names)

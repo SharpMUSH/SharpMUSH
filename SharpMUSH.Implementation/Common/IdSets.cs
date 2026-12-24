@@ -64,9 +64,17 @@ internal static class IdSets
 	public static async ValueTask<List<(IdSetSummary Set, AnySharpObject Owner)>> ReadableSetsAsync(IMUSHCodeParser parser,
 		AnySharpObject executor, AnySharpObject holder)
 	{
-		var sets = await Requests(parser).Send(new GetIdSetsQuery(holder.Object().DBRef), ExecutionBudget.CurrentToken);
-		var owners = (await ReadableDefinitionsAsync(parser, executor)).ToDictionary(entry => entry.Name, entry => entry.Owner);
-		return [.. sets.Where(set => owners.ContainsKey(set.Name)).Select(set => (set, owners[set.Name]))];
+		var readable = new List<(IdSetSummary, AnySharpObject)>();
+		foreach (var set in await Requests(parser).Send(new GetIdSetsQuery(holder.Object().DBRef), ExecutionBudget.CurrentToken))
+		{
+			if (await Requests(parser).Send(new GetIdSetDefinitionQuery(set.Name), ExecutionBudget.CurrentToken) is IdSetDefinition definition
+				&& await ReadableOwnerAsync(parser, executor, definition) is AnySharpObject owner)
+			{
+				readable.Add((set, owner));
+			}
+		}
+
+		return readable;
 	}
 
 	/// <summary>The set names whose sets <paramref name="executor"/> may read, each with its owner.</summary>
@@ -75,12 +83,15 @@ internal static class IdSets
 		var readable = new List<(string, AnySharpObject)>();
 		foreach (var definition in await Requests(parser).Send(new GetIdSetDefinitionsQuery(), ExecutionBudget.CurrentToken))
 		{
-			if (await OwnerAsync(parser, definition) is AnySharpObject owner && await Permissions(parser).Oversees(executor, owner))
-				readable.Add((definition.Name, owner));
+			if (await ReadableOwnerAsync(parser, executor, definition) is AnySharpObject owner) readable.Add((definition.Name, owner));
 		}
 
 		return readable;
 	}
+
+	/// <summary>The owner of a definition's sets when <paramref name="executor"/> may read them, else none.</summary>
+	private static async ValueTask<AnyOptionalSharpObject> ReadableOwnerAsync(IMUSHCodeParser parser, AnySharpObject executor, IdSetDefinition definition)
+		=> await OwnerAsync(parser, definition) is AnySharpObject owner && await Permissions(parser).Oversees(executor, owner) ? owner : new None();
 
 	/// <summary>The object that owns a definition's sets, or none when it is gone.</summary>
 	public static ValueTask<AnyOptionalSharpObject> OwnerAsync(IMUSHCodeParser parser, IdSetDefinition definition)

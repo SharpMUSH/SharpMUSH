@@ -85,7 +85,17 @@ public partial class LightningDatabase
 		{
 			if (!tx.Delete(Tables.IdSetDefinition, Keys.Str(name))) return false;
 
-			foreach (var holder in HoldersOf(tx, name)) tx.DeletePrefix(Tables.IdSet, [.. Keys.Attr(holder, name), 0]);
+			foreach (var holder in HoldersOf(tx, name))
+			{
+				byte[] set = [.. Keys.Attr(holder, name), 0];
+				if (ReadRecover(tx, holder) is { } entry)
+				{
+					tx.PutRecord(Tables.Recover, Keys.Dbref(holder), entry with { Bytes = entry.Bytes - RowBytes(tx, Tables.IdSet, set) });
+				}
+
+				tx.DeletePrefix(Tables.IdSet, set);
+			}
+
 			return true;
 		}, cancellationToken);
 
