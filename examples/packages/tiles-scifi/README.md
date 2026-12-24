@@ -26,7 +26,7 @@ Stars, planets, asteroids, nebulae, stations, jump gates and a black hole, joine
 
 Palettes: Star chart, Dying stars.
 
-For a sky layer: Ships, Comets.
+For a sky effect: Ships, Comets.
 
 Four places in a square are drawn as one large picture for: `star`, `station`, `hole`.
 
@@ -55,7 +55,7 @@ The inside of a space station: corridors, a bridge, a reactor, quarters, a hanga
 
 Palettes: Red alert, Power down, Otherworld.
 
-For a sky layer: Drones.
+For a sky effect: Drones.
 
 Four places in a square are drawn as one large picture for: `bridge`, `reactor`, `hangar`.
 
@@ -88,7 +88,7 @@ A colony on another world, with domes, landing pads, mesas and strange plants.
 
 Palettes: Night, Ice world, Green world, Otherworld.
 
-For a sky layer: Skiffs, Sky rays.
+For a sky effect: Skiffs, Sky rays.
 
 Four places in a square are drawn as one large picture for: `wreck`, `port`, `base`.
 
@@ -121,7 +121,7 @@ Towers and bars under neon signs, slums, a rail line and flying cars.
 
 Palettes: Wet night, Dawn, Otherworld.
 
-For a sky layer: Flying cars.
+For a sky effect: Flying cars.
 
 Four places in a square are drawn as one large picture for: `corp`.
 
@@ -144,7 +144,7 @@ Four places in a square are drawn as one large picture for: `corp`.
 
 ## Light, weather and air
 
-The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+The package adds these to the kinds of effect in a map's settings, for any map, painted with these sets or others:
 
 | Kind | What it shows |
 |---|---|
@@ -155,7 +155,7 @@ The package adds these to the kinds of layer in a map's settings, for any map, p
 In the game:
 
 ```
-&MAP`LAYERS`AIR Westmarch={"kind":"tiles-scifi/neon-rain"}
+&MAP`EFFECT`AIR Westmarch={"kind":"tiles-scifi/neon-rain"}
 ```
 
 The pictures are original to this package.

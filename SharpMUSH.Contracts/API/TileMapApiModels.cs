@@ -15,7 +15,7 @@ namespace SharpMUSH.Library.API;
 public sealed record TileMapSummaryDto(string Key, string Name, string Package, string Preview, IReadOnlyList<TileGroundDto> Grounds,
 	IReadOnlyList<TilePaletteNameDto> Palettes, PackageCredits? Credits = null)
 {
-	/// <summary>What may fly or fall over the land, for a sky layer's <c>sprite</c>.</summary>
+	/// <summary>What may fly or fall over the land, for a sky effect's <c>sprite</c>.</summary>
 	public IReadOnlyList<TilePaletteNameDto> Sky { get; init; } = [];
 
 	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
@@ -35,8 +35,8 @@ public sealed record TilePaletteNameDto(string Id, string Name);
 /// <summary>Every tile set the game has installed: those that suit its genre first, then in the order they were installed.</summary>
 public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
 {
-	/// <summary>The kinds of layer that packages and plugins bring, besides <see cref="MapLayerKinds.BuiltIn"/>.</summary>
-	public IReadOnlyList<MapLayerKind> LayerKinds { get; init; } = [];
+	/// <summary>The kinds of effect that packages and plugins bring, besides <see cref="MapEffectKinds.BuiltIn"/>.</summary>
+	public IReadOnlyList<MapEffectKind> EffectKinds { get; init; } = [];
 }
 
 /// <summary>
@@ -68,10 +68,10 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	public MapStandingDto? Standing { get; init; }
 
 	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
-	public MapLayersDto? Layers { get; init; }
+	public MapEffectsDto? Effects { get; init; }
 
 	/// <summary>
-	/// The box the ground past the map's edge goes to, when a layer puts any there: left, top, right and bottom, in pixels east
+	/// The box the ground past the map's edge goes to, when an effect puts any there: left, top, right and bottom, in pixels east
 	/// and south of the corner of picture 0, 0. The pictures are empty outside it.
 	/// </summary>
 	public IReadOnlyList<int>? Edge { get; init; }
@@ -82,7 +82,7 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// </summary>
 	public IReadOnlyList<int>? Reach { get; init; }
 
-	/// <summary>Names what the level's layers say: another when one of them changed, for a page left open to read the pictures again.</summary>
+	/// <summary>Names what the level's effects say: another when one of them changed, for a page left open to read the pictures again.</summary>
 	public string Stamp { get; init; } = "";
 
 	/// <summary>The most pictures one read lists.</summary>
@@ -136,15 +136,15 @@ public sealed record MapPaletteDto(string Id, string Name, string Colours, strin
 public sealed record MapLightDto(int Glow = 0, int Clouds = 0, int Mist = 0, int Blur = 0);
 
 /// <summary>
-/// The layers over one level's pictures, for this viewer: what each draws and which places it lies on, worked out from those
+/// The effects over one level's pictures, for this viewer: what each draws and which places it lies on, worked out from those
 /// they may see.
 /// </summary>
 /// <param name="Step">Where places fall in the pictures: a place's middle is x times the first two numbers plus y times the last two, in pixels east and south.</param>
-/// <param name="Layers">From the ground up. The light the tile set itself gives off comes last.</param>
-public sealed record MapLayersDto(IReadOnlyList<int> Step, IReadOnlyList<MapLaidLayerDto> Layers);
+/// <param name="Effects">From the ground up. The light the tile set itself gives off comes last.</param>
+public sealed record MapEffectsDto(IReadOnlyList<int> Step, IReadOnlyList<MapLaidEffectDto> Effects);
 
-/// <summary>One layer, or lights of the tile set that are alike. It lies everywhere when it has neither places nor points.</summary>
-public sealed record MapLaidLayerDto(IReadOnlyList<MapPartDto> Parts)
+/// <summary>One effect, or lights of the tile set that are alike. It lies everywhere when it has neither places nor points.</summary>
+public sealed record MapLaidEffectDto(IReadOnlyList<MapPartDto> Parts)
 {
 	/// <summary>The places it lies on, three numbers for each run of them: x and y of the first, and how many eastward.</summary>
 	public IReadOnlyList<int>? Places { get; init; }
@@ -153,7 +153,7 @@ public sealed record MapLaidLayerDto(IReadOnlyList<MapPartDto> Parts)
 	public IReadOnlyList<int>? Points { get; init; }
 }
 
-/// <summary>One thing a layer draws.</summary>
+/// <summary>One thing an effect draws.</summary>
 /// <param name="Draw">How: the id of a <see cref="MapDrawing"/>.</param>
 /// <param name="Settings">Every setting of that drawing, by id.</param>
 public sealed record MapPartDto(string Draw, IReadOnlyDictionary<string, MapSetting> Settings)
@@ -184,9 +184,9 @@ public sealed record MapPartPictureDto(string Address, int Width, int Height, in
 /// <param name="Height">Tiles above the ground.</param>
 public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, string Motion, double Speed, double Height);
 
-/// <summary>The layers a builder is trying on one level of a map (<c>POST api/maps/{dbref}/layers</c>).</summary>
+/// <summary>The effects a builder is trying on one level of a map (<c>POST api/maps/{dbref}/effects</c>).</summary>
 /// <param name="Detail">The size of a tile in the pictures they go over.</param>
 /// <param name="Tiles">The tile set the pictures are of; null for the map's own.</param>
-/// <param name="Layers">Every layer the plan leaves on the map, by name, as written.</param>
+/// <param name="Effects">Every effect the plan leaves on the map, by name, as written.</param>
 /// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
-public sealed record MapLayersRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Layers, int? Seed = null);
+public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Effects, int? Seed = null);

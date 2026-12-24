@@ -27,7 +27,7 @@ public sealed record InstalledPackageRecord
 	public string? Contributions { get; init; }
 	public string? Styles { get; init; }
 	public string? GlobalStyles { get; init; }
-	public string? MapLayers { get; init; }
+	public string? MapEffects { get; init; }
 	public string[]? Authors { get; init; }
 	public string? License { get; init; }
 	public string? Homepage { get; init; }

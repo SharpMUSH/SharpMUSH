@@ -1,86 +1,70 @@
-using System.Text.Json.Nodes;
-using Microsoft.Extensions.Logging;
-using SharpMUSH.Configuration.Options;
+using Mediator;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
-using SharpMUSH.Library.Plugins;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Services;
 
 /// <summary>
-/// The kinds of map layer that plugins of this start draw with a script of their own (<see cref="IMapEffectSource"/>). A
-/// shipped plugin's are always offered; an installed plugin's while <c>allow_browser_code</c> is on.
+/// What packages and plugins bring for the effects over a map's tile pictures: kinds of effect (<c>map_effects:</c> and the
+/// slot <c>engine/map-effect-kind</c>), and softcode that puts effects on maps (the slot <c>engine/map-effect</c>).
 /// </summary>
-public sealed class MapEffectCatalog(PluginCatalog plugins, IOptionsWrapper<SharpMUSHOptions> options, ILogger<MapEffectCatalog> logger)
+/// <remarks>What the packages bring is kept until the installed ones change, which their ids, revisions and dates tell.</remarks>
+public sealed class MapEffectCatalog(IPackageRegistryService registry, IMediator mediator, PluginMapEffectCatalog effects)
 {
-	/// <param name="Folder">The plugin's folder, which names it in the script's address.</param>
-	/// <param name="ShippedFile">The script on disk, for a plugin the server ships; null for an installed one.</param>
-	private sealed record Entry(MapLayerKind Kind, string Folder, string Script, string? ShippedFile);
+	/// <summary>The slot a softcode package's attribute fills to put effects on maps.</summary>
+	public static readonly string EffectSlot = PackageSlotNames.Full(PackageSlotNames.Engine, "map-effect");
 
-	private readonly Lazy<IReadOnlyList<Entry>> _entries = new(() => Read(plugins, logger));
+	private sealed record Brought(string Signature, IReadOnlyList<MapEffectKind> Kinds, IReadOnlyList<(string Package, DBRef Object, string Attribute)> Fillers);
 
-	/// <summary>The kinds to offer now, each as <c>plugin/kind</c>, their scripts' addresses set.</summary>
-	public IReadOnlyList<MapLayerKind> Offered =>
-		[.. _entries.Value.Where(entry => entry.ShippedFile is not null || options.CurrentValue.Database.AllowBrowserCode).Select(entry => entry.Kind)];
+	private volatile Brought? _brought;
 
-	/// <summary>The path of the script a shipped plugin's effect names, or null when none names it.</summary>
-	public string? ShippedScript(string plugin, string script) =>
-		_entries.Value.FirstOrDefault(entry => entry.ShippedFile is not null && string.Equals(entry.Folder, plugin, StringComparison.Ordinal)
-			&& string.Equals(entry.Script, script, StringComparison.Ordinal))?.ShippedFile;
+	/// <summary>The kinds that packages and plugins bring, as a browser is told of them.</summary>
+	public async ValueTask<IReadOnlyList<MapEffectKind>> ExtraAsync() => [.. (await CurrentAsync()).Kinds.Concat(effects.Offered).Select(kind => kind.Bare())];
 
-	private static IReadOnlyList<Entry> Read(PluginCatalog plugins, ILogger logger)
+	/// <summary>Every kind an effect may be.</summary>
+	public async ValueTask<MapEffectKinds> KindsAsync() => (await CurrentAsync()).Kinds is { Count: 0 } && effects.Offered.Count == 0
+		? MapEffectKinds.BuiltIn : MapEffectKinds.BuiltIn.With((await CurrentAsync()).Kinds.Concat(effects.Offered));
+
+	/// <summary>The packages whose softcode puts effects on maps, in the order it runs.</summary>
+	public async ValueTask<IReadOnlyList<string>> PackagesAsync() => [.. (await CurrentAsync()).Fillers.Select(filler => filler.Package)];
+
+	/// <summary>The softcode that puts effects on maps, in the order it runs; one whose object is gone is left out.</summary>
+	public async ValueTask<IReadOnlyList<(string Package, AnySharpObject Holder, string Attribute)>> FillersAsync(CancellationToken ct)
 	{
-		var entries = new List<Entry>();
-		foreach (var (plugin, source) in plugins.MapEffectSources)
+		var found = new List<(string, AnySharpObject, string)>();
+		foreach (var (package, at, attribute) in (await CurrentAsync()).Fillers)
 		{
-			try
-			{
-				foreach (var effect in source.GetMapEffects())
-				{
-					switch (EntryOf(plugin, effect))
-					{
-						case Entry entry when entries.All(other => other.Kind.Id != entry.Kind.Id): entries.Add(entry); break;
-						case Entry entry: logger.LogWarning("Plugin '{Id}' gives the map effect '{Effect}' twice; the first is used.", plugin.Id, entry.Kind.Id); break;
-						case Error<string> error: logger.LogWarning("Plugin '{Id}' gives the map effect '{Effect}', which cannot be used: {Problem}", plugin.Id, effect.Kind.Id, error.Value); break;
-					}
-				}
-			}
-			catch (Exception ex)
-			{
-				logger.LogWarning(ex, "Plugin '{Id}' threw while giving its map effects; skipping the rest.", plugin.Id);
-			}
+			if (await mediator.Send(new GetObjectNodeQuery(at), ct) is AnySharpObject holder) found.Add((package, holder, attribute));
 		}
 
-		return entries;
+		return found;
+	}
 
-		Result<Entry> EntryOf(IPlugin plugin, MapEffect effect)
-		{
-			if (Path.GetFileName(effect.Script) != effect.Script || !effect.Script.EndsWith(".js", StringComparison.OrdinalIgnoreCase))
-				return new Error<string>($"'{effect.Script}' is not the name of a .js file in the plugin's own folder.");
-			// Held to what a package's kinds are, so no view is asked for more than it can draw.
-			var written = MapLayerKindJson.Write(effect.Kind with { Id = $"{plugin.Id}/{effect.Kind.Id}" }, pictures: true).ToJsonString();
-			return MapLayerKindJson.Read(JsonNode.Parse(written)!.AsObject()) switch
-			{
-				MapLayerKind kind when kind.Parts.Any(part => part.Drawing == MapDrawing.Script) => Placed(plugin, effect, kind),
-				MapLayerKind => new Error<string>("None of its parts is drawn by the script."),
-				Error<string> error => error,
-			};
-		}
+	private async ValueTask<Brought> CurrentAsync()
+	{
+		var installed = await registry.GetInstalledPackagesAsync();
+		var signature = string.Join(';', installed.Where(package => package.MapEffects is not null || package.Contributions is not null)
+			.Select(package => $"{package.Id}@{package.CurrentRevision}@{package.InstalledAt.UtcTicks}"));
+		if (_brought is { } known && known.Signature == signature) return known;
 
-		Entry Placed(IPlugin plugin, MapEffect effect, MapLayerKind kind)
-		{
-			var boot = plugins.Entries.FirstOrDefault(entry => string.Equals(entry.Id, plugin.Id, StringComparison.OrdinalIgnoreCase));
-			var folder = boot is { Directory.Length: > 0 } ? Path.GetFileName(Path.TrimEndingDirectorySeparator(boot.Directory)) : plugin.Id;
-			var file = boot is { Origin: PluginOrigin.BuiltIn, Directory.Length: > 0 } ? Path.GetFullPath(Path.Combine(boot.Directory, effect.Script)) : null;
-			// A new version of the plugin has a new address, so no browser keeps the last one's script.
-			var address = $"/api/plugins/{Uri.EscapeDataString(folder)}/map/{Uri.EscapeDataString(effect.Script)}?v={Uri.EscapeDataString(plugin.Version)}";
-			return new Entry(kind with
-			{
-				Name = kind.Name ?? effect.Kind.Id,
-				Parts = [.. kind.Parts.Select(part => part.Drawing == MapDrawing.Script ? part with { Script = address } : part)],
-			}, folder, effect.Script, file);
-		}
+		var kinds = installed.SelectMany(package => PackageMapEffectsJson.FromJson(package.MapEffects)
+			.Select(kind => kind with { Id = $"{package.Id}/{kind.Id}", Name = kind.Name ?? kind.Id })).ToList();
+		var fillers = installed.SelectMany(package => (package.Contributions ?? []).Where(contribution => contribution.Slot == EffectSlot)
+			.Select(contribution => (package.Id, contribution))).ToList();
+		var dependencies = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+		foreach (var package in fillers.Count > 1 ? installed : [])
+			dependencies[package.Id] = [.. (await registry.GetPackageDependenciesAsync(package.Id)).Select(dependency => dependency.DependsOnId)];
+
+		var placed = await PackageSlotListing.PlacedAsync(registry, installed, fillers);
+		var brought = new Brought(signature, kinds,
+			[.. PackageSlotCheck.Ordered(fillers, [], id => dependencies.GetValueOrDefault(id) ?? []).SelectMany(filler => placed.Where(at => at.Package == filler.Package))]);
+		// While a package is being applied its objects are not known yet: that is read again.
+		return placed.Count < fillers.Count ? brought : _brought = brought;
 	}
 }

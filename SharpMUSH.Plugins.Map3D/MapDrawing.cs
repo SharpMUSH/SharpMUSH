@@ -28,9 +28,9 @@ public sealed record DrawnKind(string Type, string Label, string? Token, string?
 /// in drawing units, and one of their pixels is <paramref name="Across"/> by <paramref name="Down"/> of them.
 /// </summary>
 /// <param name="Types">The terrain types they draw.</param>
-/// <param name="Layers">The level's own light, fog, darkness and creatures; null for none.</param>
+/// <param name="Effects">The level's own light, fog, darkness and creatures; null for none.</param>
 public sealed record DrawnPictures(double X, double Y, double Across, double Down, int Side, bool Smooth, MapPaletteDto Palette,
-	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures, MapStandingDto? Standing, MapLayersDto? Layers, IReadOnlyList<int>? Edge);
+	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures, MapStandingDto? Standing, MapEffectsDto? Effects, IReadOnlyList<int>? Edge);
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
 public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IReadOnlyList<int> Cells, IReadOnlyList<DrawnName> Names,
@@ -189,7 +189,7 @@ public static class MapDrawing
 	}
 
 	public static DrawnPictures Pictures(MapViewPictures read) => new(read.X, read.Y, read.Across, read.Down, read.Pictures.Side, read.Pictures.Smooth,
-		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing, read.Pictures.Layers, read.Pictures.Edge);
+		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing, read.Pictures.Effects, read.Pictures.Edge);
 
 	/// <summary>The palette the map asks for, for this reader.</summary>
 	public static MapPaletteDto Palette(MapPicturesDto pictures) =>

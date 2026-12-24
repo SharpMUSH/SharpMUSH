@@ -23,7 +23,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/maps/{dbref}  — one map's rooms and exits
 ///   GET api/maps/{dbref}/cells?level=&amp;left=&amp;bottom=&amp;right=&amp;top= — a window of a stored map's places (<see cref="IWorldMapSource"/>)
 ///   GET api/maps/{dbref}/pictures?level=&amp;left=&amp;top=&amp;right=&amp;bottom= — the pictures a tile set draws a window of them with
-///   POST api/maps/{dbref}/layers — how the layers a builder is trying lie over those pictures
+///   POST api/maps/{dbref}/effects — how the effects a builder is trying lie over those pictures
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
 ///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
 ///   GET api/maps/here     — where the character stands, and the map that is on
@@ -47,7 +47,7 @@ public class MapsController(
 	ICommandPermission commands,
 	IEnumerable<IWorldMapSource> sources,
 	MapViewCatalog views,
-	MapLayerCatalog layers,
+	MapEffectCatalog effects,
 	MapPictureService pictures) : ControllerBase
 {
 	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources);
@@ -73,7 +73,7 @@ public class MapsController(
 			MapDto { CanEdit: true } map => Ok(map with
 			{
 				BuildsLeft = await BuildingHelpers.BuildsLeftAsync(mediator, configuration, viewer),
-				Tiles = map.Tiles is { } set ? set with { PackageLayers = await layers.PackagesAsync() } : null,
+				Tiles = map.Tiles is { } set ? set with { PackageEffects = await effects.PackagesAsync() } : null,
 			}),
 			MapDto map => Ok(map),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see."))
@@ -107,32 +107,32 @@ public class MapsController(
 	private static ApiErrorDto WindowError => new($"A window is at most {MapWindow.MaxCells} cells, with right at least left and top at least bottom.");
 
 	/// <summary>
-	/// How the layers a builder is trying lie over a window of a map's pictures, before the map has them. Nothing is changed.
+	/// How the effects a builder is trying lie over a window of a map's pictures, before the map has them. Nothing is changed.
 	/// </summary>
-	[HttpPost("{dbref:int}/layers")]
-	[RequestSizeLimit(MaxLayersBytes)]
-	public async Task<IActionResult> TryLayers(int dbref, [FromBody] MapLayersRequest tried, CancellationToken ct = default)
+	[HttpPost("{dbref:int}/effects")]
+	[RequestSizeLimit(MaxEffectsBytes)]
+	public async Task<IActionResult> TryEffects(int dbref, [FromBody] MapEffectsRequest tried, CancellationToken ct = default)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		if (!Drawn(new(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top))) return BadRequest(WindowError);
-		if (tried.Layers.Count > MapLayerSpec.Most) return BadRequest(new ApiErrorDto($"A map has at most {MapLayerSpec.Most} layers."));
-		// JSON may hold null where a layer's text belongs.
-		if (tried.Layers.Values.Any(text => (string?)text is null)) return BadRequest(new ApiErrorDto("A layer needs text."));
-		return await pictures.TryLayersAsync(Reader, viewer, dbref, tried, ct) switch
+		if (tried.Effects.Count > MapEffectSpec.Most) return BadRequest(new ApiErrorDto($"A map has at most {MapEffectSpec.Most} effects."));
+		// JSON may hold null where an effect's text belongs.
+		if (tried.Effects.Values.Any(text => (string?)text is null)) return BadRequest(new ApiErrorDto("An effect needs text."));
+		return await pictures.TryEffectsAsync(Reader, viewer, dbref, tried, ct) switch
 		{
-			MapLayersDto laid => Ok(laid),
+			MapEffectsDto laid => Ok(laid),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may edit that a tile set draws."))
 		};
 	}
 
-	/// <summary>The most one trial of layers may take: every layer a map may have, each with every place it may list.</summary>
-	private const int MaxLayersBytes = 1 << 20;
+	/// <summary>The most one trial of effects may take: every effect a map may have, each with every place it may list.</summary>
+	private const int MaxEffectsBytes = 1 << 20;
 
 	/// <summary>
 	/// The pictures that cover a window of cells of a stored map drawn with a tile set, at a size for a screen on which a place
 	/// takes <paramref name="detail"/> pixels. Each is served by <see cref="MapPicturesController"/>. <paramref name="tiles"/> and
 	/// <paramref name="seed"/> show a builder of the map how it would look with them, and <paramref name="edge"/> with the ground
-	/// that layer, or <c>none</c>, puts past its edge. <paramref name="apart"/> lists what stands
+	/// that effect, or <c>none</c>, puts past its edge. <paramref name="apart"/> lists what stands
 	/// on the ground, such as trees, instead of drawing it in the pictures.
 	/// </summary>
 	[HttpGet("{dbref:int}/pictures")]

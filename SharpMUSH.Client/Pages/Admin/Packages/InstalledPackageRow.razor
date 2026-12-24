@@ -98,6 +98,6 @@
     [Parameter] public EventCallback OnDebug { get; set; }
     [Parameter] public EventCallback OnUninstall { get; set; }
 
-    private PackageContents Contents => PackageKinds.Of(Package.Package.Kind, Package.ObjectCount, Package.ManagedAttributeCount, Package.WikiPageCount, Package.MapLayerCount);
+    private PackageContents Contents => PackageKinds.Of(Package.Package.Kind, Package.ObjectCount, Package.ManagedAttributeCount, Package.WikiPageCount, Package.MapEffectCount);
     private PackageContents Main => PackageKinds.Primary(Contents);
 }

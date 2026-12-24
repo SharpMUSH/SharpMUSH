@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { falls, laid } from '../../SharpMUSH.Client/wwwroot/js/map/layers.js';
+import { falls, laid } from '../../SharpMUSH.Client/wwwroot/js/map/effects.js';
 import { scripts } from '../../SharpMUSH.Client/wwwroot/js/map/scripts.js';
 
 // js/map/scripts.js: what a plugin draws over a map, and that one which fails costs only itself.
@@ -16,12 +16,12 @@ function context() {
 }
 
 const module = source => `data:text/javascript,${encodeURIComponent(source)}`;
-const layer = (script, settings = {}, places = null) => ({ places, parts: [{ draw: 'script', settings, script }] });
+const effect = (script, settings = {}, places = null) => ({ places, parts: [{ draw: 'script', settings, script }] });
 const settled = () => new Promise(done => setTimeout(done, 30));
 
-test('a script is told the settings of its layer and the middles of its places', async () => {
+test('a script is told the settings of its effect and the middles of its places', async () => {
     globalThis.told = [];
-    const made = laid({ step: [16, 0, 0, -16], layers: [layer(module('export default gl => ({ draw: view => globalThis.told.push(view), end: () => globalThis.told.push("end") })'), { pace: 3 }, [2, 1, 2])] }, { across: 1, down: 1 });
+    const made = laid({ step: [16, 0, 0, -16], effects: [effect(module('export default gl => ({ draw: view => globalThis.told.push(view), end: () => globalThis.told.push("end") })'), { pace: 3 }, [2, 1, 2])] }, { across: 1, down: 1 });
     assert.equal(falls(made), true);
     const { gl, asked } = context(), running = scripts(gl);
 

@@ -180,8 +180,8 @@ class Map3D {
 		const read = async () => {
 			for (let one; (one = waiting.shift()) && target();) sheets.push({ ...one, bitmap: await this.bitmap(one.address) });
 		};
-		const { layers, side, across, down, x, y } = given;
-		const over = layers ? this.tools.laid(layers, { x: x / UNIT * 16, y: y / UNIT * 16, across: across / UNIT * 16, down: down / UNIT * 16 }) : null;
+		const { effects, side, across, down, x, y } = given;
+		const over = effects ? this.tools.laid(effects, { x: x / UNIT * 16, y: y / UNIT * 16, across: across / UNIT * 16, down: down / UNIT * 16 }) : null;
 		const [standing, sky] = await Promise.all([given.standing && this.bitmap(given.standing.address), over?.flocks[0] && this.bitmap(over.flocks[0].sheet), ...Array.from({ length: PICTURES * 2 }, read)]);
 		const onto = target(), dyer = onto && this.dyer(given.smooth);
 		if (!dyer) return;
@@ -270,10 +270,10 @@ class Map3D {
 	dyer(smoothed) {
 		const name = smoothed ? 'smooth' : 'pixel';
 		if (this.dyers[name] === undefined) {
-			const { gl } = this, { AIR, LAYERS } = this.tools;
+			const { gl } = this, { AIR, EFFECTS } = this.tools;
 			this.dyers[name] = this.tools.dyer(gl, smoothed);
-			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + LAYERS));
-			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + LAYERS));
+			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + EFFECTS));
+			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + EFFECTS));
 			if (this.shade?.smoothed === smoothed) this.dyers[name]?.palette(this.shade.before, this.shade.after);
 		}
 		return this.dyers[name];

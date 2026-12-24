@@ -10126,172 +10126,172 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Supprimer ces couleurs</value>
   </data>
-  <data name="NavMapLayers" xml:space="preserve">
+  <data name="NavMapEffects" xml:space="preserve">
     <value>Lumière, temps et ciel</value>
   </data>
-  <data name="NavMapLayersHelp" xml:space="preserve">
-    <value>Les calques recouvrent les images de la carte. Chacun est à tous les niveaux, ou seulement à ceux que vous indiquez.</value>
+  <data name="NavMapEffectsHelp" xml:space="preserve">
+    <value>Les effets recouvrent les images de la carte. Chacun est à tous les niveaux, ou seulement à ceux que vous indiquez.</value>
   </data>
-  <data name="NavMapLayerLight" xml:space="preserve">
+  <data name="NavMapEffectLight" xml:space="preserve">
     <value>Lumière</value>
   </data>
-  <data name="NavMapLayerFog" xml:space="preserve">
+  <data name="NavMapEffectFog" xml:space="preserve">
     <value>Brouillard</value>
   </data>
-  <data name="NavMapLayerDark" xml:space="preserve">
+  <data name="NavMapEffectDark" xml:space="preserve">
     <value>Obscurité</value>
   </data>
-  <data name="NavMapLayerSky" xml:space="preserve">
+  <data name="NavMapEffectSky" xml:space="preserve">
     <value>Dans les airs</value>
   </data>
-  <data name="NavMapLayerCode" xml:space="preserve">
+  <data name="NavMapEffectCode" xml:space="preserve">
     <value>Softcode</value>
   </data>
-  <data name="NavMapLayerCodeHelp" xml:space="preserve">
-    <value>Donne le JSON d’un calque pour chaque spectateur, ou none. %# est le spectateur et %0 le niveau.</value>
+  <data name="NavMapEffectCodeHelp" xml:space="preserve">
+    <value>Donne le JSON d’un effet pour chaque spectateur, ou none. %# est le spectateur et %0 le niveau.</value>
   </data>
-  <data name="NavMapLayerKind" xml:space="preserve">
+  <data name="NavMapEffectKind" xml:space="preserve">
     <value>Type</value>
   </data>
-  <data name="NavMapLayerName" xml:space="preserve">
-    <value>Nom d’un nouveau calque</value>
+  <data name="NavMapEffectName" xml:space="preserve">
+    <value>Nom d’un nouvel effet</value>
   </data>
-  <data name="NavMapLayerNew" xml:space="preserve">
-    <value>Ajouter un calque</value>
+  <data name="NavMapEffectNew" xml:space="preserve">
+    <value>Ajouter un effet</value>
   </data>
-  <data name="NavMapLayerTaken" xml:space="preserve">
-    <value>Cette carte a déjà un calque nommé {0}.</value>
+  <data name="NavMapEffectTaken" xml:space="preserve">
+    <value>Cette carte a déjà un effet nommé {0}.</value>
   </data>
-  <data name="NavMapLayerUnread" xml:space="preserve">
+  <data name="NavMapEffectUnread" xml:space="preserve">
     <value>{0} est illisible : {1}</value>
   </data>
-  <data name="NavMapLayerDelete" xml:space="preserve">
-    <value>Supprimer le calque</value>
+  <data name="NavMapEffectDelete" xml:space="preserve">
+    <value>Supprimer l’effet</value>
   </data>
-  <data name="NavMapLayerInherited" xml:space="preserve">
+  <data name="NavMapEffectInherited" xml:space="preserve">
     <value>De la carte qui l’entoure</value>
   </data>
-  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+  <data name="NavMapEffectLeaveOut" xml:space="preserve">
     <value>Retirer ici</value>
   </data>
-  <data name="NavMapLayerLeftOut" xml:space="preserve">
+  <data name="NavMapEffectLeftOut" xml:space="preserve">
     <value>Retiré ici</value>
   </data>
-  <data name="NavMapLayerPutBack" xml:space="preserve">
+  <data name="NavMapEffectPutBack" xml:space="preserve">
     <value>Rétablir</value>
   </data>
-  <data name="NavMapLayerNoSky" xml:space="preserve">
+  <data name="NavMapEffectNoSky" xml:space="preserve">
     <value>Ce jeu de tuiles n’a rien à mettre dans les airs.</value>
   </data>
-  <data name="NavMapLayerOn" xml:space="preserve">
+  <data name="NavMapEffectOn" xml:space="preserve">
     <value>Sur les lieux de ces types</value>
   </data>
-  <data name="NavMapLayerAt" xml:space="preserve">
+  <data name="NavMapEffectAt" xml:space="preserve">
     <value>À ces endroits</value>
   </data>
-  <data name="NavMapLayerChoose" xml:space="preserve">
+  <data name="NavMapEffectChoose" xml:space="preserve">
     <value>Choisissez un lieu sur la carte pour l’ajouter.</value>
   </data>
-  <data name="NavMapLayerAddPlace" xml:space="preserve">
+  <data name="NavMapEffectAddPlace" xml:space="preserve">
     <value>Ajouter {0}</value>
   </data>
-  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+  <data name="NavMapEffectRemovePlace" xml:space="preserve">
     <value>Retirer {0}</value>
   </data>
-  <data name="NavMapLayerArea" xml:space="preserve">
+  <data name="NavMapEffectArea" xml:space="preserve">
     <value>Sur une zone</value>
   </data>
-  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+  <data name="NavMapEffectAreaHelp" xml:space="preserve">
     <value>Deux coins opposés, par exemple 0,0:9,4.</value>
   </data>
-  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+  <data name="NavMapEffectAreaWrong" xml:space="preserve">
     <value>Ce ne sont pas deux coins comme 0,0:9,4.</value>
   </data>
-  <data name="NavMapLayerEverywhere" xml:space="preserve">
+  <data name="NavMapEffectEverywhere" xml:space="preserve">
     <value>Sans type, lieu ni zone, c’est partout.</value>
   </data>
-  <data name="NavMapLayerNowhere" xml:space="preserve">
+  <data name="NavMapEffectNowhere" xml:space="preserve">
     <value>Choisissez un type ou un lieu d’où vient la lumière.</value>
   </data>
-  <data name="NavMapLayerWind" xml:space="preserve">
+  <data name="NavMapEffectWind" xml:space="preserve">
     <value>Vent, d’ouest en est</value>
   </data>
-  <data name="NavMapLayerRain" xml:space="preserve">
+  <data name="NavMapEffectRain" xml:space="preserve">
     <value>Pluie</value>
   </data>
-  <data name="NavMapLayerStorm" xml:space="preserve">
+  <data name="NavMapEffectStorm" xml:space="preserve">
     <value>Orage</value>
   </data>
-  <data name="NavMapLayerSnow" xml:space="preserve">
+  <data name="NavMapEffectSnow" xml:space="preserve">
     <value>Neige</value>
   </data>
-  <data name="NavMapLayerHail" xml:space="preserve">
+  <data name="NavMapEffectHail" xml:space="preserve">
     <value>Grêle</value>
   </data>
-  <data name="NavMapLayerSand" xml:space="preserve">
+  <data name="NavMapEffectSand" xml:space="preserve">
     <value>Tempête de sable</value>
   </data>
-  <data name="NavMapLayerAsh" xml:space="preserve">
+  <data name="NavMapEffectAsh" xml:space="preserve">
     <value>Pluie de cendres</value>
   </data>
-  <data name="NavMapLayerEmbers" xml:space="preserve">
+  <data name="NavMapEffectEmbers" xml:space="preserve">
     <value>Braises</value>
   </data>
-  <data name="NavMapLayerFireflies" xml:space="preserve">
+  <data name="NavMapEffectFireflies" xml:space="preserve">
     <value>Lucioles</value>
   </data>
-  <data name="NavMapLayerMotes" xml:space="preserve">
+  <data name="NavMapEffectMotes" xml:space="preserve">
     <value>Particules lumineuses</value>
   </data>
-  <data name="NavMapLayerColour" xml:space="preserve">
+  <data name="NavMapEffectColour" xml:space="preserve">
     <value>Couleur</value>
   </data>
-  <data name="NavMapLayerStrength" xml:space="preserve">
+  <data name="NavMapEffectStrength" xml:space="preserve">
     <value>Force</value>
   </data>
-  <data name="NavMapLayerReach" xml:space="preserve">
+  <data name="NavMapEffectReach" xml:space="preserve">
     <value>Portée en lieux</value>
   </data>
-  <data name="NavMapLayerFlicker" xml:space="preserve">
+  <data name="NavMapEffectFlicker" xml:space="preserve">
     <value>Vacillement</value>
   </data>
-  <data name="NavMapLayerDrift" xml:space="preserve">
+  <data name="NavMapEffectDrift" xml:space="preserve">
     <value>Mouvement</value>
   </data>
-  <data name="NavMapLayerSprite" xml:space="preserve">
+  <data name="NavMapEffectSprite" xml:space="preserve">
     <value>Ce qui est dans les airs</value>
   </data>
-  <data name="NavMapLayerCount" xml:space="preserve">
+  <data name="NavMapEffectCount" xml:space="preserve">
     <value>Au plus en vue</value>
   </data>
-  <data name="NavMapLayerGround" xml:space="preserve">
+  <data name="NavMapEffectGround" xml:space="preserve">
     <value>Terrain</value>
   </data>
-  <data name="NavMapLayerPictureWrong" xml:space="preserve">
+  <data name="NavMapEffectPictureWrong" xml:space="preserve">
     <value>L’adresse d’une image commence par https:// ou /.</value>
   </data>
-  <data name="NavMapLayerPicture" xml:space="preserve">
+  <data name="NavMapEffectPicture" xml:space="preserve">
     <value>Adresse d’une image</value>
   </data>
-  <data name="NavMapLayerBottom" xml:space="preserve">
+  <data name="NavMapEffectBottom" xml:space="preserve">
     <value>Couleur en bas</value>
   </data>
-  <data name="NavMapLayerTop" xml:space="preserve">
+  <data name="NavMapEffectTop" xml:space="preserve">
     <value>Couleur en haut</value>
   </data>
-  <data name="NavMapLayerEdge" xml:space="preserve">
+  <data name="NavMapEffectEdge" xml:space="preserve">
     <value>Au-delà du bord</value>
   </data>
-  <data name="NavMapLayerBackdrop" xml:space="preserve">
+  <data name="NavMapEffectBackdrop" xml:space="preserve">
     <value>Derrière la carte</value>
   </data>
-  <data name="NavMapLayerLevels" xml:space="preserve">
+  <data name="NavMapEffectLevels" xml:space="preserve">
     <value>Niveaux</value>
   </data>
-  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+  <data name="NavMapEffectLevelsHelp" xml:space="preserve">
     <value>Un niveau ou une plage, par exemple -1, -3:-1 ou 0:. Vide pour tous.</value>
   </data>
-  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+  <data name="NavMapEffectLevelsWrong" xml:space="preserve">
     <value>Ce n’est ni un niveau ni une plage comme -3:-1.</value>
   </data>
   <data name="NavMapNewLook" xml:space="preserve">
@@ -10321,19 +10321,19 @@
   <data name="PkgTileMapBlocked" xml:space="preserve">
     <value>Jeu de tuiles</value>
   </data>
-  <data name="PkgKindMapLayers" xml:space="preserve">
-    <value>Calques de carte</value>
+  <data name="PkgKindMapEffects" xml:space="preserve">
+    <value>Effets de carte</value>
   </data>
-  <data name="PkgMapLayersCount" xml:space="preserve">
-    <value>Calques de carte ({0})</value>
+  <data name="PkgMapEffectsCount" xml:space="preserve">
+    <value>Effets de carte ({0})</value>
   </data>
-  <data name="PkgMapLayersSub" xml:space="preserve">
-    <value>Types de calques que les réglages d’une carte proposent de poser sur ses lieux.</value>
+  <data name="PkgMapEffectsSub" xml:space="preserve">
+    <value>Types d’effets que les réglages d’une carte proposent de poser sur ses lieux.</value>
   </data>
-  <data name="PkgMapLayerSettings" xml:space="preserve">
+  <data name="PkgMapEffectSettings" xml:space="preserve">
     <value>Réglages : {0}</value>
   </data>
-  <data name="NavMapLayerPackage" xml:space="preserve">
+  <data name="NavMapEffectPackage" xml:space="preserve">
     <value>D’un paquet</value>
   </data>
 </root>

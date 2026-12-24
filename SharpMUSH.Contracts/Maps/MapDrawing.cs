@@ -1,14 +1,14 @@
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
-/// One of the ways a map view can draw over tile pictures, and the settings it takes. A <see cref="MapLayerKind"/> is made of
+/// One of the ways a map view can draw over tile pictures, and the settings it takes. A <see cref="MapEffectKind"/> is made of
 /// these, so a kind is data alone: a view that knows the drawings draws every kind there is.
 /// </summary>
 /// <param name="Id">What the views call it.</param>
 /// <param name="Most">The most of it on one level.</param>
 public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fields)
 {
-	/// <summary>How much of a drawing there is, 0 to 100: a drawing that has it takes a layer's own times its part's.</summary>
+	/// <summary>How much of a drawing there is, 0 to 100: a drawing that has it takes an effect's own times its part's.</summary>
 	public const string Strength = "strength";
 
 	/// <summary>The most things one flock has in view at once.</summary>
@@ -70,7 +70,7 @@ public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fie
 	/// </summary>
 	public static MapDrawing Ground { get; } = new("ground", 1, [new("ground", MapFieldType.Terrain), MapField.Number("reach", 0, 20, 1)]);
 
-	/// <summary>Whatever a plugin's own script draws. It is told every setting of the layer, whatever they are called.</summary>
+	/// <summary>Whatever a plugin's own script draws. It is told every setting of the effect, whatever they are called.</summary>
 	public static MapDrawing Script { get; } = new("script", 4, [Full()]);
 
 	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Plume, Flash, Backdrop, Ground, Script];

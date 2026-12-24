@@ -7,11 +7,11 @@ using SharpMUSH.Library.DiscriminatedUnions;
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
-/// Reads and writes a <see cref="MapLayerKind"/> as JSON: the entries of a package's <c>map_layers:</c>, what the game stores
+/// Reads and writes a <see cref="MapEffectKind"/> as JSON: the entries of a package's <c>map_effects:</c>, what the game stores
 /// of them, and what a browser is told. <c>id</c>, <c>name</c>, <c>lies</c> (<c>level</c>, <c>anywhere</c> or <c>places</c>),
 /// <c>fields</c> and <c>parts</c>.
 /// </summary>
-public static partial class MapLayerKindJson
+public static partial class MapEffectKindJson
 {
 	/// <summary>The most settings one kind may offer, and the most parts it may draw.</summary>
 	public const int MostFields = 16, MostParts = 8;
@@ -19,7 +19,7 @@ public static partial class MapLayerKindJson
 	/// <summary>The most frames a part's picture may have, and the most of them a second.</summary>
 	public const int MostFrames = 16, MostFramesASecond = 30;
 
-	/// <summary>The settings every layer has, which no field may be called.</summary>
+	/// <summary>The settings every effect has, which no field may be called.</summary>
 	private static readonly string[] Taken = ["kind", "name", "levels", "on", "at", "area"];
 
 	/// <summary>An id: a word, or one after the package that brings it.</summary>
@@ -33,10 +33,10 @@ public static partial class MapLayerKindJson
 	public static bool TakesPicture(MapDrawing drawing) => drawing == MapDrawing.Particles || drawing == MapDrawing.Backdrop;
 
 	/// <summary>The kind <paramref name="given"/> describes, or the first thing wrong with it.</summary>
-	public static Result<MapLayerKind> Read(JsonObject given) => new Reader().Read(given);
+	public static Result<MapEffectKind> Read(JsonObject given) => new Reader().Read(given);
 
 	/// <param name="pictures">Whether a picture's bytes are written too.</param>
-	public static JsonObject Write(MapLayerKind kind, bool pictures)
+	public static JsonObject Write(MapEffectKind kind, bool pictures)
 	{
 		var written = new JsonObject { ["id"] = kind.Id };
 		if (kind.Name is { } name) written["name"] = name;
@@ -62,7 +62,7 @@ public static partial class MapLayerKindJson
 		return written;
 	}
 
-	private static JsonNode Part(MapLayerPart part, bool pictures)
+	private static JsonNode Part(MapEffectPart part, bool pictures)
 	{
 		var written = new JsonObject { ["draw"] = part.Drawing.Id };
 		if (part.Picture is { } picture)
@@ -86,13 +86,13 @@ public static partial class MapLayerKindJson
 
 	private sealed class Reader : MapJsonReader
 	{
-		public Result<MapLayerKind> Read(JsonObject given)
+		public Result<MapEffectKind> Read(JsonObject given)
 		{
-			Known(given, ["id", "name", "lies", "fields", "parts"], "a kind of layer");
+			Known(given, ["id", "name", "lies", "fields", "parts"], "a kind of effect");
 			var id = Text(given, "id", 129) ?? "";
 			if (!Id().IsMatch(id)) Wrong("'id' is lower-case letters, digits and hyphens, from a letter, such as petals.");
-			var name = Text(given, "name", MapLayerSpec.LongestName);
-			var ground = One(given, "lies", MapLayerGround.Anywhere);
+			var name = Text(given, "name", MapEffectSpec.LongestName);
+			var ground = One(given, "lies", MapEffectGround.Anywhere);
 			// A field may take after what the first drawing with a setting of its name has.
 			var drawings = List(given, "parts", MostParts).Select(part => Drawing(part as JsonObject)).OfType<MapDrawing>().ToList();
 			if (Problem is null && drawings.Count == 0) Wrong("'parts' lists at least one thing to draw, such as { draw: tint }.");
@@ -104,17 +104,17 @@ public static partial class MapLayerKindJson
 				fields.Add(field);
 			}
 
-			var parts = List(given, "parts", MostParts).OfType<JsonObject>().Select(part => Part(part, fields)).OfType<MapLayerPart>().ToList();
+			var parts = List(given, "parts", MostParts).OfType<JsonObject>().Select(part => Part(part, fields)).OfType<MapEffectPart>().ToList();
 			if (Problem is null) Check(ground, fields, parts);
-			return Problem is { } problem ? new Error<string>(problem) : new MapLayerKind(id, ground, fields, parts) { Name = name };
+			return Problem is { } problem ? new Error<string>(problem) : new MapEffectKind(id, ground, fields, parts) { Name = name };
 		}
 
 		/// <summary>What fits together only as a whole.</summary>
-		private void Check(MapLayerGround ground, List<MapField> fields, List<MapLayerPart> parts)
+		private void Check(MapEffectGround ground, List<MapField> fields, List<MapEffectPart> parts)
 		{
-			if (ground is not MapLayerGround.Level && parts.Any(part => part.Drawing == MapDrawing.Ground || part.Drawing == MapDrawing.Backdrop))
+			if (ground is not MapEffectGround.Level && parts.Any(part => part.Drawing == MapDrawing.Ground || part.Drawing == MapDrawing.Backdrop))
 				Wrong("A kind that draws ground or a backdrop has 'lies: level'.");
-			if (ground is not MapLayerGround.Places && parts.All(part => part.Drawing == MapDrawing.Glow)) Wrong("A kind that only glows has 'lies: places': light comes from places.");
+			if (ground is not MapEffectGround.Places && parts.All(part => part.Drawing == MapDrawing.Glow)) Wrong("A kind that only glows has 'lies: places': light comes from places.");
 			foreach (var alike in parts.GroupBy(part => part.Drawing).Where(alike => alike.Count() > alike.Key.Most))
 				Wrong($"A level draws '{alike.Key.Id}' at most {alike.Key.Most} times.");
 			// A script is told every setting there is.
@@ -164,7 +164,7 @@ public static partial class MapLayerKindJson
 			var basis = like?.Type == type ? like : new MapField(id, type);
 			var field = basis with
 			{
-				Name = Text(given, "name", MapLayerSpec.LongestName),
+				Name = Text(given, "name", MapEffectSpec.LongestName),
 				Least = Amount(given, "least", basis.Least),
 				Most = Amount(given, "most", basis.Most),
 				Step = Amount(given, "step", basis.Step),
@@ -189,7 +189,7 @@ public static partial class MapLayerKindJson
 			}
 		}
 
-		private MapLayerPart? Part(JsonObject given, List<MapField> fields)
+		private MapEffectPart? Part(JsonObject given, List<MapField> fields)
 		{
 			if (Drawing(given) is not { } drawing) return null;
 			Known(given, ["draw", "set", "picture"], $"a '{drawing.Id}' part");
@@ -207,7 +207,7 @@ public static partial class MapLayerKindJson
 				}
 			}
 
-			var part = new MapLayerPart(drawing, settings) { From = from, Picture = picture };
+			var part = new MapEffectPart(drawing, settings) { From = from, Picture = picture };
 			foreach (var setting in drawing.Fields)
 			{
 				if (part.Source(setting) is not { } name) continue;
@@ -294,15 +294,15 @@ public static partial class MapLayerKindJson
 	}
 }
 
-/// <summary>Reads and writes a <see cref="MapLayerKind"/> as <see cref="MapLayerKindJson"/> has it, with the pictures it holds.</summary>
-public sealed class MapLayerKindConverter : JsonConverter<MapLayerKind>
+/// <summary>Reads and writes a <see cref="MapEffectKind"/> as <see cref="MapEffectKindJson"/> has it, with the pictures it holds.</summary>
+public sealed class MapEffectKindConverter : JsonConverter<MapEffectKind>
 {
-	public override MapLayerKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-		JsonNode.Parse(ref reader) is not JsonObject given ? throw new JsonException("A kind of layer is an object.") : MapLayerKindJson.Read(given) switch
+	public override MapEffectKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+		JsonNode.Parse(ref reader) is not JsonObject given ? throw new JsonException("A kind of effect is an object.") : MapEffectKindJson.Read(given) switch
 		{
-			MapLayerKind kind => kind,
+			MapEffectKind kind => kind,
 			Error<string> error => throw new JsonException(error.Value),
 		};
 
-	public override void Write(Utf8JsonWriter writer, MapLayerKind value, JsonSerializerOptions options) => MapLayerKindJson.Write(value, pictures: true).WriteTo(writer);
+	public override void Write(Utf8JsonWriter writer, MapEffectKind value, JsonSerializerOptions options) => MapEffectKindJson.Write(value, pictures: true).WriteTo(writer);
 }

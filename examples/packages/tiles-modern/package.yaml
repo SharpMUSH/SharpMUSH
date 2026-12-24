@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.0.0
+version: 1.0.1
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -146,8 +146,8 @@ tile_maps:
       - { id: moth, name: Moths, file: tiles/manor-house/moth.png, frames: 2, motion: flutter, speed: 0.7, height: 0.8 }
       - { id: dust, name: Dust in the light, file: tiles/manor-house/dust.png, motion: flutter, speed: 0.15, height: 0.6 }
 
-# Kinds of layer that a builder can put on any map.
-map_layers:
+# Kinds of effect that a builder can put on any map.
+map_effects:
   - id: dusk-haze
     name: City haze
     fields: [strength]
@@ -159,7 +159,7 @@ map_layers:
     fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
     parts:
       - { draw: tint, set: { colour: "#f4d0a0", strength: 16 } }
-      - { draw: particles, picture: { file: tiles/layers/leaf.png, frames: 6, speed: 4 }, set: { count: 420, size: 4.6, fall: 1.3, height: 6, carry: 8, sway: 0.9 } }
+      - { draw: particles, picture: { file: tiles/effects/leaf.png, frames: 6, speed: 4 }, set: { count: 420, size: 4.6, fall: 1.3, height: 6, carry: 8, sway: 0.9 } }
   - id: dusty-light
     name: Dust in the light
     fields: [strength]

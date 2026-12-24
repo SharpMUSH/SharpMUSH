@@ -29,7 +29,7 @@ public enum MapFieldType
 	Picture,
 }
 
-/// <summary>One setting a drawing takes or a layer offers: what may be written for it, and what it is when nothing is.</summary>
+/// <summary>One setting a drawing takes or an effect offers: what may be written for it, and what it is when nothing is.</summary>
 /// <param name="Id">What JSON calls it, in lower case.</param>
 public sealed record MapField(string Id, MapFieldType Type)
 {

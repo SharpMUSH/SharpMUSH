@@ -6,65 +6,65 @@ using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.Services;
 
-/// <summary>Reads the <c>map_layers:</c> block: kinds of layer for the World map (format 1.34).</summary>
+/// <summary>Reads the <c>map_effects:</c> block: kinds of effect for the World map (format 1.34).</summary>
 public partial class PackageManifestService
 {
-	/// <summary>The first format with <c>map_layers:</c>; below it the block is ignored.</summary>
-	public static PackageFormatVersion MapLayersFormat { get; } = new(1, 34);
+	/// <summary>The first format with <c>map_effects:</c>; below it the block is ignored.</summary>
+	public static PackageFormatVersion MapEffectsFormat { get; } = new(1, 34);
 
-	/// <summary>The most kinds of map layer one package may bring.</summary>
-	public const int MaxPackageMapLayers = 24;
+	/// <summary>The most kinds of map effect one package may bring.</summary>
+	public const int MaxPackageMapEffects = 24;
 
 	/// <summary>What is text whatever it looks like, so an id or a name of digits stays one.</summary>
-	private static readonly IReadOnlySet<string> MapLayerTexts = Keys("id", "name", "file", "from", "draw", "type", "lies");
+	private static readonly IReadOnlySet<string> MapEffectTexts = Keys("id", "name", "file", "from", "draw", "type", "lies");
 
 	/// <summary>
-	/// Reads <c>map_layers:</c>, in a softcode or a tile map package. A picture one names is read later
+	/// Reads <c>map_effects:</c>, in a softcode or a tile map package. A picture one names is read later
 	/// (<see cref="PackageThemeFiles"/>).
 	/// </summary>
-	private static IReadOnlyList<MapLayerKind> ReadMapLayers(
+	private static IReadOnlyList<MapEffectKind> ReadMapEffects(
 		Dictionary<string, object?> doc, PackageKind kind, PackageFormatVersion format, List<PackageManifestIssue> issues)
 	{
-		if (doc.GetValueOrDefault("map_layers") is not { } node)
+		if (doc.GetValueOrDefault("map_effects") is not { } node)
 		{
 			return [];
 		}
 
-		if (format.Major == MapLayersFormat.Major && format.Minor < MapLayersFormat.Minor)
+		if (format.Major == MapEffectsFormat.Major && format.Minor < MapEffectsFormat.Minor)
 		{
-			issues.Add(PackageManifestIssue.Warning("map_layers",
-				$"'map_layers' needs format {MapLayersFormat} or later and is ignored; set format: \"{MapLayersFormat}\"."));
+			issues.Add(PackageManifestIssue.Warning("map_effects",
+				$"'map_effects' needs format {MapEffectsFormat} or later and is ignored; set format: \"{MapEffectsFormat}\"."));
 			return [];
 		}
 
 		if (kind is not (PackageKind.Softcode or PackageKind.TileMap))
 		{
-			issues.Add(PackageManifestIssue.Error("map_layers", "Only a softcode or a tile map package has 'map_layers'."));
+			issues.Add(PackageManifestIssue.Error("map_effects", "Only a softcode or a tile map package has 'map_effects'."));
 			return [];
 		}
 
-		if (node is not List<object> { Count: > 0 and <= MaxPackageMapLayers } entries)
+		if (node is not List<object> { Count: > 0 and <= MaxPackageMapEffects } entries)
 		{
-			issues.Add(PackageManifestIssue.Error("map_layers", $"'map_layers' must be a list of 1 to {MaxPackageMapLayers} kinds of map layer."));
+			issues.Add(PackageManifestIssue.Error("map_effects", $"'map_effects' must be a list of 1 to {MaxPackageMapEffects} kinds of map effect."));
 			return [];
 		}
 
-		var kinds = new List<MapLayerKind>();
+		var kinds = new List<MapEffectKind>();
 		for (var index = 0; index < entries.Count; index++)
 		{
-			var path = $"map_layers[{index}]";
+			var path = $"map_effects[{index}]";
 			if (Json(entries[index], null) is not JsonObject given)
 			{
 				issues.Add(PackageManifestIssue.Error(path, "Entry must be a mapping."));
 				continue;
 			}
 
-			switch (MapLayerKindJson.Read(given))
+			switch (MapEffectKindJson.Read(given))
 			{
-				case MapLayerKind read when Refused(read, kinds) is { } refused:
+				case MapEffectKind read when Refused(read, kinds) is { } refused:
 					issues.Add(PackageManifestIssue.Error(path, refused));
 					break;
-				case MapLayerKind read:
+				case MapEffectKind read:
 					kinds.Add(read with { Name = read.Name ?? read.Id });
 					break;
 				case Error<string> error:
@@ -76,15 +76,15 @@ public partial class PackageManifestService
 		return kinds;
 	}
 
-	private static string? Refused(MapLayerKind kind, List<MapLayerKind> before) =>
+	private static string? Refused(MapEffectKind kind, List<MapEffectKind> before) =>
 		kind.Package is not null ? $"'id' is the kind's own name: on a map it is <package>/{kind.Id.Split('/')[^1]}."
 		: before.Any(other => other.Id == kind.Id) ? $"The kind '{kind.Id}' is listed twice."
-		: kind.Parts.Any(part => part.Drawing == MapDrawing.Script) ? "Only a plugin draws with a script, through the slot engine/map-effect."
-		: kind.Parts.Select(part => part.Picture).OfType<MapPartPicture>().FirstOrDefault(picture => picture.Content is not null || !IsLayerPicture(picture.File)) is { } picture
+		: kind.Parts.Any(part => part.Drawing == MapDrawing.Script) ? "Only a plugin draws with a script, through the slot engine/map-effect-kind."
+		: kind.Parts.Select(part => part.Picture).OfType<MapPartPicture>().FirstOrDefault(picture => picture.Content is not null || !IsEffectPicture(picture.File)) is { } picture
 			? $"'{picture.File}' is not the path of a PNG or WebP picture in the package."
 		: null;
 
-	private static bool IsLayerPicture(string file) => TilePictureEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+	private static bool IsEffectPicture(string file) => TilePictureEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
 		&& PackageFilePath.Normalize(file) == file && PackageThemeFiles.SafePath().IsMatch(file);
 
 	/// <summary>A YAML node as the JSON it stands for: the parser gives every plain value as text.</summary>
@@ -93,7 +93,7 @@ public partial class PackageManifestService
 		Dictionary<object, object> map => new JsonObject(map.Select(entry => KeyValuePair.Create(entry.Key.ToString() ?? "", Json(entry.Value, entry.Key.ToString())))),
 		List<object> list => new JsonArray([.. list.Select(item => Json(item, key))]),
 		null => null,
-		_ when key is not null && MapLayerTexts.Contains(key) => JsonValue.Create(node.ToString()),
+		_ when key is not null && MapEffectTexts.Contains(key) => JsonValue.Create(node.ToString()),
 		_ => node.ToString() switch
 		{
 			"true" => JsonValue.Create(true),

@@ -39,10 +39,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	public const string PaletteAttribute = "MAP`PALETTE";
 
 	/// <summary>The palettes a map defines: each leaf is one, as the JSON <see cref="MapPaletteSpec"/> reads.</summary>
-	public const string PalettesAttribute = "MAP`PALETTES";
+	public const string PalettesAttribute = "MAP`PALETTE";
 
-	/// <summary>What lies over the tile pictures: each leaf is one layer, as the JSON <see cref="MapLayerSpec"/> reads or softcode that gives it for each viewer.</summary>
-	public const string LayersAttribute = "MAP`LAYERS";
+	/// <summary>What lies over the tile pictures: each leaf is one effect, as the JSON <see cref="MapEffectSpec"/> reads or softcode that gives it for each viewer.</summary>
+	public const string EffectsAttribute = "MAP`EFFECT";
 
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
@@ -260,28 +260,28 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			look.Seed ?? Seed(await OwnValueAsync(map, map, SeedAttribute)),
 			(await LegendAsync(map, ct)).Where(entry => entry.Tile is not null)
 				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal),
-			await PalettesAsync(map, ct), await LayersAsync(map, look.Layers, ct))
+			await PalettesAsync(map, ct), await EffectsAsync(map, look.Effects, ct))
 		{
 			Tried = look != default,
 			TriedEdge = look.Edge,
 		};
 	}
 
-	/// <summary>The layers of <paramref name="map"/> and the maps around it, the nearest map's of each name, in order of name.</summary>
+	/// <summary>The effects of <paramref name="map"/> and the maps around it, the nearest map's of each name, in order of name.</summary>
 	/// <param name="tried">What a builder is trying in place of the map's own.</param>
-	private async Task<IReadOnlyList<MapLayerText>> LayersAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, CancellationToken ct)
+	private async Task<IReadOnlyList<MapEffectText>> EffectsAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, CancellationToken ct)
 	{
-		var layers = new Dictionary<string, MapLayerText>(StringComparer.Ordinal);
+		var effects = new Dictionary<string, MapEffectText>(StringComparer.Ordinal);
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
-			var stored = (await OwnTextsAsync(at, LayersAttribute, MapLayerSpec.Most)).ToDictionary(layer => layer.Id, layer => layer.Text);
-			foreach (var (id, text) in seen.Count == 1 && tried is not null ? tried.Where(layer => MapPaletteSpec.IsId(layer.Key) && layer.Value.Trim().Length > 0)
-				.Select(layer => KeyValuePair.Create(layer.Key.ToLowerInvariant(), layer.Value)) : stored)
-				layers.TryAdd(id, new(id, text.Trim(), at) { Stored = stored.GetValueOrDefault(id) == text.Trim() });
+			var stored = (await OwnTextsAsync(at, EffectsAttribute, MapEffectSpec.Most)).ToDictionary(effect => effect.Id, effect => effect.Text);
+			foreach (var (id, text) in seen.Count == 1 && tried is not null ? tried.Where(effect => MapPaletteSpec.IsId(effect.Key) && effect.Value.Trim().Length > 0)
+				.Select(effect => KeyValuePair.Create(effect.Key.ToLowerInvariant(), effect.Value)) : stored)
+				effects.TryAdd(id, new(id, text.Trim(), at) { Stored = stored.GetValueOrDefault(id) == text.Trim() });
 		}
 
-		return [.. layers.Values.OrderBy(layer => layer.Id, StringComparer.Ordinal).Take(MapLayerSpec.Most)];
+		return [.. effects.Values.OrderBy(effect => effect.Id, StringComparer.Ordinal).Take(MapEffectSpec.Most)];
 	}
 
 	/// <summary>The palettes <paramref name="map"/> and the maps around it define, the nearest map's first; one that cannot be read is left out.</summary>
@@ -315,15 +315,15 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set);
 		if (!own) return settings;
 		var above = await ParentMapAsync(map, ct);
-		var layers = await OwnTextsAsync(map, LayersAttribute, MapLayerSpec.Most);
+		var effects = await OwnTextsAsync(map, EffectsAttribute, MapEffectSpec.Most);
 		return settings with
 		{
 			OwnSet = await OwnValueAsync(map, map, TilesAttribute) is { Length: > 0 } ownSet ? ownSet : null,
 			OwnPalette = await OwnValueAsync(map, map, PaletteAttribute) is { Length: > 0 } palette ? palette : null,
 			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
-			OwnLayers = [.. layers.Select(layer => new MapOwnLayerDto(layer.Id, layer.Text))],
-			InheritedLayers = above is null ? [] : [.. (await LayersAsync(above, null, ct))
-				.Select(layer => new MapOwnLayerDto(layer.Id, MapLayerSpec.IsWritten(layer.Text) ? layer.Text : ""))],
+			OwnEffects = [.. effects.Select(effect => new MapOwnEffectDto(effect.Id, effect.Text))],
+			InheritedEffects = above is null ? [] : [.. (await EffectsAsync(above, null, ct))
+				.Select(effect => new MapOwnEffectDto(effect.Id, MapEffectSpec.IsWritten(effect.Text) ? effect.Text : ""))],
 			InheritedSet = above is null ? null : (await InheritedAsync(above, TilesAttribute, ct))?.Value,
 			Seed = Seed(await OwnValueAsync(map, map, SeedAttribute)),
 		};
@@ -743,12 +743,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	private static int Number(string dbref) => int.Parse(dbref.AsSpan(1), CultureInfo.InvariantCulture);
 }
 
-/// <summary>A tile set, seed and layers to draw a map with in place of its own; null for any leaves the map's.</summary>
-public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Layers = null, string? Edge = null);
+/// <summary>A tile set, seed and effects to draw a map with in place of its own; null for any leaves the map's.</summary>
+public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null);
 
-/// <summary>A layer as written on a map.</summary>
+/// <summary>An effect as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>
-public sealed record MapLayerText(string Id, string Text, AnySharpObject Holder)
+public sealed record MapEffectText(string Id, string Text, AnySharpObject Holder)
 {
 	/// <summary>Whether that map holds it, rather than a builder trying it: only then is softcode run for it.</summary>
 	public bool Stored { get; init; }
@@ -760,14 +760,14 @@ public sealed record MapLayerText(string Id, string Text, AnySharpObject Holder)
 /// <param name="Seed">Its <see cref="WorldMapReader.SeedAttribute"/>, 0 when unset.</param>
 /// <param name="Legend">The ground or way of the set each terrain type is drawn as, where the legend says so.</param>
 /// <param name="Palettes">The palettes it and the maps around it define, by id.</param>
-/// <param name="Layers">What lies over its pictures, on any level.</param>
+/// <param name="Effects">What lies over its pictures, on any level.</param>
 public sealed record TiledMap(AnySharpObject Map, IWorldMapSource Source, MapSpaceDto Space, string Set, AnySharpObject? PaletteFrom, int Seed,
 	IReadOnlyDictionary<string, string> Legend, IReadOnlyDictionary<string, MapPaletteSpec> Palettes,
-	IReadOnlyList<MapLayerText> Layers)
+	IReadOnlyList<MapEffectText> Effects)
 {
 	/// <summary>Whether some of it is what a builder is trying, who may edit the map.</summary>
 	public bool Tried { get; init; }
 
-	/// <summary>The layer a builder is trying for the ground past the edge, in place of the map's, or <c>none</c>; null for the map's.</summary>
+	/// <summary>The effect a builder is trying for the ground past the edge, in place of the map's, or <c>none</c>; null for the map's.</summary>
 	public string? TriedEdge { get; init; }
 }

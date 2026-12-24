@@ -14,7 +14,7 @@ namespace SharpMUSH.Library.Services;
 /// Reads the stylesheets and pictures a theme package's themes name (format 1.22), the pictures a package's wiki
 /// pages show (<c>images:</c>, format 1.26), the sounds a sound pack carries (format 1.30), and the stylesheets and
 /// pictures a theme style package's choices name (format 1.32), the pictures of a tile map package's sets (format 1.33) and those of
-/// a package's kinds of map layer (format 1.34), once, before the manifest is planned: the plan carries them, so the review
+/// a package's kinds of map effect (format 1.34), once, before the manifest is planned: the plan carries them, so the review
 /// screen and the apply see the same files. Each stylesheet is checked as a staff-written one is
 /// (<see cref="ThemeStylesheet.Validate"/>), with its pictures named by their path in the package.
 /// </summary>
@@ -35,8 +35,8 @@ public static partial class PackageThemeFiles
 	/// <summary>The most picture bytes one tile map package may carry in all: the game keeps them in one record.</summary>
 	public const long MaxTileTotalBytes = 4L * 1024 * 1024;
 
-	/// <summary>The largest picture of one of a map layer's particles, the largest backdrop, and the most bytes all of a package's map layers may have.</summary>
-	public const int MaxParticleBytes = 32 * 1024, MaxBackdropBytes = 192 * 1024, MaxLayerTotalBytes = 384 * 1024;
+	/// <summary>The largest picture of one of a map effect's particles, the largest backdrop, and the most bytes all of a package's map effects may have.</summary>
+	public const int MaxParticleBytes = 32 * 1024, MaxBackdropBytes = 192 * 1024, MaxEffectTotalBytes = 384 * 1024;
 
 	/// <summary>The widest and the tallest one frame of a particle's picture may be, in pixels.</summary>
 	public const int MaxParticleSide = 128;
@@ -52,7 +52,7 @@ public static partial class PackageThemeFiles
 		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null)
 			|| manifest.PortalLayouts.Any(layout => !layout.Loaded) || manifest.PackedSounds.Any(pack => !pack.Loaded)
 			|| manifest.PackagedStyleChoices.Any(choice => !choice.Loaded) || manifest.PackagedTileMaps.Any(set => !set.Loaded)
-			|| manifest.PackagedMapLayers.Any(kind => kind.Parts.Any(part => part.Picture is { Content: null }));
+			|| manifest.PackagedMapEffects.Any(kind => kind.Parts.Any(part => part.Picture is { Content: null }));
 
 	/// <summary>
 	/// <paramref name="manifest"/> with every theme's stylesheet and pictures read from <paramref name="files"/>, or
@@ -69,7 +69,7 @@ public static partial class PackageThemeFiles
 
 		if (files is null)
 		{
-			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : manifest.PackagedStyleChoices.Count > 0 ? "theme style files" : manifest.PackagedTileMaps.Count > 0 ? "tile pictures" : manifest.PackagedMapLayers.Count > 0 ? "map layer pictures" : "pictures")}, and there is nothing to read them from.");
+			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : manifest.PackagedStyleChoices.Count > 0 ? "theme style files" : manifest.PackagedTileMaps.Count > 0 ? "tile pictures" : manifest.PackagedMapEffects.Count > 0 ? "map effect pictures" : "pictures")}, and there is nothing to read them from.");
 		}
 
 		var problems = new List<string>();
@@ -329,11 +329,11 @@ public static partial class PackageThemeFiles
 			tileSets.Add(set with { Files = tiles });
 		}
 
-		var kinds = new List<MapLayerKind>();
-		var layerBytes = (long)MaxLayerTotalBytes;
-		foreach (var kind in manifest.PackagedMapLayers)
+		var kinds = new List<MapEffectKind>();
+		var effectBytes = (long)MaxEffectTotalBytes;
+		foreach (var kind in manifest.PackagedMapEffects)
 		{
-			var parts = new List<MapLayerPart>();
+			var parts = new List<MapEffectPart>();
 			foreach (var part in kind.Parts)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
@@ -344,13 +344,13 @@ public static partial class PackageThemeFiles
 				}
 
 				var most = part.Drawing == MapDrawing.Particles ? MaxParticleBytes : MaxBackdropBytes;
-				switch (await files.ReadFileAsync(file, Math.Min(most, layerBytes), cancellationToken))
+				switch (await files.ReadFileAsync(file, Math.Min(most, effectBytes), cancellationToken))
 				{
 					case byte[] bytes when (Problem(file, bytes) ?? (part.Drawing == MapDrawing.Particles ? FramesProblem(file, bytes, picture.Frames) : null)) is { } problem:
 						problems.Add($"{kind.Id}: {problem}");
 						break;
 					case byte[] bytes:
-						layerBytes -= bytes.LongLength;
+						effectBytes -= bytes.LongLength;
 						parts.Add(part with { Picture = picture with { Content = bytes } });
 						break;
 					case NotFound:
@@ -361,9 +361,9 @@ public static partial class PackageThemeFiles
 						break;
 					case PackageFileTooLarge:
 						return new Error<string>(
-							$"Map layers cannot be read: their pictures are larger than {MaxLayerTotalBytes / 1024} KB in all.");
+							$"Map effects cannot be read: their pictures are larger than {MaxEffectTotalBytes / 1024} KB in all.");
 					case Error<string> error:
-						return new Error<string>($"Map layers cannot be read: {error.Value}");
+						return new Error<string>($"Map effects cannot be read: {error.Value}");
 				}
 			}
 
@@ -375,7 +375,7 @@ public static partial class PackageThemeFiles
 			: manifest.PortalLayouts.Count > 0 ? "Layout files"
 			: manifest.PackedSounds.Count > 0 ? "Sounds"
 			: manifest.PackagedStyleChoices.Count > 0 ? "Theme style files"
-			: manifest.WikiImages.Count == 0 && manifest.PackagedMapLayers.Count > 0 ? "Map layers"
+			: manifest.WikiImages.Count == 0 && manifest.PackagedMapEffects.Count > 0 ? "Map effects"
 			: "Pictures";
 		return problems.Count > 0
 			? new Error<string>($"{what} cannot be used: {string.Join(" ", problems)}")
@@ -387,7 +387,7 @@ public static partial class PackageThemeFiles
 				SoundPacks = manifest.SoundPacks is null ? null : packs,
 				StyleChoices = manifest.StyleChoices is null ? null : choices,
 				TileMaps = manifest.TileMaps is null ? null : tileSets,
-				MapLayers = manifest.MapLayers is null ? null : kinds
+				MapEffects = manifest.MapEffects is null ? null : kinds
 			};
 	}
 
@@ -401,7 +401,7 @@ public static partial class PackageThemeFiles
 			+ manifest.PackagedStyleChoices.Sum(choice => choice.Images.Sum(image => (long)(image.Content?.Length ?? 0))
 				+ 2L * (choice.Stylesheet?.Length ?? 0))
 			+ manifest.PackagedTileMaps.Sum(set => set.Files.Sum(file => (long)(file.Content?.Length ?? 0)))
-			+ manifest.PackagedMapLayers.Sum(kind => kind.Parts.Sum(part => (long)(part.Picture?.Content?.Length ?? 0)));
+			+ manifest.PackagedMapEffects.Sum(kind => kind.Parts.Sum(part => (long)(part.Picture?.Content?.Length ?? 0)));
 
 	/// <summary>Why a PNG cannot be cut into <paramref name="frames"/> frames, one below another, of at most <see cref="MaxParticleSide"/> either way; or null.</summary>
 	private static string? FramesProblem(string file, byte[] bytes, int frames)

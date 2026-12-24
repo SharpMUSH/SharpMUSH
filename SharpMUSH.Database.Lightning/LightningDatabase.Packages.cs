@@ -53,7 +53,7 @@ public partial class LightningDatabase
 		Contributions = package.Contributions is { Count: > 0 } contributions ? PackageSlotsJson.ToJson(contributions) : null,
 		Styles = package.Styles,
 		GlobalStyles = package.GlobalStyles,
-		MapLayers = package.MapLayers,
+		MapEffects = package.MapEffects,
 		Authors = package.Credits is { Authors.Count: > 0 } credits ? [.. credits.Authors] : null,
 		License = package.Credits?.License,
 		Homepage = package.Credits?.Homepage
@@ -79,7 +79,7 @@ public partial class LightningDatabase
 		Contributions = r.Contributions is { Length: > 0 } contributions ? PackageSlotsJson.Contributions(contributions) : null,
 		Styles = r.Styles is { Length: > 0 } styles ? styles : null,
 		GlobalStyles = r.GlobalStyles is { Length: > 0 } global ? global : null,
-		MapLayers = r.MapLayers,
+		MapEffects = r.MapEffects,
 		Credits = r is { Authors: null or [], License: null, Homepage: null } ? null : new PackageCredits(r.Authors ?? [], r.License, r.Homepage)
 	};
 

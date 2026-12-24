@@ -98,7 +98,7 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 		var changes = new PackageChangeset("land", null, "1.0", PackageRevisionKind.Install, [], [], [], [], [], [])
 		{
 			TileMaps = [new("overworld", "Overworld", PackageThemeAction.Add, "data:image/png;base64,AAAA"), new("moon", "Moon", PackageThemeAction.Blocked, null, "tiles/dust.png is missing")],
-			MapLayers = [new(new("petals", MapLayerGround.Anywhere, [MapField.Number("strength", 0, 100, 70)], [new(MapDrawing.Particles)]) { Name = "Cherry blossom" }, PackageThemeAction.Add)],
+			MapEffects = [new(new("petals", MapEffectGround.Anywhere, [MapField.Number("strength", 0, 100, 70)], [new(MapDrawing.Particles)]) { Name = "Cherry blossom" }, PackageThemeAction.Add)],
 		};
 		var plan = new PackageBatchPlanResponse([new("install-step", intent, "Requested", Review: new("land", "1.0", "abc", changes, [], [], []))],
 			[], [], "token", DateTimeOffset.UtcNow.AddMinutes(5));
@@ -110,7 +110,7 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 
 		await Assert.That(host.Find("#pkg-tile-maps img").GetAttribute("src")).IsEqualTo("data:image/png;base64,AAAA");
 		await Assert.That(host.Find(".pkg-tile-map-blocked").TextContent).Contains("tiles/dust.png is missing");
-		await Assert.That(host.Find("#pkg-map-layers").TextContent).Contains("Cherry blossom").And.Contains("land/petals");
+		await Assert.That(host.Find("#pkg-map-effects").TextContent).Contains("Cherry blossom").And.Contains("land/petals");
 	}
 
 	[Test]

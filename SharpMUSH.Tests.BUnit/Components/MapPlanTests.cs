@@ -464,16 +464,16 @@ public class MapPlanTests
 	}
 
 	[Test]
-	public async Task ALayerIsALeafOfTheMapAndClearingItTakesItAway()
+	public async Task AnEffectIsALeafOfTheMapAndClearingItTakesItAway()
 	{
-		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Tiles = new("land/snow") { OwnLayers = [new("mist", "{\"kind\":\"fog\"}"), new("night", "u(me/night)")] } });
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Tiles = new("land/snow") { OwnEffects = [new("mist", "{\"kind\":\"fog\"}"), new("night", "u(me/night)")] } });
 
-		plan.SetLayer("bats", "{\"kind\":\"sky\",\"sprite\":\"bat\"}");
-		plan.SetLayer("mist", "");
-		plan.SetLayer("night", "if(1,\n  u(me/night),\r\n  none)\n");
+		plan.SetEffect("bats", "{\"kind\":\"sky\",\"sprite\":\"bat\"}");
+		plan.SetEffect("mist", "");
+		plan.SetEffect("night", "if(1,\n  u(me/night),\r\n  none)\n");
 
-		await Assert.That(plan.Preview().Tiles!.OwnLayers.Select(layer => layer.Id).ToArray()).IsEquivalentTo(["bats", "night"]);
-		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`LAYERS`BATS #50={\"kind\":\"sky\",\"sprite\":\"bat\"}", "&MAP`LAYERS`MIST #50=", "&MAP`LAYERS`NIGHT #50=if(1, u(me/night), none)"]);
+		await Assert.That(plan.Preview().Tiles!.OwnEffects.Select(effect => effect.Id).ToArray()).IsEquivalentTo(["bats", "night"]);
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`EFFECT`BATS #50={\"kind\":\"sky\",\"sprite\":\"bat\"}", "&MAP`EFFECT`MIST #50=", "&MAP`EFFECT`NIGHT #50=if(1, u(me/night), none)"]);
 	}
 
 	[Test]

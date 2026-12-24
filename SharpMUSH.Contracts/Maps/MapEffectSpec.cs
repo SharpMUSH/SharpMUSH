@@ -5,18 +5,18 @@ using SharpMUSH.Library.DiscriminatedUnions;
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
-/// One layer a builder puts over a map's tile pictures (<c>MAP`LAYERS`&lt;NAME&gt;</c>, a JSON object): its kind, where it lies
+/// One effect a builder puts over a map's tile pictures (<c>MAP`EFFECT`&lt;NAME&gt;</c>, a JSON object): its kind, where it lies
 /// and what it sets of the kind's settings.
 /// </summary>
-public sealed record MapLayerSpec(MapLayerKind Kind)
+public sealed record MapEffectSpec(MapEffectKind Kind)
 {
-	/// <summary>The most layers one map, with those around it, may have.</summary>
+	/// <summary>The most effects one map, with those around it, may have.</summary>
 	public const int Most = 40;
 
 	/// <summary>The most places <see cref="At"/> may list, and the most terrain types <see cref="On"/> may.</summary>
 	public const int MostPlaces = 500, MostTypes = 40;
 
-	/// <summary>The most layers of one level that lie on some of its places, light aside.</summary>
+	/// <summary>The most effects of one level that lie on some of its places, light aside.</summary>
 	public const int MostCovers = 8;
 
 	/// <summary>The longest <see cref="Name"/>.</summary>
@@ -37,22 +37,22 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 	/// <summary>The box of places it lies on (<c>area</c>); null for none.</summary>
 	public MapArea? Area { get; init; }
 
-	/// <summary>What it sets of its kind's <see cref="MapLayerKind.Fields"/>, by id.</summary>
+	/// <summary>What it sets of its kind's <see cref="MapEffectKind.Fields"/>, by id.</summary>
 	public IReadOnlyDictionary<string, MapSetting> Settings { get; init; } = new Dictionary<string, MapSetting>();
 
 	/// <summary>Whether it names any place, by type, by itself or by area.</summary>
 	public bool Placed => On.Count > 0 || At.Count > 0 || Area is not null;
 
-	/// <summary>What a setting is: the layer's own, else as its kind has it; null when its kind has none of that name.</summary>
+	/// <summary>What a setting is: the effect's own, else as its kind has it; null when its kind has none of that name.</summary>
 	public MapSetting? Value(string id) => Kind.Field(id) is not { } field ? null : Settings.TryGetValue(id, out var set) ? set : field.Default;
 
-	/// <summary>The layer with one setting changed.</summary>
-	public MapLayerSpec With(string id, MapSetting value) => this with { Settings = new Dictionary<string, MapSetting>(Settings) { [id] = value } };
+	/// <summary>The effect with one setting changed.</summary>
+	public MapEffectSpec With(string id, MapSetting value) => this with { Settings = new Dictionary<string, MapSetting>(Settings) { [id] = value } };
 
-	/// <summary>The layer as another kind: where it lies stays, where the kind has a use for it, and so does its strength.</summary>
-	public MapLayerSpec As(MapLayerKind kind)
+	/// <summary>The effect as another kind: where it lies stays, where the kind has a use for it, and so does its strength.</summary>
+	public MapEffectSpec As(MapEffectKind kind)
 	{
-		var turned = kind.Ground is MapLayerGround.Level ? this with { Kind = kind, On = [], At = [], Area = null } : this with { Kind = kind };
+		var turned = kind.Ground is MapEffectGround.Level ? this with { Kind = kind, On = [], At = [], Area = null } : this with { Kind = kind };
 		return turned with
 		{
 			Settings = kind.Field(MapDrawing.Strength) is not null && Settings.TryGetValue(MapDrawing.Strength, out var strength)
@@ -60,52 +60,52 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 		};
 	}
 
-	/// <summary>What a map's layer holds to take away one of the same name on the map around it.</summary>
+	/// <summary>What a map's effect holds to take away one of the same name on the map around it.</summary>
 	public const string None = "none";
 
-	/// <summary>Whether <paramref name="text"/> is a layer as written, rather than softcode that gives one.</summary>
+	/// <summary>Whether <paramref name="text"/> is an effect as written, rather than softcode that gives one.</summary>
 	public static bool IsWritten(string text) => text.TrimStart().StartsWith('{') || string.Equals(text.Trim(), None, StringComparison.OrdinalIgnoreCase);
 
-	/// <summary>The layer <paramref name="text"/> describes, of one of <paramref name="kinds"/>, or what is wrong with it.</summary>
-	public static Result<MapLayerSpec> Read(string text, MapLayerKinds kinds) =>
-		MapJsonReader.Parse(text, "A layer is a JSON object, such as {\"kind\":\"fog\",\"on\":\"marsh\"}.") switch
+	/// <summary>The effect <paramref name="text"/> describes, of one of <paramref name="kinds"/>, or what is wrong with it.</summary>
+	public static Result<MapEffectSpec> Read(string text, MapEffectKinds kinds) =>
+		MapJsonReader.Parse(text, "An effect is a JSON object, such as {\"kind\":\"fog\",\"on\":\"marsh\"}.") switch
 		{
 			JsonObject given => new Reader().Read(given, kinds),
 			Error<string> error => error,
 		};
 
-	/// <summary>The layers <paramref name="text"/> describes: one, or a JSON list of them.</summary>
-	public static Result<IReadOnlyList<MapLayerSpec>> ReadSome(string text, MapLayerKinds kinds)
+	/// <summary>The effects <paramref name="text"/> describes: one, or a JSON list of them.</summary>
+	public static Result<IReadOnlyList<MapEffectSpec>> ReadSome(string text, MapEffectKinds kinds)
 	{
 		if (!text.TrimStart().StartsWith('['))
 		{
 			return Read(text, kinds) switch
 			{
-				MapLayerSpec only => new Result<IReadOnlyList<MapLayerSpec>>([only]),
+				MapEffectSpec only => new Result<IReadOnlyList<MapEffectSpec>>([only]),
 				Error<string> error => error,
 			};
 		}
 
-		switch (MapJsonReader.Parse($"{{\"layers\":{text}}}", "Layers are a JSON list."))
+		switch (MapJsonReader.Parse($"{{\"effects\":{text}}}", "Effects are a JSON list."))
 		{
 			case Error<string> error: return error;
-			case JsonObject whole when whole["layers"] is JsonArray { Count: <= Most } list:
-				var layers = new List<MapLayerSpec>();
+			case JsonObject whole when whole["effects"] is JsonArray { Count: <= Most } list:
+				var effects = new List<MapEffectSpec>();
 				foreach (var node in list)
 				{
-					switch (node is JsonObject given ? new Reader().Read(given, kinds) : new Error<string>("A layer is a JSON object."))
+					switch (node is JsonObject given ? new Reader().Read(given, kinds) : new Error<string>("An effect is a JSON object."))
 					{
-						case MapLayerSpec layer: layers.Add(layer); break;
+						case MapEffectSpec effect: effects.Add(effect); break;
 						case Error<string> error: return error;
 					}
 				}
 
-				return layers;
-			default: return new Error<string>($"Layers are a JSON list of at most {Most}.");
+				return effects;
+			default: return new Error<string>($"Effects are a JSON list of at most {Most}.");
 		}
 	}
 
-	/// <summary>The layer as <see cref="Read"/> takes it, on one line, naming only what is not as it would be anyway.</summary>
+	/// <summary>The effect as <see cref="Read"/> takes it, on one line, naming only what is not as it would be anyway.</summary>
 	public string Write()
 	{
 		var written = new JsonObject { ["kind"] = Kind.Id };
@@ -127,12 +127,12 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 	{
 		private static readonly string[] Common = ["kind", "name", "levels"], Placing = ["on", "at", "area"];
 
-		public Result<MapLayerSpec> Read(JsonObject given, MapLayerKinds kinds)
+		public Result<MapEffectSpec> Read(JsonObject given, MapEffectKinds kinds)
 		{
 			var named = Text(given, "kind", 129)?.Trim();
 			if (kinds.Find(named) is not { } kind) return new Error<string>(Unknown(named, kinds));
-			Known(given, [.. Common, .. kind.Ground is MapLayerGround.Level ? [] : Placing, .. kind.Fields.Select(field => field.Id)], $"a '{kind.Id}' layer");
-			var read = new MapLayerSpec(kind)
+			Known(given, [.. Common, .. kind.Ground is MapEffectGround.Level ? [] : Placing, .. kind.Fields.Select(field => field.Id)], $"a '{kind.Id}' effect");
+			var read = new MapEffectSpec(kind)
 			{
 				Name = Text(given, "name", LongestName),
 				Levels = OnLevels(given["levels"]),
@@ -144,11 +144,11 @@ public sealed record MapLayerSpec(MapLayerKind Kind)
 			return Problem is { } problem ? new Error<string>(problem) : read;
 		}
 
-		private static string Unknown(string? kind, MapLayerKinds kinds) => kind?.Split('/') is [{ Length: > 0 } package, { Length: > 0 }]
+		private static string Unknown(string? kind, MapEffectKinds kinds) => kind?.Split('/') is [{ Length: > 0 } package, { Length: > 0 }]
 			? kinds.All.Any(known => known.Package == package) ? $"The package '{package}' has no kind '{kind}'." : $"The kind '{kind}' needs the package '{package}', which is not installed."
 			: $"'kind' is one of {string.Join(", ", kinds.All.Select(known => known.Id))}.";
 
-		private Dictionary<string, MapSetting> Set(JsonObject given, MapLayerKind kind)
+		private Dictionary<string, MapSetting> Set(JsonObject given, MapEffectKind kind)
 		{
 			var settings = new Dictionary<string, MapSetting>();
 			foreach (var field in kind.Fields.Where(field => given.ContainsKey(field.Id) || field.Default is null))

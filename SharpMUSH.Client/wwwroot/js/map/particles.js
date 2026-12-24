@@ -1,9 +1,9 @@
 // Rain, snow, smoke and whatever else is made of many small things in the air over a level, for every view that draws a map with
-// WebGL 2. Each is numbers alone, the settings of a layer's `particles`, and maybe a small picture, so one shader draws them all. Nothing is kept from one frame to the
+// WebGL 2. Each is numbers alone, the settings of an effect's `particles`, and maybe a small picture, so one shader draws them all. Nothing is kept from one frame to the
 // next: where a drop is follows from its number and the time, over ground that it stays with as the view moves.
 
 import { program, squares, texture } from './gl.js';
-import { LYING } from './layers.js';
+import { LYING } from './effects.js';
 import { scripts } from './scripts.js';
 
 /** The tiles across and down that drops are strewn over before they repeat, at their own size, and the least the view leaves of them. */
@@ -15,7 +15,7 @@ const NEAREST = 0.5;
 /** The most tiles high that weather over a few places starts, so it is seen to be over them. */
 const OVER = 3;
 const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3, picture: 4, shaft: 5 };
-/** The texture unit that a picture is on: the first are the pictures', the palette's and the layers'. */
+/** The texture unit that a picture is on: the first are the pictures', the palette's and the effects'. */
 const UNIT = 4;
 
 /** How much larger than their own size drops are over a view this many tiles across or down, so they are as many and as large on the screen however far it is. */
@@ -186,7 +186,7 @@ export function particles(gl) {
                 .then(sheets => {
                     if (!gone && !gl.isContextLost()) arts.set(address, upload(sheets, width, height));
                     for (const sheet of sheets) sheet.close();
-                }).catch(error => console.error(`The picture ${address} of a map layer cannot be read:`, error));
+                }).catch(error => console.error(`The picture ${address} of a map effect cannot be read:`, error));
         }
         return arts.get(address);
     }

@@ -538,7 +538,7 @@ public partial class PackageInstallService
 			Contributions = snapshot.Contributions,
 			Styles = snapshot.Styles,
 			GlobalStyles = snapshot.GlobalStyles,
-			MapLayers = PackageMapLayersJson.ToJson(snapshot.MapLayers),
+			MapEffects = PackageMapEffectsJson.ToJson(snapshot.MapEffects),
 			CurrentRevision = newRevision,
 			InstalledAt = DateTimeOffset.UtcNow
 		});
