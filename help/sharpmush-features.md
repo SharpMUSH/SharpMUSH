@@ -104,6 +104,7 @@ The game serves a web portal from the same server: a Play page with a terminal, 
 
 - The game keeps a [wiki], with revision history, categories and facts, that the portal shows and [@wiki] edits. [Wiki functions] read it.
 - A [@feed] is a stream of messages, such as a radio channel or a staff log, that a softcode system builds on. [Feed functions] read feeds.
+- [Id sets] keep which posts a player has read, or which places they have seen, on an object. [ids()] and [idscan()] read and compare them.
 - When the game keeps a page log, `page/recall` and `page/conversations` read a player's own pages. See [page recall] and [page functions].
 - [@roll] and [roll()] roll [dice] and keep each roll under a number that [rollinfo()] checks later.
 - [@appdraft] keeps a form, such as a job request, as a draft the player fills in a field at a time.

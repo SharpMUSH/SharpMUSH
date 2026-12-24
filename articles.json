@@ -5232,6 +5232,91 @@
     "since": "1.0.0"
   },
   {
+    "id": "id-sets",
+    "lookup": "id sets",
+    "title": "Id Sets",
+    "aliases": [
+      "id set"
+    ],
+    "sections": [
+      {
+        "id": "command",
+        "lookup": "@ids",
+        "heading": "@ids",
+        "aliases": [
+          "@ids/add",
+          "@ids/remove",
+          "@ids/quiet"
+        ],
+        "since": "unreleased"
+      },
+      {
+        "id": "define",
+        "lookup": "@ids/define",
+        "heading": "Defining a set",
+        "aliases": [
+          "@ids/undefine",
+          "@ids/list"
+        ],
+        "since": "unreleased"
+      },
+      {
+        "id": "ids",
+        "lookup": "ids()",
+        "heading": "ids()",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "idscan",
+        "lookup": "idscan()",
+        "heading": "idscan()",
+        "aliases": [],
+        "since": "unreleased"
+      },
+      {
+        "id": "writing",
+        "lookup": "id syntax",
+        "heading": "Writing ids",
+        "aliases": []
+      },
+      {
+        "id": "places",
+        "lookup": "id places",
+        "heading": "Places such as x/y/z",
+        "aliases": []
+      },
+      {
+        "id": "output",
+        "lookup": "id output",
+        "heading": "What comes back",
+        "aliases": []
+      },
+      {
+        "id": "access",
+        "lookup": "id set access",
+        "heading": "Who may use a set",
+        "aliases": [
+          "ids.admin"
+        ]
+      },
+      {
+        "id": "errors",
+        "lookup": "id set errors",
+        "heading": "Limits and errors",
+        "aliases": []
+      },
+      {
+        "id": "examples",
+        "lookup": "id set examples",
+        "heading": "Examples",
+        "aliases": []
+      }
+    ],
+    "file": "id-sets.md",
+    "since": "unreleased"
+  },
+  {
     "id": "if-command",
     "lookup": "@if",
     "title": "@if",

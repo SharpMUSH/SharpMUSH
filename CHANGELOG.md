@@ -13,6 +13,12 @@ Two version numbers matter:
 
 - The one-click installer has a short address: `curl -fsSL https://get.sharpmush.com | sudo bash`. Opened in a
   browser it shows the install guide, and `https://get.sharpmush.com/install.sh` is always the script.
+- Id sets keep many whole numbers, or places such as x/y/z, on an object under a name: which posts a player has read,
+  which parts of a map they have seen. `@ids` changes them, `ids()` reads one and `idscan()` compares several, with
+  ranges (`1:5`), boxes (`60:80/30:40/0`), surroundings (`70~10/37~8/0`) and `all`. They are stored apart from attributes.
+  `@ids/define` names a set and the object that owns it, and needs the new `ids.admin` permission, which the wizard role
+  allows. Whoever controls the owner uses the set on anyone, so a board marks what players have read without being a
+  wizard, and players see nothing of it. World format 5: an older server refuses a world this one has opened.
 - `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
   inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
   Rooms have the colours of the map's legend, show their names on the portal when pointed at, and are links where the
