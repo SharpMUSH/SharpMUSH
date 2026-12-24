@@ -442,6 +442,10 @@ span.map-room-icon {
 }
 
 /* Over a tile set's picture a place carries its name on a label below it, as a pin does. */
+.map-figure[data-pictured] .map-room--place {
+	overflow: visible;
+}
+
 .map-figure[data-pictured] .map-room--place .map-room-name {
 	position: absolute;
 	top: 100%;

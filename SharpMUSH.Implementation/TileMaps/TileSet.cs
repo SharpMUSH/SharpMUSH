@@ -323,7 +323,7 @@ public sealed class TileSet
 		}
 
 		private static int Shaded(int colour) => Mix(colour, 0.68, 0, 0.70, 0, 0.80, 0);
-		private static int Dark(int colour) => Mix(colour, 0.34, 6, 0.40, 12, 0.60, 42);
+		private static int Dark(int colour) => Mix(colour, 0.36, 6, 0.41, 12, 0.48, 34);
 		private static int Lamplit(int colour) => Mix(colour, 0.98, 10, 0.86, 4, 0.62, 0);
 
 		/// <summary>A colour made from another, rounded to the 32 steps a channel the pictures of the time had.</summary>
