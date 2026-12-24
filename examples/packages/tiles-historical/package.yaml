@@ -76,7 +76,7 @@ tile_maps:
         cover: [ { file: tiles/middle-sea/cypress.png, variants: 2, frames: 4, chance: 0.1, shadow: 6 } ]
       - { id: city, types: [city, town, street, market], on: paving, cover: [ { file: tiles/middle-sea/villas.png, variants: 8, shadow: 14, light: [[0, -6, 44]] } ] }
       - { id: temple, types: [temple, shrine, church, oracle], on: paving, cover: [ { file: tiles/middle-sea/great-temple.png, landmark: true, shadow: 40, light: [[0, -6, 60]] }, { file: tiles/middle-sea/temple.png, shadow: 18, light: [[0, -6, 60]] } ] }
-      - { id: arena, types: [arena, theatre, stadium], on: paving, cover: [ { file: tiles/middle-sea/arena.png, landmark: true, shadow: 40 }, { file: tiles/middle-sea/arena.png, shadow: 18 } ] }
+      - { id: arena, types: [arena, theatre, stadium], on: paving, cover: [ { file: tiles/middle-sea/arena.png, landmark: true, shadow: 40 }, { file: tiles/middle-sea/small-arena.png, shadow: 18 } ] }
       - { id: harbour, types: [harbour, port, ship], on: water, cover: [ { file: tiles/middle-sea/ship.png, frames: 2, shadow: 14 } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13 }
