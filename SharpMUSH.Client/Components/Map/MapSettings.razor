@@ -192,7 +192,7 @@
 
     @if (UsedSet is { } drawn && Shown.Tiles is { } over)
     {
-        <MapLayerList Plan="Plan" Own="over.OwnLayers" Inherited="over.InheritedLayers" FromPackages="over.PackageLayers" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Grounds="drawn.Grounds" Place="Place" OnTry="OnTryLayer" OnChanged="OnChanged" />
+        <MapEffectList Plan="Plan" Own="over.OwnEffects" Inherited="over.InheritedEffects" FromPackages="over.PackageEffects" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Grounds="drawn.Grounds" Place="Place" OnTry="OnTryEffect" OnChanged="OnChanged" />
     }
 
     <h4 class="map-builder-subtitle">@Loc["NavMapSettingsLegend"]</h4>
@@ -289,13 +289,13 @@
     /// <summary>Shows the map in this palette until the plan changes; null goes back to the plan's.</summary>
     [Parameter] public EventCallback<MapPaletteDto?> OnTry { get; set; }
 
-    /// <summary>Shows the map with a layer as its editor has it; null goes back to the plan's.</summary>
-    [Parameter] public EventCallback<MapOwnLayerDto?> OnTryLayer { get; set; }
+    /// <summary>Shows the map with an effect as its editor has it; null goes back to the plan's.</summary>
+    [Parameter] public EventCallback<MapOwnEffectDto?> OnTryEffect { get; set; }
 
-    /// <summary>The place chosen on the map, for a layer to lie on.</summary>
+    /// <summary>The place chosen on the map, for an effect to lie on.</summary>
     [Parameter] public (int X, int Y)? Place { get; set; }
 
-    /// <summary>The terrain types a layer may lie on.</summary>
+    /// <summary>The terrain types an effect may lie on.</summary>
     [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
@@ -310,7 +310,7 @@
     private double? _width, _height;
     private string _type = "", _label = "", _tone = "", _icon = "", _tile = "";
     private IReadOnlyList<TileMapSummaryDto>? _sets;
-    private MapLayerKinds _kinds = MapLayerKinds.BuiltIn;
+    private MapEffectKinds _kinds = MapEffectKinds.BuiltIn;
     private string _palette = "";
     private bool _paletteCode;
     private string _newPalette = "";
@@ -332,7 +332,7 @@
             _palette = tiles.OwnPalette ?? "";
             if (await Api.TileSetsAsync() is TileMapsResponse installed)
             {
-                _kinds = MapLayerKinds.BuiltIn.With(installed.LayerKinds);
+                _kinds = MapEffectKinds.BuiltIn.With(installed.EffectKinds);
                 _sets = installed.Sets;
             }
             _sets ??= [];

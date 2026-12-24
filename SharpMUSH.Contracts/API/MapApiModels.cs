@@ -394,17 +394,17 @@ public sealed record MapTilesDto(string? Set)
 	/// <summary>For a viewer who may edit the map: its own <c>MAP`PALETTE</c>, as written; null when unset.</summary>
 	public string? OwnPalette { get; init; }
 
-	/// <summary>For a viewer who may edit the map: the palettes it defines, <c>MAP`PALETTES`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
+	/// <summary>For a viewer who may edit the map: the palettes it defines, <c>MAP`PALETTE`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
 	public IReadOnlyList<MapOwnPaletteDto> OwnPalettes { get; init; } = [];
 
-	/// <summary>For a viewer who may edit the map: the layers over its pictures, <c>MAP`LAYERS`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
-	public IReadOnlyList<MapOwnLayerDto> OwnLayers { get; init; } = [];
+	/// <summary>For a viewer who may edit the map: the effects over its pictures, <c>MAP`EFFECT`&lt;NAME&gt;</c>, as written, by name in lower case.</summary>
+	public IReadOnlyList<MapOwnEffectDto> OwnEffects { get; init; } = [];
 
-	/// <summary>For a viewer who may edit the map: the layers of the maps around it that it has under no name of its own. One that is softcode comes without its text, which is not theirs to read.</summary>
-	public IReadOnlyList<MapOwnLayerDto> InheritedLayers { get; init; } = [];
+	/// <summary>For a viewer who may edit the map: the effects of the maps around it that it has under no name of its own. One that is softcode comes without its text, which is not theirs to read.</summary>
+	public IReadOnlyList<MapOwnEffectDto> InheritedEffects { get; init; } = [];
 
-	/// <summary>For a viewer who may edit the map: the packages whose softcode puts layers on maps (<c>engine/map-layer</c>). A layer of the map's own with a package's name takes the place of that package's.</summary>
-	public IReadOnlyList<string> PackageLayers { get; init; } = [];
+	/// <summary>For a viewer who may edit the map: the packages whose softcode puts effects on maps (<c>engine/map-effect</c>). An effect of the map's own with a package's name takes the place of that package's.</summary>
+	public IReadOnlyList<string> PackageEffects { get; init; } = [];
 
 	/// <summary>For a viewer who may edit the map: its <c>MAP`SEED</c>, 0 when unset.</summary>
 	public int Seed { get; init; }
@@ -413,5 +413,5 @@ public sealed record MapTilesDto(string? Set)
 /// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>
 public sealed record MapOwnPaletteDto(string Id, string Text);
 
-/// <summary>A layer on a map, as written on it: the JSON <c>MapLayerSpec</c> reads, or softcode that gives it.</summary>
-public sealed record MapOwnLayerDto(string Id, string Text);
+/// <summary>An effect on a map, as written on it: the JSON <c>MapEffectSpec</c> reads, or softcode that gives it.</summary>
+public sealed record MapOwnEffectDto(string Id, string Text);

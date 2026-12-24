@@ -1,0 +1,192 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.DiscriminatedUnions
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The effects over a map's pictures, in its settings: light, fog, darkness and what is in the air. Each change joins the plan. *@
+<h4 class="map-builder-subtitle" id="map-effects-title">@Loc["NavMapEffects"]</h4>
+<p class="map-note">@Loc["NavMapEffectsHelp"]</p>
+@if (Own.Count + Inherited.Count + FromPackages.Count > 0)
+{
+    <ul class="map-builder-list" aria-labelledby="map-effects-title">
+        @foreach (var effect in Own)
+        {
+            var open = _open == effect.Id;
+            <li class="map-builder-row" @key="effect.Id">
+                @if (LeftOut(effect))
+                {
+                    <span>@effect.Id <span class="map-builder-dim">@Loc["NavMapEffectLeftOut"]</span></span>
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => DeleteAsync(effect.Id)">@Loc["NavMapEffectPutBack"]</MudButton>
+                }
+                else
+                {
+                    switch (Read(effect))
+                    {
+                        case MapEffectSpec spec:
+                            <span>@(spec.Name ?? effect.Id) <span class="map-builder-dim">@MapEffectWords.Kind(Loc, spec.Kind)</span></span>
+                            break;
+                        case Error<string> error:
+                            <span class="map-builder-warning">@Loc["NavMapEffectUnread", effect.Id, error.Value]</span>
+                            break;
+                        default:
+                            <span>@effect.Id <span class="map-builder-dim">@Loc["NavMapEffectCode"]</span></span>
+                            break;
+                    }
+                    <MudButton Variant="Variant.Outlined" Size="Size.Small" aria-expanded="@(open ? "true" : "false")"
+                               OnClick="() => OpenAsync(open ? null : effect)">@Loc[open ? "NavMapPaletteClose" : "NavMapSettingsEdit"]</MudButton>
+                }
+            </li>
+            @if (open)
+            {
+                <li @key="@($"{effect.Id}/edit")">
+                    @if (Read(effect) is MapEffectSpec edited)
+                    {
+                        <MapEffectEditor Id="@effect.Id" Spec="edited" Offered="Offered" Sky="Sky" Types="Types" Grounds="Ground" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(effect.Id, spec.Write()))"
+                                        OnSet="spec => SetAsync(effect.Id, spec.Write())" OnDelete="() => DeleteAsync(effect.Id)" />
+                    }
+                    else
+                    {
+                        <fieldset class="map-palette">
+                            <legend>@effect.Id</legend>
+                            <MudTextField T="string" @bind-Value="_code" Label="@Loc["NavMapEffectCode"]" HelperText="@Loc["NavMapEffectCodeHelp"]"
+                                          Lines="4" Variant="Variant.Outlined" Immediate="true" />
+                            <div class="map-builder-row">
+                                <MudButton Variant="Variant.Outlined" Disabled="@(_code.Trim().Length == 0 || _code.Trim() == effect.Text)"
+                                           OnClick="() => SetAsync(effect.Id, _code)">@Loc["NavMapSettingsSet"]</MudButton>
+                                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="() => DeleteAsync(effect.Id)">@Loc["NavMapEffectDelete"]</MudButton>
+                            </div>
+                        </fieldset>
+                    }
+                </li>
+            }
+        }
+        @foreach (var effect in Inherited.Where(effect => Own.All(own => own.Id != effect.Id)))
+        {
+            <li class="map-builder-row" @key="@($"around/{effect.Id}")">
+                <span>@((Read(effect) as MapEffectSpec)?.Name ?? effect.Id) <span class="map-builder-dim">@Loc["NavMapEffectInherited"]</span></span>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(effect.Id, MapEffectSpec.None)">@Loc["NavMapEffectLeaveOut"]</MudButton>
+            </li>
+        }
+        @foreach (var package in FromPackages.Where(package => Own.Concat(Inherited).All(effect => effect.Id != package)))
+        {
+            <li class="map-builder-row" @key="@($"package/{package}")">
+                <span>@package <span class="map-builder-dim">@Loc["NavMapEffectPackage"]</span></span>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(package, MapEffectSpec.None)">@Loc["NavMapEffectLeaveOut"]</MudButton>
+            </li>
+        }
+    </ul>
+}
+<div class="map-builder-fields">
+    <MudSelect T="string" @bind-Value="_kind" Label="@Loc["NavMapEffectKind"]" Variant="Variant.Outlined" Dense="true">
+        @foreach (var kind in Offered)
+        {
+            <MudSelectItem T="string" Value="@kind.Id">@MapEffectWords.Kind(Loc, kind)</MudSelectItem>
+        }
+        <MudSelectItem T="string" Value="@Softcode">@Loc["NavMapEffectCode"]</MudSelectItem>
+    </MudSelect>
+    <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapEffectName"]" Variant="Variant.Outlined" Immediate="true" />
+    <MudButton Variant="Variant.Outlined" Disabled="@(NewId is null || Taken || Own.Count >= MapEffectSpec.Most)" OnClick="CreateAsync">@Loc["NavMapEffectNew"]</MudButton>
+</div>
+@if (Taken)
+{
+    <p class="map-builder-warning">@Loc["NavMapEffectTaken", NewId!]</p>
+}
+@if (Sky.Count == 0)
+{
+    <p class="map-note">@Loc["NavMapEffectNoSky"]</p>
+}
+
+@code {
+    /// <summary>The kind that is a line of softcode.</summary>
+    private const string Softcode = "[]";
+
+    /// <summary>What a new softcode effect starts as: darkness that deepens at nine in the evening.</summary>
+    private const string FirstCode = "json(object,kind,json(string,dark),strength,if(gt(timefmt($H),20),60,20))";
+
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The map's own effects, as the plan leaves them.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MapOwnEffectDto> Own { get; set; } = [];
+
+    /// <summary>Those of the maps around it.</summary>
+    [Parameter] public IReadOnlyList<MapOwnEffectDto> Inherited { get; set; } = [];
+
+    /// <summary>The packages whose softcode puts effects on maps.</summary>
+    [Parameter] public IReadOnlyList<string> FromPackages { get; set; } = [];
+
+    /// <summary>Every kind of effect the game has, its packages' too.</summary>
+    [Parameter] public MapEffectKinds Kinds { get; set; } = MapEffectKinds.BuiltIn;
+
+    /// <summary>What the tile set has to put in the air.</summary>
+    [Parameter] public IReadOnlyList<TilePaletteNameDto> Sky { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
+
+    /// <summary>What the tile set can draw a place as.</summary>
+    [Parameter] public IReadOnlyList<TileGroundDto> Grounds { get; set; } = [];
+    [Parameter] public (int X, int Y)? Place { get; set; }
+
+    /// <summary>Shows the map with this effect until the plan changes; null goes back to the plan's.</summary>
+    [Parameter] public EventCallback<MapOwnEffectDto?> OnTry { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string? _open;
+    private string _kind = "light", _name = "", _code = "";
+
+    /// <summary>The kinds there are, without those that need a picture or a terrain type when there is none to give them.</summary>
+    private IReadOnlyList<MapEffectKind> Offered => [.. Kinds.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
+        || (setting.Type is MapFieldType.Sprite ? Sky.Count : Ground.Count) > 0))];
+
+    /// <summary>What ground may be drawn as: the map's own types first, then the set's grounds.</summary>
+    private IReadOnlyList<(string Id, string Name)> Ground =>
+        [.. Types.Select(type => (Id: type.ToLowerInvariant(), Name: type)).Concat(Grounds.Select(ground => (ground.Id, Name: ground.Id))).DistinctBy(ground => ground.Id)];
+
+    private static bool LeftOut(MapOwnEffectDto effect) => string.Equals(effect.Text.Trim(), MapEffectSpec.None, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The effect, what is wrong with it, or null for softcode.</summary>
+    private object? Read(MapOwnEffectDto effect) => !MapEffectSpec.IsWritten(effect.Text) ? null : MapEffectSpec.Read(effect.Text, Kinds) switch
+    {
+        MapEffectSpec spec => spec,
+        Error<string> error => error,
+    };
+
+    private string? NewId => MapNames.Id(_name);
+    private bool Taken => NewId is { } id && Own.Any(own => own.Id == id);
+
+    private async Task CreateAsync()
+    {
+        if (NewId is not { } id) return;
+        var name = _name.Trim();
+        var text = Kinds.Find(_kind) is { } kind
+            ? MapEffectWords.Filled(new MapEffectSpec(kind)
+            {
+                Name = name == id ? null : name[..Math.Min(name.Length, MapEffectSpec.LongestName)],
+                At = kind.Ground is MapEffectGround.Places && Place is var (x, y) ? [new(x, y)] : [],
+            }, Sky, Ground).Write()
+            : FirstCode;
+        Plan.SetEffect(id, text);
+        _name = "";
+        await OnChanged.InvokeAsync();
+        await OpenAsync(new(id, text));
+    }
+
+    private Task OpenAsync(MapOwnEffectDto? effect)
+    {
+        (_open, _code) = (effect?.Id, effect?.Text ?? "");
+        return OnTry.InvokeAsync(null);
+    }
+
+    private async Task SetAsync(string id, string text)
+    {
+        Plan.SetEffect(id, text);
+        await OnTry.InvokeAsync(null);
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task DeleteAsync(string id)
+    {
+        await SetAsync(id, "");
+        await OpenAsync(null);
+    }
+}

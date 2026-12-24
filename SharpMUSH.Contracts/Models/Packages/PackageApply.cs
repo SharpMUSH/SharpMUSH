@@ -141,8 +141,8 @@ public sealed record PackageRevisionSnapshot(
 	/// <summary>The package's global stylesheets at this revision, as one checked sheet; rollback restores them. Null for none.</summary>
 	public string? GlobalStyles { get; init; }
 
-	/// <summary>The kinds of map layer the package brought at this revision, with their pictures; rollback restores them. Null for none.</summary>
-	public IReadOnlyList<MapLayerKind>? MapLayers { get; init; }
+	/// <summary>The kinds of map effect the package brought at this revision, with their pictures; rollback restores them. Null for none.</summary>
+	public IReadOnlyList<MapEffectKind>? MapEffects { get; init; }
 
 	/// <summary>
 	/// The dependencies recorded at this revision, declared and implied by its contributions; rollback restores them with

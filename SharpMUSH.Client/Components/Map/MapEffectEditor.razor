@@ -3,53 +3,53 @@
 @using SharpMUSH.Library.Maps
 @inject IStringLocalizer<SharedResource> Loc
 
-@* One layer over a map's pictures. The map shows each change as it is made; the plan takes it once a control is let go. *@
+@* One effect over a map's pictures. The map shows each change as it is made; the plan takes it once a control is let go. *@
 <fieldset class="map-palette">
     <legend>@(Spec.Name ?? Id)</legend>
-    <MudSelect T="string" Value="@Spec.Kind.Id" ValueChanged="TurnAsync" Label="@Loc["NavMapLayerKind"]" Variant="Variant.Outlined" Dense="true">
+    <MudSelect T="string" Value="@Spec.Kind.Id" ValueChanged="TurnAsync" Label="@Loc["NavMapEffectKind"]" Variant="Variant.Outlined" Dense="true">
         @foreach (var kind in Offered)
         {
-            <MudSelectItem T="string" Value="@kind.Id">@MapLayerWords.Kind(Loc, kind)</MudSelectItem>
+            <MudSelectItem T="string" Value="@kind.Id">@MapEffectWords.Kind(Loc, kind)</MudSelectItem>
         }
     </MudSelect>
-    @if (Spec.Kind.Ground is not MapLayerGround.Level)
+    @if (Spec.Kind.Ground is not MapEffectGround.Level)
     {
         @if (Kinds.Count > 0)
         {
-            <div class="map-layer-types" role="group" aria-label="@Loc["NavMapLayerOn"]">
-                <span class="map-note">@Loc["NavMapLayerOn"]</span>
+            <div class="map-effect-types" role="group" aria-label="@Loc["NavMapEffectOn"]">
+                <span class="map-note">@Loc["NavMapEffectOn"]</span>
                 @foreach (var type in Kinds)
                 {
-                    <button type="button" class="map-layer-type" @key="type" aria-pressed="@(Has(type) ? "true" : "false")" disabled="@(!Has(type) && Spec.On.Count >= MapLayerSpec.MostTypes)" @onclick="() => SetAsync(Turned(type))">@type</button>
+                    <button type="button" class="map-effect-type" @key="type" aria-pressed="@(Has(type) ? "true" : "false")" disabled="@(!Has(type) && Spec.On.Count >= MapEffectSpec.MostTypes)" @onclick="() => SetAsync(Turned(type))">@type</button>
                 }
             </div>
         }
-        <div class="map-layer-types" role="group" aria-label="@Loc["NavMapLayerAt"]">
-            <span class="map-note">@Loc["NavMapLayerAt"]</span>
+        <div class="map-effect-types" role="group" aria-label="@Loc["NavMapEffectAt"]">
+            <span class="map-note">@Loc["NavMapEffectAt"]</span>
             @foreach (var spot in Spec.At)
             {
-                <button type="button" class="map-layer-type" aria-pressed="true" @key="spot" aria-label="@Loc["NavMapLayerRemovePlace", Said(spot)]" title="@Loc["NavMapLayerRemovePlace", Said(spot)]"
+                <button type="button" class="map-effect-type" aria-pressed="true" @key="spot" aria-label="@Loc["NavMapEffectRemovePlace", Said(spot)]" title="@Loc["NavMapEffectRemovePlace", Said(spot)]"
                         @onclick="() => SetAsync(Spec with { At = [.. Spec.At.Where(other => other != spot)] })">@Said(spot) ×</button>
             }
             @if (Place is not var (x, y))
             {
-                <span class="map-note">@Loc["NavMapLayerChoose"]</span>
+                <span class="map-note">@Loc["NavMapEffectChoose"]</span>
             }
-            else if (!Spec.At.Contains(new(x, y)) && Spec.At.Count < MapLayerSpec.MostPlaces)
+            else if (!Spec.At.Contains(new(x, y)) && Spec.At.Count < MapEffectSpec.MostPlaces)
             {
-                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(Spec with { At = [.. Spec.At, new(x, y)] })">@Loc["NavMapLayerAddPlace", Said(new(x, y))]</MudButton>
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(Spec with { At = [.. Spec.At, new(x, y)] })">@Loc["NavMapEffectAddPlace", Said(new(x, y))]</MudButton>
             }
         </div>
-        <MudTextField T="string" Value="_area" ValueChanged="AreaAsync" Label="@Loc["NavMapLayerArea"]" HelperText="@Loc["NavMapLayerAreaHelp"]"
-                      Error="_areaWrong" ErrorText="@Loc["NavMapLayerAreaWrong"]" Variant="Variant.Outlined" />
+        <MudTextField T="string" Value="_area" ValueChanged="AreaAsync" Label="@Loc["NavMapEffectArea"]" HelperText="@Loc["NavMapEffectAreaHelp"]"
+                      Error="_areaWrong" ErrorText="@Loc["NavMapEffectAreaWrong"]" Variant="Variant.Outlined" />
         @if (!Spec.Placed)
         {
-            <p class="map-note">@Loc[Spec.Kind.Ground is MapLayerGround.Places ? "NavMapLayerNowhere" : "NavMapLayerEverywhere"]</p>
+            <p class="map-note">@Loc[Spec.Kind.Ground is MapEffectGround.Places ? "NavMapEffectNowhere" : "NavMapEffectEverywhere"]</p>
         }
     }
     @foreach (var field in Spec.Kind.Fields)
     {
-        var (value, name) = (Spec.Value(field.Id), MapLayerWords.Field(Loc, field));
+        var (value, name) = (Spec.Value(field.Id), MapEffectWords.Field(Loc, field));
         @switch (field.Type)
         {
             case MapFieldType.Number:
@@ -58,7 +58,7 @@
             case MapFieldType.Colour:
                 <span class="map-palette-lean" @key="field.Id">
                     <label>
-                        <input type="color" name="layer-@field.Id" value="@(value?.Text ?? "#000000")" @onchange="change => SetAsync(field, change.Value?.ToString())" />
+                        <input type="color" name="effect-@field.Id" value="@(value?.Text ?? "#000000")" @onchange="change => SetAsync(field, change.Value?.ToString())" />
                         <span>@name</span>
                     </label>
                 </span>
@@ -68,7 +68,7 @@
                 break;
             case MapFieldType.Picture:
                 <MudTextField T="string" @key="field.Id" Value="@(_wrong.GetValueOrDefault(field.Id) ?? value?.Text ?? "")" ValueChanged="text => SetAsync(field, text)" Label="@name"
-                              Placeholder="https://example.com/sky.webp" Error="@_wrong.ContainsKey(field.Id)" ErrorText="@Loc["NavMapLayerPictureWrong"]" Variant="Variant.Outlined" />
+                              Placeholder="https://example.com/sky.webp" Error="@_wrong.ContainsKey(field.Id)" ErrorText="@Loc["NavMapEffectPictureWrong"]" Variant="Variant.Outlined" />
                 break;
             default:
                 var chosen = value?.Text ?? "";
@@ -81,23 +81,23 @@
                 break;
         }
     }
-    <MudTextField T="string" Value="_levels" ValueChanged="LevelsAsync" Label="@Loc["NavMapLayerLevels"]" HelperText="@Loc["NavMapLayerLevelsHelp"]"
-                  Error="_levelsWrong" ErrorText="@Loc["NavMapLayerLevelsWrong"]" Variant="Variant.Outlined" />
-    <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapLayerDelete"]</MudButton>
+    <MudTextField T="string" Value="_levels" ValueChanged="LevelsAsync" Label="@Loc["NavMapEffectLevels"]" HelperText="@Loc["NavMapEffectLevelsHelp"]"
+                  Error="_levelsWrong" ErrorText="@Loc["NavMapEffectLevelsWrong"]" Variant="Variant.Outlined" />
+    <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapEffectDelete"]</MudButton>
 </fieldset>
 
 @code {
-    /// <summary>The least time between two looks at a slider being moved: each asks the game how the layer lies.</summary>
+    /// <summary>The least time between two looks at a slider being moved: each asks the game how the effect lies.</summary>
     private static readonly TimeSpan Between = TimeSpan.FromMilliseconds(120);
 
     [Parameter, EditorRequired] public string Id { get; set; } = "";
-    [Parameter, EditorRequired] public MapLayerSpec Spec { get; set; } = default!;
+    [Parameter, EditorRequired] public MapEffectSpec Spec { get; set; } = default!;
 
     /// <summary>What the tile set has to put in the air.</summary>
     [Parameter] public IReadOnlyList<TilePaletteNameDto> Sky { get; set; } = [];
 
     /// <summary>The kinds it may be turned into.</summary>
-    [Parameter] public IReadOnlyList<MapLayerKind> Offered { get; set; } = [];
+    [Parameter] public IReadOnlyList<MapEffectKind> Offered { get; set; } = [];
 
     /// <summary>The terrain types there are to lie on.</summary>
     [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
@@ -108,15 +108,15 @@
     /// <summary>The place chosen on the map.</summary>
     [Parameter] public (int X, int Y)? Place { get; set; }
 
-    /// <summary>A control is being moved: show the layer like this for now.</summary>
-    [Parameter] public EventCallback<MapLayerSpec> OnTry { get; set; }
+    /// <summary>A control is being moved: show the effect like this for now.</summary>
+    [Parameter] public EventCallback<MapEffectSpec> OnTry { get; set; }
 
-    /// <summary>A control was let go: this is the layer.</summary>
-    [Parameter] public EventCallback<MapLayerSpec> OnSet { get; set; }
+    /// <summary>A control was let go: this is the effect.</summary>
+    [Parameter] public EventCallback<MapEffectSpec> OnSet { get; set; }
 
     [Parameter] public EventCallback OnDelete { get; set; }
 
-    private MapLayerSpec? _shown, _waiting;
+    private MapEffectSpec? _shown, _waiting;
     private bool _showing, _areaWrong, _levelsWrong;
     private string _area = "", _levels = "";
 
@@ -148,7 +148,7 @@
     }
 
     private Task TurnAsync(string id) => Offered.FirstOrDefault(kind => kind.Id == id) is { } kind && kind != Spec.Kind
-        ? SetAsync(MapLayerWords.Filled(Spec.As(kind), Sky, Grounds)) : Task.CompletedTask;
+        ? SetAsync(MapEffectWords.Filled(Spec.As(kind), Sky, Grounds)) : Task.CompletedTask;
 
     /// <summary>Sets a setting to what was typed or chosen, when it takes it.</summary>
     private Task SetAsync(MapField field, string? text)
@@ -166,19 +166,19 @@
 
     private bool Has(string type) => Spec.On.Contains(type, StringComparer.OrdinalIgnoreCase);
 
-    private MapLayerSpec Turned(string type) => Spec with
+    private MapEffectSpec Turned(string type) => Spec with
     {
         On = Has(type) ? [.. Spec.On.Where(other => !string.Equals(other, type, StringComparison.OrdinalIgnoreCase))] : [.. Spec.On, type.ToLowerInvariant()],
     };
 
-    private Task SetAsync(MapLayerSpec spec)
+    private Task SetAsync(MapEffectSpec spec)
     {
         _waiting = null;
         return OnSet.InvokeAsync(spec);
     }
 
     /// <summary>Shows the last of what a moving slider asked for, not every step of it.</summary>
-    private async Task TryAsync(MapLayerSpec spec)
+    private async Task TryAsync(MapEffectSpec spec)
     {
         _waiting = spec;
         if (_showing) return;
@@ -210,7 +210,7 @@
     {
         <label class="map-palette-slider" @key="field.Id">
             <span>@label</span>
-            <input type="range" name="layer-@field.Id" min="@Written(field.Least)" max="@Written(field.Most)" step="@Written(field.Step)" value="@Written(value)"
+            <input type="range" name="effect-@field.Id" min="@Written(field.Least)" max="@Written(field.Most)" step="@Written(field.Step)" value="@Written(value)"
                    @oninput="change => TryAsync(Spec.With(field.Id, Number(change, value)))" @onchange="change => SetAsync(Spec.With(field.Id, Number(change, value)))" />
             <output>@value.ToString("0.##", CultureInfo.CurrentCulture)</output>
         </label>

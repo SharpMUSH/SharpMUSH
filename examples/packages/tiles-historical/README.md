@@ -26,7 +26,7 @@ White houses, temples, vineyards, olive trees and harbours on a warm coast.
 
 Palettes: Night, Dusk, Otherworld.
 
-For a sky layer: Gulls.
+For a sky effect: Gulls.
 
 Four places in a square are drawn as one large picture for: `temple`, `arena`.
 
@@ -59,7 +59,7 @@ Brick streets, factories, chimneys, railways and airships.
 
 Palettes: Night, Smog, Otherworld.
 
-For a sky layer: Airships.
+For a sky effect: Airships.
 
 Four places in a square are drawn as one large picture for: `station`.
 
@@ -90,7 +90,7 @@ Trenches, wire, craters, ruined towns and camps.
 
 Palettes: Night, Newsreel, Otherworld.
 
-For a sky layer: Planes.
+For a sky effect: Planes.
 
 Four places in a square are drawn as one large picture for: `hangar`.
 
@@ -121,7 +121,7 @@ Four places in a square are drawn as one large picture for: `hangar`.
 
 ## Light, weather and air
 
-The package adds these to the kinds of layer in a map's settings, for any map, painted with these sets or others:
+The package adds these to the kinds of effect in a map's settings, for any map, painted with these sets or others:
 
 | Kind | What it shows |
 |---|---|
@@ -131,7 +131,7 @@ The package adds these to the kinds of layer in a map's settings, for any map, p
 In the game:
 
 ```
-&MAP`LAYERS`AIR Westmarch={"kind":"tiles-historical/smog"}
+&MAP`EFFECT`AIR Westmarch={"kind":"tiles-historical/smog"}
 ```
 
 The pictures are original to this package.

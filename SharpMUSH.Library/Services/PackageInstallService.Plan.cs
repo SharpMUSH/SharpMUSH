@@ -42,7 +42,7 @@ public partial class PackageInstallService
 			LocalHooks = await PlanLocalHooksAsync(changeset, cancellationToken),
 			Commands = await PlanCommandsAsync(manifest, inputs.Installed) is { Count: > 0 } commands ? commands : null,
 			Slots = await PlanSlotsAsync(manifest, inputs.Installed) is { Count: > 0 } slots ? slots : null,
-			MapLayers = PackageMapLayerChange.Compute(PackageMapLayersJson.FromJson(inputs.Installed?.MapLayers), manifest.PackagedMapLayers) is { Count: > 0 } layers ? layers : null
+			MapEffects = PackageMapEffectChange.Compute(PackageMapEffectsJson.FromJson(inputs.Installed?.MapEffects), manifest.PackagedMapEffects) is { Count: > 0 } effects ? effects : null
 		};
 	}
 

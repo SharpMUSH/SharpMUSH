@@ -26,7 +26,7 @@ namespace SharpMUSH.Server.Controllers;
 public sealed class PluginsUiController(
 	IPluginUiAssemblyProvider provider,
 	MapViewCatalog mapViews,
-	MapEffectCatalog mapEffects,
+	PluginMapEffectCatalog mapEffects,
 	IOptionsWrapper<SharpMUSHOptions> options) : ControllerBase
 {
 	[HttpGet("{pluginId}/ui/{assembly}")]
@@ -53,7 +53,7 @@ public sealed class PluginsUiController(
 	}
 
 	/// <summary>
-	/// The script of a plugin's map effect (<c>engine/map-effect</c>). A shipped plugin's is the server's own code; an installed
+	/// The script of a plugin's map effect (<c>engine/map-effect-kind</c>). A shipped plugin's is the server's own code; an installed
 	/// one's is held to the same gate and hash as its assemblies, and only a <c>.js</c> file is given.
 	/// </summary>
 	[HttpGet("{pluginId}/map/{script}")]

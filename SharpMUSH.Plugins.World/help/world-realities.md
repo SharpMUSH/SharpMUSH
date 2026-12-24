@@ -89,7 +89,7 @@ Output of the last line: `Old forest/Spirit wood`
 
 These can differ:
 
-- the tile set, its palette, palettes and look, and the layers over the pictures (see [world tiles])
+- the tile set, its palette, palettes and look, and the effects over the pictures (see [world tiles])
 - the legend, field by field: labels, tones, icons, characters, pictures, descriptions, closed types and terrain locks
 - the names of levels, and the level the map opens on
 

@@ -28,7 +28,7 @@ public sealed class MapPictureService(
 	TileMapService tiles,
 	MapPictureStore store,
 	IAttributeService attributes,
-	MapLayerCatalog catalog,
+	MapEffectCatalog catalog,
 	Lazy<IMUSHCodeParser> parser,
 	IOptionsWrapper<SharpMUSHOptions> options,
 	ILogger<MapPictureService> logger)
@@ -98,8 +98,8 @@ public sealed class MapPictureService(
 		MapLook look, bool apart, CancellationToken ct, string? reality = null)
 	{
 		if (await reader.TiledAsync(viewer, number, look, ct, reality) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new NotFound();
-		var layers = await LayersAsync(map, window.Level, viewer, ct);
-		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(layers) : MapLayerSpec.Read(tried, await catalog.KindsAsync()) is MapLayerSpec trying ? MapEdge.Of([trying]) : null;
+		var effects = await EffectsAsync(map, window.Level, viewer, ct);
+		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
@@ -121,7 +121,7 @@ public sealed class MapPictureService(
 			}
 		}
 
-		var over = MapLayers.Of(layers, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
+		var over = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
 		var palettes = Palettes(map, set);
 		return new MapPicturesDto(map.Set, window.Level, Side, set.Frames, palettes, await PaletteAsync(map, palettes, viewer),
@@ -132,20 +132,20 @@ public sealed class MapPictureService(
 			Standing = apart && things.Count > 0 ? Standing(set, things) : null,
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
-			Layers = over.Layers.Count == 0 ? null : over,
-			Stamp = MapLayers.Stamp(layers),
+			Effects = over.Effects.Count == 0 ? null : over,
+			Stamp = MapEffects.Stamp(effects),
 		};
 	}
 
 	/// <summary>
-	/// What a builder's <paramref name="tried"/> layers come to over a window of map <paramref name="number"/>, before they are
+	/// What a builder's <paramref name="tried"/> effects come to over a window of map <paramref name="number"/>, before they are
 	/// on it. Softcode is run only where the map already holds it. NotFound as <see cref="ListAsync"/>, or when
 	/// <paramref name="viewer"/> may not edit the map.
 	/// </summary>
-	public async Task<Found<MapLayersDto>> TryLayersAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLayersRequest tried, CancellationToken ct)
+	public async Task<Found<MapEffectsDto>> TryEffectsAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapEffectsRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct, tried.Reality) is not TiledMap { Tried: true } map
+		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Effects), ct, tried.Reality) is not TiledMap { Tried: true } map
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, null, ct);
@@ -157,38 +157,38 @@ public sealed class MapPictureService(
 			}
 		}
 
-		var layers = await LayersAsync(map, window.Level, viewer, ct);
-		return MapLayers.Of(layers, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
+		var effects = await EffectsAsync(map, window.Level, viewer, ct);
+		return MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 	}
 
 	/// <summary>
-	/// The layers on <paramref name="level"/>, as softcode has them for <paramref name="viewer"/>: those that packages put there,
-	/// each package unless the map has a layer of its name, and over them the map's. One that cannot be read is left out.
+	/// The effects on <paramref name="level"/>, as softcode has them for <paramref name="viewer"/>: those that packages put there,
+	/// each package unless the map has an effect of its name, and over them the map's. One that cannot be read is left out.
 	/// </summary>
-	private async Task<IReadOnlyList<MapLayerSpec>> LayersAsync(TiledMap map, int level, AnySharpObject viewer, CancellationToken ct)
+	private async Task<IReadOnlyList<MapEffectSpec>> EffectsAsync(TiledMap map, int level, AnySharpObject viewer, CancellationToken ct)
 	{
-		var layers = new List<MapLayerSpec>();
+		var effects = new List<MapEffectSpec>();
 		var kinds = await catalog.KindsAsync();
 		foreach (var (package, holder, attribute) in await catalog.FillersAsync(ct))
 		{
-			if (map.Layers.Any(layer => layer.Id == package)) continue;
+			if (map.Effects.Any(effect => effect.Id == package)) continue;
 			var given = await EvaluateAsync(holder, viewer, attribute, level.ToString(CultureInfo.InvariantCulture), map.Map.Object().DBRef.ToString());
 			if (string.IsNullOrWhiteSpace(given)) continue;
-			switch (MapLayerSpec.ReadSome(given, kinds))
+			switch (MapEffectSpec.ReadSome(given, kinds))
 			{
-				case IReadOnlyList<MapLayerSpec> put: layers.AddRange(put.Where(spec => spec.Levels?.Holds(level) ?? true).Take(MapLayerSpec.Most - layers.Count)); break;
-				case Error<string> error: logger.LogDebug("{Package} gives map {Map} no layer: {Problem}", package, map.Map.Object().DBRef, error.Value); break;
+				case IReadOnlyList<MapEffectSpec> put: effects.AddRange(put.Where(spec => spec.Levels?.Holds(level) ?? true).Take(MapEffectSpec.Most - effects.Count)); break;
+				case Error<string> error: logger.LogDebug("{Package} gives map {Map} no effect: {Problem}", package, map.Map.Object().DBRef, error.Value); break;
 			}
 		}
 
-		foreach (var layer in map.Layers)
+		foreach (var effect in map.Effects)
 		{
-			var text = MapLayerSpec.IsWritten(layer.Text) ? layer.Text
-				: layer.Stored ? await EvaluateAsync(layer.Holder, viewer, layer.Attribute, level.ToString(CultureInfo.InvariantCulture)) : null;
-			if (text is not null && MapLayerSpec.Read(text, kinds) is MapLayerSpec spec && (spec.Levels?.Holds(level) ?? true)) layers.Add(spec);
+			var text = MapEffectSpec.IsWritten(effect.Text) ? effect.Text
+				: effect.Stored ? await EvaluateAsync(effect.Holder, viewer, effect.Attribute, level.ToString(CultureInfo.InvariantCulture)) : null;
+			if (text is not null && MapEffectSpec.Read(text, kinds) is MapEffectSpec spec && (spec.Levels?.Holds(level) ?? true)) effects.Add(spec);
 		}
 
-		return layers;
+		return effects;
 	}
 
 	/// <summary>Remembers how the picture with these <paramref name="contents"/> is drawn, and gives the address it is served at.</summary>
@@ -204,14 +204,14 @@ public sealed class MapPictureService(
 
 	private sealed record ReadPicture(string Name, TilePicture? Picture);
 
-	/// <summary>A picture a package brings for part of a layer. It is written anew, so a browser is sent what was read and nothing else.</summary>
-	private MapPartPictureDto? Brought(MapLayerPart part)
+	/// <summary>A picture a package brings for part of an effect. It is written anew, so a browser is sent what was read and nothing else.</summary>
+	private MapPartPictureDto? Brought(MapEffectPart part)
 	{
 		if (part.Picture is not { Content: { } content, Frames: var frames } picture) return null;
 		var read = _brought.GetValue(content, bytes => new(Convert.ToHexStringLower(SHA256.HashData(bytes)), tiles.Read(bytes) is TilePicture drawn ? drawn : null));
 		if (read.Picture is not { } whole || whole.Height < frames) return null;
 		var painted = part.Drawing == MapDrawing.Backdrop;
-		return new(List(Encoding.UTF8.GetBytes($"{DrawingVersion}|layer|{painted}|{read.Name}"), () => tiles.Write(whole, painted)), whole.Width, whole.Height / frames, frames, picture.Speed);
+		return new(List(Encoding.UTF8.GetBytes($"{DrawingVersion}|effect|{painted}|{read.Name}"), () => tiles.Write(whole, painted)), whole.Width, whole.Height / frames, frames, picture.Speed);
 	}
 
 	private MapStandingDto Standing(TileSet set, List<TileThing> things)
@@ -332,7 +332,7 @@ public sealed class MapPictureService(
 	}
 
 	/// <summary>Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.</summary>
-	private static async Task<(TileGrid? Land, IReadOnlyList<LayerPlace> Places)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, AnySharpObject viewer, int level,
+	private static async Task<(TileGrid? Land, IReadOnlyList<EffectPlace> Places)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, AnySharpObject viewer, int level,
 		(int Left, int Top, int Right, int Bottom) box, Fill? fill, CancellationToken ct)
 	{
 		var space = map.Space;
@@ -342,7 +342,7 @@ public sealed class MapPictureService(
 
 		var grid = fill is null ? TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top) : TileGrid.Empty(left, bottom, right, top);
 		if (fill is { } filled) Array.Fill(grid.Codes, (short)filled.Code);
-		var places = new List<LayerPlace>();
+		var places = new List<EffectPlace>();
 		foreach (var place in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
 		{
 			var code = set.Code(place.Type, map.Legend.GetValueOrDefault(place.Type));

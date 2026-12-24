@@ -266,32 +266,32 @@ public class WorldMapReaderTests
 	}
 
 	[Test]
-	public async Task AMapHasTheLayersOfTheMapsAroundItUnderNamesItDoesNotUse()
+	public async Task AMapHasTheEffectsOfTheMapsAroundItUnderNamesItDoesNotUse()
 	{
 		var world = Map(50, "World", MapKinds.Coordinates);
 		var wilds = Map(51, "Wilds", MapKinds.Coordinates);
 		Zone(wilds, world);
 		_permissions.Controls(_viewer, wilds).Returns(true);
 		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
-		(int Map, string Id, string Text)[] layers =
+		(int Map, string Id, string Text)[] effects =
 		[
 			(50, "GULLS", """{"kind":"sky","sprite":"gull"}"""), (50, "NIGHT", "u(me/secret)"), (50, "RAIN", """{"kind":"dark"}"""), (50, "TOWNS", """{"kind":"fog"}"""),
 			(51, "RAIN", "none"), (51, "TOWNS", """{"kind":"light","on":"town"}"""),
 		];
-		_attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.LayersAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
-			.Returns(call => ValueTask.FromResult<SharpAttributesOrError>(layers.Where(layer => layer.Map == call.ArgAt<AnySharpObject>(1).Object().DBRef.Number)
-				.Select(layer => Attribute($"{WorldMapReader.LayersAttribute}`{layer.Id}", layer.Text)).ToArray()));
+		_attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.EffectsAttribute}`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(call => ValueTask.FromResult<SharpAttributesOrError>(effects.Where(effect => effect.Map == call.ArgAt<AnySharpObject>(1).Object().DBRef.Number)
+				.Select(effect => Attribute($"{WorldMapReader.EffectsAttribute}`{effect.Id}", effect.Text)).ToArray()));
 
 		var tiled = (await Stored(51).TiledAsync(_viewer, 51, default, default)).Expect<TiledMap>();
 		var edited = (await Stored(51).ReadAsync(_viewer, 51, default)).Expect<MapDto>().Tiles!;
 		var trying = (await Stored(51).TiledAsync(_viewer, 51, new(null, null, new Dictionary<string, string> { ["Night"] = "none" }), default)).Expect<TiledMap>();
 
-		await Assert.That(trying.Layers.Where(layer => layer.Id.Equals("night", StringComparison.OrdinalIgnoreCase)).Select(layer => (layer.Id, layer.Text)).ToArray()).IsEquivalentTo([("night", "none")]);
-		await Assert.That(tiled.Layers.Select(layer => (layer.Id, layer.Text, layer.Holder.Object().DBRef.Number)).ToArray()).IsEquivalentTo([
+		await Assert.That(trying.Effects.Where(effect => effect.Id.Equals("night", StringComparison.OrdinalIgnoreCase)).Select(effect => (effect.Id, effect.Text)).ToArray()).IsEquivalentTo([("night", "none")]);
+		await Assert.That(tiled.Effects.Select(effect => (effect.Id, effect.Text, effect.Holder.Object().DBRef.Number)).ToArray()).IsEquivalentTo([
 			("gulls", """{"kind":"sky","sprite":"gull"}""", 50), ("night", "u(me/secret)", 50), ("rain", "none", 51), ("towns", """{"kind":"light","on":"town"}""", 51)]);
-		await Assert.That(edited.OwnLayers.Select(layer => layer.Id).ToArray()).IsEquivalentTo(["rain", "towns"]);
-		await Assert.That(edited.InheritedLayers).IsEquivalentTo([new MapOwnLayerDto("gulls", """{"kind":"sky","sprite":"gull"}"""), new MapOwnLayerDto("night", ""),
-			new MapOwnLayerDto("rain", """{"kind":"dark"}"""), new MapOwnLayerDto("towns", """{"kind":"fog"}""")])
+		await Assert.That(edited.OwnEffects.Select(effect => effect.Id).ToArray()).IsEquivalentTo(["rain", "towns"]);
+		await Assert.That(edited.InheritedEffects).IsEquivalentTo([new MapOwnEffectDto("gulls", """{"kind":"sky","sprite":"gull"}"""), new MapOwnEffectDto("night", ""),
+			new MapOwnEffectDto("rain", """{"kind":"dark"}"""), new MapOwnEffectDto("towns", """{"kind":"fog"}""")])
 			.Because("whoever edits this map may not read the softcode of the one around it");
 	}
 

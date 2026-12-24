@@ -525,18 +525,18 @@ else
         </KitCard>
     }
 
-    @* ── Map layers ───────────────────────────────────────────────────── *@
-    @if (_plan.Changeset.MapLayers is { Count: > 0 } mapLayers)
+    @* ── Map effects ───────────────────────────────────────────────────── *@
+    @if (_plan.Changeset.MapEffects is { Count: > 0 } mapEffects)
     {
-        <KitCard Title="@Loc["PkgMapLayersCount", mapLayers.Count]" Sub="@Loc["PkgMapLayersSub"]" Class="pkg-map-layers">
-            <ul class="pkg-tile-map-list" id="pkg-map-layers">
-                @foreach (var (kind, action) in mapLayers)
+        <KitCard Title="@Loc["PkgMapEffectsCount", mapEffects.Count]" Sub="@Loc["PkgMapEffectsSub"]" Class="pkg-map-effects">
+            <ul class="pkg-tile-map-list" id="pkg-map-effects">
+                @foreach (var (kind, action) in mapEffects)
                 {
                     <li @key="kind.Id">
                         <div>
                             <b>@kind.Name</b> <code>@_plan.Changeset.PackageId/@kind.Id</code>
                             <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(action)">@ThemeAction(action)</MudChip>
-                            <MudText Typo="Typo.body2">@Loc["PkgMapLayerSettings", string.Join(" · ", kind.Fields.Select(field => SharpMUSH.Client.Components.Map.MapLayerWords.Field(Loc, field)))]</MudText>
+                            <MudText Typo="Typo.body2">@Loc["PkgMapEffectSettings", string.Join(" · ", kind.Fields.Select(field => SharpMUSH.Client.Components.Map.MapEffectWords.Field(Loc, field)))]</MudText>
                         </div>
                     </li>
                 }
@@ -916,7 +916,7 @@ else
     /// </summary>
     private bool IsContentPack =>
         _plan is { Changeset: { Objects.Count: 0, Attributes.Count: 0 } changeset }
-        && (changeset.Wiki is { Count: > 0 } || changeset.MapLayers is { Count: > 0 }
+        && (changeset.Wiki is { Count: > 0 } || changeset.MapEffects is { Count: > 0 }
             || PackageKindNames.ShipsOneBlock(_plan.Kind));
 
     private bool IsUpload => string.Equals(_remote, "upload", StringComparison.OrdinalIgnoreCase);

@@ -1,4 +1,4 @@
-// What a plugin draws over a map itself (the engine/map-effect slot): a module of its own, whose default export is `start(gl)`,
+// What a plugin draws over a map itself (the engine/map-effect-kind slot): a module of its own, whose default export is `start(gl)`,
 // called once for each drawing of the map there is. It returns `{ draw(view), end() }`: `draw` is called for every frame that is
 // drawn, with what draw() below is given, and `end` frees what it made. It draws into the map's own WebGL 2 context, over the
 // land and in the same depth, and may leave any state behind: that is put back. One that throws is not called again.
@@ -56,11 +56,11 @@ export function kept(gl) {
  * What runs plugins' scripts over one level. `draw(made, view)` takes the `scripts` of what laid() gives and, for them, `matrix`
  * from tiles east, up and south to the canvas, `base` how high the ground is, `canvas` its size in pixels, `middle` of the view
  * and its `reach` across or down in tiles, `bounds` of the land or null, `alpha` of the level, and `now` in milliseconds. A
- * script is also told `settings`, every setting of its layer by id, and `places`, the middles of the places it lies on, two
+ * script is also told `settings`, every setting of its effect by id, and `places`, the middles of the places it lies on, two
  * numbers for each, or null for everywhere.
  */
 export function scripts(gl) {
-    /** By layer: the address, and once it is read what start() gave; null for one that has failed. */
+    /** By effect: the address, and once it is read what start() gave; null for one that has failed. */
     const running = new Map();
     let gone = false;
 

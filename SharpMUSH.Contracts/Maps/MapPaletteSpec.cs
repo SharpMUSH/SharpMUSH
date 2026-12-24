@@ -5,7 +5,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
-/// A palette a builder defines on a map (<c>MAP`PALETTES`&lt;NAME&gt;</c>, a JSON object): one of the tile set's palettes
+/// A palette a builder defines on a map (<c>MAP`PALETTE`&lt;NAME&gt;</c>, a JSON object): one of the tile set's palettes
 /// with its colours changed, and the light over them. Empty, it is that palette as it is.
 /// </summary>
 public sealed record MapPaletteSpec

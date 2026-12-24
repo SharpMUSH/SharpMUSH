@@ -4,10 +4,10 @@ using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Tests.Applications;
 
-/// <summary>The layers over a map's pictures (<c>MAP`LAYERS`&lt;NAME&gt;</c>): reading and writing one, and what it says is wrong.</summary>
-public class MapLayerSpecTests
+/// <summary>The effects over a map's pictures (<c>MAP`EFFECT`&lt;NAME&gt;</c>): reading and writing one, and what it says is wrong.</summary>
+public class MapEffectSpecTests
 {
-	private static MapLayerSpec Read(string text) => MapLayerSpec.Read(text, MapLayerKinds.BuiltIn).Expect<MapLayerSpec>();
+	private static MapEffectSpec Read(string text) => MapEffectSpec.Read(text, MapEffectKinds.BuiltIn).Expect<MapEffectSpec>();
 
 	[Test]
 	[Arguments("""{"kind":"light","name":"Torches","levels":-1,"on":["torch","camp"],"at":[[3,4],[-5,6]],"colour":"#ffa040","strength":90,"reach":4.5,"flicker":60}""")]
@@ -35,7 +35,7 @@ public class MapLayerSpecTests
 
 	[Test]
 	[Arguments("""{"kind":"frogs"}""", "'kind' is one of light, dark, fog, sky, backdrop, edge, rain,")]
-	[Arguments("""{"kind":"dark","reach":3}""", "'reach' is not part of a 'dark' layer: it has kind, name, levels, on, at, area, colour, strength.")]
+	[Arguments("""{"kind":"dark","reach":3}""", "'reach' is not part of a 'dark' effect: it has kind, name, levels, on, at, area, colour, strength.")]
 	[Arguments("""{"kind":"light","reach":50}""", "'reach' is a number from 0.5 to 20.")]
 	[Arguments("""{"kind":"fog","area":[5,0,1,3]}""", "'area' is [left, bottom, right, top]")]
 	[Arguments("""{"kind":"fog","at":[1,2,3]}""", "'at' is a place, such as [4,7]")]
@@ -43,23 +43,23 @@ public class MapLayerSpecTests
 	[Arguments("""{"kind":"sky"}""", "'sprite' names one of the tile set's sky pictures.")]
 	[Arguments("""{"kind":"sky","sprite":"bat","count":0}""", "'count' is a number from 1 to 60.")]
 	[Arguments("""{"kind":"edge"}""", "'ground' names a terrain type")]
-	[Arguments("""{"kind":"backdrop","on":"water"}""", "'on' is not part of a 'backdrop' layer")]
+	[Arguments("""{"kind":"backdrop","on":"water"}""", "'on' is not part of a 'backdrop' effect")]
 	[Arguments("""{"kind":"backdrop","picture":"javascript:alert(1)"}""", "'picture' is the address of a picture")]
 	[Arguments("""{"kind":"backdrop","picture":"//elsewhere.example/sky.webp"}""", "'picture' is the address of a picture")]
 	[Arguments("""{"kind":"backdrop","picture":"https://a.example/x\")\u007d"}""", "'picture' is the address of a picture")]
 	[Arguments("""{"kind":"rain","wind":200}""", "'wind' is a number from -100 to 100.")]
 	[Arguments("""{"kind":"fog","kind":"dark"}""", "This names a field twice.")]
-	[Arguments("[1]", "A layer is a JSON object")]
+	[Arguments("[1]", "An effect is a JSON object")]
 	public async Task AMistakeIsNamed(string text, string message) =>
-		await Assert.That(MapLayerSpec.Read(text, MapLayerKinds.BuiltIn).Expect<Error<string>>().Value).Contains(message);
+		await Assert.That(MapEffectSpec.Read(text, MapEffectKinds.BuiltIn).Expect<Error<string>>().Value).Contains(message);
 
 	[Test]
-	public async Task ALayerOfAnotherKindKeepsWhereItLiesAndHowStrongItIs()
+	public async Task AnEffectOfAnotherKindKeepsWhereItLiesAndHowStrongItIs()
 	{
 		var fog = Read("""{"kind":"fog","name":"Smoke","on":"camp","strength":40,"drift":90}""");
 
-		await Assert.That(fog.As(MapLayerKinds.BuiltIn.Find("snow")!).Write()).IsEqualTo("""{"kind":"snow","name":"Smoke","on":"camp","strength":40}""");
-		await Assert.That(fog.As(MapLayerKinds.BuiltIn.Find("backdrop")!).Write()).IsEqualTo("""{"kind":"backdrop","name":"Smoke"}""");
+		await Assert.That(fog.As(MapEffectKinds.BuiltIn.Find("snow")!).Write()).IsEqualTo("""{"kind":"snow","name":"Smoke","on":"camp","strength":40}""");
+		await Assert.That(fog.As(MapEffectKinds.BuiltIn.Find("backdrop")!).Write()).IsEqualTo("""{"kind":"backdrop","name":"Smoke"}""");
 	}
 
 	[Test]
@@ -75,28 +75,28 @@ public class MapLayerSpecTests
 	[Test]
 	public async Task AKindThatIsNotTheGamesOwnIsReadAndDrawnAsItsDefinitionSays()
 	{
-		var spores = new MapLayerKind("spores", MapLayerGround.Anywhere, [MapField.Number("thick", 0, 10, 5), MapField.Number("strength", 0, 100, 50)],
+		var spores = new MapEffectKind("spores", MapEffectGround.Anywhere, [MapField.Number("thick", 0, 10, 5), MapField.Number("strength", 0, 100, 50)],
 			[new(MapDrawing.Haze, new Dictionary<string, MapSetting> { ["colour"] = "#80a040", ["strength"] = 60 }), new(MapDrawing.Flash)]);
-		var kinds = new MapLayerKinds([.. MapLayerKinds.BuiltIn.All, spores]);
+		var kinds = new MapEffectKinds([.. MapEffectKinds.BuiltIn.All, spores]);
 
-		var layer = MapLayerSpec.Read("""{"kind":"spores","thick":7}""", kinds).Expect<MapLayerSpec>();
+		var effect = MapEffectSpec.Read("""{"kind":"spores","thick":7}""", kinds).Expect<MapEffectSpec>();
 
-		await Assert.That(layer.Write()).IsEqualTo("""{"kind":"spores","thick":7}""");
-		var (haze, flash) = (spores.Parts[0].Of(layer), spores.Parts[1].Of(layer));
-		await Assert.That((haze["colour"].Text, haze["strength"].Number, haze["drift"].Number)).IsEqualTo(("#80a040", 30, 30)).Because("the layer's strength scales the part's");
+		await Assert.That(effect.Write()).IsEqualTo("""{"kind":"spores","thick":7}""");
+		var (haze, flash) = (spores.Parts[0].Of(effect), spores.Parts[1].Of(effect));
+		await Assert.That((haze["colour"].Text, haze["strength"].Number, haze["drift"].Number)).IsEqualTo(("#80a040", 30, 30)).Because("the effect's strength scales the part's");
 		await Assert.That(flash["strength"].Number).IsEqualTo(50);
-		await Assert.That(MapLayerSpec.Read("""{"kind":"spores"}""", MapLayerKinds.BuiltIn) is Error<string>).IsTrue();
+		await Assert.That(MapEffectSpec.Read("""{"kind":"spores"}""", MapEffectKinds.BuiltIn) is Error<string>).IsTrue();
 	}
 
 	[Test]
 	public async Task ABackdropIsWrittenAsCssThatItsAddressCannotLeave()
 	{
-		static MapLayersDto Of(string picture) => new([16, 0, 0, -16],
+		static MapEffectsDto Of(string picture) => new([16, 0, 0, -16],
 			[new([new("backdrop", new Dictionary<string, MapSetting> { ["top"] = "#102030", ["bottom"] = "red;}", ["picture"] = picture })])]);
 
 		await Assert.That(Of("").Css()).IsEqualTo("linear-gradient(#102030, #000000)");
 		await Assert.That(Of("https://a.example/\");x").Css()).IsEqualTo("url(\"https://a.example/%22);x\") center / cover no-repeat, linear-gradient(#102030, #000000)");
-		await Assert.That(((MapLayersDto?)null).Css()).IsNull();
+		await Assert.That(((MapEffectsDto?)null).Css()).IsNull();
 	}
 
 	[Test]
@@ -132,5 +132,5 @@ public class MapLayerSpecTests
 	[Arguments("none", true)]
 	[Arguments(" {\"kind\":\"fog\"}", true)]
 	[Arguments("u(me/fog,%0)", false)]
-	public async Task AnythingThatIsNotJsonIsSoftcode(string text, bool written) => await Assert.That(MapLayerSpec.IsWritten(text)).IsEqualTo(written);
+	public async Task AnythingThatIsNotJsonIsSoftcode(string text, bool written) => await Assert.That(MapEffectSpec.IsWritten(text)).IsEqualTo(written);
 }

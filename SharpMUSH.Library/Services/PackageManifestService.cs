@@ -28,7 +28,7 @@ public partial class PackageManifestService : IPackageManifestService
 		"category", "subcategory", "bridge", "wiki_collection_name", "wiki_landing_page",
 		"convention_prefix", "requires_server", "verified_server", "maximum_server", "replaces", "conflicts", "depends", "configure", "objects",
 		"kind", "application", "binaries", "categories", "permissions", "roles", "settings", "locale", "wiki", "plugins",
-		"attributes", "grants", "wiki_properties", "preferences", "themes", "layout_styles", "sound_packs", "theme_styles", "tile_maps", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles", "map_layers"
+		"attributes", "grants", "wiki_properties", "preferences", "themes", "layout_styles", "sound_packs", "theme_styles", "tile_maps", "commands", "pin_order", "images", "slots", "contributes", "styles", "global_styles", "map_effects"
 	};
 
 	private static readonly IReadOnlySet<string> KnownBinaryFileKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -181,17 +181,17 @@ public partial class PackageManifestService : IPackageManifestService
 		var soundPacks = ReadSoundPacks(doc, kind, format, issues);
 		var styleChoices = ReadStyleChoices(doc, kind, format, issues);
 		var tileMaps = ReadTileMaps(doc, kind, format, issues);
-		var mapLayers = ReadMapLayers(doc, kind, format, issues);
+		var mapEffects = ReadMapEffects(doc, kind, format, issues);
 		CheckWikiKind(doc, kind, format, issues);
 
 		// A softcode package requires objects and forbids an application/binaries
-		// block, unless it ships wiki pages or kinds of map layer: a content pack may be nothing else. An
+		// block, unless it ships wiki pages or kinds of map effect: a content pack may be nothing else. An
 		// application package is the mirror — it registers a portal app and carries
 		// no objects of its own; a plugin package carries a compiled DLL and no
 		// softcode at all. Read each block so every issue is reported, but gate the
 		// requirement/forbidden checks on the declared kind.
 		var contentPack = doc.GetValueOrDefault("wiki") is List<object> { Count: > 0 } && !doc.ContainsKey("objects")
-			|| doc.GetValueOrDefault("map_layers") is List<object> { Count: > 0 } && format.Major == MapLayersFormat.Major && format.Minor >= MapLayersFormat.Minor && !doc.ContainsKey("objects");
+			|| doc.GetValueOrDefault("map_effects") is List<object> { Count: > 0 } && format.Major == MapEffectsFormat.Major && format.Minor >= MapEffectsFormat.Minor && !doc.ContainsKey("objects");
 		var objects = kind == PackageKind.Softcode
 			? contentPack ? [] : ReadObjects(doc, format, issues)
 			: ReadNoObjects(doc, kind, issues);
@@ -292,7 +292,7 @@ public partial class PackageManifestService : IPackageManifestService
 			PinOrder = pinOrder.Count == 0 ? null : pinOrder,
 			Images = images.Count == 0 ? null : images,
 			Styles = styles.Count == 0 ? null : styles,
-			MapLayers = mapLayers.Count == 0 ? null : mapLayers
+			MapEffects = mapEffects.Count == 0 ? null : mapEffects
 		};
 
 		return new ParsedPackageManifest(manifest, issues);

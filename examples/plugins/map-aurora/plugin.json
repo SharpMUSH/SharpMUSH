@@ -1,7 +1,7 @@
 {
   "id": "map-aurora",
   "name": "Aurora",
-  "description": "Adds northern lights to the layers a World map with tile pictures can have.",
+  "description": "Adds northern lights to the effects a World map with tile pictures can have.",
   "entry": "MapAuroraPlugin.dll",
   "version": "1.0.0",
   "dependencies": [],

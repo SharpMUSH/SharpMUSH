@@ -107,7 +107,7 @@ public partial class PackageInstallService
 				return error;
 		}
 
-		// So are the pictures of its map layers.
+		// So are the pictures of its map effects.
 		switch (await PackageThemeFiles.LoadAsync(manifest, fileSource, cancellationToken))
 		{
 			case PackageManifest loaded:
@@ -653,7 +653,7 @@ public partial class PackageInstallService
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
 			GlobalStyles = manifest.GlobalStyleSheet,
-			MapLayers = PackageMapLayersJson.ToJson(manifest.PackagedMapLayers),
+			MapEffects = PackageMapEffectsJson.ToJson(manifest.PackagedMapEffects),
 			Credits = PackageCredits.Of(manifest)
 		});
 
@@ -687,7 +687,7 @@ public partial class PackageInstallService
 			Contributions = NullIfEmpty(manifest.Contributions),
 			Styles = manifest.StyleSheet,
 			GlobalStyles = manifest.GlobalStyleSheet,
-			MapLayers = NullIfEmpty(manifest.PackagedMapLayers),
+			MapEffects = NullIfEmpty(manifest.PackagedMapEffects),
 			Dependencies = dependencies
 		};
 

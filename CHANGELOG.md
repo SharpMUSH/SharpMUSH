@@ -34,28 +34,28 @@ Two version numbers matter:
   `SHARPMUSH_MAP_PICTURES_PATH` and `SHARPMUSH_MAP_PICTURES_MB` say where the drawn pictures are kept and how much space
   they may take. Plugin contract 4.3.0.
 - A map can have palettes of its own, made with sliders and colour pickers in its settings or written as JSON in
-  ``MAP`PALETTES`<name>``. A palette can add light: glow around lamps, cloud shadows, mist, and a blur of near and far.
+  ``MAP`PALETTE`<name>``. A palette can add light: glow around lamps, cloud shadows, mist, and a blur of near and far.
   See `help world own palettes` and `help world light`.
-- Layers over tile pictures: lights that reach over the ground and flicker, fog on terrain types or areas, darkness,
+- Effects over tile pictures: lights that reach over the ground and flicker, fog on terrain types or areas, darkness,
   weather (rain, thunderstorms, snow, hail, sand, ash, embers, fireflies and motes) with a wind of its own, and birds,
   bats or leaves in the air. Ground can go on past the map to a straight edge, on hex maps too, and a sky of two colours
   or a picture can show behind it. Each can keep to some levels, and softcode can give one for each player. The
-  map's settings have an editor for them; they are kept in ``MAP`LAYERS`<name>``. A tile set can bring torches, glowing
-  ground and creatures. See `help world tile layers`.
-- Packages can bring map effects. A softcode or tile map package lists kinds of layer of its own under `map_layers:`
+  map's settings have an editor for them; they are kept in ``MAP`EFFECT`<name>``. A tile set can bring torches, glowing
+  ground and creatures. See `help world tile effects`.
+- Packages can bring map effects. A softcode or tile map package lists kinds of effect of its own under `map_effects:`
   (package format 1.34), made of light, fog, tints and particles, which can be small moving pictures. An attribute in the
-  slot `engine/map-layer` puts layers on every map, for each player. A plugin draws with a script of its own through
-  `engine/map-effect`. Map settings offers all of them, and a map can leave a package's layers out. See
-  `help world tile layers packages`.
+  slot `engine/map-effect` puts effects on every map, for each player. A plugin draws with a script of its own through
+  `engine/map-effect-kind`. Map settings offers all of them, and a map can leave a package's effects out. See
+  `help world tile effects packages`.
 - Eighteen tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon, Blossom,
   Far Shores), Modern (City, Manor House), Science Fiction (Star Map, Station, Frontier, Neon City), Horror (Gothic),
   Historical (Middle Sea, Steamworks, Front Line) and Adventure (Lost Jungle, Wasteland). Together they cover every MSSP
   genre and subgenre, and a map's settings list the sets for the game's own genre first. The packages also bring fifteen
-  kinds of layer, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
+  kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
 - A World map can differ between realities (`@reality`): places, walls, names and data painted for one alone, and tile
-  sets, colours, layers and legend of its own under ``MAP`REALITY`<reality>``. The World map draws one reality at a time
+  sets, colours, effects and legend of its own under ``MAP`REALITY`<reality>``. The World map draws one reality at a time
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
   there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
   `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.

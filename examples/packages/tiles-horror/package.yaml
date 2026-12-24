@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.0.0
+version: 1.0.1
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -86,8 +86,8 @@ tile_maps:
       - { id: bat, name: Bats, file: tiles/gothic/bat.png, frames: 4, motion: flutter, speed: 2.2, height: 2 }
       - { id: wisp, name: Will-o'-the-wisps, file: tiles/gothic/wisp.png, motion: flutter, speed: 0.5, height: 0.6 }
 
-# Kinds of layer that a builder can put on any map.
-map_layers:
+# Kinds of effect that a builder can put on any map.
+map_effects:
   - id: grave-mist
     name: Grave mist
     fields: [strength]

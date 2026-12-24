@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace SharpMUSH.Library.Maps;
 
-/// <summary>What one setting of a layer is set to: a number, a text (a colour is <c>#rrggbb</c>), or yes or no.</summary>
+/// <summary>What one setting of an effect is set to: a number, a text (a colour is <c>#rrggbb</c>), or yes or no.</summary>
 [JsonConverter(typeof(MapSettingConverter))]
 public readonly union MapSetting(double, string, bool)
 {
