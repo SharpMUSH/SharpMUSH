@@ -298,10 +298,14 @@ public class ImportIdentityTransferTests
 	{
 		var (journal, session) = await Prepare();
 		IdSetRef seen;
+		DBRef other;
 		await using (var source = Open(journal.LiveWorldPath))
 		{
 			seen = new IdSetRef(AccountHolders.ForAccount((await source.CreateAccountAsync("reader", null, "password")).Id)!.Value, "SEEN");
 			await source.ChangeIdSetAsync(seen, IdText.Parse("1:5").Expect<IdSelection>(), IdSetChange.Add);
+			await source.SetIdSetOwnerAsync(seen, new DBRef(1));
+			other = AccountHolders.ForAccount((await source.CreateAccountAsync("keeper", null, "password")).Id)!.Value;
+			await source.SetIdSetOwnerAsync(seen with { Name = "SHARED" }, other);
 		}
 		// Staged by a server of an older format.
 		await using (var target = Open(session.WorldPath))
@@ -311,6 +315,8 @@ public class ImportIdentityTransferTests
 		journal.ApplyPendingBeforeHostConstruction();
 		await using var promoted = Open(journal.LiveWorldPath);
 		await Assert.That(IdText.Format((await promoted.ScanIdSetsAsync(IdSetScan.Of(seen, IdSelection.All, 10))).Boxes)).IsEqualTo("1:5");
+		await Assert.That(await promoted.GetIdSetOwnerAsync(seen)).IsEqualTo(seen.Holder).Because("#1 is another object in this world");
+		await Assert.That(await promoted.GetIdSetOwnerAsync(seen with { Name = "SHARED" })).IsEqualTo(other);
 		await Assert.That(promoted.Store.Read(LightningDatabase.ReadWorldFormat)).IsEqualTo(LightningDatabase.WorldFormat);
 	}
 

@@ -89,48 +89,6 @@ internal sealed class AttributeWriter(
 		catch (InvalidDataException) { return new Error<string>("Attribute access metadata is unreadable; write refused."); }
 	}
 
-	/// <summary>
-	/// The levels of <paramref name="path"/> as a write would leave them: those that exist, then each it would create that
-	/// the attribute table has an entry for, with the entry of the last one.
-	/// </summary>
-	private async ValueTask<(List<SharpAttribute> Chain, SharpAttributeEntry? LeafEntry)> ChainAfterWriteAsync(
-		List<SharpAttribute> existing, string[] path, SharpPlayer creator)
-	{
-		SharpAttributeEntry? leafEntry = null;
-		var chain = new List<SharpAttribute>(existing);
-		for (var level = existing.Count; level < path.Length; level++)
-		{
-			var levelName = string.Join('`', path[..(level + 1)]).ToUpperInvariant();
-			if (await mediator.Send(new GetAttributeEntryQuery(levelName)) is not { } entry)
-			{
-				continue;
-			}
-
-			if (level == path.Length - 1)
-			{
-				leafEntry = entry;
-			}
-
-			chain.Add(CreatedAttributeFor(entry, path[level], levelName, creator));
-		}
-
-		return (chain, leafEntry);
-	}
-
-	/// <summary>
-	/// Whether <paramref name="executor"/> may write what is kept under <paramref name="fullName"/> on
-	/// <paramref name="obj"/>: the gates of <see cref="WriteCoreAsync"/> that are about who writes, not what.
-	/// </summary>
-	internal async ValueTask<bool> MayWritePathAsync(AnySharpObject executor, AnySharpObject obj, string fullName)
-	{
-		if (!await permissionService.ControlsOrPassesWriteKey(executor, obj, fullName)) return false;
-
-		var path = fullName.Split('`');
-		var creator = await executor.Object().Owner.WithCancellation(CancellationToken.None);
-		var (chain, _) = await ChainAfterWriteAsync(await ExistingLevelsAsync(obj.Object().DBRef, path), path, creator);
-		return chain.Count == 0 || await permissionService.CanSetValueOnceAllowed(executor, obj, [.. chain]);
-	}
-
 	/// <summary>The gates in <c>do_set_atr</c>'s order, then the write.</summary>
 	private async ValueTask<Result<WrittenAttribute>> WriteCoreAsync(Write write)
 	{
@@ -170,8 +128,26 @@ internal sealed class AttributeWriter(
 		// level this write creates against the flags the attribute table will give it (can_create_attr,
 		// src/attrib.c:446-486), before it exists. Control was established above, so the flags and the write key of the
 		// whole path are what is checked here.
-		var (chain, leafEntry) = await ChainAfterWriteAsync(existing, path, write.Creator);
-		if (write.IsCopy) chain = existing;
+		SharpAttributeEntry? leafEntry = null;
+		var chain = new List<SharpAttribute>(existing);
+		for (var level = existing.Count; level < path.Length; level++)
+		{
+			var levelName = string.Join('`', path[..(level + 1)]).ToUpperInvariant();
+			if (await mediator.Send(new GetAttributeEntryQuery(levelName)) is not { } entry)
+			{
+				continue;
+			}
+
+			if (level == path.Length - 1)
+			{
+				leafEntry = entry;
+			}
+
+			if (!write.IsCopy)
+			{
+				chain.Add(CreatedAttributeFor(entry, path[level], levelName, write.Creator));
+			}
+		}
 
 		if (chain.Count > 0 && !await permissionService.CanSetValueOnceAllowed(executor, obj, [.. chain]))
 		{
@@ -251,7 +227,7 @@ internal sealed class AttributeWriter(
 	/// The path's existing levels, root first: the whole path when the attribute exists, otherwise its longest
 	/// existing prefix (GetAttributeQuery returns nothing unless every level resolves).
 	/// </summary>
-	internal async ValueTask<List<SharpAttribute>> ExistingLevelsAsync(DBRef dbref, string[] path)
+	private async ValueTask<List<SharpAttribute>> ExistingLevelsAsync(DBRef dbref, string[] path)
 	{
 		for (var length = path.Length; length >= 1; length--)
 		{
@@ -293,18 +269,11 @@ internal sealed class AttributeWriter(
 	/// </summary>
 	internal static SharpAttribute CreatedAttributeFor(SharpAttributeEntry entry, string name, string longName,
 		SharpPlayer creator)
-		=> NewAttribute(entry, name, longName, creator);
-
-	/// <summary>An attribute that is not there, with the flags its <paramref name="entry"/> would give it and no owner.</summary>
-	internal static SharpAttribute AbsentAttribute(SharpAttributeEntry? entry, string name, string longName)
-		=> NewAttribute(entry, name, longName, null);
-
-	private static SharpAttribute NewAttribute(SharpAttributeEntry? entry, string name, string longName, SharpPlayer? creator)
 		=> new(
 			Id: string.Empty,
 			Key: string.Empty,
 			Name: name,
-			Flags: [.. (entry?.DefaultFlags ?? []).Select(flag => new SharpAttributeFlag
+			Flags: [.. entry.DefaultFlags.Select(flag => new SharpAttributeFlag
 			{
 				Name = flag,
 				Symbol = string.Empty,

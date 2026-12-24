@@ -28,11 +28,9 @@ public partial class Functions
 	public async ValueTask<CallState> Ids(IMUSHCodeParser parser, SharpFunctionAttribute _2)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
-		if (HelperFunctions.SplitDbRefAndOptionalAttr(IdArg(parser, 0)) is not { } target)
-			return new CallState(IdSets.InvalidSetName);
-
+		var target = IdSets.Split(IdArg(parser, 0));
 		return await LocateService.LocateAttributeTargetAndNotifyIfInvalidWithCallStateFunction(parser, executor, target.Object, async holder =>
-			target.Attribute is not { } name
+			target.Set is not { } name
 				? await ReadableSetNamesAsync(parser, executor, holder)
 				: await IdSets.ReadableAsync(parser, executor, holder, name) switch
 				{
@@ -44,7 +42,7 @@ public partial class Functions
 	private async ValueTask<CallState> ReadableSetNamesAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
 	{
 		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
-		return new CallState(string.Join(' ', readable.Select(set => set.Name)));
+		return new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name)));
 	}
 
 	/// <summary>
@@ -82,8 +80,8 @@ public partial class Functions
 		var holders = new Dictionary<string, AnySharpObject>(StringComparer.OrdinalIgnoreCase);
 		foreach (var item in list.Split(' ', StringSplitOptions.RemoveEmptyEntries))
 		{
-			if (HelperFunctions.SplitDbRefAndOptionalAttr(item) is not { Attribute: { } name } target)
-				return new Error<string>(IdSets.InvalidSetName);
+			var target = IdSets.Split(item);
+			if (target.Set is not { } name) return new Error<string>(IdSets.InvalidSetName);
 
 			if (!holders.TryGetValue(target.Object, out var holder))
 			{

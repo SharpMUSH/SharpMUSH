@@ -2,6 +2,7 @@ using Mediator;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.IdSets;
 using SharpMUSH.Library.Queries.Database;
 
@@ -13,13 +14,16 @@ public class ChangeIdSetCommandHandler(IIdSetStore store) : ICommandHandler<Chan
 		=> store.ChangeIdSetAsync(command.Set, command.Ids, command.Change, cancellationToken);
 }
 
-public class RenameIdSetCommandHandler(IIdSetStore store) : ICommandHandler<RenameIdSetCommand>
+public class SetIdSetOwnerCommandHandler(IIdSetStore store) : ICommandHandler<SetIdSetOwnerCommand, Result<Success>>
 {
-	public async ValueTask<Unit> Handle(RenameIdSetCommand command, CancellationToken cancellationToken)
-	{
-		await store.RenameIdSetAsync(command.Set, command.Name, cancellationToken);
-		return Unit.Value;
-	}
+	public ValueTask<Result<Success>> Handle(SetIdSetOwnerCommand command, CancellationToken cancellationToken)
+		=> store.SetIdSetOwnerAsync(command.Set, command.Owner, cancellationToken);
+}
+
+public class GetIdSetOwnerQueryHandler(IIdSetStore store) : IQueryHandler<GetIdSetOwnerQuery, DBRef>
+{
+	public ValueTask<DBRef> Handle(GetIdSetOwnerQuery query, CancellationToken cancellationToken)
+		=> store.GetIdSetOwnerAsync(query.Set, cancellationToken);
 }
 
 public class ScanIdSetsQueryHandler(IIdSetStore store) : IQueryHandler<ScanIdSetsQuery, IdSetScanResult>

@@ -26,8 +26,17 @@ public interface IIdSetStore
 	ValueTask<Result<IdSetChanged>> ChangeIdSetAsync(IdSetRef set, IdSelection ids, IdSetChange change,
 		CancellationToken cancellationToken = default);
 
-	/// <summary>Moves a set's ids to the holder's set <paramref name="name"/>, joining any that one has.</summary>
-	ValueTask RenameIdSetAsync(IdSetRef set, string name, CancellationToken cancellationToken = default);
+	/// <summary>
+	/// The object a set belongs to: the one it was given to, else its holder. Whoever controls that object controls the
+	/// set. A set given to an object that is gone belongs to its holder.
+	/// </summary>
+	ValueTask<DBRef> GetIdSetOwnerAsync(IdSetRef set, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Gives a set to <paramref name="owner"/>, or back to its holder when that is who it names. The set need not hold
+	/// anything, and stays given when it is emptied. An error when either object is gone.
+	/// </summary>
+	ValueTask<Result<Success>> SetIdSetOwnerAsync(IdSetRef set, DBRef owner, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Reads and compares sets, all as of one moment. A set nobody made is an empty one, as is one
@@ -35,6 +44,6 @@ public interface IIdSetStore
 	/// </summary>
 	ValueTask<IdSetScanResult> ScanIdSetsAsync(IdSetScan scan, CancellationToken cancellationToken = default);
 
-	/// <summary>The sets <paramref name="holder"/> has that hold any id, by name.</summary>
+	/// <summary>The sets <paramref name="holder"/> has that hold any id or were given to another object, by name.</summary>
 	ValueTask<IReadOnlyList<IdSetSummary>> GetIdSetsAsync(DBRef holder, CancellationToken cancellationToken = default);
 }

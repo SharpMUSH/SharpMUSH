@@ -23,7 +23,7 @@ public class AttributeService(
 	IServiceProvider serviceProvider,
 	Microsoft.Extensions.Logging.ILogger<AttributeService> logger,
 	IUserDefinedFunctionService? userFunctions = null)
-	: IAttributeService, IAttributeFunctionResultService, IAttributeWriteAccess, IAttributePathAccess
+	: IAttributeService, IAttributeFunctionResultService, IAttributeWriteAccess
 {
 	private readonly NaturalSortComparer _attributeSort = new NaturalSortComparer(StringComparison.CurrentCulture);
 
@@ -62,58 +62,6 @@ public class AttributeService(
 	public ValueTask<IReadOnlySet<string>> WritableAttributesAsync(AnySharpObject executor, AnySharpObject obj,
 		IReadOnlyCollection<SharpAttribute> attributes)
 		=> _writer.WritableAsync(executor, obj, attributes);
-
-	/// <inheritdoc/>
-	public async ValueTask<Result<string>> WritablePathAsync(AnySharpObject executor, AnySharpObject obj, string name)
-		=> await PathAsync(obj, name) switch
-		{
-			string path when await MayWritePathAsync(executor, obj, path) => path,
-			string => new Error<string>(ErrorMessages.Returns.AttrSetPermissions),
-			Error<string> error => error
-		};
-
-	private async ValueTask<bool> MayWritePathAsync(AnySharpObject executor, AnySharpObject obj, string path)
-	{
-		try { return await _writer.MayWritePathAsync(executor, obj, path); }
-		catch (InvalidDataException) { return false; }
-	}
-
-	/// <inheritdoc/>
-	public async ValueTask<Result<string>> ReadablePathAsync(AnySharpObject executor, AnySharpObject obj, string name)
-		=> await PathAsync(obj, name) switch
-		{
-			string path when await MayReadPathAsync(executor, obj, path) => path,
-			string => new Error<string>(ErrorMessages.Returns.AttrPermissions),
-			Error<string> error => error
-		};
-
-	private async ValueTask<bool> MayReadPathAsync(AnySharpObject executor, AnySharpObject obj, string fullName)
-	{
-		try
-		{
-			var path = fullName.Split('`');
-			var levels = await _writer.ExistingLevelsAsync(obj.Object().DBRef, path);
-			for (var level = levels.Count; level < path.Length; level++)
-			{
-				// A level that is not there has the flags the attribute table would give it, and nobody made it.
-				var levelName = string.Join('`', path[..(level + 1)]);
-				var entry = await mediator.Send(new GetAttributeEntryQuery(levelName), ExecutionBudget.CurrentToken);
-				levels.Add(AttributeWriter.AbsentAttribute(entry, path[level], levelName));
-			}
-
-			return await CheckReadAsync(ps.CanViewAttribute(executor, obj, [.. levels]));
-		}
-		catch (InvalidDataException) { return false; }
-	}
-
-	/// <summary>The attribute name <paramref name="name"/> stands for on <paramref name="obj"/>, upper case.</summary>
-	private async ValueTask<Result<string>> PathAsync(AnySharpObject obj, string name)
-	{
-		var path = (await TypedNameAsync(obj, name)).ToUpperInvariant();
-		return await validateService.Valid(IValidateService.ValidationType.AttributeName, MarkupText.Plain(path), obj)
-			? path
-			: new Error<string>(ErrorMessages.Returns.AttrBadName);
-	}
 
 	/// <inheritdoc/>
 	public async ValueTask<Result<Success>> ClearAttributeAsync(AnySharpObject executor, AnySharpObject obj,

@@ -149,7 +149,7 @@ public class IdSetStoreTests : LightningDatabaseFixture
 		await Assert.That(Db.Store.Read(tx => tx.Range(Tables.IdSet, []).Count())).IsEqualTo(1024);
 		await Assert.That(await ReadAsync(set)).IsEqualTo("0:1023/0:1023/0");
 		await Assert.That(await ReadAsync(set, "500~32/500~32/0")).IsEqualTo("468:532/468:532/0");
-		await Assert.That((await Db.GetIdSetsAsync(Holder)).Single()).IsEqualTo(new IdSetSummary("WORLD", 1024 * 1024));
+		await Assert.That((await Db.GetIdSetsAsync(Holder)).Single()).IsEqualTo(new IdSetSummary("WORLD", 1024 * 1024, Holder));
 	}
 
 	[Test]
@@ -172,7 +172,7 @@ public class IdSetStoreTests : LightningDatabaseFixture
 		await ChangeAsync(Set("SEENALL"), "9", IdSetChange.Add);
 
 		await Assert.That(await Db.GetIdSetsAsync(Holder)).IsEquivalentTo(
-			new[] { new IdSetSummary("SEEN", 3000), new IdSetSummary("SEENALL", 1), new IdSetSummary("SEEN`WILDS", 2) });
+			new[] { new IdSetSummary("SEEN", 3000, Holder), new IdSetSummary("SEENALL", 1, Holder), new IdSetSummary("SEEN`WILDS", 2, Holder) });
 		await ChangeAsync(Set("SEEN"), "all", IdSetChange.Remove);
 		await Assert.That(await ReadAsync(Set("SEEN`WILDS"))).IsEqualTo("1/1 2/2");
 		await Assert.That(await ReadAsync(Set("SEENALL"))).IsEqualTo("9");
@@ -215,6 +215,34 @@ public class IdSetStoreTests : LightningDatabaseFixture
 		await Assert.That(await ReadAsync(Set("VISITORS", room))).IsEqualTo("");
 		await Assert.That((await Db.ChangeIdSetAsync(Set("VISITORS", room), Ids("1"), IdSetChange.Add)) is Error<string>).IsTrue()
 			.Because("nothing is written for an object that is gone");
+	}
+
+	[Test]
+	public async Task AGivenSet_BelongsToItsOwnerWhileThatIsThere_EmptyOrNot()
+	{
+		var god = (await Db.GetObjectNodeAsync(Holder)).Expect<SharpPlayer>();
+		var board = await Db.CreateRoomAsync("Board", god);
+		var seen = Set("SEEN");
+		await Assert.That(await Db.GetIdSetOwnerAsync(seen)).IsEqualTo(Holder);
+
+		await Assert.That(await Db.SetIdSetOwnerAsync(seen, board) is Success).IsTrue();
+		await Assert.That(await Db.GetIdSetsAsync(Holder)).IsEquivalentTo(new[] { new IdSetSummary("SEEN", 0, board) });
+		await ChangeAsync(seen, "1:3", IdSetChange.Add);
+		await ChangeAsync(Set("PINNED"), "1", IdSetChange.Add);
+		await Assert.That(await Db.GetIdSetsAsync(Holder)).IsEquivalentTo(
+			new[] { new IdSetSummary("PINNED", 1, Holder), new IdSetSummary("SEEN", 3, board) });
+		await ChangeAsync(seen, "all", IdSetChange.Remove);
+		await Assert.That(await Db.GetIdSetOwnerAsync(seen)).IsEqualTo(board);
+
+		await Db.RetireObjectAsync(board, null);
+		await Db.PurgeRecoverEntryAsync(board, false);
+		await Assert.That(await Db.GetIdSetOwnerAsync(seen)).IsEqualTo(Holder);
+		await Assert.That(await Db.SetIdSetOwnerAsync(seen, board) is Error<string>).IsTrue();
+
+		var room = await Db.CreateRoomAsync("Hall", god);
+		await Db.SetIdSetOwnerAsync(seen, room);
+		await Db.SetIdSetOwnerAsync(seen, Holder);
+		await Assert.That(await Db.GetIdSetOwnerAsync(seen)).IsEqualTo(Holder);
 	}
 
 	[Test]

@@ -9,3 +9,6 @@ public record ScanIdSetsQuery(IdSetScan Scan) : IQuery<IdSetScanResult>;
 
 /// <summary>The id sets <paramref name="Holder"/> has. Not cached, as <see cref="ScanIdSetsQuery"/>.</summary>
 public record GetIdSetsQuery(DBRef Holder) : IQuery<IReadOnlyList<IdSetSummary>>;
+
+/// <summary>The object <paramref name="Set"/> belongs to. Not cached, as <see cref="ScanIdSetsQuery"/>.</summary>
+public record GetIdSetOwnerQuery(IdSetRef Set) : IQuery<DBRef>;

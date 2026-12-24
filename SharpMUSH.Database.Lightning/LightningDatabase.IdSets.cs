@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using SharpMUSH.Database.Lightning.Store;
 using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -10,12 +11,13 @@ namespace SharpMUSH.Database.Lightning;
 /// <summary>
 /// <see cref="IIdSetStore"/>: one <see cref="Tables.IdSet"/> row per <see cref="IdBlock"/> that holds any id, keyed
 /// dbref + 0x00 + set name + 0x00 + <see cref="IdBlockKey"/>, so a set is one range in id order. The rows are the object's content,
-/// as its attributes are: they stay with it on the recover list and go when it is purged.
+/// as its attributes are: they stay with it on the recover list and go when it is purged. A set given to another object has a
+/// <see cref="Tables.IdSetOwner"/> row of its own, so it stays given when its last id goes.
 /// </summary>
 public partial class LightningDatabase
 {
 	/// <summary>
-	/// Changes no row: the <c>id.set</c> table is new. The new world format makes an older server refuse the world, since
+	/// Changes no row: the <c>id.set</c> and <c>id.owner</c> tables are new. The new world format makes an older server refuse the world, since
 	/// it would free an object's number and leave its sets for the next object to take it.
 	/// </summary>
 	internal const string IdSetMigrationId = "0016_id_sets";
@@ -56,24 +58,39 @@ public partial class LightningDatabase
 			&& ReadObjectHeader(tx, holder.Number) is { } header
 			&& header.CreationTime != created;
 
-	public async ValueTask RenameIdSetAsync(IdSetRef set, string name, CancellationToken cancellationToken = default)
-	{
-		if (set.Name == name) return;
+	public ValueTask<DBRef> GetIdSetOwnerAsync(IdSetRef set, CancellationToken cancellationToken = default)
+		=> ReadValueTask(tx => tx.TryGet(Tables.IdSetOwner, Keys.Attr(set.Holder.Number, set.Name), out var stored)
+			? OwnerOrHolder(tx, stored, set.Holder)
+			: set.Holder);
 
-		await Store.WriteAsync(tx =>
+	public async ValueTask<Result<Success>> SetIdSetOwnerAsync(IdSetRef set, DBRef owner, CancellationToken cancellationToken = default)
+		=> await Store.WriteAsync<Result<Success>>(tx =>
 		{
-			if (!HolderIsThere(tx, set.Holder)) return;
+			if (!HolderIsThere(tx, set.Holder) || !HolderIsThere(tx, owner)) return new Error<string>("#-1 NO SUCH OBJECT");
 
-			var (from, to) = (IdSetPrefix(set), IdSetPrefix(set with { Name = name }));
-			foreach (var (number, moved) in StoredBlocks(tx, from, IdSelection.All, cancellationToken))
-			{
-				var key = IdSetKey(to, number);
-				var block = tx.Native().TryGetSpan(Tables.IdSet, key, out var stored) ? IdBlock.Decode(stored) : default;
-				block.Or(moved);
-				PutBlock(tx, key, block);
-				tx.Delete(Tables.IdSet, IdSetKey(from, number));
-			}
+			var key = Keys.Attr(set.Holder.Number, set.Name);
+			if (owner.Number == set.Holder.Number) tx.Delete(Tables.IdSetOwner, key);
+			else tx.Put(Tables.IdSetOwner, key, OwnerValue(tx, owner));
+			return new Success();
 		}, cancellationToken);
+
+	/// <summary>An owner's number and creation time, so that a later object with its number is not taken for it. An account's holder has no such time.</summary>
+	private static byte[] OwnerValue(ITx tx, DBRef owner)
+	{
+		var value = new byte[16];
+		BinaryPrimitives.WriteInt64BigEndian(value, owner.Number);
+		BinaryPrimitives.WriteInt64BigEndian(value.AsSpan(8), ReadObjectHeader(tx, owner.Number)?.CreationTime ?? 0);
+		return value;
+	}
+
+	private static DBRef OwnerOrHolder(ITx tx, ReadOnlySpan<byte> stored, DBRef holder)
+	{
+		var number = (int)BinaryPrimitives.ReadInt64BigEndian(stored);
+		var account = new DBRef(number);
+		if (account.IsAccountHolder()) return account;
+
+		var owner = new DBRef(number, BinaryPrimitives.ReadInt64BigEndian(stored[8..]));
+		return HolderIsThere(tx, owner) ? owner : holder;
 	}
 
 	private static bool IsTooMany(IdSelection ids)
@@ -214,10 +231,21 @@ public partial class LightningDatabase
 				var name = Keys.ReadStr(key[(Keys.AttrPrefix(0).Length)..^(IdBlockKey.Bytes + 1)]);
 				var count = IdBlock.Decode(value).Count;
 				if (counts.Count > 0 && counts[^1].Name == name) counts[^1] = counts[^1] with { Count = counts[^1].Count + count };
-				else counts.Add(new IdSetSummary(name, count));
+				else counts.Add(new IdSetSummary(name, count, holder));
 				return true;
 			});
-			return counts;
+
+			var given = new Dictionary<string, DBRef>();
+			tx.Native().Scan(Tables.IdSetOwner, Keys.AttrPrefix(holder.Number), default, (key, value) =>
+			{
+				given[Keys.ReadStr(key[(Keys.AttrPrefix(0).Length)..])] = OwnerOrHolder(tx, value, holder);
+				return true;
+			});
+			return [.. counts
+				.Select(set => given.Remove(set.Name, out var owner) ? set with { Owner = owner } : set)
+				.ToList()
+				.Concat(given.Select(set => new IdSetSummary(set.Key, 0, set.Value)))
+				.OrderBy(set => set.Name, StringComparer.Ordinal)];
 		});
 
 	/// <summary>The set's stored blocks cut down to <paramref name="within"/>, in order, those left with nothing skipped.</summary>

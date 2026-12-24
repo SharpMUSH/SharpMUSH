@@ -101,9 +101,7 @@ internal static class EngineRegistration
 		services.AddSingleton<IObjectDestructionService, ObjectDestructionService>();
 		services.AddSingleton<IRecoverListService, RecoverListService>();
 		services.AddSingleton<IExpandedObjectDataService, ExpandedObjectDataService>();
-		services.AddSingleton<AttributeService>();
-		services.AddSingleton<IAttributeService>(sp => sp.GetRequiredService<AttributeService>());
-		services.AddSingleton<IAttributePathAccess>(sp => sp.GetRequiredService<AttributeService>());
+		services.AddSingleton<IAttributeService, AttributeService>();
 		services.AddSingleton<IAttributeIndexBuilder, AttributeIndexBuilder>();
 		services.AddSingleton<IAttributeTreeSeparatorConversion>(sp => new AttributeTreeSeparatorConversion(
 			sp.GetRequiredService<Mediator.IMediator>(), sp.GetRequiredService<SharpMUSH.Library.IExpandedDataStore>(),

@@ -6,13 +6,13 @@
   "since": "unreleased",
   "aliases": ["id set"],
   "sections": [
-    {"id": "command", "heading": "@ids", "lookup": "@ids", "since": "unreleased", "aliases": ["@ids/add", "@ids/remove", "@ids/quiet"]},
+    {"id": "command", "heading": "@ids", "lookup": "@ids", "since": "unreleased", "aliases": ["@ids/add", "@ids/remove", "@ids/owner", "@ids/quiet"]},
     {"id": "ids", "heading": "ids()", "lookup": "ids()", "since": "unreleased", "aliases": []},
     {"id": "idscan", "heading": "idscan()", "lookup": "idscan()", "since": "unreleased", "aliases": []},
     {"id": "writing", "heading": "Writing ids", "lookup": "id syntax", "aliases": []},
     {"id": "places", "heading": "Places such as x/y/z", "lookup": "id places", "aliases": []},
     {"id": "output", "heading": "What comes back", "lookup": "id output", "aliases": []},
-    {"id": "access", "heading": "Who may read and change a set", "lookup": "id set access", "aliases": []},
+    {"id": "access", "heading": "Who controls a set", "lookup": "id set access", "aliases": []},
     {"id": "errors", "heading": "Limits and errors", "lookup": "id set errors", "aliases": []},
     {"id": "examples", "heading": "Examples", "lookup": "id set examples", "aliases": []}
   ]
@@ -40,14 +40,17 @@ An object can have any number of sets. They are not attributes, so they do not c
 
 `@ids[/add | /remove][/quiet] <object>/<set>[=<ids>]`
 
+`@ids/owner[/quiet] <object>/<set>[=<owner>]`
+
 `@ids` with an object lists its sets, and with a set shows what is in it. A set begins with the first ids put in it, and is gone when the last one is taken out.
 
 - `@ids <object>/<set>=<ids>`: the set holds these ids and no others. Nothing after the `=` empties it
 - `/add`: puts ids in. Those already there stay
 - `/remove`: takes ids out. `all` takes out every one
-- `/quiet`: does not say what changed. It goes with any of these
+- `/owner`: gives the set to another object, or shows whose it is. See [id set access]
+- `/quiet`: does not say what changed
 
-A set's name follows the rules of an attribute's, tree branches included. See [id syntax] for `<ids>`.
+A set's name is any word without a space or a slash. Capitals make no difference. See [id syntax] for `<ids>`.
 
 ```sharp
 > @ids/add me/seen=1 2 4 5
@@ -68,7 +71,7 @@ Mira/SEEN (3): 1 4:5
 
 `ids(<object>/<set>[, <ids>[, <output>]])`
 
-With an object, returns the names of its sets that you may read.
+With an object, returns the names of its sets that you control.
 
 With a set, returns the ids in it. `<ids>` narrows that to the ones asked for; left out or empty, it is every one. `<output>` is one of the forms in [id output].
 
@@ -168,16 +171,28 @@ Output:
 1
 ```
 
-## Who may read and change a set
+## Who controls a set
 
-A set is guarded as an attribute of the same name on the same object would be, whether or not there is one:
+A set belongs to an object, and whoever controls that object may read and change the set. Nobody else may do either. Attributes, their flags and their locks have no say in it, even one with the same name.
 
-- You may change a set on anything you control, and read one on anything you may examine.
-- Flags on an attribute guard the set of its name and the sets below it. With `BBOARDS` set `wizard`, only a wizard changes ``BBOARDS`SEEN``.
-- To let everyone read a set, set the attribute of its name, and each branch above it, `visual`.
-- A name in the attribute table takes its flags and its read and write locks from there. See [@attribute].
+A set belongs to the object it is on until it is given to another with `@ids/owner`. You need control of the set and of the object it goes to. Nothing after the `=` gives it back. It stays given when it is emptied, and goes back to the object it is on if its owner is destroyed.
 
-A character's sets are the character's. For one set across all of an account's characters, name [account()] as the object.
+Give a player's set to the object whose softcode keeps it, and that softcode can read and change it while the player cannot:
+
+```sharp
+> @ids/owner *Mira/board-seen=News
+> @ids/owner *Mira/board-seen
+```
+
+Output:
+```
+Mira/BOARD-SEEN - Belongs to News now.
+Mira/BOARD-SEEN belongs to News.
+```
+
+To let others see what is in a set, have softcode on its owner answer for it.
+
+A character's sets are on that character. For one set across all of an account's characters, name [account()] as the object.
 
 ## Limits and errors
 
@@ -185,12 +200,12 @@ One command can put in at most 1,048,576 ids or places, so `/add` does not take 
 
 - `#-1 INVALID IDS`: ids that are not as in [id syntax], such as `5:1`
 - `#-1 INVALID OUTPUT`: an output that is not in [id output]
+- `#-1 CHOOSE ONE OPERATION`: more than one of `/add`, `/remove` and `/owner`
 - `#-1 INVALID SET NAME`: no set named, or a name a set cannot have
 - `#-1 USE WITH OR WITHOUT`: another word as the second argument of [idscan()]
 - `#-1 TOO MANY IDS`: more put in at once than the limit
 - `#-1 TOO MANY RESULTS`: more to write than the limit
-- `#-1 NO PERMISSION TO GET ATTRIBUTE`: a set you may not read
-- `#-1 NO PERMISSION TO SET ATTRIBUTE`: a set you may not change
+- `#-1 PERMISSION DENIED`: a set you do not control, or an owner you do not control
 
 [memo()] does not notice a set changing, so give it what changes, such as a `count`, as an argument.
 
@@ -216,8 +231,8 @@ Unread: 1, first 2091
 A map marks what each explorer has seen, and draws only that. The first line runs as they arrive, the second gives the part of the view they know:
 
 ```sharp
-> @ids/add/quiet me/map`wilds=70~2/37~1/0
-> think ids(me/map`wilds, 72~10/37~8/0)
+> @ids/add/quiet me/wilds=70~2/37~1/0
+> think ids(me/wilds, 72~10/37~8/0)
 ```
 
 Output: 68:72/36:38/0

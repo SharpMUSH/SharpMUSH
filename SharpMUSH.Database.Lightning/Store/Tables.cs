@@ -38,6 +38,9 @@ public static class Tables
 	/// <summary>Id sets: dbref + 0x00 + set name + 0x00 + <see cref="IdBlockKey"/> → which of the block's 1,024 ids are in
 	/// (<see cref="IdBlock"/>). See <c>LightningDatabase.IdSets.cs</c>.</summary>
 	public static readonly TableDef IdSet = TableDef.Node("id.set");
+	/// <summary>Whose a set is, when it was given to an object other than its holder: dbref + 0x00 + set name → the owner's number
+	/// and creation time.</summary>
+	public static readonly TableDef IdSetOwner = TableDef.Node("id.owner");
 	public static readonly TableDef AttrVal = TableDef.Node("attr.val");
 	public static readonly RecordTable<AttributeFlagRecord> AttrFlag = TableDef.Node("attr.flag").Holding(Codec.Types.AttributeFlagRecord);
 	public static readonly RecordTable<AttributeEntryRecord> AttrEntry = TableDef.Node("attr.entry").Holding(Codec.Types.AttributeEntryRecord);

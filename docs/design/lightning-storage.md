@@ -50,11 +50,14 @@ Plugins open their own tables through `ILightningStorageAccessor`; those are not
 
 ### Id sets
 
-`id.set` holds named sets of ids and places on objects (`IIdSetStore`), a row per block of 1,024. Its key is the
-attribute key (dbref, `0x00`, name), `0x00`, the number of axes and the block's number (`IdBlockKey`). A plain id's
+`id.set` holds named sets of ids and places on objects (`IIdSetStore`), a row per block of 1,024. Its key is
+dbref, `0x00`, name, `0x00`, the number of axes and the block's number (`IdBlockKey`). A plain id's
 block is `id / 1024`. A place's block is a 32 by 32 square of its first two axes at one value of each further axis, so
 a view of a map reads a few rows. The value is `IdBlock`'s: a tag alone when every id is in, else a list, runs or 128
 bytes of bits, whichever is shortest. Comparing sets is `AND` and `AND NOT` over blocks of the same key.
+
+`id.owner` has a row, under the same dbref and name, for a set given to an object other than its holder. Control of that
+object is the only permission a set has; without a row, or when the object is gone, it is control of the holder.
 
 ## Values: Records, Codec, RecordTable and RecordTx
 

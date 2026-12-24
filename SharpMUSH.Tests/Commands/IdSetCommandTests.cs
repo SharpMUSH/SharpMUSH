@@ -56,9 +56,9 @@ public class IdSetCommandTests : ServerTestBase
 	[Test]
 	public async Task Places_AreGivenAsXYZ()
 	{
-		await AsMira("@ids/add me/map`wilds=70~2/37~1/0");
-		await Assert.That(await Mira("[ids(me/map`wilds)]|[ids(me/map`wilds, 72/37/0, count)]|[ids(me/map`wilds, 73/37/0, count)]"
-			+ "|[ids(me/map`wilds, 70:71/37/0, list)]|[ids(me/map`wilds, :/36/:)]")).IsEqualTo("68:72/36:38/0|1|0|70/37/0 71/37/0|68:72/36/0");
+		await AsMira("@ids/add me/wilds=70~2/37~1/0");
+		await Assert.That(await Mira("[ids(me/wilds)]|[ids(me/wilds, 72/37/0, count)]|[ids(me/wilds, 73/37/0, count)]"
+			+ "|[ids(me/wilds, 70:71/37/0, list)]|[ids(me/wilds, :/36/:)]")).IsEqualTo("68:72/36:38/0|1|0|70/37/0 71/37/0|68:72/36/0");
 	}
 
 	[Test]
@@ -90,31 +90,56 @@ public class IdSetCommandTests : ServerTestBase
 		await Assert.That(await Mira($"[ids({_board}/posts, x)]|[ids({_board}/posts, , x)]|[idscan({_board}/posts, but, me/seen)]"
 			+ $"|[idscan({_board}, with, me/seen)]")).IsEqualTo("#-1 INVALID IDS|#-1 INVALID OUTPUT|#-1 USE WITH OR WITHOUT|#-1 INVALID SET NAME");
 		await Assert.That(await AsMira($"@ids {_board}/{new string('A', 300)}=1")).IsEqualTo("#-1 INVALID SET NAME");
+		await Assert.That(await AsMira($"@ids {_board}/two words=1")).IsEqualTo("#-1 INVALID SET NAME");
+		await Assert.That(await AsMira($"@ids/owner/add {_board}/posts=me")).IsEqualTo("#-1 CHOOSE ONE OPERATION");
 	}
 
 	[Test]
-	public async Task OnlySomeoneWhoControlsTheObject_ChangesItsSets()
+	public async Task OnlySomeoneWhoControlsTheObject_ReadsOrChangesItsSets()
 	{
-		await Assert.That(await AsStranger($"@ids/add #{_mira.DbRef.Number}/seen=5")).IsEqualTo("#-1 NO PERMISSION TO SET ATTRIBUTE");
-		await Assert.That(Heard(_stranger, "Permission denied.")).IsTrue();
+		await Assert.That(await AsStranger($"@ids/add #{_mira.DbRef.Number}/seen=5")).IsEqualTo("#-1 PERMISSION DENIED");
+		await Assert.That(Heard(_stranger, "/SEEN belongs to ")).IsTrue();
 		await AsMira("@ids/add me/seen=1:9");
-		await Assert.That(await Stranger($"[ids(#{_mira.DbRef.Number}/seen)]|[ids(#{_mira.DbRef.Number})]")).IsEqualTo("#-1 NO PERMISSION TO GET ATTRIBUTE|");
+		await Assert.That(await Stranger($"[ids(#{_mira.DbRef.Number}/seen)]|[ids(#{_mira.DbRef.Number})]")).IsEqualTo("#-1 PERMISSION DENIED|");
 	}
 
-	/// <summary>A set is guarded as the attribute of its name is, so a flag on a tree covers the sets named under it.</summary>
+	/// <summary>A set's name is only a name: an attribute that has it, whatever its flags, says nothing about the set.</summary>
 	[Test]
-	public async Task AnAttributesFlags_GuardTheSetsUnderIt()
+	public async Task AttributesOfTheSameName_DoNotGuardASet()
 	{
 		await Cmd($"&bboards #{_mira.DbRef.Number}=1");
 		await Cmd($"@set #{_mira.DbRef.Number}/bboards=wizard");
-		await Assert.That(await AsMira("@ids/add me/bboards`seen=5")).IsEqualTo("#-1 NO PERMISSION TO SET ATTRIBUTE");
-		await Assert.That(await Cmd($"@ids/add #{_mira.DbRef.Number}/bboards`seen=5")).IsEqualTo("1");
-		await Assert.That(await Mira("ids(me/bboards`seen)")).IsEqualTo("5");
-
+		await Assert.That(await AsMira("@ids/add me/bboards`seen=5")).IsEqualTo("1");
 		await AsMira("&open me=1");
 		await AsMira("@set me/open=visual");
 		await AsMira("@ids me/open=1:3");
-		await Assert.That(await Stranger($"[ids(#{_mira.DbRef.Number}/open)]|[ids(#{_mira.DbRef.Number})]")).IsEqualTo("1:3|OPEN");
+		await Assert.That(await Stranger($"ids(#{_mira.DbRef.Number}/open)")).IsEqualTo("#-1 PERMISSION DENIED");
+	}
+
+	/// <summary>The board's softcode marks posts for a player it does not control, and the player cannot change the marks.</summary>
+	[Test]
+	public async Task ASetGivenToAnObject_IsControlledThroughThatObjectAlone()
+	{
+		var mira = $"#{_mira.DbRef.Number}";
+		var board = DBRef.Parse((await AsStranger($"@create {TestIsolationHelpers.GenerateUniqueName("IdOwner")}")).Trim());
+
+		await Assert.That(await AsMira($"@ids/owner me/seen={board}")).IsEqualTo("#-1 PERMISSION DENIED");
+		await Assert.That(await AsStranger($"@ids/owner {mira}/seen={board}")).IsEqualTo("#-1 PERMISSION DENIED");
+		await Assert.That(DBRef.Parse(await Cmd($"@ids/owner {mira}/seen={board}")).Number).IsEqualTo(board.Number);
+
+		await Assert.That(await AsStranger($"@ids/add {mira}/seen=4:6")).IsEqualTo("3");
+		await Assert.That(await EvalAs(board, $"ids({mira}/seen)")).IsEqualTo("4:6");
+		await Assert.That(await Stranger($"ids({mira})")).IsEqualTo("SEEN");
+		await Assert.That(await AsMira("@ids/remove me/seen=4")).IsEqualTo("#-1 PERMISSION DENIED");
+		await Assert.That(await Mira("[ids(me/seen)]|[ids(me)]")).IsEqualTo("#-1 PERMISSION DENIED|");
+
+		// Emptied, it is still the board's.
+		await AsStranger($"@ids {mira}/seen=");
+		await Assert.That(await AsMira("@ids/add me/seen=1")).IsEqualTo("#-1 PERMISSION DENIED");
+
+		await AsStranger($"@ids/owner {mira}/seen=");
+		await Assert.That(await AsMira("@ids/add me/seen=1")).IsEqualTo("1")
+			.Because("giving a set to an object needs control of that object, giving it back does not");
 	}
 
 	[Test]
