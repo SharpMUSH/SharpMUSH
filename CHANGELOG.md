@@ -87,6 +87,8 @@ Two version numbers matter:
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
   code. A command object that did not transmit their reality answered them with nothing.
 - `+bbscan` puts commas between the numbers of the posts with new comments.
+- The tests of an update of the bulletin boards no longer fail when many players exist: they wait for the move of old read
+  marks that the install starts.
 - The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
   instead of the real clock.
 
