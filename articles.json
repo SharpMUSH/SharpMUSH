@@ -20903,6 +20903,67 @@
     "since": "unreleased"
   },
   {
+    "id": "world-sight",
+    "lookup": "world sight",
+    "title": "World Sight",
+    "aliases": [
+      "map sight",
+      "line of sight",
+      "map\u0060sight"
+    ],
+    "sections": [
+      {
+        "id": "terrain",
+        "lookup": "world sight terrain",
+        "heading": "Terrain and sight",
+        "aliases": []
+      },
+      {
+        "id": "heights",
+        "lookup": "world sight heights",
+        "heading": "High ground",
+        "aliases": [
+          "world heights"
+        ]
+      },
+      {
+        "id": "sides",
+        "lookup": "world sight walls",
+        "heading": "Walls and sight",
+        "aliases": []
+      },
+      {
+        "id": "side",
+        "lookup": "@world sight",
+        "heading": "Sight at one side",
+        "aliases": [
+          "@world/sight"
+        ]
+      },
+      {
+        "id": "realities",
+        "lookup": "world sight realities",
+        "heading": "Sight in each reality",
+        "aliases": []
+      },
+      {
+        "id": "worldsight",
+        "lookup": "worldsight()",
+        "heading": "worldsight()",
+        "aliases": []
+      },
+      {
+        "id": "worldline",
+        "lookup": "worldline()",
+        "heading": "worldline()",
+        "aliases": []
+      }
+    ],
+    "file": "world-sight.md",
+    "plugin": "world",
+    "since": "unreleased"
+  },
+  {
     "id": "world-tiles",
     "lookup": "world tiles",
     "title": "World Tiles",

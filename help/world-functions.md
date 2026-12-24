@@ -43,6 +43,7 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [drawing maps]: seen from above, from the side, as blocks and in first person
 - [worldroom()]: the room on a place, lending one if it has none
 - [worldplace()]: the place a room stands on
+- [worldsight()] and [worldline()]: which places can be seen from a place (see [world sight])
 
 ## worldmap()
 
@@ -103,7 +104,9 @@ Output: forest/Old Oak
 - `room`: the room on the place, lent or placed; reading it lends none
 - `walls`: its sides that are not open, as `<side>:<state>` with spaces between. The state is `wall`, `oneway` or `lock`, as [worldway()] gives it. Terrain is not counted
 - `level`: its level
-- `x` and `y`: where it is
+- `x` and `y`: where it is, and `coords`: the same as `x,y,z`
+- `sight` and `height`: how its type affects the view, and how high its ground is (see [world sight])
+- `screens`: its sides that block the view. `panes`: its sides set with [@world sight], as `<side>:<clear or blocked>`
 - `data`: the JSON [@world data] keeps there
 - `permanent`: 1 when the room on it was placed there to stay, else 0
 - `ways`: the ways out of it that [worldway()] takes. On a graph map, its own ways, by name
@@ -132,7 +135,7 @@ n/e/s/w/ne/nw/se/sw/u/d
 
 ## World maps as JSON
 
-With the word `json` among its fields, a function of [world output] gives JSON: an object for one thing, an array of places for a row, and an array of rows for a window. `json` alone gives every field, for a place all but `ways`. A field with nothing to say has no key, a place with nothing painted in a row is `null`, and separators are not used. `closed` and `permanent` are true or false, `walls` is an object of side to state, and `box` one of `left`, `bottom`, `right` and `top`.
+With the word `json` among its fields, a function of [world output] gives JSON: an object for one thing, an array of places for a row, and an array of rows for a window. `json` alone gives every field, for a place those that describe it (not `ways`, `coords`, `sight`, `height`, `screens` or `panes`). A field with nothing to say has no key, a place with nothing painted in a row is `null`, and separators are not used. `closed` and `permanent` are true or false, `walls` is an object of side to state, and `box` one of `left`, `bottom`, `right` and `top`.
 
 ```sharp
 > think worldcell(Wilds, 4, 4, 0, json name type walls)
