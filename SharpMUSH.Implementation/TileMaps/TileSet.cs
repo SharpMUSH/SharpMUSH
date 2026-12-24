@@ -274,7 +274,7 @@ public sealed partial class TileSet
 			var art = Drawn(file);
 			if (art.Width > 4 * _side || art.Height > _side * frames || art.Height % frames != 0)
 				Problems.Add($"{file} is {art.Width} by {art.Height}; a strip is at most {4 * _side} wide and {_side} high"
-					+ $"{(frames > 1 ? $" for each of {frames} frames" : "")}.");
+					+ $"{(frames > 1 ? $", with one under another for each of {frames} frames, all the same height" : "")}.");
 			return art;
 		}
 
