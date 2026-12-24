@@ -56,8 +56,9 @@ block is `id / 1024`. A place's block is a 32 by 32 square of its first two axes
 a view of a map reads a few rows. The value is `IdBlock`'s: a tag alone when every id is in, else a list, runs or 128
 bytes of bits, whichever is shortest. Comparing sets is `AND` and `AND NOT` over blocks of the same key.
 
-`id.owner` has a row, under the same dbref and name, for a set given to an object other than its holder. Control of that
-object is the only permission a set has; without a row, or when the object is gone, it is control of the holder.
+`id.owner` has a row, under the same dbref and name, for a set given to an object other than its holder. Holders of
+`ids.admin` use the sets whose owner they control; without a row, or when the object is gone, that is the holder. A holder
+of the custom permission `ids.set.<name>` uses the sets of that name on every object (`IdSets.UsableAsync`).
 
 ## Values: Records, Codec, RecordTable and RecordTx
 

@@ -16,8 +16,9 @@ Two version numbers matter:
 - Id sets keep many whole numbers, or places such as x/y/z, on an object under a name: which posts a player has read,
   which parts of a map they have seen. `@ids` changes them, `ids()` reads one and `idscan()` compares several, with
   ranges (`1:5`), boxes (`60:80/30:40/0`), surroundings (`70~10/37~8/0`) and `all`. They are stored apart from attributes.
-  Whoever controls the object a set belongs to controls the set: the object it is on, or one it is given to with
-  `@ids/owner`. World format 5: an older server refuses a world this one has opened.
+  They need the new `ids.admin` permission, which the wizard role allows, and control of the object the set belongs to:
+  the one it is on, or one it is given to with `@ids/owner`. A permission named for a set, such as `ids.set.board_seen`,
+  lets a role use that set on everyone and no other, so a board needs no wizard to mark what is read. World format 5: an older server refuses a world this one has opened.
 - `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
   inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
   Rooms have the colours of the map's legend, show their names on the portal when pointed at, and are links where the

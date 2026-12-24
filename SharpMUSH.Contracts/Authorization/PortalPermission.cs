@@ -95,6 +95,18 @@ public static class PortalPermission
 	public const string OobEngine = "oob.engine";
 
 	/// <summary>
+	/// Uses id sets, <c>@ids</c>, <c>ids()</c> and <c>idscan()</c> (<c>help id sets</c>), on what the holder controls. A game lets
+	/// an object use one set alone with <see cref="IdSet"/>. The <c>wizard</c> role allows it.
+	/// </summary>
+	public const string IdsAdmin = "ids.admin";
+
+	/// <summary>
+	/// The custom permission that lets its holder read and change the id set <paramref name="name"/> on every object, and no other
+	/// set. A game or a package defines it, so it is not in this catalog.
+	/// </summary>
+	public static string IdSet(string name) => "ids.set." + name.ToLowerInvariant();
+
+	/// <summary>
 	/// Operates the running server: @shutdown, @dump, @dbck, @purge, @backup, @storage, @log and the
 	/// like. Part of what WIZARD meant; the <c>wizard</c> role allows it. Not <see cref="ServerAdmin"/>,
 	/// which is the owner's.
@@ -310,6 +322,7 @@ public static class PortalPermission
 		new(NotifyPush, "EnumPermNotifyPush", GroupGame, "EnumPermNotifyPushDesc"),
 		new(SideFx, "EnumPermSideFx", GroupGame, "EnumPermSideFxDesc"),
 		new(OobEngine, "EnumPermOobEngine", GroupGame, "EnumPermOobEngineDesc"),
+		new(IdsAdmin, "EnumPermIdsAdmin", GroupGame, "EnumPermIdsAdminDesc"),
 		new(ServerOperate, "EnumPermServerOperate", GroupGame, "EnumPermServerOperateDesc"),
 		new(ControlAll, "EnumPermControlAll", GroupGame, "EnumPermControlAllDesc"),
 		new(ProtectRole, "EnumPermProtectRole", GroupGame, "EnumPermProtectRoleDesc"),

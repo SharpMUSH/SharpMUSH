@@ -35,15 +35,17 @@ public partial class Functions
 				: await IdSets.ReadableAsync(parser, executor, holder, name) switch
 				{
 					IdSetRef set => await IdScanAsync([set], IdSetFilter.Without, [], IdArg(parser, 1), IdArg(parser, 2)),
+					PermissionRefusal refusal => refusal.Return,
 					Error<string> error => new CallState(error.Value)
 				});
 	}
 
-	private async ValueTask<CallState> ReadableSetNamesAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
-	{
-		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
-		return new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name)));
-	}
+	private static async ValueTask<CallState> ReadableSetNamesAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
+		=> await IdSets.ReadableSetsAsync(parser, executor, holder) switch
+		{
+			List<(IdSetSummary Set, AnySharpObject Owner)> readable => new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name))),
+			PermissionRefusal refusal => refusal.Return
+		};
 
 	/// <summary>
 	/// <c>idscan(&lt;sets&gt;, with|without, &lt;sets&gt;[, &lt;ids&gt;[, &lt;output&gt;]])</c>: the ids in any of the first
@@ -99,6 +101,8 @@ public partial class Functions
 				case IdSetRef set:
 					sets.Add(set);
 					break;
+				case PermissionRefusal refusal:
+					return new Error<string>(refusal.ReturnText);
 				case Error<string> error:
 					return error;
 			}

@@ -66,32 +66,29 @@ public partial class Commands
 				Error<string> error => await IdSetRefusedAsync(executor,
 					"Give ids such as 5, 1:5 or 60:80/30:40/0, with spaces between, or all.", error.Value)
 			},
-			Error<string> error => await IdSetDeniedAsync(parser, executor, holder, name, error)
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
+			Error<string> error => await InvalidSetNameAsync(executor, error)
 		};
 
-	/// <summary>Says why a set cannot be used: its name, or whose it is.</summary>
-	private async ValueTask<CallState> IdSetDeniedAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name,
-		Error<string> error)
-		=> await IdSetRefusedAsync(executor, error.Value == IdSets.InvalidSetName
-			? $"A set's name has no spaces or slashes in it, and is at most {IIdSetStore.MaxNameBytes} bytes."
-			: $"Permission denied. {holder.Object().Name}/{name} belongs to {(await IdSets.OwnerAsync(parser, holder, name)).Object().Name}, which you do not control.",
-			error.Value);
+	private ValueTask<CallState> InvalidSetNameAsync(AnySharpObject executor, Error<string> error)
+		=> IdSetRefusedAsync(executor, $"A set's name has no spaces or slashes in it, and is at most {IIdSetStore.MaxNameBytes} bytes.", error.Value);
 
 	/// <summary>Gives a set to the object named, or back to its holder. Both the set and the object must be the executor's to control.</summary>
 	private async ValueTask<CallState> GiveIdSetAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder, string name, bool quiet)
-		=> await IdSets.WritableAsync(parser, executor, holder, name) switch
+		=> await IdSets.GivableAsync(parser, executor, holder, name) switch
 		{
 			IdSetRef set when PlainArgument(parser, "1").Trim() is { Length: > 0 } named
 				=> await LocateService.LocateAttributeTargetAndNotifyIfInvalidWithCallStateFunction(parser, executor, named,
 					owner => GiveIdSetAsync(executor, holder, set, owner, quiet)),
 			IdSetRef set => await GiveIdSetAsync(executor, holder, set, holder, quiet),
-			Error<string> error => await IdSetDeniedAsync(parser, executor, holder, name, error)
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
+			Error<string> error => await InvalidSetNameAsync(executor, error)
 		};
 
 	private async ValueTask<CallState> GiveIdSetAsync(AnySharpObject executor, AnySharpObject holder, IdSetRef set, AnySharpObject owner, bool quiet)
 	{
 		if (owner.Object().DBRef != holder.Object().DBRef && !await PermissionService.Controls(executor, owner))
-			return await IdSetRefusedAsync(executor, $"Permission denied. You do not control {owner.Object().Name}.", ErrorMessages.Returns.PermissionDenied);
+			return await NotifyService.PermissionDeniedNotControlled(executor, owner);
 
 		if (await Mediator.Send(new SetIdSetOwnerCommand(set, owner.Object().DBRef), ExecutionBudget.CurrentToken) is Error<string> error)
 			return await IdSetRefusedAsync(executor, "That object is not there any more.", error.Value);
@@ -105,7 +102,8 @@ public partial class Commands
 		=> await IdSets.ReadableAsync(parser, executor, holder, name) switch
 		{
 			IdSetRef => await ShowIdSetOwnerAsync(executor, holder, name, await IdSets.OwnerAsync(parser, holder, name)),
-			Error<string> error => await IdSetDeniedAsync(parser, executor, holder, name, error)
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
+			Error<string> error => await InvalidSetNameAsync(executor, error)
 		};
 
 	private async ValueTask<CallState> ShowIdSetOwnerAsync(AnySharpObject executor, AnySharpObject holder, string name, AnySharpObject owner)
@@ -146,7 +144,8 @@ public partial class Commands
 		=> await IdSets.ReadableAsync(parser, executor, holder, name) switch
 		{
 			IdSetRef set => await ShowIdSetAsync(executor, holder, set),
-			Error<string> error => await IdSetDeniedAsync(parser, executor, holder, name, error)
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal),
+			Error<string> error => await InvalidSetNameAsync(executor, error)
 		};
 
 	private async ValueTask<CallState> ShowIdSetAsync(AnySharpObject executor, AnySharpObject holder, IdSetRef set)
@@ -158,9 +157,15 @@ public partial class Commands
 	}
 
 	private async ValueTask<CallState> ListIdSetsAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder)
-	{
-		var readable = await IdSets.ReadableSetsAsync(parser, executor, holder);
+		=> await IdSets.ReadableSetsAsync(parser, executor, holder) switch
+		{
+			List<(IdSetSummary Set, AnySharpObject Owner)> readable => await ListIdSetsAsync(parser, executor, holder, readable),
+			PermissionRefusal refusal => await NotifyService.PermissionDenied(executor, refusal)
+		};
 
+	private async ValueTask<CallState> ListIdSetsAsync(IMUSHCodeParser parser, AnySharpObject executor, AnySharpObject holder,
+		List<(IdSetSummary Set, AnySharpObject Owner)> readable)
+	{
 		var names = new CallState(string.Join(' ', readable.Select(entry => entry.Set.Name)));
 		if (readable.Count == 0)
 		{

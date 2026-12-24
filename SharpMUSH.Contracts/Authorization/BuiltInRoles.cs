@@ -113,6 +113,7 @@ public static class BuiltInRoles
 		PortalPermission.NotifyPush,
 		PortalPermission.SideFx,
 		PortalPermission.OobEngine,
+		PortalPermission.IdsAdmin,
 		PortalPermission.ServerOperate,
 		PortalPermission.ControlAll,
 		PortalPermission.ProtectRole,
