@@ -11,7 +11,7 @@ namespace SharpMUSH.Library.Services;
 /// <summary>
 /// Reads the stylesheets and pictures a theme package's themes name (format 1.22), the pictures a package's wiki
 /// pages show (<c>images:</c>, format 1.26), the sounds a sound pack carries (format 1.30), and the stylesheets and
-/// pictures a theme style package's choices name (format 1.32), once, before the manifest is planned: the plan carries them, so the review
+/// pictures a theme style package's choices name (format 1.32), and the pictures of a tile map package's sets (format 1.33), once, before the manifest is planned: the plan carries them, so the review
 /// screen and the apply see the same files. Each stylesheet is checked as a staff-written one is
 /// (<see cref="ThemeStylesheet.Validate"/>), with its pictures named by their path in the package.
 /// </summary>
@@ -26,6 +26,12 @@ public static partial class PackageThemeFiles
 	/// <summary>The most picture or sound bytes one package may carry in all.</summary>
 	public const long MaxTotalBytes = 32L * 1024 * 1024;
 
+	/// <summary>The largest picture a tile set may carry.</summary>
+	public const int MaxTileBytes = 256 * 1024;
+
+	/// <summary>The most picture bytes one tile map package may carry in all: the game keeps them in one record.</summary>
+	public const long MaxTileTotalBytes = 2L * 1024 * 1024;
+
 	/// <summary>
 	/// The address a stylesheet's pictures are checked against before the game has stored them; the apply replaces it
 	/// with where each is served.
@@ -36,7 +42,7 @@ public static partial class PackageThemeFiles
 	public static bool NeedsFiles(PackageManifest manifest)
 		=> manifest.PortalThemes.Any(theme => !theme.Loaded) || manifest.WikiImages.Any(image => image.Content is null)
 			|| manifest.PortalLayouts.Any(layout => !layout.Loaded) || manifest.PackedSounds.Any(pack => !pack.Loaded)
-			|| manifest.PackagedStyleChoices.Any(choice => !choice.Loaded);
+			|| manifest.PackagedStyleChoices.Any(choice => !choice.Loaded) || manifest.PackagedTileMaps.Any(set => !set.Loaded);
 
 	/// <summary>
 	/// <paramref name="manifest"/> with every theme's stylesheet and pictures read from <paramref name="files"/>, or
@@ -53,7 +59,7 @@ public static partial class PackageThemeFiles
 
 		if (files is null)
 		{
-			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : manifest.PackagedStyleChoices.Count > 0 ? "theme style files" : "pictures")}, and there is nothing to read them from.");
+			return new Error<string>($"{manifest.Name} ships {(manifest.PortalThemes.Count > 0 ? "theme files" : manifest.PortalLayouts.Count > 0 ? "layout files" : manifest.PackedSounds.Count > 0 ? "sounds" : manifest.PackagedStyleChoices.Count > 0 ? "theme style files" : manifest.PackagedTileMaps.Count > 0 ? "tile pictures" : "pictures")}, and there is nothing to read them from.");
 		}
 
 		var problems = new List<string>();
@@ -279,7 +285,42 @@ public static partial class PackageThemeFiles
 			choices.Add(choice with { Images = images, Stylesheet = stylesheet });
 		}
 
-		var what = manifest.PortalThemes.Count > 0 ? "Theme files"
+		var tileSets = new List<PackageTileMapSpec>();
+		var tileBytes = MaxTileTotalBytes;
+		foreach (var set in manifest.PackagedTileMaps)
+		{
+			var tiles = new List<PackageTileFile>();
+			foreach (var tile in set.Files)
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+				switch (await files.ReadFileAsync(tile.File, Math.Min(MaxTileBytes, tileBytes), cancellationToken))
+				{
+					case byte[] bytes when Problem(tile.File, bytes) is { } problem:
+						problems.Add($"{set.Id}: {problem}");
+						break;
+					case byte[] bytes:
+						tileBytes -= bytes.LongLength;
+						tiles.Add(tile with { Content = bytes });
+						break;
+					case NotFound:
+						problems.Add($"{set.Id}: {tile.File} is not in the package.");
+						break;
+					case PackageFileTooLarge large when large.Length > MaxTileBytes:
+						problems.Add($"{set.Id}: {tile.File} is larger than {MaxTileBytes / 1024} KB.");
+						break;
+					case PackageFileTooLarge:
+						return new Error<string>(
+							$"Tile pictures cannot be read: the package's pictures are larger than {MaxTileTotalBytes / (1024 * 1024)} MB in all.");
+					case Error<string> error:
+						return new Error<string>($"Tile pictures cannot be read: {error.Value}");
+				}
+			}
+
+			tileSets.Add(set with { Files = tiles });
+		}
+
+		var what = manifest.PackagedTileMaps.Count > 0 ? "Tile pictures"
+			: manifest.PortalThemes.Count > 0 ? "Theme files"
 			: manifest.PortalLayouts.Count > 0 ? "Layout files"
 			: manifest.PackedSounds.Count > 0 ? "Sounds"
 			: manifest.PackagedStyleChoices.Count > 0 ? "Theme style files"
@@ -292,7 +333,8 @@ public static partial class PackageThemeFiles
 				Images = manifest.Images is null ? null : wikiImages,
 				Layouts = manifest.Layouts is null ? null : layouts,
 				SoundPacks = manifest.SoundPacks is null ? null : packs,
-				StyleChoices = manifest.StyleChoices is null ? null : choices
+				StyleChoices = manifest.StyleChoices is null ? null : choices,
+				TileMaps = manifest.TileMaps is null ? null : tileSets
 			};
 	}
 
@@ -304,7 +346,8 @@ public static partial class PackageThemeFiles
 			+ manifest.PortalLayouts.Sum(layout => 2L * (layout.Stylesheet?.Length ?? 0))
 			+ manifest.PackedSounds.Sum(pack => pack.Sounds.Sum(sound => (long)(sound.Content?.Length ?? 0)))
 			+ manifest.PackagedStyleChoices.Sum(choice => choice.Images.Sum(image => (long)(image.Content?.Length ?? 0))
-				+ 2L * (choice.Stylesheet?.Length ?? 0));
+				+ 2L * (choice.Stylesheet?.Length ?? 0))
+			+ manifest.PackagedTileMaps.Sum(set => set.Files.Sum(file => (long)(file.Content?.Length ?? 0)));
 
 	/// <summary>
 	/// <paramref name="css"/> with each picture <paramref name="theme"/> carries pointed at <paramref name="address"/>'s

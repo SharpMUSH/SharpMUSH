@@ -868,7 +868,7 @@ else
     private bool IsContentPack =>
         _plan is { Changeset: { Objects.Count: 0, Attributes.Count: 0 } changeset }
         && (changeset.Wiki is { Count: > 0 }
-            || _plan.Kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle);
+            || PackageKindNames.ShipsOneBlock(_plan.Kind));
 
     private bool IsUpload => string.Equals(_remote, "upload", StringComparison.OrdinalIgnoreCase);
 

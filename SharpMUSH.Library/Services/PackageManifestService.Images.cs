@@ -29,14 +29,15 @@ public partial class PackageManifestService
 			return [];
 		}
 
-		// A theme, layout style, sound pack or style pack is told once, by ReadThemes, ReadLayouts, ReadSoundPacks or ReadStyleChoices, what it ships.
-		if (kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle)
+		// A theme, layout style, sound pack, style pack or tile map package is told once, by ReadThemes, ReadLayouts, ReadSoundPacks, ReadStyleChoices or ReadTileMaps, what it ships.
+		if (PackageKindNames.ShipsOneBlock(kind))
 		{
 			issues.Add(PackageManifestIssue.Error("images", kind switch
 			{
 				PackageKind.Theme => "A theme package lists its pictures under each theme's 'images'. Remove the top-level 'images'.",
 				PackageKind.LayoutStyle => "A layout style package ships no pictures. Remove the top-level 'images'.",
 				PackageKind.ThemeStyle => "A style pack lists its pictures under each choice's 'images'. Remove the top-level 'images'.",
+				PackageKind.TileMap => "A tile map package names its pictures in 'tile_maps'. Remove the top-level 'images'.",
 				_ => "A sound pack package ships no pictures. Remove the top-level 'images'."
 			}));
 			return [];

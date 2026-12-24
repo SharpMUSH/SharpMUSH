@@ -25,8 +25,8 @@ public partial class PackageManifestService
 	private static PackageDeclarations ReadDeclarations(
 		Dictionary<string, object?> doc, PackageKind kind, List<PackageManifestIssue> issues)
 	{
-		// A theme, layout style, sound pack or style pack is told once, by ReadThemes, ReadLayouts, ReadSoundPacks or ReadStyleChoices, what it ships.
-		if (kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack or PackageKind.ThemeStyle)
+		// A theme, layout style, sound pack, style pack or tile map package is told once, by ReadThemes, ReadLayouts, ReadSoundPacks, ReadStyleChoices or ReadTileMaps, what it ships.
+		if (PackageKindNames.ShipsOneBlock(kind))
 		{
 			return PackageDeclarations.None;
 		}

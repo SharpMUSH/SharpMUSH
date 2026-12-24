@@ -1,0 +1,160 @@
+namespace SharpMUSH.Library.Models.Packages;
+
+/// <summary>
+/// One tile set a <see cref="PackageKind.TileMap"/> package ships (<c>tile_maps:</c>, format 1.33): the pictures and rules
+/// the World map draws a painted map's places with. A map takes one by naming it (<c>MAP`TILES</c>, <c>package/set</c>),
+/// and only the package changes it.
+/// </summary>
+/// <param name="Id">The set's id, a lower-case slug: the second half of what <c>MAP`TILES</c> names.</param>
+/// <param name="Name">The name the map settings list it by.</param>
+/// <param name="Grounds">What places are drawn as, lowest first: where two meet, the later one stands over the earlier.</param>
+public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<TileGroundSpec> Grounds)
+{
+	/// <summary>Roads and paths (<c>ways:</c>): places drawn as a line to each neighbour they join.</summary>
+	public IReadOnlyList<TileWaySpec> Ways { get; init; } = [];
+
+	/// <summary>Other colours the same pictures may be shown in (<c>palettes:</c>), after the pictures' own.</summary>
+	public IReadOnlyList<TilePaletteSpec> Palettes { get; init; } = [];
+
+	/// <summary>Every picture the set names, each once, with its bytes once they have been read.</summary>
+	public IReadOnlyList<PackageTileFile> Files { get; init; } = [];
+
+	/// <summary>Whether every picture has been read from the package.</summary>
+	public bool Loaded => Files.All(file => file.Content is not null);
+}
+
+/// <summary>A PNG picture in a tile map package.</summary>
+/// <param name="File">Its path in the package.</param>
+/// <param name="Content">Its bytes, read before the package is planned; null until then.</param>
+public sealed record PackageTileFile(string File, byte[]? Content = null);
+
+/// <summary>What places of some terrain types are drawn as.</summary>
+/// <param name="Id">Its id within the set, a lower-case slug: what a map's legend may name (<c>MAP`LEGEND`&lt;type&gt;`TILE</c>).</param>
+/// <param name="Types">The terrain types drawn as it, in lower case.</param>
+public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
+{
+	/// <summary>Another ground's id, listed before this one, whose tiles and edges these places have (<c>on:</c>); null for tiles of its own.</summary>
+	public string? On { get; init; }
+
+	/// <summary>A row of 16 by 16 tiles, one picked for each square of ground, with a row for each frame (<c>tiles:</c>).</summary>
+	public string? Tiles { get; init; }
+
+	/// <summary>How many frames <see cref="Tiles"/> has: 1, 2 or 4.</summary>
+	public int Frames { get; init; } = 1;
+
+	/// <summary>How often each tile of the row is picked, against the others; empty for equally often.</summary>
+	public IReadOnlyList<int> Weights { get; init; } = [];
+
+	/// <summary>Whether it is water, lava or the like: <see cref="Bank"/> and <see cref="Foam"/> are drawn where land meets it, and a way over it is a bridge.</summary>
+	public bool Liquid { get; init; }
+
+	/// <summary>The tiles of a liquid place whose neighbours are all the same liquid (<c>deep:</c>), laid out as <see cref="Tiles"/>.</summary>
+	public string? Deep { get; init; }
+
+	/// <summary>The strip drawn down from its lower edge over liquid (<c>bank:</c>): repeated across, one row of pixels for each step down.</summary>
+	public string? Bank { get; init; }
+
+	/// <summary>The strip drawn down from its lower edge over any ground below it (<c>cliff:</c>).</summary>
+	public string? Cliff { get; init; }
+
+	/// <summary>The strip drawn inside its edge (<c>rim:</c>): one row of pixels for each step in from the edge.</summary>
+	public string? Rim { get; init; }
+
+	/// <summary>As <see cref="Rim"/>, for the edges on its right and lower sides (<c>rim_shade:</c>); null to use the same.</summary>
+	public string? RimShade { get; init; }
+
+	/// <summary>On a liquid, the strip drawn along land (<c>foam:</c>): one row of pixels for each step out, and the rows again for each frame.</summary>
+	public string? Foam { get; init; }
+
+	/// <summary>Whether its sides are straight, as paving's are, instead of ragged.</summary>
+	public bool Straight { get; init; }
+
+	/// <summary>Patches of other tiles on it, such as flowers in grass; null for none.</summary>
+	public TilePatchSpec? Patch { get; init; }
+
+	/// <summary>What stands on it, such as trees: for each place, the first that fits and whose chance comes up.</summary>
+	public IReadOnlyList<TileCoverSpec> Cover { get; init; } = [];
+}
+
+/// <summary>Patches of other tiles on a ground.</summary>
+/// <param name="Tiles">A row of 16 by 16 tiles, one picked for each square inside a patch.</param>
+/// <param name="Size">About how many tiles across a patch is.</param>
+/// <param name="Chance">The share of the ground inside a patch, 0 to 1.</param>
+public sealed record TilePatchSpec(string Tiles, int Size, double Chance);
+
+/// <summary>A picture that stands on places, its bottom middle on the ground.</summary>
+/// <param name="File">The picture: <see cref="Variants"/> side by side, one picked for each place, with a row for each frame.</param>
+public sealed record TileCoverSpec(string File)
+{
+	public int Variants { get; init; } = 1;
+
+	/// <summary>1, 2 or 4.</summary>
+	public int Frames { get; init; } = 1;
+
+	/// <summary>How likely it is to stand on a place it fits, 0 to 1.</summary>
+	public double Chance { get; init; } = 1;
+
+	/// <summary>Whether it stands on a group of places at once: two by two on a square map, three that meet on a hex map.</summary>
+	public bool Group { get; init; }
+
+	/// <summary>Whether it also stands in the gap between four places it stands on, or between two groups; square maps only.</summary>
+	public bool Between { get; init; }
+
+	/// <summary>How far its shadow reaches to each side, in pixels; 0 for none.</summary>
+	public int Shadow { get; init; }
+
+	/// <summary>Its lamps, lit at night: each across and down from its bottom middle, and how far the light reaches, in pixels.</summary>
+	public IReadOnlyList<TileLight> Light { get; init; } = [];
+}
+
+/// <summary>A lamp on a picture.</summary>
+public sealed record TileLight(int X, int Y, int Reach);
+
+/// <summary>A road, path or bridge: places drawn as a line to each neighbour they join, over the ground around them.</summary>
+/// <param name="Id">Its id within the set, a lower-case slug.</param>
+/// <param name="Types">The terrain types that are ways; two neighbours of these types join.</param>
+/// <param name="Tiles">A 16 by 16 tile the line is filled with.</param>
+public sealed record TileWaySpec(string Id, IReadOnlyList<string> Types, string Tiles)
+{
+	/// <summary>The grounds, by id, it is for (<c>over:</c>); empty for any that no other way of its type names.</summary>
+	public IReadOnlyList<string> Over { get; init; } = [];
+
+	/// <summary>The grounds, by id, a way runs into, such as a village (<c>joins:</c>).</summary>
+	public IReadOnlyList<string> Joins { get; init; } = [];
+
+	/// <summary>How wide it is, in pixels.</summary>
+	public int Width { get; init; } = 8;
+
+	/// <summary>The strip its edge is drawn with, one row of pixels; null for none.</summary>
+	public string? Rim { get; init; }
+
+	/// <summary>Whether its tile turns with it, as a bridge's planks do; the tile is drawn for a way that runs left to right.</summary>
+	public bool Turn { get; init; }
+}
+
+/// <summary>Other colours for a set's pictures.</summary>
+/// <param name="Id">Its id, a lower-case slug: what <c>MAP`PALETTE</c> names.</param>
+/// <param name="Name">The name the map settings list it by.</param>
+public sealed record TilePaletteSpec(string Id, string Name)
+{
+	/// <summary>A picture two pixels high (<c>colours:</c>): each colour of the top row is shown as the one below it. Null changes none.</summary>
+	public string? Colours { get; init; }
+
+	/// <summary>Whether it is night: every colour <see cref="Colours"/> does not name is darkened, and lamps are lit.</summary>
+	public bool Night { get; init; }
+}
+
+/// <summary>One packaged tile set's line in a plan.</summary>
+/// <param name="Id">The set's id.</param>
+/// <param name="Name">Its name: the new version's, or the installed one's for a removal.</param>
+/// <param name="Action">What the apply does with it.</param>
+/// <param name="Preview">A small picture of made-up land drawn with it, as a <c>data:</c> URL; null when it cannot be drawn, or is removed.</param>
+/// <param name="Detail">Why it is blocked, or what a removal means for maps that use it.</param>
+public sealed record PackageTileMapChange(string Id, string Name, PackageThemeAction Action, string? Preview = null, string? Detail = null);
+
+/// <summary>The palette ids every tile set has.</summary>
+public static class TilePaletteIds
+{
+	/// <summary>The colours the pictures are drawn in.</summary>
+	public const string Own = "day";
+}

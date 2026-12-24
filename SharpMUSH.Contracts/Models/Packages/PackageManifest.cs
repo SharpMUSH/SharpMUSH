@@ -167,6 +167,7 @@ public sealed record PackageManifest(
 			PackageKind.LayoutStyle => PackageContents.LayoutStyle,
 			PackageKind.SoundPack => PackageContents.SoundPack,
 			PackageKind.ThemeStyle => PackageContents.ThemeStyle,
+			PackageKind.TileMap => PackageContents.TileMap,
 			_ => PackageContents.None
 		};
 
@@ -205,6 +206,15 @@ public sealed record PackageManifest(
 
 	/// <summary>The theme style choices the package adds; never null.</summary>
 	public IReadOnlyList<PackageThemeStyleSpec> PackagedStyleChoices => StyleChoices ?? [];
+
+	/// <summary>
+	/// The tile sets the package ships (<c>tile_maps:</c>, format 1.33), when <see cref="Kind"/> is
+	/// <see cref="PackageKind.TileMap"/>; otherwise null.
+	/// </summary>
+	public IReadOnlyList<PackageTileMapSpec>? TileMaps { get; init; }
+
+	/// <summary>The tile sets the package ships; never null.</summary>
+	public IReadOnlyList<PackageTileMapSpec> PackagedTileMaps => TileMaps ?? [];
 
 	/// <summary>What the package declares beyond its objects; never null.</summary>
 	public PackageDeclarations Declared => Declarations ?? PackageDeclarations.None;
@@ -262,7 +272,10 @@ public enum PackageContents
 	SoundPack = 128,
 
 	/// <summary>Choices for the theme editor's style settings.</summary>
-	ThemeStyle = 256
+	ThemeStyle = 256,
+
+	/// <summary>Tile sets for the World map.</summary>
+	TileMap = 512
 }
 
 /// <summary>
@@ -328,7 +341,14 @@ public enum PackageKind
 	/// <c>application:</c>, <c>binaries:</c>, <c>themes:</c>, <c>layout_styles:</c>, <c>sound_packs:</c> and the
 	/// game-content blocks.
 	/// </summary>
-	ThemeStyle
+	ThemeStyle,
+
+	/// <summary>
+	/// Tile sets (format 1.33), written <c>kind: tile_map</c>: pictures and rules the World map draws a painted map's
+	/// places with. Requires <c>tile_maps:</c>; forbids <c>objects:</c>, <c>application:</c>, <c>binaries:</c>,
+	/// <c>themes:</c>, <c>layout_styles:</c>, <c>sound_packs:</c>, <c>theme_styles:</c> and the game-content blocks.
+	/// </summary>
+	TileMap
 }
 
 /// <summary>How a manifest writes each <see cref="PackageKind"/>: one lower-case word, or snake_case for two.</summary>
@@ -340,8 +360,16 @@ public static class PackageKindNames
 		PackageKind.LayoutStyle => "layout_style",
 		PackageKind.SoundPack => "sound_pack",
 		PackageKind.ThemeStyle => "theme_style",
+		PackageKind.TileMap => "tile_map",
 		_ => kind.ToString().ToLowerInvariant()
 	};
+
+	/// <summary>
+	/// Whether a package of this kind ships only what its own block lists (themes, layout styles, sounds, style choices or
+	/// tile sets), and nothing that installs into the game's objects, settings or wiki.
+	/// </summary>
+	public static bool ShipsOneBlock(PackageKind kind) => kind is PackageKind.Theme or PackageKind.LayoutStyle or PackageKind.SoundPack
+		or PackageKind.ThemeStyle or PackageKind.TileMap;
 
 	/// <summary>Every kind, as <c>kind:</c> writes it, in declaration order.</summary>
 	public static IReadOnlyList<string> All { get; } = Enum.GetValues<PackageKind>().Select(Text).ToList();
@@ -448,7 +476,7 @@ public enum PackageApplicationDisplay
 public sealed record PackageFormatVersion(int Major, int Minor)
 {
 	/// <summary>The format version this parser implements.</summary>
-	public static PackageFormatVersion Supported { get; } = new(1, 32);
+	public static PackageFormatVersion Supported { get; } = new(1, 33);
 
 	public override string ToString() => Minor == 0 ? $"{Major}" : $"{Major}.{Minor}";
 }
