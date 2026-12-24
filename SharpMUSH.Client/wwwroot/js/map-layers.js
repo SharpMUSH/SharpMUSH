@@ -39,7 +39,7 @@ vec3 layered(vec3 colour, vec2 place, float soft, vec4 lamp, float height) {
         vec2 drift = vec2(9., 2.) * fogMove[i] * time;
         drift = mix(floor(drift), drift, soft);
         float wisps = smoothstep(.2, .75, airField((p - drift) / vec2(110., 60.) + float(i) * 37.));
-        float thick = fogInk[i].a * smoothstep(.45 - .45 * wisps, 1., lies[i]) * mix(.35, 1.15, wisps) * (1. - smoothstep(6., 44., height)) * (1. - .4 * lamp.a);
+        float thick = fogInk[i].a * smoothstep(.45 - .45 * wisps, 1., lies[i]) * mix(.35, 1.15, wisps) * (1. - smoothstep(1., 20., height)) * (1. - .4 * lamp.a);
         // Fog is a little paler than the dark round it.
         vec3 ink = fogInk[i].rgb * mix(fogPale, 1., lamp.a) * mix(shine, vec3(1.), .22 * dark.a);
         colour = mix(colour, ink, airSteps(min(thick, .96), p, 7., soft));
