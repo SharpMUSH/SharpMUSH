@@ -80,6 +80,8 @@ Two version numbers matter:
 ### Fixed
 
 - `+bbscan` puts commas between the numbers of the posts with new comments.
+- The tests of an update of the bulletin boards no longer fail when many players exist: they wait for the move of old read
+  marks that the install starts.
 - The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
   instead of the real clock.
 

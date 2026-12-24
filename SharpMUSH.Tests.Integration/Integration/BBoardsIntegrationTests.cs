@@ -125,8 +125,17 @@ public partial class BBoardsIntegrationTests
 		await WebAppFactoryArg.QueueBarrierAsync();
 	}
 
+	/// <summary>
+	/// Installs the package and lets the move of old read marks that the install starts go through every player: still
+	/// under way, it would end by saying that a move a test starts is done.
+	/// </summary>
 	[Before(Test)]
-	public Task InstallBBoardsAsync() => EnsureInstalledAsync();
+	public async Task InstallBBoardsAsync()
+	{
+		await EnsureInstalledAsync();
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		await MarksAreMoved(objects.Single(o => o.Ref == "bboards").Objid);
+	}
 
 	[After(Class)]
 	public static async Task UninstallBBoardsAsync()
@@ -593,14 +602,27 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
-	/// Runs the package's AUPDATE as an upgrade does and waits until every player's marks are moved: each queue entry
-	/// of the move queues the next, so one barrier per entry.
+	/// Runs the package's AUPDATE as an upgrade does, with the marks in <paramref name="undone"/> still to move, and
+	/// waits until every player's are.
 	/// </summary>
-	private async Task Update(string commands)
+	private async Task Update(string commands, string undone = "MOVED")
 	{
+		await God($"@dolist/inline {undone}=@wipe {commands}/DATA`MARKS`##");
 		await God($"@trigger {commands}/AUPDATE");
-		for (var entry = 0; entry < 5000 && await God($"think [hasattr({commands},DATA`MARKS`MOVED)]") != "1"; entry++)
+		await MarksAreMoved(commands);
+	}
+
+	/// <summary>Each queue entry of the move queues the next, so one barrier per entry.</summary>
+	private async Task MarksAreMoved(string commands)
+	{
+		for (var entry = 0; entry < 5000; entry++)
+		{
+			if (await God($"think [hasattr({commands},DATA`MARKS`MOVED)]") == "1")
+				return;
 			await WebAppFactoryArg.QueueBarrierAsync();
+		}
+
+		Assert.Fail("The read marks were not all moved.");
 	}
 
 	/// <summary>The bboards object, a board admin, two characters on one new account, and that account's ref.</summary>
@@ -646,7 +668,6 @@ public partial class BBoardsIntegrationTests
 		await God($"&BBOARD`P{posts[1]} {holder}={comments[0]}");
 		await God($"&BBOARD`P{posts[1]}`FOLLOW {holder}=1");
 		await God($"@dolist/inline lnum(900001,900250)=&BBOARD`P## {holder}=##");
-		await God($"@wipe {commands}/DATA`MARKS`MOVED");
 		await Update(commands);
 
 		await Assert.That(await God($"think [idscan({key}/bboards_posts,without,{holder}/bboards_seen)]")).IsEqualTo(posts[2]);
@@ -696,19 +717,24 @@ public partial class BBoardsIntegrationTests
 		var admin = await Player("BbBigA", "bboard-admin");
 		var (_, key) = await BoardRow(admin, await Board(admin, "BbBig"));
 		await God($"@dolist/inline lnum(800001,800120)=think setq(post,create(Post ##));@parent %q<post>={prototype};&SEQ %q<post>=##;&AT %q<post>=secs();@tel %q<post>={key}");
-		await God($"@ids/add/quiet {key}/bboards_posts=800500");
-		await God($"@wipe {commands}/DATA`MARKS`MOVED");
-		await Update(commands);
+		try
+		{
+			await God($"@ids/add/quiet {key}/bboards_posts=800500");
+			await Update(commands);
 
-		await Assert.That(await God($"think [ids({key}/bboards_posts)]")).IsEqualTo("800001:800120");
-		await Assert.That(await God($"think [hasflag({commands},HALT)]")).IsEqualTo("0");
+			await Assert.That(await God($"think [ids({key}/bboards_posts)]")).IsEqualTo("800001:800120");
+			await Assert.That(await God($"think [hasflag({commands},HALT)]")).IsEqualTo("0");
 
-		await God($"@ids/add/quiet {key}/bboards_comments=800600");
-		await God($"@wipe {commands}/DATA`MARKS`MOVED");
-		await Update(commands);
-		await Assert.That(await God($"think [ids({key}/bboards_comments)]")).IsEmpty()
-			.Because("no post has that comment, though the board's posts are all in its set");
-		await God($"@dolist/inline lcon({key})={{@nuke ##;@nuke ##}}");
+			await God($"@ids/add/quiet {key}/bboards_comments=800600");
+			await Update(commands);
+			await Assert.That(await God($"think [ids({key}/bboards_comments)]")).IsEmpty()
+				.Because("no post has that comment, though the board's posts are all in its set");
+		}
+		finally
+		{
+			// Another test's +bbnext would find them.
+			await God($"@dolist/inline lcon({key})={{@nuke ##;@nuke ##}}");
+		}
 	}
 
 	/// <summary>
@@ -732,8 +758,7 @@ public partial class BBoardsIntegrationTests
 			await Assert.That(await As(second, "+bbscan")).Contains(board);
 
 			await God($"&DATA`CONFIG`READ-STORE {commands}=account");
-			await God($"@dolist/inline COPIED MOVED=@wipe {commands}/DATA`MARKS`##");
-			await Update(commands);
+			await Update(commands, "COPIED MOVED");
 
 			await Assert.That(await As(second, "+bbscan")).DoesNotContain(board).Because("the first character's mark is now the account's");
 			await Assert.That(await God($"think [get({holder}/BBOARD`NOTIFY)]")).IsEqualTo("off");
@@ -741,7 +766,6 @@ public partial class BBoardsIntegrationTests
 				.Because("where a character is reading stays with the character");
 
 			await God($"@ids/quiet {holder}/bboards_seen=");
-			await God($"@wipe {commands}/DATA`MARKS`MOVED");
 			await Update(commands);
 			await Assert.That(await God($"think [ids({holder}/bboards_seen)]")).IsEmpty().Because("the copy runs once");
 		}
