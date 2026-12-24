@@ -38,7 +38,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -49,6 +49,15 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownTileGradeKeys =
 		Keys("brightness", "contrast", "saturation", "hue", "shadows", "highlights", "strength");
+
+	/// <summary>The largest value of <c>float:</c>, in tiles.</summary>
+	private const double MaxTileFloat = 4;
+
+	/// <summary>The largest value of <c>depth:</c>, in tiles.</summary>
+	private const double MaxTileDepth = 3;
+
+	/// <summary>The one value of <c>shadow:</c>, for a shadow in the shape of the picture.</summary>
+	private const string CastShadow = "cast";
 
 	private static readonly string[] TilePictureEndings = [".png", ".webp"];
 
@@ -281,11 +290,26 @@ public partial class PackageManifestService
 			Between = Switch(entry, "between", path),
 			Stray = Number(entry, "stray", path, 0, 0, _size / 2),
 			Soft = Number(entry, "soft", path, 0, 0, 100),
-			Shadow = Number(entry, "shadow", path, 0, 0, _size * 3 / 2),
+			Casts = Casts(entry, path),
+			Float = Amount(entry, "float", path, 0, 0, MaxTileFloat),
+			Depth = Pictured(entry, "depth") ? 0 : Amount(entry, "depth", path, 0, 0, MaxTileDepth),
+			DepthFile = Pictured(entry, "depth") ? Picture(entry, "depth", path) : null,
 			Light = Lights(entry, path),
 			Flame = Flame(entry, path),
 			Smoke = Smoke(entry, path),
 		};
+
+		private bool Casts(Dictionary<string, object?> entry, string path)
+		{
+			if (Text(entry, "shadow") is not { } shadow) return false;
+			if (entry.ContainsKey("float")) Error($"{path}.shadow", "'shadow' and 'float' can't be used together. A picture with 'float' always has a shadow.");
+			else if (shadow != CastShadow) Error($"{path}.shadow", $"'shadow' can only be '{CastShadow}', not '{shadow}'. To draw the picture above the ground, use 'float' with a number of tiles, such as 1.25.");
+			return true;
+		}
+
+		/// <summary>Whether the value of a key that takes a number or a picture is a picture.</summary>
+		private static bool Pictured(Dictionary<string, object?> entry, string key) =>
+			Text(entry, key) is { } text && text.Contains('.') && !double.TryParse(text, CultureInfo.InvariantCulture, out _);
 
 		private TileGlowSpec? Flame(Dictionary<string, object?> entry, string path)
 		{

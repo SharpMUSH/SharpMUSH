@@ -30,6 +30,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		var ways = new Ways(this);
 		var standing = Standing(ways);
 		var light = Light(standing);
+		var shadows = Shadows(standing, apart);
 		var frames = new Vector4[Moves(apart ? [] : standing) ? _set.Frames : 1][];
 		var moving = new bool[_width * _height];
 		var ground = new Vector4[0];
@@ -37,7 +38,8 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		{
 			ground = Ground(frame, ways, moving, ground);
 			var picture = frames[frame] = [.. ground];
-			Shadows(standing, picture);
+			for (var at = 0; at < picture.Length; at++)
+				if (shadows[at] > 0) picture[at] = Over(picture[at], new(Shade, shadows[at]));
 			if (!apart) Stand(standing, picture, frame);
 		}
 
@@ -325,24 +327,38 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 
 	// ---- what stands on the ground
 
-	private void Shadows(List<Thing> standing, Vector4[] picture)
+	/// <summary>The strength of the shadow on each pixel, 0 to 1, with soft edges.</summary>
+	private float[] Shadows(List<Thing> standing, bool apart)
 	{
-		foreach (var thing in standing)
+		var down = new float[_width * _height];
+		// Drawn a little larger than the picture, so that a soft edge that crosses into the next picture matches on both sides.
+		var soft = Math.Max(1, _side / 20);
+		var (wide, high) = (_width + 2 * soft, _height + 2 * soft);
+		var shaded = Shaded(standing, apart, soft);
+		var part = 1f / (2f * soft + 1);
+		var rows = new float[_width * high];
+		for (var y = 0; y < high; y++)
 		{
-			if (thing.Cover.Spec.Shadow is not (> 0 and var reach)) continue;
-			var (deep, right) = (Math.Max(1, reach * 0.42f), reach * 0.22f);
-			for (var dy = (int)-deep; dy <= deep; dy++)
+			var sum = 0d;
+			for (var x = 0; x < wide; x++)
 			{
-				for (var dx = -reach; dx <= reach; dx++)
-				{
-					var far = dx * dx / (float)(reach * reach) + dy * dy / (deep * deep);
-					var (x, y) = (thing.X + (int)right + dx - _left, thing.Y - (int)(deep * 0.4f) + dy - _top);
-					if (far >= 1 || (uint)x >= (uint)_width || (uint)y >= (uint)_height) continue;
-					var at = y * _width + x;
-					picture[at] = Over(picture[at], new(Shade, 0.42f * (1 - far)));
-				}
+				sum += shaded[y * wide + x];
+				if (x > 2 * soft) sum -= shaded[y * wide + x - 2 * soft - 1];
+				if (x >= 2 * soft) rows[y * _width + x - 2 * soft] = (float)sum * part;
 			}
 		}
+
+		for (var x = 0; x < _width; x++)
+		{
+			for (var y = 0; y < _height; y++)
+			{
+				var sum = 0f;
+				for (var i = 0; i <= 2 * soft; i++) sum += rows[(y + i) * _width + x];
+				down[y * _width + x] = 0.4f * sum * part;
+			}
+		}
+
+		return down;
 	}
 
 	private void Stand(List<Thing> standing, Vector4[] picture, int frame)

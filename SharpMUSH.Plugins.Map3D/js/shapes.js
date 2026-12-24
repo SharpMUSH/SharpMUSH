@@ -94,8 +94,9 @@ function shapeAttributes(gl, { buffer }) {
 	}
 }
 
-/** Many of one shape, twelve numbers each: three groups of four, as the shaders read them. */
-export function instances(gl, of, data, before) {
+/** Copies of one shape. Each copy has twelve numbers, read by the shader as three groups of four, and then `more` numbers as a fourth group. */
+export function instances(gl, of, data, before, more = 0) {
+	const each = 12 + more;
 	const array = before?.array ?? gl.createVertexArray(), buffer = before?.buffer ?? gl.createBuffer();
 	gl.bindVertexArray(array);
 	shapeAttributes(gl, of);
@@ -103,9 +104,14 @@ export function instances(gl, of, data, before) {
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
 	for (let group = 0; group < 3; group++) {
 		gl.enableVertexAttribArray(3 + group);
-		gl.vertexAttribPointer(3 + group, 4, gl.FLOAT, false, 48, group * 16);
+		gl.vertexAttribPointer(3 + group, 4, gl.FLOAT, false, each * 4, group * 16);
 		gl.vertexAttribDivisor(3 + group, 1);
 	}
+	if (more > 0) {
+		gl.enableVertexAttribArray(8);
+		gl.vertexAttribPointer(8, more, gl.FLOAT, false, each * 4, 48);
+		gl.vertexAttribDivisor(8, 1);
+	}
 	gl.bindVertexArray(null);
-	return { array, buffer, count: of.count, many: data.length / 12 };
+	return { array, buffer, count: of.count, many: data.length / each };
 }

@@ -40,7 +40,7 @@ internal static class TileMapFixture
 		        types: [forest]
 		        on: grass
 		        cover:
-		          - { file: t/trees.png, variants: 2, frames: 2, shadow: 5, stray: 5, chance: 0.8 }
+		          - { file: t/trees.png, variants: 2, frames: 2, shadow: cast, stray: 5, chance: 0.8 }
 		      - id: village
 		        types: [village]
 		        on: grass

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.0.1
+version: 1.1.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -43,16 +43,16 @@ tile_maps:
         rim: tiles/lost-jungle/rim-grass.png
         cover:
           - { file: tiles/lost-jungle/bush.png, chance: 0.05, stray: 8 }
-          - { file: tiles/lost-jungle/trees.png, variants: 3, frames: 4, chance: 0.03, shadow: 11, stray: 6 }
-          - { file: tiles/lost-jungle/boulders.png, variants: 3, chance: 0.02, shadow: 8, stray: 6 }
-      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/lost-jungle/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+          - { file: tiles/lost-jungle/trees.png, variants: 3, frames: 4, chance: 0.03, shadow: cast, stray: 6 }
+          - { file: tiles/lost-jungle/boulders.png, variants: 3, chance: 0.02, shadow: cast, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/lost-jungle/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/lost-jungle/hills-depth.png } ] }
       - id: forest
         types: [light-forest, thicket]
         tiles: tiles/lost-jungle/forest.png
         texture: true
         bank: tiles/lost-jungle/bank.png
         rim: tiles/lost-jungle/rim-forest.png
-        cover: [ { file: tiles/lost-jungle/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+        cover: [ { file: tiles/lost-jungle/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
       - id: jungle
         types: [jungle, forest, wood, woods, rainforest]
         tiles: tiles/lost-jungle/forest.png
@@ -60,26 +60,26 @@ tile_maps:
         bank: tiles/lost-jungle/bank.png
         rim: tiles/lost-jungle/rim-forest.png
         cover:
-          - { file: tiles/lost-jungle/palms.png, variants: 3, frames: 4, chance: 0.45, shadow: 12, between: true, stray: 4 }
-          - { file: tiles/lost-jungle/giants.png, variants: 2, frames: 4, chance: 0.6, shadow: 16, stray: 3 }
-          - { file: tiles/lost-jungle/ferns.png, variants: 2, shadow: 6, stray: 6 }
-      - { id: swamp, types: [swamp, marsh, bog, mangrove], tiles: tiles/lost-jungle/swamp.png, texture: true, cover: [ { file: tiles/lost-jungle/giants.png, variants: 2, frames: 4, chance: 0.25, shadow: 16 }, { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.4, stray: 8 } ] }
-      - { id: palms, types: [palm, palms, oasis, coast], on: sand, cover: [ { file: tiles/lost-jungle/palms.png, variants: 3, frames: 4, shadow: 12, stray: 5, chance: 0.8 } ] }
-      - { id: ruins, types: [ruins, ruin], on: grass, cover: [ { file: tiles/lost-jungle/ruins.png, variants: 3, shadow: 14 } ] }
-      - { id: idol, types: [idol, statue, shrine], on: grass, cover: [ { file: tiles/lost-jungle/idol.png, shadow: 11 } ] }
-      - { id: pyramid, types: [pyramid, temple, tomb], on: grass, cover: [ { file: tiles/lost-jungle/pyramid.png, landmark: true, shadow: 40 }, { file: tiles/lost-jungle/shrine.png, shadow: 18 } ] }
-      - { id: village, types: [village, hamlet, settlement, town, city], on: grass, cover: [ { file: tiles/lost-jungle/huts.png, variants: 3, shadow: 14, stray: 3, light: [[0, -8, 40]] } ] }
-      - { id: camp, types: [camp, campfire, expedition], on: grass, cover: [ { file: tiles/lost-jungle/camp.png, shadow: 15, light: [[9, -1, 46]], flame: { colour: "#ffa648", strength: 70, flicker: 50 }, smoke: { at: [[9, -8]], colour: "#b8b2aa", strength: 55, size: 0.6, rise: 1.8 } } ] }
-      - { id: volcano, types: [volcano, crater], on: grass, cover: [ { file: tiles/lost-jungle/volcano.png, landmark: true, shadow: 42, light: [[0, -101, 80]], flame: { colour: "#ff7a2a", strength: 80, flicker: 25 }, smoke: { at: [[0, -113]], colour: "#4c4240", strength: 85, size: 2.6, rise: 4.5 } }, { file: tiles/lost-jungle/cone.png, shadow: 20, light: [[0, -53, 50]], flame: { colour: "#ff7a2a", strength: 80, flicker: 25 }, smoke: { at: [[0, -58]], colour: "#4c4240", strength: 75, size: 1.4, rise: 2.6 } } ] }
+          - { file: tiles/lost-jungle/palms.png, variants: 3, frames: 4, chance: 0.45, shadow: cast, between: true, stray: 4 }
+          - { file: tiles/lost-jungle/giants.png, variants: 2, frames: 4, chance: 0.6, shadow: cast, stray: 3 }
+          - { file: tiles/lost-jungle/ferns.png, variants: 2, shadow: cast, stray: 6 }
+      - { id: swamp, types: [swamp, marsh, bog, mangrove], tiles: tiles/lost-jungle/swamp.png, texture: true, cover: [ { file: tiles/lost-jungle/giants.png, variants: 2, frames: 4, chance: 0.25, shadow: cast }, { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.4, stray: 8, shadow: cast } ] }
+      - { id: palms, types: [palm, palms, oasis, coast], on: sand, cover: [ { file: tiles/lost-jungle/palms.png, variants: 3, frames: 4, shadow: cast, stray: 5, chance: 0.8 } ] }
+      - { id: ruins, types: [ruins, ruin], on: grass, cover: [ { file: tiles/lost-jungle/ruins.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/ruins-depth.png } ] }
+      - { id: idol, types: [idol, statue, shrine], on: grass, cover: [ { file: tiles/lost-jungle/idol.png, shadow: cast, depth: tiles/lost-jungle/idol-depth.png } ] }
+      - { id: pyramid, types: [pyramid, temple, tomb], on: grass, cover: [ { file: tiles/lost-jungle/pyramid.png, landmark: true, shadow: cast, depth: tiles/lost-jungle/pyramid-depth.png }, { file: tiles/lost-jungle/shrine.png, shadow: cast, depth: tiles/lost-jungle/shrine-depth.png } ] }
+      - { id: village, types: [village, hamlet, settlement, town, city], on: grass, cover: [ { file: tiles/lost-jungle/huts.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/huts-depth.png, stray: 3, light: [[0, -8, 40]] } ] }
+      - { id: camp, types: [camp, campfire, expedition], on: grass, cover: [ { file: tiles/lost-jungle/camp.png, shadow: cast, depth: tiles/lost-jungle/camp-depth.png, light: [[9, -1, 46]], flame: { colour: "#ffa648", strength: 70, flicker: 50 }, smoke: { at: [[9, -8]], colour: "#b8b2aa", strength: 55, size: 0.6, rise: 1.8 } } ] }
+      - { id: volcano, types: [volcano, crater], on: grass, cover: [ { file: tiles/lost-jungle/volcano.png, landmark: true, shadow: cast, depth: tiles/lost-jungle/volcano-depth.png, light: [[0, -101, 80]], flame: { colour: "#ff7a2a", strength: 80, flicker: 25 }, smoke: { at: [[0, -113]], colour: "#4c4240", strength: 85, size: 2.6, rise: 4.5 } }, { file: tiles/lost-jungle/cone.png, shadow: cast, depth: tiles/lost-jungle/cone-depth.png, light: [[0, -53, 50]], flame: { colour: "#ff7a2a", strength: 80, flicker: 25 }, smoke: { at: [[0, -58]], colour: "#4c4240", strength: 75, size: 1.4, rise: 2.6 } } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/lost-jungle/rock.png
         texture: true
         cliff: tiles/lost-jungle/cliff.png
         cover:
-          - { file: tiles/lost-jungle/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
-          - { file: tiles/lost-jungle/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
-      - { id: paving, types: [plaza, square, paving, causeway], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6 } ] }
+          - { file: tiles/lost-jungle/peaks.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/peaks-depth.png, group: true, soft: 25 }
+          - { file: tiles/lost-jungle/crags.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/crags-depth.png, between: true, soft: 25 }
+      - { id: paving, types: [plaza, square, paving, causeway], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6, shadow: cast } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11 }
       - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, turn: true }
@@ -112,35 +112,35 @@ tile_maps:
         rim: tiles/wasteland/rim-grass.png
         cover:
           - { file: tiles/wasteland/bush.png, chance: 0.05, stray: 8 }
-          - { file: tiles/wasteland/trees.png, variants: 3, frames: 4, chance: 0.01, shadow: 11, stray: 6 }
-          - { file: tiles/wasteland/boulders.png, variants: 3, chance: 0.06, shadow: 8, stray: 6 }
-      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/wasteland/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+          - { file: tiles/wasteland/trees.png, variants: 3, frames: 4, chance: 0.01, shadow: cast, stray: 6 }
+          - { file: tiles/wasteland/boulders.png, variants: 3, chance: 0.06, shadow: cast, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/wasteland/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/wasteland/hills-depth.png } ] }
       - id: forest
         types: [forest, wood, woods]
         tiles: tiles/wasteland/forest.png
         texture: true
         bank: tiles/wasteland/bank.png
         rim: tiles/wasteland/rim-forest.png
-        cover: [ { file: tiles/wasteland/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
-      - { id: cracked, types: [wasteland, desert, badlands, barren, dry-lake], tiles: tiles/wasteland/cracked.png, texture: true, bank: tiles/wasteland/bank.png, cover: [ { file: tiles/wasteland/craters.png, chance: 0.03, stray: 6 }, { file: tiles/wasteland/boulders.png, variants: 3, chance: 0.08, shadow: 8, stray: 6 }, { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.03, shadow: 12 } ] }
-      - { id: dead, types: [dead-forest, burned, blight], on: cracked, cover: [ { file: tiles/wasteland/dead.png, variants: 3, shadow: 9, between: true, stray: 5 } ] }
+        cover: [ { file: tiles/wasteland/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
+      - { id: cracked, types: [wasteland, desert, badlands, barren, dry-lake], tiles: tiles/wasteland/cracked.png, texture: true, bank: tiles/wasteland/bank.png, cover: [ { file: tiles/wasteland/craters.png, chance: 0.03, stray: 6 }, { file: tiles/wasteland/boulders.png, variants: 3, chance: 0.08, shadow: cast, stray: 6 }, { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.03, shadow: cast, depth: tiles/wasteland/wrecks-depth.png } ] }
+      - { id: dead, types: [dead-forest, burned, blight], on: cracked, cover: [ { file: tiles/wasteland/dead.png, variants: 3, shadow: cast, between: true, stray: 5 } ] }
       - { id: craters, types: [crater, craters, glow], on: cracked, cover: [ { file: tiles/wasteland/craters.png, variants: 2 } ] }
-      - { id: scrap, types: [scrap, junk, junkyard, dump], on: cracked, cover: [ { file: tiles/wasteland/scrap.png, variants: 2, shadow: 13, stray: 3 } ] }
-      - { id: wrecks, types: [wreck, wrecks], on: cracked, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, shadow: 12, stray: 5 } ] }
-      - { id: pump, types: [pump, fuel, outpost], on: cracked, cover: [ { file: tiles/wasteland/pump.png, shadow: 14 } ] }
-      - { id: village, types: [village, town, camp, settlement, shacks], on: cracked, cover: [ { file: tiles/wasteland/shacks.png, variants: 6, shadow: 14, stray: 2, light: [[8, -6, 40]], smoke: { at: [null, [-9, -42], null, null, [9, -42], null], colour: "#6a625c", strength: 50, size: 0.6, rise: 1.5 } } ] }
-      - { id: fort, types: [fort, castle, stronghold, base], on: cracked, cover: [ { file: tiles/wasteland/fort.png, landmark: true, shadow: 40, light: [[4, -20, 60]] }, { file: tiles/wasteland/pump.png, shadow: 18, light: [[4, -14, 60]] } ] }
+      - { id: scrap, types: [scrap, junk, junkyard, dump], on: cracked, cover: [ { file: tiles/wasteland/scrap.png, variants: 2, shadow: cast, depth: tiles/wasteland/scrap-depth.png, stray: 3 } ] }
+      - { id: wrecks, types: [wreck, wrecks], on: cracked, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, shadow: cast, depth: tiles/wasteland/wrecks-depth.png, stray: 5 } ] }
+      - { id: pump, types: [pump, fuel, outpost], on: cracked, cover: [ { file: tiles/wasteland/pump.png, shadow: cast, depth: tiles/wasteland/pump-depth.png } ] }
+      - { id: village, types: [village, town, camp, settlement, shacks], on: cracked, cover: [ { file: tiles/wasteland/shacks.png, variants: 6, shadow: cast, depth: tiles/wasteland/shacks-depth.png, stray: 2, light: [[8, -6, 40]], smoke: { at: [null, [-9, -42], null, null, [9, -42], null], colour: "#6a625c", strength: 50, size: 0.6, rise: 1.5 } } ] }
+      - { id: fort, types: [fort, castle, stronghold, base], on: cracked, cover: [ { file: tiles/wasteland/fort.png, landmark: true, shadow: cast, depth: tiles/wasteland/fort-depth.png, light: [[4, -20, 60]] }, { file: tiles/wasteland/pump.png, shadow: cast, depth: tiles/wasteland/pump-depth.png, light: [[4, -14, 60]] } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/wasteland/rock.png
         texture: true
         cliff: tiles/wasteland/cliff.png
         cover:
-          - { file: tiles/wasteland/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
-          - { file: tiles/wasteland/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
-      - { id: slab, types: [paving, plaza, square, parking], tiles: tiles/wasteland/slab.png, texture: true, straight: true, rim: tiles/wasteland/kerb.png, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.15, shadow: 12 } ] }
-      - { id: city, types: [city, downtown], on: slab, cover: [ { file: tiles/wasteland/towers.png, variants: 6, shadow: 16 } ] }
-      - { id: rubble, types: [ruins, ruin, rubble], on: slab, cover: [ { file: tiles/wasteland/rubble.png, variants: 3, shadow: 14 } ] }
+          - { file: tiles/wasteland/peaks.png, variants: 3, shadow: cast, depth: tiles/wasteland/peaks-depth.png, group: true, soft: 25 }
+          - { file: tiles/wasteland/crags.png, variants: 3, shadow: cast, depth: tiles/wasteland/crags-depth.png, between: true, soft: 25 }
+      - { id: slab, types: [paving, plaza, square, parking], tiles: tiles/wasteland/slab.png, texture: true, straight: true, rim: tiles/wasteland/kerb.png, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.15, shadow: cast, depth: tiles/wasteland/wrecks-depth.png } ] }
+      - { id: city, types: [city, downtown], on: slab, cover: [ { file: tiles/wasteland/towers.png, variants: 6, shadow: cast, depth: tiles/wasteland/towers-depth.png } ] }
+      - { id: rubble, types: [ruins, ruin, rubble], on: slab, cover: [ { file: tiles/wasteland/rubble.png, variants: 3, shadow: cast, depth: tiles/wasteland/rubble-depth.png } ] }
     ways:
       - { id: road, types: [road, highway, street], joins: [slab, city, rubble], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, turn: true }
       - { id: trail, types: [path, trail], joins: [village, slab, fort], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11 }

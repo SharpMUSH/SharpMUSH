@@ -75,7 +75,7 @@ public sealed partial class TileSet
 		foreach (var (type, code) in _codes) set._codes[type] = code;
 		foreach (var (id, code) in _ids) set._ids[id] = code;
 		set.Frames = Math.Max(Frames, loans.SelectMany(loan => loan.Covers).Select(cover => cover.Spec.Frames).DefaultIfEmpty(1).Max());
-		set.Sheet = new(set.Covers);
+		set.Sheet = new(set.Covers, Side, set.Shaded);
 		set.Reach = ReachOf(set);
 		return set;
 	}
@@ -91,15 +91,15 @@ public sealed partial class TileSet
 		var key = FormattableString.Invariant($"{Version}/{name}/{size}/{item}/{page}");
 		var on = name.On is { } ground && to._ids.TryGetValue(ground, out var under) && under < to.Grounds.Count ? to.Grounds[under].Layer : -1;
 		if (!item && name.Variant == 0 && _ids.TryGetValue(name.Picture, out var number) && number < Grounds.Count && Grounds[number].Cover is { Count: > 0 } all)
-			return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on };
+			return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
 		if (Covers.FirstOrDefault(cover => PictureOf(cover) == name.Picture) is not { } found || name.Variant > found.Spec.Variants) return new NotFound();
 
 		var one = found with { Spec = found.Spec with { Chance = 1, Group = false, Landmark = false, Between = false, Stray = 0 } };
 		if (name.Variant > 0) one = Only(one, name.Variant - 1);
 		var whole = Taken(one, to, page, size);
-		if (item || whole.Width <= Wide * to.Side) return new TileLoan(key, [whole], page) { On = on };
+		if (item || whole.Width <= Wide * to.Side) return new TileLoan(key, [whole], page) { On = on, Shade = ShadeOnPage };
 		// A place with no room for it has it at a size that fits.
-		return new TileLoan(key, [whole with { Spec = whole.Spec with { Group = true, Landmark = true } }, Taken(one, to, page, size * Wide * to.Side / whole.Width)], page) { On = on };
+		return new TileLoan(key, [whole with { Spec = whole.Spec with { Group = true, Landmark = true } }, Taken(one, to, page, size * Wide * to.Side / whole.Width)], page) { On = on, Shade = ShadeOnPage };
 	}
 
 	/// <summary>A picture that belongs to no set, as a set of that one picture, for maps to take over.</summary>
@@ -115,7 +115,7 @@ public sealed partial class TileSet
 			if (pixel[3] > 0) pixels[at] = pixel[3] << 24 | pixel[0] << 16 | pixel[1] << 8 | pixel[2];
 		}
 
-		var cover = new Cover(new(id) { Frames = frames, Shadow = picture.Width * 2 / 5 }, new(picture.Width, picture.Height, pixels));
+		var cover = new Cover(new(id) { Frames = frames, Casts = true }, new(picture.Width, picture.Height, pixels));
 		return new(new(id, id, []) { Smooth = true }, spec.Write(), side)
 		{
 			Grounds = [new(0, [cover])],
@@ -128,10 +128,18 @@ public sealed partial class TileSet
 
 	private static Cover Only(Cover cover, int variant)
 	{
-		var pixels = new int[cover.Width * cover.Picture.Height];
-		for (var y = 0; y < cover.Picture.Height; y++)
-			Array.Copy(cover.Picture.Pixels, y * cover.Picture.Width + variant * cover.Width, pixels, y * cover.Width, cover.Width);
-		return new(cover.Spec with { Variants = 1, Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [smoke.Of(variant)] } : null }, new(cover.Width, cover.Picture.Height, pixels));
+		return new(cover.Spec with { Variants = 1, Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [smoke.Of(variant)] } : null }, Cut(cover.Picture))
+		{
+			Back = cover.Back is { } back ? Cut(back) : null,
+		};
+
+		Art Cut(Art art)
+		{
+			var pixels = new int[cover.Width * art.Height];
+			for (var y = 0; y < art.Height; y++)
+				Array.Copy(art.Pixels, y * art.Width + variant * cover.Width, pixels, y * cover.Width, cover.Width);
+			return new(cover.Width, art.Height, pixels);
+		}
 	}
 
 	/// <summary>A picture in the size and the kind of pixels another set has.</summary>
@@ -142,13 +150,20 @@ public sealed partial class TileSet
 		var spec = cover.Spec with
 		{
 			Stray = Scaled(cover.Spec.Stray),
-			Shadow = Scaled(cover.Spec.Shadow),
+			Float = cover.Spec.Float * scale * Side / to.Side,
 			Light = [.. cover.Spec.Light.Select(light => new TileLight(Scaled(light.X), Scaled(light.Y), Math.Clamp(Scaled(light.Reach), 1, to.Side * 4)))],
 			Smoke = cover.Spec.Smoke is { } smoke
 				? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new TilePoint(Scaled(at.X), Scaled(at.Y)))], Size = smoke.Size * size, Rise = smoke.Rise * size }
 				: null,
 		};
-		return new(spec, Resized(cover.Picture, cover.Width, cover.Height, scale, pixel => Taken(pixel, to.Smooth, page)));
+		return new(spec, Resized(cover.Picture, cover.Width, cover.Height, scale, pixels => pixels switch
+		{
+			[var one] => one,
+			_ => Smooth ? Mean(pixels) : Commonest(pixels),
+		}, pixel => Taken(pixel, to.Smooth, page)))
+		{
+			Back = cover.Back is { } back ? Resized(back, cover.Width, cover.Height, scale, pixels => Nearer(pixels, scale), pixel => pixel) : null,
+		};
 	}
 
 	private int Taken(int pixel, bool smooth, int page) => (Smooth, smooth) switch
@@ -160,7 +175,7 @@ public sealed partial class TileSet
 	};
 
 	/// <summary>A picture at another size, each of those in it apart from the rest.</summary>
-	private Art Resized(Art art, int width, int height, double scale, Func<int, int> taken)
+	private Art Resized(Art art, int width, int height, double scale, Func<ReadOnlySpan<int>, int> of, Func<int, int> taken)
 	{
 		var (columns, rows) = (art.Width / width, art.Height / height);
 		var (newWidth, newHeight) = (Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
@@ -175,8 +190,7 @@ public sealed partial class TileSet
 				under.Clear();
 				for (var inY = fromY; inY < toY; inY++)
 					for (var inX = fromX; inX < toX; inX++) under.Add(art.At(x / newWidth * width + inX, y / newHeight * height + inY));
-				var pixels = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(under);
-				var pixel = under.Count == 1 ? under[0] : Smooth ? Mean(pixels) : Commonest(pixels);
+				var pixel = of(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(under));
 				sized.Pixels[y * sized.Width + x] = pixel == 0 ? 0 : taken(pixel);
 			}
 		}
@@ -196,6 +210,9 @@ public sealed partial class TileSet
 	private int[] PageColours() => Smooth
 		? [0, .. TileReduction.Reduce(Covers.SelectMany(cover => cover.Picture.Pixels).Where(pixel => pixel >>> 24 >= 128).Select(pixel => pixel & 0xffffff), PageSize - 1)]
 		: Palettes[0].Colours;
+
+	/// <summary>Takes the number of a colour in this set's palette and gives the number of the darker colour used in shadow.</summary>
+	private int ShadeOnPage(int number) => Smooth ? Nearest(TileColours.Shaded(_page.Value[number])) : Shade[number];
 
 	private int Nearest(int colour) => _nearest.GetOrAdd(colour, given =>
 	{
@@ -244,4 +261,7 @@ internal sealed record TileLoan(string Key, IReadOnlyList<TileSet.Cover> Covers,
 {
 	/// <summary>The layer of the map's set it stands on; -1 for what is around it.</summary>
 	public int On { get; init; } = -1;
+
+	/// <summary>Takes the number of a colour in the borrowed palette and gives the number of the darker colour used in shadow.</summary>
+	public Func<int, int> Shade { get; init; } = number => number;
 }
