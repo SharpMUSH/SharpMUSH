@@ -1037,7 +1037,7 @@
                 <MudButton Variant="Variant.Outlined" Disabled="@(_placeName.Trim() == (place?.Name ?? ""))" OnClick="() => NamePlaceAsync(x, y)">@Loc["NavMapSetName"]</MudButton>
                 @if (Plan.Reality is not null)
                 {
-                    <MudButton Variant="Variant.Text" OnClick="() => ResetPlaceNameAsync(x, y)">@Loc["NavMapRealityReset"]</MudButton>
+                    <MudButton Variant="Variant.Outlined" OnClick="() => ResetPlaceNameAsync(x, y)">@Loc["NavMapRealityReset"]</MudButton>
                 }
             </div>
             @if (Layout.HasWays)
