@@ -71,6 +71,19 @@ wall/open
 The north side of 4,4,0 in umbra is as it ordinarily is.
 ```
 
+An item, such as a ruin, stands in one reality alone when its data is given for that one. In a place's data `null` puts the ordinary value back, so an empty picture takes an ordinary item away there (see [world tile items]):
+
+```sharp
+> @world/data/merge Wilds/umbra/2,3={"render":{"tile":"tiles-horror/gothic/crypt"}}
+> @world/data/merge Wilds/umbra/4,1={"render":{"tile":""}}
+```
+
+Output:
+```
+Set the data of 2,3,0 in umbra.
+Set the data of 4,1,0 in umbra.
+```
+
 Rooms are not painted: `@world/room` puts a room on a place in every reality. Give a room another description for a reality with `@reality/describe`.
 
 ## Settings of one reality
@@ -89,7 +102,7 @@ Output of the last line: `Old forest/Spirit wood`
 
 These can differ:
 
-- the tile set, its palette, palettes and look, and the effects over the pictures (see [world tiles])
+- the tile set, its palette, palettes and look, the map's own pictures, and the effects over the pictures (see [world tiles])
 - the legend, field by field: labels, tones, icons, characters, pictures, descriptions, closed types and terrain locks
 - the names of levels, and the level the map opens on
 

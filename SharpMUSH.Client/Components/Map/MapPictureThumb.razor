@@ -1,0 +1,35 @@
+@using System.Globalization
+
+@* A picture of a tile set, or of the map's own, drawn from its sheet to fit a square. *@
+@if (Picture.Cut is null)
+{
+    <span class="map-thumb" aria-hidden="true"><img src="@ApiUrl.Resolve(Picture.Sheet)" alt="" loading="lazy" /></span>
+}
+else
+{
+    <span class="map-thumb" aria-hidden="true"><span class="@(Picture.Smooth ? null : "map-thumb-pixels")" style="@Style"></span></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPictureChoice Picture { get; set; } = default!;
+
+    /// <summary>Which of its variants to show, from 1; 0 for the first.</summary>
+    [Parameter] public int Variant { get; set; }
+
+    /// <summary>The side of the square it fits in, in pixels.</summary>
+    private const double Side = 64;
+
+    private string Style
+    {
+        get
+        {
+            var cut = Picture.Cut!;
+            var fit = Math.Min(Side / cut.Width, Side / cut.Height);
+            // Hard pixels stay even only at a whole number of the screen's.
+            var scale = Picture.Smooth ? Math.Min(fit, 1) : fit >= 1 ? Math.Min(Math.Floor(fit), 3) : fit;
+            var left = cut.Left + Math.Clamp(Variant - 1, 0, cut.Variants - 1) * cut.Width;
+            return string.Create(CultureInfo.InvariantCulture,
+                $"width: {cut.Width * scale:0.##}px; height: {cut.Height * scale:0.##}px; background-image: url('{ApiUrl.Resolve(Picture.Sheet)}'); background-position: {-left * scale:0.##}px {-cut.Top * scale:0.##}px; background-size: {Picture.SheetWidth * scale:0.##}px {Picture.SheetHeight * scale:0.##}px;");
+        }
+    }
+}

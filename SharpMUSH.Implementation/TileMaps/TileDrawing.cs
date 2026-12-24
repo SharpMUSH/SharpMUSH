@@ -57,7 +57,7 @@ public abstract class TileDrawing
 
 	/// <summary>
 	/// The picture of a rectangle, its frames laid out two to a row. In a pixel set red is each pixel's palette number and
-	/// green how much lamp light reaches it, from 0 to 4. In a smooth set a pixel is its colour, its alpha is
+	/// green how much lamp light reaches it, from 0 to 4; blue is the number's page (<see cref="TileSet.PageSize"/>). In a smooth set a pixel is its colour, its alpha is
 	/// <see cref="SmoothDrawing.Unlit"/> less the lamp light that reaches it, or 0 where nothing is drawn, and a picture in
 	/// which nothing moves has one frame.
 	/// </summary>
@@ -82,7 +82,7 @@ public abstract class TileDrawing
 	/// </summary>
 	public static IEnumerable<(TileGlowSpec Flame, int X, int Y)> Flames(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
-		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Flame is not null))) return [];
+		if (!set.Covers.Any(cover => cover.Spec.Flame is not null)) return [];
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		return from thing in drawing.Standing(new Ways(drawing))
 					 where thing.Cover.Spec.Flame is not null
@@ -96,7 +96,7 @@ public abstract class TileDrawing
 	/// <summary>The smoke of what stands in a rectangle: what it is like, the foot of what it rises from in pixels of the map, and how far over that it starts, in tiles.</summary>
 	public static IEnumerable<TileSmoke> Smokes(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
-		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Smoke is not null))) return [];
+		if (!set.Covers.Any(cover => cover.Spec.Smoke is not null)) return [];
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		return from thing in drawing.Standing(new Ways(drawing))
 					 where thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height
@@ -160,14 +160,18 @@ public abstract class TileDrawing
 	private int BaseLayer(int x, int y)
 	{
 		var code = _grid[x, y];
-		return code < 0 ? -1 : code < _set.Grounds.Count ? _set.Grounds[code].Layer : UnderWay(x, y);
+		if (code < 0) return -1;
+		if (code < _set.Grounds.Count) return _set.Grounds[code].Layer;
+		if (_set.IsWay(code)) return UnderWay(x, y);
+		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y, _set.Open);
 	}
 
 	/// <summary>
 	/// The ground a way crosses: a liquid with some on both sides of it, else the ground most of its neighbours have, else
-	/// the set's first dry ground.
+	/// the set's first dry ground. The same goes for a place with something of another set's on it.
 	/// </summary>
-	private int UnderWay(int x, int y)
+	/// <param name="otherwise">The ground with none beside it; -1 for the first dry one.</param>
+	private int UnderWay(int x, int y, int otherwise = -1)
 	{
 		int Beside((int X, int Y) step) => _grid[x + step.X, y + step.Y] is var code && code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1;
 		var sides = _lattice.Sides;
@@ -186,6 +190,7 @@ public abstract class TileDrawing
 		for (var layer = 0; layer < counts.Length; layer++)
 			if (counts[layer] > 0 && (most < 0 || counts[layer] > counts[most])) most = layer;
 		if (most >= 0) return most;
+		if (otherwise >= 0) return otherwise;
 		for (var layer = 0; layer < _set.Layers.Count; layer++)
 			if (!_set.Layers[layer].Liquid) return layer;
 		return 0;
@@ -363,6 +368,8 @@ public abstract class TileDrawing
 			var code = _d._grid[x, y];
 			if (code < 0) return false;
 			if (code < _d._set.Grounds.Count) return _d._set.Ways[way].Joins.Contains(code);
+			// A road leads to whatever another set brings.
+			if (!_d._set.IsWay(code)) return true;
 			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
 		}
 
@@ -379,7 +386,7 @@ public abstract class TileDrawing
 			var around = _d._lattice.Around;
 			var (dx, dy) = around[step];
 			var code = _d._grid[x + dx, y + dy];
-			if (step >= _d._lattice.Sides || code >= _d._set.Grounds.Count || Runs(way, x - dx, y - dy)) return false;
+			if (step >= _d._lattice.Sides || _d._set.IsWay(code) || Runs(way, x - dx, y - dy)) return false;
 			for (var i = 0; i < _d._lattice.Sides; i++)
 			{
 				var (ox, oy) = around[i];
@@ -407,7 +414,7 @@ public abstract class TileDrawing
 				if (i >= _d._lattice.Sides && (Joins(way, x + dx, y) || Joins(way, x, y + dy))) continue;
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
 				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
-				var part = _d._grid[x + dx, y + dy] < _d._set.Grounds.Count ? 0.8f : 0.5f;
+				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : 0.8f;
 				Segment(cx, cy, tx, ty, part, way);
 				joined++;
 			}
@@ -452,7 +459,7 @@ public abstract class TileDrawing
 	private protected List<Thing> Standing(Ways ways)
 	{
 		var things = new List<Thing>();
-		if (_set.Grounds.All(ground => ground.Cover.Count == 0)) return things;
+		if (!_set.Covers.Any()) return things;
 		var (left, bottom, right, top) = _lattice.Box(_left - _set.Reach, _top - _set.Reach, _width + 2 * _set.Reach, _height + 2 * _set.Reach);
 		for (var y = top; y >= bottom; y--)
 			for (var x = left; x <= right; x++) Stand(things, ways, x, y);
@@ -462,10 +469,16 @@ public abstract class TileDrawing
 
 	private void Stand(List<Thing> things, Ways ways, int x, int y)
 	{
-		var code = _grid[x, y];
-		if (code < 0 || code >= _set.Grounds.Count || ways.At(x, y)) return;
-		var cover = _set.Grounds[code].Cover;
 		var (cx, cy) = _lattice.Centre(x, y);
+		if (_grid.Items.TryGetValue((x, y), out var item) && _grid[x, y] >= 0)
+		{
+			Add(_set.Loans[item].Covers[0], 0, x, y, cx, cy + Scaled(7));
+			return;
+		}
+
+		var code = Bare(x, y);
+		if (code < 0 || ways.At(x, y)) return;
+		var cover = _set.Standing(code);
 		for (var i = 0; i < cover.Count; i++)
 		{
 			if (cover[i].Spec.Group)
@@ -490,13 +503,39 @@ public abstract class TileDrawing
 			return;
 		}
 
-		bool Same(int ox, int oy) => _grid[ox, oy] == code;
+		bool Same(int ox, int oy) => Bare(ox, oy) == code;
 
 		void Add(TileSet.Cover what, int number, int ox, int oy, int bx, int by) =>
 			things.Add(new(what, TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number) % what.Spec.Variants,
 				bx + Stray(what, ox, oy, 0), by + Stray(what, ox, oy, 1),
 				// Neighbours move one after another, as wind goes through them.
 				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4)));
+	}
+
+	/// <summary>What a place is, or -1 for one that an item stands on.</summary>
+	private int Bare(int x, int y) => Taken().Contains((x, y)) ? -1 : _grid[x, y];
+
+	private HashSet<(int X, int Y)>? _taken;
+
+	/// <summary>The places items stand on: each its own, and those to its sides that a wide one covers more than a little of.</summary>
+	private HashSet<(int X, int Y)> Taken()
+	{
+		if (_taken is not null) return _taken;
+		_taken = [.. _grid.Items.Keys];
+		foreach (var ((x, y), item) in _grid.Items)
+		{
+			var half = _set.Loans[item].Covers[0].Width / 2 - _side / 4;
+			for (var dy = -2; dy <= 2; dy++)
+			{
+				for (var dx = -TileSet.LentAcross / 2; dx <= TileSet.LentAcross / 2; dx++)
+				{
+					var (across, down) = _lattice.Centre(dx, dy);
+					if (Math.Abs(across) < half && Math.Abs(down) < _side * 5 / 8) _taken.Add((x + dx, y + dy));
+				}
+			}
+		}
+
+		return _taken;
 	}
 
 	private int Stray(TileSet.Cover cover, int x, int y, int way) =>
@@ -540,12 +579,12 @@ public abstract class TileDrawing
 		}
 
 		foreach (var (dx, dy) in group)
-			if (_grid[first.X + dx, first.Y + dy] != code) return null;
+			if (Bare(first.X + dx, first.Y + dy) != code) return null;
 		return Stands(cover, number, first.X, first.Y) ? first : null;
 
 		// Whether a group is this ground and no place that touches a side of it is.
 		bool Alone(int left, int bottom) =>
-			group.All(at => _grid[left + at.X, bottom + at.Y] == code
+			group.All(at => Bare(left + at.X, bottom + at.Y) == code
 				&& _lattice.Around.Take(_lattice.Sides).All(side =>
 					group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[left + at.X + side.X, bottom + at.Y + side.Y] != code));
 	}

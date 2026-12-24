@@ -4,6 +4,7 @@
 @inject GameCommandService Commands
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
+@inject WorldMapService Api
 
 @* Builder mode's side of the World map: the room or empty cell chosen on the map, the rooms a builder may add, the
    checks, and the plan, reviewed and applied as the builder's own commands. Nothing reaches the game until Apply. *@
@@ -17,6 +18,7 @@
         @if (Cell is var (placeX, placeY) && Layout.Space is not null)
         {
             @WorldPlace((int)placeX, (int)placeY)
+            @Items()
         }
         else if (Cell is var (cellX, cellY))
         {
@@ -25,10 +27,12 @@
         else if (Selected is { } id && Layout.Rooms.TryGetValue(id, out var room) && !room.Region)
         {
             @RoomEditor(room)
+            @Items()
         }
         else
         {
             <p class="map-note">@Loc[Layout.IsGraph ? "NavMapNoChangesPicture" : "NavMapNoChanges"]</p>
+            @Items()
         }
         @Tray()
         @LevelEditor()
@@ -74,6 +78,12 @@
 
     /// <summary>The plan changed: the page draws the map again, and chooses <c>string</c> when given (a room just dug).</summary>
     [Parameter] public EventCallback<string?> OnChanged { get; set; }
+
+    /// <summary>Whether the next place chosen gets an item (<see cref="Placing"/>) changed.</summary>
+    [Parameter] public EventCallback OnPlacing { get; set; }
+
+    /// <summary>A place was chosen from a list here.</summary>
+    [Parameter] public EventCallback<(int X, int Y)> OnChoosePlace { get; set; }
 
     /// <summary>The plan was applied, all of it or up to the step that failed: the page reads the map again.</summary>
     [Parameter] public EventCallback<IReadOnlyList<MapApplied>> OnApplied { get; set; }
@@ -209,6 +219,8 @@
         var chosen = (Selected, Cell);
         if (chosen == _scrolledFor) return;
         _scrolledFor = chosen;
+        // The map stays in view for the next one.
+        if (Placing) return;
         if (firstRender || (Selected is null && Cell is null)) return;
         await PanelIntoViewAsync();
     }
@@ -790,6 +802,64 @@
     }
 
     /// <summary>The map object's own settings, folded away until asked for.</summary>
+    private readonly MapItemTool _tool = new();
+    private MapPictureShelf? _shelf;
+    private MapPictureShelf Shelf => _shelf ??= new(Api);
+
+    /// <summary>The next place chosen gets the picture a builder took, or the item they are moving.</summary>
+    public bool Placing => _tool.Placing && !_reviewing;
+
+    /// <summary>What is being placed is an item that is already on the map.</summary>
+    public bool Moving => _tool.From is not null;
+
+    /// <summary>The picture goes on being put down until it is stopped.</summary>
+    public bool KeepPlacing
+    {
+        get => _tool.Keep;
+        set
+        {
+            _tool.Keep = value;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>What the page says over the map while <see cref="Placing"/>.</summary>
+    public string PlacingText => _tool.Problem ?? (_tool.From is { } from
+        ? Loc["NavMapItemMoving", from.Name ?? MapNames.Picture(from.Tile!, Layout.Map.Tiles)].Value
+        : Loc["NavMapItemPlacing", MapNames.Picture(_tool.Tile ?? "", Layout.Map.Tiles)].Value);
+
+    public void StopPlacing()
+    {
+        _tool.Stop();
+        StateHasChanged();
+    }
+
+    /// <summary>Puts what is being placed on the place at (x, y).</summary>
+    public async Task PlaceAsync(int x, int y)
+    {
+        if (PlaceAt(x, y) is not { } place)
+        {
+            _tool.Problem = Loc["NavMapItemNoGround", x, y].Value;
+            await OnPlacing.InvokeAsync();
+            return;
+        }
+        if (_tool.From is { } from) Plan.MoveItem(from, place, Level);
+        else Plan.SetItem(x, y, Level, _tool.Tile, _tool.Size);
+        if (!_tool.Keep || _tool.From is not null) _tool.Stop();
+        _tool.Problem = null;
+        await OnChanged.InvokeAsync(null);
+        await OnPlacing.InvokeAsync();
+        await OnChoosePlace.InvokeAsync((x, y));
+    }
+
+    /// <summary>What stands on single places, on a map that a tile set draws.</summary>
+    private RenderFragment Items() => __builder =>
+    {
+        if (Layout.Space is null || Layout.HasWays || Layout.Map.Tiles is not { Set: not null } tiles) return;
+        <MapItems Plan="Plan" Tool="_tool" Shelf="Shelf" Level="Level" Tiles="tiles" Cells="Cells" Place="@(Cell is var (x, y) ? ((int)x, (int)y) : null)"
+                  OnPlace="at => PlaceAsync(at.X, at.Y)" OnChoosePlace="OnChoosePlace" OnPlacing="OnPlacing" OnChanged="() => OnChanged.InvokeAsync(null)" />
+    };
+
     private RenderFragment Settings() => __builder =>
     {
         <section class="map-builder-section" aria-labelledby="map-settings-title">
@@ -801,7 +871,7 @@
             @if (_settingsOpen)
             {
                 <div id="map-settings-body">
-                    <MapSettings @key="@(Plan.Reality ?? "")" Plan="Plan" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryEffect="OnTryEffect"
+                    <MapSettings @key="@(Plan.Reality ?? "")" Plan="Plan" Shelf="Shelf" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryEffect="OnTryEffect"
                                  Place="@(Layout.Space is not null && Cell is var (x, y) ? ((int)x, (int)y) : null)" Types="PlaceTypes()" OnChanged="() => OnChanged.InvokeAsync(null)" />
                 </div>
             }
@@ -1286,6 +1356,8 @@
         { Kind: MapChangeKind.Side } => Loc["NavMapPlanSide", change.Name, Loc[$"NavMapSideState{change.Other}"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
+        { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
+        { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Layout.Map.Tiles)],
         { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],
         { Kind: MapChangeKind.PlaceRoom, Other.Length: 0 } => Loc["NavMapPlanUnplaceRoom", change.Name],
         { Kind: MapChangeKind.Link } => Loc["NavMapPlanLink", change.Other ?? "", change.Name],

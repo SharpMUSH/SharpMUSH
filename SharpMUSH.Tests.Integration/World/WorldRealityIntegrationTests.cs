@@ -283,6 +283,45 @@ public class WorldRealityIntegrationTests
 	}
 
 	[Test]
+	public async Task TheMapCallsALentRoomWhatItsPlaceIsCalledInTheRealityOnShow()
+	{
+		var (map, number) = await WildsAsync();
+		await God($"@world/place {map}/umbra/1,1=Bridge of Sighs");
+		await God($"@world/place {map}/umbra/3,3=Bell tower");
+		var lent = await Eval($"worldroom(#{number},1,1)");
+		var tower = TestIsolationHelpers.GenerateUniqueName("Tower");
+		await God($"@dig {tower}");
+		var placed = await Eval($"first(lsearch(all,rooms,{tower}))");
+		await God($"@reality/tx {placed}=normal umbra");
+		await God($"@zone {placed}={map}");
+		await God($"@world/room {map}/3,3={placed}");
+		var seer = await Object((await PlayerAsync("normal umbra", "normal umbra")).Number);
+		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(Factory.Services);
+		async Task<string?> Called(string room, string reality) => (await reader.ReadAsync(seer, number, default, asked: reality))
+			.Expect<MapDto>().Rooms.FirstOrDefault(drawn => drawn.Id == room)?.Name;
+
+		await Assert.That(await Called(lent, "umbra")).IsEqualTo("Bridge of Sighs");
+		await Assert.That(await Called(lent, "normal")).IsEqualTo("Forest (1,1,0)");
+		await Assert.That(await Called(placed, "umbra")).IsEqualTo(tower).Because("a room placed there has a name of its own");
+	}
+
+	[Test]
+	public async Task AnItemStandsInOneRealityAlone()
+	{
+		var (map, number) = await WildsAsync();
+		await God($"@world/data/merge {map}/2,2={{\"render\":{{\"tile\":\"a/b/castle\",\"tile_size\":2}}}}");
+		await God($"@world/data/merge {map}/umbra/2,2={{\"render\":{{\"tile\":\"\",\"tile_size\":null}}}}");
+		await God($"@world/data/merge {map}/umbra/3,3={{\"render\":{{\"tile\":\"a/b/ruin\",\"tile_size\":1}}}}");
+		var god = await Object(1);
+		async Task<string[]> Items(string reality) => [.. (await Factory.Services.GetServices<IWorldMapSource>().OfType<IWorldMapRealitySource>().First()
+			.CellsAsync(god, await Object(number), new(0, 2, 2, 3, 3), reality, [], CancellationToken.None)).Cells.Where(cell => cell.Tile is not null)
+			.Select(cell => $"{cell.X},{cell.Y} {cell.Tile} {cell.TileSize}")];
+
+		await Assert.That(await Items("normal")).IsEquivalentTo(["2,2 a/b/castle 2"]);
+		await Assert.That(await Items("umbra")).IsEquivalentTo(["3,3 a/b/ruin 1"]).Because("an empty picture takes the ordinary one away");
+	}
+
+	[Test]
 	public async Task NothingOfRealitiesIsDrawnWhileRealityIsOff()
 	{
 		var (map, number) = await WildsAsync();

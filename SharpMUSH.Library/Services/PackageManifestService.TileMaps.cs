@@ -276,7 +276,7 @@ public partial class PackageManifestService
 			Variants = Number(entry, "variants", path, 1, 1, 32),
 			Frames = Frames(entry, path),
 			Chance = Share(entry, path, 1),
-			Group = Switch(entry, "group", path) | Switch(entry, "landmark", path),
+			Group = Switch(entry, "group", path) || Switch(entry, "landmark", path),
 			Landmark = Switch(entry, "landmark", path),
 			Between = Switch(entry, "between", path),
 			Stray = Number(entry, "stray", path, 0, 0, _size / 2),
@@ -302,10 +302,18 @@ public partial class PackageManifestService
 			var at = (smoke.GetValueOrDefault("at") as List<object?> ?? []).Select(point => point switch
 			{
 				List<object?> { Count: 2 } given => new TilePoint(Whole(given[0]?.ToString(), $"{path}.at", -2 * _size, 2 * _size), Whole(given[1]?.ToString(), $"{path}.at", -4 * _size, 0)),
-				_ => null,
+				null => null,
+				_ => Astray(),
 			}).ToList();
 			if (at.All(point => point is null) || at.Count != 1 && at.Count != variants)
 				Error($"{path}.at", $"'at' needs one point, or one for each of the {variants} variants with null for one without. A point is [across, down], in pixels from the picture's bottom middle.");
+
+			TilePoint? Astray()
+			{
+				Error($"{path}.at", "A point is [across, down], in pixels from the picture's bottom middle, or null.");
+				return null;
+			}
+
 			var plume = MapDrawing.Plume;
 			var colour = TileColours.Read(Text(smoke, "colour") ?? plume.Field("colour")!.Default!.Value.Text);
 			if (colour is null) Error($"{path}.colour", "'colour' needs a colour such as \"#c8c4c0\", in quotes.");

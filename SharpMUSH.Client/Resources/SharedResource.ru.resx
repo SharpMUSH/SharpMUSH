@@ -11055,4 +11055,100 @@
   <data name="NavMapEffectPackage" xml:space="preserve">
     <value>Из пакета</value>
   </data>
+  <data name="NavMapItems" xml:space="preserve">
+    <value>Объекты</value>
+  </data>
+  <data name="NavMapItemsNote" xml:space="preserve">
+    <value>Единичные вещи на карте: замок, обломки, портал. Картинки любого набора тайлов сочетаются с любым другим.</value>
+  </data>
+  <data name="NavMapItemAdd" xml:space="preserve">
+    <value>Добавить объект</value>
+  </data>
+  <data name="NavMapItemClose" xml:space="preserve">
+    <value>Закрыть картинки</value>
+  </data>
+  <data name="NavMapItemSearch" xml:space="preserve">
+    <value>Поиск картинок</value>
+  </data>
+  <data name="NavMapItemFrom" xml:space="preserve">
+    <value>Из</value>
+  </data>
+  <data name="NavMapItemAllSets" xml:space="preserve">
+    <value>Все наборы тайлов</value>
+  </data>
+  <data name="NavMapItemNone" xml:space="preserve">
+    <value>Подходящих картинок нет.</value>
+  </data>
+  <data name="NavMapItemPlacing" xml:space="preserve">
+    <value>Щёлкните на карте, где должен стоять объект «{0}».</value>
+  </data>
+  <data name="NavMapItemMoving" xml:space="preserve">
+    <value>Щёлкните на карте, куда перенести объект «{0}».</value>
+  </data>
+  <data name="NavMapItemPutHere" xml:space="preserve">
+    <value>Поставить на {0}, {1}</value>
+  </data>
+  <data name="NavMapItemKeep" xml:space="preserve">
+    <value>Продолжать ставить</value>
+  </data>
+  <data name="NavMapItemStop" xml:space="preserve">
+    <value>Прекратить</value>
+  </data>
+  <data name="NavMapItemSize" xml:space="preserve">
+    <value>Размер</value>
+  </data>
+  <data name="NavMapItemAny" xml:space="preserve">
+    <value>Любая</value>
+  </data>
+  <data name="NavMapItemWhich" xml:space="preserve">
+    <value>Какая картинка</value>
+  </data>
+  <data name="NavMapItemMove" xml:space="preserve">
+    <value>Переместить</value>
+  </data>
+  <data name="NavMapItemRemove" xml:space="preserve">
+    <value>Убрать объект</value>
+  </data>
+  <data name="NavMapItemNoGround" xml:space="preserve">
+    <value>На {0}, {1} нет местности. Сначала раскрасьте её.</value>
+  </data>
+  <data name="NavMapItemsHere" xml:space="preserve">
+    <value>В этой части карты</value>
+  </data>
+  <data name="NavMapItemOwn" xml:space="preserve">
+    <value>Собственные картинки карты</value>
+  </data>
+  <data name="NavMapItemUpload" xml:space="preserve">
+    <value>Загрузить картинку</value>
+  </data>
+  <data name="NavMapItemUploadNote" xml:space="preserve">
+    <value>PNG, GIF или WebP с прозрачным фоном, нарисованный спереди.</value>
+  </data>
+  <data name="NavMapItemOwnFile" xml:space="preserve">
+    <value>Файл картинки</value>
+  </data>
+  <data name="NavMapItemOwnName" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="NavMapItemOwnWidth" xml:space="preserve">
+    <value>Ширина в местах</value>
+  </data>
+  <data name="NavMapItemOwnLibrary" xml:space="preserve">
+    <value>Выберите или загрузите файл медиатеки.</value>
+  </data>
+  <data name="NavMapItemOwnSave" xml:space="preserve">
+    <value>Использовать картинку</value>
+  </data>
+  <data name="NavMapItemOwnDelete" xml:space="preserve">
+    <value>Удалить картинку</value>
+  </data>
+  <data name="NavMapSettingsTileOther" xml:space="preserve">
+    <value>Картинка из другого набора</value>
+  </data>
+  <data name="NavMapPlanItem" xml:space="preserve">
+    <value>Поставить «{1}» на место {0}</value>
+  </data>
+  <data name="NavMapPlanClearItem" xml:space="preserve">
+    <value>Убрать объект с места {0}</value>
+  </data>
 </root>

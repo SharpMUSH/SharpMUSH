@@ -11,7 +11,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	private protected override TilePicture Run(bool apart)
 	{
 		Settle();
-		var frames = new byte[_set.Frames][];
+		var frames = new ushort[_set.Frames][];
 		var ways = new Ways(this);
 		var standing = Standing(ways);
 		var light = new byte[_width * _height];
@@ -28,7 +28,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 
 			var ground = Ground(frame, edges);
 			Draw(ways, ground);
-			var picture = new byte[_width * _height];
+			var picture = new ushort[_width * _height];
 			for (var y = 0; y < _height; y++) Array.Copy(ground, (y + _pad) * _w + _pad, picture, y * _width, _width);
 			Shadows(standing, picture);
 			if (!apart) Stand(standing, picture, frame);
@@ -39,7 +39,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	}
 
 	/// <summary>Frames of palette numbers, and the light they share, as one picture.</summary>
-	private static TilePicture Sheet(byte[][] frames, byte[] light, int width, int height)
+	private static TilePicture Sheet(ushort[][] frames, byte[] light, int width, int height)
 	{
 		var across = Math.Min(2, frames.Length);
 		var sheet = new TilePicture(width * across, height * ((frames.Length + across - 1) / across), new byte[width * height * frames.Length * 4]);
@@ -50,8 +50,10 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				var at = ((frame / across * height + y) * sheet.Width + frame % across * width) * 4;
 				for (var x = 0; x < width; x++, at += 4)
 				{
-					sheet.Pixels[at] = frames[frame][y * width + x];
+					var number = frames[frame][y * width + x];
+					sheet.Pixels[at] = (byte)number;
 					sheet.Pixels[at + 1] = light[y * width + x];
+					sheet.Pixels[at + 2] = (byte)(number >> 8);
 					sheet.Pixels[at + 3] = 255;
 				}
 			}
@@ -244,9 +246,9 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		}
 	}
 
-	private byte[] Ground(int frame, Edges edges)
+	private ushort[] Ground(int frame, Edges edges)
 	{
-		var picture = new byte[_w * _h];
+		var picture = new ushort[_w * _h];
 		var tiles = new Dictionary<(int, int, int), int>();
 		for (var py = 0; py < _h; py++)
 		{
@@ -293,7 +295,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 
 	// ---- roads, paths and bridges
 
-	private void Draw(Ways ways, byte[] ground)
+	private void Draw(Ways ways, ushort[] ground)
 	{
 		if (ways.Distance is not { } distance) return;
 		var layers = _set.Layers;
@@ -326,7 +328,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 
 	// ---- what stands on the ground
 
-	private void Shadows(List<Thing> standing, byte[] picture)
+	private void Shadows(List<Thing> standing, ushort[] picture)
 	{
 		var deep = Scaled(2);
 		foreach (var thing in standing)
@@ -345,7 +347,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		}
 	}
 
-	private void Stand(List<Thing> standing, byte[] picture, int frame)
+	private void Stand(List<Thing> standing, ushort[] picture, int frame)
 	{
 		foreach (var thing in standing)
 		{
@@ -356,7 +358,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			{
 				for (var x = Math.Max(0, -left); x < Math.Min(cover.Width, _width - left); x++)
 				{
-					if (cover.Picture.At(atX + x, atY + y) is > 0 and var number) picture[(top + y) * _width + left + x] = (byte)number;
+					if (cover.Picture.At(atX + x, atY + y) is > 0 and var number) picture[(top + y) * _width + left + x] = (ushort)number;
 				}
 			}
 		}

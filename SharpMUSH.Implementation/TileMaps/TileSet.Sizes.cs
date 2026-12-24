@@ -15,7 +15,7 @@ public sealed partial class TileSet
 	private static int ReachOf(TileSet set)
 	{
 		var reach = set.Side + set.Side / 4;
-		foreach (var cover in set.Grounds.SelectMany(ground => ground.Cover))
+		foreach (var cover in set.Covers)
 		{
 			reach = Math.Max(reach, Math.Max(cover.Width / 2, cover.Height) + cover.Spec.Stray + set.Side);
 			foreach (var light in cover.Spec.Light)
@@ -27,7 +27,7 @@ public sealed partial class TileSet
 
 	private TileSet Halved()
 	{
-		var half = new TileSet(Spec, $"{Version}/{Side / 2}", Side / 2) { Frames = Frames, Palettes = Palettes, WayKinds = WayKinds };
+		var half = new TileSet(Spec, $"{Version}/{Side / 2}", Side / 2) { Frames = Frames, Palettes = Palettes, WayKinds = WayKinds, Open = Open };
 		foreach (var (type, code) in _codes) half._codes[type] = code;
 		foreach (var (id, code) in _ids) half._ids[id] = code;
 		Shade.CopyTo(half.Shade, 0);
@@ -98,10 +98,11 @@ public sealed partial class TileSet
 		return half;
 	}
 
-	private static int Mean(ReadOnlySpan<int> four)
+	private static int Mean(ReadOnlySpan<int> pixels)
 	{
-		var (alpha, red, green, blue) = (0, 0, 0, 0);
-		foreach (var pixel in four)
+		// An uploaded picture may put hundreds of thousands of pixels under one, more than an int adds up.
+		var (alpha, red, green, blue) = (0L, 0L, 0L, 0L);
+		foreach (var pixel in pixels)
 		{
 			var weight = pixel >>> 24;
 			alpha += weight;
@@ -110,15 +111,15 @@ public sealed partial class TileSet
 			blue += (pixel & 255) * weight;
 		}
 
-		return alpha < 4 ? 0 : (alpha / 4) << 24 | red / alpha << 16 | green / alpha << 8 | blue / alpha;
+		return alpha < pixels.Length ? 0 : (int)(alpha / pixels.Length) << 24 | (int)(red / alpha) << 16 | (int)(green / alpha) << 8 | (int)(blue / alpha);
 	}
 
-	private static int Commonest(ReadOnlySpan<int> four)
+	private static int Commonest(ReadOnlySpan<int> pixels)
 	{
-		var (most, best) = (0, four[0]);
-		foreach (var pixel in four)
+		var (most, best) = (0, pixels[0]);
+		foreach (var pixel in pixels)
 		{
-			var count = four.Count(pixel);
+			var count = pixels.Count(pixel);
 			// Half a picture's edge pixel is enough to show, so thin things do not vanish.
 			if (count > most || (count == most && best == 0)) (most, best) = (count, pixel);
 		}

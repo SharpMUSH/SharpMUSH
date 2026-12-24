@@ -55,7 +55,7 @@ public sealed record MapEffectSpec(MapEffectKind Kind)
 		var turned = kind.Ground is MapEffectGround.Level ? this with { Kind = kind, On = [], At = [], Area = null } : this with { Kind = kind };
 		return turned with
 		{
-			Settings = kind.Field(MapDrawing.Strength) is not null && Settings.TryGetValue(MapDrawing.Strength, out var strength)
+			Settings = kind.Field(MapDrawing.Strength) is { } takes && Settings.TryGetValue(MapDrawing.Strength, out var strength) && takes.Read(strength.Write()) is MapSetting
 				? new Dictionary<string, MapSetting> { [MapDrawing.Strength] = strength } : [],
 		};
 	}
@@ -89,7 +89,7 @@ public sealed record MapEffectSpec(MapEffectKind Kind)
 		switch (MapJsonReader.Parse($"{{\"effects\":{text}}}", "Effects are a JSON list."))
 		{
 			case Error<string> error: return error;
-			case JsonObject whole when whole["effects"] is JsonArray { Count: <= Most } list:
+			case JsonObject { Count: 1 } whole when whole["effects"] is JsonArray { Count: <= Most } list:
 				var effects = new List<MapEffectSpec>();
 				foreach (var node in list)
 				{

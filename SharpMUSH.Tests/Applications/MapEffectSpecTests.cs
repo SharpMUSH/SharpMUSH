@@ -63,6 +63,22 @@ public class MapEffectSpecTests
 	}
 
 	[Test]
+	public async Task AStrengthTheOtherKindDoesNotTakeIsLeftToItsDefault()
+	{
+		var dim = MapEffectKindJson.Read(System.Text.Json.Nodes.JsonNode.Parse("""{"id":"dim","fields":[{"id":"strength","most":50,"default":25}],"parts":[{"draw":"tint"}]}""")!.AsObject()).Expect<MapEffectKind>();
+
+		await Assert.That(Read("""{"kind":"dark","strength":80}""").As(dim).Write()).IsEqualTo("""{"kind":"dim"}""");
+		await Assert.That(Read("""{"kind":"dark","strength":40}""").As(dim).Write()).IsEqualTo("""{"kind":"dim","strength":40}""");
+	}
+
+	[Test]
+	public async Task ManyEffectsAreAJsonListAndNothingMore()
+	{
+		await Assert.That(MapEffectSpec.ReadSome("""[{"kind":"fog"},{"kind":"rain"}]""", MapEffectKinds.BuiltIn).Expect<IReadOnlyList<MapEffectSpec>>().Count).IsEqualTo(2);
+		await Assert.That(MapEffectSpec.ReadSome("""[{"kind":"fog"}],"ignored":true""", MapEffectKinds.BuiltIn) is Error<string>).IsTrue();
+	}
+
+	[Test]
 	public async Task ANumberRoundsToOneItsFieldTakes()
 	{
 		var thick = MapField.Number("thick", 0.5, 10, 1);

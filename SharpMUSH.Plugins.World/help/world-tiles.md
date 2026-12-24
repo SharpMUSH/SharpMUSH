@@ -9,8 +9,10 @@
     {"id": "list", "heading": "Sets that come with the map", "lookup": "world tile list", "aliases": ["tile set list"]},
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
+    {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
+    {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
     {"id": "palettes", "heading": "Palettes", "lookup": "world palettes", "aliases": ["map`palette"]},
-    {"id": "own-palettes", "heading": "Your own palettes", "lookup": "world own palettes", "aliases": ["map`palettes"]},
+    {"id": "own-palettes", "heading": "Your own palettes", "lookup": "world own palettes"},
     {"id": "colours", "heading": "Single colours", "lookup": "world palette colours"},
     {"id": "light", "heading": "Light", "lookup": "world light"},
     {"id": "effects", "heading": "Effects", "lookup": "world tile effects", "aliases": ["map`effect"]},
@@ -43,8 +45,8 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 - [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
 - [world tile types]: which picture a terrain type gets
-- [world palettes], [world own palettes]: seasons, night, your own
-- [world light]: glow, clouds, mist and blur
+- [world tile items], [world own pictures]: a castle, a wreck
+- [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
 - [world tiles 3d]: the same pictures in the 3D view
 - [world tile sets]: pixel and smooth sets, and making one
@@ -86,7 +88,7 @@ Paint the lowest ground first and the rest over it. The set draws the coast, the
 
 ## Terrain types
 
-Each set lists the terrain types it draws, such as `water`, `sea` and `river` for its water. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A type it cannot draw stays plain.
+Each set lists the terrain types it draws, such as `water`, `sea` and `river` for its water. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
 
 ```sharp
 > @world/paint Isle/16,4:18,6=orchard
@@ -98,6 +100,52 @@ Output:
 Painted 9 places as orchard.
 Isle/MAP`LEGEND`ORCHARD`TILE - Set.
 ```
+
+## Items
+
+An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has Items: search the pictures of every set, click the map to place one, then name, size, move or remove it.
+
+It is kept in the place's data under `render`, see [@world data]. The place needs a terrain.
+
+- `tile`: `<package>/<set>/<picture>`; `:2` after it takes the second variant, and `on sand` after a space its ground. `null` removes it
+- `tile_size`: from 0.25 to 4 times its size
+
+```sharp
+> @world/data/merge Isle/12,8={"render":{"tile":"tiles-scifi/frontier/wreck","tile_size":1.5}}
+> @world/place Isle/12,8=The Fallen Star
+> @world/data/merge Isle/12,8={"render":{"tile":null,"tile_size":null}}
+```
+
+Output:
+```
+Set the data of 12,8,0.
+Named 12,8,0 The Fallen Star.
+Set the data of 12,8,0.
+```
+
+A picture whose package is gone is not drawn; the place stays as it was.
+
+## Your own pictures
+
+A map can bring pictures of its own. In the portal, upload one under Items, This map's own pictures. Each is kept in `` MAP`PICTURES`<name> `` on the map as a JSON object, and an item names it `own/<name>`:
+
+- `picture`: the file in the media library, `/api/wiki-assets/...`
+- `tiles`: how many places wide it is, 0.25 to 6; 1 when left out
+- `name`: what the list calls it
+- `frames`: 2 or 4 when the file has that many pictures under each other, shown in turn
+
+```sharp
+> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","tiles":2,"name":"Balloon"}
+> @world/data/merge Isle/6,4={"render":{"tile":"own/balloon"}}
+```
+
+Output:
+```
+Isle/MAP`PICTURES`BALLOON - Set.
+Set the data of 6,4,0.
+```
+
+A PNG, GIF or WebP with a see-through background looks best. A map may have 100.
 
 ## Palettes
 

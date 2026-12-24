@@ -187,7 +187,7 @@ public class TileMapPackageTests
 	}
 
 	/// <summary>A service whose record is stored as JSON, as the database stores it.</summary>
-	internal static TileMapService TileMapsInMemory()
+	internal static TileMapService TileMapsInMemory(IWikiAssetService? assets = null)
 	{
 		var stored = JsonSerializer.Serialize(new TileMapsData());
 		var mediator = Substitute.For<IMediator>();
@@ -195,7 +195,7 @@ public class TileMapPackageTests
 			.Returns(_ => ValueTask.FromResult(JsonSerializer.Deserialize<TileMapsData>(stored)!));
 		mediator.When(m => m.Send(Arg.Any<SetTileMapsCommand>(), Arg.Any<CancellationToken>()))
 			.Do(call => stored = JsonSerializer.Serialize(call.Arg<SetTileMapsCommand>().Data));
-		return new TileMapService(mediator, new TilePictureCodec());
+		return new TileMapService(mediator, new TilePictureCodec(), assets ?? Substitute.For<IWikiAssetService>());
 	}
 
 	[Test]

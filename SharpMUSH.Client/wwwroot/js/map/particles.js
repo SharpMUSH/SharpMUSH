@@ -164,6 +164,9 @@ void main() {
     shown = vec4(ink.rgb * part, part);
 }`;
 
+/** How long a picture that could not be read waits to be asked for again, in milliseconds: twice as long each time. */
+const AGAIN = 15000;
+
 /**
  * What draws a level's particles, and over them what plugins draw: `draw(made, at)` with what laid() gives, and where: `view` the matrix from tiles east, up and south to
  * the canvas, `base` how high the ground is, `canvas` its size in pixels, `scale` the pixels of a tile one away, `middle` of the view and
@@ -174,11 +177,12 @@ void main() {
 export function particles(gl) {
     const drop = program(gl, DROP, DROP_INK), puff = program(gl, PUFF, PUFF_INK, ['corner', 'at', 'colour', 'like']);
     if (!drop || !puff) return null;
-    const empty = gl.createVertexArray(), puffs = squares(gl, 4, 4, 4), arts = new Map(), drawing = scripts(gl);
+    const empty = gl.createVertexArray(), puffs = squares(gl, 4, 4, 4), arts = new Map(), missed = new Map(), drawing = scripts(gl);
     let gone = false, smoking = null;
 
     /** A picture's frames, each a sheet of its own so that none shows at another's edge; null until they are here. */
     function art({ address, width, height, frames }) {
+        if (missed.get(address)?.until < performance.now() && !arts.get(address)) arts.delete(address);
         if (!arts.has(address)) {
             arts.set(address, null);
             fetch(address).then(answer => answer.ok ? answer.blob() : Promise.reject(new Error(String(answer.status))))
@@ -186,7 +190,11 @@ export function particles(gl) {
                 .then(sheets => {
                     if (!gone && !gl.isContextLost()) arts.set(address, upload(sheets, width, height));
                     for (const sheet of sheets) sheet.close();
-                }).catch(error => console.error(`The picture ${address} of a map effect cannot be read:`, error));
+                }).catch(error => {
+                    const wait = Math.min(AGAIN * 2 ** (missed.get(address)?.times ?? 0), 64 * AGAIN);
+                    missed.set(address, { times: (missed.get(address)?.times ?? 0) + 1, until: performance.now() + wait });
+                    console.error(`The picture ${address} of a map effect cannot be read:`, error);
+                });
         }
         return arts.get(address);
     }
@@ -205,8 +213,10 @@ export function particles(gl) {
         draw(made, { view, base = 0, canvas, scale, middle, reach, room = Infinity, bounds = null, round, alpha = 1, smooth, light, field, now }) {
             if (made.particles.length > 0) this.strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now });
             if (made.plumes.length > 0) this.smoke(made, { view, base, canvas, scale, room, alpha, smooth, light, field, now });
-            if (made.scripts.length > 0) drawing.draw(made.scripts, { matrix: view, base, canvas, middle, reach, bounds, alpha, now });
+            drawing.draw(made.scripts, { matrix: view, base, canvas, middle, reach, bounds, alpha, now });
         },
+        /** Ends the plugins' scripts, once nothing is left in the air. */
+        rest() { drawing.draw([], {}); },
         /** What every program here is told. */
         tell(at, { view, base, canvas, scale, alpha, smooth, light, field, now }) {
             gl.useProgram(at.program);

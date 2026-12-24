@@ -110,6 +110,12 @@ public sealed record MapPaletteSpec
 		return new(id, string.IsNullOrWhiteSpace(Name) ? id : Name.Trim(), TileColours.Join(colours), lit is null ? null : TileColours.Join(lit))
 		{
 			Light = Light ?? from.Light,
+			// What is borrowed from another set changes as the set's own colours do.
+			Pages = [.. @from.Pages.Select(page =>
+			{
+				var changed = Of(id, [@from with { Colours = page.Colours, Lit = page.Lit, Pages = [] }]);
+				return page with { Colours = changed.Colours, Lit = changed.Lit };
+			})],
 		};
 	}
 

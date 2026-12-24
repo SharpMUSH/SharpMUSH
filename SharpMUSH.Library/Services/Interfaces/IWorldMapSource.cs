@@ -46,6 +46,12 @@ public interface IWorldMapRealitySource : IWorldMapSource
 
 	/// <summary><see cref="IWorldMapSource.HiddenAsync"/> as the place is in <paramref name="reality"/>.</summary>
 	ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct);
+
+	/// <summary>
+	/// What the room lent to a place is called in <paramref name="reality"/>, where the room itself keeps the ordinary name;
+	/// null when the room there is not lent, and so has a name of its own.
+	/// </summary>
+	ValueTask<string?> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct);
 }
 
 /// <summary>A rectangle of one level of a map, edges included.</summary>

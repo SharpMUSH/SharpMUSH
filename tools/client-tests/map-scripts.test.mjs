@@ -51,3 +51,16 @@ test('a script that throws is switched off and the others go on', async context_
     assert.equal(globalThis.drawn, 3);
     assert.equal(said.mock.callCount(), 1, 'it is said once');
 });
+
+test('a script that throws while drawing frees what it made', async context_ => {
+    context_.mock.method(console, 'error', () => {});
+    globalThis.ended = 0;
+    const running = scripts(context().gl), made = [{ address: module('export default () => ({ draw() { throw new Error("no"); }, end() { globalThis.ended++; } })'), settings: {}, places: null }];
+
+    running.draw(made, {});
+    await settled();
+    running.draw(made, {});
+    running.free();
+
+    assert.equal(globalThis.ended, 1);
+});

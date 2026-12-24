@@ -1,0 +1,313 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.DiscriminatedUnions
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The one-off things that stand on a map's places: the one on the place chosen, a picture to put down, those in view, and
+   the pictures the map brings itself. Each change joins the plan as the command a builder would type. *@
+<section class="map-builder-section map-items" aria-labelledby="map-items-title">
+    <h3 id="map-items-title" class="map-builder-title">@Loc["NavMapItems"]</h3>
+    <p class="map-items-note">@Loc["NavMapItemsNote"]</p>
+
+    @if (Chosen is { Tile: { } standing } place && !Tool.Placing)
+    {
+        <div class="map-items-card">
+            <div class="map-items-head">
+                @Thumb(standing)
+                <strong>@Called(place)</strong>
+            </div>
+            @Which(standing, tile => SetAsync(place, tile, place.TileSize ?? 1))
+            <div class="map-items-row">
+                @SizeChoice(place.TileSize ?? 1, size => SetAsync(place, standing, size))
+                <MudButton Variant="Variant.Outlined" OnClick="() => MoveAsync(place)">@Loc["NavMapItemMove"]</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="() => SetAsync(place, null, 1)">@Loc["NavMapItemRemove"]</MudButton>
+            </div>
+        </div>
+    }
+
+    @if (Tool.From is { } moving)
+    {
+        <div class="map-items-card" role="status">
+            <div class="map-items-head">
+                @Thumb(moving.Tile!)
+                <span>@Loc["NavMapItemMoving", Called(moving)]</span>
+            </div>
+            @Problem()
+            <div class="map-items-row">
+                <MudButton Variant="Variant.Outlined" OnClick="StopAsync">@Loc["NavMapCancel"]</MudButton>
+            </div>
+        </div>
+    }
+    else if (Tool.Tile is { } tile)
+    {
+        <div class="map-items-card">
+            <div class="map-items-head" role="status">
+                @Thumb(tile)
+                <span>@Loc["NavMapItemPlacing", Label(tile)]</span>
+            </div>
+            @Problem()
+            @Which(tile, TakeAsync)
+            <div class="map-items-row">
+                @SizeChoice(Tool.Size, size => { Tool.Size = size; return Task.CompletedTask; })
+            </div>
+            <div class="map-items-row">
+                @if (Place is var (x, y))
+                {
+                    <MudButton Variant="Variant.Outlined" OnClick="() => OnPlace.InvokeAsync((x, y))">@Loc["NavMapItemPutHere", x, y]</MudButton>
+                }
+                <MudButton Variant="Variant.Outlined" OnClick="StopAsync">@Loc[Tool.Keep ? "NavMapItemStop" : "NavMapCancel"]</MudButton>
+            </div>
+        </div>
+    }
+
+    <div class="map-items-row">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.AddLocationAlt" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">
+            @Loc[_open ? "NavMapItemClose" : "NavMapItemAdd"]
+        </MudButton>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.AddPhotoAlternate" aria-expanded="@(_edited is not null ? "true" : "false")" OnClick="() => Edit(_edited is null ? new() : null)">
+            @Loc["NavMapItemUpload"]
+        </MudButton>
+    </div>
+    @if (_edited is { } edited)
+    {
+        @OwnForm(edited)
+    }
+    @if (_open)
+    {
+        <MapPicturePicker Shelf="Shelf" Own="Own" Chosen="@(TilePictureName.Read(Tool.Tile) is { } armed ? $"{armed.Set}/{armed.Picture}" : null)" OnChoose="picture => TakeAsync(Pinned(picture))" />
+    }
+
+    @if (Here is { Count: > 0 } here)
+    {
+        <h4 class="map-items-subtitle">@Loc["NavMapItemsHere"]</h4>
+        <ul class="map-items-list">
+            @foreach (var item in here)
+            {
+                <li @key="(item.X, item.Y)">
+                    <button type="button" class="map-items-item" aria-pressed="@(Place == (item.X, item.Y) ? "true" : "false")" @onclick="() => OnChoosePlace.InvokeAsync((item.X, item.Y))">
+                        @Thumb(item.Tile!)
+                        <span class="map-items-name">@Called(item)</span>
+                        <span class="map-items-at">@item.X, @item.Y</span>
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Tiles?.OwnPictures is { Count: > 0 } own)
+    {
+        <h4 class="map-items-subtitle">@Loc["NavMapItemOwn"]</h4>
+        <ul class="map-items-list">
+            @foreach (var picture in own)
+            {
+                <li @key="picture.Id" class="map-items-own">
+                    @switch (MapPictureSpec.Read(picture.Text))
+                    {
+                        case MapPictureSpec spec:
+                            @Thumb($"{TilePictureName.Own}/{picture.Id}")
+                            <span class="map-items-name">@(spec.Name ?? MapNames.Words(picture.Id))</span>
+                            <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => Edit(new(picture.Id, spec))">@Loc["NavMapSettingsEdit"]</MudButton>
+                            break;
+                        case Error<string> error:
+                            <span class="map-items-name map-items-problem">@Loc["NavMapPaletteUnread", picture.Id, error.Value]</span>
+                            break;
+                    }
+                    <MudButton Variant="Variant.Text" Color="Color.Error" Size="Size.Small" OnClick="() => DeleteAsync(picture.Id)">@Loc["NavMapItemOwnDelete"]</MudButton>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapItemTool Tool { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>The map's tile settings, as the plan leaves them.</summary>
+    [Parameter] public MapTilesDto? Tiles { get; set; }
+
+    /// <summary>The places in view, as the plan leaves them.</summary>
+    [Parameter] public MapCellsDto? Cells { get; set; }
+
+    [Parameter] public (int X, int Y)? Place { get; set; }
+
+    /// <summary>Puts down what is being placed on the place at (x, y).</summary>
+    [Parameter] public EventCallback<(int X, int Y)> OnPlace { get; set; }
+
+    [Parameter] public EventCallback<(int X, int Y)> OnChoosePlace { get; set; }
+
+    /// <summary>What is being placed changed, or stopped.</summary>
+    [Parameter] public EventCallback OnPlacing { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private static readonly double[] Sizes = [0.5, 0.75, 1, 1.5, 2, 3, 4];
+
+    private bool _open;
+    private OwnPicture? _edited;
+
+    /// <summary>A picture of the map's own as its form has it.</summary>
+    private sealed class OwnPicture
+    {
+        public OwnPicture() { }
+
+        public OwnPicture(string id, MapPictureSpec spec) => (Id, Name, Address, Tiles, Frames) = (id, spec.Name ?? id, spec.Asset, spec.Tiles, spec.Frames);
+
+        /// <summary>What it is kept under; null for a new one.</summary>
+        public string? Id { get; }
+        public string Name { get; set; } = "";
+        public string Address { get; set; } = "";
+        public double Tiles { get; set; } = 1;
+        public int Frames { get; } = 1;
+
+        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames).Write());
+    }
+
+    private MapPictureGroup? Own => Tiles is { } tiles ? MapPictureShelf.Own(tiles, Loc["NavMapItemOwn"]) : null;
+
+    private MapCellDto? Chosen => Place is var (x, y) && Cells is { } cells && cells.Level == Level ? cells.Cells.FirstOrDefault(cell => cell.X == x && cell.Y == y) : null;
+
+    private IReadOnlyList<MapCellDto> Here => Cells is { } cells && cells.Level == Level
+        ? [.. cells.Cells.Where(cell => cell.Tile is not null).OrderBy(Called, StringComparer.CurrentCultureIgnoreCase).ThenBy(cell => cell.X)] : [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The thumbnails of what stands here need the pictures, whether or not the list of them is open.
+        if (Shelf.Groups.Count == 0 && Here.Count > 0) await Shelf.LoadAsync();
+    }
+
+    private (MapPictureChoice Picture, int Variant)? Find(string tile) => MapPictureShelf.Find(Own is { } own ? Shelf.Groups.Append(own) : Shelf.Groups, tile);
+
+    private string Label(string tile) => Find(tile)?.Picture.Label ?? MapNames.Picture(tile, Tiles);
+
+    private string Called(MapCellDto place) => place.Name ?? Label(place.Tile!);
+
+    private RenderFragment Thumb(string tile) => __builder =>
+    {
+        if (Find(tile) is var (picture, variant))
+        {
+            <MapPictureThumb Picture="picture" Variant="variant" />
+        }
+    };
+
+    private RenderFragment Problem() => __builder =>
+    {
+        if (Tool.Problem is { } problem)
+        {
+            <p class="map-items-problem" role="alert">@problem</p>
+        }
+    };
+
+    /// <summary>Which of a picture's variants: any, as the map's seed has it, or one of them.</summary>
+    private RenderFragment Which(string tile, Func<string, Task> choose) => __builder =>
+    {
+        if (Find(tile) is not var (picture, variant) || picture.Variants < 2) return;
+        <div class="map-items-which" role="group" aria-label="@Loc["NavMapItemWhich"]">
+            <button type="button" class="map-items-any" aria-pressed="@(variant == 0 ? "true" : "false")" @onclick="() => choose(picture.Name)">@Loc["NavMapItemAny"]</button>
+            @for (var i = 1; i <= picture.Variants; i++)
+            {
+                var number = i;
+                <button type="button" aria-pressed="@(variant == number ? "true" : "false")" aria-label="@number" @onclick="@(() => choose($"{picture.Name}:{number}"))">
+                    <MapPictureThumb Picture="picture" Variant="number" />
+                </button>
+            }
+        </div>
+    };
+
+    private RenderFragment SizeChoice(double size, Func<double, Task> choose) => __builder =>
+    {
+        <div class="map-items-size">
+        <MudSelect T="double" Value="size" ValueChanged="choose" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Dense="true">
+            @foreach (var choice in Sizes.Append(size).Distinct().Order())
+            {
+                <MudSelectItem T="double" Value="choice">@($"{choice:0.##} ×")</MudSelectItem>
+            }
+        </MudSelect>
+        </div>
+    };
+
+    private RenderFragment OwnForm(OwnPicture picture) => __builder =>
+    {
+        <div class="map-items-card">
+            <p class="map-items-note">@Loc["NavMapItemUploadNote"]</p>
+            <ImageUrlField Label="@Loc["NavMapItemOwnFile"]" Value="@picture.Address" ValueChanged="address => GiveFile(picture, address)" Accept=".png,.gif,.webp" Placeholder="/api/wiki-assets/…" StartOpen="@(picture.Address.Length == 0)" />
+            <div class="map-items-row">
+                <MudTextField T="string" @bind-Value="picture.Name" Label="@Loc["NavMapItemOwnName"]" Variant="Variant.Outlined" Immediate="true" ReadOnly="@(picture.Id is not null)" />
+                <MudNumericField T="double" @bind-Value="picture.Tiles" Label="@Loc["NavMapItemOwnWidth"]" Variant="Variant.Outlined"
+                                 Min="MapPictureSpec.LeastTiles" Max="MapPictureSpec.MostTiles" Step="0.25" Immediate="true" />
+            </div>
+            @if (picture.Address.Length > 0 && picture.Spec is Error<string>)
+            {
+                <p class="map-items-problem" role="alert">@Loc["NavMapItemOwnLibrary"]</p>
+            }
+            <div class="map-items-row">
+                <MudButton Variant="Variant.Outlined" OnClick="() => Edit(null)">@Loc["NavMapCancel"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Disabled="@(picture.Spec is not MapPictureSpec || Id(picture) is null)" OnClick="() => SaveAsync(picture)">@Loc["NavMapItemOwnSave"]</MudButton>
+            </div>
+        </div>
+    };
+
+    private void Edit(OwnPicture? picture) => _edited = picture;
+
+    /// <summary>A file with no name given yet names the picture.</summary>
+    private static void GiveFile(OwnPicture picture, string address)
+    {
+        picture.Address = address;
+        if (picture.Name.Trim().Length == 0) picture.Name = MapNames.Words(Uri.UnescapeDataString(Path.GetFileNameWithoutExtension(address)));
+    }
+
+    /// <summary>What a picture is kept under: a new one takes a number when its name is in use.</summary>
+    private string? Id(OwnPicture picture)
+    {
+        if (picture.Id is { } kept) return kept;
+        if (MapNames.Id(picture.Name) is not { } id) return null;
+        var taken = (Tiles?.OwnPictures ?? []).Select(own => own.Id).ToHashSet(StringComparer.Ordinal);
+        return !taken.Contains(id) ? id : Enumerable.Range(2, MapPictureSpec.Most).Select(number => $"{id[..Math.Min(id.Length, 36)]}-{number}").First(free => !taken.Contains(free));
+    }
+
+    /// <summary>The map gets the picture, which is then the one to put down.</summary>
+    private async Task SaveAsync(OwnPicture picture)
+    {
+        if (picture.Spec is not MapPictureSpec spec || Id(picture) is not { } id) return;
+        Plan.SetOwnPicture(id, spec);
+        _edited = null;
+        if (picture.Id is null) await TakeAsync($"{TilePictureName.Own}/{id}");
+        await OnChanged.InvokeAsync();
+    }
+
+    private Task DeleteAsync(string id)
+    {
+        Plan.SetOwnPicture(id, null);
+        if (Tool.Tile == $"{TilePictureName.Own}/{id}") Tool.Stop();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetAsync(MapCellDto place, string? tile, double size)
+    {
+        Plan.SetItem(place.X, place.Y, Level, tile, size);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>The picture as the list shows it: the first of its variants, so that it looks the same wherever it is moved.</summary>
+    private static string Pinned(MapPictureChoice picture) => picture.Variants > 1 ? $"{picture.Name}:1" : picture.Name;
+
+    private Task TakeAsync(string tile)
+    {
+        Tool.Take(tile);
+        return OnPlacing.InvokeAsync();
+    }
+
+    private Task MoveAsync(MapCellDto place)
+    {
+        Tool.Move(place);
+        return OnPlacing.InvokeAsync();
+    }
+
+    private Task StopAsync()
+    {
+        Tool.Stop();
+        return OnPlacing.InvokeAsync();
+    }
+}

@@ -69,12 +69,10 @@ public sealed class WorldRooms(
 			return standing;
 		}
 		var land = lands.FirstOrDefault(new WorldLand(dbref));
-		if (record.Type(store.Cell(land, at.X, at.Y, at.Z).Terrain) is not { } type)
+		if (await NameAsync(store, new WorldLegend(attributes, map, land.Reality), land, at) is not { } name)
 			return new Error<string>("#-1 NOTHING THERE");
 
 		var owner = await map.Object().Owner.WithCancellation(CancellationToken.None);
-		var name = store.Place(land, at.X, at.Y, at.Z)?.Name
-			?? $"{(await new WorldLegend(attributes, map, land.Reality).TerrainAsync(type)).Label} ({at})";
 		var room = await SpareAsync(owner.Object.DBRef) ?? await mediator.Send(new CreateRoomCommand(name, owner));
 		if (await store.LendAsync(dbref, at.X, at.Y, at.Z, room) is not { } lent) return new Error<string>("#-1 NOT A WORLD MAP");
 		if (lent.Number != room.Number)
@@ -97,6 +95,11 @@ public sealed class WorldRooms(
 		await MarkAsync(lentRoom, owner, map, at);
 		return room;
 	}
+
+	/// <summary>What a room lent to a place is called: the place's name, or its terrain's label and where it is. Null when nothing is there.</summary>
+	public static async ValueTask<string?> NameAsync(WorldStore store, WorldLegend legend, WorldLand land, WorldPosition at) =>
+		store.Map(land)?.Type(store.Cell(land, at.X, at.Y, at.Z).Terrain) is not { } type ? null
+		: store.Place(land, at.X, at.Y, at.Z)?.Name ?? $"{(await legend.TerrainAsync(type)).Label} ({at})";
 
 	/// <summary>Everyone on the map uses the same exits for its ways, so those are in the realities the map is in.</summary>
 	private async ValueTask WaysAsync(AnySharpObject map)

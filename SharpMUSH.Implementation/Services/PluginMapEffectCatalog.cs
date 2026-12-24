@@ -71,7 +71,7 @@ public sealed class PluginMapEffectCatalog(PluginCatalog plugins, IOptionsWrappe
 
 		Entry Placed(IPlugin plugin, MapEffect effect, MapEffectKind kind)
 		{
-			var boot = plugins.Entries.FirstOrDefault(entry => string.Equals(entry.Id, plugin.Id, StringComparison.OrdinalIgnoreCase));
+			var boot = plugins.Entries.FirstOrDefault(entry => entry.Status == PluginBootStatus.Loaded && string.Equals(entry.Id, plugin.Id, StringComparison.OrdinalIgnoreCase));
 			var folder = boot is { Directory.Length: > 0 } ? Path.GetFileName(Path.TrimEndingDirectorySeparator(boot.Directory)) : plugin.Id;
 			var file = boot is { Origin: PluginOrigin.BuiltIn, Directory.Length: > 0 } ? Path.GetFullPath(Path.Combine(boot.Directory, effect.Script)) : null;
 			// A new version of the plugin has a new address, so no browser keeps the last one's script.

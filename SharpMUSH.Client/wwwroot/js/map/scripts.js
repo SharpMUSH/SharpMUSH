@@ -21,11 +21,12 @@ export function kept(gl) {
     const switches = SWITCHES.map(name => [gl[name], gl.isEnabled(gl[name])]), unit = now('ACTIVE_TEXTURE');
     const [program, array, buffer, framebuffer, reading, viewport, scissor, depth, compare, colour, clear] = ['CURRENT_PROGRAM', 'VERTEX_ARRAY_BINDING', 'ARRAY_BUFFER_BINDING',
         'DRAW_FRAMEBUFFER_BINDING', 'READ_FRAMEBUFFER_BINDING', 'VIEWPORT', 'SCISSOR_BOX', 'DEPTH_WRITEMASK', 'DEPTH_FUNC', 'COLOR_WRITEMASK', 'COLOR_CLEAR_VALUE'].map(now);
+    const deep = now('DEPTH_CLEAR_VALUE'), range = now('DEPTH_RANGE');
     const blend = ['BLEND_SRC_RGB', 'BLEND_DST_RGB', 'BLEND_SRC_ALPHA', 'BLEND_DST_ALPHA'].map(now), equation = ['BLEND_EQUATION_RGB', 'BLEND_EQUATION_ALPHA'].map(now);
     const unpack = ['UNPACK_FLIP_Y_WEBGL', 'UNPACK_PREMULTIPLY_ALPHA_WEBGL', 'UNPACK_COLORSPACE_CONVERSION_WEBGL', 'UNPACK_ALIGNMENT'].map(name => [gl[name], now(name)]);
     const textures = Array.from({ length: UNITS }, (_, at) => {
         gl.activeTexture(gl.TEXTURE0 + at);
-        return [now('TEXTURE_BINDING_2D'), now('TEXTURE_BINDING_2D_ARRAY'), now('TEXTURE_BINDING_3D')];
+        return [now('TEXTURE_BINDING_2D'), now('TEXTURE_BINDING_2D_ARRAY'), now('TEXTURE_BINDING_3D'), now('SAMPLER_BINDING')];
     });
     gl.activeTexture(unit);
     return () => {
@@ -41,12 +42,15 @@ export function kept(gl) {
         gl.depthFunc(compare);
         gl.colorMask(...colour);
         gl.clearColor(...clear);
+        gl.clearDepth(deep);
+        gl.depthRange(...range);
         gl.blendFuncSeparate(...blend);
         gl.blendEquationSeparate(...equation);
         for (const [name, value] of unpack) gl.pixelStorei(name, value);
         textures.forEach((bound, at) => {
             gl.activeTexture(gl.TEXTURE0 + at);
             [gl.TEXTURE_2D, gl.TEXTURE_2D_ARRAY, gl.TEXTURE_3D].forEach((kind, i) => gl.bindTexture(kind, bound[i]));
+            gl.bindSampler(at, bound[3]);
         });
         gl.activeTexture(unit);
     };
@@ -92,7 +96,9 @@ export function scripts(gl) {
                     });
                 }
                 if (!one.effect) return;
-                if (attempt(address, () => { one.effect.draw({ ...view, settings, places }); return true; }) === null) one.effect = null;
+                if (attempt(address, () => { one.effect.draw({ ...view, settings, places }); return true; }) !== null) return;
+                end(one);
+                one.effect = null;
             });
             for (const [at, one] of running) {
                 if (at < made.length) continue;

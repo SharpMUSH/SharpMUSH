@@ -16746,4 +16746,100 @@
   <data name="NavMapEffectPackage" xml:space="preserve">
     <value>From a package</value>
   </data>
+  <data name="NavMapItems" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="NavMapItemsNote" xml:space="preserve">
+    <value>One-off things on the map: a castle, a wreck, a portal. Any tile set's pictures go with any other's.</value>
+  </data>
+  <data name="NavMapItemAdd" xml:space="preserve">
+    <value>Add an item</value>
+  </data>
+  <data name="NavMapItemClose" xml:space="preserve">
+    <value>Close the pictures</value>
+  </data>
+  <data name="NavMapItemSearch" xml:space="preserve">
+    <value>Search pictures</value>
+  </data>
+  <data name="NavMapItemFrom" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="NavMapItemAllSets" xml:space="preserve">
+    <value>All tile sets</value>
+  </data>
+  <data name="NavMapItemNone" xml:space="preserve">
+    <value>No picture matches.</value>
+  </data>
+  <data name="NavMapItemPlacing" xml:space="preserve">
+    <value>Click the map where {0} should stand.</value>
+  </data>
+  <data name="NavMapItemMoving" xml:space="preserve">
+    <value>Click the map where {0} should go.</value>
+  </data>
+  <data name="NavMapItemPutHere" xml:space="preserve">
+    <value>Put it on {0}, {1}</value>
+  </data>
+  <data name="NavMapItemKeep" xml:space="preserve">
+    <value>Keep placing</value>
+  </data>
+  <data name="NavMapItemStop" xml:space="preserve">
+    <value>Stop placing</value>
+  </data>
+  <data name="NavMapItemSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="NavMapItemAny" xml:space="preserve">
+    <value>Any</value>
+  </data>
+  <data name="NavMapItemWhich" xml:space="preserve">
+    <value>Which picture</value>
+  </data>
+  <data name="NavMapItemMove" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="NavMapItemRemove" xml:space="preserve">
+    <value>Remove item</value>
+  </data>
+  <data name="NavMapItemNoGround" xml:space="preserve">
+    <value>There is no terrain at {0}, {1}. Paint some first.</value>
+  </data>
+  <data name="NavMapItemsHere" xml:space="preserve">
+    <value>In this part of the map</value>
+  </data>
+  <data name="NavMapItemOwn" xml:space="preserve">
+    <value>This map's own pictures</value>
+  </data>
+  <data name="NavMapItemUpload" xml:space="preserve">
+    <value>Upload a picture</value>
+  </data>
+  <data name="NavMapItemUploadNote" xml:space="preserve">
+    <value>A PNG, GIF or WebP with a see-through background, drawn from the front.</value>
+  </data>
+  <data name="NavMapItemOwnFile" xml:space="preserve">
+    <value>Picture file</value>
+  </data>
+  <data name="NavMapItemOwnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NavMapItemOwnWidth" xml:space="preserve">
+    <value>Places wide</value>
+  </data>
+  <data name="NavMapItemOwnLibrary" xml:space="preserve">
+    <value>Choose or upload a file of the media library.</value>
+  </data>
+  <data name="NavMapItemOwnSave" xml:space="preserve">
+    <value>Use this picture</value>
+  </data>
+  <data name="NavMapItemOwnDelete" xml:space="preserve">
+    <value>Delete picture</value>
+  </data>
+  <data name="NavMapSettingsTileOther" xml:space="preserve">
+    <value>Picture from another set</value>
+  </data>
+  <data name="NavMapPlanItem" xml:space="preserve">
+    <value>Put {1} on place {0}</value>
+  </data>
+  <data name="NavMapPlanClearItem" xml:space="preserve">
+    <value>Take the item off place {0}</value>
+  </data>
 </root>

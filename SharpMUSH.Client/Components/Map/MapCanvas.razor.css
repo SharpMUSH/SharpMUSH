@@ -490,6 +490,18 @@ span.map-room-icon {
 }
 
 /* A room a builder may move: a pointer drags it, so a finger does too rather than scrolling the map. */
+/* While an item is being placed, the next place clicked gets it. */
+.map-frame--placing .map-pick,
+.map-frame--placing .map-room--place {
+	cursor: crosshair;
+}
+
+/* The place an item stands on, while editing: what a pointer takes hold of to move it. */
+.map-room--item {
+	border: 1px dashed color-mix(in srgb, var(--text) 55%, transparent);
+	border-radius: 6px;
+}
+
 .map-room--movable {
 	cursor: move;
 	touch-action: none;

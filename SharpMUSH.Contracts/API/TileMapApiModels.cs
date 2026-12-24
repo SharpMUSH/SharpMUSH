@@ -40,9 +40,27 @@ public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
 }
 
 /// <summary>
+/// The pictures of a tile set that may stand on a place of any map (<c>GET api/tile-maps/{package}/{set}/pictures</c>), all on
+/// one sheet in the set's own colours.
+/// </summary>
+/// <param name="Address">Where the game serves the sheet.</param>
+public sealed record TilePicturesDto(string Address, int Width, int Height, IReadOnlyList<TilePictureDto> Pictures)
+{
+	/// <summary>Whether the set is painted: its pictures blur when enlarged instead of keeping hard pixels.</summary>
+	public bool Smooth { get; init; }
+}
+
+/// <summary>One of them, in pixels of the sheet: its variants are side by side from its corner.</summary>
+/// <param name="Id">Its name in the set, as a <c>TilePictureName</c> ends.</param>
+/// <param name="Across">How many places wide it is on a map.</param>
+/// <param name="Types">The terrain types its own set draws with it.</param>
+public sealed record TilePictureDto(string Id, int Left, int Top, int Width, int Height, int Variants, double Across, IReadOnlyList<string> Types);
+
+/// <summary>
 /// The pictures that cover a window of a painted map, as the viewer may see it (<c>GET api/maps/{dbref}/pictures</c>).
 /// Each picture holds palette numbers rather than colours: a pixel's red is its number in <see cref="MapPaletteDto.Colours"/>
-/// and its green how much lamp light reaches it, 0 to 4. The pictures of a <see cref="Smooth"/> set hold colours: a pixel's
+/// and its green how much lamp light reaches it, 0 to 4; its blue is 0, or which of <see cref="MapPaletteDto.Pages"/> the
+/// number is on. The pictures of a <see cref="Smooth"/> set hold colours: a pixel's
 /// alpha is 0 where nothing is drawn, else 255 less the lamp light that reaches it, 0 to 100. The frames of a moving picture
 /// are side by side, two to a row; a smooth one in which nothing moves has one.
 /// </summary>
@@ -117,6 +135,9 @@ public sealed record MapPictureDto(int X, int Y, string Address);
 /// <param name="Lit">The colours where a lamp shines, laid out the same way; null when it lights none.</param>
 public sealed record MapPaletteDto(string Id, string Name, string Colours, string? Lit)
 {
+	/// <summary>The colours of what places have from other tile sets, a page for each of those; empty for a smooth set and where nothing is borrowed.</summary>
+	public IReadOnlyList<MapPalettePageDto> Pages { get; init; } = [];
+
 	/// <summary>The light over the pictures; null for none.</summary>
 	public MapLightDto? Light { get; init; }
 
@@ -127,6 +148,9 @@ public sealed record MapPaletteDto(string Id, string Name, string Colours, strin
 	/// <summary>Whether the map, or one around it, defines it rather than the tile set.</summary>
 	public bool Defined { get; init; }
 }
+
+/// <summary>Colours by number, as <see cref="MapPaletteDto"/>'s own, of the pixels whose blue is <paramref name="Page"/>.</summary>
+public sealed record MapPalettePageDto(int Page, string Colours, string? Lit);
 
 /// <summary>Light the browser adds over a map's pictures, each part from 0, for none, to 100.</summary>
 /// <param name="Glow">How far lamps, lit windows and other bright spots shine past their edges.</param>
@@ -191,4 +215,14 @@ public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, str
 /// <param name="Seed">The seed the pictures are drawn with; null for the map's own.</param>
 /// <param name="Reality">The reality the map is drawn in; null for the one the viewer last chose.</param>
 public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Effects, int? Seed = null,
-	string? Reality = null);
+	string? Reality = null)
+{
+	/// <summary>What the plan leaves standing on single places, as <see cref="MapItemSpot.Write"/> gives it; null for no change.</summary>
+	public string? Items { get; init; }
+
+	/// <summary>The pictures the plan has the map bring, by id, as written; null for no change.</summary>
+	public IReadOnlyDictionary<string, string>? Pictures { get; init; }
+
+	/// <summary>What the plan draws terrain types as, where that changes; empty text for as the set decides, null for no change.</summary>
+	public IReadOnlyDictionary<string, string>? Types { get; init; }
+}

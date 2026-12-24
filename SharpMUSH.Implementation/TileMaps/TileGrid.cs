@@ -3,6 +3,9 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// <summary>What each place of a box of a map is drawn as (<see cref="TileSet.Code"/>), bottom row first; -1 where nothing is, and everywhere outside the box.</summary>
 public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short[] Codes)
 {
+	/// <summary>What stands on single places instead of what their ground has, by the number of its loan (<see cref="TileSet.Loans"/>).</summary>
+	public Dictionary<(int X, int Y), int> Items { get; } = [];
+
 	public static TileGrid Empty(int left, int bottom, int right, int top)
 	{
 		var codes = new short[(right - left + 1) * (top - bottom + 1)];

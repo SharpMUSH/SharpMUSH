@@ -36,6 +36,14 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		&& WorldPlaceData.Hidden(WorldPlaceData.Parse(read.Places.GetValueOrDefault((x, y))?.Data))
 		&& !await permissions.CanExamine(viewer, map);
 
+	public async ValueTask<string?> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct)
+	{
+		var land = new WorldLand(map.Object().DBRef, reality);
+		return store.StandingAt(land.Map, x, y, level) is { } room && store.Room(room) is { Permanent: false }
+			? await WorldRooms.NameAsync(store, new WorldLegend(attributes, map, reality), land, new(x, y, level))
+			: null;
+	}
+
 	public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct) =>
 		CellsAsync(viewer, map, window, null, [], ct);
 
@@ -127,6 +135,8 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				Icon = WorldPlaceData.Render(data, "icon"),
 				Tone = WorldPlaceData.Render(data, "tone")?.ToLowerInvariant(),
 				Label = WorldPlaceData.Render(data, "label"),
+				Tile = WorldPlaceData.Render(data, "tile"),
+				TileSize = WorldPlaceData.TileSize(data),
 				Badge = WorldPlaceData.Render(data, "badge"),
 				Image = WorldPlaceData.Render(data, "image"),
 				Info = WorldPlaceData.Info(data),

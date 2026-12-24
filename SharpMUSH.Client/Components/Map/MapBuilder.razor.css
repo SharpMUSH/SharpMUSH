@@ -38,6 +38,10 @@
 	flex: 1 1 6rem;
 }
 
+.map-builder-section ::deep .map-settings-borrow {
+	flex: 1 0 100%;
+}
+
 .map-builder-list,
 .map-builder-section ::deep .map-builder-list {
 	margin: 0;
@@ -163,7 +167,7 @@
 	display: grid;
 	gap: var(--space-2);
 	padding: var(--space-2);
-	border: 1px solid var(--line);
+	border: 1px solid var(--border);
 	border-radius: 8px;
 	background: var(--surface);
 	color: var(--text);
@@ -224,7 +228,7 @@
 	align-items: stretch;
 	gap: var(--space-2);
 	padding: var(--space-2);
-	border: 1px solid var(--line);
+	border: 1px solid var(--border);
 	border-radius: 8px;
 	background: var(--surface);
 	color: var(--text);
@@ -255,7 +259,7 @@
 	gap: var(--space-3);
 	margin: 0;
 	padding: var(--space-4);
-	border: 1px solid var(--line);
+	border: 1px solid var(--border);
 	border-radius: 8px;
 	min-width: 0;
 }
@@ -313,7 +317,7 @@
 	width: 32px;
 	height: 32px;
 	padding: var(--space-1);
-	border: 1px solid var(--line);
+	border: 1px solid var(--border);
 	border-radius: 6px;
 	background: var(--surface);
 	cursor: pointer;
@@ -338,7 +342,7 @@
 .map-builder-section ::deep .map-effect-type {
 	min-height: 28px;
 	padding: 0 var(--space-3);
-	border: 1px solid var(--line);
+	border: 1px solid var(--border);
 	border-radius: 14px;
 	background: var(--surface);
 	color: var(--text);
