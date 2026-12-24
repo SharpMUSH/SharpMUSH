@@ -9,6 +9,7 @@ using SharpMUSH.Library.Authorization;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Library.Plugins;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -340,8 +341,7 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 				PackageBatchSource? next = null;
 				if (dependency.Source is { } hint)
 				{
-					var matching = remotes.Where(r => Same(r.Url, hint.Repo) && (hint.Branch is null || Same(r.Branch ?? "", hint.Branch))).ToArray();
-					if (matching.Length == 1) next = new(matching[0].Name, hint.Path ?? "");
+					if (HintedRemote(remotes, hint) is { } remote) next = new(remote.Name, hint.Path ?? "");
 				}
 				// A hint naming a repository this game has no remote for falls back to the bundled copy, as one with no hint does.
 				if (next is null && BundledPackages.Contains(dependency.PackageId)) next = new(BundledPackages.RemoteName, dependency.PackageId);
@@ -369,6 +369,7 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		var reviews = (request.Reviews ?? []).GroupBy(r => r.StepId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 		if (reviews.Count != request.Reviews?.Count && request.Reviews is not null) Block("", "duplicate-reviews", "Submit only one review per step.");
 		var steps = new List<PackageBatchStep>();
+		var stylesBefore = new HashSet<(string Setting, string Value)>();
 		foreach (var step in plan.Steps)
 		{
 			if (step.Intent.Action != PackageBatchAction.Install)
@@ -386,6 +387,8 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 			var answers = review?.ConfigureAnswers ?? new Dictionary<string, string>();
 			var changeset = answers.Count > 0 ? await installer.PlanAsync(candidate.Manifest, answers, token) : identityPlan;
 			changeset = changeset with { DependencyIssues = PackagePlanService.CheckDependenciesAndConflicts(candidate.Manifest, desired, desiredPlugins) };
+			changeset = WithStylesInstalledBefore(changeset, stylesBefore);
+			stylesBefore.UnionWith(candidate.Manifest.PackagedStyleChoices.Select(c => (c.Setting, ThemeStyleChoice.ValueOf(candidate.Manifest.Name, c.Name))));
 			var payload = PackageReviewPresenter.For(candidate.Manifest, candidate.Commit, changeset, answers, candidate.Warnings ?? []);
 			steps.Add(step with { StepId = stepId, Review = payload });
 			if (payload.Configure.Any(c => !c.Answered)) Block(step.Intent.TargetId, "configuration-required", "Answer every configure prompt before applying.");
@@ -401,6 +404,42 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		plan = plan with { Steps = steps, Blockers = blockers.Distinct().ToArray() };
 		return new(plan, Hash(JsonSerializer.Serialize(new { Projection = projection, Steps = steps, engine.Current, installOptions.Allowed })), candidates);
 	}
+
+	/// <summary>
+	/// The configured remote a dependency's source hint names. A remote on the hinted branch comes first; one that names no
+	/// branch follows its repository's default one, and serves the hint too, since the version constraint still decides.
+	/// </summary>
+	private static PackageRemoteRecord? HintedRemote(IEnumerable<PackageRemoteRecord> remotes, PackageSourceHint hint)
+	{
+		var repository = remotes.Where(r => SameRepository(r.Url, hint.Repo)).ToArray();
+		if (hint.Branch is null) return repository is [var only] ? only : null;
+		var onBranch = repository.Where(r => Same(r.Branch ?? "", hint.Branch)).ToArray();
+		var matching = onBranch.Length > 0 ? onBranch : repository.Where(r => string.IsNullOrEmpty(r.Branch)).ToArray();
+		return matching is [var match] ? match : null;
+	}
+
+	private static bool SameRepository(string left, string right)
+		=> Same(left, right) || OfficialPackageRemote.IsLibrary(left) && OfficialPackageRemote.IsLibrary(right);
+
+	/// <summary>
+	/// <paramref name="changeset"/> with each theme unblocked that waits only for style choices <paramref name="styles"/>
+	/// holds: those of the style packs the batch installs before it. The apply plans it again once they are in.
+	/// </summary>
+	private static PackageChangeset WithStylesInstalledBefore(PackageChangeset changeset, IReadOnlySet<(string Setting, string Value)> styles)
+		=> changeset.Themes is null ? changeset : changeset with
+		{
+			Themes = changeset.Themes.Select(theme => theme is { ActionOnceStyled: { } action, MissingStyles: { } missing }
+				&& missing.All(style => styles.Contains((style.Key, style.Value)))
+				? theme with
+				{
+					Action = action,
+					Detail = null,
+					Tokens = new Dictionary<string, string>((theme.Tokens ?? missing).Where(t => !missing.ContainsKey(t.Key)).Concat(missing)),
+					ActionOnceStyled = null,
+					MissingStyles = null
+				}
+				: theme).ToList()
+		};
 
 	private async Task<bool> Authorized(CapabilityActor actor, CancellationToken token, IReadOnlyList<PackageBatchIntent>? intents = null)
 		=> await capabilities.AuthorizeAsync(actor, PortalPermission.PackagesAdmin, token)

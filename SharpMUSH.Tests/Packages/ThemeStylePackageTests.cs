@@ -551,10 +551,13 @@ public class ThemeStylePackageTests
 		await Assert.That(before.Action).IsEqualTo(PackageThemeAction.Blocked);
 		await Assert.That(before.Detail).IsEqualTo(
 			"No installed style pack adds the motion choice 'gentle-motion/sway'. Install the package that adds it first, and name it under depends.");
+		await Assert.That(before.ActionOnceStyled).IsEqualTo(PackageThemeAction.Add);
+		await Assert.That(before.MissingStyles![ThemeStyles.Motion]).IsEqualTo("gentle-motion/sway");
 
 		(await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
 		var after = (await themeInstaller.PlanAsync(dusk)).Themes!.Single();
 		await Assert.That(after.Action).IsEqualTo(PackageThemeAction.Add);
+		await Assert.That(after.MissingStyles).IsNull();
 		await Assert.That(after.Tokens![ThemeStyles.Motion]).IsEqualTo("gentle-motion/sway");
 	}
 
