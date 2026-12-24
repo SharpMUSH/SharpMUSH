@@ -350,6 +350,23 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 3, 4, 4, 4 }, 1)]
+	[Arguments(MapSpaces.Square, new[] { 2, 2, 3, 2, 2, 3, 3, 3 }, 1)]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 3, 4 }, 0)]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 5, 3, 3, 4, 4, 4, 5, 4 }, 0)]
+	[Arguments(MapSpaces.Hex, new[] { 3, 3 }, 0)]
+	public async Task ALandmarkStandsOnOneWholeGroup(string space, int[] places, int landmarks)
+	{
+		var set = await TileMapFixture.LandmarkAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, 0, -160, 160, 160);
+		Array.Fill(grid.Codes, (short)set.Code("grass"));
+		foreach (var place in places.Chunk(2)) grid[place[0], place[1]] = set.Code("village");
+
+		await Assert.That(TileDrawing.Things(set, lattice, grid, 0, 0, -160, 160, 160).Count()).IsEqualTo(landmarks);
+	}
+
+	[Test]
 	public async Task ASoftPictureMeltsTowardItsFoot()
 	{
 		var (hard, soft) = (await TileMapFixture.SmoothAsync(), await TileMapFixture.SmoothAsync("soft: 100,"));

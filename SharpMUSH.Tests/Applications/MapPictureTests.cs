@@ -425,6 +425,26 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task SmokeStartsOverTheFootOfWhatItRisesFromAndIsListedOnce()
+	{
+		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.SmokingSet), TileMapFixture.Pictures()))
+			.PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Empty(-8, -8, 8, 8);
+		grid[0, 0] = set.Code("village", null);
+		var thing = TileDrawing.Things(set, lattice, grid, 0, -64, -64, 128, 128).Single();
+
+		var smoke = TileDrawing.Smokes(set, lattice, grid, 0, -64, -64, 128, 128).Single();
+		var plume = MapLayers.Of([], set, lattice, [], [], [smoke], () => "", _ => null).Layers.Single();
+
+		await Assert.That((smoke.X, smoke.Y, smoke.From)).IsEqualTo((thing.X + 3, thing.Y, 16.0 / set.Side));
+		await Assert.That(TileDrawing.Smokes(set, lattice, grid, 0, thing.X + 1, -64, 64, 128)).IsEmpty().Because("it goes with the picture its house stands in");
+		await Assert.That(plume.Points!).IsEquivalentTo([smoke.X, smoke.Y]);
+		var settings = plume.Parts.Single().Settings;
+		await Assert.That((settings["colour"].Text, settings["rise"].Number, settings["from"].Number)).IsEqualTo(("#404040", 2, 16.0 / set.Side));
+	}
+
+	[Test]
 	public async Task SoftcodeGivesALayerForEachViewerWithTheLevelAsItsArgument()
 	{
 		var scene = await LayeredAsync(("night", "u(me/night,%0)"));

@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Набор тайлов рисует места карты картинками. Выберите набор, чтобы увидеть его на карте до применения.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Для жанра вашей игры</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Другие наборы тайлов</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Наборы тайлов не установлены. Установите пакет тайловой карты, чтобы рисовать места этой карты картинками.</value>
   </data>

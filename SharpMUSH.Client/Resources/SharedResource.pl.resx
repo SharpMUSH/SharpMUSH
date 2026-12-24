@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Zestaw kafelków rysuje miejsca na mapie jako obrazki. Wybierz jeden, aby zobaczyć go na mapie przed zastosowaniem.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Do gatunku tej gry</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Inne zestawy kafelków</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nie zainstalowano żadnego zestawu kafelków. Zainstaluj pakiet mapy kafelkowej, aby rysować miejsca tej mapy jako obrazki.</value>
   </data>

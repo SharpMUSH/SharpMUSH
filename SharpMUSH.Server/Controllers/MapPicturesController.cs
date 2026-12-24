@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SharpMUSH.Configuration.Options;
 using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Server.Controllers;
@@ -10,7 +12,7 @@ namespace SharpMUSH.Server.Controllers;
 ///
 /// Routes:
 ///   GET api/map-pictures/{name}.webp — a picture <c>api/maps/{dbref}/pictures</c> listed
-///   GET api/tile-maps — the tile sets the game has installed, and the kinds of layer packages and plugins bring
+///   GET api/tile-maps — the tile sets the game has installed, those for its genre first, and the kinds of layer packages and plugins bring
 ///   GET api/tile-maps/{package}/{set}/preview.webp — a small picture of made-up land drawn with one
 ///
 /// Reading is anonymous: a picture's name cannot be guessed, is given only to someone who may see that part of the map, and
@@ -18,7 +20,8 @@ namespace SharpMUSH.Server.Controllers;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
-public class MapPicturesController(MapPictureService pictures, TileMapService tiles, MapLayerCatalog layers) : ControllerBase
+public class MapPicturesController(MapPictureService pictures, TileMapService tiles, MapLayerCatalog layers,
+	IOptionsWrapper<SharpMUSHOptions> options) : ControllerBase
 {
 	private const string Webp = "image/webp";
 	private const string Forever = "public, max-age=31536000, immutable";
@@ -27,10 +30,15 @@ public class MapPicturesController(MapPictureService pictures, TileMapService ti
 	public async Task<IActionResult> GetPicture(string name, CancellationToken ct) => Picture(await pictures.PictureAsync(name, ct));
 
 	[HttpGet("api/tile-maps")]
-	public async Task<ActionResult<TileMapsResponse>> GetSets() => Ok(await tiles.ListAsync() with { LayerKinds = await layers.ExtraAsync() });
+	public async Task<ActionResult<TileMapsResponse>> GetSets()
+		=> Ok(await tiles.ListAsync([.. Reported("GENRE"), .. Reported("SUBGENRE")]) with { LayerKinds = await layers.ExtraAsync() });
 
 	[HttpGet("api/tile-maps/{package}/{set}/preview.webp")]
 	public async Task<IActionResult> GetPreview(string package, string set) => Picture(await tiles.PreviewAsync($"{package}/{set}"));
+
+	/// <summary>What the game's MSSP report gives for <paramref name="variable"/>.</summary>
+	private string[] Reported(string variable) => options.CurrentValue.Mssp.Variables
+		.FirstOrDefault(pair => string.Equals(pair.Key, variable, StringComparison.OrdinalIgnoreCase)).Value ?? [];
 
 	private IActionResult Picture(SharpMUSH.Library.DiscriminatedUnions.Found<byte[]> found)
 	{

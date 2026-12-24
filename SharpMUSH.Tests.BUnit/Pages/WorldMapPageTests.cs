@@ -215,6 +215,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The layers a builder's page asked to see over the wilds' pictures.</summary>
 	public List<MapLayersRequest> LayersTried { get; } = [];
+	public IReadOnlyList<TileMapSummaryDto> TileSets { get; set; } = [Overworld];
 	public IReadOnlyList<MapLayerKind> LayerKinds { get; set; } = [];
 
 	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
@@ -285,7 +286,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		}
 		return path switch
 		{
-			"api/tile-maps" => Json(new TileMapsResponse([Overworld]) { LayerKinds = LayerKinds }),
+			"api/tile-maps" => Json(new TileMapsResponse(TileSets) { LayerKinds = LayerKinds }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
 			"api/maps/50" => Json(HarbourNow ?? HarbourMap),
 			"api/maps/51" => Json(CityMap),
@@ -959,6 +960,22 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`TILES #59=land/overworld");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`SEED #59=");
+	}
+
+	[Test]
+	public async Task TileSetsForTheGamesGenreHaveAHeadingOfTheirOwn()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles(null));
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Key = "stars/chart", Name = "Chart", SuitsGame = true }, WorldMapApiHandler.Overworld];
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+
+		await Assert.That(cut.Find(".map-settings-sets[aria-label=NavMapTilesSuited]").TextContent.Trim()).IsEqualTo("Chart");
+		await Assert.That(cut.Find(".map-settings-sets[aria-label=NavMapTilesOther]").TextContent.Trim()).IsEqualTo("Overworld");
 	}
 
 	[Test]

@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>A csempekészlet képként rajzolja meg a térkép helyeit. Válassz egyet, hogy alkalmazás előtt lásd a térképen.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>A játék műfajához</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Más csempekészletek</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nincs telepített csempekészlet. Telepíts egy csempetérkép-csomagot, hogy a térkép helyei képként jelenjenek meg.</value>
   </data>

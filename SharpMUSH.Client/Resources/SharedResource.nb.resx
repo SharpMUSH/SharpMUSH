@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Et flissett tegner stedene på kartet som bilder. Velg et for å se det på kartet før du tar det i bruk.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>For spillets sjanger</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Andre flissett</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Ingen flissett er installert. Installer en fliskartpakke for å tegne stedene på dette kartet som bilder.</value>
   </data>

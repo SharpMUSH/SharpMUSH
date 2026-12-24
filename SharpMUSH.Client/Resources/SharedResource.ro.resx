@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Un set de dale desenează locurile hărții ca imagini. Alege unul ca să îl vezi pe hartă înainte să îl aplici.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Pentru genul jocului</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Alte seturi de dale</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nu este instalat niciun set de dale. Instalează un pachet de hartă din dale pentru a desena locurile acestei hărți ca imagini.</value>
   </data>

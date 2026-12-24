@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Um conjunto de blocos desenha os lugares do mapa como imagens. Escolha um para vê-lo no mapa antes de aplicar.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Para o gênero do jogo</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Outros conjuntos de blocos</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nenhum conjunto de blocos está instalado. Instale um pacote de mapa de blocos para desenhar os lugares deste mapa como imagens.</value>
   </data>

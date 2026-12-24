@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Skup pločica crta mjesta na karti kao slike. Odaberite jedan da ga vidite na karti prije nego što ga primijenite.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Za žanr ove igre</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Drugi skupovi pločica</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nijedan skup pločica nije instaliran. Instalirajte paket karte s pločicama da se mjesta ove karte crtaju kao slike.</value>
   </data>

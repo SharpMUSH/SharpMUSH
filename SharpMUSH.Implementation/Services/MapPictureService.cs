@@ -68,6 +68,20 @@ public sealed class MapPictureService(
 		public bool Touches(int x, int y) => x * Side < Right && (x + 1) * Side > Left && y * Side < Bottom && (y + 1) * Side > Top;
 	}
 
+	/// <summary>The light and smoke that what stands in some pictures gives.</summary>
+	private sealed class Given
+	{
+		public HashSet<(TileGlowSpec Glow, int X, int Y)> Flames { get; } = [];
+		public HashSet<TileSmoke> Smokes { get; } = [];
+
+		public void Add(Recipe of)
+		{
+			bool Holds(int x, int y) => of.Fill?.Holds(x, y) ?? true;
+			Flames.UnionWith(TileDrawing.Flames(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side, Side, Side).Where(flame => Holds(flame.X, flame.Y)));
+			Smokes.UnionWith(TileDrawing.Smokes(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side, Side, Side).Where(smoke => Holds(smoke.X, smoke.Y)));
+		}
+	}
+
 	/// <summary>
 	/// The pictures that hold any place of <paramref name="window"/> on map <paramref name="number"/>, leaving out those with
 	/// nothing to draw. NotFound when it is no map of places <paramref name="viewer"/> may see, or no installed tile set
@@ -90,7 +104,7 @@ public sealed class MapPictureService(
 		var fill = Filled(map, set, lattice, edge);
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
-		var flames = new HashSet<(TileGlowSpec, int, int)>();
+		var given = new Given();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, fill, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
@@ -100,11 +114,11 @@ public sealed class MapPictureService(
 				var recipe = new Recipe(set, lattice, grid, map.Seed, x, y, apart, fill);
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
 				if (apart) things.AddRange(TileDrawing.Things(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
-				flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(flame => fill?.Holds(flame.X, flame.Y) ?? true));
+				given.Add(recipe);
 			}
 		}
 
-		var over = MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky"), Brought);
+		var over = MapLayers.Of(layers, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
 		var palettes = Palettes(map, set);
 		return new MapPicturesDto(map.Set, window.Level, Side, set.Frames, palettes, await PaletteAsync(map, palettes, viewer),
@@ -129,18 +143,18 @@ public sealed class MapPictureService(
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
 		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Layers), ct) is not TiledMap { Tried: true } map
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
-		var flames = new HashSet<(TileGlowSpec, int, int)>();
+		var given = new Given();
 		var (land, places) = await LandAsync(map, set, lattice, viewer, window.Level, box, null, ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (Part(land, set, lattice, x, y) is { } grid) flames.UnionWith(TileDrawing.Flames(set, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
+				if (Part(land, set, lattice, x, y) is { } grid) given.Add(new(set, lattice, grid, map.Seed, x, y, false, null));
 			}
 		}
 
 		var layers = await LayersAsync(map, window.Level, viewer, ct);
-		return MapLayers.Of(layers, set, lattice, places, flames, () => Sheet(set, set.SkySheet, "sky"), Brought);
+		return MapLayers.Of(layers, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 	}
 
 	/// <summary>

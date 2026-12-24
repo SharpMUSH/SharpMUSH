@@ -1,6 +1,6 @@
 // The layers over a map's tile pictures, for every view that draws them with WebGL 2. The game says what each layer draws and
 // which places it lies on (MapLayersDto). A layer is made of parts, and each kind of part is drawn one way: `glow` lights the
-// places it is on, `haze` lies on the ground as fog does, `tint` gives the land a colour, `particles` and `flock` are in the
+// places it is on, `haze` lies on the ground as fog does, `tint` gives the land a colour, `particles`, `plume` and `flock` are in the
 // air (particles.js, flock.js), `flash` is lightning, `backdrop` is behind the whole drawing, and `script` is a plugin's (scripts.js).
 //
 // Light, and how much of each layer lies on a place, are drawn small into two textures over the part of the map that has any,
@@ -20,6 +20,8 @@ import { lightning } from './lightning.js';
 
 /** The most layers of a level that lie on some of its places, light aside, and the most hazes and tints among all of them. */
 const COVERS = 8, HAZES = 4, TINTS = 8;
+/** How many puffs a column of smoke is made of. */
+const PUFFS = 9;
 /** Texels of light and cover to a tile, and the most either way. */
 const FINE = 8, WIDEST = 1536;
 /** The colour of the land under lightning. */
@@ -78,7 +80,7 @@ vec3 layered(vec3 colour, vec2 place, float soft, vec4 lamp, float height) {
         float thick = hazes[i].a * smoothstep(.45 - .45 * wisps, 1., here) * mix(.35, 1.15, wisps) * (1. - smoothstep(1., 20., height)) * (1. - .4 * lamp.a);
         // Haze is a little paler than the dark round it.
         vec3 pale = hazes[i].rgb * mix(hazePale, 1., lamp.a) * mix(shine, vec3(1.), .22 * deep);
-        colour = mix(colour, pale, airSteps(min(thick, .96), p, 7., soft));
+        colour = mix(colour, pale, airSteps(min(thick, .96), p, 14., soft));
     }
     return colour;
 }`;
@@ -108,8 +110,8 @@ function spots({ places, points }, step) {
  * @param {Layers} layers
  */
 export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
-    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }, lights = [], covers = [];
-    const made = { tint: [1, 1, 1], tints: [], hazes: [], particles: [], scripts: [], flocks: [], flash: 0, wavers: false, backdrop: false };
+    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity }, lights = [], covers = [], plumes = [];
+    const made = { tint: [1, 1, 1], tints: [], hazes: [], particles: [], scripts: [], flocks: [], flash: 0, wind: 0, wavers: false, backdrop: false };
     let coverMany = 0;
     const take = (px, py, reach) => {
         box.left = Math.min(box.left, px - reach); box.right = Math.max(box.right, px + reach);
@@ -147,8 +149,24 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
                 case 'haze':
                     made.hazes.push({ ink: [...ink(settings.colour), strength], move: settings.drift / 100, on: on() });
                     break;
-                case 'particles':
-                    made.particles.push({ ...settings, picture, wind: settings.carry * settings.wind / 100, count: settings.count * strength, ink: ink(settings.colour), on: on() });
+                case 'particles': {
+                    // The wind that is everywhere takes smoke along.
+                    if (!lying && Math.abs(settings.wind) > Math.abs(made.wind * 100)) made.wind = settings.wind / 100;
+                    // Less rain is fewer drops, and a weaker shaft of light is a dimmer one.
+                    const beams = settings.shape === 'shaft' && !picture;
+                    made.particles.push({
+                        ...settings, picture, wind: settings.carry * settings.wind / 100, count: settings.count * (beams ? 1 : strength),
+                        ink: ink(settings.colour).map(part => beams ? part * strength : part), on: on(),
+                    });
+                    break;
+                }
+                case 'plume':
+                    for (const [px, py] of lying ?? []) {
+                        const at = [(x + px * across) / 16, (y + py * down) / 16], start = phase(px, py) / 6.2832;
+                        for (let puff = 0; puff < PUFFS; puff++) {
+                            plumes.push(...at, settings.from, settings.rise, ...ink(settings.colour), strength, settings.size, settings.wind / 100, start, puff / PUFFS);
+                        }
+                    }
                     break;
                 case 'script':
                     if (script) made.scripts.push({ address: script, settings, places: lying && new Float32Array(lying.flatMap(([px, py]) => [(x + px * across) / 16, (y + py * down) / 16])) });
@@ -169,7 +187,7 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
     const flat = (list, most, value, size) => new Float32Array(Array.from({ length: most }, (_, i) => list[i] ? value(list[i]) : new Array(size).fill(0)).flat());
     const whole = (list, most) => new Int32Array(Array.from({ length: most }, (_, i) => list[i]?.on ?? -1));
     return {
-        ...made, lights: new Float32Array(lights), covers: new Float32Array(covers), coverMany, box: box.left < box.right ? box : null,
+        ...made, lights: new Float32Array(lights), covers: new Float32Array(covers), plumes: new Float32Array(plumes), coverMany, box: box.left < box.right ? box : null,
         uniforms: {
             tints: flat(made.tints, TINTS, one => one.ink, 4), tintOn: whole(made.tints, TINTS), hazes: flat(made.hazes, HAZES, one => one.ink, 4),
             hazeMove: flat(made.hazes, HAZES, one => [one.move], 1), hazeOn: whole(made.hazes, HAZES),
@@ -178,7 +196,7 @@ export function laid({ step, layers }, { x = 0, y = 0, across, down }) {
 }
 
 /** Whether a level's layers have anything that particles.js draws. */
-export const falls = made => made !== null && made.particles.length + made.scripts.length > 0;
+export const falls = made => made !== null && made.particles.length + made.plumes.length + made.scripts.length > 0;
 
 /** Whether a level's layers have lightning in them. */
 export const flashes = made => made !== null && made.flash > 0;

@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Un juego de teselas dibuja los lugares del mapa como imágenes. Elige uno para verlo en el mapa antes de aplicarlo.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Para el género del juego</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Otros juegos de teselas</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>No hay ningún juego de teselas instalado. Instala un paquete de mapa de teselas para dibujar los lugares de este mapa como imágenes.</value>
   </data>

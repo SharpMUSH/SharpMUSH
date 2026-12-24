@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Et feltsæt tegner kortets steder som billeder. Vælg et for at se det på kortet, før du anvender det.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Til spillets genre</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Andre feltsæt</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Der er ikke installeret noget feltsæt. Installer en feltkortpakke for at tegne dette korts steder som billeder.</value>
   </data>

@@ -190,16 +190,14 @@ public class PackagesController(
 
 	/// <summary>
 	/// How a package installed from the bundled catalogue is listed: the title and description in its embedded manifest,
-	/// and whether it is a bridge, by the server's catalogue or by the manifest's <c>bridge:</c>. A package from elsewhere
-	/// has none of them.
+	/// and whether it calls itself a bridge there. A package from elsewhere has none of them.
 	/// </summary>
 	private (string? Title, bool Bridge, string? Description) BundledListing(InstalledPackageRecord package) =>
 		BundledPackages.IsCatalogueSource(package.SourceRepo) && BundledPackages.Contains(package.Id)
 			? BundledListings.GetOrAdd(package.Id, id => manifests.ParseManifest(BundledPackages.ManifestYaml(id)) switch
 			{
-				ParsedPackageManifest parsed => (parsed.Manifest.Title,
-					parsed.Manifest.Bridge || BundledPackages.All.Any(p => p.PackageId == id && p.Bridge), parsed.Manifest.Description),
-				_ => (null, BundledPackages.All.Any(p => p.PackageId == id && p.Bridge), null),
+				ParsedPackageManifest parsed => (parsed.Manifest.Title, parsed.Manifest.Bridge, parsed.Manifest.Description),
+				_ => (null, false, null),
 			})
 			: (null, false, null);
 
@@ -710,9 +708,7 @@ public class PackagesController(
 		var entries = BundledPackages.All
 			.Select(descriptor => manifests.ParseManifest(BundledPackages.ManifestYaml(descriptor.PackageId)) switch
 			{
-				ParsedPackageManifest { Manifest: var manifest } => PackageRepoEntry.From(descriptor.PackageId, manifest, [])
-					with
-				{ Bridge = manifest.Bridge || descriptor.Bridge },
+				ParsedPackageManifest { Manifest: var manifest } => PackageRepoEntry.From(descriptor.PackageId, manifest, []),
 				PackageManifestFailure => new PackageRepoEntry(descriptor.PackageId, null, null, null, [])
 			})
 			.ToList();

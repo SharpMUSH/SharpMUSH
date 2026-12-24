@@ -17,6 +17,9 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 {
 	/// <summary>What may fly or fall over the land, for a sky layer's <c>sprite</c>.</summary>
 	public IReadOnlyList<TilePaletteNameDto> Sky { get; init; } = [];
+
+	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
+	public bool SuitsGame { get; init; }
 }
 
 /// <param name="Id">The ground's id in its set.</param>
@@ -29,7 +32,7 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 
 public sealed record TilePaletteNameDto(string Id, string Name);
 
-/// <summary>Every tile set the game has installed, in the order they were installed.</summary>
+/// <summary>Every tile set the game has installed: those that suit its genre first, then in the order they were installed.</summary>
 public sealed record TileMapsResponse(IReadOnlyList<TileMapSummaryDto> Sets)
 {
 	/// <summary>The kinds of layer that packages and plugins bring, besides <see cref="MapLayerKinds.BuiltIn"/>.</summary>

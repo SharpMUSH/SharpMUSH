@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Ein Kachelsatz zeichnet die Orte der Karte als Bilder. Wähle einen aus, um ihn auf der Karte zu sehen, bevor du ihn anwendest.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Passend zum Genre des Spiels</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Andere Kachelsätze</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Kein Kachelsatz ist installiert. Installiere ein Kachelkarten-Paket, um die Orte dieser Karte als Bilder zu zeichnen.</value>
   </data>

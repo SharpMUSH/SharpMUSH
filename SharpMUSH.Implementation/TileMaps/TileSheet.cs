@@ -75,3 +75,8 @@ public sealed class TileSheet
 		return sheet;
 	}
 }
+
+/// <summary>Smoke that rises over a map.</summary>
+/// <param name="X">Where the foot of what it rises from is, in pixels of the map.</param>
+/// <param name="From">How far over the foot it starts, in tiles.</param>
+public readonly record struct TileSmoke(Library.Models.Packages.TileSmokeSpec Spec, int X, int Y, double From);

@@ -292,13 +292,27 @@ public class DefaultPackagesBootstrapService(
 				packageId, already.Version, manifest.Version);
 		}
 
+		if (PackageThemeFiles.NeedsFiles(manifest))
+		{
+			switch (await PackageThemeFiles.LoadAsync(manifest, BundledPackages.Files(packageId), cancellationToken))
+			{
+				case PackageManifest loaded:
+					manifest = loaded;
+					break;
+				case Error<string> error:
+					logger.LogError("Bundled {PackageId} cannot be read: {Problem}", packageId, error.Value);
+					return;
+			}
+		}
+
 		// Resolve any pre-existing conflicts in favor of what is already present (a game migrating
 		// off old hardcoded seeding) so the install never clobbers an admin's customizations.
 		var plan = await installer.PlanAsync(manifest, cancellationToken: cancellationToken);
 		if (plan.IsBlocked)
 		{
 			logger.LogWarning("Cannot install {PackageId} (unresolved target, unmet dependency or missing plugin): {Issues}",
-				packageId, string.Join("; ", plan.DependencyIssues.Select(i => i.PackageId)));
+				packageId, string.Join("; ", plan.DependencyIssues.Select(i => i.PackageId)
+					.Concat((plan.TileMaps ?? []).Where(t => t.Action is PackageThemeAction.Blocked).Select(t => $"{t.Id}: {t.Detail}"))));
 			return;
 		}
 

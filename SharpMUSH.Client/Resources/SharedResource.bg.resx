@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Наборът плочки рисува местата на картата като картинки. Изберете един, за да го видите на картата, преди да го приложите.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>За жанра на играта</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Други набори плочки</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Няма инсталиран набор плочки. Инсталирайте пакет с карта от плочки, за да се рисуват местата на тази карта като картинки.</value>
   </data>

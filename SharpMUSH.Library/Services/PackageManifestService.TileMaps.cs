@@ -25,14 +25,18 @@ public partial class PackageManifestService
 	/// <summary>The most palettes one set may have, besides its own.</summary>
 	public const int MaxTilePalettes = 12;
 
+	/// <summary>The most genres one set may name.</summary>
+	public const int MaxTileMapGenres = 24;
+
 	/// <summary>The most kinds of creature, leaf or snow one set may have.</summary>
 	public const int MaxTileSky = 24;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "size", "style", "ground", "ways", "palettes", "light", "sky");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "size", "style", "ground", "ways", "palettes", "light", "sky");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "stray", "soft", "shadow", "light", "flame");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileSkyKeys = Keys("id", "name", "file", "variants", "frames", "motion", "speed", "height");
@@ -146,12 +150,21 @@ public partial class PackageManifestService
 			{
 				Size = _size,
 				Smooth = _smooth,
+				Genres = Genres(entry, path),
 				Ways = ways,
 				Palettes = palettes,
 				Light = Light(entry, path),
 				Sky = sky,
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
+		}
+
+		private IReadOnlyList<string> Genres(Dictionary<string, object?> entry, string path)
+		{
+			var genres = Strings(entry, "genres").Select(genre => genre.Trim()).Where(genre => genre.Length > 0)
+				.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+			if (genres.Count > MaxTileMapGenres) Error($"{path}.genres", $"A tile set names at most {MaxTileMapGenres} genres.");
+			return genres;
 		}
 
 		private TileGroundSpec Ground(Dictionary<string, object?> entry, string path, IReadOnlyList<TileGroundSpec> before)
@@ -238,13 +251,15 @@ public partial class PackageManifestService
 			Variants = Number(entry, "variants", path, 1, 1, 32),
 			Frames = Frames(entry, path),
 			Chance = Share(entry, path, 1),
-			Group = Switch(entry, "group", path),
+			Group = Switch(entry, "group", path) | Switch(entry, "landmark", path),
+			Landmark = Switch(entry, "landmark", path),
 			Between = Switch(entry, "between", path),
 			Stray = Number(entry, "stray", path, 0, 0, _size / 2),
 			Soft = Number(entry, "soft", path, 0, 0, 100),
 			Shadow = Number(entry, "shadow", path, 0, 0, _size * 3 / 2),
 			Light = Lights(entry, path),
 			Flame = Flame(entry, path),
+			Smoke = Smoke(entry, path),
 		};
 
 		private TileGlowSpec? Flame(Dictionary<string, object?> entry, string path)
@@ -252,6 +267,25 @@ public partial class PackageManifestService
 			if (entry.GetValueOrDefault("flame") is not null && entry.GetValueOrDefault("light") is null)
 				Error($"{path}.flame", "A flame burns where the picture has a 'light'.");
 			return Glow(entry, "flame", path, KnownTileFlameKeys);
+		}
+
+		private TileSmokeSpec? Smoke(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("smoke") is null) return null;
+			(var smoke, path) = (Map(entry, "smoke", $"{path}.smoke", KnownTileSmokeKeys), $"{path}.smoke");
+			var variants = Number(entry, "variants", path, 1, 1, 32);
+			var at = (smoke.GetValueOrDefault("at") as List<object?> ?? []).Select(point => point switch
+			{
+				List<object?> { Count: 2 } given => new TilePoint(Whole(given[0]?.ToString(), $"{path}.at", -2 * _size, 2 * _size), Whole(given[1]?.ToString(), $"{path}.at", -4 * _size, 0)),
+				_ => null,
+			}).ToList();
+			if (at.All(point => point is null) || at.Count != 1 && at.Count != variants)
+				Error($"{path}.at", $"'at' needs one point, or one for each of the {variants} variants with null for one without. A point is [across, down], in pixels from the picture's bottom middle.");
+			var plume = MapDrawing.Plume;
+			var colour = TileColours.Read(Text(smoke, "colour") ?? plume.Field("colour")!.Default!.Value.Text);
+			if (colour is null) Error($"{path}.colour", "'colour' needs a colour such as \"#c8c4c0\", in quotes.");
+			double Of(string id) => plume.Field(id) is { } field ? Amount(smoke, id, path, field.Default!.Value.Number, field.Least, field.Most) : 0;
+			return new(at, colour ?? 0, Number(smoke, "strength", path, 60, 0, 100), Of("size"), Of("rise"));
 		}
 
 		private List<TileLight> Lights(Dictionary<string, object?> entry, string path)

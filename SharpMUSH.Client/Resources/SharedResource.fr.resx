@@ -10003,6 +10003,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Un jeu de tuiles dessine les lieux de la carte en images. Choisissez-en un pour le voir sur la carte avant de l'appliquer.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Pour le genre du jeu</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Autres jeux de tuiles</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Aucun jeu de tuiles n'est installé. Installez un paquet de carte en tuiles pour dessiner les lieux de cette carte en images.</value>
   </data>

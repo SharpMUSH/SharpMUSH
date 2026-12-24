@@ -1,0 +1,217 @@
+format: "1.34"
+package: tiles-historical
+title: Historical Tiles
+version: 1.0.0
+kind: tile_map
+category: Tile Maps
+authors: [SharpMUSH]
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+description: A classical coast, an industrial city and a front line, for painted World maps.
+requires_server: ">=0.1"
+
+# These sets come with the World map: a game gets them when it installs that.
+depends:
+  - package: world-map
+    version: ">=1.0"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+
+tile_maps:
+  - id: middle-sea
+    name: Middle Sea
+    genres: [Historical, Spiritual, Mythology, Classical Fantasy, Christian Fiction, Alternate History]
+    size: 32
+    light: { blur: 25, clouds: 8 }
+    ground:
+      - { id: water, types: [water, river, lake, sea, ocean, stream], tiles: tiles/middle-sea/water.png, texture: true, frames: 4, liquid: true, deep: tiles/middle-sea/deep.png, foam: tiles/middle-sea/foam.png }
+      - { id: sand, types: [sand, beach, shore, desert], tiles: tiles/middle-sea/sand.png, texture: true, bank: tiles/middle-sea/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/middle-sea/grass.png
+        texture: true
+        bank: tiles/middle-sea/bank.png
+        rim: tiles/middle-sea/rim-grass.png
+        cover:
+          - { file: tiles/middle-sea/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/middle-sea/trees.png, variants: 3, frames: 4, chance: 0.04, shadow: 11, stray: 6 }
+          - { file: tiles/middle-sea/boulders.png, variants: 3, chance: 0.05, shadow: 8, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/middle-sea/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/middle-sea/forest.png
+        texture: true
+        bank: tiles/middle-sea/bank.png
+        rim: tiles/middle-sea/rim-forest.png
+        cover: [ { file: tiles/middle-sea/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - { id: vineyard, types: [vineyard, farm, farmland, orchard], tiles: tiles/middle-sea/soil.png, texture: true, straight: true, bank: tiles/middle-sea/bank.png, cover: [ { file: tiles/middle-sea/vines.png, variants: 2 } ] }
+      - { id: cypress, types: [cypress, grove, sacred], on: grass, cover: [ { file: tiles/middle-sea/cypress.png, variants: 2, frames: 4, shadow: 6, between: true, stray: 3 } ] }
+      - { id: ruins, types: [ruins, ruin], on: grass, cover: [ { file: tiles/middle-sea/ruins.png, variants: 3, shadow: 14 } ] }
+      - { id: village, types: [village, hamlet, settlement], on: grass, cover: [ { file: tiles/middle-sea/villas.png, variants: 8, shadow: 14, stray: 2, light: [[0, -6, 44]] } ] }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/middle-sea/rock.png
+        texture: true
+        cliff: tiles/middle-sea/cliff.png
+        cover:
+          - { file: tiles/middle-sea/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/middle-sea/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - id: paving
+        types: [plaza, square, paving, forum, agora]
+        tiles: tiles/middle-sea/paving.png
+        texture: true
+        straight: true
+        bank: tiles/middle-sea/quay.png
+        rim: tiles/middle-sea/kerb-light.png
+        rim_shade: tiles/middle-sea/kerb-dark.png
+        cover: [ { file: tiles/middle-sea/cypress.png, variants: 2, frames: 4, chance: 0.1, shadow: 6 } ]
+      - { id: city, types: [city, town, street, market], on: paving, cover: [ { file: tiles/middle-sea/villas.png, variants: 8, shadow: 14, light: [[0, -6, 44]] } ] }
+      - { id: temple, types: [temple, shrine, church, oracle], on: paving, cover: [ { file: tiles/middle-sea/great-temple.png, landmark: true, shadow: 40, light: [[0, -6, 60]] }, { file: tiles/middle-sea/temple.png, shadow: 18, light: [[0, -6, 60]] } ] }
+      - { id: arena, types: [arena, theatre, stadium], on: paving, cover: [ { file: tiles/middle-sea/arena.png, landmark: true, shadow: 40 }, { file: tiles/middle-sea/arena.png, shadow: 18 } ] }
+      - { id: harbour, types: [harbour, port, ship], on: water, cover: [ { file: tiles/middle-sea/ship.png, frames: 2, shadow: 14 } ] }
+    ways:
+      - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13 }
+      - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15 }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/middle-sea/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: dusk, name: Dusk, grade: { hue: -10, saturation: 12, brightness: -8 }, light: { glow: 40, blur: 30 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: gull, name: Gulls, file: tiles/middle-sea/gull.png, frames: 2, speed: 1.6, height: 2.5 }
+  - id: steamworks
+    name: Steamworks
+    genres: [Historical, Steampunk, Alternate History, Frankenstein, Detective, Discworld]
+    size: 32
+    light: { mist: 18, blur: 25 }
+    ground:
+      - { id: water, types: [water, river, lake, sea, ocean, stream], tiles: tiles/steamworks/water.png, texture: true, frames: 4, liquid: true, deep: tiles/steamworks/deep.png, foam: tiles/steamworks/foam.png }
+      - { id: sand, types: [sand, beach, shore, desert], tiles: tiles/steamworks/sand.png, texture: true, bank: tiles/steamworks/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/steamworks/grass.png
+        texture: true
+        bank: tiles/steamworks/bank.png
+        rim: tiles/steamworks/rim-grass.png
+        cover:
+          - { file: tiles/steamworks/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/steamworks/trees.png, variants: 3, frames: 4, chance: 0.05, shadow: 11, stray: 6 }
+          - { file: tiles/steamworks/boulders.png, variants: 3, chance: 0.02, shadow: 8, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/steamworks/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/steamworks/forest.png
+        texture: true
+        bank: tiles/steamworks/bank.png
+        rim: tiles/steamworks/rim-forest.png
+        cover: [ { file: tiles/steamworks/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - { id: village, types: [village, hamlet, settlement], on: grass, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: 14, stray: 2, chance: 0.9, light: [[0, -4, 44]], smoke: { at: [[-11, -50], null, [-11, -50], null, [-11, -50], [11, -50], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/steamworks/rock.png
+        texture: true
+        cliff: tiles/steamworks/cliff.png
+        cover:
+          - { file: tiles/steamworks/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/steamworks/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - id: paving
+        types: [plaza, square, paving, street, market]
+        tiles: tiles/steamworks/paving.png
+        texture: true
+        straight: true
+        bank: tiles/steamworks/quay.png
+        rim: tiles/steamworks/kerb-light.png
+        rim_shade: tiles/steamworks/kerb-dark.png
+        cover: [ { file: tiles/steamworks/lamp.png, chance: 0.22, shadow: 4, light: [[0, -26, 60]] } ]
+      - { id: city, types: [city, town, houses, slum], on: paving, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: 14, light: [[0, -4, 44]], smoke: { at: [[-11, -50], null, [-11, -50], null, [-11, -50], [11, -50], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
+      - { id: works, types: [factory, works, industry, foundry, mill, gasworks], on: paving, cover: [ { file: tiles/steamworks/works.png, variants: 3, shadow: 18, light: [[0, -6, 50]], smoke: { at: [[-11, -74], [-13, -74], null], colour: "#5c5450", strength: 75, size: 1.6, rise: 3.2 } } ] }
+      - { id: clock, types: [clock, tower, hall, palace], on: paving, cover: [ { file: tiles/steamworks/clock.png, shadow: 14, light: [[0, -58, 60]] } ] }
+      - { id: station, types: [station, terminus, depot], on: paving, cover: [ { file: tiles/steamworks/station.png, landmark: true, shadow: 40, light: [[0, -6, 60]] }, { file: tiles/steamworks/halt.png, shadow: 18, light: [[0, -6, 60]] } ] }
+    ways:
+      - { id: rail, types: [rail, railway, tracks, train], joins: [station], tiles: tiles/steamworks/rail.png, rim: tiles/steamworks/rail-rim.png, width: 16, turn: true }
+      - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15 }
+      - { id: track, types: [road, path, trail], joins: [village], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12 }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/steamworks/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: smog, name: Smog, grade: { saturation: -30, hue: -12, contrast: -10 }, light: { mist: 45, blur: 30 } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: airship, name: Airships, file: tiles/steamworks/airship.png, frames: 2, speed: 0.6, height: 4 }
+  - id: front-line
+    name: Front Line
+    genres: [Historical, World War II, Military Science Fiction, Alternate History, Time Travel]
+    size: 32
+    light: { mist: 18, blur: 20 }
+    ground:
+      - { id: water, types: [water, river, lake, sea, ocean, stream], tiles: tiles/front-line/water.png, texture: true, frames: 4, liquid: true, deep: tiles/front-line/deep.png, foam: tiles/front-line/foam.png }
+      - { id: sand, types: [sand, beach, shore, desert], tiles: tiles/front-line/sand.png, texture: true, bank: tiles/front-line/bank-sand.png }
+      - id: grass
+        types: [grass, plains, plain, field, grassland, meadow]
+        tiles: tiles/front-line/grass.png
+        texture: true
+        bank: tiles/front-line/bank.png
+        rim: tiles/front-line/rim-grass.png
+        cover:
+          - { file: tiles/front-line/bush.png, chance: 0.05, stray: 8 }
+          - { file: tiles/front-line/trees.png, variants: 3, frames: 4, chance: 0.05, shadow: 11, stray: 6 }
+          - { file: tiles/front-line/boulders.png, variants: 3, chance: 0.02, shadow: 8, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/front-line/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - id: forest
+        types: [forest, wood, woods]
+        tiles: tiles/front-line/forest.png
+        texture: true
+        bank: tiles/front-line/bank.png
+        rim: tiles/front-line/rim-forest.png
+        cover: [ { file: tiles/front-line/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+      - { id: field, types: [farm, farmland, wheat, crops], tiles: tiles/front-line/field.png, texture: true, straight: true, bank: tiles/front-line/bank.png }
+      - { id: mud, types: [mud, no-mans-land, battlefield, wasteland], tiles: tiles/front-line/mud.png, texture: true, bank: tiles/front-line/bank.png, cover: [ { file: tiles/front-line/craters.png, variants: 3, chance: 0.35, stray: 6 }, { file: tiles/front-line/stumps.png, variants: 3, chance: 0.15, shadow: 6, stray: 8 } ] }
+      - { id: wire, types: [wire, barricade], on: mud, cover: [ { file: tiles/front-line/wire.png, variants: 2 } ] }
+      - { id: crater, types: [crater, craters], on: mud, cover: [ { file: tiles/front-line/craters.png, variants: 3, stray: 4 } ] }
+      - { id: tanks, types: [tank, tanks, armour], on: mud, cover: [ { file: tiles/front-line/tanks.png, variants: 2, shadow: 15, stray: 4 } ] }
+      - { id: bunker, types: [bunker, pillbox, fort, base], on: mud, cover: [ { file: tiles/front-line/bunker.png, shadow: 20 } ] }
+      - { id: gun, types: [gun, battery, flak, artillery], on: grass, cover: [ { file: tiles/front-line/gun.png, shadow: 14 } ] }
+      - { id: camp, types: [camp, tents, headquarters], on: grass, cover: [ { file: tiles/front-line/camp.png, variants: 2, shadow: 15 } ] }
+      - { id: ruins, types: [ruins, ruin, rubble], on: mud, cover: [ { file: tiles/front-line/ruins.png, variants: 6, shadow: 14, stray: 2, smoke: { at: [[0, -20], null, null, null, [0, -20], null], colour: "#3c3836", strength: 70, size: 1.3, rise: 3 } } ] }
+      - { id: village, types: [village, town, city, hamlet, settlement], on: grass, cover: [ { file: tiles/front-line/houses.png, variants: 6, shadow: 14, stray: 2, light: [[0, -4, 40]], smoke: { at: [[8, -42], null, null, [-8, -42], null, null], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - id: rock
+        types: [mountain, mountains, rock, peak]
+        tiles: tiles/front-line/rock.png
+        texture: true
+        cliff: tiles/front-line/cliff.png
+        cover:
+          - { file: tiles/front-line/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
+          - { file: tiles/front-line/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+      - { id: airfield, types: [airfield, runway, plaza, square, paving, street], tiles: tiles/front-line/runway.png, texture: true, straight: true, rim: tiles/front-line/kerb.png }
+      - { id: parked, types: [plane, planes, aircraft], on: airfield, cover: [ { file: tiles/front-line/parked.png, variants: 2, shadow: 16 } ] }
+      - { id: hangar, types: [hangar, warehouse, depot], on: airfield, cover: [ { file: tiles/front-line/hangar.png, landmark: true, shadow: 40 }, { file: tiles/front-line/bunker.png, shadow: 18 } ] }
+    ways:
+      - { id: trench, types: [trench, trenches, dugout], tiles: tiles/front-line/trench.png, rim: tiles/front-line/bags.png, joins: [bunker], width: 14, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, airfield, camp], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14 }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village], tiles: tiles/front-line/bridge.png, rim: tiles/front-line/bridge-rim.png, width: 15, turn: true }
+    palettes:
+      - { id: night, name: Night, colours: tiles/front-line/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: newsreel, name: Newsreel, grade: { saturation: -95, contrast: 18, shadows: "#1c1814", highlights: "#f4ead8" } }
+      - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
+    sky:
+      - { id: plane, name: Planes, file: tiles/front-line/plane.png, frames: 2, speed: 2.6, height: 5 }
+
+# Kinds of layer that a builder can put on any map.
+map_layers:
+  - id: smog
+    name: Smog
+    fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
+    parts:
+      - { draw: tint, set: { colour: "#b09a78", strength: 50 } }
+      - { draw: haze, set: { colour: "#a8946e", strength: 48, drift: 16 } }
+      - { draw: particles, set: { shape: flake, colour: "#4a4440", count: 420, size: 1.6, fall: 0.5, height: 5, carry: 3, sway: 0.6 } }
+  - id: barrage
+    name: Barrage
+    fields: [strength, { id: wind, name: Wind, type: number, least: -100, most: 100, default: 20 }]
+    parts:
+      - { draw: tint, set: { colour: "#6e6258", strength: 60 } }
+      - { draw: haze, set: { colour: "#8a8078", strength: 36, drift: 34 } }
+      - { draw: flash, set: { strength: 70 } }
+      - { draw: particles, set: { shape: spark, colour: "#ff9a4a", count: 160, size: 2, fall: -1, height: 4, carry: 6, sway: 0.5 } }

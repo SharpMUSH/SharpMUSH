@@ -6,6 +6,7 @@
   "aliases": ["tile pictures", "tile maps", "map`tiles"],
   "listedIn": ["@world"],
   "sections": [
+    {"id": "list", "heading": "Sets that come with the map", "lookup": "world tile list", "aliases": ["tile set list"]},
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
     {"id": "palettes", "heading": "Palettes", "lookup": "world palettes", "aliases": ["map`palette"]},
@@ -29,24 +30,39 @@
 
 A tile set draws the painted places of a square or hex map as pictures on the portal's World map: moving water, coasts, forests, mountains, roads and towns. Text clients see the map without them.
 
-Install a tile map package from the portal's Packages page, then name its set on the map in `` MAP`TILES ``, as `<package>/<set>`. A map without one takes that of the map it is in; `none` draws it plain.
+Sets for many genres come with the World map, and other packages bring more. Name one on the map in `` MAP`TILES ``, as `<package>/<set>`. A map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
-> &MAP`TILES Wilds=tiles-overworld/overworld
+> &MAP`TILES Wilds=tiles-fantasy/overworld
 ```
 
 Output: ``Wilds/MAP`TILES - Set.``
 
 In the portal, open the map, pick Edit map, then Map settings. It shows each choice on the map before it is applied.
 
+- [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
 - [world tile types]: which picture a terrain type gets
-- [world palettes]: seasons, night, and palettes chosen by softcode
-- [world own palettes]: colours of your own
+- [world palettes], [world own palettes]: seasons, night, your own
 - [world light]: glow, clouds, mist and blur
 - [world tile layers]: torches, fog, darkness, weather and birds
 - [world tiles 3d]: the same pictures in the 3D view
 - [world tile sets]: pixel and smooth sets, and making one
+
+## Sets that come with the map
+
+- `tiles-fantasy`: `overworld`, `land` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`
+- `tiles-modern`: `city`, `manor-house`
+- `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`
+- `tiles-horror`: `gothic`
+- `tiles-historical`: `middle-sea`, `steamworks`, `front-line`
+- `tiles-adventure`: `lost-jungle`, `wasteland`
+
+Map settings lists the sets that suit the game's `GENRE` and `SUBGENRE` first. Both are MSSP settings.
+
+Each package's page in the portal shows its sets, with the terrain types every one draws. Some types, such as a castle, are one large picture when four places in a square have them and stand alone.
+
+The packages can be removed like any other. A map that uses a set of a removed package is drawn plain.
 
 ## A small island
 
@@ -58,7 +74,7 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 > @world/paint Isle/5,8:9,11=forest
 > @world/paint Isle/14,8:18,11=mountain
 > @world/paint Isle/8,4:10,6=village
-> &MAP`TILES Isle=tiles-overworld/overworld
+> &MAP`TILES Isle=tiles-fantasy/overworld
 > &MAP`SEED Isle=41
 ```
 
@@ -217,7 +233,7 @@ Isle/MAP`LAYERS`HEARTHS - Set.
 Isle/MAP`LAYERS`BEACON - Set.
 ```
 
-A tile set can bring light of its own: torches with a flame, lava, glowing crystals. They need no layer.
+A tile set can bring light of its own: torches with a flame, lava, glowing crystals. It can bring smoke too, which leans with the wind of the weather. They need no layer.
 
 ## Fog
 
@@ -279,7 +295,7 @@ A `sky` layer puts something in the air. Birds cross the map with their shadow o
 - `sprite`: one of the tile set's sky pictures; Map settings lists them
 - `count`: how many are in view at the most, 1 to 60; 3 when left out
 
-The Overworld set has `gull`, `crow`, `leaf` and `snow`, Painted Land has `gull`, `crow`, `leaf` and `dragon`, and Cavern has `bat` and `drop`.
+`tiles-fantasy/overworld` has `gull`, `crow`, `leaf` and `snow`, for example, and `tiles-fantasy/cavern` has `bat` and `drop`.
 
 ```sharp
 > &MAP`LAYERS`WINTER Isle={"kind":"sky","sprite":"snow","count":40}
@@ -341,10 +357,10 @@ Open maps ask again every minute.
 
 ## Layers from packages
 
-A package can bring kinds of layer of its own, with settings of their own. Map settings lists them with the others. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the layer is not drawn, and Map settings says so.
+A package can bring kinds of layer of its own, with settings of their own. Map settings lists them with the others; the packages of [world tile list] bring petals, sunbeams, falling leaves, neon rain, grave mist, smog, dust storms and more. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the layer is not drawn, and Map settings says so.
 
 ```sharp
-> &MAP`LAYERS`SPRING Isle={"kind":"blossom/petals","strength":80}
+> &MAP`LAYERS`SPRING Isle={"kind":"tiles-fantasy/petals","strength":80}
 ```
 
 Output: ``Isle/MAP`LAYERS`SPRING - Set.``

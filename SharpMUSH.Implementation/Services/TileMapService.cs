@@ -46,8 +46,8 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 	private readonly ConcurrentDictionary<string, (StoredTileMap Stored, TileSet Set)> _ready = new(StringComparer.Ordinal);
 	private readonly ConcurrentDictionary<string, byte[]> _previews = new(StringComparer.Ordinal);
 
-	/// <summary>Every installed set, for the map settings.</summary>
-	public async ValueTask<TileMapsResponse> ListAsync()
+	/// <summary>Every installed set, for the map settings: those made for one of <paramref name="genres"/> first.</summary>
+	public async ValueTask<TileMapsResponse> ListAsync(IReadOnlyCollection<string>? genres = null)
 	{
 		var sets = new List<TileMapSummaryDto>();
 		foreach (var stored in (await LoadAsync()).Sets)
@@ -58,10 +58,11 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits)
 			{
 				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
+				SuitsGame = genres is not null && stored.Set.Genres.Intersect(genres, StringComparer.OrdinalIgnoreCase).Any(),
 			});
 		}
 
-		return new(sets);
+		return new([.. sets.OrderByDescending(set => set.SuitsGame)]);
 	}
 
 	/// <summary>What places may be drawn as, with the colours each brings.</summary>

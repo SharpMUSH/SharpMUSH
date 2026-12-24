@@ -1,8 +1,8 @@
-// Rain, snow and whatever else is made of many small things in the air over a level, for every view that draws a map with
+// Rain, snow, smoke and whatever else is made of many small things in the air over a level, for every view that draws a map with
 // WebGL 2. Each is numbers alone, the settings of a layer's `particles`, and maybe a small picture, so one shader draws them all. Nothing is kept from one frame to the
 // next: where a drop is follows from its number and the time, over ground that it stays with as the view moves.
 
-import { program, texture } from './gl.js';
+import { program, squares, texture } from './gl.js';
 import { LYING } from './layers.js';
 import { scripts } from './scripts.js';
 
@@ -14,19 +14,29 @@ const COUNTED = 48 * 32;
 const NEAREST = 0.5;
 /** The most tiles high that weather over a few places starts, so it is seen to be over them. */
 const OVER = 3;
-const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3, picture: 4 };
+const SHAPES = { streak: 0, grain: 1, flake: 2, spark: 3, picture: 4, shaft: 5 };
 /** The texture unit that a picture is on: the first are the pictures', the palette's and the layers'. */
 const UNIT = 4;
 
 /** How much larger than their own size drops are over a view this many tiles across or down, so they are as many and as large on the screen however far it is. */
 export const strewn = tiles => Math.max(NEAREST, 2 ** Math.ceil(Math.log2(Math.max(tiles, 1) / ROOM)));
 
+// `view` takes tiles to the canvas, `scale` is the pixels of a tile one away, and `shone` gives a colour the light at a place on the ground, `high` over it.
+const AIR = `
+uniform mat4 view; uniform float base, time, scale, pale; uniform vec2 canvas;${LYING}
+vec3 shone(vec3 colour, vec2 ground, Covers over, float high) {
+    // Lamps light only what is near the ground.
+    vec4 lamp = lampOn(ground * 16.) * (1. - smoothstep(1., 5., high));
+    vec3 dim = mix(tinted(over) * pale, vec3(1.), .45);
+    return colour * mix(mix(dim, vec3(1.), .6 * lamp.a) + .5 * lamp.rgb, vec3(1.1), .7 * flash);
+}`;
+
 // `size` is a drop's width and length in tiles and how far it sways; `goes` its wind, its fall, how high it starts and how long it
 // takes to come down; `cut` a picture's height for its width, its frames and how many of them a second. `strewn` is the middle of the view, how far drops are strewn and how much larger they are.
 const DROP = `#version 300 es
 precision highp float; precision highp int;
-uniform mat4 view; uniform float base, time, seed, ring, scale, round, pale; uniform int shape, on;
-uniform vec2 canvas; uniform vec3 size, strewn, colour; uniform vec4 goes, bounds; uniform vec3 cut;${LYING}
+uniform float seed, ring, round; uniform int shape, on;
+uniform vec3 size, strewn, colour; uniform vec4 goes, bounds; uniform vec3 cut;${AIR}
 out vec2 way; flat out vec4 ink; flat out float wide; flat out float frame;
 vec4 chance(uint one, uint turn) {
     uvec4 v = uvec4(one, turn, uint(seed), 77u) * 1664525u + 1013904223u;
@@ -67,7 +77,12 @@ void main() {
         if (goes.y <= 0. || shape != 0) shows *= min(1., (1. - gone) * 6.);
         ink = vec4(1., 1., 1., shows);
         wide = thin;
-        if (shape == 0) {
+        if (shape == 5) {
+            // It stands on the ground and leans over by its length.
+            vec4 head = view * vec4(foot + vec3(size.y, goes.z - high, 0.), 1.), end = corner.y > 0. ? head : view * vec4(foot - vec3(0., high, 0.), 1.);
+            gl_Position = end + vec4(corner.x * thin / canvas.x * end.w, 0., 0., 0.);
+            ink.a *= pow(.5 + .5 * sin(time * .35 + own.w * 6.28), 1.5);
+        } else if (shape == 0) {
             vec3 speed = vec3(goes.x, -goes.y, 0.);
             vec4 tail = view * vec4(foot - normalize(speed) * size.y * (.7 + .6 * own.w), 1.);
             vec2 along = (at.xy / at.w - tail.xy / tail.w) * canvas;
@@ -87,10 +102,7 @@ void main() {
             gl_Position = at + vec4(corner * tall * thin * reach / canvas * at.w, 0., 0.);
         }
     }
-    // Lamps light only what is near the ground.
-    vec4 lamp = lampOn(ground * 16.) * (1. - smoothstep(1., 5., high));
-    vec3 dim = mix(tinted(over) * pale, vec3(1.), .45);
-    ink.rgb = colour * (shape == 3 ? vec3(1.) : mix(mix(dim, vec3(1.), .6 * lamp.a) + .5 * lamp.rgb, vec3(1.1), .7 * flash));
+    ink.rgb = shape == 3 || shape == 5 ? colour : shone(colour, ground, over, high);
 }`;
 
 const DROP_INK = `#version 300 es
@@ -105,6 +117,7 @@ void main() {
     float part, r = length(way);
     if (ring > .5) part = smoothstep(.55, .8, r) * (1. - smoothstep(.85, 1., r));
     else if (shape == 0) part = .85 * (way.y * .5 + .5) * (soft > .5 ? 1. - way.x * way.x : 1.);
+    else if (shape == 5) part = pow(1. - way.x * way.x, 1.6) * smoothstep(-1., -.4, way.y) * (1. - smoothstep(-.2, 1., way.y));
     // Over pixel art a flake is a few pixels, with its corners off once it has any to spare.
     else if (shape == 3) { float near = max(0., 1. - r); part = min(1., near * near * .6 + smoothstep(.45, .25, r)); }
     else if (soft < .5) part = wide > 5. && abs(way.x) > .34 && abs(way.y) > .34 ? 0. : 1.;
@@ -112,7 +125,35 @@ void main() {
     part *= ink.a * alpha;
     if (part < .004) discard;
     // A light covers what is behind it less than it adds to it.
-    shown = vec4(ink.rgb * part, shape == 3 ? part * .9 : part);
+    shown = vec4(ink.rgb * part, shape == 3 ? part * .9 : shape == 5 ? part * .4 * max(ink.r, max(ink.g, ink.b)) : part);
+}`;
+
+// A puff of smoke, `at` the foot of what it rises from, how high it starts and how far it goes; `like` how wide it gets, how it leans, and when it and its column set out.
+// One close to the reader is large, and shows less.
+const PUFF = `#version 300 es
+precision highp float; precision highp int;
+in vec2 corner; in vec4 at; in vec4 colour; in vec4 like; uniform float room, blows;${AIR}
+out vec2 way; flat out vec4 ink; flat out vec2 kind;
+void main() {
+    float rise = min(at.w, max(room - at.z, .1)), life = 2.5 + 2. * rise, own = fract(like.z * 7. + like.w * 5.3);
+    float age = fract(time / life + like.z + like.w), lean = clamp(like.y + blows, -1.5, 1.5);
+    vec3 spot = vec3(at.x + rise * lean * age * age + .16 * like.x * age * sin(time * .7 + own * 6.28), base + at.z + rise * age * (1. - .25 * abs(lean) * age), at.y);
+    vec4 to = view * vec4(spot, 1.);
+    float across = like.x * mix(.22, 1., age) * (.8 + .4 * own) * scale / to.w;
+    way = corner; kind = vec2(across, own);
+    ink = vec4(shone(colour.rgb, at.xy, coversOn(at.xy * 16.), at.z), colour.a * smoothstep(0., .1, age) * (1. - age) * min(1., across / 1.5) * (1. - smoothstep(.16, .4, across / canvas.y)));
+    gl_Position = to.w <= 0. || ink.a <= 0. ? vec4(2., 2., 2., 1.) : to + vec4(corner * max(across, 1.5) / canvas * to.w, 0., 0.);
+}`;
+
+const PUFF_INK = `#version 300 es
+precision highp float; uniform float soft, alpha; in vec2 way; flat in vec4 ink; flat in vec2 kind; out vec4 shown;
+void main() {
+    float turn = atan(way.y, way.x), r = length(way) * (1. + .1 * sin(turn * 3. + kind.y * 40.) + .07 * sin(turn * 5. - kind.y * 23.));
+    // Over pixel art a puff thins towards its edge in three steps.
+    float body = 1. - smoothstep(.1, 1., r), part = ink.a * (soft > .5 ? 1.1 * body : ceil(body * 3. - .15) / 3. * .8);
+    part *= alpha;
+    if (part < .004) discard;
+    shown = vec4(ink.rgb * part, part);
 }`;
 
 /**
@@ -123,10 +164,10 @@ void main() {
  * a view to choose what lies under. Null when the browser cannot.
  */
 export function particles(gl) {
-    const drop = program(gl, DROP, DROP_INK);
-    if (!drop) return null;
-    const empty = gl.createVertexArray(), arts = new Map(), drawing = scripts(gl);
-    let gone = false;
+    const drop = program(gl, DROP, DROP_INK), puff = program(gl, PUFF, PUFF_INK, ['corner', 'at', 'colour', 'like']);
+    if (!drop || !puff) return null;
+    const empty = gl.createVertexArray(), puffs = squares(gl, 4, 4, 4), arts = new Map(), drawing = scripts(gl);
+    let gone = false, smoking = null;
 
     /** A picture's frames, each a sheet of its own so that none shows at another's edge; null until they are here. */
     function art({ address, width, height, frames }) {
@@ -155,24 +196,36 @@ export function particles(gl) {
     return {
         draw(made, { view, base = 0, canvas, scale, middle, reach, room = Infinity, bounds = null, round, alpha = 1, smooth, light, field, now }) {
             if (made.particles.length > 0) this.strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now });
+            if (made.plumes.length > 0) this.smoke(made, { view, base, canvas, scale, room, alpha, smooth, light, field, now });
             if (made.scripts.length > 0) drawing.draw(made.scripts, { matrix: view, base, canvas, middle, reach, bounds, alpha, now });
+        },
+        /** What every program here is told. */
+        tell(at, { view, base, canvas, scale, alpha, smooth, light, field, now }) {
+            gl.useProgram(at.program);
+            gl.uniformMatrix4fv(at.view, false, view);
+            gl.uniform1f(at.base, base);
+            gl.uniform1f(at.time, now / 1000 % 3600);
+            gl.uniform2f(at.canvas, ...canvas);
+            gl.uniform1f(at.scale, scale);
+            gl.uniform1f(at.alpha, alpha);
+            gl.uniform1f(at.soft, smooth ? 1 : 0);
+            gl.uniform1f(at.pale, light.haze[2]);
+            field.set(at, light.haze[2]);
+        },
+        smoke(made, at) {
+            this.tell(puff, at);
+            gl.uniform1f(puff.room, Math.min(at.room, 1000));
+            gl.uniform1f(puff.blows, made.wind);
+            if (smoking !== made.plumes) puffs.fill(smoking = made.plumes);
+            puffs.draw();
         },
         strew(made, { view, base, canvas, scale, middle, reach, room, bounds, round, alpha, smooth, light, field, now }) {
             const larger = strewn(reach), wide = FIELD * larger;
-            gl.useProgram(drop.program);
+            this.tell(drop, { view, base, canvas, scale, alpha, smooth, light, field, now });
             gl.bindVertexArray(empty);
-            gl.uniformMatrix4fv(drop.view, false, view);
-            gl.uniform1f(drop.base, base);
-            gl.uniform1f(drop.time, now / 1000 % 3600);
-            gl.uniform2f(drop.canvas, ...canvas);
-            gl.uniform1f(drop.scale, scale);
             gl.uniform1f(drop.round, round);
-            gl.uniform1f(drop.alpha, alpha);
-            gl.uniform1f(drop.soft, smooth ? 1 : 0);
-            gl.uniform1f(drop.pale, light.haze[2]);
             gl.uniform3f(drop.strewn, ...middle, wide);
             gl.uniform4f(drop.bounds, ...(bounds ?? [-1e6, -1e6, 1e6, 1e6]));
-            field.set(drop, light.haze[2]);
             gl.uniform1i(drop.art, UNIT);
             made.particles.forEach(({ shape, ink, on, size, length, fall, sway, wind, count, splash, picture, ...one }, i) => {
                 const sheet = picture && art(picture);
@@ -204,7 +257,8 @@ export function particles(gl) {
             drawing.free();
             for (const sheet of arts.values()) if (sheet) gl.deleteTexture(sheet);
             gl.deleteVertexArray(empty);
-            gl.deleteProgram(drop.program);
+            puffs.free();
+            for (const one of [drop, puff]) gl.deleteProgram(one.program);
         },
     };
 }

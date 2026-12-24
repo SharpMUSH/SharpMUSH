@@ -93,6 +93,19 @@ public abstract class TileDrawing
 					 select (thing.Cover.Spec.Flame! with { Reach = Math.Round((double)lamp.Reach / set.Side, 2) }, x, y);
 	}
 
+	/// <summary>The smoke of what stands in a rectangle: what it is like, the foot of what it rises from in pixels of the map, and how far over that it starts, in tiles.</summary>
+	public static IEnumerable<TileSmoke> Smokes(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
+	{
+		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Smoke is not null))) return [];
+		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
+		return from thing in drawing.Standing(new Ways(drawing))
+					 where thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height
+					 let smoke = thing.Cover.Spec.Smoke
+					 let at = smoke?.Of(thing.Variant)
+					 where at is not null
+					 select new TileSmoke(smoke, thing.X + at.X, thing.Y, Math.Round(-(double)at.Y / set.Side, 2));
+	}
+
 	/// <summary>The most lamp light, 0 to 4, that reaches a pixel of the map.</summary>
 	private byte LightAt(List<Thing> standing, int x, int y) => standing
 		.SelectMany(thing => thing.Cover.Spec.Painted.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
@@ -491,6 +504,14 @@ public abstract class TileDrawing
 	/// </summary>
 	private (int X, int Y)? GroupOf(TileSet.Cover cover, int number, int code, int x, int y)
 	{
+		var group = _lattice.Hex ? HexGroup : SquareGroup;
+		if (cover.Spec.Landmark)
+		{
+			foreach (var (dx, dy) in group)
+				if (Alone(x - dx, y - dy)) return Stands(cover, number, x - dx, y - dy) ? (x - dx, y - dy) : null;
+			return null;
+		}
+
 		(int X, int Y) first;
 		if (_lattice.Hex)
 		{
@@ -509,9 +530,15 @@ public abstract class TileDrawing
 			first = ((int)Math.Floor((x + over) / 2.0) * 2 - over, bottom);
 		}
 
-		foreach (var (dx, dy) in _lattice.Hex ? HexGroup : SquareGroup)
+		foreach (var (dx, dy) in group)
 			if (_grid[first.X + dx, first.Y + dy] != code) return null;
 		return Stands(cover, number, first.X, first.Y) ? first : null;
+
+		// Whether a group is this ground and no place that touches a side of it is.
+		bool Alone(int left, int bottom) =>
+			group.All(at => _grid[left + at.X, bottom + at.Y] == code
+				&& _lattice.Around.Take(_lattice.Sides).All(side =>
+					group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[left + at.X + side.X, bottom + at.Y + side.Y] != code));
 	}
 
 	/// <summary>Where a group's picture stands: under the middle of its places.</summary>

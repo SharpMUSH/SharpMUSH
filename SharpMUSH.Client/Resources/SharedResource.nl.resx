@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Een tegelset tekent de plaatsen van de kaart als plaatjes. Kies er een om die op de kaart te zien voordat je hem toepast.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>Voor het genre van je spel</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Andere tegelsets</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Er is geen tegelset geïnstalleerd. Installeer een tegelkaartpakket om de plaatsen van deze kaart als plaatjes te tekenen.</value>
   </data>

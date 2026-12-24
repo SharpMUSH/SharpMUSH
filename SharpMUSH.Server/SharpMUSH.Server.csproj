@@ -899,6 +899,37 @@
       <Link>BundledPackages\world-grid-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.world-grid-help.package.yaml</LogicalName>
     </EmbeddedResource>
+    <!-- The World map's tile sets: each tiles-* package's manifest, and its pictures under tiles/<set>/, which
+         BundledPackages.Files reads by name. -->
+    <EmbeddedResource Include="..\examples\packages\tiles-fantasy\package.yaml">
+      <Link>BundledPackages\tiles-fantasy.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tiles-fantasy.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tiles-modern\package.yaml">
+      <Link>BundledPackages\tiles-modern.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tiles-modern.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tiles-scifi\package.yaml">
+      <Link>BundledPackages\tiles-scifi.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tiles-scifi.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tiles-horror\package.yaml">
+      <Link>BundledPackages\tiles-horror.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tiles-horror.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tiles-historical\package.yaml">
+      <Link>BundledPackages\tiles-historical.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tiles-historical.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tiles-adventure\package.yaml">
+      <Link>BundledPackages\tiles-adventure.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tiles-adventure.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\**\tiles\**\*.png;..\examples\packages\**\tiles\**\*.webp">
+      <PackageFolder>$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))</PackageFolder>
+      <Link>BundledPackages\%(PackageFolder)%(Filename)%(Extension)</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.$([System.String]::Copy('%(PackageFolder)').Replace('/tiles/','/files/tiles/').Replace('/','.'))%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <!-- builder-graph is a UI package: beside its manifest it carries the files the portal hosts, which
          BundledPackages.Files reads by name. -->
     <EmbeddedResource Include="..\examples\packages\builder-graph\package.yaml">

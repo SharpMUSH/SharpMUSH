@@ -14,8 +14,8 @@ public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fie
 	/// <summary>The most things one flock has in view at once.</summary>
 	public const int MostInView = 60;
 
-	/// <summary>The shapes one of many particles may have: a line along the way it goes, a hard grain, a soft flake, or a light that darkness does not dim.</summary>
-	public static readonly IReadOnlyList<string> Shapes = ["streak", "grain", "flake", "spark"];
+	/// <summary>The shapes one of many particles may have: a line along the way it goes, a hard grain, a soft flake, a light that darkness does not dim, or a slanting shaft of light, as long as it is high and leaning over by its length.</summary>
+	public static readonly IReadOnlyList<string> Shapes = ["streak", "grain", "flake", "spark", "shaft"];
 
 	/// <summary>Light that falls around places: how far it reaches, in places, and how much it wavers, as a flame does.</summary>
 	public static MapDrawing Glow { get; } = new("glow", int.MaxValue,
@@ -39,9 +39,19 @@ public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fie
 	public static MapDrawing Particles { get; } = new("particles", 4,
 	[
 		new("shape", MapFieldType.Choice) { Choices = Shapes, Default = "flake" }, MapField.Colour("colour", "#ffffff"), Full(),
-		MapField.Number("size", 0.2, 16, 2, 0.1), MapField.Number("length", 0, 40, 0, 0.5), MapField.Number("fall", -30, 30, 2, 0.05),
+		MapField.Number("size", 0.2, 48, 2, 0.1), MapField.Number("length", 0, 40, 0, 0.5), MapField.Number("fall", -30, 30, 2, 0.05),
 		MapField.Number("height", 0, 20, 6, 0.1), MapField.Number("sway", 0, 5, 0, 0.1), MapField.Number("carry", 0, 30, 0, 0.1),
 		MapField.Number("wind", -100, 100, 0), MapField.Number("count", 1, 6000, 1000), new("splash", MapFieldType.Switch) { Default = false },
+	]);
+
+	/// <summary>
+	/// Smoke or steam that rises from places: from <c>from</c> tiles over the ground, <c>rise</c> further, and <c>size</c> tiles
+	/// wide by then. It leans with its own <c>wind</c> and with that of the weather over the level.
+	/// </summary>
+	public static MapDrawing Plume { get; } = new("plume", int.MaxValue,
+	[
+		MapField.Colour("colour", "#c8c4c0"), Full(), MapField.Number("size", 0.1, 5, 0.7, 0.05), MapField.Number("rise", 0.2, 10, 1.6, 0.1),
+		MapField.Number("from", 0, 6, 0, 0.01), MapField.Number("wind", -100, 100, 20),
 	]);
 
 	/// <summary>Lightning over the whole view, once in a while.</summary>
@@ -63,7 +73,7 @@ public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fie
 	/// <summary>Whatever a plugin's own script draws. It is told every setting of the layer, whatever they are called.</summary>
 	public static MapDrawing Script { get; } = new("script", 4, [Full()]);
 
-	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Flash, Backdrop, Ground, Script];
+	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Plume, Flash, Backdrop, Ground, Script];
 
 	/// <summary>The setting called <paramref name="id"/>, or null.</summary>
 	public MapField? Field(string id) => Fields.FirstOrDefault(field => field.Id == id);

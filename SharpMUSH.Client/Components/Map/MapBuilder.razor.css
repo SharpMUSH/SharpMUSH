@@ -206,6 +206,13 @@
 	gap: var(--space-3);
 }
 
+.map-builder-section ::deep .map-settings-sets-title {
+	margin: var(--space-4) 0 var(--space-2);
+	color: var(--text-dim);
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
 .map-builder-section ::deep .map-settings-set {
 	display: flex;
 	flex-direction: column;

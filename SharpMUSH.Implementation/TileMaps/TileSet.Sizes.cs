@@ -56,6 +56,7 @@ public sealed partial class TileSet
 			Stray = cover.Spec.Stray / 2,
 			Shadow = (cover.Spec.Shadow + 1) / 2,
 			Light = [.. cover.Spec.Light.Select(light => new Library.Models.Packages.TileLight(light.X / 2, light.Y / 2, (light.Reach + 1) / 2))],
+			Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new Library.Models.Packages.TilePoint(at.X / 2, at.Y / 2))] } : null,
 		}, Half(cover.Picture, cover.Width, cover.Height)))]))];
 		half.Ways = [.. Ways.Select(way => way with
 		{

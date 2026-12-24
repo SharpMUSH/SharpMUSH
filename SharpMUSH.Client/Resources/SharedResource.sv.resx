@@ -10689,6 +10689,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>En rutuppsättning ritar kartans platser som bilder. Välj en för att se den på kartan innan du använder den.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>För spelets genre</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Andra rutuppsättningar</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Ingen rutuppsättning är installerad. Installera ett rutkartspaket för att rita den här kartans platser som bilder.</value>
   </data>

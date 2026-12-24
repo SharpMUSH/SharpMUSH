@@ -16380,6 +16380,12 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>A tile set draws the map's places as pictures. Choose one to see it on the map before you apply it.</value>
   </data>
+  <data name="NavMapTilesSuited" xml:space="preserve">
+    <value>For your game's genre</value>
+  </data>
+  <data name="NavMapTilesOther" xml:space="preserve">
+    <value>Other tile sets</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>No tile set is installed. Install a tile map package to draw this map's places as pictures.</value>
   </data>
