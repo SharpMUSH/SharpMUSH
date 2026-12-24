@@ -61,6 +61,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- `+bbscan` puts commas between the numbers of the posts with new comments.
 - The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
   instead of the real clock.
 

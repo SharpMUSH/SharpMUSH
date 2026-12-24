@@ -1796,7 +1796,7 @@ objects:
         list_run_previous,%i0)])))][if(strlen(%q<list_run_start>),setq(list_run_ranges,%q<list_run_ranges> [u(%!/FUN`LIST`RANGE,%q<list_run_start>,%q<list_run_previous>)]))][squish(%q<list_run_ranges>)]
       # List %0 joined with commas, at most FUN`SCAN`MAXITEMS items, then how many more.
       FUN`LIST`FIRSTFEW: |-
-        itemize(extract(%0,1,u(%!/FUN`SCAN`MAXITEMS)),%b,,%,)[if(gt(words(%0),u(%!/FUN`SCAN`MAXITEMS)),%, and [sub(words(%0),u(%!/FUN`SCAN`MAXITEMS))] more)]
+        edit(extract(%0,1,u(%!/FUN`SCAN`MAXITEMS)),%b,%,%b)[if(gt(words(%0),u(%!/FUN`SCAN`MAXITEMS)),%, and [sub(words(%0),u(%!/FUN`SCAN`MAXITEMS))] more)]
       # Items a +bbscan line lists before it says how many more.
       FUN`SCAN`MAXITEMS: |-
         8
