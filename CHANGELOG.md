@@ -91,6 +91,9 @@ Two version numbers matter:
 
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
   code. A command object that did not transmit their reality answered them with nothing.
+- The package queue finds a dependency in the remote it comes from when that remote names no branch, as SharpMUSH Official
+  does not. Updating Materia Epic offers Motion Pack instead of saying it has no available source.
+- A theme and the style pack it uses can be installed in one queue. The theme no longer stays blocked until the pack is in.
 - `+bbscan` puts commas between the numbers of the posts with new comments.
 - The tests of an update of the bulletin boards no longer fail when many players exist: they wait for the move of old read
   marks that the install starts.

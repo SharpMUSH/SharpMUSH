@@ -92,7 +92,17 @@ public sealed record PackageThemeChange(
 	IReadOnlyDictionary<string, string>? Tokens = null,
 	int Images = 0,
 	int StylesheetLength = 0,
-	string? Detail = null);
+	string? Detail = null)
+{
+	/// <summary>
+	/// Set when the only thing blocking the theme is style pack choices the game does not have: what the apply does with
+	/// it once they are installed. A batch that installs those packs first unblocks the theme with it.
+	/// </summary>
+	public PackageThemeAction? ActionOnceStyled { get; init; }
+
+	/// <summary>The choices <see cref="ActionOnceStyled"/> waits for, by setting: <c>motion</c> to <c>motion-pack/nudge</c>.</summary>
+	public IReadOnlyDictionary<string, string>? MissingStyles { get; init; }
+}
 
 /// <summary>What happens to one picture a package lists under <c>images:</c> (format 1.26) in a plan.</summary>
 public enum PackageImageAction

@@ -379,9 +379,8 @@ public sealed class ThemePackageInstallService(
 	/// when it names none.
 	/// </summary>
 	private static string? MissingChoices(PackageThemeSpec theme, ThemeStyleCatalog catalog)
-		=> ThemeStyles.Extensible
-			.Where(setting => theme.Tokens.TryGetValue(setting, out var value) && !catalog.IsValid(setting, value))
-			.Select(setting => $"the {setting} choice '{theme.Tokens[setting]}'")
+		=> MissingStyles(theme, catalog)
+			.Select(missing => $"the {missing.Key} choice '{missing.Value}'")
 			.ToList() switch
 		{
 			[] => null,
@@ -389,6 +388,12 @@ public sealed class ThemePackageInstallService(
 			var several => $"No installed style pack adds {string.Join(" or ", several)}. Install the packages that add them first, "
 				+ "and name them under depends."
 		};
+
+	/// <summary>The style pack choices <paramref name="theme"/> names that <paramref name="catalog"/> lacks, by setting.</summary>
+	private static IReadOnlyDictionary<string, string> MissingStyles(PackageThemeSpec theme, ThemeStyleCatalog catalog)
+		=> ThemeStyles.Extensible
+			.Where(setting => theme.Tokens.TryGetValue(setting, out var value) && !catalog.IsValid(setting, value))
+			.ToDictionary(setting => setting, setting => theme.Tokens[setting], StringComparer.Ordinal);
 
 	private static IReadOnlyList<string> StylesheetProblems(PackageManifest manifest)
 		=> manifest.PortalThemes
@@ -406,9 +411,15 @@ public sealed class ThemePackageInstallService(
 				Detail = MissingChoices(theme, catalog) ?? change.Detail,
 				Tokens = PortalThemeService.CompleteTokens(theme.Tokens, catalog),
 				Images = theme.Images.Count,
-				StylesheetLength = theme.Stylesheet?.Length ?? 0
+				StylesheetLength = theme.Stylesheet?.Length ?? 0,
+				ActionOnceStyled = AwaitsStyles(theme, change, catalog) ? change.Action : null,
+				MissingStyles = AwaitsStyles(theme, change, catalog) ? MissingStyles(theme, catalog) : null
 			}
 			: change).ToList();
+
+	/// <summary>Whether missing style pack choices are all that keeps <paramref name="theme"/> from <paramref name="change"/>.</summary>
+	private static bool AwaitsStyles(PackageThemeSpec theme, PackageThemeChange change, ThemeStyleCatalog catalog)
+		=> change.Action != PackageThemeAction.Blocked && MissingStyles(theme, catalog).Count > 0;
 
 	private static string Describe(PackageDependencyIssue issue) => issue switch
 	{
