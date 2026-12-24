@@ -1,11 +1,10 @@
 using System.Collections.Concurrent;
-using System.Text.Json;
 using Mediator;
+using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
-using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Implementation.Services;
@@ -34,7 +33,7 @@ public sealed class StoredTileMap
 /// The tile sets tile map packages install (format 1.33): listed for the map settings, and changed only by the package
 /// that installed each. A set is made ready to draw with once, and again when its package changes it.
 /// </summary>
-public class TileMapService(IMediator mediator, IExpandedObjectDataService data, ITilePictureCodec codec)
+public class TileMapService(IMediator mediator, ITilePictureCodec codec)
 {
 	/// <summary>The side of a preview, in pixels.</summary>
 	private const int PreviewWidth = 320, PreviewHeight = 192;
@@ -43,11 +42,6 @@ public class TileMapService(IMediator mediator, IExpandedObjectDataService data,
 	private readonly SemaphoreSlim _writeLock = new(1, 1);
 	private readonly ConcurrentDictionary<string, (StoredTileMap Stored, TileSet Set)> _ready = new(StringComparer.Ordinal);
 	private readonly ConcurrentDictionary<string, byte[]> _previews = new(StringComparer.Ordinal);
-
-	/// <summary>The record as last read, and the stored value it was read from: with its pictures it is too much to read again for every map.</summary>
-	private volatile ReadRecord? _read;
-
-	private sealed record ReadRecord(object From, TileMapsData Data);
 
 	/// <summary>Every installed set, for the map settings.</summary>
 	public async ValueTask<TileMapsResponse> ListAsync()
@@ -109,7 +103,7 @@ public class TileMapService(IMediator mediator, IExpandedObjectDataService data,
 				return new Error<string>($"tile set {blocked.Id}: {blocked.Detail}");
 
 			var before = stored.Sets.Where(set => set.Package == packageId).Select(set => set.Set.Id).ToHashSet(StringComparer.Ordinal);
-			await data.SetExpandedServerDataAsync(new TileMapsData
+			await mediator.Send(new SetTileMapsCommand(new TileMapsData
 			{
 				Sets =
 				[
@@ -117,7 +111,7 @@ public class TileMapService(IMediator mediator, IExpandedObjectDataService data,
 						.OfType<StoredTileMap>(),
 					.. sets.Where(set => !before.Contains(set.Set.Id)),
 				],
-			});
+			}));
 			return new Success();
 		}
 		finally
@@ -135,14 +129,7 @@ public class TileMapService(IMediator mediator, IExpandedObjectDataService data,
 		return set;
 	}
 
-	private async ValueTask<TileMapsData> LoadAsync()
-	{
-		if (await mediator.Send(new ExpandedServerDataQuery(nameof(TileMapsData))) is not { } stored) return new TileMapsData();
-		if (_read is { } read && ReferenceEquals(read.From, stored)) return read.Data;
-		var data = stored as TileMapsData ?? JsonSerializer.SerializeToElement(stored).Deserialize<TileMapsData>() ?? new TileMapsData();
-		_read = new(stored, data);
-		return data;
-	}
+	private ValueTask<TileMapsData> LoadAsync() => mediator.Send(new GetTileMapsQuery());
 }
 
 /// <summary>

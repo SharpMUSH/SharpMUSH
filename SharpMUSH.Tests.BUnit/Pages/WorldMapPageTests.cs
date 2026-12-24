@@ -213,6 +213,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The reads of the wilds' pictures, as their queries.</summary>
 	public List<string> PicturesAsked { get; } = [];
 
+	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
+	public TaskCompletionSource? PicturesHeld { get; set; }
+
 	/// <summary>A set that draws forest and not water, in two palettes.</summary>
 	public static readonly TileMapSummaryDto Overworld = new("land/overworld", "Overworld", "land", "/api/tile-maps/land/overworld/preview",
 		[new("woods", ["forest"]), new("grass", ["grass"])], [new("day", "Day"), new("night", "Night")]);
@@ -266,6 +269,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path == "api/maps/59/pictures")
 		{
 			PicturesAsked.Add(request.RequestUri.Query);
+			if (PicturesHeld is { } held) await held.Task;
 			return Json(new MapPicturesDto("land/overworld", 0, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")]));
@@ -946,6 +950,26 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`TILES #59=land/overworld");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`SEED #59=");
+	}
+
+	[Test]
+	public async Task PicturesThatArriveAfterPlainDrawingIsChosenAreDropped()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles, _api.PicturesHeld) = (true, Tiles(null), new());
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+		await cut.FindAll(".map-settings-set").First(button => button.TextContent.Contains("Overworld")).ClickAsync();
+		cut.WaitForState(() => _api.PicturesAsked.Count == 1);
+
+		await cut.FindAll(".map-settings-set").First(button => button.TextContent.Contains("NavMapTilesPlain")).ClickAsync();
+		_api.PicturesHeld.SetResult();
+
+		await Assert.ThrowsAsync<Bunit.Extensions.WaitForHelpers.WaitForFailedException>(() =>
+			cut.WaitForElementAsync("canvas.map-pictures", TimeSpan.FromMilliseconds(300)));
 	}
 
 	[Test]

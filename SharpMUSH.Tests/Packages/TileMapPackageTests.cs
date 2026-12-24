@@ -1,11 +1,10 @@
 using Mediator;
 using NSubstitute;
+using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
-using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models.Packages;
-using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Services;
@@ -110,12 +109,13 @@ public class TileMapPackageTests
 	/// <summary>A service whose record is stored as JSON, as the database stores it.</summary>
 	internal static TileMapService TileMapsInMemory()
 	{
-		JsonElement? stored = null;
+		var stored = JsonSerializer.Serialize(new TileMapsData());
 		var mediator = Substitute.For<IMediator>();
-		mediator.Send(Arg.Any<ExpandedServerDataQuery>(), Arg.Any<CancellationToken>()).Returns(_ => ValueTask.FromResult<object?>(stored));
-		mediator.When(m => m.Send(Arg.Any<SetExpandedServerDataCommand>(), Arg.Any<CancellationToken>()))
-			.Do(call => stored = JsonSerializer.SerializeToElement(call.Arg<SetExpandedServerDataCommand>().Object));
-		return new TileMapService(mediator, new ExpandedObjectDataService(mediator), new TilePictureCodec());
+		mediator.Send(Arg.Any<GetTileMapsQuery>(), Arg.Any<CancellationToken>())
+			.Returns(_ => ValueTask.FromResult(JsonSerializer.Deserialize<TileMapsData>(stored)!));
+		mediator.When(m => m.Send(Arg.Any<SetTileMapsCommand>(), Arg.Any<CancellationToken>()))
+			.Do(call => stored = JsonSerializer.Serialize(call.Arg<SetTileMapsCommand>().Data));
+		return new TileMapService(mediator, new TilePictureCodec());
 	}
 
 	[Test]

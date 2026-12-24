@@ -598,7 +598,9 @@
         if (View is not null || Id is not { } id || _layout is null || _cells is not { } cells || cells.Level != _level) return;
         if (Tiles?.Set is not { } set)
         {
-            if (_pictures is null) return;
+            // Pictures still on their way are dropped too, or they would come back over the plain map.
+            _picturesAsked++;
+            if (_pictures is null && _picturesOf is null) return;
             (_pictures, _picturesOf) = (null, null);
             StateHasChanged();
             return;

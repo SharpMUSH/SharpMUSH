@@ -173,7 +173,8 @@ these groups:
   (`GetContentsQuery` and `GetLocationQuery` are cached, and their writes invalidate them.)
 - **Mail, expanded data and server state:** the `GetMail*` family, `ExpandedDataQuery`,
   `ExpandedServerDataQuery`, `GetServerStateQuery`. Their writes go through their own stores and
-  commands, none of which carries invalidation.
+  commands, none of which carries invalidation. A server record that is read often and large has a
+  query of its own over the same store: `GetTileMapsQuery`, which `SetTileMapsCommand` invalidates.
 - **Delegates:** `GetObjectNodeQuery` resolves through the cached `GetObjectNodeByNumberQuery`.
 - **Read markers:** `GetReadMarkersQuery`. A marker moves each time its character reads a line, and
   only the portal's load reads them back.
