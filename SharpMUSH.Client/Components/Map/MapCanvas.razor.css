@@ -441,6 +441,29 @@ span.map-room-icon {
 	}
 }
 
+/* Over a tile set's picture a place carries its name on a label below it, as a pin does. */
+.map-figure[data-pictured] .map-room--place .map-room-name {
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	display: -webkit-box;
+	width: max-content;
+	max-width: 160px;
+	padding: var(--space-1) var(--space-3);
+	border-radius: 8px;
+	background: var(--surface);
+	box-shadow: var(--shadow);
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+
+@container map-place (height < 18px) {
+	.map-figure[data-pictured] .map-room--place .map-room-name {
+		display: none;
+	}
+}
+
 /* Editing a picture: the picture is the board. What lies past its edge is shaded, and the edge is drawn. */
 .map-outside {
 	fill: color-mix(in srgb, var(--surface-3) 70%, transparent);
