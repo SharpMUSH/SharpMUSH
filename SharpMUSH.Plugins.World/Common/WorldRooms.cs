@@ -52,20 +52,23 @@ public sealed class WorldRooms(
 
 	/// <summary>
 	/// The room standing at <paramref name="at"/> on <paramref name="map"/>: the one placed or lent there, else one
-	/// lent there now, which people perceive in the realities the map is in. An error when nothing is painted there in any
+	/// lent there now, which people perceive in the realities the place is in. An error when nothing is painted there in any
 	/// reality.
 	/// </summary>
 	public async ValueTask<Result<DBRef>> RoomAsync(AnySharpObject map, WorldMapRecord record, WorldPosition at)
 	{
 		var dbref = map.Object().DBRef;
 		await WaysAsync(map);
+		WorldLand[] lands = [.. new WorldLand[] { dbref }.Concat((record.Realities ?? []).Select(own => new WorldLand(dbref, own.Layer)))
+			.Where(land => store.Cell(land, at.X, at.Y, at.Z).Terrain != 0)];
+		// A place that only some realities have gets a room in those alone: to anyone else it would tell of them.
+		string[]? among = lands is [{ Reality: not null }, ..] ? [.. lands.Select(land => land.Reality!)] : null;
 		if (await StandingAsync(dbref, at) is { } standing)
 		{
-			if (store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref);
+			if (store.Room(standing) is { Permanent: false }) await realities.TransmitAsAsync(standing, dbref, among);
 			return standing;
 		}
-		WorldLand[] lands = [dbref, .. (record.Realities ?? []).Select(own => new WorldLand(dbref, own.Layer))];
-		var land = Array.Find(lands, land => store.Cell(land, at.X, at.Y, at.Z).Terrain != 0);
+		var land = lands.FirstOrDefault(new WorldLand(dbref));
 		if (record.Type(store.Cell(land, at.X, at.Y, at.Z).Terrain) is not { } type)
 			return new Error<string>("#-1 NOTHING THERE");
 
@@ -90,7 +93,7 @@ public sealed class WorldRooms(
 			: new UnsetObjectParentCommand(lentRoom));
 		if (await mediator.Send(new GetObjectFlagQuery("FLOATING")) is { } floating)
 			await mediator.Send(new SetObjectFlagCommand(lentRoom, floating));
-		await realities.TransmitAsAsync(room, dbref);
+		await realities.TransmitAsAsync(room, dbref, among);
 		await MarkAsync(lentRoom, owner, map, at);
 		return room;
 	}

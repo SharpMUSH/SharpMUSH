@@ -84,12 +84,13 @@ public sealed class RealityPolicy(IExpandedDataStore store, IObjectStore objects
 			: [];
 	}
 
-	public async ValueTask TransmitAsAsync(DBRef target, DBRef source, CancellationToken ct = default)
+	public async ValueTask TransmitAsAsync(DBRef target, DBRef source, IReadOnlyCollection<string>? among = null, CancellationToken ct = default)
 	{
-		if (await ReadObjectCoreAsync(source, false, ct) is not { } from || await ReadObjectCoreAsync(target, false, ct) is not { } to
-			|| from.Transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit)
+		if (await ReadObjectCoreAsync(source, false, ct) is not { } from || await ReadObjectCoreAsync(target, false, ct) is not { } to) return;
+		string[] transmit = [.. from.Transmit.Where(layer => among is null || among.Contains(layer, StringComparer.OrdinalIgnoreCase))];
+		if (transmit.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(to.Transmit)
 			|| await objects.GetObjectNodeAsync(target, ReadToken(ct)) is not AnySharpObject found || found.Object().Id is not { } id) return;
-		await SaveObjectAsync(id, to with { Transmit = from.Transmit }, ReadToken(ct));
+		await SaveObjectAsync(id, to with { Transmit = transmit }, ReadToken(ct));
 	}
 
 	public async ValueTask<RealityConfiguration> ConfigurationAsync(CancellationToken ct = default)

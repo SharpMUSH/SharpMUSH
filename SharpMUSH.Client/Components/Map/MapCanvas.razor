@@ -94,18 +94,11 @@
                     @SvgText("map-place-badge", px + pw - (Layout.IsHex ? MapLayout.HexSide / 2 : 0) - Inset, py + Inset, badge)
                 }
             }
-            @foreach (var place in _elsewhere)
+            @if (_elsewhereLine.Length > 0)
             {
                 @* What another reality has here is otherwise, or only there. *@
-                @if (Layout.IsHex)
-                {
-                    <polygon class="map-place-elsewhere" points="@Points(Layout.HexCorners(place.X, place.Y, 1 - 2 * Inset / MapLayout.HexSide))" />
-                }
-                else
-                {
-                    var (ex, ey, ew, eh) = Layout.PlaceBox(place.X, place.Y);
-                    <rect class="map-place-elsewhere" x="@Num(ex + Inset)" y="@Num(ey + Inset)" width="@Num(ew - 2 * Inset)" height="@Num(eh - 2 * Inset)" rx="8" />
-                }
+                <path class="map-elsewhere-under" d="@_elsewhereLine" />
+                <path class="map-elsewhere" d="@_elsewhereLine" />
             }
             @foreach (var wall in _walls)
             {
@@ -278,10 +271,10 @@
                     @if (room.Room.People.Count > 0)
                     {
                         var present = room.Room.People.Count - room.Room.Faded.Count;
-                        <span class="map-room-count" aria-hidden="true">
+                        <span class="map-room-count @(present > 0 && room.Room.Faded.Count > 0 ? "map-room-count--both" : null)" aria-hidden="true">
                             @if (present > 0)
                             {
-                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@present
+                                <span class="map-room-count--present"><MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@present</span>
                             }
                             @if (room.Room.Faded.Count > 0)
                             {
@@ -412,6 +405,7 @@
 
     /// <summary>The places another reality the reader perceives has otherwise.</summary>
     private IReadOnlyList<MapElsewhereDto> _elsewhere = [];
+    private string _elsewhereLine = "";
 
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
@@ -442,6 +436,8 @@
         (_places, _walls) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls) : ([], []);
         _pictured = _places.Count > 0 && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
+        _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
+            .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));
         var ways = Layout.HasWays && Cells is { } read && read.Level == Level ? read.Links : [];
         _links = [.. ways.Where(link => link.ToZ == Level)];
         _climbs = [.. ways.Where(link => link.ToZ != Level)];

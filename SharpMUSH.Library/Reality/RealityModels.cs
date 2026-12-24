@@ -60,8 +60,11 @@ public interface IRealityLayers
 	/// <summary>The layers <paramref name="target"/> transmits, whether or not reality is enabled.</summary>
 	ValueTask<IReadOnlyList<string>> TransmittedAsync(DBRef target, CancellationToken ct = default);
 
-	/// <summary>Makes <paramref name="target"/> transmit the layers <paramref name="source"/> does; what it receives stays.</summary>
-	ValueTask TransmitAsAsync(DBRef target, DBRef source, CancellationToken ct = default);
+	/// <summary>
+	/// Makes <paramref name="target"/> transmit the layers <paramref name="source"/> does, only those among
+	/// <paramref name="among"/> when it is given; what it receives stays.
+	/// </summary>
+	ValueTask TransmitAsAsync(DBRef target, DBRef source, IReadOnlyCollection<string>? among = null, CancellationToken ct = default);
 }
 
 /// <summary>Optional request-scoped observation support; implementations keep receiver state only for one scan.</summary>

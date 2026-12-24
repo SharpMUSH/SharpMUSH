@@ -580,11 +580,11 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place-elsewhere"));
+		cut.WaitForAssertion(() => cut.Find("path.map-elsewhere"));
 
 		await Assert.That(cut.FindAll(".map-realities button[role=radio]").Select(chip => chip.TextContent.Trim())).IsEquivalentTo(["normal", "The Umbra", "The Dreaming"]);
 		await Assert.That(RealityChip(cut, "normal").GetAttribute("aria-checked")).IsEqualTo("true");
-		await Assert.That(cut.FindAll("rect.map-place-elsewhere").Count).IsEqualTo(2).Because("a place only another reality has is pointed out too");
+		await Assert.That(cut.Find("path.map-elsewhere").GetAttribute("d")!.Count(at => at == 'M')).IsEqualTo(8).Because("a place only another reality has is pointed out too");
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("NavMapElsewhere(The Umbra, The Dreaming)");
 		await Assert.That(cut.Find(".map-room--place").GetAttribute("aria-label")).IsEqualTo("Ford, Deep water, NavMapElsewhere(The Umbra)");
 		await Assert.That(cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Camp")).GetAttribute("aria-label"))

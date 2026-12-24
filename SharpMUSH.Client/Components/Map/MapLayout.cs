@@ -328,6 +328,40 @@ public sealed class MapLayout
 	}
 
 	/// <summary>
+	/// The sides around <paramref name="places"/>: those with another of them behind they share are left out, so places that
+	/// touch have one line around them all.
+	/// </summary>
+	public IEnumerable<(double X1, double Y1, double X2, double Y2)> Outline(IReadOnlySet<(int X, int Y)> places)
+	{
+		(string Side, int X, int Y)[] sides = (IsHex, IsPointy) switch
+		{
+			(false, _) => [("n", 0, 1), ("e", 1, 0), ("s", 0, -1), ("w", -1, 0)],
+			(true, false) => [("n", 0, 1), ("ne", 1, 0), ("se", 1, -1), ("s", 0, -1), ("sw", -1, 0), ("nw", -1, 1)],
+			(true, true) => [("ne", 0, 1), ("e", 1, 0), ("se", 1, -1), ("sw", 0, -1), ("w", -1, 0), ("nw", -1, 1)],
+		};
+		foreach (var (x, y) in places)
+		{
+			foreach (var (side, dx, dy) in sides)
+			{
+				if (places.Contains((x + dx, y + dy))) continue;
+				if (HexEdge(x, y, side) is var (x1, y1, x2, y2, _, _) && IsHex)
+				{
+					yield return (x1, y1, x2, y2);
+					continue;
+				}
+				var (left, top, width, height) = PlaceBox(x, y);
+				yield return side switch
+				{
+					"n" => (left, top, left + width, top),
+					"e" => (left + width, top, left + width, top + height),
+					"s" => (left + width, top + height, left, top + height),
+					_ => (left, top + height, left, top),
+				};
+			}
+		}
+	}
+
+	/// <summary>
 	/// The window of places to read for a view of <paramref name="view"/>'s cells: the view and half as much again on
 	/// every side, within the stored places, and at most <see cref="MapCellsDto.MaxSide"/> cells a side around the view's
 	/// middle. Null when the view holds no stored place.

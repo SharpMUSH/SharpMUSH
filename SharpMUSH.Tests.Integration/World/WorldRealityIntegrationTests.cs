@@ -249,6 +249,14 @@ public class WorldRealityIntegrationTests
 		await God($"@reality/tx #{number}=umbra");
 		await Assert.That(await Eval($"worldroom(#{number},1,1)")).IsEqualTo(room);
 		await Assert.That(await Eval($"txlevel({room})")).IsEqualTo("umbra").Because("a room follows its map");
+		await God($"@reality/tx #{number}=normal umbra");
+
+		await God($"@world/paint {map}/umbra/9,9=crypt");
+		var crypt = await Eval($"worldroom(#{number},9,9)");
+		await Assert.That(await Eval($"txlevel({crypt})")).IsEqualTo("umbra").Because("the ordinary map has nothing there");
+		await God($"@world/paint {map}/9,9=forest");
+		await Assert.That(await Eval($"worldroom(#{number},9,9)")).IsEqualTo(crypt);
+		await Assert.That(await Eval($"txlevel({crypt})")).IsEqualTo("normal umbra");
 	}
 
 	[Test]
