@@ -211,6 +211,12 @@ public partial class BBoardsIntegrationTests
 		var schema = await Http("GET", $"/boards/schema?at={post}&page=2", "", admin);
 		await Assert.That(schema.ToString()).Contains("Page 2 of 2");
 
+		var mira = await Player("BbwMira");
+		await Http("GET", $"/boards/data?at={post}", "", mira);
+		var opened = Rows(await Http("GET", $"/boards/data?at={post}/1", "", mira), "comments");
+		await Assert.That(opened.Where(r => r.GetProperty("unread").GetBoolean()).Select(r => Field(r, "body")))
+			.IsEquivalentTo(["Reply 6", "Reply 7", "Reply 8"]).Because("a page marks only the replies it shows");
+
 		var key = Field(Rows(await Http("GET", $"/boards/data?at={post}", "", admin), "comments")[0].GetProperty("actions")[0].GetProperty("values"), "post");
 		var marker = TestIsolationHelpers.GenerateUniqueName("Last");
 		var commented = await Act(admin, new { op = "comment", post = key, text = marker, format = "md", at = post, page = "1" });

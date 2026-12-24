@@ -25,6 +25,13 @@ using the `+bbread` and `+bbpost` commands Myrddin's board players know.
 
 The `bboards-app` package adds the boards to the web portal. `+help bboards` covers the rest.
 
+## What a reader has read
+
+Four id sets keep it, all owned by the BBoards object, so players cannot see or change them:
+`bboards_posts` on a board and `bboards_comments` on a post and its board say what is there, and `bboards_seen` and
+`bboards_followed` on a reader (their account, or their character when `+config` says so) say what they have read and
+follow. `help id sets` explains how they work.
+
 ## Add-ons
 
 - `bboards-app`
