@@ -9,7 +9,7 @@ using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 
-namespace SharpMUSH.Server.Services;
+namespace SharpMUSH.Implementation.Services;
 
 /// <summary>
 /// The world-map package's maps, read for one viewer. A map is an object holding its own <c>MAP`KIND</c>; its rooms
@@ -94,15 +94,26 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>The map <paramref name="number"/>, with the rooms and exits <paramref name="viewer"/> may see; NotFound when it is no map they may see.</summary>
-	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct)
+	/// <param name="placesOnly">
+	/// Reads only what says where rooms are and how they are drawn in text: no regions, pictures, people, or what the viewer may edit.
+	/// </param>
+	/// <param name="kind">
+	/// Reads the map as this one of <see cref="MapKinds"/>, whatever its own is.
+	/// </param>
+	/// <param name="unpublished">
+	/// Also reads an object with no kind of its own, for a viewer who may examine it: nobody has published it to anyone else.
+	/// </param>
+	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false, string? kind = null,
+		bool unpublished = false)
 	{
-		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
+		if (await MapAsync(viewer, number, unpublished, ct) is not { } map) return new NotFound();
 		var publisher = new AnySharpObject(await map.Object().Owner.WithCancellation(ct));
 		var summary = await SummaryAsync(viewer, map, ct);
+		if (kind is not null) summary = summary with { Kind = kind };
 		var position = summary.Kind == MapKinds.Graph ? ImagePosition : Coordinates;
 		var truncated = false;
 		// Only someone who controls the map may plan changes to it; they may change only the rooms they control.
-		var canEdit = await permissions.Controls(viewer, map);
+		var canEdit = !placesOnly && await permissions.Controls(viewer, map);
 		var (source, space) = await SourceAsync(map, ct) is var (found, stored) ? (found, stored) : (null, null);
 
 		var rooms = new List<(AnySharpObject Room, MapRoomDto Dto)>();
@@ -111,7 +122,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		{
 			if (!string.Equals(member.Type, "ROOM", StringComparison.OrdinalIgnoreCase))
 			{
-				if (regions.Count < MaxMaps && member.DBRef != map.Object().DBRef
+				if (!placesOnly && regions.Count < MaxMaps && member.DBRef != map.Object().DBRef
 					&& await MapAsync(viewer, member.DBRef.Number, ct) is { } region)
 				{
 					regions.Add(new($"#{member.DBRef.Number}", region.Object().Name, await NumbersAsync(region, region, position, ct),
@@ -131,25 +142,25 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			// off the map with it when the place is hidden from the viewer.
 			var place = source is null ? null : PlacePosition(await OwnValueAsync(room, room, PlaceAttribute), map);
 			var at = await NumbersAsync(room, room, position, ct);
-			if (at is null && source is not null && place is not null)
-			{
-				if (await source.HiddenAsync(viewer, map, (int)place[0], (int)place[1], (int)place[2], ct)) continue;
-				at = place;
-			}
+			var hidden = source is not null && place is not null
+				&& await source.HiddenAsync(viewer, map, (int)place[0], (int)place[1], (int)place[2], ct);
+			if (at is null && hidden) continue;
+			at ??= place;
 			rooms.Add((room, new($"#{room.Object().DBRef.Number}", room.Object().Name, at,
 				Positive(await NumbersAsync(room, room, Size, ct)))
 			{
 				Editable = canEdit && await permissions.Controls(viewer, room),
 				OnPlace = place is not null,
+				Place = hidden ? null : place,
 				Environment = await OwnValueAsync(room, room, EnvironmentAttribute) is { Length: > 0 } environment
 					? environment.ToLowerInvariant()
 					: null,
-				Picture = await PictureAsync(viewer, room),
+				Picture = placesOnly ? null : await PictureAsync(viewer, room),
 			}));
 		}
 
 		var onMap = rooms.Select(entry => entry.Room.Object().DBRef.Number).ToHashSet();
-		var people = await PeopleAsync(viewer, onMap, ct);
+		var people = placesOnly ? [] : await PeopleAsync(viewer, onMap, ct);
 		rooms = [.. rooms.Select(entry => people.TryGetValue(entry.Room.Object().DBRef.Number, out var here)
 			? (entry.Room, entry.Dto with { People = [.. here.Order(StringComparer.OrdinalIgnoreCase)] })
 			: entry)];
@@ -204,9 +215,11 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// The places of <paramref name="window"/> on map <paramref name="number"/>, from the map source that stores them, as
 	/// <paramref name="viewer"/> may see them; NotFound when it is no map they may see, or no source stores its places.
 	/// </summary>
-	public async Task<Found<MapCellsDto>> CellsAsync(AnySharpObject viewer, int number, MapWindow window, CancellationToken ct)
+	/// <param name="unpublished">Also reads an object with no kind of its own, as <see cref="ReadAsync"/> does.</param>
+	public async Task<Found<MapCellsDto>> CellsAsync(AnySharpObject viewer, int number, MapWindow window, CancellationToken ct,
+		bool unpublished = false)
 	{
-		if (await MapAsync(viewer, number, ct) is not { } map || await SourceAsync(map, ct) is not var (source, _))
+		if (await MapAsync(viewer, number, unpublished, ct) is not { } map || await SourceAsync(map, ct) is not var (source, _))
 			return new NotFound();
 		return await source.CellsAsync(viewer, map, window, ct);
 	}
@@ -416,8 +429,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>
-	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c> and
-	/// <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all three from the nearest map that
+	/// The legend <paramref name="map"/> draws its rooms by: each <c>MAP`LEGEND`&lt;type&gt;`TONE</c>, <c>`ICON</c>,
+	/// <c>`CHAR</c> and <c>`LABEL</c> on it, then on the map it is zoned to, and so up; a type takes all of them from the nearest map that
 	/// names it. Each map's legend is read as that map. A type the map names itself also carries the entry the nearest
 	/// map above it gives the type, which a client shows once the map's own is cleared.
 	/// </summary>
@@ -439,6 +452,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				string? Field(string field) => type.FirstOrDefault(entry => entry.Name[3].Equals(field, StringComparison.OrdinalIgnoreCase)).Value;
 				var entry = new MapLegendDto(type.Key, Field("LABEL") ?? type.Key, Field("TONE")?.ToLowerInvariant(), Field("ICON"))
 				{
+					Char = Field("CHAR"),
 					Inherited = seen.Count > 1,
 				};
 				legend[type.Key] = legend.GetValueOrDefault(type.Key) switch
@@ -467,6 +481,17 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			? map
 			: null;
 	}
+
+	/// <summary>The map <paramref name="number"/>, or with <paramref name="unpublished"/> an object with no kind that <paramref name="viewer"/> may examine.</summary>
+	private async Task<AnySharpObject?> MapAsync(AnySharpObject viewer, int number, bool unpublished, CancellationToken ct) =>
+		await MapAsync(viewer, number, ct) ?? (unpublished ? await ExaminedAsync(viewer, number, ct) : null);
+
+	/// <summary>Object <paramref name="number"/>, when <paramref name="viewer"/> may see it and examine it.</summary>
+	private async Task<AnySharpObject?> ExaminedAsync(AnySharpObject viewer, int number, CancellationToken ct) =>
+		await mediator.Send(new GetObjectNodeQuery(new DBRef(number)), ct) is AnySharpObject found
+			&& await VisibleAsync(viewer, found, ct) && await permissions.CanExamine(viewer, found)
+			? found
+			: null;
 
 	private async Task<MapSummaryDto> SummaryAsync(AnySharpObject viewer, AnySharpObject map, CancellationToken ct)
 	{

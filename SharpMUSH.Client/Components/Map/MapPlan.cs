@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Client.Components.Map;
 
@@ -23,6 +24,7 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 public enum MapChangeKind
 {
 	Place,
+	Unplace,
 	Size,
 	Add,
 	Remove,
@@ -92,6 +94,54 @@ public sealed partial class MapPlan(MapDto map)
 			if (z != 0 || target?.Position is [_, _, not 0, ..]) steps.Add(Set(room, "MAP`COORDS`Z", Num(z)));
 		}
 		Upsert(new($"place:{room}", MapChangeKind.Place, room, Name(room), steps));
+	}
+
+	/// <summary>
+	/// Moves <paramref name="room"/> on the map as <paramref name="drawn"/>. A compass map's rooms follow the one that has
+	/// a place, so where no other room joined to it has one, the nearest of them keeps the cell it is drawn on: otherwise
+	/// they would all move along, and the map would look the same.
+	/// </summary>
+	public void Move(MapLayout drawn, string room, double x, double y, int z = 0)
+	{
+		if (Map.Map.Kind == MapKinds.Compass && drawn.Rooms.TryGetValue(room, out var from) && drawn.Spot(from) != (x, y, z))
+		{
+			var joined = Joined(drawn, room);
+			if (joined.All(other => other.Room.Position is null) && joined.Find(other => other.Room.Editable) is { } nearest)
+			{
+				var (keptX, keptY, keptZ) = drawn.Spot(nearest);
+				Place(nearest.Room.Id, keptX, keptY, keptZ);
+			}
+		}
+		Place(room, x, y, z);
+	}
+
+	/// <summary>The rooms <paramref name="room"/> is joined to by exits, however many away, nearest first.</summary>
+	private static List<MapPlacement> Joined(MapLayout drawn, string room)
+	{
+		var beside = drawn.Map.Exits.Where(exit => exit.Destination is not null)
+			.SelectMany(exit => new[] { (From: exit.Source, To: exit.Destination!), (From: exit.Destination!, To: exit.Source) })
+			.ToLookup(way => way.From, way => way.To);
+		var found = new List<string> { room };
+		var seen = new HashSet<string> { room };
+		for (var at = 0; at < found.Count; at++) found.AddRange(beside[found[at]].Where(to => drawn.Rooms.ContainsKey(to) && seen.Add(to)));
+		return [.. found.Skip(1).Select(id => drawn.Rooms[id]).Where(other => !other.Region)];
+	}
+
+	/// <summary>Takes away the cell stored for <paramref name="room"/> on a compass map, so its exits place it.</summary>
+	public void Unplace(string room)
+	{
+		if (_dug.TryGetValue(room, out var dug))
+		{
+			Redig(room, dug with { Position = null });
+			return;
+		}
+		if (Room(room)?.Position is null)
+		{
+			_changes.RemoveAll(change => change.Key == $"place:{room}");
+			return;
+		}
+		Upsert(new($"place:{room}", MapChangeKind.Unplace, room, Name(room),
+			[Set(room, "MAP`COORDS`X", ""), Set(room, "MAP`COORDS`Y", ""), Set(room, "MAP`COORDS`Z", "")]));
 	}
 
 	/// <summary>Makes <paramref name="room"/> cover <paramref name="width"/> by <paramref name="height"/> cells (pixels on a graph map); 1 by 1 clears it.</summary>
@@ -401,12 +451,13 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>
 	/// Digs a room called <paramref name="name"/> at (x, y, z), with an exit <paramref name="exitTo"/> to it from
 	/// <paramref name="from"/> and, when given, <paramref name="exitBack"/> back. With no <paramref name="from"/>, the
-	/// first room of an empty map, it is dug with no exit. Returns the key the new room has in the plan.
+	/// first room of an empty map, it is dug with no exit. With <paramref name="byExits"/>, no place is stored for it: the
+	/// exits of a compass map put it there. Returns the key the new room has in the plan.
 	/// </summary>
-	public string Dig(string name, double x, double y, int z, string? from, string exitTo, string? exitBack)
+	public string Dig(string name, double x, double y, int z, string? from, string exitTo, string? exitBack, bool byExits = false)
 	{
 		var key = $"new:{++_next}";
-		_dug[key] = new(key, name, IsGraph ? [x, y] : [x, y, z], null) { Editable = true };
+		_dug[key] = new(key, name, byExits ? null : IsGraph ? [x, y] : [x, y, z], null) { Editable = true };
 		_dugExits[key] = from is null
 			? (null, "", null)
 			: (from, exitTo, string.IsNullOrWhiteSpace(exitBack) ? null : exitBack.Trim());
@@ -505,7 +556,7 @@ public sealed partial class MapPlan(MapDto map)
 		{
 			var backs = map.Exits.Where(back => back.Source == exit.Destination && back.Destination == exit.Source).ToList();
 			if (backs.Count == 0) missing.Add(new(exit, null));
-			else if (MapLayout.Direction(exit) is (var x, var y, var z) && !backs.Any(back => Names(back).Any(name => MapLayout.Direction(back with { Name = name, Aliases = [] }) == (-x, -y, -z))))
+			else if (CompassPlaces.Direction(exit) is (var x, var y, var z) && !backs.Any(back => Names(back).Any(name => CompassPlaces.Direction(back with { Name = name, Aliases = [] }) == (-x, -y, -z))))
 				missing.Add(new(exit, First(WayBackNames(exit))));
 		}
 		return missing;
@@ -518,7 +569,7 @@ public sealed partial class MapPlan(MapDto map)
 	/// <c>East</c>, when one of its names is a compass direction; empty when none is.
 	/// </summary>
 	public static string WayBackNames(MapExitDto exit) =>
-		MapLayout.Direction(exit) is (var dx, var dy, var dz) && DirectionNames(dx, dy, dz) is { Back: var back } ? back : "";
+		CompassPlaces.Direction(exit) is (var dx, var dy, var dz) && DirectionNames(dx, dy, dz) is { Back: var back } ? back : "";
 
 	/// <summary>
 	/// The exit names a dig in direction (dx, dy, dz) gets: <c>East;e</c> there and <c>West;w</c> back. Null when the
@@ -603,23 +654,22 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var room = _dug[key];
 		var (from, to, back) = _dugExits[key];
-		var position = room.Position!;
 		var self = Token(key);
 		var steps = new List<MapStep>
 		{
 			new($"@dig {room.Name}", "%>", null),
 			new($"@chzone {self}={Map.Map.Id}", $"zone({self})", Map.Map.Id),
 		};
-		if (IsGraph)
+		if (room.Position is { } position && IsGraph)
 		{
 			steps.Add(Set(self, "MAP`POS`X", Num(position[0])));
 			steps.Add(Set(self, "MAP`POS`Y", Num(position[1])));
 		}
-		else
+		else if (room.Position is { } cell)
 		{
-			steps.Add(Set(self, "MAP`COORDS`X", Num(position[0])));
-			steps.Add(Set(self, "MAP`COORDS`Y", Num(position[1])));
-			if ((int)position[2] is not 0) steps.Add(Set(self, "MAP`COORDS`Z", Num(position[2])));
+			steps.Add(Set(self, "MAP`COORDS`X", Num(cell[0])));
+			steps.Add(Set(self, "MAP`COORDS`Y", Num(cell[1])));
+			if ((int)cell[2] is not 0) steps.Add(Set(self, "MAP`COORDS`Z", Num(cell[2])));
 		}
 		if (room.Size is [var width, var height, ..])
 		{
@@ -677,6 +727,7 @@ public sealed partial class MapPlan(MapDto map)
 			{
 				MapChangeKind.Rename => room with { Name = change.Steps[0].Expect! },
 				MapChangeKind.Place => room with { Position = Values(change, IsGraph ? ["MAP`POS`X", "MAP`POS`Y"] : ["MAP`COORDS`X", "MAP`COORDS`Y", "MAP`COORDS`Z"]) },
+				MapChangeKind.Unplace => room with { Position = null },
 				MapChangeKind.Size => room with { Size = Values(change, ["MAP`SIZE`W", "MAP`SIZE`H"]) is [> 0, > 0, ..] size ? size : null },
 				_ => room,
 			};
@@ -736,7 +787,7 @@ public sealed partial class MapPlan(MapDto map)
 
 	private static IReadOnlyList<string> Rest(string names) => [.. names.Split(';', StringSplitOptions.TrimEntries).Skip(1)];
 
-	private static string Num(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+	private static string Num(double value) => (value == 0 ? 0 : value).ToString("0.##", CultureInfo.InvariantCulture);
 
 	/// <summary>A description as one command line takes it: trimmed, each line break as <c>%r</c>.</summary>
 	private static string Description(string text) =>

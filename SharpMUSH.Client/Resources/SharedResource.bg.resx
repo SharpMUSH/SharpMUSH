@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>Задай място</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>Изчисти мястото</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>Изчисти мястото на {0}</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>Задай размер</value>
   </data>

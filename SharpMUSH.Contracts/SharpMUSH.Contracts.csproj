@@ -39,6 +39,10 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="SharpMUSH.Tests.BUnit" />
+		<!-- The layout of a compass map: the portal's World map and mapdraw() place its rooms alike. -->
+		<InternalsVisibleTo Include="SharpMUSH.Client" />
+		<InternalsVisibleTo Include="SharpMUSH.Implementation" />
+		<InternalsVisibleTo Include="SharpMUSH.Tests" />
 		<ProjectReference Include="..\SharpMUSH.Configuration\SharpMUSH.Configuration.csproj" />
 	</ItemGroup>
 

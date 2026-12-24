@@ -7342,6 +7342,12 @@
   <data name="NavMapSetPlace" xml:space="preserve">
     <value>设置位置</value>
   </data>
+  <data name="NavMapClearPlace" xml:space="preserve">
+    <value>清除位置</value>
+  </data>
+  <data name="NavMapPlanUnplace" xml:space="preserve">
+    <value>清除 {0} 的位置</value>
+  </data>
   <data name="NavMapSetSize" xml:space="preserve">
     <value>设置大小</value>
   </data>

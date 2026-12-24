@@ -1,4 +1,5 @@
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Client.Components.Map;
 
@@ -20,8 +21,9 @@ public sealed record MapReshape(double X, double Y, int Z, double? Width = null,
 /// Where each room of a <see cref="MapDto"/> is drawn. No UI state, so the page and the tests share it.
 /// <list type="bullet">
 /// <item>A coordinate map puts a room at its <c>MAP`COORDS</c>, x to the east and y to the north, one level (z) at a time.</item>
-/// <item>A compass map keeps a room's stored <c>MAP`COORDS</c> and places the rest by walking compass exits from them:
-/// north is y + 1, up is z + 1. A room no compass exit reaches, or whose cell is taken, is unplaced.</item>
+/// <item>A compass map keeps a room's stored <c>MAP`COORDS</c> and places the rest by their compass exits: north is
+/// y + 1, up is z + 1. An exit grows longer than a cell where rooms would meet or cross (<see cref="CompassLayout"/>).
+/// Rooms no compass exit joins to the rest are drawn apart, to the east.</item>
 /// <item>A graph map puts a room at its <c>MAP`POS</c>, in the backdrop's pixels, on one level.</item>
 /// </list>
 /// A region (a map zoned to this one) is placed as a room is on a coordinate or graph map; on a compass map only by its
@@ -52,58 +54,21 @@ public sealed class MapLayout
 	/// <summary>The least side a room on a graph map is drawn with, whatever its size says, so it can be seen and chosen.</summary>
 	public const double MinGraphRoom = 4 * RoomInset;
 
-	private static readonly Dictionary<string, (int X, int Y, int Z)> Directions = new(StringComparer.OrdinalIgnoreCase)
-	{
-		["north"] = (0, 1, 0), ["n"] = (0, 1, 0),
-		["south"] = (0, -1, 0), ["s"] = (0, -1, 0),
-		["east"] = (1, 0, 0), ["e"] = (1, 0, 0),
-		["west"] = (-1, 0, 0), ["w"] = (-1, 0, 0),
-		["northeast"] = (1, 1, 0), ["ne"] = (1, 1, 0),
-		["northwest"] = (-1, 1, 0), ["nw"] = (-1, 1, 0),
-		["southeast"] = (1, -1, 0), ["se"] = (1, -1, 0),
-		["southwest"] = (-1, -1, 0), ["sw"] = (-1, -1, 0),
-		["up"] = (0, 0, 1), ["u"] = (0, 0, 1),
-		["down"] = (0, 0, -1), ["d"] = (0, 0, -1),
-	};
-
-	/// <summary>
-	/// The steps on a flat-topped hex map, in its axial coordinates; east and west go round a corner to the hex two over.
-	/// </summary>
-	private static readonly Dictionary<string, (int X, int Y, int Z)> HexDirections = new(StringComparer.OrdinalIgnoreCase)
-	{
-		["north"] = (0, 1, 0), ["n"] = (0, 1, 0),
-		["south"] = (0, -1, 0), ["s"] = (0, -1, 0),
-		["east"] = (2, -1, 0), ["e"] = (2, -1, 0),
-		["west"] = (-2, 1, 0), ["w"] = (-2, 1, 0),
-		["northeast"] = (1, 0, 0), ["ne"] = (1, 0, 0),
-		["northwest"] = (-1, 1, 0), ["nw"] = (-1, 1, 0),
-		["southeast"] = (1, -1, 0), ["se"] = (1, -1, 0),
-		["southwest"] = (-1, 0, 0), ["sw"] = (-1, 0, 0),
-		["up"] = (0, 0, 1), ["u"] = (0, 0, 1),
-		["down"] = (0, 0, -1), ["d"] = (0, 0, -1),
-	};
-
-	/// <summary>
-	/// The steps on a pointy-topped hex map, in its axial coordinates; north and south go round a corner to the hex two over.
-	/// </summary>
-	private static readonly Dictionary<string, (int X, int Y, int Z)> PointyHexDirections = new(StringComparer.OrdinalIgnoreCase)
-	{
-		["north"] = (-1, 2, 0), ["n"] = (-1, 2, 0),
-		["south"] = (1, -2, 0), ["s"] = (1, -2, 0),
-		["east"] = (1, 0, 0), ["e"] = (1, 0, 0),
-		["west"] = (-1, 0, 0), ["w"] = (-1, 0, 0),
-		["northeast"] = (0, 1, 0), ["ne"] = (0, 1, 0),
-		["northwest"] = (-1, 1, 0), ["nw"] = (-1, 1, 0),
-		["southeast"] = (1, -1, 0), ["se"] = (1, -1, 0),
-		["southwest"] = (0, -1, 0), ["sw"] = (0, -1, 0),
-		["up"] = (0, 0, 1), ["u"] = (0, 0, 1),
-		["down"] = (0, 0, -1), ["d"] = (0, 0, -1),
-	};
-
 	public MapDto Map { get; }
 
 	/// <summary>Every room and region, placed or not, by dbref.</summary>
 	public IReadOnlyDictionary<string, MapPlacement> Rooms { get; }
+
+	/// <summary>
+	/// Whether <paramref name="exit"/> is named for a direction its rooms are not drawn in, because the exits of a
+	/// compass map contradict each other or its stored cells.
+	/// </summary>
+	public bool Strays(MapExitDto exit) => _strays.Contains(exit.Id);
+
+	/// <summary>The exits <see cref="Strays"/> is true of, by dbref.</summary>
+	public IReadOnlySet<string> StrayExits => _strays;
+
+	private readonly HashSet<string> _strays = [];
 
 	/// <summary>The levels that have a placed room or a stored place, lowest first; 0 alone when none has.</summary>
 	public IReadOnlyList<int> Levels { get; }
@@ -176,23 +141,6 @@ public sealed class MapLayout
 			.Select(other => other is not null && placed.TryGetValue(other, out var neighbour) ? neighbour.Level : (int?)null)
 			.FirstOrDefault(level => level is not null);
 
-	/// <summary>
-	/// The direction an exit named <paramref name="exit"/> goes, by its name or any alias, in the cells of a map whose space
-	/// is <paramref name="space"/>: a square grid's unless it names a hex one; null when it names none.
-	/// </summary>
-	public static (int X, int Y, int Z)? Direction(MapExitDto exit, string? space = null)
-	{
-		var steps = space switch
-		{
-			MapSpaces.Hex => HexDirections,
-			MapSpaces.PointyHex => PointyHexDirections,
-			_ => Directions,
-		};
-		return new[] { exit.Name }.Concat(exit.Aliases)
-			.Select(name => steps.TryGetValue(name.Trim(), out var step) ? step : ((int, int, int)?)null)
-			.FirstOrDefault(step => step is not null);
-	}
-
 	/// <summary>The rooms placed on <paramref name="level"/>.</summary>
 	public IEnumerable<MapPlacement> On(int level) => Rooms.Values.Where(room => room.Placed && room.Level == level)
 		// Larger first, so a room standing inside another is drawn over it, not hidden under it.
@@ -224,7 +172,7 @@ public sealed class MapLayout
 		var top = bounds.Bottom + unit;
 		var x = bounds.Left;
 		var strip = new List<MapPlacement>();
-		foreach (var room in Rooms.Values.Where(room => !room.Placed && room.Level == level).OrderBy(room => Number(room.Room.Id)))
+		foreach (var room in Rooms.Values.Where(room => !room.Placed && room.Level == level).OrderBy(room => CompassPlaces.Number(room.Room.Id)))
 		{
 			strip.Add(room with { X = x, Y = top });
 			x += room.Width + unit / 4;
@@ -568,75 +516,21 @@ public sealed class MapLayout
 		return new(room, x * Cell, -(y + 1) * Cell - (height - Cell), width, height, z, Placed: true);
 	}
 
+	/// <summary>Rooms placed by their exits (<see cref="CompassPlaces"/>), a stored one where it was stored.</summary>
 	private Dictionary<string, MapPlacement> Compass(MapDto map)
 	{
 		var placed = Grid(map.Rooms);
-		var cells = new Dictionary<(int X, int Y, int Z), string>();
-		var cellOf = new Dictionary<string, (int X, int Y, int Z)>();
-		// Two stored rooms in one cell: the lower dbref keeps it.
-		foreach (var p in placed.Values.OrderBy(p => Number(p.Room.Id)).Where(p => cells.TryAdd(CellOf(p), p.Room.Id)))
+		var places = CompassPlaces.Of(map);
+		_strays.UnionWith(places.Strays);
+		foreach (var room in map.Rooms.DistinctBy(room => room.Id))
 		{
-			cellOf[p.Room.Id] = CellOf(p);
-		}
-		var byId = map.Rooms.ToDictionary(room => room.Id);
-		// Each compass exit is a step both ways: north from A to B puts B north of A, and A south of B.
-		var steps = new Dictionary<string, List<(string To, (int X, int Y, int Z) Step)>>();
-		var compass = map.Exits.OrderBy(exit => Number(exit.Id))
-			.Select(exit => (From: exit.Source, To: exit.Destination ?? "", Step: Direction(exit, Space?.Kind)))
-			.Where(exit => exit.Step is not null && byId.ContainsKey(exit.From) && byId.ContainsKey(exit.To));
-		foreach (var (from, to, direction) in compass)
-		{
-			var step = direction.GetValueOrDefault();
-			Steps(from).Add((to, step));
-			Steps(to).Add((from, (-step.X, -step.Y, -step.Z)));
-		}
-
-		var walk = new Queue<string>(cellOf.Keys.OrderBy(Number));
-		Walk();
-		// A room no walk reached starts one of its own, east of everything drawn so far, so two wings never overlap.
-		// The viewer's room goes first, so the part of the map they stand in keeps its shape.
-		// Lazily filtered: each walk places more rooms, which the next test must see.
-		var unreached = map.Rooms.OrderBy(room => room.Id == map.Here ? 0 : 1).ThenBy(room => Number(room.Id))
-			.Where(room => !cellOf.ContainsKey(room.Id));
-		foreach (var room in unreached)
-		{
-			var cell = (X: cellOf.Count == 0 ? 0 : cellOf.Values.Max(c => c.X) + 2, Y: 0, Z: 0);
-			while (cells.ContainsKey(cell)) cell.X++;
-			cells[cell] = room.Id;
-			cellOf[room.Id] = cell;
-			walk.Enqueue(room.Id);
-			Walk();
-		}
-
-		foreach (var (id, cell) in cellOf.Where(entry => !placed.ContainsKey(entry.Key)))
-		{
-			placed[id] = Cellular(byId[id], cell.X, cell.Y, cell.Z);
+			var cell = places.Cells[room.Id];
+			if (!placed.TryGetValue(room.Id, out var stored) || CellOf(stored) != cell) placed[room.Id] = Cellular(room, cell.X, cell.Y, cell.Z);
 		}
 		return placed;
-
-		List<(string To, (int X, int Y, int Z) Step)> Steps(string id) =>
-			steps.TryGetValue(id, out var list) ? list : steps[id] = [];
-
-		void Walk()
-		{
-			while (walk.Count > 0)
-			{
-				var from = walk.Dequeue();
-				var at = cellOf[from];
-				foreach (var (to, step) in steps.GetValueOrDefault(from) ?? [])
-				{
-					var cell = (at.X + step.X, at.Y + step.Y, at.Z + step.Z);
-					if (cellOf.ContainsKey(to) || cells.ContainsKey(cell)) continue;
-					cells[cell] = to;
-					cellOf[to] = cell;
-					walk.Enqueue(to);
-				}
-			}
-		}
 	}
 
 	private static (int X, int Y, int Z) CellOf(MapPlacement p) =>
 		((int)Math.Round(p.Room.Position![0]), (int)Math.Round(p.Room.Position[1]), p.Level);
 
-	private static int Number(string dbref) => int.TryParse(dbref.AsSpan(1), out var number) ? number : int.MaxValue;
 }

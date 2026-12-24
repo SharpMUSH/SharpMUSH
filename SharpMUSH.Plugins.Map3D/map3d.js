@@ -847,14 +847,16 @@ class Map3D {
 			for (const side of [-1, 1]) beam(tip, tip.map((part, i) => part - n[i] * 0.16 * size + across[i] * 0.12 * size * side), 0.05, colour, shown, behind);
 		};
 		const lit = new Set(this.chosen.route.map(([a, b]) => `${a}>${b}`));
-		for (const { a, b, both } of this.scene.exits) {
+		for (const { a, b, both, over } of this.scene.exits) {
 			const [from, to] = [this.byRoom.get(a), this.byRoom.get(b)];
 			if (!from || !to) continue;
-			const ends = this.span(this.stop(from), this.stop(to));
-			if (!ends) continue;
+			const path = over ? this.arch(from, to) : this.span(this.stop(from), this.stop(to));
+			if (!path) continue;
 			const on = lit.has(`${a}>${b}`) || lit.has(`${b}>${a}`), look = on ? [accent, 1, LIT_BEHIND] : [plain, between(from.level, to.level)];
-			beam(...ends, on ? 0.1 : 0.05, ...look);
-			if (!both) chevron(...ends, ...look);
+			for (let i = 1; i < path.length; i++) beam(path[i - 1], path[i], on ? 0.1 : 0.05, ...look);
+			// An arch's pieces are short, so its chevron lies along the middle three.
+			const middle = path.length / 2, each = over ? 1 : 0;
+			if (!both) chevron(path[middle - 1 - each], path[middle + each], ...look);
 		}
 		for (const level of this.levels) {
 			for (const { x, y, tx, ty, tz, kind } of level.cells?.links ?? []) {
@@ -888,6 +890,13 @@ class Map3D {
 		const way = to.at.map((part, i) => part - from.at[i]);
 		const [start, stop] = [leaves(from.half, way, from.round, from.six), 1 - leaves(to.half, way, to.round, to.six)];
 		return start < stop ? [start, stop].map(t => from.at.map((part, i) => part + way[i] * t)) : null;
+	}
+
+	/** A way over the rooms between two others, from roof to roof. An even number of points, so its middle is a stretch. */
+	arch(from, to) {
+		const [a, b] = [from, to].map(({ room, level }) => [room.cx, this.height(level.index) + ROOM, room.cz]);
+		const rise = clamp(Math.hypot(b[0] - a[0], b[2] - a[2]) * 0.3, 0.6, 2.4);
+		return Array.from({ length: 16 }, (_, i) => i / 15).map(t => a.map((part, axis) => part + (b[axis] - part) * t + (axis === 1 ? 4 * rise * t * (1 - t) : 0)));
 	}
 
 	/** Where a room or a place stands on its level: its centre, its width and depth, and how round its corners are. */

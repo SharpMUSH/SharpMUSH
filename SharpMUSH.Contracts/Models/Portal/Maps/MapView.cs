@@ -85,7 +85,14 @@ public interface IMapViewHost
 /// <param name="Place">The chosen place, or null.</param>
 /// <param name="Route">The way to the chosen room, when one was asked for and found.</param>
 public sealed record MapViewState(MapDto Map, IReadOnlyList<MapViewRoom> Rooms, IReadOnlyList<MapViewLevel> Levels, int Level,
-	string? Room, MapViewPlace? Place, IReadOnlyList<MapStepDto> Route);
+	string? Room, MapViewPlace? Place, IReadOnlyList<MapStepDto> Route)
+{
+	/// <summary>
+	/// The exits, by dbref, that lead another way on the drawing than their name says, because a compass map's exits
+	/// contradict each other. The flat map bends them clear of the rooms between.
+	/// </summary>
+	public IReadOnlySet<string> Strays { get; init; } = new HashSet<string>();
+}
 
 /// <summary>A level of a map and its name in the reader's language.</summary>
 public sealed record MapViewLevel(int Level, string Name);

@@ -85,7 +85,7 @@
             : [.. Layout.Levels.Select(level => new MapViewLevel(level, LevelName(level)))];
         _placed = Layout;
         var next = new MapViewState(Layout.Map, rooms, levels, Level, Room,
-            Place is var (x, y) ? new MapViewPlace(x, y, Level) : null, Route ?? _noSteps);
+            Place is var (x, y) ? new MapViewPlace(x, y, Level) : null, Route ?? _noSteps) { Strays = Layout.StrayExits };
         if (next == _state) return;
         _state = next;
         Changed?.Invoke();

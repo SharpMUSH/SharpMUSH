@@ -1,5 +1,6 @@
 using Mediator;
 using NSubstitute;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Models;
@@ -271,12 +272,42 @@ public class WorldMapReaderTests
 
 		await Assert.That(rooms["Glade"].Position).IsEquivalentTo([3.0, -2.0, 1.0]);
 		await Assert.That(rooms["Kept hut"].Position).IsEquivalentTo([9.0, 0.0, 0.0]).Because("coordinates of its own win");
+		await Assert.That(rooms["Kept hut"].Place).IsEquivalentTo([4.0, 4.0, 0.0]).Because("a drawing of the places has it there");
 		await Assert.That(rooms["Stray"].Position).IsNull().Because("its place is on another map");
 		await Assert.That(rooms["Recycled"].Position).IsNull().Because("its place is on an earlier object with this number");
 		await Assert.That(rooms.Values.Where(room => room.OnPlace).Select(room => room.Name)).IsEquivalentTo(["Glade", "Kept hut"])
 			.Because("the map's own ways lead to a room on one of its places");
 		await Assert.That((await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Rooms.Single(room => room.Name == "Glade").Position)
 			.IsNull().Because("a map no source stores has no places to stand on");
+	}
+
+	[Test]
+	public async Task ARoomWithCoordinatesOfItsOwnKeepsItsHiddenPlaceToItself()
+	{
+		var wilds = Map(50, "Wilds", MapKinds.Coordinates);
+		Room(10, "Glade", wilds);
+		_values[(10, WorldMapReader.PlaceAttribute)] = "#50:0/3,-2,1";
+		_values[(10, "MAP`COORDS`X")] = "9";
+		var reader = new WorldMapReader(_mediator, _permissions, _reality, _attributes, _connections,
+			[new StoredPlaces(50, MapSpaces.Square, (3, -2, 1))]);
+
+		var glade = (await reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Rooms.Single();
+
+		await Assert.That((glade.Position![0], glade.Place)).IsEqualTo((9.0, (double[]?)null));
+	}
+
+	[Test]
+	public async Task AZoneThatIsNoMapIsReadByAKindOnlyForWhoSeesAndExaminesIt()
+	{
+		Room(10, "Quay", _objects.CreateThing(50, "Harbour", _start, _builder));
+		await Assert.That(await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass, unpublished: true) is NotFound).IsTrue();
+
+		_permissions.CanExamine(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>()).Returns(true);
+		await Assert.That(await Reader.ReadAsync(_viewer, 50, default) is NotFound).IsTrue();
+		await Assert.That((await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass, unpublished: true)).Expect<MapDto>().Map.Kind).IsEqualTo(MapKinds.Compass);
+
+		_reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Is<DBRef>(target => target.Number == 50), Arg.Any<CancellationToken>()).Returns(false);
+		await Assert.That(await Reader.ReadAsync(_viewer, 50, default, kind: MapKinds.Compass, unpublished: true) is NotFound).IsTrue();
 	}
 
 	[Test]

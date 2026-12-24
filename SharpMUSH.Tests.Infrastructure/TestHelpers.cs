@@ -16,6 +16,10 @@ namespace SharpMUSH.Tests;
 /// </summary>
 public static class TestHelpers
 {
+	/// <summary>A drawn map with its lines as a client without UTF-8 is sent them, so a test can write it in plain characters.</summary>
+	public static string WithAsciiLines(this string map) =>
+		map.Replace('─', '-').Replace('│', '|').Replace('╱', '/').Replace('╲', '\\').Replace('┼', '+').Replace('╳', 'X');
+
 	/// <summary>
 	/// Checks if a <see cref="SharpMessage"/> contains the expected text
 	/// when rendered as an ANSI string (escape codes included).
