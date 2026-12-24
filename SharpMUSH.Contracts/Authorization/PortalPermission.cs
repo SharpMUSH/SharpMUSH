@@ -95,6 +95,12 @@ public static class PortalPermission
 	public const string OobEngine = "oob.engine";
 
 	/// <summary>
+	/// Defines id sets with <c>@ids/define</c> (<c>help id sets</c>): their names, and the object that owns each. Using a set
+	/// needs control of its owner instead. The <c>wizard</c> role allows it.
+	/// </summary>
+	public const string IdsAdmin = "ids.admin";
+
+	/// <summary>
 	/// Operates the running server: @shutdown, @dump, @dbck, @purge, @backup, @storage, @log and the
 	/// like. Part of what WIZARD meant; the <c>wizard</c> role allows it. Not <see cref="ServerAdmin"/>,
 	/// which is the owner's.
@@ -310,6 +316,7 @@ public static class PortalPermission
 		new(NotifyPush, "EnumPermNotifyPush", GroupGame, "EnumPermNotifyPushDesc"),
 		new(SideFx, "EnumPermSideFx", GroupGame, "EnumPermSideFxDesc"),
 		new(OobEngine, "EnumPermOobEngine", GroupGame, "EnumPermOobEngineDesc"),
+		new(IdsAdmin, "EnumPermIdsAdmin", GroupGame, "EnumPermIdsAdminDesc"),
 		new(ServerOperate, "EnumPermServerOperate", GroupGame, "EnumPermServerOperateDesc"),
 		new(ControlAll, "EnumPermControlAll", GroupGame, "EnumPermControlAllDesc"),
 		new(ProtectRole, "EnumPermProtectRole", GroupGame, "EnumPermProtectRoleDesc"),

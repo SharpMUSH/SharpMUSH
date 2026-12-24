@@ -52,6 +52,7 @@ public partial class LightningDatabase
 		CoreMigration.FormatOnly(2, WikiMembersMigrationId),
 		CoreMigration.InOneWriteJob(3, MailThreadMigrationId, (db, tx) => db.MigrateMailThreads(tx)),
 		CoreMigration.FormatOnly(4, FormMigrationId),
+		CoreMigration.FormatOnly(5, IdSetMigrationId),
 	];
 
 	/// <summary>The world format this server writes and the newest it opens: the last core migration's.</summary>

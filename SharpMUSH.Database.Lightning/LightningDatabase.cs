@@ -35,7 +35,7 @@ public partial class LightningDatabase(
 	AccountCredentialGate? credentialGate = null,
 	Lazy<IEnumerable<IAccountCredentialRevocation>>? credentialRevokers = null,
 	TimeProvider? clock = null)
-	: ISharpDatabase, IFormStore, IPackageRegistryService, IRoleRegistryService, ILayoutRegistryService,
+	: ISharpDatabase, IFormStore, IIdSetStore, IPackageRegistryService, IRoleRegistryService, ILayoutRegistryService,
 		IApplicationRegistryService, ILightningStorageAccessor, IAsyncDisposable
 {
 	/// <summary>Serializes <c>Migrate()</c> across concurrent callers; migration itself is idempotent, but
