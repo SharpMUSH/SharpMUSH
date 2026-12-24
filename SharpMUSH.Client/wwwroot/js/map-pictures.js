@@ -2,17 +2,17 @@
 //
 // A picture holds palette numbers, not colours: red is a pixel's number, green how much lamp light reaches it, 0 to 4, and
 // its frames stand two to a row. The colours are looked up as it is drawn, so water moves and evening falls without another
-// picture. Each pixel of a tile keeps a sharp edge at any zoom. The palette's light (map-light.js) goes over them. Without
-// WebGL the first frame is coloured once and stands still, with no light over it.
+// picture. Each pixel of a tile keeps a sharp edge at any zoom. The palette's light (map-light.js) and the level's own light,
+// fog, darkness and creatures (map-layers.js) go over them. Without WebGL the first frame is coloured once and stands still,
+// with nothing over it.
 //
 // A smooth set's pictures hold colours, with the lamp light in what is missing from their alpha, and a palette holds what
 // evenly spread colours become: each colour is graded by those around it. Their frames melt into each other.
 
+import { NUMBERS, STEPS, DRAWN, dyer } from './map-dye.js';
+import { Flock, LAYER_UNIFORMS, LAYERS, fields, laid, stirs } from './map-layers.js';
 import { AIR, AIR_MS, AIR_UNIFORMS, compile, drifts, lightBetween, lightOf, setAir, stage, unlit } from './map-light.js';
 
-export const NUMBERS = 256;
-// The steps of blue, of green and of red a smooth set's palette has colours for, and the least alpha of a pixel that is drawn.
-export const STEPS = 9, DRAWN = 128;
 const GRADES = STEPS ** 3;
 const FRAME_MS = 345;
 // A smooth set's frames each melt into the next over this long, in steps this far apart.
@@ -23,6 +23,10 @@ const MARGIN = 200;
 // The most pictures kept once out of view, for scrolling back.
 const KEPT = 24;
 const TRIES = 3;
+// How often what is in the air moves on, over pixel art and over a smooth set.
+const FLY_MS = 60, GLIDE_MS = 33;
+// How much of the ground a shadow takes away.
+const SHADE = 0.3;
 // How far a bright spot shines, in pixels of a tile, and at the most in those of the canvas.
 const SHINE = 14, SHINE_MOST = 90;
 
@@ -117,12 +121,13 @@ const FRAGMENT = `#version 300 es
 precision highp float; precision highp int;
 uniform sampler2D sheet, colours; uniform ivec2 frame; uniform float side, fade, unit; uniform vec2 texels, corner0;
 in vec2 at; out vec4 shown;
-${AIR}
+${AIR}${LAYERS}
+float lamplight = 0.;
 vec4 tile(ivec2 p) {
     vec2 s = texelFetch(sheet, clamp(p, ivec2(0), ivec2(int(side) - 1)) + frame, 0).rg * 255. + .5;
     int n = int(s.r);
     if (n == 0) return vec4(0.);
-    float light = min(floor(s.g), 4.) / 4.;
+    float light = max(lamplight, min(floor(s.g), 4.) / 4.);
     vec3 before = mix(texelFetch(colours, ivec2(n, 0), 0).rgb, texelFetch(colours, ivec2(n, 1), 0).rgb, light);
     vec3 after = mix(texelFetch(colours, ivec2(n, 2), 0).rgb, texelFetch(colours, ivec2(n, 3), 0).rgb, light);
     return vec4(mix(before, after, fade), 1.);
@@ -140,8 +145,12 @@ vec4 land() {
     return (pixel(at - q) + pixel(at + q) + pixel(at + vec2(q.x, -q.y)) + pixel(at + vec2(-q.x, q.y))) / 4.;
 }
 void main() {
+    vec2 place = (corner0 + at) * unit;
+    float soft = step(1.01, texels.x);
+    vec4 lamp = lampAt(place, soft);
+    lamplight = lamp.a;
     shown = land();
-    if (shown.a > 0.) shown.rgb = aired(shown.rgb / shown.a, (corner0 + at) * unit, step(1.01, texels.x)) * shown.a;
+    if (shown.a > 0.) shown.rgb = layered(aired(shown.rgb / shown.a, place, soft), place, soft, lamp, 0.) * shown.a;
 }`;
 
 // A smooth set's: `next` is the frame that follows and `melt` how far towards it the water has come. A palette's rows are four
@@ -150,7 +159,7 @@ const SMOOTH = `#version 300 es
 precision highp float; precision highp sampler3D;
 uniform sampler2D sheet; uniform sampler3D colours; uniform vec4 frame; uniform float side, fade, melt; uniform vec2 texels, corner0; uniform float unit;
 in vec2 at; out vec4 shown;
-${AIR}
+${AIR}${LAYERS}
 vec3 graded(vec3 c, float row) {
     vec3 p = c.bgr * ${STEPS - 1}. + .5;
     return texture(colours, vec3(p.xy, p.z + row * ${STEPS}.) / vec3(${STEPS}., ${STEPS}., ${STEPS * 4}.)).rgb;
@@ -184,17 +193,38 @@ void main() {
     } else see(at, 1.);
     if (sum.a < .5) discard;
     vec3 c = sum.rgb / sum.a;
-    float light = lamp / sum.a;
+    vec2 place = (corner0 + at) * unit;
+    vec4 placed = lampAt(place, 1.);
+    float light = max(lamp / sum.a, placed.a);
     vec3 before = mix(graded(c, 0.), graded(c, 1.), light), after = mix(graded(c, 2.), graded(c, 3.), light);
-    shown = vec4(aired(mix(before, after, fade), (corner0 + at) * unit, 1.), 1.);
+    shown = vec4(layered(aired(mix(before, after, fade), place, 1.), place, 1., placed, 0.), 1.);
+}`;
+
+// Something in the air, or its shadow: a picture on a sheet that has its colours already, over the land and nowhere else.
+const FLYER = `#version 300 es
+in vec2 corner; uniform vec4 box, cut; out vec2 at;
+void main() { at = cut.xy + corner * cut.zw; gl_Position = vec4(box.xy + corner * box.zw, 0., 1.); }`;
+
+const FLYER_INK = `#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D colours; uniform vec4 cut; uniform vec2 whole, over; uniform float height, shows, shade, soft; in vec2 at; out vec4 shown;
+${AIR}${LAYERS}
+void main() {
+    vec2 step1 = fwidth(at), low = min(cut.xy, cut.xy + cut.zw), first = floor(at - .5) + .5, p = at;
+    if (soft < .5 && max(step1.x, step1.y) < 1.) p = first + clamp((at - first - .5) / max(step1, vec2(.0001)) + .5, 0., 1.);
+    vec4 c = texture(colours, clamp(p, low + .5, low + abs(cut.zw) - .5) / whole) * shows;
+    if (c.a < .004) discard;
+    if (shade > 0.) shown = vec4(0., 0., 0., c.a * shade);
+    else shown = vec4(layered(c.rgb / c.a, over, 1., lampAt(over, 1.), height) * c.a, c.a);
 }`;
 
 /** Draws with WebGL; null where the browser has none. */
 function shaded(canvas) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
     if (!gl) return null;
-    // The stage that lets the picture glow is made the first time a palette asks for it; null where the browser cannot.
-    let lit;
+    // The stage that lets the picture glow is made the first time a palette asks for it, and what the layers and the creatures
+    // need the first time a level has them; null where the browser cannot.
+    let lit, field, kept = null, flyers, rows = null;
     const styles = {};
 
     function texture(unit, filter = gl.NEAREST, kind = gl.TEXTURE_2D) {
@@ -210,7 +240,7 @@ function shaded(canvas) {
     function style(smooth) {
         const name = smooth ? 'smooth' : 'pixel';
         if (styles[name]) return styles[name];
-        const made = compile(gl, VERTEX, smooth ? SMOOTH : FRAGMENT, ['box', 'side', 'frame', 'fade', 'melt', 'texels', 'corner0', 'unit', 'sheet', 'colours', ...AIR_UNIFORMS], ['corner']);
+        const made = compile(gl, VERTEX, smooth ? SMOOTH : FRAGMENT, ['box', 'side', 'frame', 'fade', 'melt', 'texels', 'corner0', 'unit', 'sheet', 'colours', ...AIR_UNIFORMS, ...LAYER_UNIFORMS], ['corner']);
         if (!made) return null;
         gl.useProgram(made.program);
         gl.uniform1i(made.sheet, 0);
@@ -222,7 +252,8 @@ function shaded(canvas) {
 
     function start() {
         for (const name of Object.keys(styles)) delete styles[name];
-        lit = undefined;
+        lit = field = flyers = undefined;
+        kept = null;
         if (!style(false)) return false;
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -234,6 +265,42 @@ function shaded(canvas) {
     }
 
     if (!start()) return null;
+
+    /** Somewhere to keep the land while creatures cross it. */
+    function keep(width, height) {
+        if (kept?.width === width && kept.height === height) return kept;
+        if (kept) {
+            gl.deleteTexture(kept.texture);
+            gl.deleteFramebuffer(kept.buffer);
+        }
+        const buffer = gl.createFramebuffer();
+        kept = { texture: texture(0), buffer, width, height };
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, width, height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, kept.texture, 0);
+        return kept;
+    }
+
+    /** Gives a shader the level's layers, or none. */
+    function over(uniforms, light) {
+        if (field) return field.set(uniforms, light.haze[2]);
+        // Nothing to look up: what a shader reads is 0 until it is set, but no two kinds of texture may share a unit.
+        gl.uniform1i(uniforms.lamps, 2);
+        gl.uniform1i(uniforms.fogs, 3);
+    }
+
+    function flying(smooth) {
+        if (flyers === undefined) {
+            const made = compile(gl, FLYER, FLYER_INK, ['box', 'cut', 'whole', 'over', 'height', 'shows', 'shade', 'soft', 'colours', ...AIR_UNIFORMS, ...LAYER_UNIFORMS], ['corner']);
+            flyers = made && { ...made, dyers: {}, sheet: null, cloth: null };
+        }
+        if (flyers && flyers.dyers[smooth] === undefined) {
+            flyers.dyers[smooth] = dyer(gl, smooth);
+            if (rows?.smooth === smooth) flyers.dyers[smooth]?.palette(rows.before, rows.after);
+        }
+        return flyers?.dyers[smooth] ? flyers : null;
+    }
+
     return {
         moves: true,
         restart: start,
@@ -244,22 +311,44 @@ function shaded(canvas) {
             return made;
         },
         free: made => gl.deleteTexture(made.texture),
+        /** What is in the air is cut from this sheet; null for none. */
+        sheet(bitmap, { smooth }) {
+            const made = (bitmap || flyers) && flying(smooth);
+            if (!made) return;
+            const dye = made.dyers[smooth];
+            for (const one of [made.sheet, made.cloth]) if (one) dye.free(one);
+            made.sheet = bitmap && dye.sheet(bitmap);
+            made.cloth = bitmap && dye.cloth(bitmap.width, bitmap.height, 3);
+            made.stamp = null;
+        },
         colour(before, after, smooth) {
+            rows = { before, after, smooth };
+            if (flyers) {
+                flyers.stamp = null;
+                flyers.dyers[smooth]?.palette(before, after);
+            }
             const { kind, palette } = style(smooth) ?? {};
             if (!palette) return;
-            const rows = new Uint8Array(before.length * 2);
-            rows.set(before);
-            rows.set(after, before.length);
+            const both = new Uint8Array(before.length * 2);
+            both.set(before);
+            both.set(after, before.length);
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(kind, palette);
-            if (smooth) gl.texImage3D(kind, 0, gl.RGBA, STEPS, STEPS, STEPS * 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
-            else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, rows);
+            if (smooth) gl.texImage3D(kind, 0, gl.RGBA, STEPS, STEPS, STEPS * 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, both);
+            else gl.texImage2D(kind, 0, gl.RGBA, NUMBERS, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, both);
         },
-        /** `step` is the frame to show, and how far it has gone towards the next. */
-        draw(items, { side, smooth }, step, fade, light, now) {
+        /**
+         * Draws the land. `step` is the frame to show, and how far it has gone towards the next; `layers` what laid() gives for the
+         * level, or null. With `under` it is kept for fly() to put on the canvas.
+         */
+        draw(items, { side, smooth }, step, fade, light, now, layers, under) {
             const { width, height } = canvas, glows = light.glow > 0 && items.length > 0 && (lit ??= stage(gl) ?? null);
-            const uniforms = style(smooth);
+            const uniforms = style(smooth), onto = under ? keep(width, height) : null;
+            if (layers) field ??= fields(gl);
+            field?.show(layers);
+            field?.waver(now);
             if (glows) glows.begin(width, height);
+            else gl.bindFramebuffer(gl.FRAMEBUFFER, onto?.buffer ?? null);
             gl.viewport(0, 0, width, height);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
@@ -268,6 +357,7 @@ function shaded(canvas) {
             gl.uniform1f(uniforms.side, side);
             gl.uniform1f(uniforms.fade, fade);
             setAir(gl, uniforms, light, now);
+            over(uniforms, light);
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(uniforms.kind, uniforms.palette);
             gl.activeTexture(gl.TEXTURE0);
@@ -286,7 +376,54 @@ function shaded(canvas) {
             }
             // The flat map is seen from straight above, so none of it is out of focus.
             const { size, left, right } = items[0] ?? {};
-            if (glows) glows.end({ ...light, blur: 0 }, Math.min(SHINE_MOST, SHINE * (right - left) / side * size / 16));
+            if (glows) glows.end({ ...light, blur: 0 }, Math.min(SHINE_MOST, SHINE * (right - left) / side * size / 16), 0.5, onto);
+        },
+        /** Puts the land on the canvas, and over it what is in the air: `creatures` as Flock gives them, each with its `box` on the canvas and its shadow's. */
+        fly(creatures, { size, smooth }, fade, light, now) {
+            const { width, height } = canvas, made = flying(smooth);
+            if (!kept) return;
+            if (made?.sheet && made.stamp !== fade) {
+                made.dyers[smooth].dye(made.cloth, made.sheet, { fade });
+                gl.bindVertexArray(null);
+                made.stamp = fade;
+            }
+            // Chromium takes a canvas that was only copied to for one that was not drawn.
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.bindFramebuffer(gl.READ_FRAMEBUFFER, kept.buffer);
+            gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            if (!made?.sheet || creatures.length === 0) return;
+            gl.viewport(0, 0, width, height);
+            gl.useProgram(made.program);
+            setAir(gl, made, light, now);
+            over(made, light);
+            gl.uniform1i(made.colours, 0);
+            gl.uniform2f(made.whole, made.sheet.width, made.sheet.height);
+            gl.uniform1f(made.soft, smooth ? 1 : 0);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, made.cloth.texture);
+            gl.enable(gl.BLEND);
+            // Where there is no land there is nothing to fly over.
+            gl.blendFunc(gl.DST_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            const put = ({ left, top, right, bottom }, shade) => {
+                gl.uniform1f(made.shade, shade);
+                gl.uniform4f(made.box, left / width * 2 - 1, 1 - top / height * 2, (right - left) / width * 2, -(bottom - top) / height * 2);
+                gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            };
+            for (const pass of ['under', 'box']) {
+                for (const one of creatures) {
+                    const [left, top, across, down] = one.cut;
+                    if (!one[pass]) continue;
+                    gl.uniform4f(made.cut, one.west ? left + across : left, top, one.west ? -across : across, down);
+                    gl.uniform2f(made.over, one.x * 16, one.y * 16);
+                    gl.uniform1f(made.height, one.height * 16);
+                    gl.uniform1f(made.shows, one.shows);
+                    put(one[pass], pass === 'under' ? SHADE : 0);
+                }
+            }
+            gl.disable(gl.BLEND);
         },
         end() { gl.getExtension('WEBGL_lose_context')?.loseContext(); },
     };
@@ -317,6 +454,8 @@ function painted(canvas, side) {
             return made;
         },
         free: made => drawn.delete(made),
+        sheet() {},
+        fly() {},
         colour(_, after, smooth) {
             rows = after;
             for (const made of drawn) if (made.smooth === smooth) colour(made);
@@ -335,7 +474,8 @@ function painted(canvas, side) {
 /**
  * Draws a map's pictures on a canvas in its figure. `update` takes what to draw: the pictures ({ x, y, address }) with
  * their side and frames, the size of a tile in them and whether they are smooth, the palette to show, and where they go: the drawing unit (originX, originY) their corner 0, 0 is
- * at, the units a pixel of them takes (scaleX, scaleY), the units at the figure's corner (left, top), and the zoom.
+ * at, the units a pixel of them takes (scaleX, scaleY), the units at the figure's corner (left, top), and the zoom; and
+ * `layers`, the level's (MapLayersDto) or null.
  * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
  * picture it listed: the list it then gives has another address for it.
  */
@@ -345,10 +485,13 @@ export function mount(canvas, dotNet) {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let state = null, painter = null, before = null, after = null, faded = 0, box = null, zoom = 0, asked = 0, timer = 0, told = null, over = false, lost = false;
     let lightBefore = null, lightAfter = null, last = null;
+    // What lies over the land, what flies over it and the sheet that is cut from; whether the land is to be drawn again, and else when.
+    let laidOver = null, flock = null, sheet = null, dirty = true, due = Infinity, shownLight = null, shownPart = 1;
 
     const still = () => motion.matches || document.documentElement.dataset.reduceMotion === 'on';
     const fade = now => still() ? 1 : Math.min(1, (now - faded) / FADE_MS);
-    const soon = () => { if (!asked && !over) asked = requestAnimationFrame(draw); };
+    const ask = () => { if (!asked && !over) asked = requestAnimationFrame(draw); };
+    const soon = () => { dirty = true; ask(); };
 
     function load(address) {
         const picture = { made: null, bitmap: null, tries: 0, failed: false, used: 0 };
@@ -383,7 +526,7 @@ export function mount(canvas, dotNet) {
         const { view } = now;
         const holds = box && zoom === state.zoom && view.left >= box.left && view.top >= box.top && view.right <= box.right && view.bottom <= box.bottom
             && box.right <= figure.offsetWidth && box.bottom <= figure.offsetHeight;
-        if (holds) return;
+        if (holds) return false;
         [box, zoom] = [now.box, state.zoom];
         const density = Math.min(2, window.devicePixelRatio || 1), width = Math.max(1, box.right - box.left), height = Math.max(1, box.bottom - box.top);
         canvas.style.left = box.left + 'px';
@@ -391,14 +534,68 @@ export function mount(canvas, dotNet) {
         canvas.style.width = width + 'px';
         canvas.style.height = height + 'px';
         [canvas.width, canvas.height] = [Math.round(width * density), Math.round(height * density)];
+        return true;
+    }
+
+    /** Takes the sheet of what is in the air; until it is here, nothing is. */
+    async function fetchSheet(address) {
+        const mine = sheet = { address, ready: false };
+        painter.sheet(null, state);
+        if (!address) return;
+        try {
+            const answer = await fetch(address);
+            if (!answer.ok) return;
+            const bitmap = await createImageBitmap(await answer.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+            if (!over && sheet === mine && !lost) {
+                painter.sheet(bitmap, state);
+                mine.ready = true;
+                soon();
+            }
+            bitmap.close();
+        } catch {
+            // The land is drawn without it.
+        }
+    }
+
+    /** The part of the map in view, in tiles, and where a creature and its shadow come on the canvas. */
+    function airspace(across, down) {
+        const { originX, originY, scaleX, scaleY, left, top, size, smooth } = state, zoomed = state.zoom;
+        const tile = (x, y) => [((x / zoomed + left - originX) / scaleX) / size, ((y / zoomed + top - originY) / scaleY) / size];
+        const { view } = cover(frame, figure, 0), [x0, y0] = tile(view.left, view.top), [x1, y1] = tile(view.right, view.bottom);
+        const whole = smooth ? value => value : value => Math.round(value * size) / size;
+        const at = (x, y, width, height) => {
+            const middle = [((originX + x * size * scaleX - left) * zoomed - box.left) * across, ((originY + y * size * scaleY - top) * zoomed - box.top) * down];
+            const half = [width * scaleX * zoomed * across / 2, height * scaleY * zoomed * down / 2];
+            return { left: middle[0] - half[0], top: middle[1] - half[1], right: middle[0] + half[0], bottom: middle[1] + half[1] };
+        };
+        return {
+            view: { left: x0, top: y0, right: x1, bottom: y1 },
+            put: one => ({
+                ...one, box: at(whole(one.x), whole(one.y - one.height), one.cut[2], one.cut[3]),
+                under: one.shadow ? at(whole(one.x), whole(one.y), one.cut[2] * 0.8, one.cut[3] * 0.45) : null,
+            }),
+        };
     }
 
     function draw() {
         asked = 0;
         if (!state || over || lost) return;
-        const now = performance.now();
-        cast();
+        const now = performance.now(), recast = cast(), moving = painter.moves && !still(), flies = moving && flock !== null && sheet?.ready === true;
         const across = canvas.width / (box.right - box.left), down = canvas.height / (box.bottom - box.top);
+        if (dirty || recast || now >= due) land(now, across, down, moving, flies);
+        let wait = due - now;
+        if (flies) {
+            const { view, put } = airspace(across, down), creatures = flock.step(now, view).map(put);
+            painter.fly(creatures, state, shownPart, shownLight, now);
+            wait = Math.min(wait, creatures.length > 0 ? (state.smooth ? GLIDE_MS : FLY_MS) : Math.max(FLY_MS, flock.next - now));
+        }
+        clearTimeout(timer);
+        if (wait < Infinity) timer = setTimeout(ask, Math.max(0, wait));
+    }
+
+    /** Draws the land; `flies` when creatures are to go over it. */
+    function land(now, across, down, moving, flies) {
+        dirty = false;
         const items = [], under = [];
         let waiting = false, failed = false;
         // Edges on whole pixels, worked out from where they are, so neighbours meet.
@@ -434,16 +631,15 @@ export function mount(canvas, dotNet) {
                 under.push(item(picture.made, entry, last.size, place));
             }
         } else last = null;
-        const part = fade(now), moving = painter.moves && !still(), light = lightBetween(lightBefore, lightAfter, part);
-        painter.draw([...under, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0);
+        const part = fade(now), light = lightBetween(lightBefore, lightAfter, part);
+        painter.draw([...under, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, flies);
+        [shownLight, shownPart] = [light, part];
         if (failed && !waiting) delete figure.dataset.pictured;
         else if (!waiting) figure.dataset.pictured = '';
         forget();
         if (part < 1) soon();
-        else if (moving && (state.frames > 1 || drifts(light)) && !timer) {
-            const wait = state.smooth ? SMOOTH_MS : drifts(light) ? AIR_MS : FRAME_MS;
-            timer = setTimeout(() => { timer = 0; soon(); }, wait - now % wait);
-        }
+        const airy = drifts(light) || stirs(laidOver), step = state.smooth ? SMOOTH_MS : airy ? AIR_MS : FRAME_MS;
+        due = moving && (state.frames > 1 || airy) ? now + step - now % step : Infinity;
     }
 
     /** Drops the pictures longest out of view. */
@@ -480,7 +676,14 @@ export function mount(canvas, dotNet) {
                 if (picture?.failed && picture.tries < TRIES) fetchInto(entry.address, picture);
             }
         }
+        if (next.layers !== state?.layers || next.size !== state?.size) {
+            const { layers } = next;
+            laidOver = layers && !unlit() ? laid(layers, { across: 16 / next.size, down: 16 / next.size }) : null;
+            flock = layers?.sky.length ? Flock.over(layers.sky, flock) : null;
+        }
+        const cutFrom = next.layers?.sheet ?? null, dyed = state?.smooth === next.smooth;
         state = next;
+        if (cutFrom !== (sheet?.address ?? null) || !dyed) fetchSheet(cutFrom);
         soon();
     }
 
@@ -495,6 +698,7 @@ export function mount(canvas, dotNet) {
         pictures.clear();
         painter.restart();
         painter.colour(before, after, state?.smooth ?? false);
+        if (sheet?.address) fetchSheet(sheet.address);
         soon();
     }
 

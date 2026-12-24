@@ -140,7 +140,7 @@ export function compile(gl, vertex, fragment, names, inputs = []) {
 
 /**
  * Somewhere to draw a picture that glows or blurs. `begin(width, height)` makes it what is drawn to; `end(light, reach)`
- * puts the picture on the canvas, shining `reach` pixels far. With `solid` it has depth, and its edges are smoothed.
+ * puts the picture on the canvas, or `into` a target as large, shining `reach` pixels far. With `solid` it has depth, and its edges are smoothed.
  * Null when the browser cannot.
  */
 export function stage(gl, { solid = false } = {}) {
@@ -231,7 +231,7 @@ export function stage(gl, { solid = false } = {}) {
             }
             gl.bindFramebuffer(gl.FRAMEBUFFER, (drawn ?? scene).buffer);
         },
-        end(light, reach, focus = 0.5) {
+        end(light, reach, focus = 0.5, into = null) {
             if (drawn) {
                 gl.bindFramebuffer(gl.READ_FRAMEBUFFER, drawn.buffer);
                 gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, scene.buffer);
@@ -243,7 +243,7 @@ export function stage(gl, { solid = false } = {}) {
             gl.activeTexture(gl.TEXTURE0);
             if (light.glow > 0) softened(shine, light.bright, reach);
             if (light.blur > 0) softened(soft, 0, 4 + 14 * light.blur);
-            const finish = pass('finish', null);
+            const finish = pass('finish', into);
             [scene, shine, soft].forEach((made, unit) => {
                 gl.activeTexture(gl.TEXTURE0 + unit);
                 gl.bindTexture(gl.TEXTURE_2D, made.texture);

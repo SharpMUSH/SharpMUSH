@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Implementation.TileMaps;
 
 /// <summary>
@@ -74,9 +76,20 @@ public abstract class TileDrawing
 			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y)));
 	}
 
+	/// <summary>The flames of what stands on the ground inside a rectangle, each where it burns in pixels of the map and as far as it reaches in tiles.</summary>
+	public static IEnumerable<(TileGlowSpec Flame, int X, int Y)> Flames(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
+	{
+		if (!set.Grounds.Any(ground => ground.Cover.Any(cover => cover.Spec.Flame is not null))) return [];
+		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
+		return from thing in drawing.Standing(new Ways(drawing))
+					 where thing.Cover.Spec.Flame is not null && thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height
+					 from lamp in thing.Cover.Spec.Light
+					 select (thing.Cover.Spec.Flame! with { Reach = Math.Round((double)lamp.Reach / set.Side, 2) }, thing.X + lamp.X, thing.Y + lamp.Y);
+	}
+
 	/// <summary>The most lamp light, 0 to 4, that reaches a pixel of the map.</summary>
 	private byte LightAt(List<Thing> standing, int x, int y) => standing
-		.SelectMany(thing => thing.Cover.Spec.Light.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
+		.SelectMany(thing => thing.Cover.Spec.Painted.Select(lamp => Shine(lamp.Reach, x - thing.X - lamp.X, y - thing.Y - lamp.Y, x, y)))
 		.DefaultIfEmpty((byte)0).Max();
 
 	/// <summary>The first frame of a picture <see cref="Draw"/> made, <paramref name="width"/> by <paramref name="height"/>, in the colours of a palette.</summary>

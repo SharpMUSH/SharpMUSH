@@ -55,6 +55,10 @@ public sealed partial class TileSet
 	/// <summary>What stands on places, on one sheet.</summary>
 	public TileSheet Sheet { get; private set; } = new([]);
 
+	/// <summary>What flies or falls over the land, on one sheet in the order the set lists it.</summary>
+	public TileSheet SkySheet { get; private set; } = new([]);
+
+	internal IReadOnlyList<Cover> Sky { get; private set; } = [];
 	internal IReadOnlyList<Layer> Layers { get; private set; } = [];
 	internal IReadOnlyList<Ground> Grounds { get; private set; } = [];
 	internal IReadOnlyList<Way> Ways { get; private set; } = [];
@@ -207,6 +211,8 @@ public sealed partial class TileSet
 			set.Layers = layers;
 			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)]))];
 			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover));
+			set.Sky = [.. spec.Sky.Select(sky => Cover(new(sky.File) { Variants = sky.Variants, Frames = sky.Frames }))];
+			set.SkySheet = new(set.Sky);
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
 			set.Ways = [.. spec.Ways.Select(way => new Way(way, Tiles(way.Tiles, 1, one: true), Strip(way.Rim),
 				way.Over.Select(id => layerOf.GetValueOrDefault(id, -1)).ToHashSet(), way.Joins.Select(id => groundIds.GetValueOrDefault(id, -1)).ToHashSet()))];

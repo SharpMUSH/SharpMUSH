@@ -173,6 +173,11 @@
         }
     }
 
+    @if (UsedSet is { } drawn && Shown.Tiles is { } over)
+    {
+        <MapLayerList Plan="Plan" Own="over.OwnLayers" Inherited="over.InheritedLayers" Sky="drawn.Sky" Types="Types" Place="Place" OnTry="OnTryLayer" OnChanged="OnChanged" />
+    }
+
     <h4 class="map-builder-subtitle">@Loc["NavMapSettingsLegend"]</h4>
     <p class="map-note">@Loc["NavMapSettingsLegendHelp"]</p>
     @if (Shown.Legend.Count > 0)
@@ -253,6 +258,15 @@
     /// <summary>Shows the map in this palette until the plan changes; null goes back to the plan's.</summary>
     [Parameter] public EventCallback<MapPaletteDto?> OnTry { get; set; }
 
+    /// <summary>Shows the map with a layer as its editor has it; null goes back to the plan's.</summary>
+    [Parameter] public EventCallback<MapOwnLayerDto?> OnTryLayer { get; set; }
+
+    /// <summary>The place chosen on the map, for a layer to lie on.</summary>
+    [Parameter] public (int X, int Y)? Place { get; set; }
+
+    /// <summary>The terrain types a layer may lie on.</summary>
+    [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
+
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private MapDto Shown => Plan.Preview();
@@ -329,8 +343,7 @@
             .Concat(tiles.OwnPalettes.Select(own => (own.Id, MapPaletteSpec.Read(own.Text) is MapPaletteSpec { Name: { } name } ? name : own.Id)));
 
     /// <summary>The id a new palette's name gives it, for softcode to name it by: null while there is no letter or digit in it.</summary>
-    private string? NewId => string.Join('-', _newPalette.ToLowerInvariant().Split([.. _newPalette.ToLowerInvariant().Where(letter => !char.IsAsciiLetterOrDigit(letter))],
-        StringSplitOptions.RemoveEmptyEntries)) is { Length: > 0 } id ? id[..Math.Min(id.Length, 40)].TrimEnd('-') : null;
+    private string? NewId => MapNames.Id(_newPalette);
 
     private static bool Taken(string id, TileMapSummaryDto set, MapTilesDto tiles) =>
         set.Palettes.Any(palette => palette.Id == id) || tiles.OwnPalettes.Any(own => own.Id == id);

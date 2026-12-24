@@ -298,6 +298,7 @@
                 (_pictured, _) = (true, FollowPaletteAsync());
             }
             _pictures = read.Pictures;
+            if (level == on) _layered = read.Pictures.Stamp;
             StateHasChanged();
             await _drawing!.InvokeVoidAsync("pictures", level, MapDrawing.Pictures(read));
             if (asked != _picturesAsked || _closed) return;
@@ -306,7 +307,10 @@
 
     private bool _following;
 
-    /// <summary>Asks once a minute which palette the map wants now, over a single place.</summary>
+    /// <summary>What the layers of the level on show said when its pictures were read.</summary>
+    private string? _layered;
+
+    /// <summary>Asks once a minute which palette and layers the map wants now, over a single place.</summary>
     private async Task FollowPaletteAsync()
     {
         if (_following) return;
@@ -317,7 +321,13 @@
             while (await timer.WaitForNextTickAsync(_gone.Token))
             {
                 if (_pictures is not { } shown || Host is not IMapPicturesHost host) continue;
-                if (await host.ReadPicturesAsync(shown.Level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked } } || _pictures != shown || asked == shown.Palette) continue;
+                if (await host.ReadPicturesAsync(Host.State.Level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } read } || _pictures != shown) continue;
+                if (read.Level == Host.State.Level && layered != _layered)
+                {
+                    await ReadPicturesAsync();
+                    continue;
+                }
+                if (asked == shown.Palette) continue;
                 _pictures = shown with { Palette = asked };
                 await CallAsync("palette", MapDrawing.Palette(_pictures), shown.Smooth);
             }

@@ -25,11 +25,17 @@ public partial class PackageManifestService
 	/// <summary>The most palettes one set may have, besides its own.</summary>
 	public const int MaxTilePalettes = 12;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "size", "style", "ground", "ways", "palettes", "light");
+	/// <summary>The most kinds of creature, leaf or snow one set may have.</summary>
+	public const int MaxTileSky = 24;
+
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "size", "style", "ground", "ways", "palettes", "light", "sky");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "shadow", "light");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "between", "shadow", "light", "flame");
+	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
+	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
+	private static readonly IReadOnlySet<string> KnownTileSkyKeys = Keys("id", "name", "file", "variants", "frames", "motion", "speed", "height");
 	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "joins", "tiles", "width", "rim", "turn");
 	private static readonly IReadOnlySet<string> KnownTilePaletteKeys = Keys("id", "name", "colours", "night", "grade", "light");
 	private static readonly IReadOnlySet<string> KnownTileLightKeys = Keys("glow", "clouds", "mist", "blur");
@@ -125,6 +131,9 @@ public partial class PackageManifestService
 			var palettes = List(entry, "palettes", $"{path}.palettes", KnownTilePaletteKeys, MaxTilePalettes)
 				.Select(palette => Palette(palette.Entry, palette.Path)).ToList();
 
+			var sky = List(entry, "sky", $"{path}.sky", KnownTileSkyKeys, MaxTileSky).Select(flying => Sky(flying.Entry, flying.Path)).ToList();
+
+			Unique(sky.Select(flying => flying.Id), $"{path}.sky", "sky");
 			Unique(grounds.Select(ground => ground.Id).Concat(ways.Select(way => way.Id)), $"{path}.ground", "ground or way");
 			Unique(palettes.Select(palette => palette.Id).Prepend(TilePaletteIds.Own), $"{path}.palettes", "palette");
 			foreach (var type in grounds.SelectMany(ground => ground.Types).Concat(ways.SelectMany(way => way.Types).Distinct())
@@ -140,6 +149,7 @@ public partial class PackageManifestService
 				Ways = ways,
 				Palettes = palettes,
 				Light = Light(entry, path),
+				Sky = sky,
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
 		}
@@ -190,8 +200,34 @@ public partial class PackageManifestService
 				Soft = Number(entry, "soft", path, TileGroundSpec.DefaultSoft, 0, 100),
 				Straight = Switch(entry, "straight", path),
 				Patch = patch,
+				Light = Glow(entry, "light", path, KnownTileGlowKeys),
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
 			};
+		}
+
+		private TileSkySpec Sky(Dictionary<string, object?> entry, string path)
+		{
+			var motion = Text(entry, "motion")?.ToLowerInvariant() ?? "fly";
+			if (!TileSkySpec.Motions.Contains(motion)) Error($"{path}.motion", $"'{motion}' is not a motion: it is one of {string.Join(", ", TileSkySpec.Motions)}.");
+			return new TileSkySpec(Id(entry, path), Name(entry, path), Required(Picture(entry, "file", path), $"{path}.file"))
+			{
+				Variants = Number(entry, "variants", path, 1, 1, 32),
+				Frames = Frames(entry, path),
+				Motion = motion,
+				Speed = Amount(entry, "speed", path, 1.5, 0.1, 10),
+				Height = Amount(entry, "height", path, 2, 0, 10),
+			};
+		}
+
+		/// <summary>Light that the browser adds: of a ground's places, or of a picture's lamps, whose reach is their own.</summary>
+		private TileGlowSpec? Glow(Dictionary<string, object?> entry, string key, string path, IReadOnlySet<string> known)
+		{
+			if (entry.GetValueOrDefault(key) is null) return null;
+			(var glow, path) = (Map(entry, key, $"{path}.{key}", known), $"{path}.{key}");
+			var colour = Text(glow, "colour") is { } text ? TileColours.Read(text) : MapLayerSpec.ColourOf(MapLayerKind.Light);
+			if (colour is null) Error($"{path}.colour", "'colour' needs a colour such as \"#ffb45a\", in quotes.");
+			return new(colour ?? 0, Amount(glow, "reach", path, 2, 0.5, 20), Number(glow, "strength", path, MapLayerSpec.DefaultStrength, 0, 100),
+				Number(glow, "flicker", path, 0, 0, 100));
 		}
 
 		private TilePatchSpec Patch(Dictionary<string, object?> entry, string path) =>
@@ -206,7 +242,15 @@ public partial class PackageManifestService
 			Between = Switch(entry, "between", path),
 			Shadow = Number(entry, "shadow", path, 0, 0, _size * 3 / 2),
 			Light = Lights(entry, path),
+			Flame = Flame(entry, path),
 		};
+
+		private TileGlowSpec? Flame(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("flame") is not null && entry.GetValueOrDefault("light") is null)
+				Error($"{path}.flame", "A flame burns where the picture has a 'light'.");
+			return Glow(entry, "flame", path, KnownTileFlameKeys);
+		}
 
 		private List<TileLight> Lights(Dictionary<string, object?> entry, string path)
 		{
@@ -396,6 +440,14 @@ public partial class PackageManifestService
 			var frames = Number(entry, "frames", path, 1, 1, 4);
 			if (frames == 3) Error($"{path}.frames", "'frames' is 1, 2 or 4.");
 			return frames;
+		}
+
+		private double Amount(Dictionary<string, object?> entry, string key, string path, double otherwise, double least, double most)
+		{
+			if (Text(entry, key) is not { } text) return otherwise;
+			if (double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) && amount >= least && amount <= most) return amount;
+			Error($"{path}.{key}", string.Create(CultureInfo.InvariantCulture, $"'{text}' is not a number from {least} to {most}."));
+			return otherwise;
 		}
 
 		private double Share(Dictionary<string, object?> entry, string path, double otherwise)

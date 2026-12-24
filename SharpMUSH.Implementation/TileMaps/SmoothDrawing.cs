@@ -369,7 +369,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		var light = new float[_width * _height];
 		foreach (var thing in standing)
 		{
-			foreach (var lamp in thing.Cover.Spec.Light)
+			foreach (var lamp in thing.Cover.Spec.Painted)
 			{
 				var (cx, cy) = (thing.X + lamp.X - _left, thing.Y + lamp.Y - _top);
 				for (var y = Math.Max(0, cy - lamp.Reach); y < Math.Min(_height, cy + lamp.Reach); y++)

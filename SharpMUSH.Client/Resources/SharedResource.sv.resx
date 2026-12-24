@@ -10806,6 +10806,123 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Ta bort de här färgerna</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Ljus, dimma och himmel</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Lager ligger över kartans bilder. Vart och ett finns på alla nivåer, eller bara på dem du anger.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Ljus</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Dimma</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Mörker</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>I luften</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Ger ett lagers JSON för varje betraktare, eller none. %# är betraktaren och %0 nivån.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Slag</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Namn på ett nytt lager</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Lägg till lager</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Kartan har redan ett lager som heter {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} kan inte läsas: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Ta bort lager</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>Från kartan runt om</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Utelämna här</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Utelämnat här</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Återställ</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Den här brickuppsättningen har inget att sätta i luften.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>På platser av dessa slag</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>På dessa platser</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Välj en plats på kartan för att lägga till den.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>Lägg till {0}</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>Ta bort {0}</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Över ett område</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Två motsatta hörn, till exempel 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Det är inte två hörn som 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Utan slag, plats eller område är dimman överallt.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Välj ett slag eller en plats som ljuset kommer från.</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Färg</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Styrka</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Räckvidd i platser</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Fladder</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Rörelse</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Vad som är i luften</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Högst i vy</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Nivåer</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>En nivå eller ett intervall, till exempel -1, -3:-1 eller 0:. Tomt för alla nivåer.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Det är inte en nivå eller ett intervall som -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Nytt utseende</value>
   </data>

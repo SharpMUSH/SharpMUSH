@@ -464,6 +464,18 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ALayerIsALeafOfTheMapAndClearingItTakesItAway()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Tiles = new("land/snow") { OwnLayers = [new("mist", "{\"kind\":\"fog\"}"), new("night", "u(me/night)")] } });
+
+		plan.SetLayer("bats", "{\"kind\":\"sky\",\"sprite\":\"bat\"}");
+		plan.SetLayer("mist", "");
+
+		await Assert.That(plan.Preview().Tiles!.OwnLayers.Select(layer => layer.Id).ToArray()).IsEquivalentTo(["bats", "night"]);
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`LAYERS`BATS #50={\"kind\":\"sky\",\"sprite\":\"bat\"}", "&MAP`LAYERS`MIST #50="]);
+	}
+
+	[Test]
 	public async Task ALegendTypeIsDrawnAsAGroundOfTheTileSetAndKeepsItWhenNoneIsOffered()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Legend = [new("jungle", "Jungle", null, null) { Tile = "forest" }] });

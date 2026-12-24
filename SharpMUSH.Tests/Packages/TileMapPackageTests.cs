@@ -80,6 +80,32 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task ASetMayBringLightAndWhatIsInTheAir()
+	{
+		var set = Parse(Manifest(sets: LitSet)).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single();
+
+		await Assert.That(set.Grounds.Single(ground => ground.Id == "rock").Light).IsEqualTo(new TileGlowSpec(0xFF2010, 1.5, 70, 0));
+		var flame = set.Grounds.Single(ground => ground.Id == "village").Cover.Single().Flame!;
+		await Assert.That((flame.Colour, flame.Strength, flame.Flicker)).IsEqualTo((0xFFA040, 80, 50));
+		await Assert.That(set.Sky.Select(sky => (sky.Id, sky.Motion, sky.Variants, sky.Frames, sky.Speed, sky.Height)).ToArray())
+			.IsEquivalentTo([("bird", "fly", 1, 2, 1.6, 2.5), ("snow", "fall", 2, 1, 1.5, 2)]);
+	}
+
+	[Test]
+	[Arguments("motion: fall", "motion: hop", "'hop' is not a motion: it is one of fly, flutter, fall.")]
+	[Arguments("speed: 1.6", "speed: 60", "'60' is not a number from 0.1 to 10.")]
+	[Arguments("id: snow", "id: bird", "'bird'")]
+	[Arguments("reach: 1.5", "reach: 90", "'90' is not a number from 0.5 to 20.")]
+	[Arguments("\"#ff2010\"", "red", "'colour' needs a colour such as \"#ffb45a\", in quotes.")]
+	[Arguments("light: [[0, -4, 24]], flame", "flame", "A flame burns where the picture has a 'light'.")]
+	public async Task AMistakeInLightOrSkyIsNamed(string good, string bad, string message)
+	{
+		await Assert.That(Errors(Manifest(sets: LitSet))).IsEmpty();
+		var errors = Errors(Manifest(sets: LitSet.Replace(good, bad)));
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
 	public async Task APictureThatIsTooLargeIsRefused()
 	{
 		var pictures = Pictures();

@@ -10806,6 +10806,123 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Șterge aceste culori</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Lumină, ceață și cer</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Straturile stau peste imaginile hărții. Fiecare este la toate nivelurile sau doar la cele indicate.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Lumină</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Ceață</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Întuneric</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>În aer</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Dă JSON-ul unui strat pentru fiecare privitor sau none. %# este privitorul, iar %0 nivelul.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Tip</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Numele unui strat nou</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Adaugă strat</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Harta are deja un strat numit {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} nu poate fi citit: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Șterge stratul</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>De la harta din jur</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Omite aici</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Omis aici</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Restabilește</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Acest set de dale nu are nimic pentru aer.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>În locuri de aceste tipuri</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>În aceste locuri</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Alege un loc de pe hartă ca să îl adaugi.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>Adaugă {0}</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>Elimină {0}</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Peste o zonă</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Două colțuri opuse, de exemplu 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Nu sunt două colțuri precum 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Fără tip, loc sau zonă, ceața este peste tot.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Alege un tip sau un loc de unde vine lumina.</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Culoare</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Intensitate</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Rază în locuri</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Pâlpâire</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Mișcare</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Ce este în aer</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Cel mult în vedere</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Niveluri</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Un nivel sau un interval, de exemplu -1, -3:-1 sau 0:. Gol pentru toate.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Nu este un nivel sau un interval precum -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Aspect nou</value>
   </data>

@@ -52,7 +52,7 @@ public sealed class TileSheet
 					if (cover.Picture.At(x, y) == 0) continue;
 					var at = ((cut.Top + y) * _width + cut.Left + x) * 4;
 					var (pixel, inX, inY) = (cover.Picture.At(x, y), x % cover.Width, y % cover.Height);
-					var lamps = cover.Spec.Light.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y));
+					var lamps = cover.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y));
 					if (smooth)
 					{
 						// The picture's alpha is the light, so what is less than half there is left out.

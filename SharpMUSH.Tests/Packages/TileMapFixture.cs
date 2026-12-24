@@ -55,6 +55,24 @@ internal static class TileMapFixture
 		      - { id: night, name: Night, colours: t/windows.png, night: true }
 		""";
 
+	/// <summary><see cref="Set"/> with light of its own: mountains that glow, a flame at the house, and birds to put in the air.</summary>
+	public static string LitSet => Set("land", "Land")
+		.Replace("light: [[0, -4, 24]]", "light: [[0, -4, 24]], flame: { colour: \"#ffa040\", strength: 80, flicker: 50 }")
+		.Replace("tiles: t/rock.png }", "tiles: t/rock.png, light: { colour: \"#ff2010\", reach: 1.5 } }")
+		+ """
+
+		    sky:
+		      - { id: bird, name: Birds, file: t/bird.png, frames: 2, speed: 1.6, height: 2.5 }
+		      - { id: snow, name: Snow, file: t/snow.png, variants: 2, motion: fall }
+		""";
+
+	/// <summary>Pictures of <see cref="LitSet"/>.</summary>
+	public static Dictionary<string, byte[]> LitPictures() => new(Pictures())
+	{
+		["t/bird.png"] = Png(12, 16, (_, y) => y < 8 ? 0xF0F0F0u : 0xC0C0C0),
+		["t/snow.png"] = Png(6, 3, (_, _) => 0xFFFFFF),
+	};
+
 	/// <summary>A smooth set, 32 pixels to a tile: water that moves, grass with a soft edge, and a house with a soft edge and a lamp.</summary>
 	public const string SmoothSet = """
 		  - id: painted

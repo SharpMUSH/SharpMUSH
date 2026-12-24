@@ -10806,6 +10806,123 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Usuń te kolory</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Światło, mgła i niebo</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Warstwy leżą na obrazach mapy. Każda jest na wszystkich poziomach albo tylko na podanych.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Światło</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Mgła</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Ciemność</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>W powietrzu</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Softcode</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Daje JSON warstwy dla każdego widza albo none. %# to widz, a %0 poziom.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Rodzaj</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Nazwa nowej warstwy</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Dodaj warstwę</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>Mapa ma już warstwę o nazwie {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>Nie można odczytać {0}: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Usuń warstwę</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>Z otaczającej mapy</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Pomiń tutaj</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Pominięta tutaj</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Przywróć</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>Ten zestaw kafelków nie ma nic do umieszczenia w powietrzu.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>W miejscach tych rodzajów</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>W tych miejscach</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Wybierz miejsce na mapie, aby je dodać.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>Dodaj {0}</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>Usuń {0}</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Nad obszarem</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Dwa przeciwległe rogi, na przykład 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>To nie są dwa rogi, takie jak 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Bez rodzaju, miejsca i obszaru mgła jest wszędzie.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Wybierz rodzaj lub miejsce, z którego pada światło.</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Kolor</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Siła</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Zasięg w miejscach</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Migotanie</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Ruch</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Co jest w powietrzu</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Najwyżej w widoku</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Poziomy</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Poziom lub zakres, na przykład -1, -3:-1 albo 0:. Puste oznacza wszystkie.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>To nie jest poziom ani zakres, taki jak -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Nowy wygląd</value>
   </data>

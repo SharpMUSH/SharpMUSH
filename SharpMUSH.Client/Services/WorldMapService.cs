@@ -38,6 +38,10 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}&detail={detail}"
 			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : ""), "The server returned no pictures.");
 
+	/// <summary>How layers a builder is trying lie over a window of a map's pictures.</summary>
+	public Task<ApiResult<MapLayersDto>> TryLayersAsync(int dbref, MapLayersRequest tried)
+		=> Client.PostApiAsync<MapLayersRequest, MapLayersDto>($"api/maps/{dbref}/layers", tried, "The server returned no layers.");
+
 	/// <summary>The tile sets a map may be drawn with.</summary>
 	public Task<ApiResult<TileMapsResponse>> TileSetsAsync()
 		=> Client.GetFeatureApiAsync<TileMapsResponse>(serverInfo, GameFeatures.WorldMap, "api/tile-maps", "The server returned no tile sets.");

@@ -42,6 +42,9 @@ const LEAN = 1.15;
 /** How long another palette takes to come over the pictures, in milliseconds. */
 const FADE_MS = 900;
 
+/** How often what is in the air is drawn again, in milliseconds. */
+const FLY_MS = 33;
+
 /** The sizes tile pictures are asked for in, in pixels of a place. */
 const DETAILS = [16, 32, 64, 128];
 
@@ -345,46 +348,50 @@ vec2 crisp(vec2 p, vec2 size) {
 }`;
 
 const groundInk = air => `#version 300 es
-precision highp float; precision highp int; in vec2 at; in vec2 place; uniform sampler2D picture; uniform float side, alpha; out vec4 pixel;
+precision highp float; precision highp int; in vec2 at; in vec2 place; uniform sampler2D picture, lit; uniform float side, alpha, lamplit; out vec4 pixel;
 ${air}${CRISP}
 void main() {
-	vec4 c = texture(picture, crisp(at, vec2(side)));
+	float soft = max(smoothed, step(1.0, fwidth(at.x)));
+	vec2 on = place * 16.0, from = crisp(at, vec2(side));
+	vec4 lamp = lampAt(on, soft), c = mix(texture(picture, from), texture(lit, from), lamplit * lamp.a);
 	if (c.a < 0.004) discard;
-	pixel = vec4(aired(c.rgb / c.a, place * 16.0, max(smoothed, step(1.0, fwidth(at.x)))), 1.0) * c.a * alpha;
+	pixel = vec4(layered(aired(c.rgb / c.a, on, soft), on, soft, lamp, 0.0), 1.0) * c.a * alpha;
 }`;
 
-// What stands on that ground, facing the camera from its foot: `size` is its width and height in places, how many frames it
+// What stands on that ground or is in the air over it, facing the camera from its foot: `size` is its width and height in places, how many frames it
 // has and how far apart they are on the sheet; `cut` its part of the sheet in pixels.
 const SPRITE = `#version 300 es
 layout(location=0) in vec3 p;
 layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut;
 uniform mat4 view; uniform float y, frame; uniform vec3 right, up;
-out vec2 at, next; flat out vec4 part, partNext; flat out float vLamps; flat out vec2 vFoot;
+out vec2 at, next; out float vHeight; flat out vec4 part, partNext; flat out float vLamps; flat out vec2 vFoot;
 void main() {
 	vec2 way = p.xz + 0.5;
 	float phase = floor(foot.w / 8.0), first = mod(frame + phase, size.z), second = mod(frame + phase + 1.0, size.z);
 	part = cut + vec4(0.0, first * size.w, 0.0, 0.0); partNext = cut + vec4(0.0, second * size.w, 0.0, 0.0);
 	at = part.xy + way * cut.zw; next = partNext.xy + way * cut.zw;
-	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz;
-	gl_Position = view * vec4(vec3(foot.x, y + 0.004, foot.z) + right * p.x * size.x + up * (1.0 - way.y) * size.y, 1.0);
+	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz * 16.0; vHeight = (foot.y + (1.0 - way.y) * size.y) * 16.0;
+	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + right * p.x * size.x + up * (1.0 - way.y) * size.y, 1.0);
 }`;
 
 const spriteInk = air => `#version 300 es
-precision highp float; precision highp int; in vec2 at, next; flat in vec4 part, partNext; flat in float vLamps; flat in vec2 vFoot;
+precision highp float; precision highp int; in vec2 at, next; in float vHeight; flat in vec4 part, partNext; flat in float vLamps; flat in vec2 vFoot;
 uniform sampler2D picture, lit; uniform float alpha, melt; out vec4 pixel;
 ${air}${CRISP}
-vec4 seen(vec2 p, vec4 part) {
+vec4 seen(vec2 p, vec4 part, float lamps) {
 	// A smaller copy of the sheet blends neighbours, so its edge is kept as far inside as that reaches.
 	vec2 size = vec2(textureSize(picture, 0));
 	float edge = 0.5 * exp2(clamp(ceil(log2(max(length(dFdx(p)), length(dFdy(p))))), 0.0, 3.0));
 	vec2 where = clamp(crisp(p, size) * size, part.xy + min(vec2(edge), part.zw * 0.5), part.xy + part.zw - min(vec2(edge), part.zw * 0.5)) / size;
-	return mix(texture(picture, where), texture(lit, where), vLamps);
+	return mix(texture(picture, where), texture(lit, where), lamps);
 }
 void main() {
-	vec4 c = mix(seen(at, part), seen(next, partNext), melt);
+	vec4 lamp = lampAt(vFoot, 1.0);
+	float lamps = max(vLamps, lamp.a);
+	vec4 c = mix(seen(at, part, lamps), seen(next, partNext, lamps), melt);
 	float cover = clamp((c.a - 0.5) / max(fwidth(c.a), 0.004) + 0.5, 0.0, 1.0);
 	if (cover < 0.02) discard;
-	pixel = vec4(aired(c.rgb / max(c.a, 0.004), vFoot * 16.0, 1.0), 1.0) * cover * alpha;
+	pixel = vec4(layered(aired(c.rgb / max(c.a, 0.004), vFoot, 1.0), vFoot, 1.0, lamp, vHeight), 1.0) * cover * alpha;
 }`;
 
 /** The colour of the picture at an address, or null: read small, and only when its server lets a drawing read it. */
@@ -504,7 +511,7 @@ class Map3D {
 		this.canvas.style.cursor = '';
 		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
 		this.levels = scene.levels.map((level, index) => ({
-			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), tiles: kept.get(level.level)?.tiles ?? null,
+			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), tiles: kept.get(level.level)?.tiles ?? null, flock: kept.get(level.level)?.flock ?? null,
 			rooms: scene.rooms.filter(room => room.level === level.level).map(room => ({
 				...room, cx: (room.x + room.w / 2) / UNIT, cz: (room.y + room.h / 2) / UNIT, sx: room.w / UNIT, sz: room.h / UNIT,
 			})),
@@ -574,7 +581,8 @@ class Map3D {
 		const read = async () => {
 			for (let one; (one = waiting.shift()) && target();) sheets.push({ ...one, bitmap: await this.bitmap(one.address) });
 		};
-		const [standing] = await Promise.all([given.standing && this.bitmap(given.standing.address), ...Array.from({ length: PICTURES * 2 }, read)]);
+		const { layers } = given;
+		const [standing, sky] = await Promise.all([given.standing && this.bitmap(given.standing.address), layers?.sheet && this.bitmap(layers.sheet), ...Array.from({ length: PICTURES * 2 }, read)]);
 		const onto = target(), dyer = onto && this.dyer(given.smooth);
 		if (!dyer) return;
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing);
@@ -585,18 +593,33 @@ class Map3D {
 				const sheet = dyer.sheet(one.bitmap);
 				one.bitmap.close();
 				return {
-					sheet, frames: frames(sheet), cloth: null,
+					sheet, frames: frames(sheet), cloth: null, lit: null,
 					box: [(x + one.x * side * across) / UNIT, (y + one.y * side * down) / UNIT, side * across / UNIT, side * down / UNIT],
 				};
 			}),
 			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
 			things: standing ? this.standing(given) : [],
+			air: sky && layers.sky.length > 0 ? { sheet: dyer.sheet(sky), cloth: null } : null,
+			over: layers ? this.tools.laid(layers, { x: x / UNIT * 16, y: y / UNIT * 16, across: across / UNIT * 16, down: down / UNIT * 16 }) : null,
 		};
 		standing?.close();
+		sky?.close();
+		for (const picture of made.pictures) picture.near = this.nearLight(made.over, picture.box);
+		// Those already in the air stay there when the same creatures are read again.
+		onto.flock = made.air ? this.tools.Flock.over(layers.sky, onto.flock ?? null) : null;
 		this.forgetTiles(onto);
 		onto.tiles = made;
 		this.remake(onto);
 		return lost;
+	}
+
+	/** Whether any light of a level reaches a picture's part of the ground, in cells. */
+	nearLight(over, [x, z, w, d]) {
+		for (let i = 0; i < (over?.lights.length ?? 0); i += 9) {
+			const [px, pz, reach] = [0, 1, 2].map(part => over.lights[i + part] / 16);
+			if (px + reach > x && px - reach < x + w && pz + reach > z && pz - reach < z + d) return true;
+		}
+		return false;
 	}
 
 	/** What stands on a level, in cells: where its foot is, its lamps and first frame, its size and its part of the sheet. */
@@ -627,7 +650,7 @@ class Map3D {
 		if (was?.smoothed === smoothed && was.key === JSON.stringify(palette)) return;
 		const part = was?.smoothed === smoothed && !this.quiet ? this.faded(now) : null;
 		this.shade = {
-			key: JSON.stringify(palette), smoothed, number: (was?.number ?? 0) + 1, since: part === null ? -FADE_MS : now, after: rows, light,
+			key: JSON.stringify(palette), smoothed, lamps: Boolean(palette.lit), number: (was?.number ?? 0) + 1, since: part === null ? -FADE_MS : now, after: rows, light,
 			before: part === null ? rows : between(was.before, was.after, part), lightBefore: part === null ? light : lightBetween(was.lightBefore, was.light, part),
 		};
 		this.dyer(smoothed)?.palette(this.shade.before, rows);
@@ -640,10 +663,10 @@ class Map3D {
 	dyer(smoothed) {
 		const name = smoothed ? 'smooth' : 'pixel';
 		if (this.dyers[name] === undefined) {
-			const { gl } = this, { AIR } = this.tools;
+			const { gl } = this, { AIR, LAYERS, LAYER_UNIFORMS } = this.tools;
 			this.dyers[name] = this.tools.dyer(gl, smoothed);
-			this.programs.ground ??= program(gl, GROUND, groundInk(AIR));
-			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR));
+			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + LAYERS), LAYER_UNIFORMS);
+			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + LAYERS), LAYER_UNIFORMS);
 			if (this.shade?.smoothed === smoothed) this.dyers[name]?.palette(this.shade.before, this.shade.after);
 		}
 		return this.dyers[name];
@@ -653,8 +676,9 @@ class Map3D {
 		const { tiles } = level, dyer = tiles && this.dyers[tiles.smooth ? 'smooth' : 'pixel'];
 		level.tiles = null;
 		if (!dyer) return;
-		for (const { sheet, cloth } of tiles.pictures) for (const one of [sheet, cloth]) if (one) dyer.free(one);
-		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? []]) if (one) dyer.free(one);
+		for (const { sheet, cloth, lit } of tiles.pictures) for (const one of [sheet, cloth, lit]) if (one) dyer.free(one);
+		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? [], tiles.air?.sheet, tiles.air?.cloth]) if (one) dyer.free(one);
+		tiles.field?.free();
 	}
 
 	forgetPictures() {
@@ -1249,13 +1273,14 @@ class Map3D {
 		if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
 		if (this.stale) this.upload();
 		const m = this.matrix(), { thick } = this, light = this.dyeSeen(m), shines = light !== null && (light.glow > 0 || light.blur > 0);
+		const chosen = this.levels.find(level => level.index === this.indexOf(this.chosen.level)), dark = chosen && this.laid(chosen) && chosen.tiles.over?.dark || [0, 0, 0, 0];
 		// Made the first time a palette glows or blurs; null where the browser cannot.
 		if (shines) this.lit ??= this.lit === undefined ? this.tools.stage(gl, { solid: true }) : null;
 		if (shines && this.lit) this.lit.begin(width, height);
 		else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
 		// Past the edge of a slanted map lies the sky, as dark as the land.
-		if (light && this.slanted) gl.clearColor(...light.haze, 1);
+		if (light && this.slanted) gl.clearColor(...light.haze.map((part, i) => part * (1 - dark[3] + dark[i] * dark[3])), 1);
 		else gl.clearColor(0, 0, 0, 0);
 		gl.colorMask(true, true, true, true);
 		gl.depthMask(true);
@@ -1318,7 +1343,7 @@ class Map3D {
 		const step = this.quiet ? 0 : shade.smoothed ? Math.floor(now / tools.MELT_MS * 6) / 6 : Math.floor(now / tools.FRAME_MS), first = Math.floor(step), melt = step - first;
 		const fade = Math.round(part * 12) / 12, colours = `${shade.number}:${fade}`;
 		this.step = { first, melt };
-		let moves = false;
+		let moves = false, airs = false;
 		for (const { index, tiles } of shown) {
 			if (tiles.smooth !== shade.smoothed) continue;
 			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
@@ -1330,7 +1355,23 @@ class Map3D {
 				if (picture.stamp === stamp) continue;
 				picture.stamp = stamp;
 				picture.cloth ??= dyer.cloth(tiles.side, tiles.side);
-				dyer.dye(picture.cloth, picture.sheet, { from: corner(first % picture.frames), next: corner((first + 1) % picture.frames), melt, fade });
+				const at = { from: corner(first % picture.frames), next: corner((first + 1) % picture.frames), melt, fade };
+				dyer.dye(picture.cloth, picture.sheet, at);
+				// Under a light the ground is in the colours lamps give it, where the palette has any.
+				if (!picture.near || !(shade.lamps || part < 1)) continue;
+				picture.lit ??= dyer.cloth(tiles.side, tiles.side);
+				dyer.dye(picture.lit, picture.sheet, { ...at, lamps: 1 });
+			}
+			if (tiles.over) {
+				tiles.field ??= tools.fields(gl);
+				tiles.field?.show(tiles.over);
+				tiles.field?.waver(this.quiet ? 0 : now);
+				airs ||= tools.stirs(tiles.over);
+			}
+			if (tiles.air && tiles.air.stamp !== colours) {
+				tiles.air.stamp = colours;
+				tiles.air.cloth ??= dyer.cloth(tiles.air.sheet.width, tiles.air.sheet.height, 3);
+				dyer.dye(tiles.air.cloth, tiles.air.sheet, { fade });
 			}
 			const { standing } = tiles;
 			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1);
@@ -1339,36 +1380,93 @@ class Map3D {
 			standing.cloths ??= [0, 1].map(() => dyer.cloth(standing.sheet.width, standing.sheet.height, 3));
 			standing.cloths.forEach((cloth, lamps) => dyer.dye(cloth, standing.sheet, { fade, lamps }));
 		}
-		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && tools.drifts(light);
+		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && (airs || tools.drifts(light)), flies = this.fly(shown, now);
 		if (part < 1) this.draw();
-		else if (!this.quiet && (moves || air) && !this.timer) {
+		else if (!this.quiet && (moves || air || flies < Infinity)) {
+			clearTimeout(this.timer);
 			const wait = air ? 90 : shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS;
 			this.timer = setTimeout(() => {
 				this.timer = 0;
 				this.draw();
-			}, wait - now % wait);
+			}, Math.min(wait - now % wait, flies));
 		}
 		return this.light = { ...light, blur: this.slanted ? light.blur : 0 };
+	}
+
+	/** Moves on what is in the air over the levels on show. Gives how long until it is to be drawn again, in milliseconds. */
+	fly(shown, now) {
+		let wait = Infinity;
+		const { x, z } = this.camera, reach = Math.max(6, 0.6 * this.across() * Math.max(1, this.aspect));
+		for (const level of shown) {
+			level.flying = [];
+			if (!level.flock || !level.tiles.air || this.quiet || this.alpha(level) < TRACE) continue;
+			const b = level.box ?? this.box;
+			const view = { left: Math.max(b.left, x - reach), right: Math.min(b.right, x + reach), top: Math.max(b.top, z - reach), bottom: Math.min(b.bottom, z + reach), upright: true };
+			if (view.left >= view.right || view.top >= view.bottom) continue;
+			level.flying = level.flock.step(now, view);
+			wait = Math.min(wait, level.flying.length > 0 ? FLY_MS : Math.max(FLY_MS, level.flock.next - now));
+		}
+		return wait;
+	}
+
+	/** What is in the air over a level, and the shadows of it on the ground. */
+	renderFlying(level, m, alpha) {
+		if (!level.flying?.length) return;
+		const { gl } = this, { tiles } = level, { yaw } = this.camera, across = tiles.across / UNIT, down = tiles.down / UNIT;
+		// Under another level there is only so much air.
+		const above = this.levels[level.index + 1], room = above ? 0.75 * (this.height(above.index) - this.height(level.index)) : Infinity;
+		const size = ({ cut, shows }) => [cut[2] * across * shows, cut[3] * down * shows];
+		level.shades = instances(gl, this.shapes.flat, level.flying.filter(one => one.shadow).flatMap(one => {
+			const [w, h] = size(one).map(side => side * 0.55);
+			return [one.x, 0.006, one.y, 0, w, h * 0.6, 0.3 * Math.min(w, h), SHADOW, 0, 0, 0, 0.32];
+		}), level.shades);
+		const k = this.use('mark', m);
+		gl.uniform1f(k.y, this.height(level.index));
+		gl.uniform1f(k.alpha, alpha);
+		gl.uniform1f(k.six, 0);
+		gl.depthMask(false);
+		gl.enable(gl.POLYGON_OFFSET_FILL);
+		gl.polygonOffset(-2, -4);
+		this.paint(level.shades);
+		gl.disable(gl.POLYGON_OFFSET_FILL);
+		const [ax, az] = [-Math.sin(yaw), -Math.cos(yaw)], far = one => one.x * ax + one.y * az;
+		level.airborne = instances(gl, this.shapes.flat, level.flying.toSorted((a, b) => far(b) - far(a)).flatMap(one => {
+			const [w, h] = size(one);
+			return [one.x, Math.min(one.height, room), one.y, 0, one.west ? -w : w, h, 1, 0, ...one.cut];
+		}), level.airborne);
+		this.sprites(level, m, alpha, [tiles.air.cloth, tiles.air.cloth], level.airborne);
+		gl.depthMask(true);
 	}
 
 	/** A level's ground in the pictures of its tile set. */
 	renderGround(level, m, alpha) {
 		const { gl, tiles } = { gl: this.gl, tiles: level.tiles }, p = this.use('ground', m);
-		this.airOf(p);
+		this.airOf(p, tiles);
+		gl.uniform1i(p.lit, 1);
 		gl.uniform1f(p.y, this.height(level.index));
 		gl.uniform1f(p.alpha, alpha);
 		gl.uniform1f(p.side, tiles.side);
 		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
 		gl.bindVertexArray(this.shapes.flat.bare);
-		for (const { cloth, box, seen } of tiles.pictures) {
+		for (const { cloth, lit, box, seen } of tiles.pictures) {
 			if (!seen || !cloth) continue;
 			gl.uniform4f(p.box, ...box);
+			gl.uniform1f(p.lamplit, lit ? 1 : 0);
+			gl.activeTexture(gl.TEXTURE1);
+			gl.bindTexture(gl.TEXTURE_2D, (lit ?? cloth).texture);
+			gl.activeTexture(gl.TEXTURE0);
 			gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
 			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
 		}
 	}
 
-	airOf(p) { this.tools.setAir(this.gl, p, this.light, this.quiet ? 0 : performance.now()); }
+	/** The palette's light, and the level's own, for a shader that draws its pictures. */
+	airOf(p, tiles) {
+		const { gl, tools, light } = this;
+		tools.setAir(gl, p, light, this.quiet ? 0 : performance.now());
+		if (tiles.field) tiles.field.set(p, light.haze[2]);
+		else for (const name of tools.LAYER_UNIFORMS) CLEAR[name]?.(gl, p[name]);
+	}
 
 	/** What stands on it: the furthest first, so each one's soft edge lies on what is behind it. */
 	renderStanding(level, m, alpha) {
@@ -1379,9 +1477,14 @@ class Map3D {
 			const [ax, az] = [-Math.sin(yaw), -Math.cos(yaw)], far = thing => thing[0] * ax + thing[2] * az;
 			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things);
 		}
-		const p = this.use('sprite', m), { right } = this.axes(), pitch = Math.min(this.camera.pitch, LEAN);
-		this.airOf(p);
-		gl.uniform1f(p.y, this.height(level.index));
+		this.sprites(level, m, alpha, tiles.standing.cloths, level.things);
+	}
+
+	/** Pictures cut from a sheet, dark and lit, that face the camera. */
+	sprites({ index, tiles }, m, alpha, cloths, many) {
+		const { gl } = this, { yaw } = this.camera, p = this.use('sprite', m), { right } = this.axes(), pitch = Math.min(this.camera.pitch, LEAN);
+		this.airOf(p, tiles);
+		gl.uniform1f(p.y, this.height(index));
 		gl.uniform1f(p.alpha, alpha);
 		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
 		gl.uniform1f(p.frame, this.step.first % 4);
@@ -1390,12 +1493,12 @@ class Map3D {
 		gl.uniform3f(p.up, -Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch));
 		gl.uniform1i(p.picture, 0);
 		gl.uniform1i(p.lit, 1);
-		tiles.standing.cloths.forEach((cloth, unit) => {
+		cloths.forEach((cloth, unit) => {
 			gl.activeTexture(gl.TEXTURE0 + unit);
 			gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
 		});
 		gl.activeTexture(gl.TEXTURE0);
-		this.paint(level.things);
+		this.paint(many);
 	}
 
 	/** The joins, over every level: first what of them something stands in front of, faintly, then the rest. */
@@ -1456,7 +1559,9 @@ class Map3D {
 		gl.bindTexture(gl.TEXTURE_2D, this.sheetTexture);
 		this.paint(level.decals);
 		gl.depthMask(true);
-		if (this.laid(level)) this.renderStanding(level, m, alpha);
+		if (!this.laid(level)) return;
+		this.renderStanding(level, m, alpha);
+		this.renderFlying(level, m, alpha);
 	}
 
 	use(name, m) {
@@ -1689,7 +1794,7 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.tiles = null;
+			for (const level of this.levels) level.places = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tiles = null;
 			this.detail = 0;
 			if (!this.scene) return;
 			this.loadPicture();
@@ -1760,9 +1865,16 @@ class Map3D {
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-const UNIFORMS = ['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden', 'box', 'side', 'smoothed', 'frame', 'melt', 'right', 'up', 'picture', 'lit', 'air', 'haze', 'airTime'];
+const UNIFORMS = ['view', 'y', 'thick', 'alpha', 'ink', 'size', 'six', 'hidden', 'box', 'side', 'smoothed', 'frame', 'melt', 'right', 'up', 'picture', 'lit', 'air', 'haze', 'airTime', 'lamplit'];
 
-function program(gl, vertex, fragment) {
+/** What a shader reads for a level with no light, fog or darkness of its own. Two kinds of texture may not share a unit. */
+const none4 = (gl, at) => gl.uniform4f(at, 0, 0, 0, 0);
+const CLEAR = {
+	lamps: (gl, at) => gl.uniform1i(at, 2), fogs: (gl, at) => gl.uniform1i(at, 3), field: none4, dark: none4, fogAll: none4,
+	fogInk: (gl, at) => gl.uniform4fv(at, new Float32Array(16)),
+};
+
+function program(gl, vertex, fragment, more = []) {
 	const made = gl.createProgram();
 	for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
 		const shader = gl.createShader(type);
@@ -1772,7 +1884,7 @@ function program(gl, vertex, fragment) {
 		gl.attachShader(made, shader);
 	}
 	gl.linkProgram(made);
-	return Object.fromEntries([['program', made], ...UNIFORMS.map(name => [name, gl.getUniformLocation(made, name)])]);
+	return Object.fromEntries([['program', made], ...[...UNIFORMS, ...more].map(name => [name, gl.getUniformLocation(made, name)])]);
 }
 
 /** A shape's own corners, and an array that draws it once with nothing beside them. */

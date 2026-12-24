@@ -304,7 +304,14 @@ public sealed partial class MapPlan(MapDto map)
 	public void SetOwnPalette(string id, MapPaletteSpec? palette) =>
 		SetMap($"{OwnPaletteKey}{id}", $"{MapAttributes.Palettes}`{id.ToUpperInvariant()}", palette?.Write() ?? "");
 
-	private const string OwnPaletteKey = "palettes:";
+	/// <summary>
+	/// A layer over the map's pictures: JSON for <see cref="MapLayerSpec"/>, softcode that gives it, or <see cref="MapLayerSpec.None"/> to
+	/// leave out one of the map around it; empty takes it away.
+	/// </summary>
+	public void SetLayer(string id, string text) =>
+		SetMap($"{LayerKey}{id}", $"{MapAttributes.Layers}`{id.ToUpperInvariant()}", text.Trim());
+
+	private const string OwnPaletteKey = "palettes:", LayerKey = "layers:";
 
 	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
 	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
@@ -323,21 +330,23 @@ public sealed partial class MapPlan(MapDto map)
 			OwnSet = own,
 			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
 			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Value(palette)) : tiles.OwnPalette,
-			OwnPalettes = PlannedPalettes(tiles),
+			OwnPalettes = Planned(OwnPaletteKey, tiles.OwnPalettes, own => own.Id, (id, text) => new(id, text)),
+			OwnLayers = Planned(LayerKey, tiles.OwnLayers, own => own.Id, (id, text) => new(id, text)),
 			Seed = Changed("map:seed") is { } seed ? int.Parse(Value(seed), CultureInfo.InvariantCulture) : tiles.Seed,
 		};
 	}
 
-	private IReadOnlyList<MapOwnPaletteDto> PlannedPalettes(MapTilesDto tiles)
+	/// <summary>What the map keeps under names of its own, as the changes whose keys start with <paramref name="kind"/> leave it.</summary>
+	private IReadOnlyList<T> Planned<T>(string kind, IReadOnlyList<T> stored, Func<T, string> id, Func<string, string, T> made)
 	{
-		const string prefix = $"map:{OwnPaletteKey}";
+		var prefix = $"map:{kind}";
 		var planned = _changes.Where(change => change.Key.StartsWith(prefix, StringComparison.Ordinal))
 			.ToDictionary(change => change.Key[prefix.Length..], change => Value(change), StringComparer.Ordinal);
 		return planned.Count == 0
-			? tiles.OwnPalettes
-			: [.. tiles.OwnPalettes.Where(own => !planned.ContainsKey(own.Id))
-				.Concat(planned.Where(palette => palette.Value.Length > 0).Select(palette => new MapOwnPaletteDto(palette.Key, palette.Value)))
-				.OrderBy(own => own.Id, StringComparer.Ordinal)];
+			? stored
+			: [.. stored.Where(own => !planned.ContainsKey(id(own)))
+				.Concat(planned.Where(change => change.Value.Length > 0).Select(change => made(change.Key, change.Value)))
+				.OrderBy(id, StringComparer.Ordinal)];
 	}
 
 	private void SetMap(string key, string attribute, string value)
@@ -877,5 +886,6 @@ public static class MapAttributes
 	public const string Tiles = "MAP`TILES";
 	public const string Palette = "MAP`PALETTE";
 	public const string Palettes = "MAP`PALETTES";
+	public const string Layers = "MAP`LAYERS";
 	public const string Seed = "MAP`SEED";
 }

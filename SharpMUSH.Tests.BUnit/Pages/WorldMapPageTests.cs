@@ -213,6 +213,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The reads of the wilds' pictures, as their queries.</summary>
 	public List<string> PicturesAsked { get; } = [];
 
+	/// <summary>The layers a builder's page asked to see over the wilds' pictures.</summary>
+	public List<MapLayersRequest> LayersTried { get; } = [];
+
 	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
@@ -273,6 +276,11 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			return Json(new MapPicturesDto("land/overworld", 0, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")]));
+		}
+		if (path == "api/maps/59/layers")
+		{
+			LayersTried.Add((await request.Content!.ReadFromJsonAsync<MapLayersRequest>(cancellationToken))!);
+			return Json(new MapLayersDto([16, 0, 0, -16]) { Dark = new("141830", 40) });
 		}
 		return path switch
 		{
@@ -991,6 +999,85 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-builder-warning").First(warning => warning.TextContent.Contains("NavMapPaletteUnread")));
 	}
+
+	[Test]
+	public async Task ABuilderPutsLightOnTheMapSeesItAndMayTakeItAwayAgain()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld"));
+		var cut = await SettingsAsync();
+		var name = cut.FindAll(".map-settings label").First(label => label.TextContent.Contains("NavMapLayerName")).GetAttribute("for");
+
+		await cut.Find($"#{name}").InputAsync("Torch Light");
+		await Press(cut, "NavMapLayerNew");
+		cut.WaitForAssertion(() => cut.Find("input[name=NavMapLayerReach]"));
+		await cut.FindAll(".map-layer-type").First(type => type.TextContent == "forest").ClickAsync();
+		await cut.Find("input[name=NavMapLayerReach]").InputAsync("9");
+		cut.WaitForAssertion(() =>
+		{
+			if (!_api.LayersTried.Any(tried => tried.Layers["torch-light"].Contains("\"reach\":4.5"))) throw new InvalidOperationException("not tried yet");
+		});
+		await cut.Find("input[name=NavMapLayerReach]").ChangeAsync("10");
+		await Press(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`TORCH-LIGHT #59={\"kind\":\"light\",\"name\":\"Torch Light\",\"on\":\"forest\",\"reach\":5}");
+
+		await BackToSettingsAsync(cut);
+		await cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("Torch Light")).QuerySelector("button")!.ClickAsync();
+		await Press(cut, "NavMapLayerDelete");
+		await Assert.That(cut.FindAll("input[name=NavMapLayerReach]")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ALayerOfTheMapAroundCanBeLeftOutAndPutBack()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { InheritedLayers = [new("mist", """{"kind":"fog","name":"Sea mist"}""")] });
+		var cut = await SettingsAsync();
+
+		await Press(cut, "NavMapLayerLeaveOut");
+		await Press(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LAYERS`MIST #59=none");
+
+		await BackToSettingsAsync(cut);
+		await Press(cut, "NavMapLayerPutBack");
+		cut.WaitForAssertion(() => cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapLayerLeaveOut"));
+	}
+
+	[Test]
+	public async Task ALayerThatCannotBeReadSaysWhyAndSoftcodeIsEditedAsText()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld") with { OwnLayers = [new("bad", """{"kind":"rain"}"""), new("night", "u(me/night)")] });
+		var cut = await SettingsAsync();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-builder-warning").First(warning => warning.TextContent.Contains("NavMapLayerUnread")));
+		var night = cut.FindAll(".map-builder-row").First(row => row.TextContent.Contains("night") && row.TextContent.Contains("NavMapLayerCode"));
+		await night.QuerySelector("button")!.ClickAsync();
+		await Assert.That(cut.Find(".map-palette textarea").GetAttribute("value")).IsEqualTo("u(me/night)");
+	}
+
+	/// <summary>The wilds with the builder's settings open.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> SettingsAsync()
+	{
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Press(cut, "NavMapEdit");
+		await Press(cut, "NavMapSettingsShow");
+		cut.WaitForAssertion(() => cut.Find("#map-layers-title"));
+		return cut;
+	}
+
+	/// <summary>From the review back to the settings.</summary>
+	private static async Task BackToSettingsAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut)
+	{
+		await Press(cut, "NavMapBackToMap");
+		if (cut.FindAll("#map-layers-title").Count == 0) await Press(cut, "NavMapSettingsShow");
+		cut.WaitForAssertion(() => cut.Find("#map-layers-title"));
+	}
+
+	private static Task Press(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll("button").First(button => button.TextContent.Trim() == label).ClickAsync();
 
 	[Test]
 	public async Task PicturesThatArriveAfterPlainDrawingIsChosenAreDropped()

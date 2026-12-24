@@ -10806,6 +10806,123 @@
   <data name="NavMapPaletteDelete" xml:space="preserve">
     <value>Удалить эти цвета</value>
   </data>
+  <data name="NavMapLayers" xml:space="preserve">
+    <value>Свет, туман и небо</value>
+  </data>
+  <data name="NavMapLayersHelp" xml:space="preserve">
+    <value>Слои лежат поверх картинок карты. Каждый действует на всех уровнях или только на указанных.</value>
+  </data>
+  <data name="NavMapLayerLight" xml:space="preserve">
+    <value>Свет</value>
+  </data>
+  <data name="NavMapLayerFog" xml:space="preserve">
+    <value>Туман</value>
+  </data>
+  <data name="NavMapLayerDark" xml:space="preserve">
+    <value>Темнота</value>
+  </data>
+  <data name="NavMapLayerSky" xml:space="preserve">
+    <value>В воздухе</value>
+  </data>
+  <data name="NavMapLayerCode" xml:space="preserve">
+    <value>Софткод</value>
+  </data>
+  <data name="NavMapLayerCodeHelp" xml:space="preserve">
+    <value>Даёт JSON слоя для каждого зрителя или none. %# — зритель, %0 — уровень.</value>
+  </data>
+  <data name="NavMapLayerKind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="NavMapLayerName" xml:space="preserve">
+    <value>Название нового слоя</value>
+  </data>
+  <data name="NavMapLayerNew" xml:space="preserve">
+    <value>Добавить слой</value>
+  </data>
+  <data name="NavMapLayerTaken" xml:space="preserve">
+    <value>На карте уже есть слой {0}.</value>
+  </data>
+  <data name="NavMapLayerUnread" xml:space="preserve">
+    <value>{0} не читается: {1}</value>
+  </data>
+  <data name="NavMapLayerDelete" xml:space="preserve">
+    <value>Удалить слой</value>
+  </data>
+  <data name="NavMapLayerInherited" xml:space="preserve">
+    <value>С окружающей карты</value>
+  </data>
+  <data name="NavMapLayerLeaveOut" xml:space="preserve">
+    <value>Убрать здесь</value>
+  </data>
+  <data name="NavMapLayerLeftOut" xml:space="preserve">
+    <value>Убран здесь</value>
+  </data>
+  <data name="NavMapLayerPutBack" xml:space="preserve">
+    <value>Вернуть</value>
+  </data>
+  <data name="NavMapLayerNoSky" xml:space="preserve">
+    <value>В этом наборе плиток нет ничего для воздуха.</value>
+  </data>
+  <data name="NavMapLayerOn" xml:space="preserve">
+    <value>На местах этих видов</value>
+  </data>
+  <data name="NavMapLayerAt" xml:space="preserve">
+    <value>В этих местах</value>
+  </data>
+  <data name="NavMapLayerChoose" xml:space="preserve">
+    <value>Выберите место на карте, чтобы добавить его.</value>
+  </data>
+  <data name="NavMapLayerAddPlace" xml:space="preserve">
+    <value>Добавить {0}</value>
+  </data>
+  <data name="NavMapLayerRemovePlace" xml:space="preserve">
+    <value>Убрать {0}</value>
+  </data>
+  <data name="NavMapLayerArea" xml:space="preserve">
+    <value>Над областью</value>
+  </data>
+  <data name="NavMapLayerAreaHelp" xml:space="preserve">
+    <value>Два противоположных угла, например 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerAreaWrong" xml:space="preserve">
+    <value>Это не два угла вроде 0,0:9,4.</value>
+  </data>
+  <data name="NavMapLayerEverywhere" xml:space="preserve">
+    <value>Без вида, места или области туман везде.</value>
+  </data>
+  <data name="NavMapLayerNowhere" xml:space="preserve">
+    <value>Выберите вид или место, откуда идёт свет.</value>
+  </data>
+  <data name="NavMapLayerColour" xml:space="preserve">
+    <value>Цвет</value>
+  </data>
+  <data name="NavMapLayerStrength" xml:space="preserve">
+    <value>Сила</value>
+  </data>
+  <data name="NavMapLayerReach" xml:space="preserve">
+    <value>Дальность в местах</value>
+  </data>
+  <data name="NavMapLayerFlicker" xml:space="preserve">
+    <value>Мерцание</value>
+  </data>
+  <data name="NavMapLayerDrift" xml:space="preserve">
+    <value>Движение</value>
+  </data>
+  <data name="NavMapLayerSprite" xml:space="preserve">
+    <value>Что в воздухе</value>
+  </data>
+  <data name="NavMapLayerCount" xml:space="preserve">
+    <value>Не больше в поле зрения</value>
+  </data>
+  <data name="NavMapLayerLevels" xml:space="preserve">
+    <value>Уровни</value>
+  </data>
+  <data name="NavMapLayerLevelsHelp" xml:space="preserve">
+    <value>Уровень или диапазон, например -1, -3:-1 или 0:. Пусто для всех.</value>
+  </data>
+  <data name="NavMapLayerLevelsWrong" xml:space="preserve">
+    <value>Это не уровень и не диапазон вроде -3:-1.</value>
+  </data>
   <data name="NavMapNewLook" xml:space="preserve">
     <value>Новый вид</value>
   </data>

@@ -1,0 +1,183 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* One layer over a map's pictures. The map shows each change as it is made; the plan takes it once a control is let go. *@
+<fieldset class="map-palette">
+    <legend>@(Spec.Name ?? Id)</legend>
+    @if (Spec.Kind is MapLayerKind.Light or MapLayerKind.Fog)
+    {
+        @if (Kinds.Count > 0)
+        {
+            <div class="map-layer-types" role="group" aria-label="@Loc["NavMapLayerOn"]">
+                <span class="map-note">@Loc["NavMapLayerOn"]</span>
+                @foreach (var type in Kinds)
+                {
+                    <button type="button" class="map-layer-type" @key="type" aria-pressed="@(Has(type) ? "true" : "false")" @onclick="() => SetAsync(Turned(type))">@type</button>
+                }
+            </div>
+        }
+        <div class="map-layer-types" role="group" aria-label="@Loc["NavMapLayerAt"]">
+            <span class="map-note">@Loc["NavMapLayerAt"]</span>
+            @foreach (var spot in Spec.At)
+            {
+                <button type="button" class="map-layer-type" aria-pressed="true" @key="spot" aria-label="@Loc["NavMapLayerRemovePlace", Said(spot)]" title="@Loc["NavMapLayerRemovePlace", Said(spot)]"
+                        @onclick="() => SetAsync(Spec with { At = [.. Spec.At.Where(other => other != spot)] })">@Said(spot) ×</button>
+            }
+            @if (Place is not var (x, y))
+            {
+                <span class="map-note">@Loc["NavMapLayerChoose"]</span>
+            }
+            else if (!Spec.At.Contains(new(x, y)) && Spec.At.Count < MapLayerSpec.MostPlaces)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="() => SetAsync(Spec with { At = [.. Spec.At, new(x, y)] })">@Loc["NavMapLayerAddPlace", Said(new(x, y))]</MudButton>
+            }
+        </div>
+        @if (Spec.Kind is MapLayerKind.Fog)
+        {
+            <MudTextField T="string" Value="_area" ValueChanged="AreaAsync" Label="@Loc["NavMapLayerArea"]" HelperText="@Loc["NavMapLayerAreaHelp"]"
+                          Error="_areaWrong" ErrorText="@Loc["NavMapLayerAreaWrong"]" Variant="Variant.Outlined" />
+        }
+        @if (Spec is { On.Count: 0, At.Count: 0, Area: null })
+        {
+            <p class="map-note">@Loc[Spec.Kind is MapLayerKind.Fog ? "NavMapLayerEverywhere" : "NavMapLayerNowhere"]</p>
+        }
+    }
+    @if (Spec.Kind is MapLayerKind.Sky)
+    {
+        <MudSelect T="string" Value="@(Spec.Sprite ?? "")" ValueChanged="@(sprite => SetAsync(Spec with { Sprite = sprite }))" Label="@Loc["NavMapLayerSprite"]" Variant="Variant.Outlined" Dense="true">
+            @if (Sky.All(sprite => sprite.Id != Spec.Sprite))
+            {
+                <MudSelectItem T="string" Value="@(Spec.Sprite ?? "")">@Spec.Sprite</MudSelectItem>
+            }
+            @foreach (var sprite in Sky)
+            {
+                <MudSelectItem T="string" Value="@sprite.Id">@sprite.Name</MudSelectItem>
+            }
+        </MudSelect>
+        @Slider("NavMapLayerCount", Spec.Count, 1, MapLayerSpec.MostInView, value => Spec with { Count = value })
+    }
+    else
+    {
+        <span class="map-palette-lean">
+            <label>
+                <input type="color" name="layer-colour" value="@Hash(Spec.Colour ?? MapLayerSpec.ColourOf(Spec.Kind))"
+                       @onchange="change => SetAsync(Spec with { Colour = TileColours.Read(change.Value?.ToString()) })" />
+                <span>@Loc["NavMapLayerColour"]</span>
+            </label>
+        </span>
+        @Slider("NavMapLayerStrength", Spec.Strength, 0, 100, value => Spec with { Strength = value })
+    }
+    @if (Spec.Kind is MapLayerKind.Light)
+    {
+        @Slider("NavMapLayerReach", (int)Math.Round(Spec.Reach * 2), 1, 40, value => Spec with { Reach = value / 2.0 }, value => (value / 2.0).ToString(CultureInfo.CurrentCulture))
+        @Slider("NavMapLayerFlicker", Spec.Flicker, 0, 100, value => Spec with { Flicker = value })
+    }
+    @if (Spec.Kind is MapLayerKind.Fog)
+    {
+        @Slider("NavMapLayerDrift", Spec.Drift, 0, 100, value => Spec with { Drift = value })
+    }
+    <MudTextField T="string" Value="_levels" ValueChanged="LevelsAsync" Label="@Loc["NavMapLayerLevels"]" HelperText="@Loc["NavMapLayerLevelsHelp"]"
+                  Error="_levelsWrong" ErrorText="@Loc["NavMapLayerLevelsWrong"]" Variant="Variant.Outlined" />
+    <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapLayerDelete"]</MudButton>
+</fieldset>
+
+@code {
+    /// <summary>The least time between two looks at a slider being moved: each asks the game how the layer lies.</summary>
+    private static readonly TimeSpan Between = TimeSpan.FromMilliseconds(120);
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public MapLayerSpec Spec { get; set; } = default!;
+
+    /// <summary>What the tile set has to put in the air.</summary>
+    [Parameter] public IReadOnlyList<TilePaletteNameDto> Sky { get; set; } = [];
+
+    /// <summary>The terrain types there are to lie on.</summary>
+    [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
+
+    /// <summary>The place chosen on the map.</summary>
+    [Parameter] public (int X, int Y)? Place { get; set; }
+
+    /// <summary>A control is being moved: show the layer like this for now.</summary>
+    [Parameter] public EventCallback<MapLayerSpec> OnTry { get; set; }
+
+    /// <summary>A control was let go: this is the layer.</summary>
+    [Parameter] public EventCallback<MapLayerSpec> OnSet { get; set; }
+
+    [Parameter] public EventCallback OnDelete { get; set; }
+
+    private MapLayerSpec? _shown, _waiting;
+    private bool _showing, _areaWrong, _levelsWrong;
+    private string _area = "", _levels = "";
+
+    /// <summary>The types to choose from, with those it already names that no place in view has.</summary>
+    private IReadOnlyList<string> Kinds => [.. Types.Concat(Spec.On).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    protected override void OnParametersSet()
+    {
+        if (_shown is not null && _shown.Write() == Spec.Write()) return;
+        _shown = Spec;
+        // What was typed and cannot be read stays to be put right.
+        if (!_areaWrong) _area = Spec.Area is { } area ? $"{area.Left},{area.Bottom}:{area.Right},{area.Top}" : "";
+        if (!_levelsWrong) _levels = Spec.Levels?.ToString() ?? "";
+    }
+
+    private static string Said(MapSpot spot) => $"{spot.X},{spot.Y}";
+    private static string Hash(int colour) => "#" + TileColours.Hex(colour);
+
+    private bool Has(string type) => Spec.On.Contains(type, StringComparer.OrdinalIgnoreCase);
+
+    private MapLayerSpec Turned(string type) => Spec with
+    {
+        On = Has(type) ? [.. Spec.On.Where(other => !string.Equals(other, type, StringComparison.OrdinalIgnoreCase))] : [.. Spec.On, type.ToLowerInvariant()],
+    };
+
+    private Task SetAsync(MapLayerSpec spec)
+    {
+        _waiting = null;
+        return OnSet.InvokeAsync(spec);
+    }
+
+    /// <summary>Shows the last of what a moving slider asked for, not every step of it.</summary>
+    private async Task TryAsync(MapLayerSpec spec)
+    {
+        _waiting = spec;
+        if (_showing) return;
+        _showing = true;
+        while (_waiting is { } next)
+        {
+            _waiting = null;
+            await OnTry.InvokeAsync(next);
+            await Task.Delay(Between);
+        }
+        _showing = false;
+    }
+
+    private Task AreaAsync(string text)
+    {
+        var area = MapArea.Read(text);
+        (_area, _areaWrong) = (text, area is null && text.Trim().Length > 0);
+        return _areaWrong ? Task.CompletedTask : SetAsync(Spec with { Area = area });
+    }
+
+    private Task LevelsAsync(string text)
+    {
+        var levels = MapLevels.Read(text);
+        (_levels, _levelsWrong) = (text, levels is null && text.Trim().Length > 0);
+        return _levelsWrong ? Task.CompletedTask : SetAsync(Spec with { Levels = levels });
+    }
+
+    private RenderFragment Slider(string label, int value, int least, int most, Func<int, MapLayerSpec> changed, Func<int, string>? said = null) => __builder =>
+    {
+        <label class="map-palette-slider">
+            <span>@Loc[label]</span>
+            <input type="range" name="@label" min="@least" max="@most" step="1" value="@value" @oninput="change => TryAsync(changed(Number(change)))"
+                   @onchange="change => SetAsync(changed(Number(change)))" />
+            <output>@(said?.Invoke(value) ?? value.ToString(CultureInfo.CurrentCulture))</output>
+        </label>
+    };
+
+    private static int Number(ChangeEventArgs change) =>
+        int.TryParse(change.Value?.ToString(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : 0;
+}

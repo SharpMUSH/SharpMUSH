@@ -32,6 +32,9 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>The light over the pictures in their own colours (<c>light:</c>); null for none.</summary>
 	public MapLightDto? Light { get; init; }
 
+	/// <summary>What may fly or fall over the land (<c>sky:</c>): a map's sky layer names one.</summary>
+	public IReadOnlyList<TileSkySpec> Sky { get; init; } = [];
+
 	/// <summary>Every picture the set names, each once, with its bytes once they have been read.</summary>
 	public IReadOnlyList<PackageTileFile> Files { get; init; } = [];
 
@@ -99,6 +102,9 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// <summary>Patches of other tiles on it, such as flowers in grass; null for none.</summary>
 	public TilePatchSpec? Patch { get; init; }
 
+	/// <summary>The light each of its places gives off, as lava does (<c>light:</c>); null for none.</summary>
+	public TileGlowSpec? Light { get; init; }
+
 	/// <summary>What stands on it, such as trees: for each place, the first that fits and whose chance comes up.</summary>
 	public IReadOnlyList<TileCoverSpec> Cover { get; init; } = [];
 }
@@ -132,6 +138,46 @@ public sealed record TileCoverSpec(string File)
 
 	/// <summary>Its lamps, lit at night: each across and down from its bottom middle, and how far the light reaches, in pixels.</summary>
 	public IReadOnlyList<TileLight> Light { get; init; } = [];
+
+	/// <summary>
+	/// The colour its lamps shine in and how much they waver, as flames do (<c>flame:</c>); each keeps its own
+	/// reach. Null for lamps that are part of the picture and only change the colours of a night palette.
+	/// </summary>
+	public TileGlowSpec? Flame { get; init; }
+
+	/// <summary>The lamps that are drawn into the picture of the ground.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public IReadOnlyList<TileLight> Painted => Flame is null ? Light : [];
+}
+
+/// <summary>Light the browser adds over the pictures.</summary>
+/// <param name="Reach">How far it reaches, in tiles.</param>
+/// <param name="Strength">0 to 100.</param>
+/// <param name="Flicker">How much it wavers, 0 to 100.</param>
+public sealed record TileGlowSpec(int Colour, double Reach, int Strength, int Flicker);
+
+/// <summary>Something that flies or falls over the land.</summary>
+/// <param name="Id">Its id within the set, a lower-case slug: what a sky layer's <c>sprite</c> names.</param>
+/// <param name="Name">The name the map settings list it by.</param>
+/// <param name="File">Its picture, heading right: <see cref="Variants"/> side by side, with a row for each frame.</param>
+public sealed record TileSkySpec(string Id, string Name, string File)
+{
+	public int Variants { get; init; } = 1;
+
+	/// <summary>1, 2 or 4.</summary>
+	public int Frames { get; init; } = 1;
+
+	/// <summary>How it moves (<c>motion:</c>): one of <see cref="Motions"/>.</summary>
+	public string Motion { get; init; } = "fly";
+
+	/// <summary><c>fly</c> crosses the view, <c>flutter</c> crosses it wavering, and <c>fall</c> comes down with a drift and has no shadow.</summary>
+	public static readonly IReadOnlyList<string> Motions = ["fly", "flutter", "fall"];
+
+	/// <summary>How fast, in tiles a second (<c>speed:</c>).</summary>
+	public double Speed { get; init; } = 1.5;
+
+	/// <summary>How high over the ground, in tiles (<c>height:</c>): how far its shadow is from it.</summary>
+	public double Height { get; init; } = 2;
 }
 
 /// <summary>A lamp on a picture.</summary>

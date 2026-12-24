@@ -190,14 +190,14 @@
                         <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                    Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                    Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                   Cells="_cells" Pictures="_pictures" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                   Cells="_cells" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                         @Legend()
                         @if (_editing && _plan is not null)
                         {
                             <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
                                 <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="_cells"
                                             Character="@CharacterId" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                            OnTry="palette => _tried = palette" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                            OnTry="palette => _tried = palette" OnTryLayer="TryLayerAsync" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                             </KitCard>
                         }
                         else
@@ -264,7 +264,7 @@
 
     private void StopEditing()
     {
-        (_editing, _plan, _preview, _cell, _tried) = (false, null, null, null, null);
+        (_editing, _plan, _preview, _cell, _tried, _triedLayer, _layers) = (false, null, null, null, null, null, null);
         FreshenPictures();
     }
 
@@ -605,6 +605,42 @@
             : palettes.FirstOrDefault(palette => string.Equals(palette.Id, id, StringComparison.OrdinalIgnoreCase)) ?? asked;
     }
 
+    /// <summary>A layer a builder has open, as its editor has it; null when none is.</summary>
+    private MapOwnLayerDto? _triedLayer;
+
+    /// <summary>The layers of the plan over the pictures here; null while they are the map's own.</summary>
+    private MapLayersDto? _layers;
+    private int _layersAsked;
+
+    private MapPicturesDto? ShownPictures() => _layers is { } planned && _pictures is { } pictures ? pictures with { Layers = planned } : _pictures;
+
+    private Task TryLayerAsync(MapOwnLayerDto? layer)
+    {
+        if (layer == _triedLayer) return Task.CompletedTask;
+        _triedLayer = layer;
+        return ReadLayersAsync();
+    }
+
+    /// <summary>Reads how the layers the plan leaves, and the one being edited, lie over the pictures on show.</summary>
+    private async Task ReadLayersAsync()
+    {
+        var asked = ++_layersAsked;
+        if (!_editing || Id is not { } id || _pictures is not { } over || _picturesOf is not { } read || Tiles is not { } planned || _layout?.Map.Tiles is not { } stored
+            || _triedLayer is null && planned.OwnLayers.SequenceEqual(stored.OwnLayers))
+        {
+            _layers = null;
+            return;
+        }
+        var layers = planned.OwnLayers.ToDictionary(layer => layer.Id, layer => layer.Text, StringComparer.OrdinalIgnoreCase);
+        if (_triedLayer is { } tried) layers[tried.Id] = tried.Text;
+        var (left, bottom, right, top) = read.Window;
+        var result = await Maps.TryLayersAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, layers));
+        if (asked != _layersAsked) return;
+        // What was there stays when the game does not answer; the next change asks again.
+        if (result is MapLayersDto laid) _layers = laid;
+        StateHasChanged();
+    }
+
     /// <summary>Reads the pictures over the places on show, without holding up what asked: the map is drawn plain until they come.</summary>
     private void FreshenPictures() => _ = InvokeAsync(() => ReadPicturesAsync());
 
@@ -617,18 +653,23 @@
             // Pictures still on their way are dropped too, or they would come back over the plain map.
             _picturesAsked++;
             if (_pictures is null && _picturesOf is null) return;
-            (_pictures, _picturesOf) = (null, null);
+            (_pictures, _picturesOf, _layers) = (null, null, null);
             StateHasChanged();
             return;
         }
         var stored = _layout.Map.Tiles!;
         var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(_density ??= await DensityAsync()), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed);
-        if (read == _picturesOf && !again) return;
+        if (read == _picturesOf && !again)
+        {
+            if (_editing) await ReadLayersAsync();
+            return;
+        }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
         var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed);
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
+        await ReadLayersAsync();
         StateHasChanged();
     }
 
@@ -657,7 +698,7 @@
         return Details.FirstOrDefault(detail => detail >= wanted, Details[^1]);
     }
 
-    /// <summary>Asks for the palette alone, over a single picture, while pictures are on show.</summary>
+    /// <summary>Asks for the palette and what the layers say, over a single picture, while pictures are on show.</summary>
     private async Task FollowPaletteAsync()
     {
         using var timer = new PeriodicTimer(PaletteWait);
@@ -666,8 +707,13 @@
             while (await timer.WaitForNextTickAsync(_closed.Token))
             {
                 if (_editing || Id is not { } id || _pictures is not { } shown) continue;
-                if (await Maps.PicturesAsync(id, shown.Level, (0, 0, 0, 0)) is not MapPicturesDto { Palette: var palette }
-                    || _pictures != shown || shown.Palette == palette) continue;
+                if (await Maps.PicturesAsync(id, shown.Level, (0, 0, 0, 0)) is not MapPicturesDto { Palette: var palette, Stamp: var stamp } || _pictures != shown) continue;
+                if (shown.Stamp != stamp)
+                {
+                    await ReadPicturesAsync(again: true);
+                    continue;
+                }
+                if (shown.Palette == palette) continue;
                 _pictures = shown with { Palette = palette };
                 StateHasChanged();
             }
