@@ -22,7 +22,7 @@
 -->
 # @world
 
-`@world[/<switch>] <map>[/<x>,<y>[,<z>][/<side or way>]][=<value>]`
+`@world[/<switch>] <map>[/<reality>][/<x>,<y>[,<z>][/<side or way>]][=<value>]`
 
 A world map keeps its places itself, so a large grid needs no room for each one. Any object can be one. Its places are painted with a terrain type, may have walls and one-way or locked sides, and may have a name and data of their own. The World map in the portal draws them, a window at a time.
 
@@ -31,6 +31,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [@world create]: make an object a world map
 - [@world paint]: paint places with a terrain type, or erase them
 - [world tiles]: draw the places as pictures in the portal
+- [world realities]: places and settings of one reality alone
 - [@world wall]: walls, one-way sides and locks
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
@@ -42,7 +43,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 
 The [world functions] read the same places.
 
-From plugins: [world tiles]
+From plugins: [world realities], [world tiles]
 
 ## Making a world map
 

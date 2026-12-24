@@ -27,7 +27,7 @@
 -->
 # World Functions
 
-These functions read the places of a world map kept by [@world]. A place is given as x, y and z, and an empty z is 0. A map that is not a world map gives `#-1 NOT A WORLD MAP`, and a place outside the map gives `#-1 BAD PLACE`.
+These functions read the places of a world map kept by [@world]. A place is given as x, y and z, and an empty z is 0. A map that is not a world map gives `#-1 NOT A WORLD MAP`, and a place outside the map gives `#-1 BAD PLACE`. A map that differs between realities is named with one as `<map>/<reality>` (see [world realities]).
 
 A place whose data hides it reads as bare terrain to anyone who may not examine the map. They see no name, data or room, and only the `render` and `info` keys of its data.
 
@@ -46,7 +46,7 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 
 ## worldmap()
 
-`worldmap(<map>[, <fields>[, <osep>]])`
+`worldmap(<map>[, <fields>[, <osep>[, <viewer>]]])`
 
 Returns what `<fields>` names of a world map. Name several as in [world output], or `json` as in [world json]:
 
@@ -56,6 +56,10 @@ Returns what `<fields>` names of a world map. Name several as in [world output],
 - `names`: on a graph map, every name each of those ways goes by, with `|` between ways. Asked for with other fields, it needs another `<osep>`, or `json`
 - `levels`: the levels painted, lowest first
 - `box`: the painted area as `<left> <bottom> <right> <top>`. Empty before anything is painted
+- `realities`: the realities `<viewer>` sees the map in, you by default (see [world realities]). Empty while reality is disabled
+- `reality`: the one of them the map is drawn in for `<viewer>`
+
+To name another `<viewer>`, you must be able to examine the map.
 
 ```sharp
 > think worldmap(Steppe)/[worldmap(Steppe, sides)]
@@ -208,7 +212,7 @@ Returns what `<fields>` names of the way out of a place in `<direction>`: a side
 
 The state is `open`, `oneway` (open this way but not back), `lock` (a locked side or a terrain lock; see [@world lock]), `closed` (into a closed terrain type), `wall` (a wall, or a one-way side the wrong way round) or `none` (nothing painted there, or no such way). A corner step (a square map's diagonals, a hex map's `e` and `w`) is as good as the better of its two routes round the corner.
 
-With a `<mover>`, each lock on the way is tested against them, with the map as the locked object. A lock they pass gives `open`, and one they fail gives `lock` with its reason. To name someone else, you must be able to examine the map.
+With a `<mover>`, each lock on the way is tested against them, with the map as the locked object. A lock they pass gives `open`, and one they fail gives `lock` with its reason. The way is the one in the realities they walk in (see [world reality walking]). To name someone else, you must be able to examine the map.
 
 ```sharp
 > think worldway(Wilds, 4, 4, 0, n)/[worldway(Wilds, 4, 4, 0, n, reason)]

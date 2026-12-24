@@ -20794,6 +20794,56 @@
     "plugin": "world"
   },
   {
+    "id": "world-realities",
+    "lookup": "world realities",
+    "title": "World Realities",
+    "aliases": [
+      "map realities",
+      "map\u0060reality"
+    ],
+    "sections": [
+      {
+        "id": "painting",
+        "lookup": "world reality painting",
+        "heading": "Painting one reality",
+        "aliases": []
+      },
+      {
+        "id": "items",
+        "lookup": "world reality items",
+        "heading": "Items in one reality",
+        "aliases": []
+      },
+      {
+        "id": "settings",
+        "lookup": "world reality settings",
+        "heading": "Settings of one reality",
+        "aliases": []
+      },
+      {
+        "id": "walking",
+        "lookup": "world reality walking",
+        "heading": "Walking",
+        "aliases": []
+      },
+      {
+        "id": "viewing",
+        "lookup": "world reality viewing",
+        "heading": "What each player sees",
+        "aliases": []
+      },
+      {
+        "id": "softcode",
+        "lookup": "world reality functions",
+        "heading": "Realities in functions",
+        "aliases": []
+      }
+    ],
+    "file": "world-realities.md",
+    "plugin": "world",
+    "since": "unreleased"
+  },
+  {
     "id": "world-tiles",
     "lookup": "world tiles",
     "title": "World Tiles",
