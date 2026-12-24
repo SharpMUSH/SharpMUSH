@@ -83,18 +83,24 @@ public class BootMeTests : ServerTestBase
 		await Assert.That(heard).Contains("You boot an idle self.");
 	}
 
+	/// <summary>Judged on fixed idle times, so how long the test takes cannot move a connection past the minute.</summary>
 	[Test]
 	public async Task OnlyConnectionsPastTheMinuteClose()
 	{
-		var player = await Player("BootMeMinute");
-		var under = await Duplicate(player.DbRef, TimeSpan.FromSeconds(59));
-		var over = await Duplicate(player.DbRef, TimeSpan.FromSeconds(61));
+		var closed = SharpMUSH.Implementation.Commands.Commands.IdleSelves(
+		[
+			(1, TimeSpan.Zero),
+			(2, TimeSpan.FromSeconds(59)),
+			(3, TimeSpan.FromSeconds(60)),
+			(4, TimeSpan.FromSeconds(61))
+		]);
 
-		await BootMe(player);
-
-		await Assert.That(Connected(under)).IsTrue();
-		await Assert.That(Connected(over)).IsFalse();
+		await Assert.That(closed).IsEquivalentTo([4L]);
 	}
+
+	[Test]
+	public async Task APlayerWithNoConnectionsHasNoneToClose()
+		=> await Assert.That(SharpMUSH.Implementation.Commands.Commands.IdleSelves([])).IsEmpty();
 
 	[Test]
 	public async Task AnotherPlayersConnectionsAreUntouched()

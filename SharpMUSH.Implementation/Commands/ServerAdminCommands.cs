@@ -447,21 +447,18 @@ public partial class Commands
 	private async ValueTask<Option<CallState>> BootIdleSelves(AnySharpObject executor, bool silent)
 	{
 		var connections = await ConnectionService.Get(executor.Object().DBRef).ToListAsync();
-		var keep = connections.MinBy(connection => connection.Idle ?? TimeSpan.MaxValue);
-		var idle = connections
-			.Where(connection => connection.Handle != keep?.Handle && connection.Idle > TimeSpan.FromSeconds(60))
-			.ToList();
+		var idle = IdleSelves([.. connections.Select(connection => (connection.Handle, connection.Idle))]);
 
-		foreach (var connection in idle)
+		foreach (var handle in idle)
 		{
 			if (!silent)
 			{
-				await NotifyService.NotifyLocalized(connection.Handle, nameof(ErrorMessages.Notifications.YouHaveBeenDisconnected));
+				await NotifyService.NotifyLocalized(handle, nameof(ErrorMessages.Notifications.YouHaveBeenDisconnected));
 			}
-			await ConnectionService.Disconnect(connection.Handle);
+			await ConnectionService.Disconnect(handle);
 			if (MessageBus != null)
 			{
-				await MessageBus.Publish(new DisconnectConnectionMessage(connection.Handle, "BOOT"));
+				await MessageBus.Publish(new DisconnectConnectionMessage(handle, "BOOT"));
 			}
 		}
 
@@ -474,6 +471,14 @@ public partial class Commands
 
 		return CallState.Empty;
 	}
+
+	/// <summary>The handles <c>@boot/me</c> closes: all but the least idle, if idle for more than a minute.</summary>
+	internal static IReadOnlyList<long> IdleSelves(IReadOnlyList<(long Handle, TimeSpan? Idle)> connections)
+		=> [.. connections
+			.OrderBy(connection => connection.Idle ?? TimeSpan.MaxValue)
+			.Skip(1)
+			.Where(connection => connection.Idle > TimeSpan.FromSeconds(60))
+			.Select(connection => connection.Handle)];
 
 	[SharpCommand(Name = "@UPTIME", Output = CommandOutput.Value, Switches = ["MORTAL"], Behavior = CB.Default, MinArgs = 0, MaxArgs = 0, ParameterNames = [])]
 	public async ValueTask<Option<CallState>> Uptime(IMUSHCodeParser parser, SharpCommandAttribute _2)
