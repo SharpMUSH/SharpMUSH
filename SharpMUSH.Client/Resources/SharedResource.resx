@@ -11314,6 +11314,39 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Here now: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Reality</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Changes go to</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Every reality</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Only {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>What you paint and set is for {0} alone. Rooms, exits and the map's name and size are the same in every reality.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Set for {0} alone</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>As in every reality</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Different in {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>In another reality: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} as in every reality</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>As in every reality</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} here now</value>
   </data>

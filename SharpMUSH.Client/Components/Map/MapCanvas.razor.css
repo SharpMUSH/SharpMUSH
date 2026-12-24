@@ -571,3 +571,22 @@ span.map-room-icon {
 .map-box--outside.map-box--selected {
 	stroke-width: 3.5;
 }
+
+/* What another reality has otherwise here: broken, so it is neither a chosen place nor a wall, over a dark line that keeps it clear on any ground. */
+.map-place-elsewhere {
+	fill: none;
+	stroke: var(--accent-2);
+	stroke-width: 3;
+	stroke-dasharray: 9 6;
+	pointer-events: none;
+	filter: drop-shadow(0 0 1px var(--bg));
+}
+
+/* Someone in the room only in another reality. */
+.map-room-count--faded {
+	display: inline-flex;
+	align-items: center;
+	margin-left: 4px;
+	color: var(--text-dim);
+	opacity: 0.75;
+}

@@ -7330,6 +7330,39 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Сейчас здесь: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Реальность</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Изменения относятся к</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Все реальности</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Только {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>То, что вы рисуете и настраиваете, относится только к: {0}. Комнаты, выходы, название и размер карты одинаковы во всех реальностях.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Настроено только для: {0}</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Как во всех реальностях</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Иначе в: {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>В другой реальности: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} как во всех реальностях</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Как во всех реальностях</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} сейчас здесь</value>
   </data>

@@ -68,6 +68,12 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// <summary>The layer of <see cref="Realities"/> the map is drawn in; null when there is none to choose.</summary>
 	public string? Reality { get; init; }
 
+	/// <summary>
+	/// For a viewer who <see cref="CanEdit"/>, the settings the map has for <see cref="Reality"/> alone, each named as the ordinary
+	/// attribute it takes the place of (<c>MAP`TILES</c>). Empty for anyone else, and on the ordinary land.
+	/// </summary>
+	public IReadOnlyList<string> OwnSettings { get; init; } = [];
+
 	/// <summary>The viewer controls the map, so may plan changes to it: its builder mode.</summary>
 	public bool CanEdit { get; init; }
 
@@ -241,6 +247,21 @@ public sealed record MapSpaceDto(string Kind, int Left, int Bottom, int Right, i
 
 	/// <summary>On a hex space, the greatest value of any place's <see cref="Lean"/>.</summary>
 	public int? LeanMost { get; init; }
+
+	/// <summary>This space reaching over <paramref name="other"/> too; one that holds no place adds nothing.</summary>
+	public MapSpaceDto With(MapSpaceDto other) =>
+		other.Levels.Count == 0 ? this
+		: Levels.Count == 0 ? other
+		: this with
+		{
+			Left = Math.Min(Left, other.Left),
+			Bottom = Math.Min(Bottom, other.Bottom),
+			Right = Math.Max(Right, other.Right),
+			Top = Math.Max(Top, other.Top),
+			Levels = [.. Levels.Union(other.Levels).Order()],
+			LeanLeast = LeanLeast is { } least && other.LeanLeast is { } otherLeast ? Math.Min(least, otherLeast) : null,
+			LeanMost = LeanMost is { } most && other.LeanMost is { } otherMost ? Math.Max(most, otherMost) : null,
+		};
 
 	/// <summary>
 	/// How far along the direction a hex map leans in the place at (x, y) is, in halves of a hexagon: north on a

@@ -125,7 +125,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <param name="unpublished">
 	/// Also reads an object with no kind of its own, for a viewer who may examine it: nobody has published it to anyone else.
 	/// </param>
-	/// <param name="asked">The reality to draw it in, when the viewer perceives the map in it; else the one they last chose.</param>
+	/// <param name="asked">
+	/// The reality to draw it in, when the viewer perceives the map in it; else the one they last chose. <see cref="MapRealities.Every"/>
+	/// is the ordinary land, which someone who controls the map edits for every reality.
+	/// </param>
 	public async Task<Found<MapDto>> ReadAsync(AnySharpObject viewer, int number, CancellationToken ct, bool placesOnly = false, string? kind = null,
 		bool unpublished = false, string? asked = null)
 	{
@@ -235,10 +238,11 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			LevelNames = await LevelNamesAsync(map, shown),
 			Legend = await LegendAsync(map, shown, ct),
 			Backdrop = await OwnSettingAsync(map, BackdropAttribute, shown) is { Length: > 0 } backdrop ? backdrop : null,
-			Tiles = land is null || placesOnly ? null : await TileSettingsAsync(map, shown, canEdit, ct),
-			Space = land?.Space,
+			Tiles = land is null || placesOnly ? null : await TileSettingsAsync(map, shown, Edited(shown, perceived), canEdit, ct),
+			Space = land is null ? null : await ReachAsync(land, perceived, ct),
 			Realities = perceived.Count < 2 ? [] : await RealityNamesAsync(map, perceived, ct),
-			Reality = perceived.Count < 2 ? null : shown,
+			Reality = Edited(shown, perceived),
+			OwnSettings = canEdit && Edited(shown, perceived) is { } edited ? await BranchAsync(map, edited) : [],
 		};
 	}
 
@@ -257,8 +261,41 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>The realities <paramref name="viewer"/> perceives <paramref name="map"/> in, and the one it is drawn in.</summary>
-	private async ValueTask<MapRealityChoice> ChoiceAsync(AnySharpObject viewer, AnySharpObject map, string? asked, CancellationToken ct) =>
-		layers is null ? MapRealityChoice.Ordinary : await MapRealityChoice.OfAsync(layers, attributes, viewer, map, asked, ct);
+	private async ValueTask<MapRealityChoice> ChoiceAsync(AnySharpObject viewer, AnySharpObject map, string? asked, CancellationToken ct)
+	{
+		if (layers is null) return MapRealityChoice.Ordinary;
+		var choice = await MapRealityChoice.OfAsync(layers, attributes, viewer, map, asked, ct);
+		return asked == MapRealities.Every && choice.Perceived.Count > 1 && await permissions.Controls(viewer, map) ? choice with { Shown = null } : choice;
+	}
+
+	/// <summary>The reality a builder's changes to a map drawn in <paramref name="shown"/> are for: with one alone there is nothing to tell apart, and they are for every one.</summary>
+	private static string? Edited(string? shown, IReadOnlyList<string> perceived) => perceived.Count < 2 ? null : shown;
+
+	/// <summary>
+	/// The space <paramref name="land"/> takes with that of every reality in <paramref name="perceived"/>, so that switching between them
+	/// leaves the map where it is, and a place only one of them has can be pointed out in the others.
+	/// </summary>
+	private static async Task<MapSpaceDto> ReachAsync(MapLand land, IReadOnlyList<string> perceived, CancellationToken ct)
+	{
+		var reach = land.Space;
+		if (perceived.Count < 2) return reach;
+		foreach (var layer in perceived.Where(layer => layer != land.Reality))
+		{
+			if (await MapLand.OfAsync(land.Source, land.Map, layer, ct) is { Space: var other }) reach = reach.With(other);
+		}
+		return reach;
+	}
+
+	/// <summary>The settings <paramref name="map"/> has for reality <paramref name="reality"/> alone, as the ordinary attributes they take the place of.</summary>
+	private async Task<IReadOnlyList<string>> BranchAsync(AnySharpObject map, string reality)
+	{
+		var root = MapRealities.Of(reality);
+		return
+		[
+			.. (await ChildrenAsync(map, $"{root}`**")).Where(attribute => attribute.Value.ToPlainText().Trim().Length > 0)
+				.Select(attribute => MapRealities.Setting(attribute.LongName[(root.Length + 1)..])).Order(StringComparer.Ordinal),
+		];
+	}
 
 	/// <summary>What <paramref name="map"/>, or the nearest map around it that says, calls each of <paramref name="realities"/>.</summary>
 	private async Task<IReadOnlyList<MapRealityDto>> RealityNamesAsync(AnySharpObject map, IReadOnlyList<string> realities, CancellationToken ct)
@@ -278,7 +315,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, MapLook look, CancellationToken ct, string? asked = null)
 	{
 		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
-		var (shown, _) = await ChoiceAsync(viewer, map, asked, ct);
+		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
 		if (await LandAsync(map, shown, ct) is not { } land) return new NotFound();
 		if (look != default && !await permissions.Controls(viewer, map)) look = default;
 		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
@@ -288,7 +325,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			look.Seed ?? Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
 			(await LegendAsync(map, shown, ct)).Where(entry => entry.Tile is not null)
 				.ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal),
-			await PalettesAsync(map, shown, ct), await LayersAsync(map, look.Layers, shown, ct))
+			await PalettesAsync(map, shown, ct), await LayersAsync(map, look.Layers, shown, ct, Edited(shown, perceived)))
 		{
 			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
 			Tried = look != default,
@@ -298,7 +335,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>The layers of <paramref name="map"/> and the maps around it, the nearest map's of each name, in order of name.</summary>
 	/// <param name="tried">What a builder is trying in place of the map's own.</param>
-	private async Task<IReadOnlyList<MapLayerText>> LayersAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, string? shown, CancellationToken ct)
+	/// <param name="edited">The reality they are trying it for; null for every one.</param>
+	private async Task<IReadOnlyList<MapLayerText>> LayersAsync(AnySharpObject map, IReadOnlyDictionary<string, string>? tried, string? shown, CancellationToken ct,
+		string? edited = null)
 	{
 		var found = new Dictionary<string, MapLayerText>(StringComparer.Ordinal);
 		var seen = new HashSet<int>();
@@ -306,7 +345,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		{
 			var stored = (await OwnTextsAsync(at, LayersAttribute, shown, MapLayerSpec.Most)).ToDictionary(layer => layer.Id);
 			foreach (var (id, text) in seen.Count == 1 && tried is not null
-				? tried.Where(layer => MapPaletteSpec.IsId(layer.Key) && layer.Value.Trim().Length > 0).Select(layer => (layer.Key.ToLowerInvariant(), layer.Value.Trim()))
+				? await TriedAsync(at, tried)
 				: stored.Values.Select(layer => (layer.Id, layer.Text)))
 			{
 				var held = stored.TryGetValue(id, out var own) && own.Text == text;
@@ -315,6 +354,18 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		}
 
 		return [.. found.Values.OrderBy(layer => layer.Id, StringComparer.Ordinal).Take(MapLayerSpec.Most)];
+
+		// What is tried stands for the tree it is for; the map's other tree for this reality stays, and the reality's own counts for more.
+		async Task<IEnumerable<(string Id, string Text)>> TriedAsync(AnySharpObject at, IReadOnlyDictionary<string, string> texts)
+		{
+			var trying = texts.Where(layer => MapPaletteSpec.IsId(layer.Key) && layer.Value.Trim().Length > 0)
+				.Select(layer => (Id: layer.Key.ToLowerInvariant(), Text: layer.Value.Trim())).ToList();
+			if (shown is null) return trying;
+			var others = (await LeavesAsync(at, [edited is null ? MapRealities.Branch(shown, LayersAttribute) : LayersAttribute], MapLayerSpec.Most))
+				.Select(layer => (layer.Id, layer.Text)).ToList();
+			var (over, under) = edited is null ? (others, trying) : (trying, others);
+			return over.Concat(under.Where(layer => over.All(own => own.Id != layer.Id)));
+		}
 	}
 
 	/// <summary>The palettes <paramref name="map"/> and the maps around it define, the nearest map's first; one that cannot be read is left out.</summary>
@@ -338,15 +389,22 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// What each leaf of <paramref name="tree"/> on <paramref name="map"/> itself holds, by name in lower case, in order of
 	/// name, and the attribute it is in. In reality <paramref name="shown"/> its branch's leaves take the place of the ordinary ones of their names.
 	/// </summary>
-	private async Task<IReadOnlyList<(string Id, string Text, string Attribute)>> OwnTextsAsync(AnySharpObject map, string tree, string? shown, int most)
+	private Task<IReadOnlyList<(string Id, string Text, string Attribute)>> OwnTextsAsync(AnySharpObject map, string tree, string? shown, int most) =>
+		LeavesAsync(map, Trees(tree, shown), most);
+
+	/// <summary>The leaves of <paramref name="roots"/> on <paramref name="map"/>, a later root's in place of an earlier one's of that name.</summary>
+	private async Task<IReadOnlyList<(string Id, string Text, string Attribute)>> LeavesAsync(AnySharpObject map, string[] roots, int most)
 	{
 		var leaves = new Dictionary<string, (string Id, string Text, string Attribute)>(StringComparer.Ordinal);
-		foreach (var root in Trees(tree, shown))
+		foreach (var root in roots)
 		{
 			foreach (var attribute in await ChildrenAsync(map, $"{root}`*"))
 			{
 				var (id, text) = (attribute.LongName[(root.Length + 1)..].ToLowerInvariant(), attribute.Value.ToPlainText().Trim());
-				if (MapPaletteSpec.IsId(id) && text.Length > 0) leaves[id] = (id, text, attribute.LongName);
+				if (!MapPaletteSpec.IsId(id) || text.Length == 0) continue;
+				// A layer keeps the word, which leaves out one of the map around it too.
+				if (roots[0] == PalettesAttribute && root != PalettesAttribute && MapRealities.IsNone(text)) leaves.Remove(id);
+				else leaves[id] = (id, text, attribute.LongName);
 			}
 		}
 
@@ -360,22 +418,26 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	private async Task<SharpAttribute[]> ChildrenAsync(AnySharpObject map, string pattern) =>
 		await attributes.GetAttributePatternAsync(map, map, pattern, checkParents: false, IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] found ? found : [];
 
-	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, string? shown, bool own, CancellationToken ct)
+	/// <param name="edited">The reality the settings are edited for: its own then are the map's own, over the ordinary ones.</param>
+	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, string? shown, string? edited, bool own, CancellationToken ct)
 	{
 		var set = (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
 		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set);
 		if (!own) return settings;
 		var above = await ParentMapAsync(map, ct);
-		var over = await OwnTextsAsync(map, LayersAttribute, shown, MapLayerSpec.Most);
+		var ownSet = await OwnValueAsync(map, map, MapRealities.Branch(edited, TilesAttribute));
+		var ordinarySet = edited is null ? "" : await OwnValueAsync(map, map, TilesAttribute);
+		var under = above is null ? [] : (await LayersAsync(above, null, shown, ct)).ToDictionary(layer => layer.Id, layer => layer.Text);
+		if (edited is not null) foreach (var layer in await LeavesAsync(map, [LayersAttribute], MapLayerSpec.Most)) under[layer.Id] = layer.Text;
 		return settings with
 		{
-			OwnSet = await OwnSettingAsync(map, TilesAttribute, shown) is { Length: > 0 } ownSet ? ownSet : null,
+			OwnSet = ownSet.Length > 0 ? ownSet : null,
 			OwnPalette = await OwnSettingAsync(map, PaletteAttribute, shown) is { Length: > 0 } palette ? palette : null,
 			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, shown, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
-			OwnLayers = [.. over.Select(layer => new MapOwnLayerDto(layer.Id, layer.Text))],
-			InheritedLayers = above is null ? [] : [.. (await LayersAsync(above, null, shown, ct))
-				.Select(layer => new MapOwnLayerDto(layer.Id, MapLayerSpec.IsWritten(layer.Text) ? layer.Text : ""))],
-			InheritedSet = above is null ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value,
+			OwnLayers = [.. (await LeavesAsync(map, [MapRealities.Branch(edited, LayersAttribute)], MapLayerSpec.Most)).Select(layer => new MapOwnLayerDto(layer.Id, layer.Text))],
+			InheritedLayers = [.. under.OrderBy(layer => layer.Key, StringComparer.Ordinal)
+				.Select(layer => new MapOwnLayerDto(layer.Key, MapLayerSpec.IsWritten(layer.Value) ? layer.Value : ""))],
+			InheritedSet = ordinarySet.Length > 0 ? ordinarySet : above is null ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value,
 			Seed = Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
 		};
 	}

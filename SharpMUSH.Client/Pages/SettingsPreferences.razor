@@ -4,6 +4,7 @@
 @attribute [Authorize]
 @using System.Text.Json
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Packages
 @using SharpMUSH.Client.Components.Settings
 @inject IStringLocalizer<SharedResource> Loc
 @inject PreferencesService Preferences
@@ -247,7 +248,9 @@
         if (ticket != _ticket) return;
         switch (result)
         {
-            case IReadOnlyList<PreferenceGroupResponse> groups:
+            case IReadOnlyList<PreferenceGroupResponse> every:
+                // The World map keeps its own: the switch over the map sets it, by a name the player knows.
+                var groups = every.Where(group => group.Id != MapPreferences.GroupId).ToList();
                 var current = _groups?.ToDictionary(g => g.Id, StringComparer.Ordinal) ?? [];
                 _groups = [.. groups.Select(g => _replacedDuringLoad.Contains(g.Id) && current.TryGetValue(g.Id, out var newer) ? newer : g)];
                 foreach (var group in groups.Where(g => !_replacedDuringLoad.Contains(g.Id)))

@@ -7330,6 +7330,39 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Ovdje sada: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Stvarnost</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Promjene vrijede za</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Sve stvarnosti</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Samo {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>Ono što bojite i postavljate vrijedi samo za: {0}. Sobe, izlazi te ime i veličina karte isti su u svim stvarnostima.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Postavljeno samo za: {0}</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Kao u svim stvarnostima</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Drukčije u: {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>U drugoj stvarnosti: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} kao u svim stvarnostima</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Kao u svim stvarnostima</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} ovdje sada</value>
   </data>

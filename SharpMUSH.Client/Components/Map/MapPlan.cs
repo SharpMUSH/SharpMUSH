@@ -19,6 +19,12 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 {
 	/// <summary>What the review names besides: a new name, the room a way leads to, a level's number.</summary>
 	public string? Other { get; init; }
+
+	/// <summary>The reality the change is for alone; null for every one.</summary>
+	public string? Reality { get; init; }
+
+	/// <summary>For a legend entry of one reality, how it is drawn there.</summary>
+	public MapLegendDto? Legend { get; init; }
 }
 
 public enum MapChangeKind
@@ -38,6 +44,7 @@ public enum MapChangeKind
 	RenameMap,
 	MoveMap,
 	MapSetting,
+	ResetSetting,
 	Legend,
 	CreateWorld,
 	OpenWays,
@@ -66,7 +73,29 @@ public sealed partial class MapPlan(MapDto map)
 	private readonly Dictionary<string, string> _elsewhere = new();
 	private int _next;
 
-	public MapDto Map { get; } = map;
+	/// <summary>The map as it was read: in <see cref="Reality"/>, or as it is for every one.</summary>
+	public MapDto Map { get; private set; } = map;
+
+	/// <summary>
+	/// The reality that what is painted and set next is for alone; null for every one. Rooms, exits and the map's name, kind,
+	/// size and place among the maps are the same in each.
+	/// </summary>
+	public string? Reality => Map.Reality;
+
+	/// <summary>Goes on planning on <paramref name="map"/>, the same map read in another reality; what is planned stays.</summary>
+	public void Turn(MapDto map) => Map = map;
+
+	/// <summary>How a function or <c>@world</c> names the map's land in <see cref="Reality"/>.</summary>
+	private string Land => Reality is { } reality ? $"{Map.Map.Id}/{reality}" : Map.Map.Id;
+
+	/// <summary>The key of a change that each reality may have one of.</summary>
+	private string Scoped(string key) => Reality is { } reality ? $"{reality}/{key}" : key;
+
+	/// <summary>What a setting is written as: cleared for one reality, the ordinary one must be told not to count there.</summary>
+	private string Cleared(string value) => value.Length == 0 && Reality is not null ? MapRealities.None : value;
+
+	/// <summary>What a written setting shows: nothing where it only keeps the ordinary one out.</summary>
+	private string Own(string value) => Reality is not null && MapRealities.IsNone(value) ? "" : value;
 
 	public IReadOnlyList<MapChange> Changes => _changes;
 
@@ -232,9 +261,9 @@ public sealed partial class MapPlan(MapDto map)
 	public void NameLevel(int level, string name)
 	{
 		var number = level.ToString(CultureInfo.InvariantCulture);
-		Upsert(new($"level:{number}", MapChangeKind.NameLevel, number, name.Trim(),
-			[Set(Map.Map.Id, $"MAP`LEVEL`{number}", name.Trim())])
-		{ Other = number });
+		Upsert(new(Scoped($"level:{number}"), MapChangeKind.NameLevel, number, name.Trim(),
+			[Set(Map.Map.Id, MapRealities.Branch(Reality, $"MAP`LEVEL`{number}"), Cleared(name.Trim()))])
+		{ Other = number, Reality = Reality });
 	}
 
 	/// <summary>Renames the map object.</summary>
@@ -258,7 +287,7 @@ public sealed partial class MapPlan(MapDto map)
 	}
 
 	/// <summary>The map's picture, by its address; empty takes it away.</summary>
-	public void SetBackdrop(string url) => SetMap("backdrop", MapAttributes.Backdrop, url.Trim());
+	public void SetBackdrop(string url) => SetMap("backdrop", MapAttributes.Backdrop, Cleared(url.Trim()));
 
 	/// <summary>The map's size: cells on a grid, the picture's pixels on a picture map.</summary>
 	public void SetMapSize(double width, double height)
@@ -270,17 +299,22 @@ public sealed partial class MapPlan(MapDto map)
 
 	/// <summary>The level the map opens on for someone who is not on it; null leaves it at the ground.</summary>
 	public void SetDefaultLevel(int? level) =>
-		SetMap("level", MapAttributes.Level, level?.ToString(CultureInfo.InvariantCulture) ?? "");
+		SetMap("level", MapAttributes.Level, level?.ToString(CultureInfo.InvariantCulture) ?? Cleared(""));
 
 	/// <summary>
 	/// How the legend draws <paramref name="type"/>: its label, a <c>tone()</c> colour's name and an icon name or a
-	/// character or two. An empty value clears that part.
+	/// character or two. An empty value clears that part. For one reality only what it has otherwise than now is written.
 	/// </summary>
 	/// <param name="tile">The ground or way of the map's tile set it is drawn as; empty leaves that to the set, and null is not set.</param>
 	public void SetLegend(string type, string label, string tone, string icon, string? tile = null)
 	{
 		var id = Map.Map.Id;
 		var key = type.Trim().ToUpperInvariant();
+		if (Reality is not null)
+		{
+			SetRealityLegend(key, type.Trim(), label.Trim(), tone.Trim(), icon.Trim(), tile?.Trim());
+			return;
+		}
 		Upsert(new($"legend:{key}", MapChangeKind.Legend, id, type.Trim(),
 		[
 			Set(id, $"{MapAttributes.Legend}`{key}`LABEL", label.Trim()),
@@ -291,6 +325,55 @@ public sealed partial class MapPlan(MapDto map)
 		{ Other = label.Trim() });
 	}
 
+	private void SetRealityLegend(string key, string type, string label, string tone, string icon, string? tile)
+	{
+		var id = Map.Map.Id;
+		var stored = Map.Legend.FirstOrDefault(entry => string.Equals(entry.Type, type, StringComparison.OrdinalIgnoreCase));
+		var steps = new List<MapStep>();
+		Differ("LABEL", label, stored is null || stored.Label == stored.Type ? "" : stored.Label);
+		Differ("TONE", tone, stored?.Tone ?? "");
+		Differ("ICON", icon, stored?.Icon ?? "");
+		if (tile is not null) Differ("TILE", tile, stored?.Tile ?? "");
+		var change = Scoped($"legend:{key}");
+		if (steps.Count == 0)
+		{
+			_changes.RemoveAll(planned => planned.Key == change);
+			return;
+		}
+		Upsert(new(change, MapChangeKind.Legend, id, type, steps)
+		{
+			Other = label,
+			Reality = Reality,
+			Legend = new MapLegendDto(stored?.Type ?? type.ToLowerInvariant(), label.Length > 0 ? label : stored?.Type ?? type, NullIfEmpty(tone.ToLowerInvariant()), NullIfEmpty(icon))
+			{
+				Char = stored?.Char,
+				Tile = tile is null ? stored?.Tile : NullIfEmpty(tile.ToLowerInvariant()),
+			},
+		});
+
+		void Differ(string field, string value, string now)
+		{
+			if (!string.Equals(value, now, StringComparison.OrdinalIgnoreCase) || field == "LABEL" && value != now)
+				steps.Add(Set(id, MapRealities.Branch(Reality, $"{MapAttributes.Legend}`{key}`{field}"), Cleared(value)));
+		}
+	}
+
+	/// <summary>
+	/// Takes away what <see cref="Reality"/> alone has for <paramref name="setting"/>, named as the ordinary attribute, so that counts there
+	/// again; a change planned to it for this reality is dropped.
+	/// </summary>
+	public void ResetSetting(string setting)
+	{
+		if (Reality is null) return;
+		var step = Set(Map.Map.Id, MapRealities.Branch(Reality, setting), "");
+		_changes.RemoveAll(change => change.Reality == Reality && change.Steps.All(planned => planned.Check == step.Check));
+		Upsert(new(Scoped($"reset:{setting}"), MapChangeKind.ResetSetting, Map.Map.Id, setting, [step]) { Reality = Reality });
+	}
+
+	/// <summary>The settings <see cref="Reality"/> has of its own once the plan has run, as the ordinary attributes they take the place of.</summary>
+	public IEnumerable<string> OwnSettings =>
+		Map.OwnSettings.Where(setting => Changed($"reset:{setting}") is null);
+
 	/// <summary>
 	/// The tile set the map's places are drawn with, <c>package/set</c>; <see cref="NoTiles"/> draws them plain, and empty
 	/// leaves it to the map around this one.
@@ -298,11 +381,11 @@ public sealed partial class MapPlan(MapDto map)
 	public void SetTiles(string set) => SetMap("tiles", MapAttributes.Tiles, set.Trim());
 
 	/// <summary>The palette those pictures are shown in: its id, or softcode that gives one; empty for the set's own colours.</summary>
-	public void SetPalette(string palette) => SetMap("palette", MapAttributes.Palette, palette.Trim());
+	public void SetPalette(string palette) => SetMap("palette", MapAttributes.Palette, Cleared(palette.Trim()));
 
 	/// <summary>A palette the map defines itself, for <see cref="SetPalette"/> to name by <paramref name="id"/>; null takes it away.</summary>
 	public void SetOwnPalette(string id, MapPaletteSpec? palette) =>
-		SetMap($"{OwnPaletteKey}{id}", $"{MapAttributes.Palettes}`{id.ToUpperInvariant()}", palette?.Write() ?? "");
+		SetMap($"{OwnPaletteKey}{id}", $"{MapAttributes.Palettes}`{id.ToUpperInvariant()}", palette?.Write() ?? Cleared(""));
 
 	/// <summary>
 	/// A layer over the map's pictures: JSON for <see cref="MapLayerSpec"/>, softcode that gives it, or <see cref="MapLayerSpec.None"/> to
@@ -332,7 +415,7 @@ public sealed partial class MapPlan(MapDto map)
 		{
 			OwnSet = own,
 			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
-			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Value(palette)) : tiles.OwnPalette,
+			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Own(Value(palette))) : tiles.OwnPalette,
 			OwnPalettes = Planned(OwnPaletteKey, tiles.OwnPalettes, own => own.Id, (id, text) => new(id, text)),
 			OwnLayers = Planned(LayerKey, tiles.OwnLayers, own => own.Id, (id, text) => new(id, text)),
 			Seed = Changed("map:seed") is { } seed ? int.Parse(Value(seed), CultureInfo.InvariantCulture) : tiles.Seed,
@@ -342,20 +425,21 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>What the map keeps under names of its own, as the changes whose keys start with <paramref name="kind"/> leave it.</summary>
 	private IReadOnlyList<T> Planned<T>(string kind, IReadOnlyList<T> stored, Func<T, string> id, Func<string, string, T> made)
 	{
-		var prefix = $"map:{kind}";
+		var prefix = Scoped($"map:{kind}");
 		var planned = _changes.Where(change => change.Key.StartsWith(prefix, StringComparison.Ordinal))
 			.ToDictionary(change => change.Key[prefix.Length..], change => Value(change), StringComparer.Ordinal);
 		return planned.Count == 0
 			? stored
 			: [.. stored.Where(own => !planned.ContainsKey(id(own)))
-				.Concat(planned.Where(change => change.Value.Length > 0).Select(change => made(change.Key, change.Value)))
+				.Concat(planned.Where(change => (kind == OwnPaletteKey ? Own(change.Value) : change.Value).Length > 0).Select(change => made(change.Key, change.Value)))
 				.OrderBy(id, StringComparer.Ordinal)];
 	}
 
 	private void SetMap(string key, string attribute, string value)
 	{
 		var id = Map.Map.Id;
-		Upsert(new($"map:{key}", MapChangeKind.MapSetting, id, attribute, [Set(id, attribute, value)]) { Other = value });
+		Upsert(new(Scoped($"map:{key}"), MapChangeKind.MapSetting, id, attribute, [Set(id, MapRealities.Branch(Reality, attribute), value)])
+		{ Other = attribute == MapAttributes.Layers || attribute == MapAttributes.Tiles ? value : Own(value), Reality = Reality });
 	}
 
 	/// <summary>
@@ -387,23 +471,38 @@ public sealed partial class MapPlan(MapDto map)
 		var (left, right, bottom, top) = (Math.Min(x, x2), Math.Max(x, x2), Math.Min(y, y2), Math.Max(y, y2));
 		var box = left == right && bottom == top ? $"{left},{bottom},{z}" : $"{left},{bottom},{z}:{right},{top}";
 		Upsert(new($"paint:{++_next}", MapChangeKind.Paint, id, type.Trim(),
-			[new($"@world/paint {id}/{box}={type.Trim()}", $"worldcell({id},{left},{bottom},{z})", type.Trim().ToLowerInvariant())])
-		{ Other = box });
+			[Painted($"@world/paint {Land}/{box}={type.Trim()}", $"{left},{bottom},{z}", type.Trim().ToLowerInvariant())])
+		{ Other = box, Reality = Reality });
 	}
+
+	/// <summary>The state of a side that is in one reality as it is in every other.</summary>
+	public const string OrdinarySide = "ordinary";
+
+	/// <summary>
+	/// A command that gives a place <paramref name="value"/>, which <c>worldcell()</c> with <paramref name="cell"/> then tells. Taken away
+	/// for one reality, the place has what it has in every other there.
+	/// </summary>
+	private MapStep Painted(string command, string cell, string value) => value.Length == 0 && Reality is not null
+		? new(command, $"comp(worldcell({Land},{cell}),worldcell({Map.Map.Id},{cell}))", "0")
+		: new(command, $"worldcell({Land},{cell})", value);
 
 	/// <summary>
 	/// Sets side <paramref name="side"/> of place (x, y, z): <c>open</c>, <c>wall</c>, <c>oneway</c> or <c>lock</c> (which
 	/// keeps the key it has), with the reason a refused mover is told. The check reads the way out through it, which is <c>none</c> or <c>closed</c> when the place
-	/// beyond is unpainted or closed, whatever the side holds.
+	/// beyond is unpainted or closed, whatever the side holds. For one reality, <see cref="OrdinarySide"/> takes what it alone has there away.
 	/// </summary>
 	public void Side(int x, int y, int z, string side, string state, string reason)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		var value = reason.Trim().Length > 0 ? $"{state},{reason.Trim()}" : state;
-		Upsert(new($"side:{at}/{side}", MapChangeKind.Side, id, $"{at}/{side}",
-			[new($"@world/wall {id}/{at}/{side}={value}", $"t(match({state} none closed,worldway({id},{x},{y},{z},{side})))", "1")])
-		{ Other = state });
+		var value = state == OrdinarySide ? "" : reason.Trim().Length > 0 ? $"{state},{reason.Trim()}" : state;
+		var way = $"{x},{y},{z},{side}";
+		var (check, expected) = state == OrdinarySide
+			? ($"comp(worldway({Land},{way}),worldway({id},{way}))", "0")
+			: ($"t(match({state} none closed,worldway({Land},{way})))", "1");
+		Upsert(new(Scoped($"side:{at}/{side}"), MapChangeKind.Side, id, $"{at}/{side}",
+			[new($"@world/wall {Land}/{at}/{side}={value}", check, expected)])
+		{ Other = state, Reality = Reality });
 	}
 
 	/// <summary>
@@ -418,8 +517,8 @@ public sealed partial class MapPlan(MapDto map)
 		var (given, returning) = (Names(names), Names(back));
 		var way = Way(given);
 		var value = returning.Length > 0 ? $"{to},{given},{returning}" : $"{to},{given}";
-		var steps = new List<MapStep> { new($"@world/link {id}/{at}={value}", $"worldway({id},{x},{y},{z},{way},to)", to) };
-		Upsert(new($"link:{at}/{way}", MapChangeKind.Link, id, at, steps) { Other = given.Split(';')[0] });
+		var steps = new List<MapStep> { new($"@world/link {Land}/{at}={value}", $"worldway({Land},{x},{y},{z},{way},to)", to) };
+		Upsert(new(Scoped($"link:{at}/{way}"), MapChangeKind.Link, id, at, steps) { Other = given.Split(';')[0], Reality = Reality });
 	}
 
 	/// <summary>On a graph map, removes the way <paramref name="way"/> out of place (x, y, z); the way back stays.</summary>
@@ -427,9 +526,9 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		_changes.RemoveAll(change => change.Key == $"link:{at}/{way}");
-		Upsert(new($"unlink:{at}/{way}", MapChangeKind.Unlink, id, $"{at}/{way}",
-			[new($"@world/link {id}/{at}/{way}", $"worldway({id},{x},{y},{z},{way},to)", "")]));
+		_changes.RemoveAll(change => change.Key == Scoped($"link:{at}/{way}"));
+		Upsert(new(Scoped($"unlink:{at}/{way}"), MapChangeKind.Unlink, id, $"{at}/{way}",
+			[new($"@world/link {Land}/{at}/{way}", $"worldway({Land},{x},{y},{z},{way},to)", "")]) { Reality = Reality });
 	}
 
 	/// <summary>A way's names as <c>@world/link</c> takes them: trimmed, <c>;</c> between them.</summary>
@@ -445,9 +544,9 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		Upsert(new($"place-name:{at}", MapChangeKind.NamePlace, id, at,
-			[new($"@world/place {id}/{at}={name.Trim()}", $"worldcell({id},{x},{y},{z},name)", name.Trim())])
-		{ Other = name.Trim() });
+		Upsert(new(Scoped($"place-name:{at}"), MapChangeKind.NamePlace, id, at,
+			[Painted($"@world/place {Land}/{at}={name.Trim()}", $"{x},{y},{z},name", name.Trim())])
+		{ Other = name.Trim(), Reality = Reality });
 	}
 
 	/// <summary>Hides place (x, y, z) from whoever may not examine the map, or shows it again.</summary>
@@ -455,11 +554,12 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		var value = hidden ? "true" : "null";
-		Upsert(new($"place-hidden:{at}", MapChangeKind.HidePlace, id, at,
-			[new($"@world/data/merge {id}/{at}={{\"render\":{{\"hidden\":{value}}}}}",
-				$"t(strmatch(worldcell({id},{x},{y},{z},data),*\"hidden\":true*))", hidden ? "1" : "0")])
-		{ Other = hidden ? "1" : "" });
+		// Shown in one reality alone, a place that is hidden in the others must say so.
+		var value = hidden ? "true" : Reality is null ? "null" : "false";
+		Upsert(new(Scoped($"place-hidden:{at}"), MapChangeKind.HidePlace, id, at,
+			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"hidden\":{value}}}}}",
+				$"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"hidden\":true*))", hidden ? "1" : "0")])
+		{ Other = hidden ? "1" : "", Reality = Reality });
 	}
 
 	/// <summary>Places <paramref name="room"/> on place (x, y, z) to stay; empty takes the placed room off it.</summary>
@@ -565,7 +665,7 @@ public sealed partial class MapPlan(MapDto map)
 			if (back is not null) exits.Add(new($"{key}:back", First(back), Rest(back), to, from, null));
 		}
 		var levels = new Dictionary<int, string>(Map.LevelNames);
-		foreach (var change in _changes.Where(change => change.Kind == MapChangeKind.NameLevel))
+		foreach (var change in _changes.Where(change => change.Kind == MapChangeKind.NameLevel && change.Reality == Reality))
 		{
 			var level = int.Parse(change.Room, CultureInfo.InvariantCulture);
 			if (change.Name.Length == 0) levels.Remove(level);
@@ -581,7 +681,7 @@ public sealed partial class MapPlan(MapDto map)
 			Rooms = rooms,
 			Exits = exits,
 			LevelNames = levels,
-			Backdrop = Changed("map:backdrop") is { } backdrop ? NullIfEmpty(Value(backdrop)) : Map.Backdrop,
+			Backdrop = Changed("map:backdrop") is { } backdrop ? NullIfEmpty(Own(Value(backdrop))) : Map.Backdrop,
 			Size = Changed("map:size") is { } size
 				? [double.Parse(Value(size), CultureInfo.InvariantCulture), double.Parse(Value(size, 1), CultureInfo.InvariantCulture)]
 				: Map.Size,
@@ -810,7 +910,9 @@ public sealed partial class MapPlan(MapDto map)
 		return set.All(command => command.EndsWith('=')) ? null : values;
 	}
 
-	private MapChange? Changed(string key) => _changes.FirstOrDefault(change => change.Key == key);
+	/// <summary>The change <paramref name="key"/> names: the one for <see cref="Reality"/>, where each reality may have one.</summary>
+	private MapChange? Changed(string key) =>
+		_changes.FirstOrDefault(change => change.Key == (key is "map:name" or "map:parent" or "map:size" ? key : Scoped(key)));
 
 	private static string? NullIfEmpty(string value) => value.Length == 0 ? null : value;
 
@@ -824,8 +926,13 @@ public sealed partial class MapPlan(MapDto map)
 	private IReadOnlyList<MapLegendDto> PlannedLegend()
 	{
 		var legend = Map.Legend.ToDictionary(entry => entry.Type.ToUpperInvariant(), StringComparer.Ordinal);
-		foreach (var change in _changes.Where(change => change.Kind == MapChangeKind.Legend))
+		foreach (var change in _changes.Where(change => change.Kind == MapChangeKind.Legend && change.Reality == Reality))
 		{
+			if (change.Legend is { } there)
+			{
+				legend[change.Name.ToUpperInvariant()] = there;
+				continue;
+			}
 			var (label, tone, icon) = (Value(change), Value(change, 1), Value(change, 2));
 			var type = change.Name.ToUpperInvariant();
 			var tile = change.Steps.Count > 3 ? Value(change, 3) : legend.GetValueOrDefault(type) is { Inherited: false } own ? own.Tile ?? "" : "";

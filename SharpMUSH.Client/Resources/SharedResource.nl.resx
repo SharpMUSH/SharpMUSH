@@ -7330,6 +7330,39 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Nu hier: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Realiteit</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Wijzigingen gelden voor</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Elke realiteit</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Alleen {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>Wat je schildert en instelt geldt alleen voor {0}. Kamers, uitgangen en de naam en grootte van de kaart zijn in elke realiteit gelijk.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Alleen voor {0} ingesteld</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Zoals in elke realiteit</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Anders in {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>In een andere realiteit: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} zoals in elke realiteit</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Zoals in elke realiteit</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} nu hier</value>
   </data>

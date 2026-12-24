@@ -618,4 +618,99 @@ public class MapPlanTests
 
 		await Assert.That(new MapPlan(map).NoWayIn()).IsEmpty().Because("the map's own direction exits lead to a room on a place");
 	}
+
+	/// <summary>A world map read in the umbra, which already calls its forest something else.</summary>
+	private static MapDto Umbra(MapTilesDto? tiles = null) => Grid() with
+	{
+		Realities = [new("normal", "normal"), new("umbra", "The Umbra")],
+		Reality = "umbra",
+		Space = new(MapSpaces.Square, 0, 0, 4, 4, [0]),
+		Legend = [new("forest", "Spirit wood", "purple", "forest") { Char = "S" }],
+		Tiles = tiles,
+		OwnSettings = ["MAP`LEGEND`FOREST`LABEL", "MAP`TILES"],
+	};
+
+	[Test]
+	public async Task WhatIsPaintedForARealityNamesIt()
+	{
+		var plan = new MapPlan(Umbra());
+
+		plan.Paint(1, 1, 1, 1, 0, "mire");
+		plan.Paint(2, 2, 2, 2, 0, "");
+		plan.Side(1, 1, 0, "n", "wall", "Thorns.");
+		plan.Side(1, 1, 0, "e", MapPlan.OrdinarySide, "");
+		plan.NamePlace(1, 1, 0, "Bog");
+		plan.HidePlace(1, 1, 0, false);
+
+		await Assert.That(plan.Changes.Select(change => change.Reality).Distinct()).IsEquivalentTo(["umbra"]);
+		await Assert.That(plan.Changes.Select(change => change.Steps.Single())).IsEquivalentTo(
+		[
+			new MapStep("@world/paint #50/umbra/1,1,0=mire", "worldcell(#50/umbra,1,1,0)", "mire"),
+			new("@world/paint #50/umbra/2,2,0=", "comp(worldcell(#50/umbra,2,2,0),worldcell(#50,2,2,0))", "0"),
+			new("@world/wall #50/umbra/1,1,0/n=wall,Thorns.", "t(match(wall none closed,worldway(#50/umbra,1,1,0,n)))", "1"),
+			new("@world/wall #50/umbra/1,1,0/e=", "comp(worldway(#50/umbra,1,1,0,e),worldway(#50,1,1,0,e))", "0"),
+			new("@world/place #50/umbra/1,1,0=Bog", "worldcell(#50/umbra,1,1,0,name)", "Bog"),
+			new("@world/data/merge #50/umbra/1,1,0={\"render\":{\"hidden\":false}}", "t(strmatch(worldcell(#50/umbra,1,1,0,data),*\"hidden\":true*))", "0"),
+		]);
+	}
+
+	[Test]
+	public async Task ASettingForARealityIsWrittenInItsBranchAndClearingItKeepsTheOrdinaryOneOut()
+	{
+		var plan = new MapPlan(Umbra(new("land/overworld") { InheritedSet = "land/overworld", OwnPalette = "night" }));
+
+		plan.SetTiles("land/spirit");
+		plan.SetPalette("");
+		plan.NameLevel(0, "Shadow");
+		plan.PlaceRoom(1, 1, 0, "#10");
+
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(
+		[
+			"&MAP`REALITY`UMBRA`TILES #50=land/spirit", "&MAP`REALITY`UMBRA`PALETTE #50=none", "&MAP`REALITY`UMBRA`LEVEL`0 #50=Shadow", "@world/room #50/1,1,0=#10",
+		]);
+		var preview = plan.Preview();
+		await Assert.That((preview.Tiles!.Set, preview.Tiles.OwnPalette, preview.LevelNames[0])).IsEqualTo(("land/spirit", null, "Shadow"));
+	}
+
+	[Test]
+	public async Task ALegendEntryForARealityWritesOnlyWhatChanges()
+	{
+		var plan = new MapPlan(Umbra());
+
+		plan.SetLegend("forest", "Spirit wood", "", "swamp");
+
+		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(["&MAP`REALITY`UMBRA`LEGEND`FOREST`TONE #50=none", "&MAP`REALITY`UMBRA`LEGEND`FOREST`ICON #50=swamp"]);
+		await Assert.That(plan.Preview().Legend.Single()).IsEqualTo(new MapLegendDto("forest", "Spirit wood", null, "swamp") { Char = "S" });
+		plan.SetLegend("forest", "Spirit wood", "purple", "forest");
+		await Assert.That(plan.Changes).IsEmpty().Because("nothing differs from what the reality has");
+	}
+
+	[Test]
+	public async Task ASettingOfARealityIsGivenUpForTheOrdinaryOne()
+	{
+		var plan = new MapPlan(Umbra(new("land/spirit") { OwnSet = "land/spirit" }));
+		plan.SetTiles("land/overworld");
+
+		plan.ResetSetting("MAP`TILES");
+
+		await Assert.That(Commands(plan.Changes.Single())).IsEquivalentTo(["&MAP`REALITY`UMBRA`TILES #50="]);
+		await Assert.That(plan.OwnSettings).IsEquivalentTo(["MAP`LEGEND`FOREST`LABEL"]);
+	}
+
+	[Test]
+	public async Task OnePlanHoldsChangesForSeveralRealities()
+	{
+		var every = Umbra() with { Reality = null, OwnSettings = [], Legend = [new("forest", "Forest", "green", "forest")] };
+		var plan = new MapPlan(every);
+		plan.NameLevel(0, "Ground");
+		plan.SetLegend("forest", "Wood", "green", "forest");
+
+		plan.Turn(Umbra());
+		plan.NameLevel(0, "Shadow");
+
+		await Assert.That(plan.Changes.Count).IsEqualTo(3);
+		await Assert.That((plan.Preview().LevelNames[0], plan.Preview().Legend.Single().Label)).IsEqualTo(("Shadow", "Spirit wood"));
+		plan.Turn(every);
+		await Assert.That((plan.Preview().LevelNames[0], plan.Preview().Legend.Single().Label)).IsEqualTo(("Ground", "Wood"));
+	}
 }

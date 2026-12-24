@@ -146,6 +146,62 @@ public class WorldRealityIntegrationTests
 	}
 
 	[Test]
+	public async Task ABuilderReadsTheLandOfEveryRealityOrWhatOneHasOfItsOwn()
+	{
+		var (map, number) = await WildsAsync();
+		await God($"@world/paint {map}/umbra/6,7=mire");
+		await God($"&MAP`TILES {map}=land/overworld");
+		await God($"&MAP`LEVEL`0 {map}=Ground");
+		await God($"&MAP`REALITY`UMBRA`LEVEL`0 {map}=none");
+		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(Factory.Services);
+
+		var every = (await reader.ReadAsync(await Object(1), number, default, asked: "*")).Expect<MapDto>();
+		await Assert.That((every.Reality, every.Realities.Count, every.OwnSettings.Count, every.Tiles!.OwnSet, every.LevelNames.GetValueOrDefault(0)))
+			.IsEqualTo((null, 2, 0, "land/overworld", "Ground"));
+		await Assert.That((every.Space!.Right, every.Space.Top)).IsEqualTo((6, 7)).Because("a place only the umbra has is within the map's reach in every reality");
+
+		var umbra = (await reader.ReadAsync(await Object(1), number, default, asked: "umbra")).Expect<MapDto>();
+		await Assert.That(umbra.OwnSettings).IsEquivalentTo(["MAP`LEGEND`FOREST`LABEL", "MAP`LEVEL`0"]);
+		await Assert.That((umbra.Tiles!.Set, umbra.Tiles.OwnSet, umbra.Tiles.InheritedSet, umbra.LevelNames.Count)).IsEqualTo(("land/overworld", null, "land/overworld", 0));
+
+		var seer = await PlayerAsync("normal umbra", "normal");
+		var seen = (await reader.ReadAsync(await Object(seer.Number), number, default, asked: "*")).Expect<MapDto>();
+		await Assert.That((seen.Reality, seen.OwnSettings.Count)).IsEqualTo(("normal", 0)).Because("only a builder is given the ordinary land");
+		var mortal = await PlayerAsync("normal", "normal");
+		await Assert.That((await reader.ReadAsync(await Object(mortal.Number), number, default)).Expect<MapDto>().Space!.Right).IsEqualTo(4)
+			.Because("how far the umbra reaches would tell them of it");
+	}
+
+	[Test]
+	public async Task ALentRoomIsDescribedInTheRealityItsLookerLooksAt()
+	{
+		var (map, number) = await WildsAsync();
+		var parent = TestIsolationHelpers.GenerateUniqueName("CellParent");
+		await God($"@create {parent}");
+		await God($"&DESCRIBE {parent}={CellDescription()}");
+		await God($"&MAP`CELLPARENT {map}={await Eval($"num({parent})")}");
+		await God($"&MAP`LEGEND`FOREST`DESC {map}=Tall oaks.");
+		await God($"&MAP`REALITY`UMBRA`LEGEND`MIRE`DESC {map}=Black water.");
+		var room = await Eval($"worldroom(#{number},1,1)");
+		var mortal = await PlayerAsync("normal", "normal");
+		var seer = await PlayerAsync("normal umbra", "normal umbra");
+		await God($"&PREF`PORTAL`MAP`REALITY #{seer.Number}=umbra");
+
+		await God($"@set {room}=visual");
+		await Assert.That(await Eval($"parent({room})")).IsEqualTo(await Eval($"num({parent})"));
+		await Assert.That(await Eval($"u({room}/DESCRIBE)", mortal)).IsEqualTo("Tall oaks.");
+		await Assert.That(await Eval($"u({room}/DESCRIBE)", seer)).IsEqualTo("Black water.");
+	}
+
+	/// <summary>The world-grid package's own description of a lent room.</summary>
+	private static string CellDescription()
+	{
+		var package = File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "examples", "packages", "world-grid", "package.yaml"));
+		var at = package.IndexOf("      DESCRIBE: |-\n", StringComparison.Ordinal);
+		return package[at..].Split('\n')[1].Trim();
+	}
+
+	[Test]
 	public async Task TheRealitySomeoneLastChoseIsTheOneDrawn()
 	{
 		var (_, number) = await WildsAsync();

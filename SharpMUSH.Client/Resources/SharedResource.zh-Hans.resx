@@ -7330,6 +7330,39 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>此刻在这里：{0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>现实</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>更改适用于</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>所有现实</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>仅{0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>你绘制和设置的内容仅适用于{0}。房间、出口以及地图的名称和大小在所有现实中都相同。</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>仅为{0}设置</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>与所有现实相同</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>在{0}中不同</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>在另一个现实中：{0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0}与所有现实相同</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>与所有现实相同</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>此刻有 {0} 人在这里</value>
   </data>

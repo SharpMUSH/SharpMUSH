@@ -7330,6 +7330,39 @@
   <data name="NavMapPeopleHere" xml:space="preserve">
     <value>Her nu: {0}</value>
   </data>
+  <data name="NavMapReality" xml:space="preserve">
+    <value>Virkelighed</value>
+  </data>
+  <data name="NavMapRealityFor" xml:space="preserve">
+    <value>Ændringer gælder for</value>
+  </data>
+  <data name="NavMapRealityEvery" xml:space="preserve">
+    <value>Alle virkeligheder</value>
+  </data>
+  <data name="NavMapRealityOnly" xml:space="preserve">
+    <value>Kun {0}</value>
+  </data>
+  <data name="NavMapRealityOnlyNote" xml:space="preserve">
+    <value>Det, du maler og indstiller, gælder kun for {0}. Rum, udgange og kortets navn og størrelse er ens i alle virkeligheder.</value>
+  </data>
+  <data name="NavMapRealityOwn" xml:space="preserve">
+    <value>Kun indstillet for {0}</value>
+  </data>
+  <data name="NavMapRealityReset" xml:space="preserve">
+    <value>Som i alle virkeligheder</value>
+  </data>
+  <data name="NavMapElsewhere" xml:space="preserve">
+    <value>Anderledes i {0}</value>
+  </data>
+  <data name="NavMapPeopleElsewhere" xml:space="preserve">
+    <value>I en anden virkelighed: {0}</value>
+  </data>
+  <data name="NavMapPlanResetSetting" xml:space="preserve">
+    <value>{0} som i alle virkeligheder</value>
+  </data>
+  <data name="NavMapSideStateordinary" xml:space="preserve">
+    <value>Som i alle virkeligheder</value>
+  </data>
   <data name="NavMapPeopleCount" xml:space="preserve">
     <value>{0} her nu</value>
   </data>

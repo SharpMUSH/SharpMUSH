@@ -1,7 +1,7 @@
 format: "1.25"
 package: world-grid
 title: "World grid"
-version: 1.6.6
+version: 1.6.7
 authors: [SharpMUSH]
 description: "Walking a world map the World plugin keeps: direction exits on the map lead from place to place through the rooms it lends them, and a parent describes those rooms from the map's legend. +map, from world-map, draws the places around you."
 license: MIT
@@ -220,9 +220,10 @@ objects:
     location: "{{grid}}"
     flags: [no_command]
     attributes:
-      # The legend's description of the place's terrain, else its label.
       # The room's own exits, then the map's direction exits that lead somewhere from here for the looker.
       EXITFORMAT: |-
         [setq(ways,squish(%0 [u(zone(me)/ZONE`EXITS,%!,%#)]))][if(words(%q<ways>),Obvious exits:%r[itemize(iter(%q<ways>,name(%i0),,|),|)])]
+      # The legend's description of the place's terrain, else its label, in the reality the looker has the map drawn in.
+      # A map's MAP`REALITY`<layer> holds what is said otherwise there.
       DESCRIBE: |-
-        [setq(type,worldcell(zone(me),worldplace(me,x),worldplace(me,y),worldplace(me,z)))][strfirstof(get(zone(me)/MAP`LEGEND`%q<type>`DESC),worldcell(zone(me),worldplace(me,x),worldplace(me,y),worldplace(me,z),label).)]
+        [setq(reality,worldmap(zone(me),reality,,%#))][setq(land,zone(me)/%q<reality>)][setq(type,worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z)))][strfirstof(if(strlen(%q<reality>),get(zone(me)/MAP`REALITY`%q<reality>`LEGEND`%q<type>`DESC)),get(zone(me)/MAP`LEGEND`%q<type>`DESC),worldcell(%q<land>,worldplace(me,x),worldplace(me,y),worldplace(me,z),label).)]

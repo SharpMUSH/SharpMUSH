@@ -94,6 +94,19 @@
                     @SvgText("map-place-badge", px + pw - (Layout.IsHex ? MapLayout.HexSide / 2 : 0) - Inset, py + Inset, badge)
                 }
             }
+            @foreach (var place in _elsewhere)
+            {
+                @* What another reality has here is otherwise, or only there. *@
+                @if (Layout.IsHex)
+                {
+                    <polygon class="map-place-elsewhere" points="@Points(Layout.HexCorners(place.X, place.Y, 1 - 2 * Inset / MapLayout.HexSide))" />
+                }
+                else
+                {
+                    var (ex, ey, ew, eh) = Layout.PlaceBox(place.X, place.Y);
+                    <rect class="map-place-elsewhere" x="@Num(ex + Inset)" y="@Num(ey + Inset)" width="@Num(ew - 2 * Inset)" height="@Num(eh - 2 * Inset)" rx="8" />
+                }
+            }
             @foreach (var wall in _walls)
             {
                 @Wall(wall)
@@ -264,8 +277,16 @@
                     <span class="map-room-name">@room.Room.Name</span>
                     @if (room.Room.People.Count > 0)
                     {
+                        var present = room.Room.People.Count - room.Room.Faded.Count;
                         <span class="map-room-count" aria-hidden="true">
-                            <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@room.Room.People.Count
+                            @if (present > 0)
+                            {
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@present
+                            }
+                            @if (room.Room.Faded.Count > 0)
+                            {
+                                <span class="map-room-count--faded"><MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@room.Room.Faded.Count</span>
+                            }
                         </span>
                     }
                 </button>
@@ -389,6 +410,9 @@
     private IReadOnlyList<MapCellDto> _places = [];
     private IReadOnlyList<MapWallDto> _walls = [];
 
+    /// <summary>The places another reality the reader perceives has otherwise.</summary>
+    private IReadOnlyList<MapElsewhereDto> _elsewhere = [];
+
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
 
@@ -417,6 +441,7 @@
         _legend = Layout.Map.Legend.ToDictionary(entry => entry.Type);
         (_places, _walls) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls) : ([], []);
         _pictured = _places.Count > 0 && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
+        _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         var ways = Layout.HasWays && Cells is { } read && read.Level == Level ? read.Links : [];
         _links = [.. ways.Where(link => link.ToZ == Level)];
         _climbs = [.. ways.Where(link => link.ToZ != Level)];
@@ -1009,6 +1034,11 @@
     /// <summary>What a place is called: its own name, else its label, else its terrain's.</summary>
     private string PlaceName(MapCellDto place) => place.Name ?? place.Label ?? Terrain(place)?.Label ?? place.Type;
 
+    /// <summary>Which other realities have the place at (x, y) otherwise; null when none does.</summary>
+    private string? Elsewhere(int x, int y) => _elsewhere.FirstOrDefault(place => place.X == x && place.Y == y) is { } place
+        ? Loc["NavMapElsewhere", string.Join(", ", place.Realities.Select(layer => Layout.Map.Realities.FirstOrDefault(reality => reality.Layer == layer)?.Name ?? layer))].Value
+        : null;
+
     /// <summary>The place's name, then its terrain, whether it is closed and why, and who is there, as a screen reader hears it.</summary>
     private string PlaceLabel(MapCellDto place) => string.Join(", ", new[]
     {
@@ -1016,6 +1046,7 @@
         place.Name is not null ? Terrain(place)?.Label : null,
         place.Closed ? place.Reason ?? Loc["NavMapClosed"].Value : null,
         place.People > 0 ? Loc["NavMapPeopleCount", place.People].Value : null,
+        Elsewhere(place.X, place.Y),
     }.Where(part => part is not null).Distinct());
 
     private IEnumerable<(double X1, double Y1, double X2, double Y2)> GridLines()
@@ -1035,7 +1066,9 @@
     {
         room.Room.Name,
         Kind(room)?.Label,
-        room.Room.People.Count > 0 ? Loc["NavMapPeopleCount", room.Room.People.Count].Value : null,
+        room.Room.People.Count > room.Room.Faded.Count ? Loc["NavMapPeopleCount", room.Room.People.Count - room.Room.Faded.Count].Value : null,
+        room.Room.Faded.Count > 0 ? Loc["NavMapPeopleElsewhere", room.Room.Faded.Count].Value : null,
+        room.Placed && Layout.Space is not null && Layout.Spot(room) is var (x, y, _) ? Elsewhere((int)x, (int)y) : null,
         here ? Loc["NavMapYouAreHere"].Value : null,
     }.Where(part => part is not null));
 
