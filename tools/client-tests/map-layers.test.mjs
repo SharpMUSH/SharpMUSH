@@ -87,7 +87,14 @@ test('snow is falling when the map opens, comes down and casts no shadow', () =>
 test('snow in 3D comes down over the land and not beside it', () => {
     const flock = new Flock([{ ...flight, motion: 'fall', count: 60, height: 6 }], numbers());
     const seen = Array.from({ length: 200 }, (_, i) => flock.step(i * 100, { ...view, upright: true })).flat();
+    assert.ok(seen.length > 0);
     assert.ok(seen.every(one => one.y >= view.top && one.y <= view.bottom));
+});
+
+test('creatures of a picture with other variants are other creatures', () => {
+    const before = new Flock([{ ...flight, variants: 3 }], numbers());
+    assert.notEqual(Flock.over([{ ...flight, variants: 1 }], before), before);
+    assert.equal(Flock.over([{ ...flight, variants: 3 }], before), before);
 });
 
 test('a tab that was left goes on from where it was', () => {

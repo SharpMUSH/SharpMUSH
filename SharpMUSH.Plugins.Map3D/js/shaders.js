@@ -20,7 +20,7 @@ void main() {
 	vec2 local = dot(bend, bend) > 0.0 ? sign(p.xz) * (0.5 * size.xz - round) + bend * round : p.xz * size.xz;
 	vec2 flat2 = vec2(c * local.x - s * local.y, s * local.x + c * local.y) + at.xz;
 	bool slab = size.y < 0.0;
-	float base = slab ? -thick : at.y, tall = slab ? thick : size.y;
+	float base = slab ? at.y - thick : at.y, tall = slab ? thick : size.y;
 	vec3 turned = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
 	float light = n.y > 0.5 ? 1.0 : 0.68 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
 	vColour = vec4(colour.rgb * light, colour.a * alpha); vLight = light;

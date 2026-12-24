@@ -375,16 +375,19 @@ public abstract class TileDrawing
 			var around = _d._lattice.Around;
 			var (dx, dy) = around[step];
 			var code = _d._grid[x + dx, y + dy];
-			if (step >= _d._lattice.Sides || code >= _d._set.Grounds.Count || At(x - dx, y - dy)) return false;
+			if (step >= _d._lattice.Sides || code >= _d._set.Grounds.Count || Runs(way, x - dx, y - dy)) return false;
 			for (var i = 0; i < _d._lattice.Sides; i++)
 			{
 				var (ox, oy) = around[i];
 				// The place next along the row, with the way running on beside it.
-				if (_d._grid[x + dx + ox, y + dy + oy] == code && At(x + ox, y + oy)) return true;
+				if (_d._grid[x + dx + ox, y + dy + oy] == code && Runs(way, x + ox, y + oy)) return true;
 			}
 
 			return false;
 		}
+
+		/// <summary>Whether the way goes on at a place: one of its own types is there.</summary>
+		private bool Runs(int way, int x, int y) => At(x, y) && Joins(way, x, y);
 
 		private void Lay(int x, int y, int way)
 		{

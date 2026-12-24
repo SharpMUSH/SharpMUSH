@@ -22,7 +22,7 @@ export class Flock {
 
     /** What is over a level: the flock that was there with its pictures at another size, when it is the same kinds; else another. */
     static over(flights, before) {
-        if (before?.kinds.length !== flights.length || before.kinds.some(({ flight }, i) => flight.motion !== flights[i].motion || flight.count !== flights[i].count)) return new Flock(flights);
+        if (before?.kinds.length !== flights.length || before.kinds.some(({ flight }, i) => flight.motion !== flights[i].motion || flight.count !== flights[i].count || flight.variants !== flights[i].variants)) return new Flock(flights);
         before.kinds.forEach((kind, i) => { kind.flight = flights[i]; });
         return before;
     }

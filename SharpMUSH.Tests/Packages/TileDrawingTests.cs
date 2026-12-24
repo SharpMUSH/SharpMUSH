@@ -334,6 +334,18 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoadLeadsIntoTheHouseAheadWhenOnlyAPathRunsBesideIt()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("    palettes:", "      - { id: path, types: [path], tiles: t/bridge.png, width: 8 }\n    palettes:"));
+		static string? Place(int x, int y) => (x, y) switch { (0, 0) => "road", (1, 0) => "path", (0, 1) or (1, 1) => "village", _ => "grass" };
+
+		// Between the road and the house above it.
+		var ahead = Shown(set, Draw(set, MapSpaces.Square, -2, -10, 4, 4, land: Place), 4, 4).ToList();
+
+		await Assert.That(ahead).Contains(TileMapFixture.Road);
+	}
+
+	[Test]
 	public async Task WhatStandsOnAGroundStraysFromTheMiddleOfItsPlaces()
 	{
 		var set = await TileMapFixture.CompiledAsync();

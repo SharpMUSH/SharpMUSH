@@ -141,8 +141,8 @@ internal static class TileMapFixture
 		(await PackageThemeFiles.LoadAsync(Parse(yaml ?? Manifest()).Expect<ParsedPackageManifest>().Manifest, new Files(pictures ?? Pictures())))
 			.Expect<PackageManifest>();
 
-	public static async Task<TileSet> CompiledAsync() =>
-		TileSet.Compile((await LoadedAsync()).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	public static async Task<TileSet> CompiledAsync(string? set = null) =>
+		TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set))).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 
 	/// <summary><see cref="CompiledAsync"/> with a village that is one house where it is a single group of places, and nothing elsewhere.</summary>
 	public static async Task<TileSet> LandmarkAsync()

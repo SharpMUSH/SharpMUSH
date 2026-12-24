@@ -276,7 +276,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
 			var stored = (await OwnTextsAsync(at, LayersAttribute, MapLayerSpec.Most)).ToDictionary(layer => layer.Id, layer => layer.Text);
-			foreach (var (id, text) in seen.Count == 1 && tried is not null ? tried.Where(layer => MapPaletteSpec.IsId(layer.Key) && layer.Value.Trim().Length > 0) : stored)
+			foreach (var (id, text) in seen.Count == 1 && tried is not null ? tried.Where(layer => MapPaletteSpec.IsId(layer.Key) && layer.Value.Trim().Length > 0)
+				.Select(layer => KeyValuePair.Create(layer.Key.ToLowerInvariant(), layer.Value)) : stored)
 				layers.TryAdd(id, new(id, text.Trim(), at) { Stored = stored.GetValueOrDefault(id) == text.Trim() });
 		}
 
@@ -321,7 +322,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			OwnPalette = await OwnValueAsync(map, map, PaletteAttribute) is { Length: > 0 } palette ? palette : null,
 			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
 			OwnLayers = [.. layers.Select(layer => new MapOwnLayerDto(layer.Id, layer.Text))],
-			InheritedLayers = above is null ? [] : [.. (await LayersAsync(above, null, ct)).Where(layer => layers.All(own => own.Id != layer.Id))
+			InheritedLayers = above is null ? [] : [.. (await LayersAsync(above, null, ct))
 				.Select(layer => new MapOwnLayerDto(layer.Id, MapLayerSpec.IsWritten(layer.Text) ? layer.Text : ""))],
 			InheritedSet = above is null ? null : (await InheritedAsync(above, TilesAttribute, ct))?.Value,
 			Seed = Seed(await OwnValueAsync(map, map, SeedAttribute)),

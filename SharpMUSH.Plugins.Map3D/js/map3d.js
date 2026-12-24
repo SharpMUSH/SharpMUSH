@@ -212,8 +212,8 @@ class Map3D {
 		for (const picture of made.pictures) picture.near = this.nearLight(made.over, picture.box);
 		// Those already in the air stay there when the same creatures are read again.
 		onto.flock = made.air ? this.tools.Flock.over(over.flocks, onto.flock ?? null) : null;
-		this.forgetTiles(onto);
 		const spread = JSON.stringify(onto.tiles?.edge ?? null) !== JSON.stringify(made.edge ?? null);
+		this.forgetTiles(onto);
 		onto.tiles = made;
 		if (spread) this.measure();
 		this.remake(onto);
@@ -976,7 +976,11 @@ class Map3D {
 				const at = { from: corner(first % picture.frames), next: corner((first + 1) % picture.frames), melt, fade };
 				dyer.dye(picture.cloth, picture.sheet, at);
 				// Under a light the ground is in the colours lamps give it, where the palette has any.
-				if (!picture.near || !(shade.lamps || part < 1)) continue;
+				if (!picture.near || !(shade.lamps || part < 1)) {
+					if (picture.lit) dyer.free(picture.lit);
+					picture.lit = null;
+					continue;
+				}
 				picture.lit ??= dyer.cloth(tiles.side, tiles.side);
 				dyer.dye(picture.lit, picture.sheet, { ...at, lamps: 1 });
 			}

@@ -15,12 +15,12 @@ public static class MapLayerWords
 
 	private static string Key(string id) => $"NavMapLayer{char.ToUpperInvariant(id[0])}{id[1..]}";
 
-	/// <summary><paramref name="layer"/> with the first picture or terrain type there is wherever its kind needs one named.</summary>
-	public static MapLayerSpec Filled(MapLayerSpec layer, IReadOnlyList<TilePaletteNameDto> sky, IReadOnlyList<string> types) =>
+	/// <summary><paramref name="layer"/> with the first picture or ground there is wherever its kind needs one named.</summary>
+	public static MapLayerSpec Filled(MapLayerSpec layer, IReadOnlyList<TilePaletteNameDto> sky, IReadOnlyList<(string Id, string Name)> grounds) =>
 		layer.Kind.Fields.Where(field => layer.Value(field.Id) is null).Aggregate(layer, (filled, field) => field.Type switch
 		{
 			MapFieldType.Sprite when sky.Count > 0 => filled.With(field.Id, sky[0].Id),
-			MapFieldType.Terrain when types.Count > 0 => filled.With(field.Id, types[0].ToLowerInvariant()),
+			MapFieldType.Terrain when grounds.Count > 0 => filled.With(field.Id, grounds[0].Id),
 			_ => filled,
 		});
 }

@@ -41,7 +41,7 @@
                 <li @key="@($"{layer.Id}/edit")">
                     @if (Read(layer) is MapLayerSpec edited)
                     {
-                        <MapLayerEditor Id="@layer.Id" Spec="edited" Offered="Offered" Sky="Sky" Types="Types" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(layer.Id, spec.Write()))"
+                        <MapLayerEditor Id="@layer.Id" Spec="edited" Offered="Offered" Sky="Sky" Types="Types" Grounds="Ground" Place="Place" OnTry="spec => OnTry.InvokeAsync(new(layer.Id, spec.Write()))"
                                         OnSet="spec => SetAsync(layer.Id, spec.Write())" OnDelete="() => DeleteAsync(layer.Id)" />
                     }
                     else
@@ -121,6 +121,9 @@
     [Parameter] public IReadOnlyList<TilePaletteNameDto> Sky { get; set; } = [];
 
     [Parameter] public IReadOnlyList<string> Types { get; set; } = [];
+
+    /// <summary>What the tile set can draw a place as.</summary>
+    [Parameter] public IReadOnlyList<TileGroundDto> Grounds { get; set; } = [];
     [Parameter] public (int X, int Y)? Place { get; set; }
 
     /// <summary>Shows the map with this layer until the plan changes; null goes back to the plan's.</summary>
@@ -133,7 +136,11 @@
 
     /// <summary>The kinds there are, without those that need a picture or a terrain type when there is none to give them.</summary>
     private IReadOnlyList<MapLayerKind> Offered => [.. Kinds.All.Where(kind => kind.Fields.All(setting => setting.Default is not null
-        || (setting.Type is MapFieldType.Sprite ? Sky.Count : Types.Count) > 0))];
+        || (setting.Type is MapFieldType.Sprite ? Sky.Count : Ground.Count) > 0))];
+
+    /// <summary>What ground may be drawn as: the map's own types first, then the set's grounds.</summary>
+    private IReadOnlyList<(string Id, string Name)> Ground =>
+        [.. Types.Select(type => (Id: type.ToLowerInvariant(), Name: type)).Concat(Grounds.Select(ground => (ground.Id, Name: ground.Id))).DistinctBy(ground => ground.Id)];
 
     private static bool LeftOut(MapOwnLayerDto layer) => string.Equals(layer.Text.Trim(), MapLayerSpec.None, StringComparison.OrdinalIgnoreCase);
 
@@ -156,7 +163,7 @@
             {
                 Name = name == id ? null : name[..Math.Min(name.Length, MapLayerSpec.LongestName)],
                 At = kind.Ground is MapLayerGround.Places && Place is var (x, y) ? [new(x, y)] : [],
-            }, Sky, Types).Write()
+            }, Sky, Ground).Write()
             : FirstCode;
         Plan.SetLayer(id, text);
         _name = "";

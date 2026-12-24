@@ -18,7 +18,7 @@ public sealed partial class TileSet
 		foreach (var cover in set.Grounds.SelectMany(ground => ground.Cover))
 		{
 			reach = Math.Max(reach, Math.Max(cover.Width / 2, cover.Height) + cover.Spec.Stray + set.Side);
-			foreach (var light in cover.Spec.Painted)
+			foreach (var light in cover.Spec.Light)
 				reach = Math.Max(reach, Math.Max(Math.Abs(light.X), Math.Abs(light.Y)) + light.Reach + cover.Spec.Stray + set.Side);
 		}
 

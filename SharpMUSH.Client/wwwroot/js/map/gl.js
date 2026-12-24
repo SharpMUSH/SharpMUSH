@@ -61,8 +61,11 @@ export function exactly(gl, upload) {
     const names = [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL], before = names.map(name => gl.getParameter(name));
     gl.pixelStorei(names[0], gl.NONE);
     gl.pixelStorei(names[1], false);
-    upload();
-    names.forEach((name, i) => gl.pixelStorei(name, before[i]));
+    try {
+        upload();
+    } finally {
+        names.forEach((name, i) => gl.pixelStorei(name, before[i]));
+    }
 }
 
 /** Squares from -1 to 1 drawn many at a time: `parts` are how many numbers each of a square's own inputs takes, after `corner`. */

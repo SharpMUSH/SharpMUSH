@@ -59,7 +59,7 @@ void main() {
 // A smooth set's: `next` is the frame that follows and `melt` how far towards it the water has come. A palette's rows are four
 // blocks of the colours, one behind another: before and after a change, each dark then lit.
 const SMOOTH = `#version 300 es
-precision highp float; precision highp sampler3D;
+precision highp float; precision highp int; precision highp sampler3D;
 uniform sampler2D sheet; uniform sampler3D colours; uniform vec4 frame; uniform float side, fade, melt; uniform vec2 texels, corner0; uniform float unit;
 in vec2 at; out vec4 shown;
 ${AIR}${LAYERS}

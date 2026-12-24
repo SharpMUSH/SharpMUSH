@@ -259,7 +259,7 @@ public readonly record struct MapLevels(int First, int Last)
 	}
 
 	/// <summary>The range as <see cref="Read"/> takes it.</summary>
-	public override string ToString() => First == Last ? Said(First) : $"{(First == int.MinValue ? "" : Said(First))}:{(Last == int.MaxValue ? "" : Said(Last))}";
+	public override string ToString() => First == Last ? Said(First) : $"{(First == int.MinValue ? "" : Said(First))}:{(Last == int.MaxValue && First != int.MinValue ? "" : Said(Last))}";
 
 	private static string Said(int level) => level.ToString(CultureInfo.InvariantCulture);
 }

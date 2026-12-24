@@ -185,7 +185,7 @@
 
     @if (UsedSet is { } drawn && Shown.Tiles is { } over)
     {
-        <MapLayerList Plan="Plan" Own="over.OwnLayers" Inherited="over.InheritedLayers" FromPackages="over.PackageLayers" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Place="Place" OnTry="OnTryLayer" OnChanged="OnChanged" />
+        <MapLayerList Plan="Plan" Own="over.OwnLayers" Inherited="over.InheritedLayers" FromPackages="over.PackageLayers" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Grounds="drawn.Grounds" Place="Place" OnTry="OnTryLayer" OnChanged="OnChanged" />
     }
 
     <h4 class="map-builder-subtitle">@Loc["NavMapSettingsLegend"]</h4>

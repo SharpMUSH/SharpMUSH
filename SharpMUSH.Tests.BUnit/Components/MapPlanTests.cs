@@ -470,9 +470,10 @@ public class MapPlanTests
 
 		plan.SetLayer("bats", "{\"kind\":\"sky\",\"sprite\":\"bat\"}");
 		plan.SetLayer("mist", "");
+		plan.SetLayer("night", "if(1,\n  u(me/night),\r\n  none)\n");
 
 		await Assert.That(plan.Preview().Tiles!.OwnLayers.Select(layer => layer.Id).ToArray()).IsEquivalentTo(["bats", "night"]);
-		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`LAYERS`BATS #50={\"kind\":\"sky\",\"sprite\":\"bat\"}", "&MAP`LAYERS`MIST #50="]);
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`LAYERS`BATS #50={\"kind\":\"sky\",\"sprite\":\"bat\"}", "&MAP`LAYERS`MIST #50=", "&MAP`LAYERS`NIGHT #50=if(1, u(me/night), none)"]);
 	}
 
 	[Test]

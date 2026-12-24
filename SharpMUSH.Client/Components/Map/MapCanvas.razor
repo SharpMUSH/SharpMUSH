@@ -581,10 +581,10 @@
 
     private static (string, string) Pair(string a, string b) => string.CompareOrdinal(a, b) < 0 ? (a, b) : (b, a);
 
-    /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it.</summary>
     /// <summary>What shows behind the map: the level's backdrop, when it has one.</summary>
     private string? Backdrop() => _pictured.Count > 0 && Pictures?.Layers?.Resolved().Css() is { } css ? $"background: {css};" : null;
 
+    /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it.</summary>
     private bool Pin(MapPlacement room) => _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
 
     /// <summary>
