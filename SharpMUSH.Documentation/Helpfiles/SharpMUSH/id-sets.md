@@ -205,7 +205,7 @@ Whoever controls a set's owner may read and change that set, on any object or pl
 
 So a board that owns `board_seen` marks what each player has read without being a wizard. The players can't look at the marks or change them. To show someone what is in a set, have its owner's softcode answer for it.
 
-Control is what [controls()] says, so things with the same owner control each other: a board and a map that both belong to one player can use each other's sets. To keep them apart, give them different owners, or set [INHERIT] on the one to protect.
+Control is what [controls()] says, so things with the same owner control each other: a board and a map that both belong to one player can use each other's sets. To keep them apart, give them different owners.
 
 While `protection_flags` is on, the sets of an owner set NOMODIFY can be read but not changed. If the owner is destroyed, nobody can use the set until it is defined again; the ids stay.
 
