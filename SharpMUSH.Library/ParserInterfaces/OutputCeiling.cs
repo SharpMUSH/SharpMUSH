@@ -13,13 +13,15 @@ public sealed class OutputCeiling
 {
 	private static readonly AsyncLocal<OutputCeiling?> Ambient = new();
 
+	private readonly int _limit;
+
 	private OutputCeiling(int limit, LimitExceededFlag? flag, PlayerThrottle? throttle)
-		=> (Limit, Flag, Throttle) = (limit, flag, throttle);
+		=> (_limit, Flag, Throttle) = (limit, flag, throttle);
 
 	public static OutputCeiling? Current => Ambient.Value;
 
 	/// <summary>Most UTF-16 code units one function may produce in this flow.</summary>
-	public int Limit { get; }
+	public int Limit => Throttle is { } throttle ? Math.Min(_limit, throttle.Limits.OutputCeiling) : _limit;
 
 	/// <summary>The limit flag of the evaluation that lowered the ceiling.</summary>
 	public LimitExceededFlag? Flag { get; }

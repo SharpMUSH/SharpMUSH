@@ -955,10 +955,13 @@ public partial record ParserState
 	/// Most UTF-16 code units one function may produce in this evaluation. Lowered for a guest's
 	/// input, and carried by every copy of the state, including the snapshots of queued actions.
 	/// A new state starts from the <see cref="OutputCeiling"/> of the evaluation that creates it.
+	/// Never above what <see cref="Throttle"/> allows now, so a limit lowered later holds for work already queued.
 	/// </summary>
 	public int OutputLimit
 	{
-		get => _context.OutputLimit;
+		get => _context.Throttle is { } throttle
+			? Math.Min(_context.OutputLimit, throttle.Limits.OutputCeiling)
+			: _context.OutputLimit;
 		init => _context = _context with { OutputLimit = value };
 	}
 

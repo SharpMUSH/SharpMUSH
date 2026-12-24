@@ -12,6 +12,9 @@ public sealed class PlayerThrottle
 	/// <summary>What the shortest message counts as: a flood of one-character lines is still a flood of lines.</summary>
 	public const int MinimumMessageCost = 80;
 
+	/// <summary>How long after its last recipient a text is still the same message on its way to the next one.</summary>
+	private static readonly TimeSpan SameMessage = TimeSpan.FromSeconds(1);
+
 	private readonly TimeProvider _clock;
 	private readonly Action<PlayerThrottle, ThrottleLimit> _refused;
 	private readonly RateAllowance _lines = new();
@@ -20,6 +23,7 @@ public sealed class PlayerThrottle
 	private volatile EffectiveThrottles _limits;
 	private string? _message;
 	private bool _messagePassed;
+	private long _messageAt;
 	private readonly HashSet<DBRef> _told = [];
 
 	public PlayerThrottle(DBRef? player, long? handle, EffectiveThrottles limits, TimeProvider clock,
@@ -56,7 +60,8 @@ public sealed class PlayerThrottle
 
 	/// <summary>
 	/// Counts <paramref name="text"/> on its way to <paramref name="recipient"/>; false when it may not be sent. The same
-	/// text sent to one person after another, as a pose to a room is, counts once and is sent to all of them or none.
+	/// text sent to one person right after another, as a pose to a room is, counts once and is sent to all of them or
+	/// none; sent again later, it is a new message.
 	/// What the player is told themselves never counts.
 	/// </summary>
 	public bool TrySend(DBRef recipient, string text)
@@ -66,7 +71,10 @@ public sealed class PlayerThrottle
 		bool allowed;
 		lock (_gate)
 		{
-			if (_message == text && _told.Add(recipient)) return _messagePassed;
+			var now = _clock.GetTimestamp();
+			var continues = _message == text && _clock.GetElapsedTime(_messageAt, now) < SameMessage;
+			_messageAt = now;
+			if (continues && _told.Add(recipient)) return _messagePassed;
 			_message = text;
 			_told.Clear();
 			_told.Add(recipient);

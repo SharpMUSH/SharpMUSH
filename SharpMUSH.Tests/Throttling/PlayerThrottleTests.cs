@@ -1,4 +1,6 @@
+using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Throttling;
 
 namespace SharpMUSH.Tests.Throttling;
@@ -20,12 +22,13 @@ public class PlayerThrottleTests
 	private PlayerThrottle Throttle(uint inputLimit = 0, uint inputRate = 0, uint outputRate = 0)
 		=> new(new DBRef(7, 1), null, Limits(inputLimit, inputRate, outputRate), _clock, (_, limit) => _refused.Add(limit));
 
-	private static EffectiveThrottles Limits(uint inputLimit = 0, uint inputRate = 0, uint outputRate = 0)
+	private static EffectiveThrottles Limits(uint inputLimit = 0, uint inputRate = 0, uint outputRate = 0, uint outputLimit = 0)
 		=> EffectiveThrottles.Of(limit => new ThrottleSetting(limit switch
 		{
 			ThrottleLimit.InputLimit => inputLimit,
 			ThrottleLimit.InputRate => inputRate,
 			ThrottleLimit.OutputRate => outputRate,
+			ThrottleLimit.OutputLimit => outputLimit,
 			_ => 0
 		}, ThrottleSource.Config));
 
@@ -95,6 +98,37 @@ public class PlayerThrottleTests
 		await Assert.That(throttle.TrySend(victim, "hi")).IsTrue();
 		await Assert.That(throttle.TrySend(victim, "hi")).IsTrue();
 		await Assert.That(throttle.TrySend(victim, "hi")).IsFalse().Because("each short message costs 80");
+	}
+
+	[Test]
+	public async Task TheSameTextSentLaterToSomeoneElseIsANewMessage()
+	{
+		var throttle = Throttle(outputRate: 80);
+		await Assert.That(throttle.TrySend(new DBRef(10, 1), "hi")).IsTrue();
+
+		_clock.Pass(TimeSpan.FromSeconds(2));
+		await Assert.That(throttle.TrySend(new DBRef(11, 1), "hi")).IsFalse().Because("the first took the whole allowance");
+
+		_clock.Pass(TimeSpan.FromMinutes(1));
+		await Assert.That(throttle.TrySend(new DBRef(12, 1), "hi")).IsTrue().Because("the allowance has refilled");
+	}
+
+	[Test]
+	public async Task ALowerOutputLimitHoldsForWorkAlreadyQueued()
+	{
+		var throttle = Throttle();
+		var queued = ParserState.RootFor(new DBRef(7, 1)) with
+		{
+			OutputLimit = throttle.Limits.OutputCeiling,
+			Throttle = throttle
+		};
+		await Assert.That(FunctionLimits.ExceedsOutput(queued, 5000)).IsFalse();
+
+		throttle.Limits = Limits(outputLimit: 1000);
+
+		await Assert.That(FunctionLimits.ExceedsOutput(queued, 1001)).IsTrue();
+		await Assert.That(FunctionLimits.ExceedsOutput(queued with { OutputLimit = 500 }, 501)).IsTrue()
+			.Because("a stricter evaluation keeps its own ceiling");
 	}
 
 	[Test]
