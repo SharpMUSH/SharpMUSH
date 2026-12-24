@@ -1,5 +1,4 @@
 using SharpMUSH.Library.ParserInterfaces;
-using Microsoft.Extensions.Caching.Memory;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.Markup;
@@ -41,24 +40,58 @@ public static class SoftcodeRegex
 	/// </summary>
 	public const int Capacity = 1024;
 
-	/// <summary>
-	/// A least-recently-used cache rather than a dictionary with a bound, which is what this was first.
-	/// A dictionary that stops admitting once it is full never admits again: the first thousand
-	/// patterns a server happened to see would hold the cache for its whole life, and the $-command
-	/// every player types a hundred times a day could be locked out by a thousand one-off
-	/// <c>lattr</c> globs from the morning. Compaction evicts the coldest tenth instead, so a hot
-	/// pattern can always get back in.
-	/// </summary>
-	private static readonly MemoryCache Cache = new(new MemoryCacheOptions
-	{
-		SizeLimit = Capacity,
-		CompactionPercentage = 0.1,
-	});
-
-	private static readonly MemoryCacheEntryOptions EntryOptions = new() { Size = 1 };
+	private static readonly RecentPatterns Cache = new();
 
 	/// <summary>How many are held. For the test that the bound holds under concurrent misses.</summary>
 	public static int CachedCount => Cache.Count;
+
+	/// <summary>
+	/// The last <see cref="Capacity"/> patterns used. A new one always gets in, by pushing out the one
+	/// used longest ago. <c>MemoryCache</c> with a size limit does not do this: once full it turns the new
+	/// entry away and makes room later on another thread, so the pattern is compiled again on its next use.
+	/// </summary>
+	private sealed class RecentPatterns
+	{
+		private readonly Lock _gate = new();
+		private readonly Dictionary<(string Pattern, RegexOptions Options), LinkedListNode<((string, RegexOptions) Key, Regex Regex)>> _nodes = [];
+		private readonly LinkedList<((string, RegexOptions) Key, Regex Regex)> _recency = [];
+
+		public int Count
+		{
+			get
+			{
+				lock (_gate) return _nodes.Count;
+			}
+		}
+
+		public Regex? Find((string, RegexOptions) key)
+		{
+			lock (_gate)
+			{
+				if (!_nodes.TryGetValue(key, out var node)) return null;
+				_recency.Remove(node);
+				_recency.AddFirst(node);
+				return node.Value.Regex;
+			}
+		}
+
+		/// <summary>Keeps <paramref name="regex"/>, or returns the one another caller kept for the key first.</summary>
+		public Regex Keep((string, RegexOptions) key, Regex regex)
+		{
+			lock (_gate)
+			{
+				if (_nodes.TryGetValue(key, out var kept)) return kept.Value.Regex;
+				if (_nodes.Count >= Capacity && _recency.Last is { } oldest)
+				{
+					_recency.RemoveLast();
+					_nodes.Remove(oldest.Value.Key);
+				}
+
+				_nodes[key] = _recency.AddFirst((key, regex));
+				return regex;
+			}
+		}
+	}
 
 	/// <summary>
 	/// A regex for <paramref name="pattern"/>, time-bounded and shared with other callers asking for
@@ -72,17 +105,15 @@ public static class SoftcodeRegex
 		if (ExecutionBudget.Current is { } budget && budget.Remaining < MatchTimeout)
 			return new Regex(PcreSyntax.ToDotNet(pattern), options, TimeSpan.FromMilliseconds(Math.Max(1, budget.Remaining.TotalMilliseconds)));
 		var key = (pattern, options);
-		if (Cache.TryGetValue(key, out Regex? cached) && cached is not null)
+		if (Cache.Find(key) is { } cached)
 		{
 			return cached;
 		}
 
 		// Built before it is stored so an invalid pattern throws to the caller, and so the constructor
-		// never runs while the cache holds a lock. A concurrent miss on the same key builds a second
-		// instance and one of them wins; they are equivalent, and the loser is collected.
-		var regex = new Regex(PcreSyntax.ToDotNet(pattern), options, MatchTimeout);
-		Cache.Set(key, regex, EntryOptions);
-		return regex;
+		// never runs while the cache holds its lock. A concurrent miss on the same key builds a second
+		// instance; the first one kept is handed to both callers.
+		return Cache.Keep(key, new Regex(PcreSyntax.ToDotNet(pattern), options, MatchTimeout));
 	}
 
 	/// <summary>
