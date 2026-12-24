@@ -684,29 +684,25 @@ public partial class BBoardsIntegrationTests
 	}
 
 	/// <summary>
-	/// An update goes through more posts than an owner may have queue entries waiting, and a board's set comes to hold
-	/// what is there, without a post destroyed by hand.
+	/// An update goes through more posts than an owner may have queue entries waiting: every post gets onto its
+	/// board's set, a number whose post is gone leaves it, and the boards object is not halted.
 	/// </summary>
 	[Test]
 	public async Task AnUpdateReachesEveryPostOfABigBoard()
 	{
-		var (commands, admin, _, _, _) = await SharedAccount("BbBig");
-		var board = await Board(admin, "BbBig");
-		var (_, key) = await BoardRow(admin, board);
-		for (var topic = 1; topic <= 120; topic++)
-			await As(admin, $"+bbpost {board}/Topic {topic}=Text.");
-		var posts = (await God($"think [ids({key}/bboards_posts,,list)]")).Split(' ');
-		await Assert.That(posts.Length).IsEqualTo(120);
-
-		var destroyed = await God($"think [squish(iter(lcon({key}),if(eq(get(%i0/SEQ),{posts[60]}),%i0)))]");
-		await God($"@dolist/inline 1 2=@nuke {destroyed}");
-		await God($"@ids/remove/quiet {key}/bboards_posts={posts[0]}");
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("bboards");
+		var commands = objects.Single(o => o.Ref == "bboards").Objid;
+		var prototype = objects.Single(o => o.Ref == "post_proto").Objid;
+		var admin = await Player("BbBigA", "bboard-admin");
+		var (_, key) = await BoardRow(admin, await Board(admin, "BbBig"));
+		await God($"@dolist/inline lnum(800001,800120)=think setq(post,create(Post ##));@parent %q<post>={prototype};&SEQ %q<post>=##;&AT %q<post>=secs();@tel %q<post>={key}");
+		await God($"@ids/add/quiet {key}/bboards_posts=800500");
 		await God($"@wipe {commands}/DATA`MARKS`MOVED");
 		await Update(commands);
 
-		await Assert.That(await God($"think [ids({key}/bboards_posts,,list)]"))
-			.IsEqualTo(string.Join(' ', posts.Where((_, place) => place != 60)));
+		await Assert.That(await God($"think [ids({key}/bboards_posts)]")).IsEqualTo("800001:800120");
 		await Assert.That(await God($"think [hasflag({commands},HALT)]")).IsEqualTo("0");
+		await God($"@dolist/inline lcon({key})={{@nuke ##;@nuke ##}}");
 	}
 
 	/// <summary>
