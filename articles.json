@@ -7292,6 +7292,42 @@
     "since": "unreleased"
   },
   {
+    "id": "mapimage-function",
+    "lookup": "mapimage()",
+    "title": "mapimage()",
+    "aliases": [
+      "mapimage"
+    ],
+    "sections": [
+      {
+        "id": "options",
+        "lookup": "mapimage() options",
+        "heading": "Options",
+        "aliases": []
+      },
+      {
+        "id": "places",
+        "lookup": "mapimage() places",
+        "heading": "Changing what places are drawn as",
+        "aliases": []
+      },
+      {
+        "id": "layouts",
+        "lookup": "mapimage() layouts",
+        "heading": "Showing the picture",
+        "aliases": []
+      },
+      {
+        "id": "errors",
+        "lookup": "mapimage() errors",
+        "heading": "Errors",
+        "aliases": []
+      }
+    ],
+    "file": "mapimage-function.md",
+    "since": "unreleased"
+  },
+  {
     "id": "mapinfo-function",
     "lookup": "mapinfo()",
     "title": "mapinfo()",
