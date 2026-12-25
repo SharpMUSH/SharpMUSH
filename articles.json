@@ -8739,6 +8739,12 @@
         "lookup": "preferences notices",
         "heading": "Pop-up notices",
         "aliases": []
+      },
+      {
+        "id": "map",
+        "lookup": "preferences map",
+        "heading": "The World map",
+        "aliases": []
       }
     ],
     "file": "preferences.md"
