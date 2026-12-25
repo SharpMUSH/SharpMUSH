@@ -7298,7 +7298,7 @@
     <value>Вырыть {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Ни один видимый тебе путь не ведёт туда отсюда.</value>
+    <value>Ни один видимый вам путь не ведёт туда отсюда.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>У выхода на этом пути имя, которое walk не принимает, поэтому путь нельзя ввести одной строкой.</value>
@@ -7322,7 +7322,7 @@
     <value>Значки: {0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>Ты в {0}, которой нет ни на одной карте.</value>
+    <value>Вы в {0}, которой нет ни на одной карте.</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, ни на одной карте</value>

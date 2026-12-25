@@ -7016,22 +7016,22 @@
     <value>Hărți</value>
   </data>
   <data name="NavMapPick" xml:space="preserve">
-    <value>Alege o hartă.</value>
+    <value>Alegeți o hartă.</value>
   </data>
   <data name="NavMapNone" xml:space="preserve">
     <value>Acest joc nu are încă hărți.</value>
   </data>
   <data name="NavMapNeedsCharacter" xml:space="preserve">
-    <value>Alege un personaj ca să vezi harta.</value>
+    <value>Alegeți un personaj pentru a vedea harta.</value>
   </data>
   <data name="NavMapNotEnabled" xml:space="preserve">
     <value>Acest joc nu are o hartă a lumii.</value>
   </data>
   <data name="NavMapMissing" xml:space="preserve">
-    <value>Aici nu există nicio hartă sau nu ai voie să o vezi.</value>
+    <value>Aici nu există nicio hartă sau nu aveți voie să o vedeți.</value>
   </data>
   <data name="NavMapEmpty" xml:space="preserve">
-    <value>Nu poți vedea nicio cameră de pe această hartă.</value>
+    <value>Nu puteți vedea nicio cameră de pe această hartă.</value>
   </data>
   <data name="NavMapLevel" xml:space="preserve">
     <value>Nivelul {0}</value>
@@ -7058,13 +7058,13 @@
     <value>Această vizualizare a hărții nu a putut fi deschisă. Harta plană arată aceleași locuri.</value>
   </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
-    <value>Ești aici</value>
+    <value>Sunteți aici</value>
   </data>
   <data name="NavMapExits" xml:space="preserve">
     <value>Ieșiri</value>
   </data>
   <data name="NavMapNoExits" xml:space="preserve">
-    <value>Nicio ieșire pe care să o poți vedea.</value>
+    <value>Nicio ieșire pe care să o puteți vedea.</value>
   </data>
   <data name="NavMapUnplaced" xml:space="preserve">
     <value>Nu este plasată pe hartă</value>
@@ -7073,7 +7073,7 @@
     <value>Către harta {0}</value>
   </data>
   <data name="NavMapUnknown" xml:space="preserve">
-    <value>undeva ce nu poți vedea</value>
+    <value>undeva ce nu puteți vedea</value>
   </data>
   <data name="NavMapTruncated" xml:space="preserve">
     <value>Această hartă este prea mare pentru a fi afișată deodată, așa că unele camere lipsesc.</value>
@@ -7127,7 +7127,7 @@
     <value>Aplică ({0})</value>
   </data>
   <data name="NavMapApplyNote" xml:space="preserve">
-    <value>Fiecare comandă rulează ca tine, cu permisiunile tale, în ordinea afișată. Un pas care eșuează oprește restul.</value>
+    <value>Fiecare comandă rulează în numele dumneavoastră, cu permisiunile dumneavoastră, în ordinea afișată. Un pas care eșuează oprește restul.</value>
   </data>
   <data name="NavMapBackToMap" xml:space="preserve">
     <value>Înapoi la hartă</value>
@@ -7172,10 +7172,10 @@
     <value>Editează harta</value>
   </data>
   <data name="NavMapEditNote" xml:space="preserve">
-    <value>Jucătorii nu văd nimic până nu aplici.</value>
+    <value>Jucătorii nu văd nimic până nu aplicați modificările.</value>
   </data>
   <data name="NavMapEditing" xml:space="preserve">
-    <value>Editezi {0}.</value>
+    <value>Editați {0}.</value>
   </data>
   <data name="NavMapExitBack" xml:space="preserve">
     <value>Ieșire înapoi</value>
@@ -7184,7 +7184,7 @@
     <value>Un nume de ieșire nu poate conține , = [ ] % sau \.</value>
   </data>
   <data name="NavMapExitEmpty" xml:space="preserve">
-    <value>Dă un nume fiecărei ieșiri.</value>
+    <value>Dați un nume fiecărei ieșiri.</value>
   </data>
   <data name="NavMapExitHelp" xml:space="preserve">
     <value>Nume și aliasuri, separate prin ;</value>
@@ -7208,7 +7208,7 @@
     <value>Nivel</value>
   </data>
   <data name="NavMapLocked" xml:space="preserve">
-    <value>Nu controlezi această cameră, deci nu o poți schimba.</value>
+    <value>Nu controlați această cameră, deci nu o puteți schimba.</value>
   </data>
   <data name="NavMapMakeWayBack" xml:space="preserve">
     <value>Fă drumul înapoi</value>
@@ -7217,19 +7217,19 @@
     <value>Mută {0} aici</value>
   </data>
   <data name="NavMapNameMissing" xml:space="preserve">
-    <value>Dă un nume camerei.</value>
+    <value>Dați un nume camerei.</value>
   </data>
   <data name="NavMapNameCharacter" xml:space="preserve">
     <value>Un nume de cameră nu poate conține = [ ] % sau \.</value>
   </data>
   <data name="NavMapNoChanges" xml:space="preserve">
-    <value>Alege o cameră ca s-o schimbi, sau o celulă goală ca să sapi una.</value>
+    <value>Alegeți o cameră pentru a o schimba sau o celulă goală pentru a săpa una.</value>
   </data>
   <data name="NavMapNoChangesPicture" xml:space="preserve">
-    <value>Alege o cameră ca s-o schimbi, sau un loc pe imagine ca să sapi una.</value>
+    <value>Alegeți o cameră pentru a o schimba sau un loc pe imagine pentru a săpa una.</value>
   </data>
   <data name="NavMapNoNeighbour" xml:space="preserve">
-    <value>Alege un loc lângă o cameră, ca noua cameră să aibă o intrare.</value>
+    <value>Alegeți un loc lângă o cameră, ca noua cameră să aibă o intrare.</value>
   </data>
   <data name="NavMapNoWayIn" xml:space="preserve">
     <value>{0} nu are intrare.</value>
@@ -7298,7 +7298,7 @@
     <value>Sapă {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Niciun drum pe care îl vezi nu duce acolo de aici.</value>
+    <value>Niciun drum pe care îl vedeți nu duce acolo de aici.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>O ieșire de pe acest traseu are un nume pe care walk nu îl acceptă, deci traseul nu poate fi scris pe un rând.</value>
@@ -7313,7 +7313,7 @@
     <value>Mergi acolo</value>
   </data>
   <data name="NavMapWalkStopped" xml:space="preserve">
-    <value>Te-ai oprit pe drum.</value>
+    <value>V-ați oprit pe drum.</value>
   </data>
   <data name="NavMapLegend" xml:space="preserve">
     <value>Legendă</value>
@@ -7322,7 +7322,7 @@
     <value>Pictograme de {0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>Ești în {0}, care nu e pe nicio hartă.</value>
+    <value>Sunteți în {0}, care nu e pe nicio hartă.</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, pe nicio hartă</value>
@@ -7415,10 +7415,10 @@
     <value>Numele nivelului</value>
   </data>
   <data name="NavMapQuota" xml:space="preserve">
-    <value>Acest plan construiește {0} obiecte; cota ta mai permite {1}.</value>
+    <value>Acest plan construiește {0} obiecte; cota dumneavoastră mai permite {1}.</value>
   </data>
   <data name="NavMapQuotaShort" xml:space="preserve">
-    <value>Acest plan construiește {0} obiecte, dar cota ta mai permite doar {1}. Renunță mai întâi la câteva modificări.</value>
+    <value>Acest plan construiește {0} obiecte, dar cota dumneavoastră mai permite doar {1}. Renunțați mai întâi la câteva modificări.</value>
   </data>
   <data name="NavMapPlanDescribe" xml:space="preserve">
     <value>Descrie {0}</value>
@@ -7451,7 +7451,7 @@
     <value>Așezare</value>
   </data>
   <data name="NavMapNewNote" xml:space="preserve">
-    <value>Harta este un obiect pe care îl porți. Camerele i se alătură când sunt zonate la ea.</value>
+    <value>Harta este un obiect pe care îl purtați. Camerele i se alătură când sunt zonate la ea.</value>
   </data>
   <data name="NavMapCreate" xml:space="preserve">
     <value>Creează</value>
@@ -7463,10 +7463,10 @@
     <value>Camera are deja o ieșire cu unul dintre aceste nume.</value>
   </data>
   <data name="NavMapChooseFrom" xml:space="preserve">
-    <value>Alege camera din care se ajunge aici.</value>
+    <value>Alegeți camera din care se ajunge aici.</value>
   </data>
   <data name="NavMapFirstRoom" xml:space="preserve">
-    <value>Aceasta e prima cameră a hărții, deci se sapă fără intrare. Deschide o cale spre ea din altă cameră după ce există.</value>
+    <value>Aceasta e prima cameră a hărții, deci se sapă fără intrare. Deschideți o cale spre ea din altă cameră după ce există.</value>
   </data>
   <data name="NavMapJoinByDbref" xml:space="preserve">
     <value>Sau dbref-ul unei camere</value>
@@ -7481,7 +7481,7 @@
     <value>Spre {0}, o cameră din afara acestei hărți.</value>
   </data>
   <data name="NavMapNoSuchRoom" xml:space="preserve">
-    <value>{0} nu este o cameră pe care o poți vedea.</value>
+    <value>{0} nu este o cameră pe care o puteți vedea.</value>
   </data>
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Mergi acolo</value>
@@ -7511,7 +7511,7 @@
     <value>Alege din biblioteca media</value>
   </data>
   <data name="NavMapSettingsLibraryEmpty" xml:space="preserve">
-    <value>Biblioteca nu are imagini pe care le poți folosi.</value>
+    <value>Biblioteca nu are imagini pe care le puteți folosi.</value>
   </data>
   <data name="NavMapSettingsWidth" xml:space="preserve">
     <value>Lățime (celule)</value>
@@ -7559,7 +7559,7 @@
     <value>Fără pictogramă</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
-    <value>Dă un nume tipului.</value>
+    <value>Dați un nume tipului.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
     <value>Un tip conține doar litere, cifre, _ și -, cel mult 32 de caractere.</value>
@@ -7589,7 +7589,7 @@
     <value>Harta lumii</value>
   </data>
   <data name="NavMapWorldNote" xml:space="preserve">
-    <value>O hartă a lumii își păstrează singură locurile: pictează terenul, pune ziduri și numește locuri, fără o cameră pentru fiecare.</value>
+    <value>O hartă a lumii își păstrează singură locurile: pictați terenul, puneți ziduri și numiți locuri, fără o cameră pentru fiecare.</value>
   </data>
   <data name="NavMapMakeWorld" xml:space="preserve">
     <value>Transformă în hartă a lumii</value>
@@ -7607,10 +7607,10 @@
     <value>Drum</value>
   </data>
   <data name="NavMapWaysNote" xml:space="preserve">
-    <value>Din acest loc pleacă drumuri. Elimină unul sau adaugă altul mai jos.</value>
+    <value>Din acest loc pleacă drumuri. Eliminați unul sau adăugați altul mai jos.</value>
   </data>
   <data name="NavMapNoWays" xml:space="preserve">
-    <value>Din acest loc nu pleacă încă niciun drum. Adaugă unul mai jos: unde duce și numele lui.</value>
+    <value>Din acest loc nu pleacă încă niciun drum. Adăugați unul mai jos: unde duce și numele lui.</value>
   </data>
   <data name="NavMapWayLeads" xml:space="preserve">
     <value>{0} duce la {1}</value>
@@ -7730,7 +7730,7 @@
     <value>Cameră aici, după dbref</value>
   </data>
   <data name="NavMapNotYourRoom" xml:space="preserve">
-    <value>{0} nu este o cameră pe care o controlezi.</value>
+    <value>{0} nu este o cameră pe care o controlați.</value>
   </data>
   <data name="NavMapPlanCreateWorld" xml:space="preserve">
     <value>Transformă {0} în hartă a lumii</value>
@@ -7766,10 +7766,10 @@
     <value>Scoate camera plasată de pe {0}</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
-    <value>Trage o cameră pentru a o muta sau un colț al camerei alese pentru a-i schimba mărimea. De la tastatură, săgețile mută camera aleasă (mai departe cu Shift), iar Ctrl+Shift cu săgețile îi schimbă mărimea.</value>
+    <value>Trageți o cameră pentru a o muta sau un colț al camerei alese pentru a-i schimba mărimea. De la tastatură, săgețile mută camera aleasă (mai departe cu Shift), iar Ctrl+Shift cu săgețile îi schimbă mărimea.</value>
   </data>
   <data name="NavMapMoveHintHex" xml:space="preserve">
-    <value>Trage o cameră pentru a o muta pe alt hexagon. De la tastatură, săgețile mută camera aleasă pe hexagonul următor în acea direcție; acolo unde în acea direcție sunt două hexagoane, Shift îl ia pe celălalt.</value>
+    <value>Trageți o cameră pentru a o muta pe alt hexagon. De la tastatură, săgețile mută camera aleasă pe hexagonul următor în acea direcție; acolo unde în acea direcție sunt două hexagoane, Shift îl ia pe celălalt.</value>
   </data>
   <data name="NavMapMovedTo" xml:space="preserve">
     <value>Camera {0} a fost mutată la {1}, {2}.</value>
@@ -10687,10 +10687,10 @@
     <value>Set de dale</value>
   </data>
   <data name="NavMapTilesHelp" xml:space="preserve">
-    <value>Un set de dale desenează locurile hărții ca imagini. Alege unul ca să îl vezi pe hartă înainte să îl aplici.</value>
+    <value>Un set de dale desenează locurile hărții ca imagini. Alegeți unul pentru a-l vedea pe hartă înainte de a-l aplica.</value>
   </data>
   <data name="NavMapTilesRoomsHelp" xml:space="preserve">
-    <value>Un set de dale desenează camerele acestei hărți ca un oraș sau ca interiorul unei clădiri, cu o stradă sau un coridor pentru fiecare ieșire. Alege unul ca să-l vezi pe hartă înainte de a-l aplica.</value>
+    <value>Un set de dale desenează camerele acestei hărți ca un oraș sau ca interiorul unei clădiri, cu o stradă sau un coridor pentru fiecare ieșire. Alegeți unul pentru a-l vedea pe hartă înainte de a-l aplica.</value>
   </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>Pentru genul jocului</value>
@@ -10699,7 +10699,7 @@
     <value>Alte seturi de dale</value>
   </data>
   <data name="NavMapTilesNone" xml:space="preserve">
-    <value>Nu este instalat niciun set de dale. Instalează un pachet de hartă din dale pentru a desena locurile acestei hărți ca imagini.</value>
+    <value>Nu este instalat niciun set de dale. Instalați un pachet de hartă din dale pentru a desena locurile acestei hărți ca imagini.</value>
   </data>
   <data name="NavMapTilesInherited" xml:space="preserve">
     <value>La fel ca harta din jur</value>
@@ -10744,7 +10744,7 @@
     <value>Culori proprii</value>
   </data>
   <data name="NavMapPalettesHelp" xml:space="preserve">
-    <value>Schimbă culorile setului de dale și lumina de deasupra hărții și păstrează rezultatul pe această hartă sub un nume.</value>
+    <value>Schimbați culorile setului de dale și lumina de deasupra hărții și păstrați rezultatul pe această hartă sub un nume.</value>
   </data>
   <data name="NavMapPaletteName" xml:space="preserve">
     <value>Numele culorilor noi</value>
@@ -10810,7 +10810,7 @@
     <value>Schimbă culori individuale</value>
   </data>
   <data name="NavMapPaletteSwapHelp" xml:space="preserve">
-    <value>Apasă pe o culoare ca să alegi alta. Umbra ei o urmează, iar glisoarele n-o schimbă.</value>
+    <value>Apăsați pe o culoare pentru a alege alta. Umbra ei o urmează, iar glisoarele n-o schimbă.</value>
   </data>
   <data name="NavMapPalettePutBack" xml:space="preserve">
     <value>Restabilește {0}</value>
@@ -10822,7 +10822,7 @@
     <value>Culori, de exemplu #0f380f #8bac0f</value>
   </data>
   <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
-    <value>Fiecare culoare de pe hartă devine cea mai apropiată din listă. Lasă gol pentru orice culoare.</value>
+    <value>Fiecare culoare de pe hartă devine cea mai apropiată din listă. Lăsați gol pentru orice culoare.</value>
   </data>
   <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
     <value>{0} nu este o culoare ca #3a5f8c.</value>
@@ -10897,7 +10897,7 @@
     <value>În aceste locuri</value>
   </data>
   <data name="NavMapEffectChoose" xml:space="preserve">
-    <value>Alege un loc de pe hartă ca să îl adaugi.</value>
+    <value>Alegeți un loc de pe hartă pentru a-l adăuga.</value>
   </data>
   <data name="NavMapEffectAddPlace" xml:space="preserve">
     <value>Adaugă {0}</value>
@@ -10918,7 +10918,7 @@
     <value>Fără tip, loc sau zonă, este peste tot.</value>
   </data>
   <data name="NavMapEffectNowhere" xml:space="preserve">
-    <value>Alege un tip sau un loc de unde vine lumina.</value>
+    <value>Alegeți un tip sau un loc de unde vine lumina.</value>
   </data>
   <data name="NavMapEffectWind" xml:space="preserve">
     <value>Vânt, de la vest la est</value>
@@ -11068,10 +11068,10 @@
     <value>Nicio imagine nu se potrivește.</value>
   </data>
   <data name="NavMapItemPlacing" xml:space="preserve">
-    <value>Fă clic pe hartă unde trebuie să stea {0}.</value>
+    <value>Faceți clic pe hartă unde trebuie să stea {0}.</value>
   </data>
   <data name="NavMapItemMoving" xml:space="preserve">
-    <value>Fă clic pe hartă unde trebuie să ajungă {0}.</value>
+    <value>Faceți clic pe hartă unde trebuie să ajungă {0}.</value>
   </data>
   <data name="NavMapItemPutHere" xml:space="preserve">
     <value>Pune-l la {0}, {1}</value>
@@ -11098,7 +11098,7 @@
     <value>Elimină obiectul</value>
   </data>
   <data name="NavMapItemNoGround" xml:space="preserve">
-    <value>Nu există teren la {0}, {1}. Pictează-l mai întâi.</value>
+    <value>Nu există teren la {0}, {1}. Pictați-l mai întâi.</value>
   </data>
   <data name="NavMapItemsHere" xml:space="preserve">
     <value>În această parte a hărții</value>
@@ -11137,7 +11137,7 @@
     <value>O copie gri a imaginii, pentru altă formă decât un perete și un acoperiș. Negrul este în față, iar albul în spate.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
-    <value>Alege sau încarcă un fișier din biblioteca media.</value>
+    <value>Alegeți sau încărcați un fișier din biblioteca media.</value>
   </data>
   <data name="NavMapItemOwnSave" xml:space="preserve">
     <value>Folosește această imagine</value>
@@ -11155,7 +11155,7 @@
     <value>Imaginea de pe hartă</value>
   </data>
   <data name="NavMapRoomTileHelp" xml:space="preserve">
-    <value>Alege clădirea de lângă această cameră sau terenul pe care se află camera.</value>
+    <value>Alegeți clădirea de lângă această cameră sau terenul pe care se află camera.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
     <value>După tipul camerei</value>
@@ -11251,7 +11251,7 @@
     <value>Vedere</value>
   </data>
   <data name="NavMapSettingsSightHelp" xml:space="preserve">
-    <value>Dacă zidurile și laturile încuiate opresc vederea. Pentru o singură latură, alege locul ei pe hartă.</value>
+    <value>Dacă zidurile și laturile încuiate opresc vederea. Pentru o singură latură, alegeți locul ei pe hartă.</value>
   </data>
   <data name="NavMapSettingsGround" xml:space="preserve">
     <value>Înălțimea solului</value>
@@ -11296,28 +11296,28 @@
     <value>Selectează ziduri</value>
   </data>
   <data name="NavMapWallsHintRectangle" xml:space="preserve">
-    <value>{0}: trage un chenar ca să desenezi pe conturul lui. Ține apăsat Shift pentru un pătrat. Apasă pe un loc ca să desenezi pe toate laturile lui.</value>
+    <value>{0}: trageți un chenar pentru a desena pe conturul lui. Țineți apăsat Shift pentru un pătrat. Apăsați pe un loc pentru a desena pe toate laturile lui.</value>
   </data>
   <data name="NavMapWallsHintEllipse" xml:space="preserve">
-    <value>{0}: trage un chenar ca să desenezi elipsa care încape în el. Ține apăsat Shift pentru un cerc.</value>
+    <value>{0}: trageți un chenar pentru a desena elipsa care încape în el. Țineți apăsat Shift pentru un cerc.</value>
   </data>
   <data name="NavMapWallsHintTerrain" xml:space="preserve">
-    <value>{0}: apasă pe un loc ca să desenezi în jurul lui și al tuturor locurilor cu același teren legate de el.</value>
+    <value>{0}: apăsați pe un loc pentru a desena în jurul lui și al tuturor locurilor cu același teren legate de el.</value>
   </data>
   <data name="NavMapWallsHintSelect" xml:space="preserve">
-    <value>Apasă pe un zid ca să-l selectezi sau trage un chenar în jurul mai multora. Ține apăsat Shift ca să adaugi la selecție. Apasă de două ori pe un zid ca să selectezi toate zidurile legate de el.</value>
+    <value>Apăsați pe un zid pentru a-l selecta sau trageți un chenar în jurul mai multora. Țineți apăsat Shift pentru a adăuga la selecție. Apăsați de două ori pe un zid pentru a selecta toate zidurile legate de el.</value>
   </data>
   <data name="NavMapWallsSelected" xml:space="preserve">
-    <value>Ziduri selectate: {0}. Alege o pictogramă ca să le schimbi sau apasă Delete ca să le ștergi.</value>
+    <value>Ziduri selectate: {0}. Alegeți o pictogramă pentru a le schimba sau apăsați Delete pentru a le șterge.</value>
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
-    <value>Terenul continuă dincolo de partea încărcată a hărții, iar conturul se oprește acolo. Derulează harta în direcția aceea și apasă din nou pe teren ca să desenezi restul.</value>
+    <value>Terenul continuă dincolo de partea încărcată a hărții, iar conturul se oprește acolo. Derulați harta în direcția aceea și apăsați din nou pe teren pentru a desena restul.</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
-    <value>Apasă pe un loc ca să-l editezi sau alege o pictogramă ca să desenezi ziduri.</value>
+    <value>Apăsați pe un loc pentru a-l edita sau alegeți o pictogramă pentru a desena ziduri.</value>
   </data>
   <data name="NavMapRememberedHere" xml:space="preserve">
-    <value>Personajul tău a văzut acest loc, dar nu îl vede de aici. Harta nu arată cine se află acolo.</value>
+    <value>Personajul dumneavoastră a văzut acest loc, dar nu îl vede de aici. Harta nu arată cine se află acolo.</value>
   </data>
   <data name="NavMapUnexplored" xml:space="preserve">
     <value>Niciodată văzut</value>
@@ -11329,13 +11329,13 @@
     <value>Teren explorat</value>
   </data>
   <data name="NavMapSeenNote" xml:space="preserve">
-    <value>Această hartă arată fiecărui personaj doar locurile pe care le-a văzut. Aici poți schimba care sunt acestea. Cei care pot edita harta o văd mereu întreagă.</value>
+    <value>Această hartă arată fiecărui personaj doar locurile pe care le-a văzut. Aici puteți schimba care sunt acestea. Cei care pot edita harta o văd mereu întreagă.</value>
   </data>
   <data name="NavMapSeenCharacter" xml:space="preserve">
     <value>Personaj</value>
   </data>
   <data name="NavMapSeenCharacterHelp" xml:space="preserve">
-    <value>Lasă gol pentru a schimba ce li se arată tuturor.</value>
+    <value>Lăsați gol pentru a schimba ce li se arată tuturor.</value>
   </data>
   <data name="NavMapSeenShade" xml:space="preserve">
     <value>Umbrește locurile pe care {0} nu le-a văzut</value>
@@ -11362,7 +11362,7 @@
     <value>Copiază de la</value>
   </data>
   <data name="NavMapSeenFromHelp" xml:space="preserve">
-    <value>Numește un personaj. {0} va vedea și toate locurile văzute de acel personaj.</value>
+    <value>Numiți un personaj. {0} va vedea și toate locurile văzute de acel personaj.</value>
   </data>
   <data name="NavMapSeenCopy" xml:space="preserve">
     <value>Copiază</value>
@@ -11374,7 +11374,7 @@
     <value>Cât de departe văd personajele</value>
   </data>
   <data name="NavMapSettingsExploreHelp" xml:space="preserve">
-    <value>Numărul de locuri pe care un personaj le vede în fiecare direcție, de la 1 la 20. Când este setat, harta arată fiecărui personaj doar locurile pe care le-a văzut. Lasă gol pentru a arăta tuturor toată harta.</value>
+    <value>Numărul de locuri pe care un personaj le vede în fiecare direcție, de la 1 la 20. Când este setat, harta arată fiecărui personaj doar locurile pe care le-a văzut. Lăsați gol pentru a arăta tuturor toată harta.</value>
   </data>
   <data name="NavMapPlanReveal" xml:space="preserve">
     <value>Marchează ca văzute de {0}: {1}</value>
@@ -11392,7 +11392,7 @@
     <value>Copiază la {0} ce a văzut {1}</value>
   </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
-    <value>{0}: trage de-a lungul liniilor dintre locuri sau apasă pe o linie.</value>
+    <value>{0}: trageți de-a lungul liniilor dintre locuri sau apăsați pe o linie.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Ușă încuiată</value>
@@ -11416,7 +11416,7 @@
     <value>Nimeni nu trece, dar se vede prin ea.</value>
   </data>
   <data name="NavMapWallsAboutlock" xml:space="preserve">
-    <value>Trece doar cine are cheia. Setează cheia în joc, cu @world/lock.</value>
+    <value>Trece doar cine are cheia. Setați cheia în joc, cu @world/lock.</value>
   </data>
   <data name="NavMapWallsAboutoneway" xml:space="preserve">
     <value>Se trece într-un singur sens, cel arătat de săgeată.</value>
@@ -11434,13 +11434,13 @@
     <value>Creează teren</value>
   </data>
   <data name="NavMapLandNote" xml:space="preserve">
-    <value>Pictează o zonă pentru tine: mare, râuri, păduri, munți, sate și drumuri sau o peșteră. Terenul nou se leagă de cel deja pictat în jurul zonei. Harta se schimbă doar când aplici planul.</value>
+    <value>Pictează o zonă în locul dumneavoastră: mare, râuri, păduri, munți, sate și drumuri sau o peșteră. Terenul nou se leagă de cel deja pictat în jurul zonei. Harta se schimbă doar când aplicați planul.</value>
   </data>
   <data name="NavMapLandArea" xml:space="preserve">
     <value>Zonă</value>
   </data>
   <data name="NavMapLandChoose" xml:space="preserve">
-    <value>Dă clic pe două colțuri pe hartă</value>
+    <value>Faceți clic pe două colțuri pe hartă</value>
   </data>
   <data name="NavMapLandWhole" xml:space="preserve">
     <value>Toată harta</value>
@@ -11449,7 +11449,7 @@
     <value>Locuri: {0}</value>
   </data>
   <data name="NavMapLandTooLarge" xml:space="preserve">
-    <value>Zona are {0} locuri. Poți crea teren pe cel mult {1} locuri odată. Alege o zonă mai mică.</value>
+    <value>Zona are {0} locuri. Puteți crea teren pe cel mult {1} locuri odată. Alegeți o zonă mai mică.</value>
   </data>
   <data name="NavMapLandWhat" xml:space="preserve">
     <value>Setări</value>
@@ -11536,22 +11536,22 @@
     <value>Se creează terenul…</value>
   </data>
   <data name="NavMapLandMade" xml:space="preserve">
-    <value>Terenul este în plan. Dacă schimbi o setare, terenul este creat din nou.</value>
+    <value>Terenul este în plan. Dacă schimbați o setare, terenul este creat din nou.</value>
   </data>
   <data name="NavMapLandSame" xml:space="preserve">
     <value>Terenul este deja așa. Nu este nimic de schimbat.</value>
   </data>
   <data name="NavMapLandNoTerrain" xml:space="preserve">
-    <value>Setul de dale al acestei hărți nu are imagini cu teren deschis. Alege peșteră ca fel sau alt set de dale în setările hărții.</value>
+    <value>Setul de dale al acestei hărți nu are imagini cu teren deschis. Alegeți peșteră ca fel sau alt set de dale în setările hărții.</value>
   </data>
   <data name="NavMapLandNoCave" xml:space="preserve">
-    <value>Setul de dale al acestei hărți nu are imagini cu peșteri. Alege teren deschis ca fel sau alt set de dale în setările hărții.</value>
+    <value>Setul de dale al acestei hărți nu are imagini cu peșteri. Alegeți teren deschis ca fel sau alt set de dale în setările hărții.</value>
   </data>
   <data name="NavMapLandCorner" xml:space="preserve">
-    <value>Dă clic pe un colț al zonei pe hartă.</value>
+    <value>Faceți clic pe un colț al zonei pe hartă.</value>
   </data>
   <data name="NavMapLandCornerOther" xml:space="preserve">
-    <value>Dă clic pe colțul opus al zonei.</value>
+    <value>Faceți clic pe colțul opus al zonei.</value>
   </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Creează teren (locuri: {0})</value>
@@ -11563,13 +11563,13 @@
     <value>Anulare: {0}</value>
   </data>
   <data name="NavMapMarkerChange" xml:space="preserve">
-    <value>Schimbă marcajul tău</value>
+    <value>Schimbă marcajul propriu</value>
   </data>
   <data name="NavMapMarkerTitle" xml:space="preserve">
-    <value>Marcajul tău pe hărți</value>
+    <value>Marcajul dumneavoastră pe hărți</value>
   </data>
   <data name="NavMapMarkerNote" xml:space="preserve">
-    <value>Această imagine arată unde este personajul tău pe fiecare hartă. Doar tu o vezi.</value>
+    <value>Această imagine arată unde este personajul dumneavoastră pe fiecare hartă. Doar dumneavoastră o vedeți.</value>
   </data>
   <data name="NavMapMarkerCrystal" xml:space="preserve">
     <value>Cristal</value>
@@ -11584,16 +11584,16 @@
     <value>PNG, GIF sau WebP. Un GIF sau WebP animat se mișcă pe hartă. Cel mai bine arată o imagine cu fundal transparent.</value>
   </data>
   <data name="NavMapMarkerPreview" xml:space="preserve">
-    <value>Previzualizarea marcajului tău</value>
+    <value>Previzualizarea marcajului dumneavoastră</value>
   </data>
   <data name="NavMapMarkerMissing" xml:space="preserve">
-    <value>Niciun set de dale instalat nu are imaginea {0}. Până alegi alta, se afișează cristalul.</value>
+    <value>Niciun set de dale instalat nu are imaginea {0}. Până alegeți alta, se afișează cristalul.</value>
   </data>
   <data name="NavMapMarkerAddress" xml:space="preserve">
     <value>Adresa trebuie să înceapă cu / sau https:// și să aibă cel mult 400 de caractere.</value>
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
-    <value>Marcajul tău nu a fost salvat: {0}</value>
+    <value>Marcajul dumneavoastră nu a fost salvat: {0}</value>
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Imaginile hărții sunt ascunse cât timp mutați camere sau modificați ieșiri. Aplicați modificările pentru a le vedea desenate.</value>
@@ -11611,7 +11611,7 @@
     <value>Hartă</value>
   </data>
   <data name="NavMapNoChangesWorld" xml:space="preserve">
-    <value>Alege un loc de pe hartă ca să-i schimbi numele, laturile sau camera care se află acolo.</value>
+    <value>Alegeți un loc de pe hartă pentru a-i schimba numele, laturile sau camera care se află acolo.</value>
   </data>
   <data name="NavMapZoom" xml:space="preserve">
     <value>Zoom</value>
@@ -11650,7 +11650,7 @@
     <value>Set de dale și culori</value>
   </data>
   <data name="NavMapMapNameMissing" xml:space="preserve">
-    <value>Dă un nume hărții.</value>
+    <value>Dați un nume hărții.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Categorie</value>
@@ -11731,7 +11731,7 @@
     <value>Modificări aplicate: {0} din {1}</value>
   </data>
   <data name="NavMapAppliedLeft" xml:space="preserve">
-    <value>Modificările care nu au rulat încă așteaptă. Le poți verifica și aplica din nou.</value>
+    <value>Modificările care nu au rulat încă așteaptă. Le puteți verifica și aplica din nou.</value>
   </data>
   <data name="NavMapApplyStop" xml:space="preserve">
     <value>Oprește</value>
@@ -11752,10 +11752,10 @@
     <value>Sapă camere: {0}</value>
   </data>
   <data name="NavMapDigBlockNote" xml:space="preserve">
-    <value>Blocul începe de la această celulă și merge spre est și nord. Fiecare cameră este legată de cele de lângă ea. Pune # în nume acolo unde vine numărul fiecărei camere.</value>
+    <value>Blocul începe de la această celulă și merge spre est și nord. Fiecare cameră este legată de cele de lângă ea. Puneți # în nume acolo unde vine numărul fiecărei camere.</value>
   </data>
   <data name="NavMapDigTooMany" xml:space="preserve">
-    <value>Numărul maxim de camere pe care le poți săpa odată: {0}</value>
+    <value>Numărul maxim de camere pe care le puteți săpa odată: {0}</value>
   </data>
   <data name="NavMapDigUp" xml:space="preserve">
     <value>Camere de la sud la nord</value>
@@ -11770,13 +11770,13 @@
     <value>Leagă camere prin ieșiri</value>
   </data>
   <data name="NavMapDrawConnectLocked" xml:space="preserve">
-    <value>Nu poți modifica una dintre aceste camere, așa că nu s-a legat nimic.</value>
+    <value>Nu puteți modifica una dintre aceste camere, așa că nu s-a legat nimic.</value>
   </data>
   <data name="NavMapDrawConnectNone" xml:space="preserve">
     <value>Aceste camere sunt deja legate.</value>
   </data>
   <data name="NavMapDrawConnectTwo" xml:space="preserve">
-    <value>Trage de la o cameră la alta ca să le legi.</value>
+    <value>Trageți de la o cameră la alta pentru a le lega.</value>
   </data>
   <data name="NavMapDrawConnected" xml:space="preserve">
     <value>{0} și {1} sunt legate.</value>
@@ -11785,25 +11785,25 @@
     <value>Perechi de camere legate: {0}</value>
   </data>
   <data name="NavMapDrawDug" xml:space="preserve">
-    <value>Camere noi: {0}. Sunt toate alese, ca să le poți numi și descrie împreună.</value>
+    <value>Camere noi: {0}. Sunt toate alese, ca să le puteți numi și descrie împreună.</value>
   </data>
   <data name="NavMapDrawHintBlock" xml:space="preserve">
-    <value>Trage un dreptunghi peste celule goale. Fiecare celulă primește o cameră, legată prin ieșiri de camerele de lângă ea.</value>
+    <value>Trageți un dreptunghi peste celule goale. Fiecare celulă primește o cameră, legată prin ieșiri de camerele de lângă ea.</value>
   </data>
   <data name="NavMapDrawHintChoose" xml:space="preserve">
-    <value>Trage un dreptunghi în jurul camerelor pe care vrei să le modifici împreună. Ține apăsat Shift ca să le adaugi la cele deja alese.</value>
+    <value>Trageți un dreptunghi în jurul camerelor pe care vreți să le modificați împreună. Țineți apăsat Shift pentru a le adăuga la cele deja alese.</value>
   </data>
   <data name="NavMapDrawHintConnect" xml:space="preserve">
-    <value>Trage de la o cameră la alta sau peste mai multe camere, ca să legi fiecare de următoarea.</value>
+    <value>Trageți de la o cameră la alta sau peste mai multe camere, pentru a lega fiecare de următoarea.</value>
   </data>
   <data name="NavMapDrawHintNone" xml:space="preserve">
-    <value>Apasă pe o cameră ca s-o modifici, trage-o ca s-o muți sau apasă pe un loc gol ca să sapi acolo o cameră. Shift+clic alege mai multe camere.</value>
+    <value>Apăsați pe o cameră pentru a o modifica, trageți-o pentru a o muta sau apăsați pe un loc gol pentru a săpa acolo o cameră. Shift+clic alege mai multe camere.</value>
   </data>
   <data name="NavMapDrawHintPath" xml:space="preserve">
-    <value>Trage peste celule goale. Fiecare celulă primește o cameră, legată prin ieșiri de cea dinainte. Începe de pe o cameră ca să legi de ea camerele noi.</value>
+    <value>Trageți peste celule goale. Fiecare celulă primește o cameră, legată prin ieșiri de cea dinainte. Începeți de pe o cameră pentru a lega de ea camerele noi.</value>
   </data>
   <data name="NavMapDrawHintPathPicture" xml:space="preserve">
-    <value>Apasă pe un loc liber ca să sapi o cameră legată de cea aleasă sau trage de la orice cameră la un loc liber.</value>
+    <value>Apăsați pe un loc liber pentru a săpa o cameră legată de cea aleasă sau trageți de la orice cameră la un loc liber.</value>
   </data>
   <data name="NavMapDrawName" xml:space="preserve">
     <value>Camera #</value>
@@ -11821,7 +11821,7 @@
     <value>Doar într-un sens</value>
   </data>
   <data name="NavMapDrawOneWayAbout" xml:space="preserve">
-    <value>Ieșirile pe care le faci nu au cale de întoarcere.</value>
+    <value>Ieșirile pe care le faceți nu au cale de întoarcere.</value>
   </data>
   <data name="NavMapDrawPath" xml:space="preserve">
     <value>Sapă camere de-a lungul unei linii</value>
@@ -11842,7 +11842,7 @@
     <value>Descriere pentru toate aceste camere</value>
   </data>
   <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
-    <value>Lasă gol ca să păstrezi descrierea proprie a fiecărei camere.</value>
+    <value>Lăsați gol pentru a păstra descrierea proprie a fiecărei camere.</value>
   </data>
   <data name="NavMapGroupDiffer" xml:space="preserve">
     <value>Nu e la fel la toate</value>
@@ -11854,16 +11854,16 @@
     <value>Aceste camere sunt deja toate legate sau niciuna nu e lângă alta.</value>
   </data>
   <data name="NavMapGroupLocked" xml:space="preserve">
-    <value>Camere pe care nu le poți modifica: {0}. Rămân cum sunt.</value>
+    <value>Camere pe care nu le puteți modifica: {0}. Rămân cum sunt.</value>
   </data>
   <data name="NavMapGroupMove" xml:space="preserve">
-    <value>Trage una dintre aceste camere pe hartă ca să le muți pe toate.</value>
+    <value>Trageți una dintre aceste camere pe hartă pentru a le muta pe toate.</value>
   </data>
   <data name="NavMapGroupNames" xml:space="preserve">
     <value>Nume</value>
   </data>
   <data name="NavMapGroupNamesCount" xml:space="preserve">
-    <value>Nume: {0}, camere: {1}. Scrie câte un nume pe fiecare rând.</value>
+    <value>Nume: {0}, camere: {1}. Scrieți câte un nume pe fiecare rând.</value>
   </data>
   <data name="NavMapGroupNamesHelp" xml:space="preserve">
     <value>Câte un nume pe fiecare rând, în ordinea camerelor de pe hartă: de sus în jos și de la stânga la dreapta.</value>
@@ -11890,16 +11890,16 @@
     <value>Umple</value>
   </data>
   <data name="NavMapPaintHintArea" xml:space="preserve">
-    <value>Trage un dreptunghi pe hartă ca să pictezi fiecare loc din el.</value>
+    <value>Trageți un dreptunghi pe hartă pentru a picta fiecare loc din el.</value>
   </data>
   <data name="NavMapPaintHintBrush" xml:space="preserve">
-    <value>Trage pe hartă ca să pictezi.</value>
+    <value>Trageți pe hartă pentru a picta.</value>
   </data>
   <data name="NavMapPaintHintFill" xml:space="preserve">
-    <value>Apasă pe un loc ca să-l pictezi împreună cu toate locurile cu același teren legate de el.</value>
+    <value>Apăsați pe un loc pentru a-l picta împreună cu toate locurile cu același teren legate de el.</value>
   </data>
   <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Alege un tip de teren, apoi o unealtă de mai jos și trage pe hartă. „Șterge” elimină terenul.</value>
+    <value>Alegeți un tip de teren, apoi o unealtă de mai jos și trageți pe hartă. „Șterge” elimină terenul.</value>
   </data>
   <data name="NavMapPaintNumbers" xml:space="preserve">
     <value>Pictează după coordonate</value>
@@ -11983,22 +11983,22 @@
     <value>Leagă locuri prin drumuri</value>
   </data>
   <data name="NavMapSpotsHintNone" xml:space="preserve">
-    <value>Fă clic pe un loc ca să-l schimbi sau trage-l ca să-l muți. Shift+clic adaugă un loc la cele alese. Locurile alese împreună se mută împreună.</value>
+    <value>Faceți clic pe un loc pentru a-l schimba sau trageți-l pentru a-l muta. Shift+clic adaugă un loc la cele alese. Locurile alese împreună se mută împreună.</value>
   </data>
   <data name="NavMapSpotsHintChoose" xml:space="preserve">
-    <value>Trage un cadru în jurul locurilor pe care vrei să le schimbi împreună. Ține apăsat Shift ca să le adaugi la cele deja alese.</value>
+    <value>Trageți un cadru în jurul locurilor pe care vreți să le schimbați împreună. Țineți apăsat Shift pentru a le adăuga la cele deja alese.</value>
   </data>
   <data name="NavMapSpotsHintPath" xml:space="preserve">
-    <value>Fă clic ca să adaugi un loc sau trage ca să adaugi mai multe, fiecare legat de cel dinainte. Primul se leagă de locul ales; apasă întâi Escape ca să începi separat.</value>
+    <value>Faceți clic pentru a adăuga un loc sau trageți pentru a adăuga mai multe, fiecare legat de cel dinainte. Primul se leagă de locul ales; apăsați întâi Escape pentru a începe separat.</value>
   </data>
   <data name="NavMapSpotsHintBlock" xml:space="preserve">
-    <value>Trage un cadru ca să-l umpli cu locuri, fiecare legat de cele de lângă el.</value>
+    <value>Trageți un cadru pentru a-l umple cu locuri, fiecare legat de cele de lângă el.</value>
   </data>
   <data name="NavMapSpotsHintConnect" xml:space="preserve">
-    <value>Trage de la un loc la altul sau peste mai multe locuri, ca să-l legi pe fiecare de următorul.</value>
+    <value>Trageți de la un loc la altul sau peste mai multe locuri, pentru a-l lega pe fiecare de următorul.</value>
   </data>
   <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
-    <value>Drumurile pe care le faci nu au cale de întoarcere.</value>
+    <value>Drumurile pe care le faceți nu au cale de întoarcere.</value>
   </data>
   <data name="NavMapSpotsApart" xml:space="preserve">
     <value>Distanța în celule</value>
@@ -12019,7 +12019,7 @@
     <value>Câte un nume pe fiecare rând, în ordinea locurilor de pe hartă: de sus în jos și de la stânga la dreapta. Un rând gol lasă un loc fără nume.</value>
   </data>
   <data name="NavMapSpotsNamesCount" xml:space="preserve">
-    <value>Nume: {0}, locuri: {1}. Scoate câteva rânduri.</value>
+    <value>Nume: {0}, locuri: {1}. Scoateți câteva rânduri.</value>
   </data>
   <data name="NavMapSpotsNameCharacter" xml:space="preserve">
     <value>Un nume de loc nu poate conține = [ ] % sau \.</value>
@@ -12076,10 +12076,10 @@
     <value>Aceste locuri sunt deja legate.</value>
   </data>
   <data name="NavMapSpotsConnectTwo" xml:space="preserve">
-    <value>Trage de la un loc la altul ca să le legi.</value>
+    <value>Trageți de la un loc la altul pentru a le lega.</value>
   </data>
   <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
-    <value>Alege întâi tipul de teren al locurilor noi.</value>
+    <value>Alegeți întâi tipul de teren al locurilor noi.</value>
   </data>
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Există deja un loc la {0},{1}, așa că nu s-a mutat nimic.</value>
@@ -12088,10 +12088,10 @@
     <value>Se pot muta cel mult {0} locuri odată, așa că nu s-a mutat nimic.</value>
   </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
-    <value>Trage un loc ca să-l muți. De la tastatură, săgețile mută locul ales, iar Shift cu o săgeată îl mută cinci celule.</value>
+    <value>Trageți un loc pentru a-l muta. De la tastatură, săgețile mută locul ales, iar Shift cu o săgeată îl mută cinci celule.</value>
   </data>
   <data name="NavMapSpotsNoChanges" xml:space="preserve">
-    <value>Alege un loc de pe hartă ca să-l schimbi sau folosește uneltele de deasupra hărții ca să adaugi locuri și să le legi.</value>
+    <value>Alegeți un loc de pe hartă pentru a-l schimba sau folosiți uneltele de deasupra hărții pentru a adăuga locuri și a le lega.</value>
   </data>
   <data name="NavMapSpotsFree" xml:space="preserve">
     <value>Aici nu este încă niciun loc.</value>

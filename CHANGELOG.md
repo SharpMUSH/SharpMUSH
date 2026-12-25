@@ -170,6 +170,9 @@ Two version numbers matter:
 
 ### Fixed
 
+- The World map page and Edit map address the reader formally in German, Spanish, Romanian, Croatian, Hungarian and
+  Chinese, and in the few Bulgarian and Russian lines that did not. The Polish texts capitalise Ty and Twój there, as the
+  rest of the portal does.
 - Registering an account through the API (`api/auth/account-register`) with an empty email creates the account without one
   instead of answering with a server error. An empty email sent to `api/account/email` removes the account's email.
 - The package queue finds a dependency in the remote it comes from when that remote names no branch, as SharpMUSH Official

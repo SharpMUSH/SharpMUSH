@@ -7127,7 +7127,7 @@
     <value>Zastosuj zmiany ({0})</value>
   </data>
   <data name="NavMapApplyNote" xml:space="preserve">
-    <value>Każde polecenie działa jako ty, z twoimi uprawnieniami, w pokazanej kolejności. Krok, który się nie powiedzie, zatrzymuje resztę.</value>
+    <value>Każde polecenie działa jako Ty, z Twoimi uprawnieniami, w pokazanej kolejności. Krok, który się nie powiedzie, zatrzymuje resztę.</value>
   </data>
   <data name="NavMapBackToMap" xml:space="preserve">
     <value>Wróć do mapy</value>
@@ -7298,7 +7298,7 @@
     <value>Wykop {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Żadna widoczna dla ciebie droga nie prowadzi tam stąd.</value>
+    <value>Żadna widoczna dla Ciebie droga nie prowadzi tam stąd.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>Wyjście na tej trasie ma nazwę, której walk nie przyjmuje, więc trasy nie da się wpisać w jednej linii.</value>
@@ -7415,10 +7415,10 @@
     <value>Nazwa poziomu</value>
   </data>
   <data name="NavMapQuota" xml:space="preserve">
-    <value>Ten plan buduje {0} obiektów; twój limit pozwala na jeszcze {1}.</value>
+    <value>Ten plan buduje {0} obiektów; Twój limit pozwala na jeszcze {1}.</value>
   </data>
   <data name="NavMapQuotaShort" xml:space="preserve">
-    <value>Ten plan buduje {0} obiektów, ale twój limit pozwala już tylko na {1}. Najpierw usuń część zmian.</value>
+    <value>Ten plan buduje {0} obiektów, ale Twój limit pozwala już tylko na {1}. Najpierw usuń część zmian.</value>
   </data>
   <data name="NavMapPlanDescribe" xml:space="preserve">
     <value>Opisz {0}</value>
@@ -11434,7 +11434,7 @@
     <value>Utwórz krainę</value>
   </data>
   <data name="NavMapLandNote" xml:space="preserve">
-    <value>Maluje obszar za ciebie: morze, rzeki, lasy, góry, wioski i drogi albo jaskinię. Nowa kraina łączy się z tym, co już namalowano wokół obszaru. Mapa zmieni się dopiero, gdy zastosujesz plan.</value>
+    <value>Maluje obszar za Ciebie: morze, rzeki, lasy, góry, wioski i drogi albo jaskinię. Nowa kraina łączy się z tym, co już namalowano wokół obszaru. Mapa zmieni się dopiero, gdy zastosujesz plan.</value>
   </data>
   <data name="NavMapLandArea" xml:space="preserve">
     <value>Obszar</value>
@@ -11569,7 +11569,7 @@
     <value>Twój znacznik na mapach</value>
   </data>
   <data name="NavMapMarkerNote" xml:space="preserve">
-    <value>Ten obrazek pokazuje na każdej mapie, gdzie jest twoja postać. Widzisz go tylko ty.</value>
+    <value>Ten obrazek pokazuje na każdej mapie, gdzie jest Twoja postać. Widzisz go tylko Ty.</value>
   </data>
   <data name="NavMapMarkerCrystal" xml:space="preserve">
     <value>Kryształ</value>
@@ -11584,7 +11584,7 @@
     <value>PNG, GIF lub WebP. Animowany GIF lub WebP porusza się na mapie. Najlepiej wygląda obraz z przezroczystym tłem.</value>
   </data>
   <data name="NavMapMarkerPreview" xml:space="preserve">
-    <value>Podgląd twojego znacznika</value>
+    <value>Podgląd Twojego znacznika</value>
   </data>
   <data name="NavMapMarkerMissing" xml:space="preserve">
     <value>Żaden zainstalowany zestaw kafelków nie ma obrazka {0}. Dopóki nie wybierzesz innego, widać kryształ.</value>

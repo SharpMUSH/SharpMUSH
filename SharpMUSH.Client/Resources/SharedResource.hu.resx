@@ -7016,22 +7016,22 @@
     <value>Térképek</value>
   </data>
   <data name="NavMapPick" xml:space="preserve">
-    <value>Válassz térképet.</value>
+    <value>Válasszon térképet.</value>
   </data>
   <data name="NavMapNone" xml:space="preserve">
     <value>Ennek a játéknak még nincs térképe.</value>
   </data>
   <data name="NavMapNeedsCharacter" xml:space="preserve">
-    <value>Válassz karaktert a térkép megtekintéséhez.</value>
+    <value>Válasszon karaktert a térkép megtekintéséhez.</value>
   </data>
   <data name="NavMapNotEnabled" xml:space="preserve">
     <value>Ennek a játéknak nincs világtérképe.</value>
   </data>
   <data name="NavMapMissing" xml:space="preserve">
-    <value>Itt nincs térkép, vagy nem láthatod.</value>
+    <value>Itt nincs térkép, vagy Ön nem láthatja.</value>
   </data>
   <data name="NavMapEmpty" xml:space="preserve">
-    <value>Ezen a térképen egyetlen szobát sem láthatsz.</value>
+    <value>Ezen a térképen egyetlen szobát sem láthat.</value>
   </data>
   <data name="NavMapLevel" xml:space="preserve">
     <value>{0}. szint</value>
@@ -7058,7 +7058,7 @@
     <value>A térképnek ez a nézete nem nyitható meg. A síktérkép ugyanezeket a helyeket mutatja.</value>
   </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
-    <value>Itt vagy</value>
+    <value>Ön itt van</value>
   </data>
   <data name="NavMapExits" xml:space="preserve">
     <value>Kijáratok</value>
@@ -7073,7 +7073,7 @@
     <value>Tovább a(z) {0} térképre</value>
   </data>
   <data name="NavMapUnknown" xml:space="preserve">
-    <value>valahová, amit nem láthatsz</value>
+    <value>valahová, amit nem láthat</value>
   </data>
   <data name="NavMapTruncated" xml:space="preserve">
     <value>Ez a térkép túl nagy ahhoz, hogy egyszerre megjelenjen, ezért néhány szoba kimaradt.</value>
@@ -7127,7 +7127,7 @@
     <value>Alkalmazás ({0})</value>
   </data>
   <data name="NavMapApplyNote" xml:space="preserve">
-    <value>Minden parancs a te nevedben, a te jogaiddal fut, a látható sorrendben. Egy sikertelen lépés megállítja a többit.</value>
+    <value>Minden parancs az Ön nevében, az Ön jogaival fut, a látható sorrendben. Egy sikertelen lépés megállítja a többit.</value>
   </data>
   <data name="NavMapBackToMap" xml:space="preserve">
     <value>Vissza a térképhez</value>
@@ -7160,7 +7160,7 @@
     <value>Innen kötve: {0}.</value>
   </data>
   <data name="NavMapDigHere" xml:space="preserve">
-    <value>Ássz ide egy szobát</value>
+    <value>Szoba ásása ide</value>
   </data>
   <data name="NavMapDiscard" xml:space="preserve">
     <value>Módosítások elvetése</value>
@@ -7172,7 +7172,7 @@
     <value>Térkép szerkesztése</value>
   </data>
   <data name="NavMapEditNote" xml:space="preserve">
-    <value>A játékosok semmit sem látnak, amíg nem alkalmazod.</value>
+    <value>A játékosok semmit sem látnak, amíg nem alkalmazza a módosításokat.</value>
   </data>
   <data name="NavMapEditing" xml:space="preserve">
     <value>{0} szerkesztése.</value>
@@ -7184,7 +7184,7 @@
     <value>A kijárat neve nem tartalmazhat , = [ ] % vagy \ jelet.</value>
   </data>
   <data name="NavMapExitEmpty" xml:space="preserve">
-    <value>Adj nevet minden kijáratnak.</value>
+    <value>Adjon nevet minden kijáratnak.</value>
   </data>
   <data name="NavMapExitHelp" xml:space="preserve">
     <value>Név és álnevek ;-vel elválasztva</value>
@@ -7208,7 +7208,7 @@
     <value>Szint</value>
   </data>
   <data name="NavMapLocked" xml:space="preserve">
-    <value>Nem irányítod ezt a szobát, ezért nem módosíthatod.</value>
+    <value>Ezt a szobát nem Ön irányítja, ezért nem módosíthatja.</value>
   </data>
   <data name="NavMapMakeWayBack" xml:space="preserve">
     <value>Visszaút létrehozása</value>
@@ -7217,19 +7217,19 @@
     <value>{0} áthelyezése ide</value>
   </data>
   <data name="NavMapNameMissing" xml:space="preserve">
-    <value>Adj nevet a szobának.</value>
+    <value>Adjon nevet a szobának.</value>
   </data>
   <data name="NavMapNameCharacter" xml:space="preserve">
     <value>A szoba neve nem tartalmazhat = [ ] % vagy \ jelet.</value>
   </data>
   <data name="NavMapNoChanges" xml:space="preserve">
-    <value>Válassz egy szobát a módosításhoz, vagy egy üres mezőt az ásáshoz.</value>
+    <value>Válasszon egy szobát a módosításhoz, vagy egy üres mezőt az ásáshoz.</value>
   </data>
   <data name="NavMapNoChangesPicture" xml:space="preserve">
-    <value>Válassz egy szobát a módosításhoz, vagy egy pontot a képen az ásáshoz.</value>
+    <value>Válasszon egy szobát a módosításhoz, vagy egy pontot a képen az ásáshoz.</value>
   </data>
   <data name="NavMapNoNeighbour" xml:space="preserve">
-    <value>Válassz egy helyet egy szoba mellett, hogy az új szobába legyen bejárat.</value>
+    <value>Válasszon egy helyet egy szoba mellett, hogy az új szobába legyen bejárat.</value>
   </data>
   <data name="NavMapNoWayIn" xml:space="preserve">
     <value>{0} szobába nincs bejárat.</value>
@@ -7298,7 +7298,7 @@
     <value>{0} ásása</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Innen egyetlen általad látható út sem vezet oda.</value>
+    <value>Innen egyetlen Ön által látható út sem vezet oda.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>Az útvonal egyik kijáratának neve olyan, amit a walk nem fogad el, így az útvonal nem írható be egy sorban.</value>
@@ -7310,10 +7310,10 @@
     <value>Parancs másolva</value>
   </data>
   <data name="NavMapWalkThere" xml:space="preserve">
-    <value>Menj oda</value>
+    <value>Odasétálás</value>
   </data>
   <data name="NavMapWalkStopped" xml:space="preserve">
-    <value>Útközben megálltál.</value>
+    <value>Útközben megállt.</value>
   </data>
   <data name="NavMapLegend" xml:space="preserve">
     <value>Jelmagyarázat</value>
@@ -7322,7 +7322,7 @@
     <value>Ikonok: {0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>Itt vagy: {0}, ami egyik térképen sincs rajta.</value>
+    <value>Ön itt van: {0}, ami egyik térképen sincs rajta.</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, egyik térképen sem</value>
@@ -7415,10 +7415,10 @@
     <value>A szint neve</value>
   </data>
   <data name="NavMapQuota" xml:space="preserve">
-    <value>Ez a terv {0} objektumot épít; a kvótád még {1} darabot enged.</value>
+    <value>Ez a terv {0} objektumot épít; a kvótája még {1} darabot enged.</value>
   </data>
   <data name="NavMapQuotaShort" xml:space="preserve">
-    <value>Ez a terv {0} objektumot épít, de a kvótád már csak {1} darabot enged. Előbb vegyél ki néhány változtatást.</value>
+    <value>Ez a terv {0} objektumot épít, de a kvótája már csak {1} darabot enged. Előbb vegyen ki néhány változtatást.</value>
   </data>
   <data name="NavMapPlanDescribe" xml:space="preserve">
     <value>{0} leírása</value>
@@ -7451,7 +7451,7 @@
     <value>Elrendezés</value>
   </data>
   <data name="NavMapNewNote" xml:space="preserve">
-    <value>A térkép egy nálad lévő objektum. A szobák akkor tartoznak hozzá, ha a zónájába kerülnek.</value>
+    <value>A térkép egy Önnél lévő objektum. A szobák akkor tartoznak hozzá, ha a zónájába kerülnek.</value>
   </data>
   <data name="NavMapCreate" xml:space="preserve">
     <value>Létrehozás</value>
@@ -7463,10 +7463,10 @@
     <value>A szobának már van kijárata ezen nevek egyikével.</value>
   </data>
   <data name="NavMapChooseFrom" xml:space="preserve">
-    <value>Válaszd ki a szobát, ahonnan elérhető.</value>
+    <value>Válassza ki a szobát, ahonnan elérhető.</value>
   </data>
   <data name="NavMapFirstRoom" xml:space="preserve">
-    <value>Ez a térkép első szobája, ezért bejárat nélkül készül. Ha már létezik, nyiss hozzá utat egy másik szobából.</value>
+    <value>Ez a térkép első szobája, ezért bejárat nélkül készül. Ha már létezik, nyisson hozzá utat egy másik szobából.</value>
   </data>
   <data name="NavMapJoinByDbref" xml:space="preserve">
     <value>Vagy egy szoba dbrefje</value>
@@ -7481,7 +7481,7 @@
     <value>Ide: {0}, egy szoba a térképen kívül.</value>
   </data>
   <data name="NavMapNoSuchRoom" xml:space="preserve">
-    <value>{0} nem olyan szoba, amelyet láthatsz.</value>
+    <value>{0} nem olyan szoba, amelyet Ön láthat.</value>
   </data>
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Odamegyek</value>
@@ -7559,7 +7559,7 @@
     <value>Nincs ikon</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
-    <value>Adj nevet a típusnak.</value>
+    <value>Adjon nevet a típusnak.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
     <value>A típus csak betűket, számjegyeket, _ és - jelet tartalmazhat, és legfeljebb 32 karakter hosszú.</value>
@@ -7589,7 +7589,7 @@
     <value>Világtérkép</value>
   </data>
   <data name="NavMapWorldNote" xml:space="preserve">
-    <value>A világtérkép maga tárolja a helyeit: fesd a terepet, állíts falakat és nevezz el helyeket, mindegyikhez szoba nélkül.</value>
+    <value>A világtérkép maga tárolja a helyeit: fesse meg a terepet, állítson falakat és nevezzen el helyeket, mindegyikhez szoba nélkül.</value>
   </data>
   <data name="NavMapMakeWorld" xml:space="preserve">
     <value>Legyen világtérkép</value>
@@ -7607,10 +7607,10 @@
     <value>Út</value>
   </data>
   <data name="NavMapWaysNote" xml:space="preserve">
-    <value>Erről a helyről utak vezetnek. Távolíts el egyet, vagy adj hozzá újat lent.</value>
+    <value>Erről a helyről utak vezetnek. Távolítson el egyet, vagy adjon hozzá újat lent.</value>
   </data>
   <data name="NavMapNoWays" xml:space="preserve">
-    <value>Erről a helyről még nem vezet út. Adj hozzá egyet lent: hová vezet, és mik a nevei.</value>
+    <value>Erről a helyről még nem vezet út. Adjon hozzá egyet lent: hová vezet, és mik a nevei.</value>
   </data>
   <data name="NavMapWayLeads" xml:space="preserve">
     <value>{0} ide vezet: {1}</value>
@@ -7712,7 +7712,7 @@
     <value>Zárt</value>
   </data>
   <data name="NavMapSideLockNote" xml:space="preserve">
-    <value>Hogy ki haladhat át egy zárt oldalon, azt a játékban a @world/lock paranccsal adhatod meg.</value>
+    <value>Hogy ki haladhat át egy zárt oldalon, azt a játékban a @world/lock paranccsal adhatja meg.</value>
   </data>
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Mit lát az elutasított játékos</value>
@@ -7730,7 +7730,7 @@
     <value>Szoba ide, dbref szerint</value>
   </data>
   <data name="NavMapNotYourRoom" xml:space="preserve">
-    <value>{0} nem a te irányításod alatt álló szoba.</value>
+    <value>{0} nem az Ön irányítása alatt álló szoba.</value>
   </data>
   <data name="NavMapPlanCreateWorld" xml:space="preserve">
     <value>{0} legyen világtérkép</value>
@@ -7766,10 +7766,10 @@
     <value>Az elhelyezett szoba levétele innen: {0}</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
-    <value>Húzz egy szobát az áthelyezéséhez, vagy a kiválasztott szoba egy sarkát az átméretezéséhez. Billentyűzettel a nyilak mozgatják a kiválasztott szobát (Shifttel messzebb), a Ctrl+Shift a nyilakkal átméretezi.</value>
+    <value>Húzzon egy szobát az áthelyezéséhez, vagy a kiválasztott szoba egy sarkát az átméretezéséhez. Billentyűzettel a nyilak mozgatják a kiválasztott szobát (Shifttel messzebb), a Ctrl+Shift a nyilakkal átméretezi.</value>
   </data>
   <data name="NavMapMoveHintHex" xml:space="preserve">
-    <value>Húzz egy szobát, hogy másik hatszögre helyezd. Billentyűzettel a nyilak a kiválasztott szobát az abba az irányba eső következő hatszögre viszik; ahol abba az irányba két hatszög esik, a Shift a másikat választja.</value>
+    <value>Húzzon egy szobát, hogy másik hatszögre helyezze. Billentyűzettel a nyilak a kiválasztott szobát az abba az irányba eső következő hatszögre viszik; ahol abba az irányba két hatszög esik, a Shift a másikat választja.</value>
   </data>
   <data name="NavMapMovedTo" xml:space="preserve">
     <value>{0} áthelyezve ide: {1}, {2}.</value>
@@ -10687,10 +10687,10 @@
     <value>Csempekészlet</value>
   </data>
   <data name="NavMapTilesHelp" xml:space="preserve">
-    <value>A csempekészlet képként rajzolja meg a térkép helyeit. Válassz egyet, hogy alkalmazás előtt lásd a térképen.</value>
+    <value>A csempekészlet képként rajzolja meg a térkép helyeit. Válasszon egyet, hogy alkalmazás előtt lássa a térképen.</value>
   </data>
   <data name="NavMapTilesRoomsHelp" xml:space="preserve">
-    <value>A csempekészlet a térkép szobáit városként vagy épület belsejeként rajzolja meg, minden kijárathoz utcával vagy folyosóval. Válassz egyet, hogy alkalmazás előtt lásd a térképen.</value>
+    <value>A csempekészlet a térkép szobáit városként vagy épület belsejeként rajzolja meg, minden kijárathoz utcával vagy folyosóval. Válasszon egyet, hogy alkalmazás előtt lássa a térképen.</value>
   </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>A játék műfajához</value>
@@ -10699,7 +10699,7 @@
     <value>Más csempekészletek</value>
   </data>
   <data name="NavMapTilesNone" xml:space="preserve">
-    <value>Nincs telepített csempekészlet. Telepíts egy csempetérkép-csomagot, hogy a térkép helyei képként jelenjenek meg.</value>
+    <value>Nincs telepített csempekészlet. Telepítsen egy csempetérkép-csomagot, hogy a térkép helyei képként jelenjenek meg.</value>
   </data>
   <data name="NavMapTilesInherited" xml:space="preserve">
     <value>Mint a körülötte lévő térkép</value>
@@ -10744,7 +10744,7 @@
     <value>Saját színek</value>
   </data>
   <data name="NavMapPalettesHelp" xml:space="preserve">
-    <value>Módosítsd a csempekészlet színeit és a térkép fényét, és tartsd meg az eredményt ezen a térképen egy néven.</value>
+    <value>Módosítsa a csempekészlet színeit és a térkép fényét, és tartsa meg az eredményt ezen a térképen egy néven.</value>
   </data>
   <data name="NavMapPaletteName" xml:space="preserve">
     <value>Az új színek neve</value>
@@ -10810,7 +10810,7 @@
     <value>Egyes színek cseréje</value>
   </data>
   <data name="NavMapPaletteSwapHelp" xml:space="preserve">
-    <value>Kattints egy színre, hogy másikat válassz. Az árnyéka követi, a csúszkák nem változtatják.</value>
+    <value>Kattintson egy színre, hogy másikat válasszon. Az árnyéka követi, a csúszkák nem változtatják.</value>
   </data>
   <data name="NavMapPalettePutBack" xml:space="preserve">
     <value>{0} visszaállítása</value>
@@ -10822,7 +10822,7 @@
     <value>Színek, például #0f380f #8bac0f</value>
   </data>
   <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
-    <value>A térkép minden színe a listában hozzá legközelebbi lesz. Hagyd üresen, ha bármilyen szín lehet.</value>
+    <value>A térkép minden színe a listában hozzá legközelebbi lesz. Hagyja üresen, ha bármilyen szín lehet.</value>
   </data>
   <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
     <value>A(z) {0} nem olyan szín, mint a #3a5f8c.</value>
@@ -10897,7 +10897,7 @@
     <value>Ezeken a helyeken</value>
   </data>
   <data name="NavMapEffectChoose" xml:space="preserve">
-    <value>Válassz egy helyet a térképen a hozzáadáshoz.</value>
+    <value>Válasszon egy helyet a térképen a hozzáadáshoz.</value>
   </data>
   <data name="NavMapEffectAddPlace" xml:space="preserve">
     <value>{0} hozzáadása</value>
@@ -10918,7 +10918,7 @@
     <value>Típus, hely vagy terület nélkül mindenhol ott van.</value>
   </data>
   <data name="NavMapEffectNowhere" xml:space="preserve">
-    <value>Válassz típust vagy helyet, ahonnan a fény jön.</value>
+    <value>Válasszon típust vagy helyet, ahonnan a fény jön.</value>
   </data>
   <data name="NavMapEffectWind" xml:space="preserve">
     <value>Szél, nyugatról keletre</value>
@@ -11068,10 +11068,10 @@
     <value>Nincs megfelelő kép.</value>
   </data>
   <data name="NavMapItemPlacing" xml:space="preserve">
-    <value>Kattints a térképen oda, ahol ez álljon: {0}.</value>
+    <value>Kattintson a térképen oda, ahol ez álljon: {0}.</value>
   </data>
   <data name="NavMapItemMoving" xml:space="preserve">
-    <value>Kattints a térképen oda, ahová ez kerüljön: {0}.</value>
+    <value>Kattintson a térképen oda, ahová ez kerüljön: {0}.</value>
   </data>
   <data name="NavMapItemPutHere" xml:space="preserve">
     <value>Ide helyezem: {0}, {1}</value>
@@ -11098,7 +11098,7 @@
     <value>Tárgy eltávolítása</value>
   </data>
   <data name="NavMapItemNoGround" xml:space="preserve">
-    <value>Itt nincs terep: {0}, {1}. Előbb fesd meg.</value>
+    <value>Itt nincs terep: {0}, {1}. Előbb fesse meg.</value>
   </data>
   <data name="NavMapItemsHere" xml:space="preserve">
     <value>A térkép ezen részén</value>
@@ -11137,7 +11137,7 @@
     <value>A kép szürke másolata, ha az alak nem fal és tető. A fekete van elöl, a fehér hátul.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
-    <value>Válassz vagy tölts fel egy fájlt a médiatárból.</value>
+    <value>Válasszon vagy töltsön fel egy fájlt a médiatárból.</value>
   </data>
   <data name="NavMapItemOwnSave" xml:space="preserve">
     <value>Kép használata</value>
@@ -11155,7 +11155,7 @@
     <value>Kép a térképen</value>
   </data>
   <data name="NavMapRoomTileHelp" xml:space="preserve">
-    <value>Válaszd ki a szoba mellett álló épületet vagy a talajt, amelyen a szoba van.</value>
+    <value>Válassza ki a szoba mellett álló épületet vagy a talajt, amelyen a szoba van.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
     <value>A szoba típusa szerint</value>
@@ -11317,7 +11317,7 @@
     <value>Kattintson egy helyre a szerkesztéséhez, vagy válasszon ikont falak rajzolásához.</value>
   </data>
   <data name="NavMapRememberedHere" xml:space="preserve">
-    <value>A karaktered már látta ezt a helyet, de innen nem látja. A térkép nem mutatja, ki van ott.</value>
+    <value>A karaktere már látta ezt a helyet, de innen nem látja. A térkép nem mutatja, ki van ott.</value>
   </data>
   <data name="NavMapUnexplored" xml:space="preserve">
     <value>Sosem látott</value>
@@ -11434,13 +11434,13 @@
     <value>Táj készítése</value>
   </data>
   <data name="NavMapLandNote" xml:space="preserve">
-    <value>Megfest helyetted egy területet: tengert, folyókat, erdőket, hegyeket, falvakat és utakat vagy egy barlangot. Az új táj csatlakozik ahhoz, ami a terület körül már meg van festve. A térkép csak akkor változik, amikor alkalmazod a tervet.</value>
+    <value>Megfest Ön helyett egy területet: tengert, folyókat, erdőket, hegyeket, falvakat és utakat vagy egy barlangot. Az új táj csatlakozik ahhoz, ami a terület körül már meg van festve. A térkép csak akkor változik, amikor alkalmazza a tervet.</value>
   </data>
   <data name="NavMapLandArea" xml:space="preserve">
     <value>Terület</value>
   </data>
   <data name="NavMapLandChoose" xml:space="preserve">
-    <value>Kattints két sarokra a térképen</value>
+    <value>Kattintson két sarokra a térképen</value>
   </data>
   <data name="NavMapLandWhole" xml:space="preserve">
     <value>Az egész térkép</value>
@@ -11449,7 +11449,7 @@
     <value>{0} hely</value>
   </data>
   <data name="NavMapLandTooLarge" xml:space="preserve">
-    <value>A terület {0} helyből áll. Egyszerre legfeljebb {1} helyen készíthetsz tájat. Válassz kisebb területet.</value>
+    <value>A terület {0} helyből áll. Egyszerre legfeljebb {1} helyen készíthet tájat. Válasszon kisebb területet.</value>
   </data>
   <data name="NavMapLandWhat" xml:space="preserve">
     <value>Beállítások</value>
@@ -11536,22 +11536,22 @@
     <value>A táj készül…</value>
   </data>
   <data name="NavMapLandMade" xml:space="preserve">
-    <value>A táj a tervben van. Ha megváltoztatsz egy beállítást, a táj újra elkészül.</value>
+    <value>A táj a tervben van. Ha megváltoztat egy beállítást, a táj újra elkészül.</value>
   </data>
   <data name="NavMapLandSame" xml:space="preserve">
     <value>A táj már ilyen. Nincs mit változtatni.</value>
   </data>
   <data name="NavMapLandNoTerrain" xml:space="preserve">
-    <value>A térkép csempekészletében nincsenek képek nyílt tájhoz. Válaszd a barlangot fajtának, vagy válassz másik csempekészletet a térkép beállításaiban.</value>
+    <value>A térkép csempekészletében nincsenek képek nyílt tájhoz. Válassza a barlangot fajtának, vagy válasszon másik csempekészletet a térkép beállításaiban.</value>
   </data>
   <data name="NavMapLandNoCave" xml:space="preserve">
-    <value>A térkép csempekészletében nincsenek képek barlanghoz. Válaszd a nyílt tájat fajtának, vagy válassz másik csempekészletet a térkép beállításaiban.</value>
+    <value>A térkép csempekészletében nincsenek képek barlanghoz. Válassza a nyílt tájat fajtának, vagy válasszon másik csempekészletet a térkép beállításaiban.</value>
   </data>
   <data name="NavMapLandCorner" xml:space="preserve">
-    <value>Kattints a terület egyik sarkára a térképen.</value>
+    <value>Kattintson a terület egyik sarkára a térképen.</value>
   </data>
   <data name="NavMapLandCornerOther" xml:space="preserve">
-    <value>Kattints a terület átellenes sarkára.</value>
+    <value>Kattintson a terület átellenes sarkára.</value>
   </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Táj készítése {0} helyen</value>
@@ -11611,7 +11611,7 @@
     <value>Térkép</value>
   </data>
   <data name="NavMapNoChangesWorld" xml:space="preserve">
-    <value>Válassz egy helyet a térképen, hogy módosítsd a nevét, az oldalait vagy az ott álló szobát.</value>
+    <value>Válasszon egy helyet a térképen, hogy módosítsa a nevét, az oldalait vagy az ott álló szobát.</value>
   </data>
   <data name="NavMapZoom" xml:space="preserve">
     <value>Nagyítás</value>
@@ -11650,7 +11650,7 @@
     <value>Csempekészlet és színek</value>
   </data>
   <data name="NavMapMapNameMissing" xml:space="preserve">
-    <value>Adj nevet a térképnek.</value>
+    <value>Adjon nevet a térképnek.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Kategória</value>
@@ -11731,7 +11731,7 @@
     <value>Alkalmazott módosítások: {0} / {1}</value>
   </data>
   <data name="NavMapAppliedLeft" xml:space="preserve">
-    <value>A le nem futott módosítások még várnak. Újra áttekintheted és alkalmazhatod őket.</value>
+    <value>A le nem futott módosítások még várnak. Újra áttekintheti és alkalmazhatja őket.</value>
   </data>
   <data name="NavMapApplyStop" xml:space="preserve">
     <value>Leállítás</value>
@@ -11755,7 +11755,7 @@
     <value>A tömb ennél a cellánál kezdődik, és kelet és észak felé tart. Minden szoba össze lesz kötve a mellette lévőkkel. A névben a # jelzi a szoba számának helyét.</value>
   </data>
   <data name="NavMapDigTooMany" xml:space="preserve">
-    <value>Egyszerre legfeljebb {0} szobát áshatsz.</value>
+    <value>Egyszerre legfeljebb {0} szobát áshat.</value>
   </data>
   <data name="NavMapDigUp" xml:space="preserve">
     <value>Szobák délről északra</value>
@@ -11770,13 +11770,13 @@
     <value>Szobák összekötése kijáratokkal</value>
   </data>
   <data name="NavMapDrawConnectLocked" xml:space="preserve">
-    <value>Az egyik szobát nem módosíthatod, ezért semmi sem lett összekötve.</value>
+    <value>Az egyik szobát nem módosíthatja, ezért semmi sem lett összekötve.</value>
   </data>
   <data name="NavMapDrawConnectNone" xml:space="preserve">
     <value>Ezek a szobák már össze vannak kötve.</value>
   </data>
   <data name="NavMapDrawConnectTwo" xml:space="preserve">
-    <value>Húzz egyik szobából a másikba az összekötésükhöz.</value>
+    <value>Húzzon egyik szobából a másikba az összekötésükhöz.</value>
   </data>
   <data name="NavMapDrawConnected" xml:space="preserve">
     <value>{0} és {1} össze van kötve.</value>
@@ -11785,25 +11785,25 @@
     <value>Összekötött szobapárok: {0}</value>
   </data>
   <data name="NavMapDrawDug" xml:space="preserve">
-    <value>Új szobák: {0}. Mind ki van választva, így együtt nevezheted el és írhatod le őket.</value>
+    <value>Új szobák: {0}. Mind ki van választva, így együtt nevezheti el és írhatja le őket.</value>
   </data>
   <data name="NavMapDrawHintBlock" xml:space="preserve">
-    <value>Húzz téglalapot üres cellák fölé. Minden cella szobát kap, amelyet kijáratok kötnek a mellette lévő szobákhoz.</value>
+    <value>Húzzon téglalapot üres cellák fölé. Minden cella szobát kap, amelyet kijáratok kötnek a mellette lévő szobákhoz.</value>
   </data>
   <data name="NavMapDrawHintChoose" xml:space="preserve">
-    <value>Húzz téglalapot az együtt módosítandó szobák köré. A Shift lenyomásával a már kiválasztottakhoz adod őket.</value>
+    <value>Húzzon téglalapot az együtt módosítandó szobák köré. A Shift lenyomásával a már kiválasztottakhoz adja őket.</value>
   </data>
   <data name="NavMapDrawHintConnect" xml:space="preserve">
-    <value>Húzz egyik szobából a másikba, vagy több szobán át, hogy mindegyiket a következőhöz kösd.</value>
+    <value>Húzzon egyik szobából a másikba, vagy több szobán át, hogy mindegyiket a következőhöz kösse.</value>
   </data>
   <data name="NavMapDrawHintNone" xml:space="preserve">
-    <value>Kattints egy szobára a módosításához, húzd el a mozgatásához, vagy kattints egy üres helyre, hogy ott szobát áss. A Shift+kattintás több szobát választ ki.</value>
+    <value>Kattintson egy szobára a módosításához, húzza el a mozgatásához, vagy kattintson egy üres helyre, hogy ott szobát ásson. A Shift+kattintás több szobát választ ki.</value>
   </data>
   <data name="NavMapDrawHintPath" xml:space="preserve">
-    <value>Húzd végig üres cellákon. Minden cella szobát kap, amelyet kijáratok kötnek az előzőhöz. Kezdd egy szobán, hogy az újakat ahhoz kösd.</value>
+    <value>Húzza végig az egeret üres cellákon. Minden cella szobát kap, amelyet kijáratok kötnek az előzőhöz. Kezdje egy szobán, hogy az újakat ahhoz kösse.</value>
   </data>
   <data name="NavMapDrawHintPathPicture" xml:space="preserve">
-    <value>Kattints egy szabad helyre, hogy a kiválasztotthoz kötött szobát áss, vagy húzz bármelyik szobából egy szabad helyre.</value>
+    <value>Kattintson egy szabad helyre, hogy a kiválasztotthoz kötött szobát ásson, vagy húzzon bármelyik szobából egy szabad helyre.</value>
   </data>
   <data name="NavMapDrawName" xml:space="preserve">
     <value>Szoba #</value>
@@ -11842,7 +11842,7 @@
     <value>Leírás ezekhez a szobákhoz</value>
   </data>
   <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
-    <value>Hagyd üresen, hogy minden szoba megtartsa a saját leírását.</value>
+    <value>Hagyja üresen, hogy minden szoba megtartsa a saját leírását.</value>
   </data>
   <data name="NavMapGroupDiffer" xml:space="preserve">
     <value>Nem mindegyiknél azonos</value>
@@ -11854,16 +11854,16 @@
     <value>Ezek a szobák már mind össze vannak kötve, vagy egyik sincs egy másik mellett.</value>
   </data>
   <data name="NavMapGroupLocked" xml:space="preserve">
-    <value>Szobák, amelyeket nem módosíthatsz: {0}. Ezek maradnak, ahogy vannak.</value>
+    <value>Szobák, amelyeket nem módosíthat: {0}. Ezek maradnak, ahogy vannak.</value>
   </data>
   <data name="NavMapGroupMove" xml:space="preserve">
-    <value>Húzd el az egyik szobát a térképen, és mind vele mozdul.</value>
+    <value>Húzza el az egyik szobát a térképen, és mind vele mozdul.</value>
   </data>
   <data name="NavMapGroupNames" xml:space="preserve">
     <value>Nevek</value>
   </data>
   <data name="NavMapGroupNamesCount" xml:space="preserve">
-    <value>Nevek: {0}, szobák: {1}. Írj minden sorba egy nevet.</value>
+    <value>Nevek: {0}, szobák: {1}. Írjon minden sorba egy nevet.</value>
   </data>
   <data name="NavMapGroupNamesHelp" xml:space="preserve">
     <value>Soronként egy név, abban a sorrendben, ahogy a szobák a térképen állnak: fentről lefelé és balról jobbra.</value>
@@ -11890,16 +11890,16 @@
     <value>Kitöltés</value>
   </data>
   <data name="NavMapPaintHintArea" xml:space="preserve">
-    <value>Húzz téglalapot a térképen, hogy minden benne lévő helyet befess.</value>
+    <value>Húzzon téglalapot a térképen, hogy minden benne lévő helyet befessen.</value>
   </data>
   <data name="NavMapPaintHintBrush" xml:space="preserve">
-    <value>Húzd az egeret a térképen a festéshez.</value>
+    <value>Húzza az egeret a térképen a festéshez.</value>
   </data>
   <data name="NavMapPaintHintFill" xml:space="preserve">
-    <value>Kattints egy helyre, hogy befesd a vele összefüggő, azonos terepű helyekkel együtt.</value>
+    <value>Kattintson egy helyre, hogy befesse a vele összefüggő, azonos terepű helyekkel együtt.</value>
   </data>
   <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Válassz tereptípust, majd lent egy eszközt, és húzd az egeret a térképen. A „Törlés” eltávolítja a terepet.</value>
+    <value>Válasszon tereptípust, majd lent egy eszközt, és húzza az egeret a térképen. A „Törlés” eltávolítja a terepet.</value>
   </data>
   <data name="NavMapPaintNumbers" xml:space="preserve">
     <value>Festés koordináták szerint</value>
