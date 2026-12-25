@@ -153,7 +153,8 @@
     {
         public OwnPicture() { }
 
-        public OwnPicture(string id, MapPictureSpec spec) => (Id, Name, Address, Tiles, Frames) = (id, spec.Name ?? id, spec.Asset, spec.Tiles, spec.Frames);
+        public OwnPicture(string id, MapPictureSpec spec) => 
+            (Id, Name, Address, Tiles, Frames, Depth, DepthAddress, Float) = (id, spec.Name ?? id, spec.Asset, spec.Tiles, spec.Frames, spec.Depth, spec.DepthAsset ?? "", spec.Float);
 
         /// <summary>What it is kept under; null for a new one.</summary>
         public string? Id { get; }
@@ -161,8 +162,11 @@
         public string Address { get; set; } = "";
         public double Tiles { get; set; } = 1;
         public int Frames { get; } = 1;
+        public double Depth { get; set; }
+        public string DepthAddress { get; set; } = "";
+        public double Float { get; set; }
 
-        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames).Write());
+        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames, Depth, DepthAddress.Trim() is { Length: > 0 } depth ? depth : null, Float).Write());
     }
 
     private MapPictureGroup? Own => Tiles is { } tiles ? MapPictureShelf.Own(tiles, Loc["NavMapItemOwn"]) : null;
@@ -238,6 +242,18 @@
                 <MudNumericField T="double" @bind-Value="picture.Tiles" Label="@Loc["NavMapItemOwnWidth"]" Variant="Variant.Outlined"
                                  Min="MapPictureSpec.LeastTiles" Max="MapPictureSpec.MostTiles" Step="0.25" Immediate="true" />
             </div>
+            <div class="map-items-row">
+                <MudNumericField T="double" @bind-Value="picture.Depth" Label="@Loc["NavMapItemOwnDepth"]" Variant="Variant.Outlined"
+                                 Min="0" Max="MapPictureSpec.MostDepth" Step="0.25" Immediate="true" />
+                <MudNumericField T="double" @bind-Value="picture.Float" Label="@Loc["NavMapItemOwnFloat"]" Variant="Variant.Outlined"
+                                 Min="0" Max="MapPictureSpec.MostFloat" Step="0.25" Immediate="true" />
+            </div>
+            <p class="map-items-note">@Loc["NavMapItemOwnDepthNote"]</p>
+            @if (picture.Depth > 0)
+            {
+                <p class="map-items-note"><strong>@Loc["NavMapItemOwnDepthFile"]</strong><br />@Loc["NavMapItemOwnDepthFileNote"]</p>
+                <ImageUrlField Label="@Loc["NavMapItemOwnDepthFile"]" Value="@picture.DepthAddress" ValueChanged="address => picture.DepthAddress = address" Accept=".png,.gif,.webp" Placeholder="/api/wiki-assets/…" />
+            }
             @if (picture.Address.Length > 0 && picture.Spec is Error<string>)
             {
                 <p class="map-items-problem" role="alert">@Loc["NavMapItemOwnLibrary"]</p>

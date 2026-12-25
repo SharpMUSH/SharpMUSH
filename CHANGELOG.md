@@ -65,6 +65,8 @@ Two version numbers matter:
   map has a searchable list of every set's pictures; click to place one, then name, size, move or remove it. A map can have
   uploaded pictures of its own, in ``MAP`PICTURES`<name>``, and a terrain type can take a picture of another set. Items are
   the `tile` and `tile_size` of a place's `render` data. See `help world tile items` and `help world own pictures`.
+  An uploaded picture can have a depth, for walls and a roof in the 2.5D and 3D views, a depth picture for another shape,
+  and a height above the ground.
 - A World map can differ between realities (`@reality`): places, walls, names and data painted for one alone, and tile
   sets, colours, effects and legend of its own under ``MAP`REALITY`<reality>``. The World map draws one reality at a time
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
@@ -90,6 +92,10 @@ Two version numbers matter:
 - On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
 - `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
   of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
+- `mapimage()` draws part of a World map with the map's tile set and returns the address of the picture, for `image()`,
+  `figure()` and other functions that show pictures. The picture shows only what the player may see. It can use any
+  palette of the map, be up to 1024 by 1024 pixels, and be animated. An attribute can change what each place is drawn
+  as. See `help mapimage()`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a

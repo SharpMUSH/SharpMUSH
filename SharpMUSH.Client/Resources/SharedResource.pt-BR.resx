@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Largura em lugares</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Profundidade em quadros</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Quadros acima do chão</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>A profundidade é para as visões 2,5D e 3D. A imagem recebe uma parede frontal e um telhado plano.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Imagem de profundidade (opcional)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Uma cópia cinza da imagem, para uma forma que não seja parede e telhado. Preto é a frente e branco é o fundo.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Escolha ou envie um arquivo da biblioteca de mídia.</value>
   </data>

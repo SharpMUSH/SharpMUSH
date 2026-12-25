@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Szélesség helyekben</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Mélység mezőben</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Mező a talaj felett</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>A mélység a 2,5D és a 3D nézethez kell. A kép elülső falat és lapos tetőt kap.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Mélységkép (nem kötelező)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>A kép szürke másolata, ha az alak nem fal és tető. A fekete van elöl, a fehér hátul.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Válassz vagy tölts fel egy fájlt a médiatárból.</value>
   </data>

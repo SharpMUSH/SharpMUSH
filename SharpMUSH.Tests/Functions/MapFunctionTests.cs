@@ -174,6 +174,20 @@ public class MapFunctionTests
 	}
 
 	[Test]
+	public async Task MapimageSaysWhyThereIsNoPicture()
+	{
+		var (_, gate, _, _) = await Town();
+		var loose = await Eval($"dig({TestIsolationHelpers.GenerateUniqueName("Loose")})");
+
+		await Assert.That(await Eval($"mapimage(,{loose})")).IsEqualTo("#-1 NOT ON A MAP");
+		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo("#-1 NOT A WORLD MAP");
+		await Assert.That(await Eval($"mapimage(,{gate},31)")).IsEqualTo("#-1 BAD WIDTH");
+		await Assert.That(await Eval($"mapimage(,{gate},,1025)")).IsEqualTo("#-1 BAD HEIGHT");
+		await Assert.That(await Eval($"mapimage(,{gate},,,json(object,mark,json(string,castle)))")).IsEqualTo("#-1 BAD MARK");
+		await Assert.That(await Eval($"mapimage(,{gate},,,json(object,size,3))")).StartsWith("#-1");
+	}
+
+	[Test]
 	public async Task ARoomHasItsTypesToneItsNameAndALinkForWhoMayGoThere()
 	{
 		var (map, gate, shop, _) = await Town();

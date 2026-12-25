@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Ширина в места</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Дълбочина в полета</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Полета над земята</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Дълбочината е за изгледите 2,5D и 3D. Картината получава предна стена и плосък покрив.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Картина на дълбочината (по избор)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Сиво копие на картината за форма, различна от стена и покрив. Черното е отпред, а бялото е отзад.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Изберете или качете файл от медийната библиотека.</value>
   </data>

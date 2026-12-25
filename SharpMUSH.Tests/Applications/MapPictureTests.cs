@@ -292,6 +292,114 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(await scene.Pictures.PictureAsync("../key", default) is NotFound).IsTrue();
 	}
 
+	// ── One picture, as mapimage() asks for it ──────────────────────────────
+
+	private static async Task<Result<string>> ImageAsync(Scene scene, MapImageSpec spec, AnySharpObject? viewer = null) =>
+		await scene.Pictures.ImageAsync(scene.Reader, viewer ?? scene.Viewer, 50, spec, null, default);
+
+	private static async Task<byte[]> DrawnAsync(Scene scene, string address) =>
+		(await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(address), default)).Expect<byte[]>();
+
+	/// <summary>The colour of a pixel, as red, green, blue and alpha.</summary>
+	private static (byte, byte, byte, byte) At(TilePicture picture, int x, int y) =>
+		picture.Pixels.AsSpan((y * picture.Width + x) * 4, 4) is var pixel ? (pixel[0], pixel[1], pixel[2], pixel[3]) : default;
+
+	[Test]
+	public async Task AnImageHasTheSizeAskedForAndTheMapsColours()
+	{
+		var scene = await SceneAsync();
+
+		var address = (await ImageAsync(scene, new((20, 20, 0), 200, 100))).Expect<string>();
+		var day = (await ImageAsync(scene, new((20, 20, 0), 200, 100) { Palette = "day" })).Expect<string>();
+
+		await Assert.That(address).StartsWith("/api/map-pictures/").And.EndsWith(".webp");
+		await Assert.That((await ImageAsync(scene, new((20, 20, 0), 200, 100))).Expect<string>()).IsEqualTo(address).Because("the same picture has the same address");
+		var (autumn, green) = (new TilePictureCodec().Read(await DrawnAsync(scene, address)).Expect<TilePicture>(), new TilePictureCodec().Read(await DrawnAsync(scene, day)).Expect<TilePicture>());
+		await Assert.That((autumn.Width, autumn.Height)).IsEqualTo((200, 100));
+		await Assert.That(Enumerable.Range(0, 200 * 100).Any(at => autumn.Pixels[at * 4 + 3] != 255)).IsFalse().Because("there is land in the whole picture");
+		await Assert.That(autumn.Pixels.SequenceEqual(green.Pixels)).IsFalse().Because("the map's own palette is autumn");
+	}
+
+	[Test]
+	public async Task AnImageNearTheSideOfTheMapShowsNothingPastTheMap()
+	{
+		var scene = await SceneAsync();
+
+		var corner = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, new((0, 0, 0), 160, 160))).Expect<string>())).Expect<TilePicture>();
+		var all = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, new((0, 0, 0), 1024, 1024) { Tile = 16 })).Expect<string>())).Expect<TilePicture>();
+
+		await Assert.That((corner.Width, corner.Height)).IsEqualTo((160, 160));
+		await Assert.That((int)At(corner, 80, 80).Item4).IsEqualTo(255);
+		await Assert.That((all.Width, all.Height)).IsEqualTo((1024, 1024)).Because("the map is 70 tiles of 16 pixels across, which is more");
+	}
+
+	[Test]
+	public async Task AnImageShowsOnlyWhatTheViewerMaySee()
+	{
+		var scene = await SceneAsync();
+		var spec = new MapImageSpec((60, 60, 0), 100, 100);
+
+		var (viewer, builder) = ((await ImageAsync(scene, spec)).Expect<string>(), (await ImageAsync(scene, spec, scene.Builder)).Expect<string>());
+
+		await Assert.That(builder).IsNotEqualTo(viewer).Because("only the builder is told that this place is a village");
+	}
+
+	[Test]
+	public async Task AnImageDrawsEachPlaceAsTheCallerSays()
+	{
+		var scene = await SceneAsync();
+		var asked = new HashSet<(int, int)>();
+		var spec = new MapImageSpec((20, 20, 0), 96, 96);
+		ValueTask<MapCellDto?> Change(MapCellDto place)
+		{
+			asked.Add((place.X, place.Y));
+			return ValueTask.FromResult((place.X, place.Y) switch
+			{
+				(20, 20) => null,
+				(21, 20) => place with { Type = "water" },
+				_ => place,
+			});
+		}
+
+		var plain = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, spec)).Expect<string>())).Expect<TilePicture>();
+		var changed = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, spec with { Change = Change })).Expect<string>())).Expect<TilePicture>();
+
+		await Assert.That((int)At(plain, 48, 48).Item4).IsEqualTo(255);
+		await Assert.That((int)At(changed, 48, 48).Item4).IsEqualTo(0).Because("the place in the middle is left out");
+		await Assert.That(At(changed, 48 + 16, 48)).IsNotEqualTo(At(plain, 48 + 16, 48)).Because("the place to the east is water");
+		await Assert.That(asked.Contains((20, 20)) && asked.Contains((17, 17)) && asked.Count <= 9 * 9).IsTrue().Because("only the places in the picture are asked about");
+	}
+
+	[Test]
+	public async Task AMovingImageHasEveryFrame()
+	{
+		var scene = await SceneAsync();
+		var spec = new MapImageSpec((20, 20, 0), 96, 96) { Change = place => ValueTask.FromResult<MapCellDto?>(place with { Type = "water" }) };
+
+		var (still, moving) = (await DrawnAsync(scene, (await ImageAsync(scene, spec)).Expect<string>()), await DrawnAsync(scene, (await ImageAsync(scene, spec with { Moving = true })).Expect<string>()));
+
+		await Assert.That(Frames(still)).IsLessThanOrEqualTo(1);
+		await Assert.That(Frames(moving)).IsEqualTo(2);
+
+		static int Frames(byte[] file)
+		{
+			using var codec = SkiaSharp.SKCodec.Create(new MemoryStream(file));
+			return codec.FrameCount;
+		}
+	}
+
+	[Test]
+	public async Task AnImageThatCanNotBeDrawnSaysWhy()
+	{
+		var scene = await SceneAsync();
+		var spec = new MapImageSpec((20, 20, 0), 96, 96);
+
+		await Assert.That((await ImageAsync(scene, spec with { Palette = "winter" })).Expect<Error<string>>().Value).IsEqualTo("#-1 NO SUCH PALETTE");
+		await Assert.That((await ImageAsync(scene, spec with { Change = _ => ValueTask.FromResult<MapCellDto?>(null) })).Expect<Error<string>>().Value).IsEqualTo("#-1 NOTHING TO DRAW");
+		await scene.Tiles.ReplacePackageSetsAsync("small-land", []);
+		await Assert.That((await ImageAsync(scene, spec)).Expect<Error<string>>().Value).IsEqualTo("#-1 NO TILE SET");
+	}
+
 	[Test]
 	public async Task ViewersShareWhatTheyBothSeeAndNothingElse()
 	{
@@ -515,6 +623,29 @@ public sealed class MapPictureTests : IDisposable
 
 		await Assert.That((await StandingAsync(scene, scene.Builder)).Count).IsEqualTo(without + 1);
 		await Assert.That((await StandingAsync(scene, scene.Builder, new(null, null, Pictures: new Dictionary<string, string> { ["balloon"] = "" }))).Count).IsEqualTo(without);
+	}
+
+	[Test]
+	public async Task AMapsOwnPictureCanHaveADepthAndStandAboveTheGround()
+	{
+		var hall = new byte[4 * 6 * 4];
+		Array.Fill(hall, (byte)255);
+		// The left half of the depth picture is black, and the right half is white.
+		var halves = new byte[2 * 1 * 4];
+		Array.Fill(halves, (byte)255, 4, 4);
+
+		var flat = TileSet.Of("hall", new(4, 6, hall), new("hall.png"));
+		var walls = TileSet.Of("hall", new(4, 6, hall), new("hall.png", Depth: 0.5));
+		var drawn = TileSet.Of("hall", new(4, 6, hall), new("hall.png", Depth: 0.5, DepthAsset: "depth.png"), new(2, 1, halves));
+		var above = TileSet.Of("hall", new(4, 6, hall), new("hall.png", Float: 1.5));
+
+		await Assert.That(Cover(flat).Back).IsNull();
+		await Assert.That(Rows(walls)).IsEquivalentTo([3, 2, 1, 1, 1, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("the roof is the top two rows, two pixels deep");
+		await Assert.That(Cover(drawn).Back!.Pixels[..4]).IsEquivalentTo([1, 1, 3, 3], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("white is half a tile back");
+		await Assert.That((Cover(above).Height, Cover(above).Spec.Float, Cover(above).Spec.Casts)).IsEqualTo((12, 1.5, false)).Because("six empty rows are below it");
+
+		static TileSet.Cover Cover(TileSet set) => set.Grounds.Single().Cover.Single();
+		static int[] Rows(TileSet set) => [.. Cover(set).Back!.Pixels.Where((_, at) => at % 4 == 0)];
 	}
 
 	[Test]

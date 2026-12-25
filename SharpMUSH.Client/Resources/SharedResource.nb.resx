@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Bredde i steder</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Dybde i ruter</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Ruter over bakken</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Dybden brukes i 2,5D- og 3D-visningen. Bildet får en frontvegg og et flatt tak.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Dybdebilde (valgfritt)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>En grå kopi av bildet, for en annen form enn en vegg og et tak. Svart er foran, og hvitt er bak.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Velg eller last opp en fil i mediebiblioteket.</value>
   </data>

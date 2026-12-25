@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Širina u mjestima</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Dubina u poljima</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Polja iznad tla</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Dubina služi za prikaze 2,5D i 3D. Slika dobiva prednji zid i ravan krov.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Slika dubine (neobavezno)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Siva kopija slike, za oblik koji nije zid i krov. Crno je sprijeda, a bijelo straga.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Odaberite ili prenesite datoteku iz medijske biblioteke.</value>
   </data>

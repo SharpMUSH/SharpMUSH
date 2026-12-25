@@ -94,14 +94,16 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 
 	/// <summary>
 	/// The picture a map brings as number <paramref name="at"/> of its own, made ready as if it were a set of its own; null when
-	/// the media library has no such file or it is no picture. Its page comes after those of the installed sets.
+	/// the media library has no such file or it is not a picture. Its page comes after those of the installed sets.
 	/// </summary>
 	internal async ValueTask<(TileSet Source, int Page)?> OwnAsync(string id, MapPictureSpec spec, int at, CancellationToken ct)
 	{
 		var page = (await LoadAsync()).Sets.Count + 1 + at;
 		if (page >= TileSet.PageSize) return null;
 		if (_own.TryGetValue((id, spec), out var known)) return known is null ? null : (known, page);
-		var set = await assets.OpenAsync(spec.AssetId, ct) is OpenedWikiAsset opened && await OwnAsync(opened, id, spec, ct) is TileSet read ? read : null;
+		var set = await LibraryAsync(spec.AssetId, ct) is { } picture
+			? TileSet.Of(id, picture, spec, spec.DepthAssetId is { } depth ? await LibraryAsync(depth, ct) : null)
+			: null;
 		// Few maps bring many; past this the oldest are as likely to be asked for again as any.
 		if (_own.Count >= MaxOwn) _own.Clear();
 		_own[(id, spec)] = set;
@@ -115,13 +117,15 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 
 	private readonly ConcurrentDictionary<(string Id, MapPictureSpec Spec), TileSet?> _own = [];
 
-	private async ValueTask<TileSet?> OwnAsync(OpenedWikiAsset opened, string id, MapPictureSpec spec, CancellationToken ct)
+	/// <summary>A picture in the media library; null when there is no such file, it is too large, or it is not a picture.</summary>
+	private async ValueTask<TilePicture?> LibraryAsync(string asset, CancellationToken ct)
 	{
+		if (await assets.OpenAsync(asset, ct) is not OpenedWikiAsset opened) return null;
 		await using var content = opened.Content;
 		if (opened.Asset.SizeBytes > MaxOwnBytes) return null;
 		using var bytes = new MemoryStream();
 		await content.CopyToAsync(bytes, ct);
-		return codec.Read(bytes.ToArray()) is TilePicture picture ? TileSet.Of(id, picture, spec) : null;
+		return codec.Read(bytes.ToArray()) is TilePicture picture ? picture : null;
 	}
 
 	/// <summary>Every picture of the set that may stand on a place of any map.</summary>
@@ -194,8 +198,11 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 	/// <inheritdoc cref="ITilePictureCodec.Read"/>
 	public Result<TilePicture> Read(byte[] file) => codec.Read(file);
 
-	/// <inheritdoc cref="ITilePictureCodec.Write"/>
+	/// <inheritdoc cref="ITilePictureCodec.Write(TilePicture, bool)"/>
 	public byte[] Write(TilePicture picture, bool painted) => codec.Write(picture, painted);
+
+	/// <inheritdoc cref="ITilePictureCodec.Write(IReadOnlyList{TilePicture}, TimeSpan, bool)"/>
+	public byte[] Write(IReadOnlyList<TilePicture> frames, TimeSpan each, bool painted) => codec.Write(frames, each, painted);
 
 	/// <summary>The sets as stored, for a plan.</summary>
 	public ValueTask<TileMapsData> GetStoredAsync() => LoadAsync();
