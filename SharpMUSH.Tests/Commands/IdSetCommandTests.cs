@@ -101,8 +101,13 @@ public class IdSetCommandTests : ServerTestBase
 		await Assert.That(Heard(_mira, _seen, board)).IsTrue();
 		await AsMira($"@ids {_board}");
 		await Assert.That(Heard(_mira, $"Id sets on {board}", _posts)).IsTrue();
-		await Cmd($"@ids/define {_posts}={_board}");
-		await Assert.That(Notifications.For(WebAppFactoryArg.ExecutorDBRef).Any(line => line.Contains($"Id set {_posts} is owned by {board}"))).IsTrue();
+
+		// Every test shares God, so a wizard of this test's own hears the answer.
+		var wizard = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(WebAppFactoryArg.Services, Mediator, ConnectionService, "IdWizard");
+		await Cmd($"@set #{wizard.DbRef.Number}=WIZARD");
+		await CmdAs(wizard.DbRef, wizard.Handle, $"@ids/define {_posts}={_board}");
+		await Assert.That(string.Join('\n', Notifications.For(wizard.DbRef))).Contains($"Id set {_posts} is owned by {board}");
+		await ConnectionService.Disconnect(wizard.Handle);
 	}
 
 	[Test]
