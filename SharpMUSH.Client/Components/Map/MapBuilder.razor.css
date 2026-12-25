@@ -11,7 +11,8 @@
 	gap: var(--space-3);
 }
 
-.map-builder-title {
+.map-builder-title,
+.map-builder-section ::deep .map-builder-title {
 	margin: 0;
 	font: 600 var(--text-base)/1.3 var(--font-ui);
 }
@@ -98,6 +99,21 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-4);
+}
+
+.map-review-painted {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-5);
+	margin: 0 0 var(--space-3);
+	padding: 0;
+	list-style: none;
+}
+
+.map-review-more > summary {
+	width: fit-content;
+	color: var(--text-dim);
+	cursor: pointer;
 }
 
 .map-review-commands {
@@ -200,7 +216,8 @@
 }
 
 .map-builder-row--numbers ::deep .mud-input-control,
-.map-builder-section ::deep .map-builder-row--numbers .mud-input-control {
+.map-builder-section ::deep .map-builder-row--numbers .mud-input-control,
+.map-builder-section ::deep .map-land-numbers .mud-input-control {
 	flex: 1 1 4rem;
 }
 
@@ -251,6 +268,12 @@
 	image-rendering: pixelated;
 	border-radius: 4px;
 	background: var(--surface-2);
+}
+
+/* The form that makes land. */
+.map-builder-section ::deep .map-land {
+	display: grid;
+	gap: var(--space-3);
 }
 
 /* A palette's own editor. */

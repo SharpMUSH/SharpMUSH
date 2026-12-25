@@ -47,6 +47,7 @@
         @Tray()
         @LevelEditor()
         @World()
+        @MakeLand()
         @Settings()
         @Checks()
         <div class="map-builder-footer">
@@ -101,7 +102,7 @@
     /// <summary>The plan changed: the page draws the map again, and chooses <c>string</c> when given (a room just dug).</summary>
     [Parameter] public EventCallback<string?> OnChanged { get; set; }
 
-    /// <summary>Whether the next place chosen gets an item (<see cref="Placing"/>) changed.</summary>
+    /// <summary>Raised when <see cref="Placing"/> or the area for new land changes.</summary>
     [Parameter] public EventCallback OnPlacing { get; set; }
 
     /// <summary>A place was chosen from a list here.</summary>
@@ -840,11 +841,17 @@
     private MapPictureShelf? _shelf;
     private MapPictureShelf Shelf => _shelf ??= new(Api);
 
-    /// <summary>The next place chosen gets the picture a builder took, or the item they are moving.</summary>
-    public bool Placing => _tool.Placing && !_reviewing;
+    private MapLandTool? _land;
+    private MapLandTool Land => _land ??= new(Api);
 
-    /// <summary>What is being placed is an item that is already on the map.</summary>
-    public bool Moving => _tool.From is not null;
+    /// <summary>The next click on the map places a picture or a moved item, or sets a corner of the area for new land.</summary>
+    public bool Placing => (_tool.Placing || Land.Picking) && !_reviewing;
+
+    /// <summary>Whether the builder is placing the same picture on several places, one after another.</summary>
+    public bool Repeats => !Land.Picking && _tool.From is null;
+
+    /// <summary>The area for new land, which the map outlines; null while the form is closed.</summary>
+    public LandArea? Area => _reviewing ? null : Land.Outline;
 
     /// <summary>The picture goes on being put down until it is stopped.</summary>
     public bool KeepPlacing
@@ -858,19 +865,26 @@
     }
 
     /// <summary>What the page says over the map while <see cref="Placing"/>.</summary>
-    public string PlacingText => _tool.Problem ?? (_tool.From is { } from
+    public string PlacingText => Land.Picking ? Loc[Land.HasCorner ? "NavMapLandCornerOther" : "NavMapLandCorner"].Value : _tool.Problem ?? (_tool.From is { } from
         ? Loc["NavMapItemMoving", from.Name ?? MapNames.Picture(from.Tile!, Layout.Map.Tiles)].Value
         : Loc["NavMapItemPlacing", MapNames.Picture(_tool.Tile ?? "", Layout.Map.Tiles)].Value);
 
     public void StopPlacing()
     {
         _tool.Stop();
+        Land.StopPicking();
         StateHasChanged();
     }
 
-    /// <summary>Puts what is being placed on the place at (x, y).</summary>
+    /// <summary>Places the picture or item at (x, y), or uses that place as a corner of the area for new land.</summary>
     public async Task PlaceAsync(int x, int y)
     {
+        if (Land.Picking)
+        {
+            Land.Choose(x, y);
+            await OnPlacing.InvokeAsync();
+            return;
+        }
         if (PlaceAt(x, y) is not { } place)
         {
             _tool.Problem = Loc["NavMapItemNoGround", x, y].Value;
@@ -891,15 +905,37 @@
     {
         if (Layout.Space is null || Layout.HasWays || Layout.Map.Tiles is not { Set: not null } tiles) return;
         <MapItems Plan="Plan" Tool="_tool" Shelf="Shelf" Level="Level" Tiles="tiles" Cells="Cells" Place="@(Cell is var (x, y) ? ((int)x, (int)y) : null)"
-                  OnPlace="at => PlaceAsync(at.X, at.Y)" OnChoosePlace="OnChoosePlace" OnPlacing="OnPlacing" OnChanged="() => OnChanged.InvokeAsync(null)" />
+                  OnPlace="at => PlaceAsync(at.X, at.Y)" OnChoosePlace="OnChoosePlace" OnPlacing="PlacingItemAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
     };
+
+    private Task PlacingItemAsync()
+    {
+        Land.StopPicking();
+        return OnPlacing.InvokeAsync();
+    }
+
+    /// <summary>The form that makes land. Graph maps don't have it, because their places have no grid.</summary>
+    private RenderFragment MakeLand() => __builder =>
+    {
+        if (Layout.Space is not { } space || Layout.HasWays) return;
+        <section class="map-builder-section" aria-labelledby="map-land-title">
+            <MapLand Plan="Plan" Tool="Land" Space="space" Level="Level" Written="@Layout.Map.Tiles?.Land" Middle="@(Cells is { } cells ? ((cells.Left + cells.Right) / 2, (cells.Bottom + cells.Top) / 2) : null)"
+                     OnArea="AreaAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
+        </section>
+    };
+
+    private Task AreaAsync()
+    {
+        if (Land.Picking) _tool.Stop();
+        return OnPlacing.InvokeAsync();
+    }
 
     private RenderFragment Settings() => __builder =>
     {
         <section class="map-builder-section" aria-labelledby="map-settings-title">
             <div class="map-builder-row">
                 <h3 id="map-settings-title" class="map-builder-title">@Loc["NavMapSettings"]</h3>
-                <MudButton Variant="Variant.Outlined" aria-expanded="@(_settingsOpen ? "true" : "false")" aria-controls="map-settings-body"
+                <MudButton Variant="Variant.Outlined" aria-expanded="@(_settingsOpen ? "true" : "false")" aria-controls="map-settings-body" aria-describedby="map-settings-title"
                            OnClick="ToggleSettingsAsync">@Loc[_settingsOpen ? "NavMapSettingsHide" : "NavMapSettingsShow"]</MudButton>
             </div>
             @if (_settingsOpen)
@@ -1455,6 +1491,7 @@
             change.Other ?? Loc["NavMapSeenWhole"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
+        { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
         { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Layout.Map.Tiles)],
@@ -1485,7 +1522,23 @@
                             <strong>@Title(change)</strong>
                             <MudButton Variant="Variant.Outlined" Size="Size.Small" Disabled="_applying" OnClick="() => DropAsync(change.Key)">@Loc["NavMapDrop"]</MudButton>
                         </div>
-                        <pre class="map-review-commands">@string.Join("\n", change.Steps.Select(step => Plan.Show(step.Command)))</pre>
+                        @if (change.Painted.Count > 0)
+                        {
+                            <ul class="map-review-painted">
+                                @foreach (var (type, places) in change.Painted)
+                                {
+                                    <li>@TerrainName(type) <span class="map-builder-dim">@places.ToString("N0", CultureInfo.CurrentCulture)</span></li>
+                                }
+                            </ul>
+                            <details class="map-review-more">
+                                <summary>@Loc["NavMapShowCommand"]</summary>
+                                @CommandsOf(change)
+                            </details>
+                        }
+                        else
+                        {
+                            @CommandsOf(change)
+                        }
                     </li>
                 }
             </ol>
@@ -1497,6 +1550,12 @@
             </div>
         </section>
     };
+
+    private RenderFragment CommandsOf(MapChange change) =>
+        @<pre class="map-review-commands">@string.Join("\n", change.Steps.Select(step => Plan.Show(step.Command)))</pre>;
+
+    private string TerrainName(string type) =>
+        Layout.Map.Legend.FirstOrDefault(entry => entry.Type == type) is { } entry && entry.Label != type ? entry.Label : MapNames.Words(type);
 
     /// <summary>The plan builds more than the builder's quota allows: the game would refuse it part way.</summary>
     private bool OverQuota => Plan.Map.BuildsLeft is { } left && Plan.Builds > left;
@@ -1527,9 +1586,10 @@
                     applied.Add(new(Title(change), MapAppliedState.NotRun, null));
                     continue;
                 }
+                var before = Plan.ReadBefore(change) is { } read && await Commands.EvaluateAsync(read, character: Character) is PortalCommandResponse { Result: { } rows } ? rows : null;
                 var error = await RunAsync(change, made);
                 failed = error is not null;
-                applied.Add(new(Title(change), failed ? MapAppliedState.Failed : MapAppliedState.Done, error));
+                applied.Add(new(Title(change), failed ? MapAppliedState.Failed : MapAppliedState.Done, error) { Undo = failed ? [] : Plan.Undo(change, before) });
             }
         }
         finally

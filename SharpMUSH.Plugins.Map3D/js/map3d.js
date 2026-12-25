@@ -233,13 +233,21 @@ class Map3D {
 		return false;
 	}
 
-	/** What stands on a level, in cells: where its foot is, its lamps and first frame, its size and its part of the sheet. */
+	/**
+	 * The objects of a level, as the numbers the shader reads, in cells: the position on the ground, the lamps and first frame, the size, the part of the
+	 * sheet, and the part's distance to the right, above the ground and back. A building with a depth gives one entry for each of its slices.
+	 */
 	standing({ standing: { cuts, things }, x, y, across, down }) {
 		const made = [];
 		for (let i = 0; i < things.length; i += 5) {
 			const cut = cuts[things[i]];
-			made.push([(x + things[i + 2] * across) / UNIT, 0, (y + things[i + 3] * down) / UNIT, (things[i + 4] >> 2) + 8 * (things[i + 4] & 3),
-				cut.width * across / UNIT, cut.height * down / UNIT, cut.frames, cut.height, cut.left + things[i + 1] * cut.width, cut.top, cut.width, cut.height]);
+			const foot = [(x + things[i + 2] * across) / UNIT, 0, (y + things[i + 3] * down) / UNIT, (things[i + 4] >> 2) + 8 * (things[i + 4] & 3)];
+			const slices = cut.slices?.[things[i + 1]] ?? [cut.left + things[i + 1] * cut.width, cut.top, cut.width, cut.height, 0, 0, 0];
+			for (let j = 0; j < slices.length; j += 7) {
+				const [left, top, width, height, from, up, back] = slices.slice(j, j + 7);
+				made.push([...foot, width * across / UNIT, height * down / UNIT, cut.frames, height, left, top, width, height,
+					(from + (width - cut.width) / 2) * across / UNIT, up * down / UNIT, back * down / UNIT]);
+			}
 		}
 		return made;
 	}
@@ -444,7 +452,8 @@ class Map3D {
 	/** Notes what stands so near a level's sides that its top may be past them. */
 	overhang(level) {
 		const { box } = level;
-		level.outer = box ? (level.tiles?.things ?? []).filter(([x, , z, , , tall]) => Math.min(x - box.left, box.right - x, z - box.top, box.bottom - z) < tall) : [];
+		level.outer = box ? (level.tiles?.things ?? []).filter(([x, , z, , , tall, , , , , , , , up, behind]) =>
+			Math.min(x - box.left, box.right - x, z - box.top, box.bottom - z) < up + tall + Math.abs(behind)) : [];
 	}
 
 	/** Rooms alone, and the places of a graph, have no ground between them: a sheet as wide as the map says they are one level. */
@@ -475,7 +484,7 @@ class Map3D {
 
 	/** Where the camera stands to have all of the map in view at its present turn, with room beside it for the levels' names. */
 	frameAll() {
-		const { right, up, ahead } = this.axes(), lean = this.lean();
+		const { right, up, ahead } = this.axes(), lean = this.lean(), back = this.away();
 		const tall = Math.tan(FOV / 2), wide = tall * this.aspect;
 		const [w, h] = [Math.max(1, this.canvas.clientWidth), Math.max(1, this.canvas.clientHeight)];
 		const [west, east] = [-1 + 2 * (this.levels.length > 1 ? Math.min(150, 0.26 * w) : 16) / w, 1 - 32 / w], [south, north] = [-1 + 40 / h, 1 - 72 / h];
@@ -483,8 +492,8 @@ class Map3D {
 			const b = this.extent(level), y = this.height(level.index);
 			const ground = [b.left, b.right].flatMap(x => [b.top, b.bottom].flatMap(z => [[x, y - SLAB, z], [x, y + ROOM, z]]));
 			// The mountains and towers along its sides, to their tops.
-			const tops = (level.outer ?? []).flatMap(([x, , z, , broad, tall]) =>
-				[-0.5, 0.5].map(side => [x, y, z].map((part, i) => part + lean[i] * tall + right[i] * side * broad)));
+			const tops = (level.outer ?? []).flatMap(([x, , z, , broad, tall, , , , , , , off, over, behind]) =>
+				[-0.5, 0.5].map(side => [x, y, z].map((part, i) => part + lean[i] * (over + tall) + right[i] * (off + side * broad) + back[i] * behind)));
 			return [...ground, ...tops];
 		});
 		const b = this.box, step = STEP + this.spread_ * this.gap;
@@ -498,6 +507,9 @@ class Map3D {
 		const { yaw } = this.camera, pitch = Math.min(this.camera.pitch, LEAN);
 		return [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)];
 	}
+
+	/** The direction along the ground that points away from the camera. */
+	away() { return [-Math.sin(this.camera.yaw), 0, -Math.cos(this.camera.yaw)]; }
 
 	refit() {
 		if (this.auto && this.levels.length > 0) Object.assign(this.camera, this.frameAll());
@@ -1144,8 +1156,8 @@ class Map3D {
 		if (!tiles.standing?.cloths) return;
 		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
 			level.sorted = yaw;
-			const [ax, az] = [-Math.sin(yaw), -Math.cos(yaw)], far = thing => thing[0] * ax + thing[2] * az;
-			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things);
+			const [ax, , az] = this.away(), far = thing => thing[0] * ax + thing[2] * az + thing[14];
+			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things, 3);
 		}
 		this.sprites(level, m, alpha, tiles.standing.cloths, level.things);
 	}
@@ -1161,6 +1173,7 @@ class Map3D {
 		gl.uniform1f(p.melt, this.step.melt);
 		gl.uniform3fv(p.right, right);
 		gl.uniform3fv(p.up, this.lean());
+		gl.uniform3fv(p.back, this.away());
 		gl.uniform1i(p.picture, 0);
 		gl.uniform1i(p.lit, 1);
 		cloths.forEach((cloth, unit) => {

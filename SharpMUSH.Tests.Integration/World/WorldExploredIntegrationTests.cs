@@ -114,6 +114,10 @@ public class WorldExploredIntegrationTests
 		await GoAsync(walker, number, 0, 0);
 
 		await Assert.That(await Eval($"worldcell(#{number},1,0)/[worldcell(#{number},8,8)]/[worldrow(#{number},0,0,,5)]", walker)).IsEqualTo("forest//forest|forest|forest||");
+		var rows = await Eval($"worldrows(#{number},0,8,,9,9)", walker);
+		await Assert.That(rows).IsNotEqualTo(await Eval($"worldrows(#{number},0,8,,9,9)"));
+		await Assert.That(await Eval($"worldrows(#{number},7,8,,2,2)", walker)).DoesNotContain("forest").Because("the northeast corner is out of sight");
+		await Assert.That(await Eval($"worldrows(#{number},7,8,,2,2)")).Contains("forest");
 		await Assert.That(await Eval($"worldway(#{number},0,0,0,n)/[worldway(#{number},7,7,0,n)]", walker)).IsEqualTo("open/none");
 		await Assert.That(await Eval($"worldline(#{number},0 0,8 0)/[worldline(#{number},0 0,2 0)]", walker)).IsEqualTo("0/1");
 		await Assert.That(await Eval($"worldexplored(#{number},,1 0)/[worldexplored(#{number},,8 8)]", walker)).IsEqualTo("1/0");

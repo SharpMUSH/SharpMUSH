@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Readuce o latură la cum este în toate celelalte realități.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Creează teren</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Pictează o zonă pentru tine: mare, râuri, păduri, munți, sate și drumuri sau o peșteră. Terenul nou se leagă de cel deja pictat în jurul zonei. Harta se schimbă doar când aplici planul.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Zonă</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Dă clic pe două colțuri pe hartă</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Toată harta</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>Locuri: {0}</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Zona are {0} locuri. Poți crea teren pe cel mult {1} locuri odată. Alege o zonă mai mică.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Setări</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Fel</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Teren deschis</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Peșteră</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Formă</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>O insulă</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Multe insule</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Mare pe o parte</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Fără mare la margini</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Apă</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Bălți</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Dealuri și munți</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Stâncă</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Păduri</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Ciuperci și cristale</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Nisip</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Râuri</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Mărimea lacurilor, pădurilor și dealurilor</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Mărimea bălților și stâncilor</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Sate</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Drumuri între sate</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Păstrează locurile cu nume, obiectele și camerele permanente</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Sămânță</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Aceeași sămânță și aceleași setări creează mereu același teren.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Altă sămânță</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Elimină din plan</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Creează terenul</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Se creează terenul…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Terenul este în plan. Dacă schimbi o setare, terenul este creat din nou.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Terenul este deja așa. Nu este nimic de schimbat.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>Setul de dale al acestei hărți nu are imagini cu teren deschis. Alege peșteră ca fel sau alt set de dale în setările hărții.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>Setul de dale al acestei hărți nu are imagini cu peșteri. Alege teren deschis ca fel sau alt set de dale în setările hărții.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Dă clic pe un colț al zonei pe hartă.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Dă clic pe colțul opus al zonei.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Arată comanda</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Creează teren (locuri: {0})</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Anulează terenul</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Anulare: {0}</value>
+  </data>
 </root>

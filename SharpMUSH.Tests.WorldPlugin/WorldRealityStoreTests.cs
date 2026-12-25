@@ -71,6 +71,27 @@ public class WorldRealityStoreTests
 	}
 
 	[Test]
+	public async Task ErasingPlacesOfARealityShowsTheOrdinaryTerrainAgain()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintAsync(Map, 0, -40, -40, 40, 40, "grass");
+		await _store.PaintAsync(Umbra, 0, 0, 0, 2, 0, "mire");
+		var painted = await _store.PaintAsync(Umbra, 0, [(-33, 5, "ash"), (0, 0, "ash"), (1, 0, null), (33, -33, "mire")]);
+		await Assert.That(painted).IsEqualTo(4);
+		await Assert.That((Type(Umbra, -33, 5), Type(Umbra, 0, 0), Type(Umbra, 1, 0), Type(Umbra, 2, 0), Type(Umbra, 33, -33))).IsEqualTo(("ash", "ash", "grass", "mire", "mire"));
+		await Assert.That((Type(Map, -33, 5), Type(Map, 0, 0))).IsEqualTo(("grass", "grass"));
+
+		var own = _store.Painted(Umbra, 0, -40, -40, 40, 40);
+		await Assert.That(own.Count).IsEqualTo(4);
+		await Assert.That(own[(2, 0)]).IsEqualTo("mire");
+		await Assert.That(_store.Painted(Dream, 0, -40, -40, 40, 40).Count).IsEqualTo(0);
+		await _store.PaintAsync(Umbra, 0, [.. own.Keys.Select(at => (at.X, at.Y, (string?)null))]);
+		await Assert.That(_store.Painted(Umbra, 0, -40, -40, 40, 40).Count).IsEqualTo(0);
+		await Assert.That(Type(Umbra, 2, 0)).IsEqualTo("grass");
+		await Assert.That(await _store.PaintAsync(Dream, 0, [(0, 0, null)])).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task ASideIsWalledOpenedOrPutBackForOneReality()
 	{
 		await _store.CreateAsync(Map, "square");

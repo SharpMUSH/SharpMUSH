@@ -9,6 +9,7 @@
   "sections": [
     {"id": "world-create", "heading": "Making a world map", "lookup": "@world create", "aliases": ["@world/create"]},
     {"id": "world-paint", "heading": "Painting places", "lookup": "@world paint", "aliases": ["@world/paint"]},
+    {"id": "world-paint-rows", "heading": "Painting rows of places", "lookup": "@world paint rows", "since": "1.3.0", "aliases": ["@world/paint/rows"]},
     {"id": "world-wall", "heading": "Walls and ways", "lookup": "@world wall", "aliases": ["@world/wall"]},
     {"id": "world-lock", "heading": "Locks", "lookup": "@world lock", "aliases": ["@world/lock"]},
     {"id": "world-link", "heading": "Ways on a graph map", "lookup": "@world link", "aliases": ["@world/link"]},
@@ -30,6 +31,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 
 - [@world create]: make an object a world map
 - [@world paint]: paint places with a terrain type, or erase them
+- [@world paint rows]: paint many places of different types in one step
 - [world tiles]: draw the places as pictures in the portal
 - [world realities]: places and settings of one reality alone
 - [@world wall]: walls, one-way sides and locks
@@ -86,6 +88,36 @@ What a type looks like comes from the map's legend, as for any map: `` MAP`LEGEN
 ```
 
 Output: Painted 100 places as forest.
+
+## Painting rows of places
+
+`@world/paint/rows <map>/<x>,<y>[,<z>]=<types>|<rows>`
+
+Paints many places with different terrain types in one step.
+
+`<types>` lists the terrain types. Give each one a letter: `g:grass w:water`.
+
+`<rows>` lists the places. The first row starts at `<x>,<y>` and goes east. Each `/` starts the next row, one place further south. In a row:
+
+- `g` paints one place with the type of the letter `g`
+- `3g` paints three places
+- `.` skips a place and `4.` skips four
+- `-` erases a place and `4-` erases four
+
+One command can paint 262144 places. [worldrows()] returns the terrain of a map in this form.
+
+This example paints four rows, starting at 0,4:
+
+```sharp
+> @world/paint/rows Wilds/0,4=g:grass w:water|3g2w/4gw/2.2g-
+> think worldrow(Wilds, 0, 3, 0, 5)
+```
+
+Output:
+```
+Painted 13 places.
+grass|grass|grass|grass|water
+```
 
 ## Walls and ways
 

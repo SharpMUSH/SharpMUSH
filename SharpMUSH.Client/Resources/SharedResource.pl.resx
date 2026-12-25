@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Przywraca bok do stanu z każdej innej rzeczywistości.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Utwórz krainę</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Maluje obszar za ciebie: morze, rzeki, lasy, góry, wioski i drogi albo jaskinię. Nowa kraina łączy się z tym, co już namalowano wokół obszaru. Mapa zmieni się dopiero, gdy zastosujesz plan.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Obszar</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Kliknij dwa rogi na mapie</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Cała mapa</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>Miejsca: {0}</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Obszar ma {0} miejsc. Naraz można utworzyć krainę na najwyżej {1} miejscach. Wybierz mniejszy obszar.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Ustawienia</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Rodzaj</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Otwarta kraina</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Jaskinia</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Kształt</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Jedna wyspa</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Wiele wysp</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Morze z jednej strony</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Bez morza na brzegach</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Woda</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Sadzawki</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Wzgórza i góry</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Skała</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Lasy</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Grzyby i kryształy</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Piasek</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Rzeki</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Wielkość jezior, lasów i wzgórz</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Wielkość sadzawek i skał</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Wioski</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Drogi między wioskami</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Zachowaj nazwane miejsca, przedmioty i stałe pokoje</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Ziarno</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>To samo ziarno i te same ustawienia zawsze dają tę samą krainę.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Inne ziarno</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Usuń z planu</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Utwórz krainę</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Tworzenie krainy…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Kraina jest w planie. Jeśli zmienisz ustawienie, zostanie utworzona ponownie.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Kraina już tak wygląda. Nie ma czego zmieniać.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>Zestaw kafelków tej mapy nie ma obrazków otwartej krainy. Wybierz jaskinię jako rodzaj albo inny zestaw kafelków w ustawieniach mapy.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>Zestaw kafelków tej mapy nie ma obrazków jaskiń. Wybierz otwartą krainę jako rodzaj albo inny zestaw kafelków w ustawieniach mapy.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Kliknij jeden róg obszaru na mapie.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Kliknij przeciwległy róg obszaru.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Pokaż polecenie</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Utwórz krainę (miejsca: {0})</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Cofnij krainę</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Cofnij: {0}</value>
+  </data>
 </root>

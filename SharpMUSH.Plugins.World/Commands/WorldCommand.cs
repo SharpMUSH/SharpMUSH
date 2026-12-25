@@ -42,7 +42,9 @@ public static partial class WorldCommand
 	[GeneratedRegex("^[a-z0-9_-]+$")]
 	private static partial Regex TypePattern();
 
-	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "REVEAL", "FORGET", "SHARE"],
+	private static bool IsType(string text) => text.Length <= MaxTypeLength && TypePattern().IsMatch(text);
+
+	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "value"])]
 	public static async ValueTask<Option<CallState>> World(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -103,7 +105,7 @@ public static partial class WorldCommand
 		var only = reality is null ? "" : $" in {reality}";
 		if (store.Map(land) is not { } record) return await Say($"{name} is not a world map.", "#-1 NOT A WORLD MAP");
 
-		if (switches.Contains("PAINT")) return await PaintAsync();
+		if (switches.Contains("PAINT")) return switches.Contains("ROWS") ? await PaintRowsAsync() : await PaintAsync();
 		if (switches.Contains("REVEAL")) return await ExploredAsync(IdSetChange.Add);
 		if (switches.Contains("FORGET")) return await ExploredAsync(IdSetChange.Remove);
 		if (switches.Contains("SHARE")) return await ShareAsync();
@@ -183,7 +185,7 @@ public static partial class WorldCommand
 			var (from, to) = box;
 
 			var type = string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
-			if (type is not null && (type.Length > MaxTypeLength || !TypePattern().IsMatch(type)))
+			if (type is not null && !IsType(type))
 				return await Say($"A terrain type is letters, digits, _ and -, at most {MaxTypeLength} of them.", "#-1 BAD TYPE");
 
 			if (await store.PaintAsync(land, from.Z, from.X, from.Y, to.X, to.Y, type) is not { } painted)
@@ -194,6 +196,25 @@ public static partial class WorldCommand
 				(null, _) => $"Erased {Places(painted)}{only}. The ordinary land shows there again.",
 				_ => await NotedAsync($"Painted {Places(painted)} as {type}{only}."),
 			}, painted.ToString());
+		}
+
+		// Paints many places in one step. The first row starts at the given place, and each further row is one place south.
+		async ValueTask<Option<CallState>> PaintRowsAsync()
+		{
+			if (parts.Length < 2 || WorldPosition.Parse(parts[1]) is not { } from)
+				return await Say("Give the place where the first row starts: @world/paint/rows <map>/<x>,<y>[,<z>]=<rows>", "#-1 NO PLACE");
+			var given = LandRows.Read(value ?? "", WorldStore.MaxPaint, IsType);
+			return given is LandRows rows
+				? await PaintEachAsync(from.Z, [.. rows.Places.Select(place => (from.X + place.Right, from.Y - place.Down, place.Type))])
+				: await Say(given is Error<string> error ? error.Value : "", "#-1 BAD ROWS");
+		}
+
+		async ValueTask<Option<CallState>> PaintEachAsync(int level, IReadOnlyList<(int X, int Y, string? Type)> places)
+		{
+			if (places.Any(place => !WorldGrid.InReach(place.X, place.Y, level))) return await Say("Some of these places are too far out. Start the rows closer to 0,0.", "#-1 BAD PLACE");
+			return await store.PaintAsync(land, level, places) is { } painted
+				? await Say(await NotedAsync($"Painted {Places(painted)}{only}."), painted.ToString())
+				: await Say($"{name} has as many terrain types as it can hold.", "#-1 TOO MANY TYPES");
 		}
 
 		async ValueTask<Option<CallState>> WallAsync(WorldBox places)

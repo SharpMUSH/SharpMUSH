@@ -463,6 +463,9 @@ public sealed record MapTilesDto(string? Set)
 
 	/// <summary>For a viewer who may edit the map: its <c>MAP`SEED</c>, 0 when unset.</summary>
 	public int Seed { get; init; }
+
+	/// <summary>For a viewer who may edit the map: the settings its land was last made with, as stored in <c>MAP`SEED`LAND</c>; null when unset.</summary>
+	public string? Land { get; init; }
 }
 
 /// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>

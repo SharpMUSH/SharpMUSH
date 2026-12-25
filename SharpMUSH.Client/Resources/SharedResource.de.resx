@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Setzt eine Seite auf das zurück, was sie in jeder anderen Realität ist.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Land erzeugen</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Malt einen Bereich für dich: Meer, Flüsse, Wälder, Berge, Dörfer und Straßen oder eine Höhle. Das neue Land schließt an das Land an, das um den Bereich schon gemalt ist. Die Karte ändert sich erst, wenn du den Plan anwendest.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Bereich</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Zwei Ecken auf der Karte anklicken</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Ganze Karte</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} Orte</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Der Bereich hat {0} Orte. Du kannst Land auf höchstens {1} Orten auf einmal erzeugen. Wähle einen kleineren Bereich.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Einstellungen</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Art</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Offenes Land</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Höhle</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Eine Insel</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Viele Inseln</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Meer auf einer Seite</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Kein Meer am Rand</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Wasser</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Tümpel</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Hügel und Berge</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Fels</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Wald</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Pilze und Kristalle</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Sand</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Flüsse</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Größe von Seen, Wäldern und Hügeln</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Größe von Tümpeln und Fels</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Dörfer</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Straßen zwischen Dörfern</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Benannte Orte, Einzelstücke und dauerhafte Räume behalten</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Startwert</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Derselbe Startwert und dieselben Einstellungen ergeben immer dasselbe Land.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Anderer Startwert</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Aus dem Plan entfernen</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Land erzeugen</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Das Land wird erzeugt…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Das Land ist im Plan. Wenn du eine Einstellung änderst, wird es neu erzeugt.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Das Land ist schon so. Es gibt nichts zu ändern.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>Der Kachelsatz dieser Karte hat keine Bilder für offenes Land. Wähle als Art eine Höhle oder in den Karteneinstellungen einen anderen Kachelsatz.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>Der Kachelsatz dieser Karte hat keine Bilder für Höhlen. Wähle als Art offenes Land oder in den Karteneinstellungen einen anderen Kachelsatz.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Klicke auf der Karte auf eine Ecke des Bereichs.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Klicke auf die gegenüberliegende Ecke des Bereichs.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Befehl anzeigen</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Land auf {0} Orten erzeugen</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Land rückgängig machen</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Rückgängig: {0}</value>
+  </data>
 </root>

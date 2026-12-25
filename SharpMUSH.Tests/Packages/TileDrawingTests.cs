@@ -24,14 +24,14 @@ public class TileDrawingTests
 		};
 	}
 
-	private static TilePicture Draw(TileSet set, string space, int left, int top, int width, int height, int seed = 0, Func<int, int, string?>? land = null)
+	private static TilePicture Draw(TileSet set, string space, int left, int top, int width, int height, int seed = 0, Func<int, int, string?>? land = null, bool apart = false)
 	{
 		var lattice = TileLattice.For(space, set.Side)!;
 		var grid = TileGrid.Around(set, lattice, left, top, width, height);
 		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++)
 			for (var x = grid.Left; x < grid.Left + grid.Width; x++)
 				if ((land ?? Land)(x, y) is { } type) grid[x, y] = set.Code(type);
-		return TileDrawing.Draw(set, lattice, grid, seed, left, top, width, height);
+		return TileDrawing.Draw(set, lattice, grid, seed, left, top, width, height, apart);
 	}
 
 	/// <summary>The colour and alpha of a pixel of a smooth picture's first frame.</summary>
@@ -411,12 +411,148 @@ public class TileDrawingTests
 	{
 		var (hard, soft) = (await TileMapFixture.SmoothAsync(), await TileMapFixture.SmoothAsync("soft: 100,"));
 		var (before, after) = (hard.Sheet.Draw(true), soft.Sheet.Draw(true));
-		int Solid(TilePicture sheet, int y) => Enumerable.Range(0, 24).Sum(x => (int)(Painted(sheet, 24 + x, y).Colour & 255));
+		int Solid(TilePicture sheet, int y) => Enumerable.Range(0, 24).Sum(x => (int)(Painted(sheet, sheet.Width / 2 + x, y).Colour & 255));
 
 		await Assert.That(Solid(after, 0)).IsEqualTo(Solid(before, 0));
 		await Assert.That(Solid(after, 12)).IsLessThan(Solid(after, 2));
 		await Assert.That(Solid(after, 21)).IsLessThan(Solid(after, 12));
 	}
+
+	private static async Task<TileSet> WithHouseAsync(string keys, byte[]? depth = null, byte[]? house = null)
+	{
+		var pictures = TileMapFixture.Pictures();
+		if (depth is not null) pictures["t/house-depth.png"] = depth;
+		if (house is not null) pictures["t/house.png"] = house;
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.Set("land", "Land").Replace("t/house.png, light: [[0, -4, 24]]", $"t/house.png, {keys}"));
+		return TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	}
+
+	[Test]
+	[Arguments("shadow: cast")]
+	[Arguments("shadow: cast, depth: 0.375")]
+	public async Task AShadowStartsWhereTheObjectTouchesTheGround(string shadow)
+	{
+		static string? Village(int x, int y) => (x, y) == (0, 0) ? "village" : "mountain";
+		var (plain, set) = (await WithHouseAsync("chance: 1"), await WithHouseAsync(shadow));
+		var without = Shown(plain, Draw(plain, MapSpaces.Square, -32, -32, 64, 64, land: Village), 64, 64).ToList();
+		var with = Shown(set, Draw(set, MapSpaces.Square, -32, -32, 64, 64, land: Village), 64, 64).ToList();
+		var house = Enumerable.Range(0, 64 * 64).Where(at => without[at] is TileMapFixture.House).ToList();
+		var foot = house.Max(at => at / 64);
+
+		var shaded = Enumerable.Range(0, 64 * 64).Where(at => with[at] != without[at]).ToList();
+
+		await Assert.That(shaded).IsNotEmpty();
+		await Assert.That(shaded.Max(at => at / 64) <= foot).IsTrue().Because("a shadow below the bottom of the house makes the house look as if it hovers");
+		await Assert.That(shaded.Any(at => at % 64 > house.Max(one => one % 64))).IsTrue().Because("the light comes from the left");
+	}
+
+	[Test]
+	public async Task AFloatingObjectHasARoundShadowBelowItOnTheFlatMapAndASlantedShadowInTheOtherViews()
+	{
+		var plain = await WithHouseAsync("chance: 1");
+		var (low, high) = (await WithHouseAsync("float: 0.5, depth: 0.375"), await WithHouseAsync("float: 2, depth: 0.375"));
+
+		var (below, belowHigh) = (Shade(low, apart: false), Shade(high, apart: false));
+		var (off, offHigh) = (Shade(low, apart: true), Shade(high, apart: true));
+
+		// The middle of the house's place is 32 pixels from the left here.
+		await Assert.That(below.Average(at => at % 80)).IsBetween(30, 33).Because("the shadow is directly below the house");
+		await Assert.That(belowHigh.Average(at => at % 80)).IsBetween(30, 33);
+		await Assert.That(off.Average(at => at % 80)).IsGreaterThan(below.Average(at => at % 80) + 2).Because("the light comes from the left");
+		await Assert.That(offHigh.Average(at => at % 80)).IsGreaterThan(off.Average(at => at % 80) + 5);
+		await Assert.That(offHigh.Average(at => at / 80)).IsLessThan(off.Average(at => at / 80) - 3);
+
+		int[] Shade(TileSet set, bool apart)
+		{
+			static string? Village(int x, int y) => (x, y) == (0, 0) ? "village" : "mountain";
+			var (without, with) = (Ground(plain), Ground(set));
+			return [.. Enumerable.Range(0, 80 * 80).Where(at => with[at] != without[at])];
+
+			List<uint> Ground(TileSet drawn) => [.. Shown(drawn, Draw(drawn, MapSpaces.Square, -32, -48, 80, 80, land: Village, apart: apart), 80, 80)];
+		}
+	}
+
+	[Test]
+	public async Task APictureWithADepthIsCutIntoSlicesThatEachStandOnTheGround()
+	{
+		var (flat, set) = (await WithHouseAsync("chance: 1"), await WithHouseAsync("depth: 0.375"));
+
+		var slices = Slices(set);
+
+		await Assert.That(flat.Sheet.Cuts.Any(cut => cut.Slices is not null)).IsFalse();
+		await Assert.That(slices.Select(slice => slice.Back).ToArray()).IsEquivalentTo([0, 1, 2, 3, 4, 5, 6], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(slices.Select(slice => slice.Up).Distinct().Count()).IsEqualTo(1).Because("every slice starts at the ground, or the land would show through the house");
+		await Assert.That(slices.Select(slice => slice.Height).Distinct().Count()).IsEqualTo(1).Because("the roof is flat, so its slices have the same height");
+		await Assert.That(Slices(set.At(8)).Max(slice => slice.Back)).IsEqualTo(6).Because("tiles are drawn at 16 pixels or more, so the depth stops shrinking there");
+	}
+
+	[Test]
+	public async Task ADepthPictureGivesTheDepthOfEachPixel()
+	{
+		// The left half is a wall at the front. The right half is a wall nine pixels back.
+		var set = await WithHouseAsync("depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, _) => x < 7 ? 0u : 0x090909));
+
+		var slices = Slices(set);
+
+		await Assert.That(slices.Select(slice => slice.Back).ToArray()).IsEquivalentTo([0, 9]);
+		await Assert.That(slices.Select(slice => slice.Width).Distinct().Count()).IsEqualTo(1);
+		await Assert.That(slices[1].From - slices[0].From).IsEqualTo(7);
+	}
+
+	[Test]
+	public async Task AFloatingIslandHasGroundBehindItsHousesAndItsLowestPixelAboveItsPlace()
+	{
+		// An island with flat ground, each row one pixel further back, a post in front of the middle, and a point of rock below, five pixels back.
+		var set = await WithHouseAsync("float: 1, depth: t/house-depth.png",
+			TileMapFixture.Png(14, 14, (x, y) => (uint)(y > 9 ? 5 : x is > 5 and < 8 ? 0 : 9 - y) * 0x010101));
+
+		var slices = Slices(set);
+
+		await Assert.That(slices.Select(slice => slice.Back).Min()).IsEqualTo(-5);
+		await Assert.That(slices.Select(slice => slice.Back).Max()).IsEqualTo(4);
+		await Assert.That(slices.Single(slice => slice.Back == 0).Up).IsEqualTo(16 - Around).Because("the lowest pixel is one tile above the ground");
+		await Assert.That(slices.Where(slice => slice.Back > 0).Select(slice => slice.Width).Distinct()).IsEquivalentTo([14 + 2 * Around]).Because("the ground is filled in behind the post");
+		await Assert.That(slices.Where(slice => slice.Back > 2).Max(slice => slice.Height)).IsLessThanOrEqualTo(3 + 2 * Around).Because("a floating object has no walls down to the ground");
+	}
+
+	[Test]
+	public async Task ADepthWhosePixelsWereAllSoftenedAwayHasNoSlice()
+	{
+		// The bottom row is nine pixels back and `soft` removes all of it.
+		var set = await WithHouseAsync("soft: 6, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (_, y) => y == 13 ? 0x090909 : 0u));
+
+		var slices = Slices(set);
+
+		await Assert.That(slices.Select(slice => slice.Back)).IsEquivalentTo([0]);
+		await Assert.That(slices.Single().Width).IsBetween(1, 14 + 2 * Around);
+	}
+
+	[Test]
+	public async Task EachVariantOfAPictureHasItsOwnFirstAndLastColumn()
+	{
+		// Two pictures side by side, seven pixels wide each: the first is filled on its left, the second on its right.
+		var set = await WithHouseAsync("variants: 2, float: 1", house: TileMapFixture.Png(14, 14, (x, _) => x < 3 || x > 10 ? TileMapFixture.House : null));
+
+		var cover = set.Covers.Single(one => one.Spec.File == "t/house.png");
+
+		await Assert.That(cover.Columns(0)).IsEqualTo((0, 2));
+		await Assert.That(cover.Columns(1)).IsEqualTo((4, 6));
+	}
+
+	/// <summary>The number of empty pixels on each side of a slice.</summary>
+	private const int Around = 2;
+
+	[Test]
+	public async Task ADepthPictureOfAnotherSizeIsRefused()
+	{
+		var error = await Assert.ThrowsAsync<Exception>(async () => await WithHouseAsync("depth: t/house-depth.png", TileMapFixture.Png(14, 12, (_, _) => 0u)));
+
+		await Assert.That(error!.Message).Contains("t/house-depth.png is 14 by 12 pixels, but t/house.png is 14 by 14.");
+	}
+
+	/// <summary>The slices of the only picture in the set that has a depth.</summary>
+	private static List<(int Width, int Height, int From, int Up, int Back)> Slices(TileSet set) =>
+		[.. set.Sheet.Cuts.Single(cut => cut.Slices is not null).Slices!.Single().Chunk(7).Select(slice => (slice[2], slice[3], slice[4], slice[5], slice[6]))];
 
 	[Test]
 	public async Task PicturesOfTheWrongShapeAreNamed()

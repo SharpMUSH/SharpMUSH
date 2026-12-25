@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Deixa um lado como ele é em todas as outras realidades.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Criar terreno</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Pinta uma área para você: mar, rios, florestas, montanhas, aldeias e estradas, ou uma caverna. O terreno novo se une ao que já está pintado ao redor da área. O mapa só muda quando você aplica o plano.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Área</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Clique em dois cantos no mapa</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Mapa inteiro</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} lugares</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>A área tem {0} lugares. Você pode criar terreno em no máximo {1} lugares de uma vez. Escolha uma área menor.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Terra aberta</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Caverna</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Forma</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Uma ilha</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Muitas ilhas</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Mar de um lado</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Sem mar nas bordas</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Água</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Poças</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Colinas e montanhas</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Rocha</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Florestas</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Cogumelos e cristais</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Areia</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Rios</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Tamanho de lagos, florestas e colinas</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Tamanho de poças e rochas</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Aldeias</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Estradas entre aldeias</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Manter lugares com nome, itens e salas permanentes</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Semente</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>A mesma semente e os mesmos ajustes criam sempre o mesmo terreno.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Outra semente</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Remover do plano</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Criar o terreno</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Criando o terreno…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>O terreno está no plano. Se você mudar um ajuste, ele será criado de novo.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>O terreno já está assim. Não há nada a mudar.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>O conjunto de blocos deste mapa não tem imagens de terra aberta. Escolha caverna como tipo, ou outro conjunto de blocos nas configurações do mapa.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>O conjunto de blocos deste mapa não tem imagens de cavernas. Escolha terra aberta como tipo, ou outro conjunto de blocos nas configurações do mapa.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Clique em um canto da área no mapa.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Clique no canto oposto da área.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Mostrar o comando</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Criar terreno em {0} lugares</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Desfazer o terreno</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Desfazer: {0}</value>
+  </data>
 </root>

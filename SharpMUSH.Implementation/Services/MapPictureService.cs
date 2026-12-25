@@ -37,7 +37,7 @@ public sealed class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 2;
+	private const int DrawingVersion = 3;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -150,7 +150,7 @@ public sealed class MapPictureService(
 	public async Task<Found<MapEffectsDto>> TryEffectsAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapEffectsRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types), ct, tried.Reality) is not TiledMap { Tried: true } map
+		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level)), ct, tried.Reality) is not TiledMap { Tried: true } map
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var lending = new MapLending(map, set, tiles, ct);
@@ -167,6 +167,9 @@ public sealed class MapPictureService(
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
 		return MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 	}
+
+	/// <summary>Reads the terrain to paint on <paramref name="level"/> from <paramref name="text"/>; null when the text can't be read.</summary>
+	public static MapGround? Ground(string? text, int level) => text is { Length: > 0 } && MapGround.Read(text, level) is MapGround ground ? ground : null;
 
 	/// <summary>
 	/// The effects on <paramref name="level"/>, as softcode has them for <paramref name="viewer"/>: those that packages put there,

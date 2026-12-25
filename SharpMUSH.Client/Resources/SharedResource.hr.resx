@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Vraća stranu na ono što je u svim drugim stvarnostima.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Stvori zemlju</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Slika područje umjesto tebe: more, rijeke, šume, planine, sela i ceste ili špilju. Nova zemlja spaja se s već naslikanom oko područja. Karta se mijenja tek kad primijeniš plan.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Područje</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Klikni dva kuta na karti</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Cijela karta</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>Mjesta: {0}</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Područje ima {0} mjesta. Odjednom možeš stvoriti zemlju na najviše {1} mjesta. Odaberi manje područje.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Postavke</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Vrsta</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Otvorena zemlja</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Špilja</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Oblik</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Jedan otok</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Mnogo otoka</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>More s jedne strane</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Bez mora na rubovima</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Voda</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Lokve</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Brda i planine</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Stijena</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Šume</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Gljive i kristali</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Pijesak</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Rijeke</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Veličina jezera, šuma i brda</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Veličina lokvi i stijena</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Sela</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Ceste između sela</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Zadrži imenovana mjesta, predmete i trajne sobe</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Sjeme</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Isto sjeme i iste postavke uvijek stvaraju istu zemlju.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Drugo sjeme</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Ukloni iz plana</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Stvori zemlju</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Stvaranje zemlje…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Zemlja je u planu. Ako promijeniš postavku, stvara se ponovno.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Zemlja je već takva. Nema se što promijeniti.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>Skup pločica ove karte nema slike otvorene zemlje. Za vrstu odaberi špilju ili odaberi drugi skup pločica u postavkama karte.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>Skup pločica ove karte nema slike špilja. Za vrstu odaberi otvorenu zemlju ili odaberi drugi skup pločica u postavkama karte.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Klikni jedan kut područja na karti.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Klikni suprotni kut područja.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Prikaži naredbu</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Stvori zemlju (mjesta: {0})</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Poništi zemlju</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Poništi: {0}</value>
+  </data>
 </root>

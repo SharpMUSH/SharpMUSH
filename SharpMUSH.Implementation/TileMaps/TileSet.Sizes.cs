@@ -54,19 +54,18 @@ public sealed partial class TileSet
 		half.Grounds = [.. Grounds.Select(ground => new Ground(ground.Layer, [.. ground.Cover.Select(cover => new Cover(cover.Spec with
 		{
 			Stray = cover.Spec.Stray / 2,
-			Shadow = (cover.Spec.Shadow + 1) / 2,
 			Light = [.. cover.Spec.Light.Select(light => new Library.Models.Packages.TileLight(light.X / 2, light.Y / 2, (light.Reach + 1) / 2))],
 			Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new Library.Models.Packages.TilePoint(at.X / 2, at.Y / 2))] } : null,
-		}, Half(cover.Picture, cover.Width, cover.Height)))]))];
+		}, Half(cover.Picture, cover.Width, cover.Height)) { Back = cover.Back is { } back ? Half(back, cover.Width, cover.Height, four => Nearer(four, 0.5)) : null })]))];
 		half.Ways = [.. Ways.Select(way => way with
 		{
 			Spec = way.Spec with { Width = (way.Spec.Width + 1) / 2 },
 			Tile = Half(way.Tile, Side, Side),
 			Rim = Strip(way.Rim),
 		})];
-		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover));
+		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded);
 		half.Sky = [.. Sky.Select(cover => new Cover(cover.Spec, Half(cover.Picture, cover.Width, cover.Height)))];
-		half.SkySheet = new(half.Sky);
+		half.SkySheet = new(half.Sky, half.Side, half.Shaded);
 		half.Reach = ReachOf(half);
 		return half;
 
@@ -74,8 +73,9 @@ public sealed partial class TileSet
 	}
 
 	/// <summary>A picture at half its size. Each of the pictures in it, <paramref name="width"/> by <paramref name="height"/>, is halved apart from the rest and keeps its bottom row.</summary>
-	private Art Half(Art art, int width, int height)
+	private Art Half(Art art, int width, int height, Func<ReadOnlySpan<int>, int>? of = null)
 	{
+		of ??= Smooth ? Mean : Commonest;
 		var (columns, rows) = (art.Width / width, art.Height / height);
 		var (halfWidth, halfHeight) = ((width + 1) / 2, (height + 1) / 2);
 		var half = new Art(halfWidth * columns, halfHeight * rows, new int[halfWidth * columns * halfHeight * rows]);
@@ -91,7 +91,7 @@ public sealed partial class TileSet
 					four[i] = inX < width && inY >= 0 ? art.At(x / halfWidth * width + inX, y / halfHeight * height + inY) : 0;
 				}
 
-				half.Pixels[y * half.Width + x] = Smooth ? Mean(four) : Commonest(four);
+				half.Pixels[y * half.Width + x] = of(four);
 			}
 		}
 
@@ -112,6 +112,15 @@ public sealed partial class TileSet
 		}
 
 		return alpha < pixels.Length ? 0 : (int)(alpha / pixels.Length) << 24 | (int)(red / alpha) << 16 | (int)(green / alpha) << 8 | (int)(blue / alpha);
+	}
+
+	/// <summary>The depth of one pixel of a resized picture, made from several pixels of the original: the depth of the one nearest the front. See <see cref="Cover.Back"/>.</summary>
+	private static int Nearer(ReadOnlySpan<int> pixels, double scale)
+	{
+		var least = 0;
+		foreach (var pixel in pixels)
+			if (pixel > 0 && (least == 0 || pixel < least)) least = pixel;
+		return least == 0 ? 0 : (int)Math.Round((least - 1) * scale) + 1;
 	}
 
 	private static int Commonest(ReadOnlySpan<int> pixels)

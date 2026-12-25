@@ -378,6 +378,28 @@ public static class WorldFunctions
 		});
 
 	/// <summary>
+	/// worldrows(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;width&gt;, &lt;height&gt;): the terrain of a rectangle of places, in the form
+	/// <c>@world/paint/rows</c> takes (<see cref="LandRows"/>). (x, y) is the northwest corner. For a reality, only the terrain painted for that
+	/// reality. A place the executor has not seen reads as one with nothing painted.
+	/// </summary>
+	[SharpFunction(Name = "worldrows", MinArgs = 6, MaxArgs = 6, Flags = FunctionFlags.Regular, ParameterNames = ["map", "x", "y", "z", "width", "height"])]
+	public static ValueTask<CallState> WorldRows(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
+		ReadAsync(parser, async reading =>
+		{
+			if (Position(parser) is not { } from) return new CallState(BadPlace);
+			if (!int.TryParse(Arg(parser, 4), out var width) || !int.TryParse(Arg(parser, 5), out var height) || width < 1 || height < 1 || (long)width * height > WorldStore.MaxPaint)
+				return new CallState(BadWidth);
+			var painted = reading.Store.Painted(reading.Land, from.Z, from.X, from.Y - height + 1, from.X + width - 1, from.Y);
+			var known = await KnownAsync(parser, reading, new(from.Z, from.Z), from.X, from.Y - height + 1, from.X + width - 1, from.Y);
+			bool Knows(int x, int y) => known is null || (known.GetValueOrDefault(from.Z)?.Holds(x, y) ?? false);
+			var places = new Dictionary<(int X, int Y), string?>(width * height);
+			for (var y = from.Y; y > from.Y - height; y--)
+				for (var x = from.X; x < from.X + width; x++) places[(x, y)] = Knows(x, y) ? painted.GetValueOrDefault((x, y)) : null;
+			var text = LandRows.Write(places).Text;
+			return FunctionLimits.ExceedsOutput(parser.CurrentState, text.Length) ? FunctionLimits.RejectOutput(parser.CurrentState) : new CallState(text);
+		});
+
+	/// <summary>
 	/// worldmap(&lt;map&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]): a world map's <c>space</c> (the default: <c>square</c>, <c>hex</c>, <c>pointy-hex</c>
 	/// or <c>graph</c>), <c>sides</c> (its places' sides, by letter), <c>ways</c> (the directions worldway() takes there; on a
 	/// graph map, every way of every place, by name), <c>names</c> (on a graph map, each of those ways' full names,

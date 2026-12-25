@@ -50,6 +50,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
 
+	/// <summary>The settings the map's land was last made with (<see cref="LandRecipe"/>).</summary>
+	public const string LandAttribute = "MAP`SEED`LAND";
+
 	/// <summary>The tree a map's own pictures are in, one leaf each (<see cref="MapPictureSpec"/>).</summary>
 	public const string PicturesAttribute = "MAP`PICTURES";
 
@@ -368,7 +371,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
-		return new TiledMap(map, land, set, palette?.Holder,
+		return new TiledMap(map, look.Ground is { } ground ? land.With(ground) : land, set, palette?.Holder,
 			look.Seed ?? Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
 			Legend(await LegendAsync(map, shown, ct), look.Types),
 			await PalettesAsync(map, shown, ct), await EffectsAsync(map, look.Effects, shown, ct, Edited(shown, perceived)))
@@ -519,6 +522,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				.Select(effect => new MapOwnEffectDto(effect.Key, MapEffectSpec.IsWritten(effect.Value) ? effect.Value : ""))],
 			InheritedSet = ordinarySet.Length > 0 ? ordinarySet : above is null ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value,
 			Seed = Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
+			Land = await OwnSettingAsync(map, LandAttribute, shown) is { Length: > 0 } land ? land : null,
 		};
 	}
 
@@ -974,8 +978,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Items">What stands on single places of the level drawn, over what is there.</param>
 /// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
 /// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
+/// <param name="Ground">The terrain a builder's plan paints.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
-	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null)
+	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null)
 {
 	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
 	public MapLook Under(IReadOnlyList<string> own) => this with
@@ -1009,11 +1014,19 @@ public sealed record MapLand(IWorldMapSource Source, AnySharpObject Map, string?
 			? new(source, map, reality, space)
 			: null;
 
+	private MapGround? _planned;
+
+	/// <summary>The same map with the terrain of a builder's plan.</summary>
+	public MapLand With(MapGround ground) => this with { Space = ground.Over(Space), _planned = ground };
+
 	/// <summary>The places of <paramref name="window"/>, marking those that are otherwise in another of <paramref name="perceived"/>.</summary>
-	public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, MapWindow window, IReadOnlyList<string> perceived, CancellationToken ct) =>
-		Source is IWorldMapRealitySource realities
-			? realities.CellsAsync(viewer, Map, window, Reality, [.. perceived.Where(layer => layer != Reality)], ct)
-			: Source.CellsAsync(viewer, Map, window, ct);
+	public async ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, MapWindow window, IReadOnlyList<string> perceived, CancellationToken ct)
+	{
+		var cells = Source is IWorldMapRealitySource realities
+			? await realities.CellsAsync(viewer, Map, window, Reality, [.. perceived.Where(layer => layer != Reality)], ct)
+			: await Source.CellsAsync(viewer, Map, window, ct);
+		return _planned?.Over(cells) ?? cells;
+	}
 
 	/// <summary>What the room lent to a place is called there, where that is not its own name; NotFound when it is.</summary>
 	public ValueTask<Found<string>> LentNameAsync(int x, int y, int level, CancellationToken ct) =>

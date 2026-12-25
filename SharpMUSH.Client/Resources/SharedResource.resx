@@ -17121,4 +17121,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Removes what only this reality has on a line, so it is the same as in every other reality.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Make land</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Paints an area for you: sea, rivers, woods, mountains, villages and roads, or a cave. The new land connects to the land already painted around the area. The map changes only when you apply the plan.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Click two corners on the map</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Whole map</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} places</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>The area has {0} places. You can make land on at most {1} places at once. Choose a smaller area.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Open land</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Cave</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Shape</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>One island</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Many islands</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Sea on one side</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>No sea at the edges</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Water</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Pools</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Hills and mountains</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Rock</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Woods</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Mushrooms and crystals</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Sand</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Rivers</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Size of lakes, woods and hills</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Size of pools and rock</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Villages</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Roads between villages</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Keep named places, items and permanent rooms</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Seed</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>The same seed and settings always make the same land.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Another seed</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Remove from plan</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Make the land</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Making the land…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>The land is in the plan. If you change a setting, the land is made again.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>The land is already like this. There is nothing to change.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>This map’s tile set has no pictures of open land. Choose Cave as the kind, or choose another tile set in Map settings.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>This map’s tile set has no pictures of caves. Choose Open land as the kind, or choose another tile set in Map settings.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Click one corner of the area on the map.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Click the opposite corner of the area.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Show the command</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Make land on {0} places</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Undo the land</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Undo: {0}</value>
+  </data>
 </root>

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.0.1
+version: 1.1.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -43,31 +43,31 @@ tile_maps:
         rim: tiles/city/rim-grass.png
         cover:
           - { file: tiles/city/bush.png, chance: 0.05, stray: 8 }
-          - { file: tiles/city/trees.png, variants: 3, frames: 4, chance: 0.1, shadow: 11, stray: 6 }
+          - { file: tiles/city/trees.png, variants: 3, frames: 4, chance: 0.1, shadow: cast, stray: 6 }
       - { id: field, types: [field, farm, farmland], tiles: tiles/city/field.png, texture: true, bank: tiles/city/bank.png, straight: true }
-      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/city/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/city/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/city/hills-depth.png } ] }
       - id: suburb
         types: [village, suburb, suburbs, residential, houses]
         on: grass
         cover:
-          - { file: tiles/city/houses.png, variants: 9, shadow: 14, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -47], null, null, null, [9, -47], null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
-          - { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: 11, stray: 5 }
+          - { file: tiles/city/houses.png, variants: 9, shadow: cast, depth: tiles/city/houses-depth.png, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -47], null, null, null, [9, -47], null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
+          - { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: cast, stray: 5 }
       - id: forest
         types: [forest, wood, woods]
         tiles: tiles/city/forest.png
         texture: true
         bank: tiles/city/bank.png
         rim: tiles/city/rim-forest.png
-        cover: [ { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+        cover: [ { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/city/rock.png
         texture: true
         cliff: tiles/city/cliff.png
         cover:
-          - { file: tiles/city/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
-          - { file: tiles/city/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
-      - { id: lot, types: [parking, lot, garage], tiles: tiles/city/lot.png, texture: true, straight: true, bank: tiles/city/quay.png, rim: tiles/city/kerb-light.png, rim_shade: tiles/city/kerb-dark.png, cover: [ { file: tiles/city/cars.png, variants: 5, chance: 0.75, shadow: 0 } ] }
+          - { file: tiles/city/peaks.png, variants: 3, shadow: cast, depth: tiles/city/peaks-depth.png, group: true, soft: 25 }
+          - { file: tiles/city/crags.png, variants: 3, shadow: cast, depth: tiles/city/crags-depth.png, between: true, soft: 25 }
+      - { id: lot, types: [parking, lot, garage], tiles: tiles/city/lot.png, texture: true, straight: true, bank: tiles/city/quay.png, rim: tiles/city/kerb-light.png, rim_shade: tiles/city/kerb-dark.png, cover: [ { file: tiles/city/cars.png, variants: 5, chance: 0.75, shadow: cast, depth: tiles/city/cars-depth.png } ] }
       - id: paving
         types: [plaza, square, paving, street-market]
         tiles: tiles/city/paving.png
@@ -77,20 +77,20 @@ tile_maps:
         rim: tiles/city/kerb-light.png
         rim_shade: tiles/city/kerb-dark.png
         cover:
-          - { file: tiles/city/street-tree.png, chance: 0.18, shadow: 8 }
-          - { file: tiles/city/lamp.png, chance: 0.2, shadow: 3, light: [[4, -22, 60]] }
+          - { file: tiles/city/street-tree.png, chance: 0.18, shadow: cast }
+          - { file: tiles/city/lamp.png, chance: 0.2, shadow: cast, light: [[4, -22, 60]] }
       - id: city
         types: [city, town, downtown, offices, apartments]
         on: paving
         cover:
-          - { file: tiles/city/highrise.png, variants: 3, group: true, shadow: 30, chance: 0.5, light: [[0, -4, 90]] }
-          - { file: tiles/city/towers.png, variants: 6, shadow: 15, light: [[0, -2, 50]] }
-      - { id: shops, types: [shop, shops, mall, market, bar, club, restaurant, diner], on: paving, cover: [ { file: tiles/city/shops.png, variants: 5, shadow: 15, light: [[0, -2, 54]] } ] }
-      - { id: works, types: [factory, warehouse, industry, industrial, docks, dock, plant], on: paving, cover: [ { file: tiles/city/works.png, variants: 3, shadow: 18, light: [[0, -4, 40]], smoke: { at: [null, [15, -64], null], colour: "#c4c0bc", strength: 60, size: 1.1, rise: 2.6 } } ] }
-      - { id: church, types: [church, chapel, cathedral, temple], on: paving, cover: [ { file: tiles/city/church.png, shadow: 18, light: [[0, -4, 50]] } ] }
-      - { id: hospital, types: [hospital, clinic], on: paving, cover: [ { file: tiles/city/hospital.png, shadow: 18, light: [[0, -4, 60]] } ] }
-      - { id: school, types: [school, university, library, museum], on: paving, cover: [ { file: tiles/city/school.png, shadow: 18, light: [[0, -6, 50]] } ] }
-      - { id: hall, types: [hall, courthouse, government, bank, police], on: paving, cover: [ { file: tiles/city/hall.png, shadow: 22, light: [[0, -6, 60]] } ] }
+          - { file: tiles/city/highrise.png, variants: 3, group: true, shadow: cast, depth: tiles/city/highrise-depth.png, chance: 0.5, light: [[0, -4, 90]] }
+          - { file: tiles/city/towers.png, variants: 6, shadow: cast, depth: tiles/city/towers-depth.png, light: [[0, -2, 50]] }
+      - { id: shops, types: [shop, shops, mall, market, bar, club, restaurant, diner], on: paving, cover: [ { file: tiles/city/shops.png, variants: 5, shadow: cast, depth: tiles/city/shops-depth.png, light: [[0, -2, 54]] } ] }
+      - { id: works, types: [factory, warehouse, industry, industrial, docks, dock, plant], on: paving, cover: [ { file: tiles/city/works.png, variants: 3, shadow: cast, depth: tiles/city/works-depth.png, light: [[0, -4, 40]], smoke: { at: [null, [15, -64], null], colour: "#c4c0bc", strength: 60, size: 1.1, rise: 2.6 } } ] }
+      - { id: church, types: [church, chapel, cathedral, temple], on: paving, cover: [ { file: tiles/city/church.png, shadow: cast, depth: tiles/city/church-depth.png, light: [[0, -4, 50]] } ] }
+      - { id: hospital, types: [hospital, clinic], on: paving, cover: [ { file: tiles/city/hospital.png, shadow: cast, depth: tiles/city/hospital-depth.png, light: [[0, -4, 60]] } ] }
+      - { id: school, types: [school, university, library, museum], on: paving, cover: [ { file: tiles/city/school.png, shadow: cast, depth: tiles/city/school-depth.png, light: [[0, -6, 50]] } ] }
+      - { id: hall, types: [hall, courthouse, government, bank, police], on: paving, cover: [ { file: tiles/city/hall.png, shadow: cast, depth: tiles/city/hall-depth.png, light: [[0, -6, 60]] } ] }
     ways:
       - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, turn: true }
       - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, turn: true }
@@ -113,27 +113,27 @@ tile_maps:
     size: 32
     light: { glow: 45, blur: 25 }
     ground:
-      - { id: lawn, types: [garden, grass, park, plains, outside], tiles: tiles/manor-house/lawn.png, texture: true, bank: tiles/manor-house/bank.png, cover: [ { file: tiles/manor-house/roses.png, variants: 3, chance: 0.12, shadow: 9, stray: 4 } ] }
-      - { id: maze, types: [hedge, maze, forest], on: lawn, cover: [ { file: tiles/manor-house/hedge.png, variants: 2, shadow: 16 } ] }
-      - { id: fountain, types: [fountain, water, pond], on: lawn, cover: [ { file: tiles/manor-house/fountain.png, frames: 4, shadow: 19 } ] }
-      - { id: rosebed, types: [flowers, conservatory, greenhouse], on: lawn, cover: [ { file: tiles/manor-house/roses.png, variants: 3, shadow: 14 } ] }
+      - { id: lawn, types: [garden, grass, park, plains, outside], tiles: tiles/manor-house/lawn.png, texture: true, bank: tiles/manor-house/bank.png, cover: [ { file: tiles/manor-house/roses.png, variants: 3, chance: 0.12, shadow: cast, depth: tiles/manor-house/roses-depth.png, stray: 4 } ] }
+      - { id: maze, types: [hedge, maze, forest], on: lawn, cover: [ { file: tiles/manor-house/hedge.png, variants: 2, shadow: cast, depth: tiles/manor-house/hedge-depth.png } ] }
+      - { id: fountain, types: [fountain, water, pond], on: lawn, cover: [ { file: tiles/manor-house/fountain.png, frames: 4, shadow: cast, depth: tiles/manor-house/fountain-depth.png } ] }
+      - { id: rosebed, types: [flowers, conservatory, greenhouse], on: lawn, cover: [ { file: tiles/manor-house/roses.png, variants: 3, shadow: cast, depth: tiles/manor-house/roses-depth.png } ] }
       - id: floor
         types: [hall, hallway, corridor, passage, room, foyer, gallery]
         tiles: tiles/manor-house/boards.png
         texture: true
         straight: true
         rim: tiles/manor-house/skirt.png
-        cover: [ { file: tiles/manor-house/hall-pieces.png, variants: 3, chance: 0.07, shadow: 8 }, { file: tiles/manor-house/candles.png, chance: 0.1, shadow: 5, light: [[0, -26, 56]], flame: { colour: "#ffb860", strength: 48, flicker: 25 } } ]
-      - { id: rug, types: [parlour, parlor, lounge, drawing-room, sitting-room], tiles: tiles/manor-house/carpet.png, texture: true, straight: true, rim: tiles/manor-house/gilt.png, cover: [ { file: tiles/manor-house/parlour.png, variants: 5, shadow: 14, light: [[0, -12, 40]] } ] }
-      - { id: green, types: [library, archive], tiles: tiles/manor-house/green.png, texture: true, straight: true, rim: tiles/manor-house/gilt-green.png, cover: [ { file: tiles/manor-house/shelf.png, variants: 3, shadow: 14, light: [[0, 0, 44]] } ] }
-      - { id: tiled, types: [kitchen, pantry, scullery], tiles: tiles/manor-house/tiles.png, texture: true, straight: true, rim: tiles/manor-house/stone.png, cover: [ { file: tiles/manor-house/kitchen.png, variants: 3, shadow: 14, light: [[0, -4, 48]] } ] }
-      - { id: stone, types: [cellar, basement, vault, crypt], tiles: tiles/manor-house/flags.png, texture: true, straight: true, rim: tiles/manor-house/stone.png, cover: [ { file: tiles/manor-house/cellar.png, variants: 2, shadow: 14 } ] }
-      - { id: study, types: [study, office], on: green, cover: [ { file: tiles/manor-house/study.png, variants: 2, shadow: 14, light: [[10, -14, 52]], flame: { colour: "#ffb860", strength: 40, flicker: 6 } } ] }
-      - { id: bedroom, types: [bedroom, bedchamber, guest-room, nursery], on: rug, cover: [ { file: tiles/manor-house/bed.png, variants: 3, shadow: 13, light: [[0, -12, 40]] } ] }
-      - { id: bathroom, types: [bathroom, bath, washroom], on: tiled, cover: [ { file: tiles/manor-house/bath.png, shadow: 14, light: [[0, -8, 44]] } ] }
-      - { id: hearth, types: [hearth, fireplace, smoking-room], on: rug, cover: [ { file: tiles/manor-house/hearth.png, frames: 4, shadow: 17, light: [[0, -2, 80]], flame: { colour: "#ff9a48", strength: 45, flicker: 35 } } ] }
-      - { id: dining, types: [dining, dining-room, ballroom, banquet], on: rug, cover: [ { file: tiles/manor-house/dining.png, landmark: true, shadow: 40, light: [[0, -22, 80]], flame: { colour: "#ffb860", strength: 26, flicker: 20 } }, { file: tiles/manor-house/table.png, shadow: 13, light: [[0, -10, 52]] } ] }
-      - { id: stairs, types: [stairs, staircase, stairway], on: floor, cover: [ { file: tiles/manor-house/great-stairs.png, landmark: true, shadow: 40, light: [[0, -30, 70]] }, { file: tiles/manor-house/stairs.png, shadow: 12, light: [[0, -10, 40]] } ] }
+        cover: [ { file: tiles/manor-house/hall-pieces.png, variants: 3, chance: 0.07, shadow: cast, depth: tiles/manor-house/hall-pieces-depth.png }, { file: tiles/manor-house/candles.png, chance: 0.1, shadow: cast, light: [[0, -26, 56]], flame: { colour: "#ffb860", strength: 48, flicker: 25 } } ]
+      - { id: rug, types: [parlour, parlor, lounge, drawing-room, sitting-room], tiles: tiles/manor-house/carpet.png, texture: true, straight: true, rim: tiles/manor-house/gilt.png, cover: [ { file: tiles/manor-house/parlour.png, variants: 5, shadow: cast, depth: tiles/manor-house/parlour-depth.png, light: [[0, -12, 40]] } ] }
+      - { id: green, types: [library, archive], tiles: tiles/manor-house/green.png, texture: true, straight: true, rim: tiles/manor-house/gilt-green.png, cover: [ { file: tiles/manor-house/shelf.png, variants: 3, shadow: cast, depth: tiles/manor-house/shelf-depth.png, light: [[0, 0, 44]] } ] }
+      - { id: tiled, types: [kitchen, pantry, scullery], tiles: tiles/manor-house/tiles.png, texture: true, straight: true, rim: tiles/manor-house/stone.png, cover: [ { file: tiles/manor-house/kitchen.png, variants: 3, shadow: cast, depth: tiles/manor-house/kitchen-depth.png, light: [[0, -4, 48]] } ] }
+      - { id: stone, types: [cellar, basement, vault, crypt], tiles: tiles/manor-house/flags.png, texture: true, straight: true, rim: tiles/manor-house/stone.png, cover: [ { file: tiles/manor-house/cellar.png, variants: 2, shadow: cast, depth: tiles/manor-house/cellar-depth.png } ] }
+      - { id: study, types: [study, office], on: green, cover: [ { file: tiles/manor-house/study.png, variants: 2, shadow: cast, depth: tiles/manor-house/study-depth.png, light: [[10, -14, 52]], flame: { colour: "#ffb860", strength: 40, flicker: 6 } } ] }
+      - { id: bedroom, types: [bedroom, bedchamber, guest-room, nursery], on: rug, cover: [ { file: tiles/manor-house/bed.png, variants: 3, shadow: cast, depth: tiles/manor-house/bed-depth.png, light: [[0, -12, 40]] } ] }
+      - { id: bathroom, types: [bathroom, bath, washroom], on: tiled, cover: [ { file: tiles/manor-house/bath.png, shadow: cast, depth: tiles/manor-house/bath-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hearth, types: [hearth, fireplace, smoking-room], on: rug, cover: [ { file: tiles/manor-house/hearth.png, frames: 4, shadow: cast, depth: tiles/manor-house/hearth-depth.png, light: [[0, -2, 80]], flame: { colour: "#ff9a48", strength: 45, flicker: 35 } } ] }
+      - { id: dining, types: [dining, dining-room, ballroom, banquet], on: rug, cover: [ { file: tiles/manor-house/dining.png, landmark: true, shadow: cast, depth: tiles/manor-house/dining-depth.png, light: [[0, -22, 80]], flame: { colour: "#ffb860", strength: 26, flicker: 20 } }, { file: tiles/manor-house/table.png, shadow: cast, depth: tiles/manor-house/table-depth.png, light: [[0, -10, 52]] } ] }
+      - { id: stairs, types: [stairs, staircase, stairway], on: floor, cover: [ { file: tiles/manor-house/great-stairs.png, landmark: true, shadow: cast, depth: tiles/manor-house/great-stairs-depth.png, light: [[0, -30, 70]] }, { file: tiles/manor-house/stairs.png, shadow: cast, depth: tiles/manor-house/stairs-depth.png, light: [[0, -10, 40]] } ] }
       - { id: wall, types: [wall, rock, mountain], tiles: tiles/manor-house/wall.png, texture: true, straight: true, cliff: tiles/manor-house/face.png, bank: tiles/manor-house/face.png, rim: tiles/manor-house/wall-rim.png }
     ways:
       - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14 }

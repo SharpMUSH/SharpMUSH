@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.0.1
+version: 1.1.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -77,21 +77,21 @@ tile_maps:
         cliff: tiles/station/lip.png
         rim: tiles/station/rim-light.png
         rim_shade: tiles/station/rim-dark.png
-        cover: [ { file: tiles/station/post.png, frames: 2, chance: 0.08, stray: 5, light: [[0, -6, 40]], flame: { colour: "#58d8f0", strength: 45, flicker: 0 } } ]
-      - { id: carpeted, types: [quarters, cabin, lounge, office], tiles: tiles/station/carpet.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/bunk.png, variants: 3, shadow: 13, light: [[8, -4, 40]] } ] }
-      - { id: clean, types: [medbay, infirmary, hospital, clinic], tiles: tiles/station/white.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/med.png, variants: 3, chance: 0.75, shadow: 12, light: [[0, -8, 44]] } ] }
-      - { id: laboratory, types: [lab, laboratory, science], on: clean, cover: [ { file: tiles/station/lab.png, variants: 2, shadow: 13, light: [[0, -4, 48]] } ] }
-      - { id: machine, types: [engineering, engine, maintenance, workshop, industrial], tiles: tiles/station/grate.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/engine.png, variants: 2, shadow: 12, light: [[0, -8, 48]] } ] }
-      - { id: garden, types: [garden, hydroponics, park, farm, arboretum], tiles: tiles/station/soil.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/plants.png, variants: 3, shadow: 13, light: [[0, -14, 48]] } ] }
-      - { id: bridge, types: [bridge, command, control, operations], on: carpeted, cover: [ { file: tiles/station/bridge.png, landmark: true, shadow: 40, light: [[0, -44, 90]], flame: { colour: "#58d8f0", strength: 60, flicker: 6 } }, { file: tiles/station/desk.png, variants: 3, shadow: 13, light: [[0, -14, 48]] } ] }
-      - { id: reactor, types: [reactor, core, power], on: machine, cover: [ { file: tiles/station/core.png, frames: 4, landmark: true, shadow: 34, light: [[0, -44, 96]], flame: { colour: "#58d8f0", strength: 90, flicker: 14 } }, { file: tiles/station/engine.png, variants: 2, shadow: 12, light: [[0, -8, 48]] } ] }
-      - { id: cargo, types: [cargo, storage, warehouse, hold], on: floor, cover: [ { file: tiles/station/crates.png, variants: 3, chance: 0.8, shadow: 16, stray: 2 } ] }
-      - { id: mess, types: [mess, restaurant, cafe, galley], on: floor, cover: [ { file: tiles/station/table.png, variants: 3, shadow: 8 } ] }
-      - { id: bar, types: [bar, club, casino, market, shop, promenade], on: floor, cover: [ { file: tiles/station/bar.png, shadow: 16, light: [[0, -14, 52]], flame: { colour: "#b088ff", strength: 60, flicker: 8 } } ] }
-      - { id: airlock, types: [airlock, dock, port, gate], on: floor, cover: [ { file: tiles/station/airlock.png, shadow: 17, light: [[0, -20, 44]] } ] }
-      - { id: lift, types: [lift, elevator, transporter, teleporter], on: floor, cover: [ { file: tiles/station/lift.png, shadow: 12, light: [[0, -6, 44]], flame: { colour: "#58d8f0", strength: 60, flicker: 8 } } ] }
-      - { id: brig, types: [brig, cell, prison, jail], on: machine, cover: [ { file: tiles/station/cell.png, shadow: 16, light: [[0, -6, 44]], flame: { colour: "#f86050", strength: 50, flicker: 8 } } ] }
-      - { id: hangar, types: [hangar, bay, shuttle, landing], on: floor, cover: [ { file: tiles/station/shuttle.png, landmark: true, shadow: 40, light: [[0, -20, 80]] }, { file: tiles/station/pod.png, shadow: 15, light: [[0, -10, 40]] } ] }
+        cover: [ { file: tiles/station/post.png, frames: 2, chance: 0.08, stray: 5, light: [[0, -6, 40]], flame: { colour: "#58d8f0", strength: 45, flicker: 0 }, shadow: cast } ]
+      - { id: carpeted, types: [quarters, cabin, lounge, office], tiles: tiles/station/carpet.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/bunk.png, variants: 3, shadow: cast, depth: tiles/station/bunk-depth.png, light: [[8, -4, 40]] } ] }
+      - { id: clean, types: [medbay, infirmary, hospital, clinic], tiles: tiles/station/white.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/med.png, variants: 3, chance: 0.75, shadow: cast, depth: tiles/station/med-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: laboratory, types: [lab, laboratory, science], on: clean, cover: [ { file: tiles/station/lab.png, variants: 2, shadow: cast, depth: tiles/station/lab-depth.png, light: [[0, -4, 48]] } ] }
+      - { id: machine, types: [engineering, engine, maintenance, workshop, industrial], tiles: tiles/station/grate.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/engine.png, variants: 2, shadow: cast, depth: tiles/station/engine-depth.png, light: [[0, -8, 48]] } ] }
+      - { id: garden, types: [garden, hydroponics, park, farm, arboretum], tiles: tiles/station/soil.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/plants.png, variants: 3, shadow: cast, light: [[0, -14, 48]] } ] }
+      - { id: bridge, types: [bridge, command, control, operations], on: carpeted, cover: [ { file: tiles/station/bridge.png, landmark: true, shadow: cast, depth: tiles/station/bridge-depth.png, light: [[0, -44, 90]], flame: { colour: "#58d8f0", strength: 60, flicker: 6 } }, { file: tiles/station/desk.png, variants: 3, shadow: cast, depth: tiles/station/desk-depth.png, light: [[0, -14, 48]] } ] }
+      - { id: reactor, types: [reactor, core, power], on: machine, cover: [ { file: tiles/station/core.png, frames: 4, landmark: true, shadow: cast, depth: tiles/station/core-depth.png, light: [[0, -44, 96]], flame: { colour: "#58d8f0", strength: 90, flicker: 14 } }, { file: tiles/station/engine.png, variants: 2, shadow: cast, depth: tiles/station/engine-depth.png, light: [[0, -8, 48]] } ] }
+      - { id: cargo, types: [cargo, storage, warehouse, hold], on: floor, cover: [ { file: tiles/station/crates.png, variants: 3, chance: 0.8, shadow: cast, depth: tiles/station/crates-depth.png, stray: 2 } ] }
+      - { id: mess, types: [mess, restaurant, cafe, galley], on: floor, cover: [ { file: tiles/station/table.png, variants: 3, shadow: cast, depth: tiles/station/table-depth.png } ] }
+      - { id: bar, types: [bar, club, casino, market, shop, promenade], on: floor, cover: [ { file: tiles/station/bar.png, shadow: cast, depth: tiles/station/bar-depth.png, light: [[0, -14, 52]], flame: { colour: "#b088ff", strength: 60, flicker: 8 } } ] }
+      - { id: airlock, types: [airlock, dock, port, gate], on: floor, cover: [ { file: tiles/station/airlock.png, shadow: cast, depth: tiles/station/airlock-depth.png, light: [[0, -20, 44]] } ] }
+      - { id: lift, types: [lift, elevator, transporter, teleporter], on: floor, cover: [ { file: tiles/station/lift.png, shadow: cast, depth: tiles/station/lift-depth.png, light: [[0, -6, 44]], flame: { colour: "#58d8f0", strength: 60, flicker: 8 } } ] }
+      - { id: brig, types: [brig, cell, prison, jail], on: machine, cover: [ { file: tiles/station/cell.png, shadow: cast, depth: tiles/station/cell-depth.png, light: [[0, -6, 44]], flame: { colour: "#f86050", strength: 50, flicker: 8 } } ] }
+      - { id: hangar, types: [hangar, bay, shuttle, landing], on: floor, cover: [ { file: tiles/station/shuttle.png, landmark: true, shadow: cast, depth: tiles/station/shuttle-depth.png, light: [[0, -20, 80]] }, { file: tiles/station/pod.png, shadow: cast, depth: tiles/station/pod-depth.png, light: [[0, -10, 40]] } ] }
       - { id: wall, types: [wall, bulkhead, hull, mountain, rock], tiles: tiles/station/wall.png, texture: true, straight: true, cliff: tiles/station/face.png, bank: tiles/station/face.png, rim: tiles/station/rim-light.png }
     ways:
       - { id: strip, types: [path, road, tube, conduit], joins: [bridge, reactor, airlock, lift], tiles: tiles/station/strip.png, rim: tiles/station/strip-rim.png, width: 12, turn: true }
@@ -124,34 +124,34 @@ tile_maps:
         rim: tiles/frontier/rim-grass.png
         cover:
           - { file: tiles/frontier/bush.png, chance: 0.05, stray: 8 }
-          - { file: tiles/frontier/trees.png, variants: 3, frames: 4, chance: 0.02, shadow: 11, stray: 6 }
-          - { file: tiles/frontier/boulders.png, variants: 3, chance: 0.06, shadow: 8, stray: 6 }
-      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/frontier/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+          - { file: tiles/frontier/trees.png, variants: 3, frames: 4, chance: 0.02, shadow: cast, stray: 6 }
+          - { file: tiles/frontier/boulders.png, variants: 3, chance: 0.06, shadow: cast, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/frontier/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/frontier/hills-depth.png } ] }
       - id: forest
         types: [forest, wood, woods]
         tiles: tiles/frontier/forest.png
         texture: true
         bank: tiles/frontier/bank.png
         rim: tiles/frontier/rim-forest.png
-        cover: [ { file: tiles/frontier/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
+        cover: [ { file: tiles/frontier/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
       - { id: salt, types: [salt, flats, dry-lake, ice, snow], tiles: tiles/frontier/salt.png, texture: true }
-      - { id: mesa, types: [mesa, canyon, badlands, cliffs], on: grass, cover: [ { file: tiles/frontier/mesas.png, variants: 2, group: true, shadow: 34 }, { file: tiles/frontier/butte.png, variants: 2, shadow: 14, stray: 3 } ] }
-      - { id: crystals, types: [crystal, crystals, mine], on: grass, cover: [ { file: tiles/frontier/crystals.png, variants: 2, shadow: 11, light: [[0, -10, 46]], flame: { colour: "#a884ff", strength: 70 } } ] }
-      - { id: farm, types: [farm, farmland, vaporator, vaporators], on: sand, cover: [ { file: tiles/frontier/spires.png, shadow: 8, stray: 5 } ] }
-      - { id: wreck, types: [wreck, wreckage, ruins, ruin], on: sand, cover: [ { file: tiles/frontier/wreck.png, landmark: true, shadow: 40 }, { file: tiles/frontier/hulk.png, shadow: 18 } ] }
-      - { id: village, types: [village, hamlet, settlement, homestead], on: sand, cover: [ { file: tiles/frontier/domes.png, variants: 5, shadow: 15, stray: 2, light: [[0, -5, 40]] } ] }
+      - { id: mesa, types: [mesa, canyon, badlands, cliffs], on: grass, cover: [ { file: tiles/frontier/mesas.png, variants: 2, group: true, shadow: cast, depth: tiles/frontier/mesas-depth.png }, { file: tiles/frontier/butte.png, variants: 2, shadow: cast, depth: tiles/frontier/butte-depth.png, stray: 3 } ] }
+      - { id: crystals, types: [crystal, crystals, mine], on: grass, cover: [ { file: tiles/frontier/crystals.png, variants: 2, shadow: cast, light: [[0, -10, 46]], flame: { colour: "#a884ff", strength: 70 } } ] }
+      - { id: farm, types: [farm, farmland, vaporator, vaporators], on: sand, cover: [ { file: tiles/frontier/spires.png, shadow: cast, depth: tiles/frontier/spires-depth.png, stray: 5 } ] }
+      - { id: wreck, types: [wreck, wreckage, ruins, ruin], on: sand, cover: [ { file: tiles/frontier/wreck.png, landmark: true, shadow: cast, depth: tiles/frontier/wreck-depth.png }, { file: tiles/frontier/hulk.png, shadow: cast, depth: tiles/frontier/hulk-depth.png } ] }
+      - { id: village, types: [village, hamlet, settlement, homestead], on: sand, cover: [ { file: tiles/frontier/domes.png, variants: 5, shadow: cast, depth: tiles/frontier/domes-depth.png, stray: 2, light: [[0, -5, 40]] } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/frontier/rock.png
         texture: true
         cliff: tiles/frontier/cliff.png
         cover:
-          - { file: tiles/frontier/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
-          - { file: tiles/frontier/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
-      - { id: paving, types: [paving, plaza, square, market], tiles: tiles/frontier/paving.png, texture: true, straight: true, bank: tiles/frontier/quay.png, rim: tiles/frontier/kerb.png, cover: [ { file: tiles/frontier/domes.png, variants: 5, chance: 0.08, shadow: 15 } ] }
-      - { id: city, types: [city, town, colony], on: paving, cover: [ { file: tiles/frontier/blocks.png, variants: 6, shadow: 14, light: [[0, -6, 44]] } ] }
-      - { id: port, types: [port, spaceport, starport, landing, harbour], on: paving, cover: [ { file: tiles/frontier/port.png, landmark: true, shadow: 40 }, { file: tiles/frontier/pad.png, shadow: 18 } ] }
-      - { id: base, types: [base, fort, castle, outpost, garrison], on: paving, cover: [ { file: tiles/frontier/base.png, landmark: true, shadow: 40, light: [[0, -18, 60]] }, { file: tiles/frontier/post.png, shadow: 18, light: [[0, -18, 60]] } ] }
+          - { file: tiles/frontier/peaks.png, variants: 3, shadow: cast, depth: tiles/frontier/peaks-depth.png, group: true, soft: 25 }
+          - { file: tiles/frontier/crags.png, variants: 3, shadow: cast, depth: tiles/frontier/crags-depth.png, between: true, soft: 25 }
+      - { id: paving, types: [paving, plaza, square, market], tiles: tiles/frontier/paving.png, texture: true, straight: true, bank: tiles/frontier/quay.png, rim: tiles/frontier/kerb.png, cover: [ { file: tiles/frontier/domes.png, variants: 5, chance: 0.08, shadow: cast, depth: tiles/frontier/domes-depth.png } ] }
+      - { id: city, types: [city, town, colony], on: paving, cover: [ { file: tiles/frontier/blocks.png, variants: 6, shadow: cast, depth: tiles/frontier/blocks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: port, types: [port, spaceport, starport, landing, harbour], on: paving, cover: [ { file: tiles/frontier/port.png, landmark: true, shadow: cast, depth: tiles/frontier/port-depth.png }, { file: tiles/frontier/pad.png, shadow: cast, depth: tiles/frontier/pad-depth.png } ] }
+      - { id: base, types: [base, fort, castle, outpost, garrison], on: paving, cover: [ { file: tiles/frontier/base.png, landmark: true, shadow: cast, depth: tiles/frontier/base-depth.png, light: [[0, -18, 60]] }, { file: tiles/frontier/post.png, shadow: cast, depth: tiles/frontier/post-depth.png, light: [[0, -18, 60]] } ] }
     ways:
       - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13 }
       - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, turn: true }
@@ -178,7 +178,7 @@ tile_maps:
     ground:
       - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], tiles: tiles/neon-city/water.png, texture: true, frames: 4, liquid: true, deep: tiles/neon-city/deep.png, foam: tiles/neon-city/foam.png }
       - { id: waste, types: [sand, desert, wasteland, hills, hill, plains, plain, field, beach, shore, rock, mountain, mountains], tiles: tiles/neon-city/waste.png, texture: true, bank: tiles/neon-city/bank.png, rim: tiles/neon-city/rim.png }
-      - { id: park, types: [grass, park, garden, forest, wood, woods, meadow], tiles: tiles/neon-city/grass.png, texture: true, bank: tiles/neon-city/bank.png, cover: [ { file: tiles/neon-city/trees.png, variants: 2, frames: 4, chance: 0.75, shadow: 8, stray: 5 } ] }
+      - { id: park, types: [grass, park, garden, forest, wood, woods, meadow], tiles: tiles/neon-city/grass.png, texture: true, bank: tiles/neon-city/bank.png, cover: [ { file: tiles/neon-city/trees.png, variants: 2, frames: 4, chance: 0.75, shadow: cast, stray: 5 } ] }
       - id: paving
         types: [plaza, square, paving, parking]
         tiles: tiles/neon-city/paving.png
@@ -187,14 +187,14 @@ tile_maps:
         bank: tiles/neon-city/quay.png
         rim: tiles/neon-city/kerb-light.png
         rim_shade: tiles/neon-city/kerb-dark.png
-        cover: [ { file: tiles/neon-city/lamp.png, chance: 0.25, shadow: 3, light: [[4, -23, 44]], flame: { colour: "#7fd8e8", strength: 50, flicker: 0 } } ]
-      - { id: city, types: [city, town, downtown, offices, apartments], on: paving, cover: [ { file: tiles/neon-city/spires.png, variants: 3, group: true, chance: 0.4, shadow: 34, light: [[0, -10, 90]], flame: { colour: "#ff5fa8", strength: 55, flicker: 8 } }, { file: tiles/neon-city/towers.png, variants: 6, shadow: 15, light: [[0, -4, 46]], flame: { colour: "#5fd8f0", strength: 55, flicker: 8 } } ] }
-      - { id: slum, types: [slum, slums, village, undercity, residential], on: paving, cover: [ { file: tiles/neon-city/slums.png, variants: 6, shadow: 14, light: [[0, -6, 36]], flame: { colour: "#ffb060", strength: 45, flicker: 8 } } ] }
-      - { id: bar, types: [bar, club, shop, shops, restaurant, arcade], on: paving, cover: [ { file: tiles/neon-city/bars.png, variants: 4, shadow: 15, light: [[0, -12, 60]], flame: { colour: "#ff5fa8", strength: 70, flicker: 20 } } ] }
-      - { id: market, types: [market, bazaar, stalls], on: paving, cover: [ { file: tiles/neon-city/stalls.png, variants: 2, shadow: 12, light: [[0, -2, 44]], flame: { colour: "#ffb060", strength: 60, flicker: 12 } } ] }
-      - { id: corp, types: [corporation, corp, tower, hall, palace, government], on: paving, cover: [ { file: tiles/neon-city/corp.png, landmark: true, shadow: 44, light: [[0, -16, 90]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } }, { file: tiles/neon-city/towers.png, variants: 6, shadow: 15, light: [[0, -4, 46]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } } ] }
-      - { id: pad, types: [pad, landing, port, airport], on: paving, cover: [ { file: tiles/neon-city/pad.png, shadow: 16, light: [[0, -10, 44]], flame: { colour: "#f8d048", strength: 45, flicker: 10 } } ] }
-      - { id: works, types: [factory, works, industry, plant, docks], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: 17, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -62]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
+        cover: [ { file: tiles/neon-city/lamp.png, chance: 0.25, shadow: cast, light: [[4, -23, 44]], flame: { colour: "#7fd8e8", strength: 50, flicker: 0 } } ]
+      - { id: city, types: [city, town, downtown, offices, apartments], on: paving, cover: [ { file: tiles/neon-city/spires.png, variants: 3, group: true, chance: 0.4, shadow: cast, depth: tiles/neon-city/spires-depth.png, light: [[0, -10, 90]], flame: { colour: "#ff5fa8", strength: 55, flicker: 8 } }, { file: tiles/neon-city/towers.png, variants: 6, shadow: cast, depth: tiles/neon-city/towers-depth.png, light: [[0, -4, 46]], flame: { colour: "#5fd8f0", strength: 55, flicker: 8 } } ] }
+      - { id: slum, types: [slum, slums, village, undercity, residential], on: paving, cover: [ { file: tiles/neon-city/slums.png, variants: 6, shadow: cast, depth: tiles/neon-city/slums-depth.png, light: [[0, -6, 36]], flame: { colour: "#ffb060", strength: 45, flicker: 8 } } ] }
+      - { id: bar, types: [bar, club, shop, shops, restaurant, arcade], on: paving, cover: [ { file: tiles/neon-city/bars.png, variants: 4, shadow: cast, depth: tiles/neon-city/bars-depth.png, light: [[0, -12, 60]], flame: { colour: "#ff5fa8", strength: 70, flicker: 20 } } ] }
+      - { id: market, types: [market, bazaar, stalls], on: paving, cover: [ { file: tiles/neon-city/stalls.png, variants: 2, shadow: cast, depth: tiles/neon-city/stalls-depth.png, light: [[0, -2, 44]], flame: { colour: "#ffb060", strength: 60, flicker: 12 } } ] }
+      - { id: corp, types: [corporation, corp, tower, hall, palace, government], on: paving, cover: [ { file: tiles/neon-city/corp.png, landmark: true, shadow: cast, depth: tiles/neon-city/corp-depth.png, light: [[0, -16, 90]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } }, { file: tiles/neon-city/towers.png, variants: 6, shadow: cast, depth: tiles/neon-city/towers-depth.png, light: [[0, -4, 46]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } } ] }
+      - { id: pad, types: [pad, landing, port, airport], on: paving, cover: [ { file: tiles/neon-city/pad.png, shadow: cast, depth: tiles/neon-city/pad-depth.png, light: [[0, -10, 44]], flame: { colour: "#f8d048", strength: 45, flicker: 10 } } ] }
+      - { id: works, types: [factory, works, industry, plant, docks], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: cast, depth: tiles/neon-city/works-depth.png, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -62]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
     ways:
       - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, turn: true }
       - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, turn: true }

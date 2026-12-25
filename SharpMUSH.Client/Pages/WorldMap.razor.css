@@ -19,6 +19,15 @@
 	min-width: 0;
 }
 
+.map-work,
+.map-work-map,
+.map-work-side {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
 .map-placing-top {
 	margin-bottom: calc(-1 * var(--space-4));
 }
@@ -162,6 +171,52 @@
 	margin: 0;
 }
 
+/* Edit map puts its controls beside the map. The list of maps is then below, so the two have the whole width. */
+.map-work--editing {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 24rem;
+	align-items: start;
+}
+
+.map-work--editing > .map-work-map {
+	position: sticky;
+	top: var(--space-4);
+}
+
+.map-panes:has(.map-work--editing) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.map-panes:has(.map-work--editing) > .map-list {
+	order: 2;
+}
+
+/* There is room for the list of maps beside them. */
+@container page (min-width: 90rem) {
+	.map-work--editing {
+		grid-template-columns: minmax(0, 1fr) 26rem;
+	}
+
+	.map-panes:has(.map-work--editing) {
+		grid-template-columns: 14rem minmax(0, 1fr);
+	}
+
+	.map-panes:has(.map-work--editing) > .map-list {
+		order: 0;
+	}
+}
+
+/* Too narrow for both: the controls go below the map. */
+@container page (max-width: 64rem) {
+	.map-work--editing {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.map-work--editing > .map-work-map {
+		position: static;
+	}
+}
+
 @container page (max-width: 48rem) {
 	.map-panes {
 		grid-template-columns: minmax(0, 1fr);
@@ -286,6 +341,10 @@
 .map-applied-list {
 	margin: 0;
 	padding: var(--space-4) var(--space-5) var(--space-4) calc(var(--space-5) + 1.5em);
+}
+
+.map-applied-undo {
+	padding: 0 var(--space-5) var(--space-4);
 }
 
 .map-applied--failed {

@@ -121,7 +121,16 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things);
 
 /// <summary>A picture on a sheet, in pixels: its variants are side by side from its corner, each with its frames below it.</summary>
-public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Frames);
+public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Frames)
+{
+	/// <summary>
+	/// The slices of a picture that has a depth: one list for each variant, with the slice nearest the front first. The 3D view draws the
+	/// slices instead of the whole picture. Each slice is seven numbers, in pixels: its left and top on the sheet, its width and height, its
+	/// distance from the picture's left side, the height of its lowest row above the ground, and its distance behind the front of the
+	/// picture. Null for a flat picture.
+	/// </summary>
+	public IReadOnlyList<IReadOnlyList<int>>? Slices { get; init; }
+}
 
 /// <summary>One picture and where it goes.</summary>
 /// <param name="X">Pictures east of the one whose left edge is the middle of place 0, 0's column.</param>
@@ -225,4 +234,36 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 
 	/// <summary>What the plan draws terrain types as, where that changes; empty text for as the set decides, null for no change.</summary>
 	public IReadOnlyDictionary<string, string>? Types { get; init; }
+
+	/// <summary>The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>; null when it paints none.</summary>
+	public string? Ground { get; init; }
+}
+
+/// <summary>
+/// Asks for the pictures of a window of a map with a builder's plan applied (<c>POST api/maps/{dbref}/pictures</c>). It takes the same settings
+/// as the GET address of <see cref="MapPicturesDto"/>, and the terrain the plan paints, which can be too long for an address.
+/// </summary>
+/// <param name="Ground">The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>.</param>
+public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string Ground)
+{
+	/// <summary>The tile set in the plan; null for the map's own.</summary>
+	public string? Tiles { get; init; }
+
+	/// <summary>The seed in the plan; null for the map's own.</summary>
+	public int? Seed { get; init; }
+
+	/// <summary>The effect in the plan that draws ground outside the edge of the map, or <c>none</c>; null for the map's own.</summary>
+	public string? Edge { get; init; }
+
+	/// <summary>The items on the map after the plan, in the form of <see cref="MapItemSpot.Write"/>; null when the plan changes none.</summary>
+	public string? Items { get; init; }
+
+	/// <summary>The uploaded pictures the plan changes, as a JSON object of settings by picture id; null when it changes none.</summary>
+	public string? Own { get; init; }
+
+	/// <summary>The pictures the plan chooses for terrain types, as a JSON object by type; null when it changes none.</summary>
+	public string? Types { get; init; }
+
+	/// <summary>The reality to draw; null for the one the viewer chose last.</summary>
+	public string? Reality { get; init; }
 }

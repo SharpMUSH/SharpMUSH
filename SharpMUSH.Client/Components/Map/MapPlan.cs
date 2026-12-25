@@ -20,6 +20,9 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 	/// <summary>What the review names besides: a new name, the room a way leads to, a level's number.</summary>
 	public string? Other { get; init; }
 
+	/// <summary>How many places the change paints with each terrain type, the most first; empty when the review need not list them.</summary>
+	public IReadOnlyList<(string Type, int Places)> Painted { get; init; } = [];
+
 	/// <summary>The reality the change is for alone; null for every one.</summary>
 	public string? Reality { get; init; }
 
@@ -69,6 +72,7 @@ public enum MapChangeKind
 	CreateWorld,
 	OpenWays,
 	Paint,
+	Land,
 	Side,
 	SideSight,
 	Walls,
@@ -610,17 +614,6 @@ public sealed partial class MapPlan(MapDto map)
 			[new($"+map/exits {id}", $"gte(words(lexits({id})),words(worldmap({id},ways)))", "1")]));
 	}
 
-	/// <summary>Paints the places in the box from (x, y) to (x2, y2) on level z with <paramref name="type"/>; empty erases them.</summary>
-	public void Paint(int x, int y, int x2, int y2, int z, string type)
-	{
-		var id = Map.Map.Id;
-		var (left, right, bottom, top) = (Math.Min(x, x2), Math.Max(x, x2), Math.Min(y, y2), Math.Max(y, y2));
-		var box = left == right && bottom == top ? $"{left},{bottom},{z}" : $"{left},{bottom},{z}:{right},{top}";
-		Upsert(new($"paint:{++_next}", MapChangeKind.Paint, id, type.Trim(),
-			[Painted($"@world/paint {Land}/{box}={type.Trim()}", $"{left},{bottom},{z}", type.Trim().ToLowerInvariant())])
-		{ Other = box, Reality = Reality });
-	}
-
 	/// <summary>The state of a side that is in one reality as it is in every other.</summary>
 	public const string OrdinarySide = "ordinary";
 
@@ -951,10 +944,10 @@ public sealed partial class MapPlan(MapDto map)
 	public IReadOnlyList<MapItemSpot> Items(int z) =>
 		[.. _items.Where(item => item.Key.Reality == Reality && item.Key.Z == z && Changed($"{ItemKey}{Place(item.Key.X, item.Key.Y, z)}") is not null).Select(item => item.Value)];
 
-	/// <summary><paramref name="cells"/> with the items and names the plan puts on them, and what it does to sight at their sides.</summary>
+	/// <summary><paramref name="cells"/> with the terrain, items and names the plan puts on them, and what it does to movement and sight at their sides.</summary>
 	public MapCellsDto Preview(MapCellsDto cells)
 	{
-		cells = PlannedSides(cells);
+		cells = PlannedSides(Ground(cells).Over(cells));
 		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
 		var names = _changes.Where(change => change is { Kind: MapChangeKind.NamePlace, Other: not null } && change.Reality == Reality).ToDictionary(change => change.Name, change => change.Other!, StringComparer.Ordinal);
 		if (items.Count == 0 && names.Count == 0) return cells;
@@ -1100,6 +1093,7 @@ public sealed partial class MapPlan(MapDto map)
 					Changed("map:sight:lock") is { } locked ? NullIfEmpty(Own(Value(locked))) : sight.Lock)
 				{ Explore = Changed("map:explore") is { } explore ? MapSight.Explore(Own(Value(explore))) : sight.Explore }
 				: null,
+			Space = PlannedSpace(),
 		};
 	}
 
@@ -1212,9 +1206,15 @@ public sealed partial class MapPlan(MapDto map)
 	public static string Resolve(string text, IReadOnlyDictionary<string, string> made) =>
 		TokenPattern().Replace(text, match => made.GetValueOrDefault(match.Groups[1].Value) ?? match.Value);
 
-	/// <summary><paramref name="command"/> as the review shows it: a dug room's token as its name in angle brackets.</summary>
+	/// <summary>
+	/// <paramref name="command"/> as the review shows it: the token of a new room is shown as the room's name in angle brackets, and a long command
+	/// is cut short.
+	/// </summary>
 	public string Show(string command) =>
-		TokenPattern().Replace(command, match => _dug.TryGetValue(match.Groups[1].Value, out var room) ? $"<{room.Name}>" : match.Value);
+		TokenPattern().Replace(command.Length > MostShown ? $"{command[..MostShown]}…" : command, match => _dug.TryGetValue(match.Groups[1].Value, out var room) ? $"<{room.Name}>" : match.Value);
+
+	/// <summary>The most characters of a command that the review shows. The command for a large area can have tens of thousands.</summary>
+	private const int MostShown = 600;
 
 	private static string Token(string key) => $"{{{key}}}";
 
@@ -1395,15 +1395,19 @@ public sealed partial class MapPlan(MapDto map)
 		string.Join("%r", text.Replace("\r\n", "\n").Replace('\r', '\n').Trim().Split('\n').Select(line => line.TrimEnd()));
 }
 
-/// <summary>How one change of an applied plan went.</summary>
-/// <param name="Error">What the game said when a step failed.</param>
 /// <summary>
 /// An exit with no way back a player would look for: none at all when <paramref name="Expected"/> is null, else none
 /// named <paramref name="Expected"/>, the opposite of the exit's direction.
 /// </summary>
 public sealed record MissingWayBack(MapExitDto Exit, string? Expected);
 
-public sealed record MapApplied(string Title, MapAppliedState State, string? Error);
+/// <summary>The result of one change of an applied plan.</summary>
+/// <param name="Error">The game's message when a step failed.</param>
+public sealed record MapApplied(string Title, MapAppliedState State, string? Error)
+{
+	/// <summary>The commands that undo the painting; empty when it painted nothing.</summary>
+	public IReadOnlyList<MapStep> Undo { get; init; } = [];
+}
 
 public enum MapAppliedState
 {
@@ -1427,4 +1431,7 @@ public static class MapAttributes
 	public const string Effects = "MAP`EFFECT";
 	public const string Pictures = "MAP`PICTURES";
 	public const string Seed = "MAP`SEED";
+
+	/// <summary>The settings the map's land was last made with (<see cref="LandRecipe"/>).</summary>
+	public const string Land = "MAP`SEED`LAND";
 }

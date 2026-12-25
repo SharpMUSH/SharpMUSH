@@ -376,13 +376,13 @@ public sealed class MapPictureTests : IDisposable
 	// ── Items ───────────────────────────────────────────────────────────────
 
 	/// <summary><see cref="SceneAsync(ValueTuple{string, string}[])"/> in a game that has the painted set too.</summary>
-	private async Task<Scene> TwoSetsAsync()
+	private async Task<Scene> TwoSetsAsync(string house = "")
 	{
 		var scene = await SceneAsync();
 		await scene.Tiles.ReplacePackageSetsAsync("painted-land", [new StoredTileMap
 		{
 			Package = "painted-land",
-			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.SmoothSet), TileMapFixture.SmoothPictures())).PackagedTileMaps.Single(),
+			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.SmoothSet.Replace("file: s/house.png,", $"file: s/house.png, {house}")), TileMapFixture.SmoothPictures())).PackagedTileMaps.Single(),
 		}]);
 		return scene;
 	}
@@ -433,6 +433,26 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task ABorrowedPictureKeepsItsDepthAndItsColours()
+	{
+		var scene = await TwoSetsAsync("depth: 0.375,");
+		scene.Land.Item = "painted-land/painted/house";
+
+		var list = await ListAsync(scene, scene.Viewer, apart: true);
+		var standing = list.Standing!;
+		var sheet = new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(standing.Address), default)).Expect<byte[]>()).Expect<TilePicture>();
+
+		var slices = standing.Cuts[standing.Things[0]].Slices!.Single();
+		await Assert.That(slices.Chunk(7).Max(slice => slice[6])).IsEqualTo(6).Because("the borrowed set's tiles are twice as large, so 12 of its pixels are 6 here");
+		var pages = slices.Chunk(7).SelectMany(slice => from y in Enumerable.Range(slice[1], slice[3])
+																										from x in Enumerable.Range(slice[0], slice[2])
+																										let at = (y * sheet.Width + x) * 4
+																										where (sheet.Pixels[at], sheet.Pixels[at + 2]) != (0, 0)
+																										select (int)sheet.Pixels[at + 2]);
+		await Assert.That(pages.Distinct().ToArray()).IsEquivalentTo([list.Palettes[0].Pages.Single().Page]).Because("the side walls use the colours of the borrowed set too");
+	}
+
+	[Test]
 	public async Task ABuilderSeesItemsBeforeTheyAreOnTheMapAndNobodyElseCan()
 	{
 		var scene = await TwoSetsAsync();
@@ -445,6 +465,23 @@ public sealed class MapPictureTests : IDisposable
 		var more = look with { Items = [.. look.Items!, new(9, 9, "small-land/land/house")] };
 		await Assert.That((await StandingAsync(scene, scene.Builder, more)).Count).IsEqualTo(3);
 		await Assert.That((await StandingAsync(scene, scene.Viewer, more)).Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task OnlyABuilderSeesPlannedLand()
+	{
+		var scene = await SceneAsync();
+		var ground = new MapGround(0, new Dictionary<(int X, int Y), string?> { [(60, 60)] = "grass", [(-90, 10)] = "grass" });
+		var read = MapPictureService.Ground(ground.Write(), 0);
+		var look = new MapLook(null, null, Ground: read);
+
+		await Assert.That(read!.Places).IsEquivalentTo(ground.Places);
+		await Assert.That((await StandingAsync(scene, scene.Builder, look)).Count).IsLessThan((await StandingAsync(scene, scene.Builder)).Count).Because("the plan replaces the village");
+		await Assert.That((await DrawnAsync(scene.Builder)).Any(picture => picture.X < -1)).IsTrue().Because("the plan makes the map larger");
+		await Assert.That((await DrawnAsync(scene.Viewer)).Any(picture => picture.X < -1)).IsFalse();
+
+		async Task<IReadOnlyList<MapPictureDto>> DrawnAsync(AnySharpObject viewer) =>
+			(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -100, -20, 0, 80), 0, look, false, default)).Expect<MapPicturesDto>().Pictures;
 	}
 
 	[Test]

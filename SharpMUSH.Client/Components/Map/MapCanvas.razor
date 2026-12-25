@@ -1,5 +1,6 @@
 @using System.Globalization
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
 @inject IStringLocalizer<SharedResource> Loc
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -146,6 +147,11 @@
                     <line class="map-edge @(edge.Route ? "map-edge--route" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
                           marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
                 }
+            }
+            @if (Area is { Width: > 0, Height: > 0 } area && AreaBox(area) is var (areaLeft, areaTop, areaWidth, areaHeight))
+            {
+                <rect class="map-area-back" x="@Num(areaLeft)" y="@Num(areaTop)" width="@Num(areaWidth)" height="@Num(areaHeight)" />
+                <rect class="map-area" x="@Num(areaLeft)" y="@Num(areaTop)" width="@Num(areaWidth)" height="@Num(areaHeight)" />
             }
             @if (Cell is var (cellX, cellY) && Editing)
             {
@@ -379,7 +385,13 @@
     /// <summary>The view settled after a scroll or resize: the cells it shows, as (left, bottom, right, top).</summary>
     [Parameter] public EventCallback<(int Left, int Bottom, int Right, int Top)> OnView { get; set; }
 
-    /// <summary>The next place chosen gets an item, so what stands on the map is not dragged, and the pointer says so.</summary>
+    /// <summary>The area for new land, drawn as an outline; null for none.</summary>
+    [Parameter] public LandArea? Area { get; set; }
+
+    /// <summary>
+    /// The next click on the map places an item or sets a corner of <see cref="Area"/>. Items can't be dragged meanwhile, and the pointer is a
+    /// crosshair.
+    /// </summary>
     [Parameter] public bool Placing { get; set; }
 
     /// <summary>A builder moved what stands on a place, by pointer or keys, to the place at (x, y).</summary>
@@ -398,6 +410,26 @@
 
     /// <summary>A builder moved or resized a room, by pointer or keys: where it goes, in the map's own units.</summary>
     [Parameter] public EventCallback<(string Room, MapReshape To)> OnReshape { get; set; }
+
+    /// <summary>
+    /// The rectangle around the places of <paramref name="area"/>. On a hex map every second row or column is shifted by half a place, and the
+    /// rectangle includes those.
+    /// </summary>
+    private (double Left, double Top, double Width, double Height) AreaBox(LandArea area)
+    {
+        var (width, height) = (Math.Min(area.Width, 2), Math.Min(area.Height, 2));
+        var corners = LandMaker.Box(area.Space, area.X, area.Y, width, height)
+            .Select(place => Layout.PlaceBox(place.X, place.Y)).ToList();
+        var last = area.Places.Last();
+        corners.Add(Layout.PlaceBox(last.X, last.Y));
+        if (area.Width > 1) corners.Add(Box(area.Width - 2, area.Height - 1));
+        if (area.Height > 1) corners.Add(Box(area.Width - 1, area.Height - 2));
+        var (left, top) = (corners.Min(box => box.Left), corners.Min(box => box.Top));
+        return (left, top, corners.Max(box => box.Left + box.Width) - left, corners.Max(box => box.Top + box.Height) - top);
+
+        (double Left, double Top, double Width, double Height) Box(int across, int up) =>
+            area.Places.Skip(up * area.Width + across).First() is var (x, y) ? Layout.PlaceBox(x, y) : default;
+    }
 
     private const double Inset = MapLayout.RoomInset;
     private const double Margin = 24;

@@ -160,8 +160,27 @@ public sealed record TileCoverSpec(string File)
 	/// </summary>
 	public int Soft { get; init; }
 
-	/// <summary>How far its shadow reaches to each side, in pixels; 0 for none.</summary>
-	public int Shadow { get; init; }
+	/// <summary>Whether to draw a shadow in the shape of the picture, falling to the right and behind it (<c>shadow: cast</c>).</summary>
+	public bool Casts { get; init; }
+
+	/// <summary>
+	/// The height of the picture's lowest pixel above the ground, in tiles (<c>float: 1.25</c>); 0 for an object that stands on the ground. A
+	/// floating object always has a shadow. On the flat map it is a round shadow directly below. In the 2.5D and 3D views it has the outline of the
+	/// object, and it is fainter, softer and further to the side the higher the object floats.
+	/// </summary>
+	public double Float { get; init; }
+
+	/// <summary>
+	/// The distance from the front to the back of the object, in tiles (<c>depth: 1.25</c>). The top of the picture, as many tiles high as
+	/// this number, is drawn as a flat roof, and the rest as the front wall. 0 for a flat picture, such as a tree.
+	/// </summary>
+	public double Depth { get; init; }
+
+	/// <summary>
+	/// A grey picture of the same size that gives the depth of each pixel (<c>depth: castle-depth.png</c>). The grey value, 0 for black to 255 for
+	/// white, is the distance behind the front of the object in pixels. Null when there is no such picture.
+	/// </summary>
+	public string? DepthFile { get; init; }
 
 	/// <summary>Its lamps, lit at night: each across and down from its bottom middle, and how far the light reaches, in pixels.</summary>
 	public IReadOnlyList<TileLight> Light { get; init; } = [];

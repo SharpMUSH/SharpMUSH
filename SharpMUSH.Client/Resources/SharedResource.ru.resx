@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Возвращает стороне тот вид, который она имеет во всех других реальностях.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Создать местность</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Рисует область за вас: море, реки, леса, горы, деревни и дороги или пещеру. Новая местность соединяется с тем, что уже нарисовано вокруг области. Карта изменится, только когда вы примените план.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Область</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Щёлкнуть два угла на карте</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Вся карта</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>Мест: {0}</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>В области {0} мест. За раз можно создать местность не более чем на {1} местах. Выберите область поменьше.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Вид</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Открытая местность</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Пещера</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Форма</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Один остров</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Много островов</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Море с одной стороны</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Без моря по краям</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Вода</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Водоёмы</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Холмы и горы</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Скала</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Леса</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Грибы и кристаллы</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Песок</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Реки</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Размер озёр, лесов и холмов</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Размер водоёмов и скал</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Деревни</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Дороги между деревнями</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Сохранять названные места, предметы и постоянные комнаты</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Начальное число</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Одно и то же число с теми же настройками всегда создаёт одну и ту же местность.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Другое число</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Убрать из плана</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Создать местность</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Местность создаётся…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Местность в плане. Если изменить настройку, она будет создана заново.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Местность уже такая. Менять нечего.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>В наборе тайлов этой карты нет картинок открытой местности. Выберите вид «Пещера» или другой набор тайлов в настройках карты.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>В наборе тайлов этой карты нет картинок пещер. Выберите открытую местность или другой набор тайлов в настройках карты.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Щёлкните один угол области на карте.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Щёлкните противоположный угол области.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Показать команду</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Создать местность (мест: {0})</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Отменить местность</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Отмена: {0}</value>
+  </data>
 </root>

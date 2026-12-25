@@ -395,7 +395,7 @@ span.map-room-icon {
 	padding: var(--space-1) var(--space-3);
 	border-radius: 8px;
 	background: var(--surface);
-	box-shadow: var(--shadow);
+	border: 1px solid var(--border);
 	font-weight: 600;
 	-webkit-line-clamp: 2;
 }
@@ -437,6 +437,7 @@ span.map-room-icon {
 
 .map-cell--selected {
 	border: 2px solid var(--accent);
+	box-shadow: 0 0 0 2px var(--surface);
 }
 
 .map-spot {
@@ -444,6 +445,22 @@ span.map-room-icon {
 	stroke: var(--accent);
 	stroke-width: 2;
 	stroke-dasharray: 6 4;
+}
+
+/* A light line under the dashes, so the outline also shows on dark and green terrain pictures. */
+.map-area-back {
+	fill: none;
+	stroke: var(--surface);
+	stroke-width: 5;
+	vector-effect: non-scaling-stroke;
+}
+
+.map-area {
+	fill: color-mix(in srgb, var(--accent) 10%, transparent);
+	stroke: var(--accent);
+	stroke-width: 3;
+	stroke-dasharray: 8 5;
+	vector-effect: non-scaling-stroke;
 }
 
 .map-pick {
@@ -500,7 +517,7 @@ span.map-room-icon {
 	padding: var(--space-1) var(--space-3);
 	border-radius: 8px;
 	background: var(--surface);
-	box-shadow: var(--shadow);
+	border: 1px solid var(--border);
 	white-space: normal;
 	overflow-wrap: break-word;
 }

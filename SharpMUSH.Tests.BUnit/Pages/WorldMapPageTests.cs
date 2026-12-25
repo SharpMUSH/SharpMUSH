@@ -201,7 +201,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>What a window of the wilds holds on <paramref name="level"/>.</summary>
 	public static MapCellsDto WildsCells(int level, int left, int bottom, int right, int top) => level == 0
 		? new(0, left, bottom, right, top,
-			[
+			[.. new MapCellDto[]
+			{
 				new(0, 0, "forest") { Room = "#85" },
 				new(1, 0, "water") { Closed = true, Reason = "Too deep to wade." },
 				new(0, 1, "forest")
@@ -209,7 +210,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 					Name = "Old Mill", Image = "/api/wiki-assets/7/mill.webp", People = 1,
 					Info = [new("Owner", "Miller Bram"), new("Grinds", "Barley")],
 				},
-			],
+			}.Where(cell => cell.X >= left && cell.X <= right && cell.Y >= bottom && cell.Y <= top)],
 			[new(0, 0, "n", MapWallKinds.Wall, null), new(0, 0, "e", MapWallKinds.Lock, "The gate is barred."), new(1, 0, "w", MapWallKinds.OneWay, null),
 				new(0, 1, "d", MapWallKinds.Lock, "A trapdoor.")],
 			false)
@@ -242,6 +243,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The wilds' tile set settings; null, as from a game whose maps have none, until a test gives them some.</summary>
 	public MapTilesDto? WildsTiles { get; set; }
 
+	/// <summary>A place with an item, added to the wilds' stored places.</summary>
+	public MapCellDto? WildsItem { get; set; }
+
 	/// <summary>The reads of the wilds' pictures, as their queries.</summary>
 	public List<string> PicturesAsked { get; } = [];
 
@@ -271,6 +275,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			{
 				"u(#83/SPIRIT`DESC)" => "Planks, tar\nand gulls.",
 				"get(#11/DESCRIBE)" => "Whitewashed.%rA lamp above.",
+				{ } rows when rows.StartsWith("worldrows(", StringComparison.Ordinal) => RowsBefore,
 				_ => "",
 			}, false));
 		}
@@ -320,8 +325,11 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			CellsAsked.Add(request.RequestUri.Query);
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
 			if (query["level"] == "1" && LevelOneHeld is { } held) await held.Task;
-			return Json(WildsCells(int.Parse(query["level"]!), int.Parse(query["left"]!), int.Parse(query["bottom"]!),
-				int.Parse(query["right"]!), int.Parse(query["top"]!)) with
+			var cells = WildsCells(int.Parse(query["level"]!), int.Parse(query["left"]!), int.Parse(query["bottom"]!),
+				int.Parse(query["right"]!), int.Parse(query["top"]!));
+			return Json((WildsItem is { } item && item.X >= cells.Left && item.X <= cells.Right && item.Y >= cells.Bottom && item.Y <= cells.Top
+				? cells with { Cells = [.. cells.Cells, item] }
+				: cells) with
 			{ Explored = WildsExplored });
 		}
 		if (path == "api/maps/59/seen")
@@ -375,6 +383,20 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		};
 	}
 
+	/// <summary>The result of <c>worldrows()</c> on the test map before land is made.</summary>
+	public const string RowsBefore = "f:forest|3f";
+
+	/// <summary>The terrain that <c>worldcell()</c> returns after <paramref name="command"/> has painted its rows.</summary>
+	private static string? Painted(string command, string check)
+	{
+		var (at, rows) = (Numbers(command[(command.IndexOf('/', "@world/paint/rows".Length) + 1)..command.IndexOf('=')]), command[(command.IndexOf('=') + 1)..]);
+		var place = Numbers(check[(check.IndexOf(',') + 1)..^1]);
+		return LandRows.Read(rows, LandMaker.MostPlaces, _ => true).Expect<LandRows>().Places
+			.First(one => (at[0] + one.Right, at[1] - one.Down) == (place[0], place[1])).Type;
+
+		static int[] Numbers(string text) => [.. text.Split(',').Select(number => int.Parse(number, CultureInfo.InvariantCulture))];
+	}
+
 	/// <summary>What a command's check reads in a game where every command works: <c>@dig</c> makes #90.</summary>
 	private string Read(PortalCommandRequest sent) => sent.Result switch
 	{
@@ -382,6 +404,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		"%>" => "#91:1793148715367",
 		_ when sent.Command.StartsWith("@open", StringComparison.Ordinal) => OpenReads,
 		{ } check when check.StartsWith("zone(", StringComparison.Ordinal) => "#55:1793148715000",
+		{ } check when check.StartsWith("worldcell(", StringComparison.Ordinal) => Painted(sent.Command, check),
+		{ } check when check.StartsWith("worldrows(", StringComparison.Ordinal) => sent.Command[(sent.Command.IndexOf('=') + 1)..],
 		{ } check when check.StartsWith("get(", StringComparison.Ordinal) => sent.Command[(sent.Command.IndexOf('=') + 1)..],
 		_ => "#11",
 	};
@@ -911,7 +935,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 		await cut.Find("button.map-cell[aria-label='NavMapCell(1, 0)']").ClickAsync();
 		await cut.Find(".map-builder input").InputAsync("Boathouse");
-		await Assert.That(_api.Commands).IsEmpty().Because("nothing reaches the game before Apply");
+		await Assert.That(_api.Commands).IsEmpty().Because("no command is sent before Apply");
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapAddToPlan").ClickAsync();
 
 		await Assert.That(cut.FindAll(".map-room").Select(room => room.TextContent.Trim())).Contains("Boathouse")
@@ -1077,7 +1101,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await EditWorksAsync(authorized: true);
 
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-settings input"));
 		await cut.Find(".map-settings input").InputAsync("Old works");
 		await cut.FindAll(".map-settings button").First(button => button.TextContent.Trim() == "NavMapSetName").ClickAsync();
@@ -1146,7 +1170,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 
 		await Assert.That(cut.Find(".map-settings-set[aria-pressed=true]").TextContent).Contains("NavMapTilesPlain");
@@ -1170,7 +1194,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 
 		await Assert.That(cut.Find(".map-settings-sets[aria-label=NavMapTilesSuited]").TextContent.Trim()).IsEqualTo("Chart");
@@ -1185,7 +1209,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		await Press("NavMapEdit");
-		await Press("NavMapSettingsShow");
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 		var name = cut.FindAll(".map-settings label").First(label => label.TextContent.Contains("NavMapPaletteName")).GetAttribute("for");
 
@@ -1212,7 +1236,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-builder-warning").First(warning => warning.TextContent.Contains("NavMapPaletteUnread")));
 	}
@@ -1353,7 +1377,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		await Press(cut, "NavMapEdit");
-		await Press(cut, "NavMapSettingsShow");
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
 		return cut;
 	}
@@ -1362,7 +1386,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	private static async Task BackToSettingsAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut)
 	{
 		await Press(cut, "NavMapBackToMap");
-		if (cut.FindAll("#map-effects-title").Count == 0) await Press(cut, "NavMapSettingsShow");
+		if (cut.FindAll("#map-effects-title").Count == 0) await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
 	}
 
@@ -1377,7 +1401,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 		await cut.FindAll(".map-settings-set").First(button => button.TextContent.Contains("Overworld")).ClickAsync();
 		cut.WaitForState(() => _api.PicturesAsked.Count == 1);
@@ -1394,7 +1418,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await EditWorksAsync(authorized: true);
 
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapSettingsShow").ClickAsync();
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-settings input"));
 		await cut.Find(".map-settings input").InputAsync("Harbour [West]");
 
@@ -1639,6 +1663,114 @@ public class WorldMapPageTests : TrackingBunitContext
 	private static Task Tool(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
 		cut.FindAll(".map-tool").Single(button => button.GetAttribute("aria-label") == label).ClickAsync();
 
+	/// <summary>Opens the test map in Edit map, with the form that makes land open.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> LandAsync(MapTilesDto? tiles = null)
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, tiles);
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		await cut.Find("button[aria-controls=map-land-body]").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("#map-land-body"));
+		return cut;
+	}
+
+	private static async Task MakeLandAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut)
+	{
+		await Click(cut, "NavMapLandMake");
+		cut.WaitForState(() => cut.Find("#map-land-body").TextContent.Contains("NavMapLandTakeOut"));
+	}
+
+	[Test]
+	public async Task ABuilderMakesLandOnTheWholeMapAndChangingASettingMakesItAgain()
+	{
+		var cut = await LandAsync();
+		await Assert.That(cut.Find("#map-land-body").TextContent).Contains("NavMapLandCount(1").Because("the test map is 41 by 41 places");
+		await Assert.That(cut.FindAll(".map-area")).HasSingleItem().Because("the map outlines the area");
+
+		await MakeLandAsync(cut);
+		await cut.Find("input[name=land-water]").ChangeAsync("70");
+		await cut.Find("input[name=land-towns]").ChangeAsync("0");
+
+		await Assert.That(_api.Commands).IsEmpty().Because("no command is sent before Apply");
+		var commands = (await CommandsAsync(cut)).Single();
+		await Assert.That(commands).Contains("@world/paint/rows #59/").And.Contains("&MAP`SEED`LAND #59={").And.Contains("70");
+		await Assert.That(cut.Find(".map-review-more:not([open]) summary").TextContent).IsEqualTo("NavMapShowCommand");
+		var painted = cut.FindAll(".map-review-painted span").Sum(places => int.Parse(places.TextContent, NumberStyles.AllowThousands, CultureInfo.CurrentCulture));
+		await Assert.That(cut.Find(".map-review strong").TextContent).Contains(painted.ToString("N0", CultureInfo.CurrentCulture)).Because("each place is counted once, under its terrain");
+	}
+
+	[Test]
+	public async Task LandCanBeRemovedFromThePlan()
+	{
+		var cut = await LandAsync();
+		await MakeLandAsync(cut);
+
+		await Click(cut, "NavMapLandTakeOut");
+
+		await Assert.That(cut.Find(".map-builder-footer").TextContent).Contains("NavMapChangesWaiting(0)");
+	}
+
+	[Test]
+	public async Task TwoClickedCornersSetTheArea()
+	{
+		var cut = await LandAsync();
+		await Click(cut, "NavMapLandChoose");
+		await PlaceAsync(cut, 6, 9);
+		await PlaceAsync(cut, 2, 4);
+
+		var numbers = cut.FindAll(".map-land-numbers input").Select(input => input.GetAttribute("value")).ToArray();
+		await Assert.That(numbers).IsEquivalentTo(["2", "4", "5", "6"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await MakeLandAsync(cut);
+		await Assert.That((await CommandsAsync(cut)).Single()).Contains("@world/paint/rows #59/").Because("only the area is painted");
+	}
+
+	[Test]
+	[Arguments(2.0, false)]
+	[Arguments(1.0, true)]
+	public async Task NewLandKeepsTheGroundThatALargeItemCovers(double size, bool changes)
+	{
+		_api.WildsItem = new(8, 8, "forest") { Tile = "land/overworld/castle", TileSize = size };
+		var cut = await LandAsync();
+		await Click(cut, "NavMapLandChoose");
+		await PlaceAsync(cut, 7, 7);
+		await PlaceAsync(cut, 9, 9);
+
+		await Click(cut, "NavMapLandMake");
+
+		var said = changes ? "NavMapLandMade" : "NavMapLandSame";
+		cut.WaitForAssertion(() => cut.Find("#map-land-body [role=status]").TextContent.MarkupMatches(said));
+		await Assert.That(cut.Find(".map-builder-footer").TextContent).Contains($"NavMapChangesWaiting({(changes ? 1 : 0)})")
+			.Because("the ground two places around an item of size 2 is kept, which is the whole area");
+	}
+
+	[Test]
+	public async Task AppliedLandCanBeUndone()
+	{
+		var cut = await LandAsync();
+		await MakeLandAsync(cut);
+		await Click(cut, "NavMapReview");
+		await Click(cut, "NavMapApply(1)");
+		cut.WaitForAssertion(() => cut.Find(".map-applied--done"));
+
+		await cut.Find(".map-applied-undo button").ClickAsync();
+
+		cut.WaitForState(() => cut.Find(".map-applied-list").TextContent.Contains("NavMapUndone"));
+		await Assert.That(_api.Commands.Count(command => command.StartsWith("@world/paint/rows", StringComparison.Ordinal))).IsEqualTo(2);
+		await Assert.That(_api.Commands).Contains(command => command.EndsWith($"={WorldMapApiHandler.RowsBefore}", StringComparison.Ordinal)).Because("undo paints the old terrain again");
+		await Assert.That(cut.FindAll(".map-applied-undo")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ACaveIsSelectedWhenTheTileSetHasNoOpenLand()
+	{
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Grounds = [new("floor", ["cave"]), new("rock", ["rock"]), new("pool", ["pool"])] }];
+		var cut = await LandAsync(Tiles("land/overworld"));
+
+		cut.WaitForState(() => cut.Find("#map-land-body").TextContent.Contains("NavMapLandPools"));
+	}
+
 	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>
 	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync(MapTilesDto? tiles = null)
 	{
@@ -1666,7 +1798,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await ItemsAsync();
 		await Press(cut, "NavMapItemClose");
-		await Press(cut, "NavMapSettingsShow");
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
 		var type = cut.FindComponents<MudBlazor.MudTextField<string>>().Last(field => field.Instance.Label == "NavMapSettingsType");
 		await type.Find("input").InputAsync("forest");

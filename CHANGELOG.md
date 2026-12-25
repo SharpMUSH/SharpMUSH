@@ -87,6 +87,43 @@ Two version numbers matter:
   sometimes compiling it again on the next.
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
   code. A command object that did not transmit their reality answered them with nothing.
+- Edit map has a form that makes land. It paints the whole map, or an area you choose, with sea, rivers, woods, mountains,
+  villages and roads, or with a cave. You set how much there is of each and see the result on the map before you apply
+  it. Another seed gives different land. New land connects to the land around the area, and named places, items and
+  permanent rooms are kept. After you apply it, you can undo it. The map stores the settings in ``MAP`SEED`LAND``.
+- On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
+- `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
+  of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
+- The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
+  looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
+  objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
+  roof. `shadow: cast` draws a shadow in the shape of the object, starting where it touches the ground. `float: 1.25`
+  draws the object 1.25 tiles above the ground, with its shadow on the ground below.
+
+### Changed
+
+- The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
+- The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
+  its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an
+  outline, exits are round and stop at a room's side, rooms have rounded corners and a shadow, and what joins
+  transparent levels fades with them. A way is faint where something stands in front of it.
+- In that view a room the map gives no colour takes one from its picture (its ``IMAGE`BANNER``, else its `IMAGE`), fitted
+  to the theme. The tone of its kind in the map's legend, or of the place it stands on, comes first. A picture on another
+  site gives its colour only where that site allows cross-origin reads.
+- The World map gives every room on a compass map its own cell, by making exits longer where rooms would overlap. An
+  exit that contradicts the others is a dashed curve, and goes over the rooms in the 3D view. A room dug on a compass map stores coordinates
+  only when the map would otherwise draw it in another cell than the one chosen. **Clear place** removes the ones a room has.
+- `+map` (world-map 1.5.0) places the rooms of a compass map as the World map does, so none is left out for want of a
+  cell. A longer exit is a longer line, and on a hex map exits slant as the hexagons do. It draws up to 80 by 25 characters, fewer on a narrower client. Exits it cannot
+  draw, and rooms a builder stored on one cell, are listed under it.
+- Bulletin boards (bboards 1.14.0) keep what each reader has read, and what they follow, in id sets instead of an
+  attribute per post, so `+bbread`, `+bblist` and `+bbnext` stay quick on boards with hundreds of posts. Updating the
+  package moves everyone's marks over in the background, once.
+- The Packages page shows when it is checking for updates: "Check for updates" and the Check button of each package still
+  waiting carry a spinner until the answer is in.
+
+### Fixed
+
 - The package queue finds a dependency in the remote it comes from when that remote names no branch, as SharpMUSH Official
   does not. Updating Materia Epic offers Motion Pack instead of saying it has no available source.
 - A theme and the style pack it uses can be installed in one queue. The theme no longer stays blocked until the pack is in.

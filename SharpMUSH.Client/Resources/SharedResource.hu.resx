@@ -11430,4 +11430,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Visszaállítja az oldalt olyanra, amilyen minden más valóságban.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Táj készítése</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Megfest helyetted egy területet: tengert, folyókat, erdőket, hegyeket, falvakat és utakat vagy egy barlangot. Az új táj csatlakozik ahhoz, ami a terület körül már meg van festve. A térkép csak akkor változik, amikor alkalmazod a tervet.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Terület</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Kattints két sarokra a térképen</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Az egész térkép</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} hely</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>A terület {0} helyből áll. Egyszerre legfeljebb {1} helyen készíthetsz tájat. Válassz kisebb területet.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Beállítások</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Fajta</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Nyílt táj</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Barlang</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Alak</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Egy sziget</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Sok sziget</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Tenger az egyik oldalon</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Nincs tenger a széleken</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Víz</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Tavacskák</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Dombok és hegyek</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Szikla</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Erdők</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Gombák és kristályok</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Homok</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Folyók</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>A tavak, erdők és dombok mérete</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>A tavacskák és sziklák mérete</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Falvak</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Utak a falvak között</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Az elnevezett helyek, tárgyak és állandó szobák megtartása</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Kezdőérték</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Ugyanaz a kezdőérték ugyanazokkal a beállításokkal mindig ugyanazt a tájat adja.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Másik kezdőérték</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Eltávolítás a tervből</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Táj elkészítése</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>A táj készül…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>A táj a tervben van. Ha megváltoztatsz egy beállítást, a táj újra elkészül.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>A táj már ilyen. Nincs mit változtatni.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>A térkép csempekészletében nincsenek képek nyílt tájhoz. Válaszd a barlangot fajtának, vagy válassz másik csempekészletet a térkép beállításaiban.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>A térkép csempekészletében nincsenek képek barlanghoz. Válaszd a nyílt tájat fajtának, vagy válassz másik csempekészletet a térkép beállításaiban.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Kattints a terület egyik sarkára a térképen.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Kattints a terület átellenes sarkára.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Parancs megjelenítése</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Táj készítése {0} helyen</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Táj visszavonása</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Visszavonás: {0}</value>
+  </data>
 </root>
