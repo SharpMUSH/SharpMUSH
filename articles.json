@@ -20737,6 +20737,15 @@
         ]
       },
       {
+        "id": "world-move",
+        "lookup": "@world move",
+        "heading": "Moving places on a graph map",
+        "aliases": [
+          "@world/move"
+        ],
+        "since": "1.3.0"
+      },
+      {
         "id": "world-terrain-lock",
         "lookup": "@world terrain",
         "heading": "Terrain locks",

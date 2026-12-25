@@ -13,6 +13,7 @@
     {"id": "world-wall", "heading": "Walls and ways", "lookup": "@world wall", "aliases": ["@world/wall"]},
     {"id": "world-lock", "heading": "Locks", "lookup": "@world lock", "aliases": ["@world/lock"]},
     {"id": "world-link", "heading": "Ways on a graph map", "lookup": "@world link", "aliases": ["@world/link"]},
+    {"id": "world-move", "heading": "Moving places on a graph map", "lookup": "@world move", "since": "1.3.0", "aliases": ["@world/move"]},
     {"id": "world-terrain-lock", "heading": "Terrain locks", "lookup": "@world terrain", "aliases": ["terrain locks"]},
     {"id": "world-place", "heading": "Naming places", "lookup": "@world place", "aliases": ["@world/place"]},
     {"id": "world-data", "heading": "A place's data", "lookup": "@world data", "aliases": ["@world/data", "@world/data/merge", "@world/data/clear"]},
@@ -39,6 +40,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [world explored]: show each character only the places they have seen
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
+- [@world move]: move a graph map's places, with their ways
 - [@world terrain]: locks on moving into a terrain type
 - [@world place]: give a place a name
 - [@world data]: JSON a place keeps, and how it is drawn
@@ -181,6 +183,33 @@ Output:
 ```
 Old Road leads from 0,0,0 to 4,2,0, and Back Road from 4,2,0 back.
 The way Back Road out of 4,2,0 is now a wall.
+```
+
+## Moving places on a graph map
+
+`@world/move <map>/<x>,<y>[,<z>][ <x>,<y>[,<z>] ...]=<x2>,<y2>[,<z2>]`
+
+Moves a place of a graph map to where nothing is yet. Its terrain, name and data go with it, and so do the ways out of it, the ways that lead to it and the room standing on it. It moves in every reality at once.
+
+With several places, spaces between them, the first goes to `<x2>,<y2>` and the others move by the same step, so they keep their distances. One command moves at most 4096 places. When one of them cannot move, none does.
+
+Erasing the terrain of a place leaves its name, data and ways, so nothing can move there until they are gone too: clear them with [@world place], [@world data] and [@world link].
+
+Two things stay as they are: softcode that names a place by its numbers, and which places characters have seen (see [world explored]; [@world reveal] marks the new places).
+
+This example goes on from the one in [@world link], which joins 0,0 to 4,2:
+
+```sharp
+> @world/move Downs/4,2=6,3
+> think worldway(Downs, 0, 0, 0, old road, to)
+> @world/move Downs/0,0 6,3=0,5
+```
+
+Output:
+```
+Moved 4,2,0 to 6,3,0.
+6,3,0
+Moved 2 places, 0,0,0 to 0,5,0 and the others with it.
 ```
 
 ## Terrain locks
