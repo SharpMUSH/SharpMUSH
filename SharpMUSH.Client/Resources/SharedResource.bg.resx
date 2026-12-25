@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Опростен</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Набор плочки за</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Всички нива</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Това ниво: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Като цялата карта</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} има собствен набор плочки, затова наборът за всички нива не се вижда там.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Палитрата важи за всички нива. Ако наборът плочки на дадено ниво няма палитра с това име, нивото се показва в цветовете на самия набор.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Цветове</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Софткод</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Връща идентификатора на палитра за всеки зрител, например night. %# е зрителят.</value>
+    <value>Връща идентификатора на палитра за всеки зрител, например night. %# е зрителят. %0 е нивото.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Собствени цветове</value>

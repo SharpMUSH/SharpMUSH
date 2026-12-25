@@ -719,7 +719,7 @@
         Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells ? cells : null;
 
     private async Task<MapPicturesDto?> ReadPicturesForViewAsync(int level, (int Left, int Bottom, int Right, int Top) window, int detail) =>
-        Id is { } id && _layout?.Map.Tiles?.Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true, reality: Reality) is MapPicturesDto pictures ? pictures : null;
+        Id is { } id && _layout?.Map.Tiles?.At(level).Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true, reality: Reality) is MapPicturesDto pictures ? pictures : null;
 
     private void NoteCells(MapCellsDto cells)
     {
@@ -935,8 +935,8 @@
         FreshenPictures();
     }
 
-    /// <summary>The map's tile settings on show: as a builder's plan will leave them, else as they are.</summary>
-    private MapTilesDto? Tiles => _layout is null ? null : Shown.Map.Tiles;
+    /// <summary>The map's tile settings on show, for the level on show: as a builder's plan will leave them, else as they are.</summary>
+    private MapTilesDto? Tiles => _layout is null ? null : Shown.Map.Tiles?.At(_level);
 
     /// <summary>The palette a builder has open, as its editor has it; null when none is.</summary>
     private MapPaletteDto? _tried;
@@ -995,7 +995,7 @@
     private async Task ReadEffectsAsync()
     {
         var asked = ++_effectsAsked;
-        if (!_editing || Id is not { } id || _pictures is not { } over || _picturesOf is not { } read || Tiles is not { } planned || _layout?.Map.Tiles is not { } stored
+        if (!_editing || Id is not { } id || _pictures is not { } over || _picturesOf is not { } read || Tiles is not { } planned || _layout?.Map.Tiles?.At(_level) is not { } stored
             || _triedEffect is null && planned.OwnEffects.SequenceEqual(stored.OwnEffects))
         {
             _effects = null;
@@ -1083,7 +1083,7 @@
             StateHasChanged();
             return;
         }
-        var stored = _layout.Map.Tiles!;
+        var stored = _layout.Map.Tiles!.At(_level);
         var read = new PictureRead(id, _level, window, Detail(density), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, _level, _kinds ?? MapEffectKinds.BuiltIn) : null,
             _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(_level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",

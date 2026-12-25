@@ -498,6 +498,35 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ALevelsTileSetIsKeptUnderTheLevelAndClearingItShowsTheMaps()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with
+		{
+			Tiles = new("land/snow") { OwnSet = "land/snow", OwnLevelSets = [new(-1, "land/cave"), new(1, "land/roofs")], LevelSets = [new(-1, "land/cave"), new(1, "land/roofs")] },
+		});
+
+		plan.SetLevelTiles(-1, "");
+		plan.SetLevelTiles(1, MapPlan.NoTiles);
+		plan.SetLevelTiles(2, "land/sky");
+
+		var tiles = plan.Preview().Tiles!;
+		await Assert.That(new[] { -1, 0, 1, 2 }.Select(level => tiles.At(level).Set)).IsEquivalentTo(["land/snow", "land/snow", null, "land/sky"]);
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`LEVEL`-1`TILES #50=", "&MAP`LEVEL`1`TILES #50=none", "&MAP`LEVEL`2`TILES #50=land/sky"]);
+	}
+
+	[Test]
+	public async Task ASetForAWholeRealityComesBeforeWhatALevelHasInEveryReality()
+	{
+		var plan = new MapPlan(Umbra(new("land/overworld") { InheritedSet = "land/overworld", InheritedLevelSets = [new(-1, "land/cave")], LevelSets = [new(-1, "land/cave")] }));
+
+		plan.SetLevelTiles(1, "land/roofs");
+		await Assert.That((plan.Preview().Tiles!.At(-1).Set, plan.Preview().Tiles!.At(1).Set)).IsEqualTo(("land/cave", "land/roofs"));
+		plan.SetTiles("land/spirit");
+		await Assert.That((plan.Preview().Tiles!.At(-1).Set, plan.Preview().Tiles!.At(1).Set)).IsEqualTo(("land/spirit", "land/roofs"));
+		await Assert.That(plan.Changes.SelectMany(Commands)).Contains("&MAP`REALITY`UMBRA`LEVEL`1`TILES #50=land/roofs");
+	}
+
+	[Test]
 	public async Task AnEffectIsALeafOfTheMapAndClearingItTakesItAway()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Tiles = new("land/snow") { OwnEffects = [new("mist", "{\"kind\":\"fog\"}"), new("night", "u(me/night)")] } });

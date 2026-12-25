@@ -191,12 +191,25 @@ public class WorldRealityIntegrationTests
 		await Assert.That(umbra.OwnSettings).IsEquivalentTo(["MAP`LEGEND`FOREST`LABEL", "MAP`LEVEL`0"]);
 		await Assert.That((umbra.Tiles!.Set, umbra.Tiles.OwnSet, umbra.Tiles.InheritedSet, umbra.LevelNames.Count)).IsEqualTo(("land/overworld", null, "land/overworld", 0));
 
+		await God($"&MAP`LEVEL`0`TILES {map}=land/cave");
+		await Assert.That(await TilesAsync()).IsEqualTo(("land/cave", 0, 1)).Because("a reality with no set of its own has the level's");
+		await God($"&MAP`REALITY`UMBRA`TILES {map}=land/spirit");
+		await Assert.That(await TilesAsync()).IsEqualTo(("land/spirit", 0, 1)).Because("a set for the reality comes before what the level has in every reality");
+		await God($"&MAP`REALITY`UMBRA`LEVEL`0`TILES {map}=land/shadow");
+		await Assert.That(await TilesAsync()).IsEqualTo(("land/shadow", 1, 1));
+
 		var seer = await PlayerAsync("normal umbra", "normal");
 		var seen = (await reader.ReadAsync(await Object(seer.Number), number, default, asked: "*")).Expect<MapDto>();
 		await Assert.That((seen.Reality, seen.OwnSettings.Count)).IsEqualTo(("normal", 0)).Because("only a builder is given the ordinary land");
 		var mortal = await PlayerAsync("normal", "normal");
 		await Assert.That((await reader.ReadAsync(await Object(mortal.Number), number, default)).Expect<MapDto>().Space!.Right).IsEqualTo(4)
 			.Because("how far the umbra reaches would tell them of it");
+
+		async Task<(string?, int, int)> TilesAsync()
+		{
+			var tiles = (await reader.ReadAsync(await Object(1), number, default, asked: "umbra")).Expect<MapDto>().Tiles!;
+			return (tiles.At(0).Set, tiles.OwnLevelSets.Count, tiles.InheritedLevelSets.Count);
+		}
 	}
 
 	[Test]

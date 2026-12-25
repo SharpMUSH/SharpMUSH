@@ -471,6 +471,10 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	public void SetTiles(string set) => SetMap("tiles", MapAttributes.Tiles, set.Trim());
 
+	/// <summary>The tile set <paramref name="level"/> is drawn with; <see cref="NoTiles"/> draws it plain, and empty leaves it to the whole map's.</summary>
+	public void SetLevelTiles(int level, string set) =>
+		SetMap(string.Create(CultureInfo.InvariantCulture, $"{LevelSetKey}{level}"), MapAttributes.LevelTiles(level), set.Trim());
+
 	/// <summary>The palette those pictures are shown in: its id, or softcode that gives one; empty for the set's own colours.</summary>
 	public void SetPalette(string palette) => SetMap("palette", MapAttributes.Palette, Cleared(palette.Trim()));
 
@@ -568,13 +572,13 @@ public sealed partial class MapPlan(MapDto map)
 			[.. marks.Seen.SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (x, run.Y)))];
 	}
 
-	private const string OwnPaletteKey = "palettes:", EffectKey = "effects:", OwnPictureKey = "pictures:";
+	private const string LevelSetKey = "leveltiles:", OwnPaletteKey = "palettes:", EffectKey = "effects:", OwnPictureKey = "pictures:";
 
 	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
 	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
 
 	/// <summary>The tile set of a map that is drawn plain whatever the map around it uses.</summary>
-	public const string NoTiles = "none";
+	public const string NoTiles = MapTilesDto.Plain;
 
 	/// <summary>The tile set settings once the plan has run.</summary>
 	private MapTilesDto? PlannedTiles()
@@ -582,10 +586,14 @@ public sealed partial class MapPlan(MapDto map)
 		if (Map.Tiles is not { } tiles) return null;
 		var own = Changed("map:tiles") is { } set ? NullIfEmpty(Value(set)) : tiles.OwnSet;
 		var drawn = own ?? tiles.InheritedSet;
+		var levels = Planned(LevelSetKey, tiles.OwnLevelSets, level => level.Level.ToString(CultureInfo.InvariantCulture),
+			(level, planned) => new(int.Parse(level, CultureInfo.InvariantCulture), planned));
 		return tiles with
 		{
 			OwnSet = own,
-			Set = string.Equals(drawn, NoTiles, StringComparison.OrdinalIgnoreCase) ? null : drawn,
+			Set = drawn is null || MapTilesDto.IsPlain(drawn) ? null : drawn,
+			OwnLevelSets = levels,
+			LevelSets = MapTilesDto.Levels(levels, own, tiles.InheritedLevelSets),
 			OwnPalette = Changed("map:palette") is { } palette ? NullIfEmpty(Own(Value(palette))) : tiles.OwnPalette,
 			OwnPalettes = Planned(OwnPaletteKey, tiles.OwnPalettes, own => own.Id, (id, text) => new(id, text)),
 			OwnPictures = Planned(OwnPictureKey, tiles.OwnPictures, own => own.Id, (id, text) => new(id, text)),
@@ -611,7 +619,7 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		Upsert(new(Scoped($"map:{key}"), MapChangeKind.MapSetting, id, attribute, [Set(id, MapRealities.Branch(Reality, attribute), value)])
-		{ Other = attribute == MapAttributes.Effects || attribute == MapAttributes.Tiles ? value : Own(value), Reality = Reality });
+		{ Other = attribute == MapAttributes.Effects || attribute.EndsWith("`TILES", StringComparison.Ordinal) ? value : Own(value), Reality = Reality });
 	}
 
 	/// <summary>
@@ -1449,6 +1457,9 @@ public static class MapAttributes
 	public const string Level = "MAP`LEVEL";
 	public const string Legend = "MAP`LEGEND";
 	public const string Tiles = "MAP`TILES";
+
+	/// <summary>The tile set of one level.</summary>
+	public static string LevelTiles(int level) => string.Create(CultureInfo.InvariantCulture, $"{Level}`{level}`TILES");
 
 	/// <summary>What a room is drawn as, on the room.</summary>
 	public const string Tile = "MAP`TILE";

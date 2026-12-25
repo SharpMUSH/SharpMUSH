@@ -132,7 +132,7 @@ public sealed class MapLandTool(WorldMapService api)
 			if (type is null) stored.Remove(place);
 			else stored[place] = type;
 		var planned = plan.Preview();
-		var types = new LandTypes(Recipe, planned.Legend.Select(entry => entry.Type).Concat(stored.Values).ToHashSet(StringComparer.Ordinal), Drawn(planned));
+		var types = new LandTypes(Recipe, planned.Legend.Select(entry => entry.Type).Concat(stored.Values).ToHashSet(StringComparer.Ordinal), Drawn(planned, level));
 		if (types.Missing.Count > 0) return MapLandState.NoTerrain;
 		var kept = Keep ? read.SelectMany(cells => plan.Preview(cells).Cells).Where(Stands).SelectMany(Under).ToHashSet() : [];
 		var changed = LandMaker.Make(Recipe, types, Area.Space, [.. Area.Places], stored).Places
@@ -148,7 +148,7 @@ public sealed class MapLandTool(WorldMapService api)
 	}
 
 	/// <summary>Selects a cave when the map's tile set has pictures for caves but not for open land, unless the map has land settings already.</summary>
-	public async Task SuitAsync(MapPlan plan, string? written)
+	public async Task SuitAsync(MapPlan plan, int level, string? written)
 	{
 		if (written is not null || Made is not null) return;
 		_sets ??= await api.TileSetsAsync() is TileMapsResponse installed ? installed.Sets : null;
@@ -156,7 +156,7 @@ public sealed class MapLandTool(WorldMapService api)
 		if (Lacks(LandKinds.Land) && !Lacks(LandKinds.Cave)) Recipe = Recipe with { Kind = LandKinds.Cave };
 
 		bool Lacks(string kind) =>
-			new LandTypes(Recipe with { Kind = kind }, planned.Legend.Select(entry => entry.Type).ToHashSet(StringComparer.Ordinal), Drawn(planned)).Missing.Count > 0;
+			new LandTypes(Recipe with { Kind = kind }, planned.Legend.Select(entry => entry.Type).ToHashSet(StringComparer.Ordinal), Drawn(planned, level)).Missing.Count > 0;
 	}
 
 	/// <summary>Whether a place has a name, an item or a permanent room.</summary>
@@ -169,8 +169,8 @@ public sealed class MapLandTool(WorldMapService api)
 		return from x in Enumerable.Range(cell.X - around, 2 * around + 1) from y in Enumerable.Range(cell.Y - around, 2 * around + 1) select (x, y);
 	}
 
-	/// <summary>The terrain types the map's tile set has pictures for; null when the map has no tile set, and so no limit.</summary>
-	private HashSet<string>? Drawn(MapDto map) => map.Tiles?.Set is { } key && _sets?.FirstOrDefault(set => set.Key == key) is { } found
+	/// <summary>The terrain types the level's tile set has pictures for; null when it has no tile set, and so no limit.</summary>
+	private HashSet<string>? Drawn(MapDto map, int level) => map.Tiles?.At(level).Set is { } key && _sets?.FirstOrDefault(set => set.Key == key) is { } found
 		? [.. found.Grounds.SelectMany(ground => ground.Types), .. map.Legend.Where(entry => entry.Tile is not null).Select(entry => entry.Type)]
 		: null;
 

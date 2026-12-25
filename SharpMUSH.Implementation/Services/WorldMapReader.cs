@@ -39,6 +39,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>The tile set the map's places are drawn with, <c>package/set</c>.</summary>
 	public const string TilesAttribute = "MAP`TILES";
 
+	/// <summary>The tile set <paramref name="level"/> is drawn with in place of the map's.</summary>
+	public static string LevelTiles(int level) => string.Create(CultureInfo.InvariantCulture, $"{LevelAttribute}`{level}`TILES");
+
 	/// <summary>The palette the tile set is shown in, run as a function for each viewer.</summary>
 	public const string PaletteAttribute = "MAP`PALETTE";
 
@@ -61,7 +64,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	public const string PicturesAttribute = "MAP`PICTURES";
 
 	/// <summary>What <see cref="TilesAttribute"/> holds for a map that is drawn plain, whatever the map it is inside uses.</summary>
-	public const string NoTiles = "none";
+	public const string NoTiles = MapTilesDto.Plain;
 
 	/// <summary>The kind of place a room is: the attribute gmcp sends a MUD client's mapper by default.</summary>
 	public const string EnvironmentAttribute = "ENVIRONMENT";
@@ -365,16 +368,17 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// </summary>
 	/// <param name="look">What a builder is trying on the map before setting it; for anyone else it changes nothing.</param>
 	/// <param name="asked">The reality to draw it in, as <see cref="ReadAsync"/> has it.</param>
-	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, MapLook look, CancellationToken ct, string? asked = null)
+	/// <param name="level">The level to draw, which may have a set of its own.</param>
+	public async Task<Found<TiledMap>> TiledAsync(AnySharpObject viewer, int number, MapLook look, CancellationToken ct, string? asked = null, int level = 0)
 	{
 		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
 		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
 		if ((await LandAsync(map, shown, ct) ?? await RoomsAsync(viewer, map, asked, ct)) is not { } land) return new NotFound();
 		if (look != default && !await permissions.Controls(viewer, map)) look = default;
 		// With one reality alone what is tried is for every one, and what that one has of its own still comes first.
-		if (look != default && shown is not null && Edited(shown, perceived) is null) look = look.Under(await BranchAsync(map, shown));
+		if (look != default && shown is not null && Edited(shown, perceived) is null) look = look.Under(await BranchAsync(map, shown), level);
 		if (look.Rooms is { Count: > 0 } drawn && land.Source is RoomMapSource source) land = land with { Source = source.Drawn(drawn) };
-		var set = look.Set ?? await SetAsync(map, land.Source is RoomMapSource, shown, ct);
+		var set = look.Set ?? await SetAsync(map, land.Source is RoomMapSource, level, shown, ct);
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
 		return new TiledMap(map, look.Ground is { } ground ? land.With(ground) : land, set, palette?.Holder,
@@ -391,12 +395,34 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>
-	/// The tile set <paramref name="map"/> names. A painted map with none has that of the nearest map around it. A map of rooms
-	/// has only its own, so that a house inside a painted world is not drawn as a town.
+	/// The tile set <paramref name="map"/> names for <paramref name="level"/>, or for the whole map when that is null. What it has for
+	/// reality <paramref name="shown"/> comes first, and in each a level's own comes before the map's. A painted map with none has that of
+	/// the nearest map around it. A map of rooms has only its own, so that a house inside a painted world is not drawn as a town.
 	/// </summary>
-	private async Task<string?> SetAsync(AnySharpObject map, bool rooms, string? shown, CancellationToken ct) => rooms
-		? await OwnSettingAsync(map, TilesAttribute, shown) is { Length: > 0 } own ? own : null
-		: (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
+	private async Task<string?> SetAsync(AnySharpObject map, bool rooms, int? level, string? shown, CancellationToken ct)
+	{
+		foreach (var reality in shown is null ? (string?[])[null] : [shown, null])
+		{
+			if (level is { } on && await OwnValueAsync(map, map, MapRealities.Branch(reality, LevelTiles(on))) is { Length: > 0 } its) return its;
+			if (await OwnValueAsync(map, map, MapRealities.Branch(reality, TilesAttribute)) is { Length: > 0 } own) return own;
+		}
+
+		return rooms || await ParentMapAsync(map, ct) is not { } above ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value;
+	}
+
+	/// <summary>The sets <paramref name="map"/> itself gives its levels, for <paramref name="reality"/> alone or, for null, in every one.</summary>
+	private async Task<IReadOnlyList<MapLevelSetDto>> LevelSetsAsync(AnySharpObject map, string? reality)
+	{
+		var root = MapRealities.Branch(reality, LevelAttribute);
+		return
+		[
+			.. (await ChildrenAsync(map, $"{root}`*`TILES"))
+				.Select(attribute => (Set: attribute.Value.ToPlainText().Trim(), Level: attribute.LongName[(root.Length + 1)..].Split('`')))
+				.Where(found => found is { Set.Length: > 0, Level.Length: 2 })
+				.SelectMany(found => int.TryParse(found.Level[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var level) ? (MapLevelSetDto[])[new(level, found.Set)] : [])
+				.DistinctBy(set => set.Level).OrderBy(set => set.Level),
+		];
+	}
 
 	/// <summary>The rooms of a map whose places no source stores, for a tile set to lay out; null when they stand on a picture instead of cells.</summary>
 	private async Task<MapLand?> RoomsAsync(AnySharpObject viewer, AnySharpObject map, string? asked, CancellationToken ct) =>
@@ -524,8 +550,13 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <param name="rooms">Whether it is a map of rooms, which takes no tile set from the maps around it.</param>
 	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, bool rooms, string? shown, string? edited, bool own, CancellationToken ct)
 	{
-		var set = await SetAsync(map, rooms, shown, ct);
-		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set);
+		var set = await SetAsync(map, rooms, null, shown, ct);
+		var (ordinary, alone) = (await LevelSetsAsync(map, null), shown is null ? [] : await LevelSetsAsync(map, shown));
+		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set)
+		{
+			LevelSets = shown is null ? ordinary
+				: MapTilesDto.Levels(alone, await OwnValueAsync(map, map, MapRealities.Branch(shown, TilesAttribute)) is { Length: > 0 } its ? its : null, ordinary),
+		};
 		if (!own) return settings;
 		var above = await ParentMapAsync(map, ct);
 		var ownSet = await OwnValueAsync(map, map, MapRealities.Branch(edited, TilesAttribute));
@@ -535,6 +566,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		return settings with
 		{
 			OwnSet = ownSet.Length > 0 ? ownSet : null,
+			OwnLevelSets = edited is null ? ordinary : alone,
+			InheritedLevelSets = edited is null ? [] : ordinary,
 			OwnPalette = await OwnSettingAsync(map, PaletteAttribute, shown) is { Length: > 0 } palette ? palette : null,
 			OwnPalettes = [.. (await OwnTextsAsync(map, PalettesAttribute, shown, MapPaletteSpec.Most)).Select(palette => new MapOwnPaletteDto(palette.Id, palette.Text))],
 			OwnPictures = [.. (await OwnTextsAsync(map, PicturesAttribute, shown, MapPictureSpec.Most)).Select(picture => new MapOwnPictureDto(picture.Id, picture.Text))],
@@ -548,7 +581,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		};
 	}
 
-	private static bool IsPlain(string set) => string.Equals(set, NoTiles, StringComparison.OrdinalIgnoreCase);
+	private static bool IsPlain(string set) => MapTilesDto.IsPlain(set);
 
 	private static int Seed(string value) => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed) ? seed : 0;
 
@@ -1007,9 +1040,10 @@ public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionar
 	IReadOnlyDictionary<string, string>? Rooms = null)
 {
 	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
-	public MapLook Under(IReadOnlyList<string> own) => this with
+	/// <param name="level">The level drawn.</param>
+	public MapLook Under(IReadOnlyList<string> own, int level) => this with
 	{
-		Set = own.Contains(WorldMapReader.TilesAttribute) ? null : Set,
+		Set = own.Contains(WorldMapReader.TilesAttribute) || own.Contains(WorldMapReader.LevelTiles(level)) ? null : Set,
 		Seed = own.Contains(WorldMapReader.SeedAttribute) ? null : Seed,
 		Pictures = Pictures?.Where(picture => !own.Contains($"{WorldMapReader.PicturesAttribute}`{picture.Key.ToUpperInvariant()}")).ToDictionary(),
 		Types = Types?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`TILE")).ToDictionary(),

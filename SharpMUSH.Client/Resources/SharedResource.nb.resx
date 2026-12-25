@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Enkel</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Flissett for</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Alle nivåer</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Dette nivået: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Som hele kartet</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} har et eget flissett, så settet du velger for alle nivåer, vises ikke der.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Paletten gjelder for alle nivåer. Har flissettet til et nivå ingen palett med det navnet, vises nivået i settets egne farger.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Farger</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Gir id-en til en palett for hver person, for eksempel night. %# er den som ser på.</value>
+    <value>Gir id-en til en palett for hver person, for eksempel night. %# er den som ser på. %0 er nivået.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Dine egne farger</value>

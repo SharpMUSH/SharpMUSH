@@ -89,12 +89,31 @@
         <p class="map-note">@Loc[_sets is { Count: 0 } ? "NavMapTilesNone" : Shown.Space is null ? "NavMapTilesRoomsHelp" : "NavMapTilesHelp"]</p>
         @if (_sets is { Count: > 0 })
         {
-            <div class="map-settings-sets" role="group" aria-label="@Loc["NavMapTiles"]">
-                @if (tiles.InheritedSet is not null)
+            @if (HasLevels)
+            {
+                <MudSelect T="bool" @bind-Value="_onLevel" Label="@Loc["NavMapTilesFor"]" Variant="Variant.Outlined" Dense="true">
+                    <MudSelectItem T="bool" Value="false">@Loc["NavMapTilesWhole"]</MudSelectItem>
+                    <MudSelectItem T="bool" Value="true">@Loc["NavMapTilesLevel", LevelName]</MudSelectItem>
+                </MudSelect>
+                @if (!_onLevel && LevelSet is not null)
                 {
-                    @SetTile("", Loc["NavMapTilesInherited"], tiles.OwnSet is null)
+                    <p class="map-note" role="status">@Loc["NavMapTilesLevelOwn", LevelName]</p>
                 }
-                @SetTile(tiles.InheritedSet is null ? "" : MapPlan.NoTiles, Loc["NavMapTilesPlain"], tiles.Set is null)
+            }
+            <div class="map-settings-sets" role="group" aria-label="@Loc["NavMapTiles"]">
+                @if (_onLevel)
+                {
+                    @SetTile("", Loc["NavMapTilesAsMap"], LevelSet is null)
+                    @SetTile(MapPlan.NoTiles, Loc["NavMapTilesPlain"], LevelSet is { } own && MapTilesDto.IsPlain(own))
+                }
+                else
+                {
+                    @if (tiles.InheritedSet is not null)
+                    {
+                        @SetTile("", Loc["NavMapTilesInherited"], tiles.OwnSet is null)
+                    }
+                    @SetTile(tiles.InheritedSet is null ? "" : MapPlan.NoTiles, Loc["NavMapTilesPlain"], tiles.Set is null)
+                }
                 @if (!_sets.Any(set => set.SuitsGame))
                 {
                     @SetTiles(_sets, tiles)
@@ -111,7 +130,7 @@
                 }
             }
         }
-        @if (_sets?.FirstOrDefault(set => Is(set.Key, tiles.Set)) is { } used)
+        @if (UsedSet is { } used)
         {
             <div class="map-builder-row">
                 <MudSelect T="string" Value="@PaletteChoice(used, tiles)" ValueChanged="PaletteAsync" Label="@Loc["NavMapPalette"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
@@ -130,6 +149,10 @@
                     <MudTextField T="string" Value="_palette" ValueChanged="PaletteCodeAsync" Label="@Loc["NavMapPaletteCodeLabel"]" HelperText="@Loc["NavMapPaletteCodeHelp"]"
                                   Placeholder="if(gt(timefmt($H),20),night,day)" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </div>
+            }
+            @if (tiles.LevelSets.Count > 0)
+            {
+                <p class="map-note">@Loc["NavMapPaletteLevels"]</p>
             }
             <p class="map-note">@Loc["NavMapNewLookHelp"]</p>
 
@@ -307,6 +330,10 @@
     /// <summary>Every tile set's pictures, for a terrain type to be drawn with.</summary>
     [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
 
+    /// <summary>The level on show, and every level the map has.</summary>
+    [Parameter] public int Level { get; set; }
+    [Parameter] public IReadOnlyList<int> Levels { get; set; } = [];
+
     /// <summary>The maps the viewer may see, to choose a parent from.</summary>
     [Parameter] public IReadOnlyList<MapSummaryDto> Maps { get; set; } = [];
 
@@ -375,13 +402,34 @@
             {
                 _kinds = MapEffectKinds.BuiltIn.With(installed.EffectKinds);
                 // Only sets that can draw rooms are listed for a map of rooms. The set in use is always listed, so that it can be removed.
-                _sets = [.. installed.Sets.Where(set => shown.Space is not null || set.Rooms || Is(set.Key, tiles.Set))];
+                _sets = [.. installed.Sets.Where(set => shown.Space is not null || set.Rooms || Is(set.Key, tiles.Set) || tiles.LevelSets.Any(level => Is(set.Key, level.Set)))];
             }
             _sets ??= [];
         }
         if (AuthState is not null)
             _canUpload = (await Authorization.AuthorizeAsync((await AuthState).User, PortalPermission.MediaUpload)).Succeeded;
     }
+
+    /// <summary>Whether the tile set chosen is for the level on show alone.</summary>
+    private bool _onLevel;
+    private int? _levelShown;
+
+    protected override void OnParametersSet()
+    {
+        if (_levelShown == Level) return;
+        _levelShown = Level;
+        // A level with a set of its own opens on that one.
+        if (LevelSet is not null) _onLevel = true;
+        else if (!HasLevels) _onLevel = false;
+    }
+
+    /// <summary>Whether a level can be told from the map: a map of one level has one choice of tile set.</summary>
+    private bool HasLevels => !Graph && (Levels.Count > 1 || Shown.Tiles?.OwnLevelSets.Count > 0);
+
+    /// <summary>The set the level on show has of its own; null when it has none.</summary>
+    private string? LevelSet => Shown.Tiles?.OwnLevelSets.FirstOrDefault(own => own.Level == Level)?.Set;
+
+    private string LevelName => Shown.LevelNames.GetValueOrDefault(Level) ?? Loc["NavMapLevel", Level].Value;
 
     /// <summary>Why the legend fields cannot be set as they stand, or null when they can.</summary>
     private string? TypeProblem =>
@@ -419,14 +467,14 @@
 
     private static bool Is(string set, string? named) => string.Equals(set, named, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The installed tile set the map is drawn with once the plan has run.</summary>
-    private TileMapSummaryDto? UsedSet => Shown.Tiles?.Set is { } used ? _sets?.FirstOrDefault(set => Is(set.Key, used)) : null;
+    /// <summary>The installed tile set the level on show is drawn with once the plan has run.</summary>
+    private TileMapSummaryDto? UsedSet => Shown.Tiles?.At(Level).Set is { } used ? _sets?.FirstOrDefault(set => Is(set.Key, used)) : null;
 
     private RenderFragment SetTiles(IEnumerable<TileMapSummaryDto> sets, MapTilesDto tiles) => __builder =>
     {
         foreach (var set in sets)
         {
-            @SetTile(set.Key, set.Name, Is(set.Key, tiles.OwnSet), set.Preview)
+            @SetTile(set.Key, set.Name, Is(set.Key, _onLevel ? LevelSet : tiles.OwnSet), set.Preview)
         }
     };
 
@@ -509,7 +557,8 @@
 
     private Task TilesAsync(string set)
     {
-        Plan.SetTiles(set);
+        if (_onLevel) Plan.SetLevelTiles(Level, set);
+        else Plan.SetTiles(set);
         return OnChanged.InvokeAsync();
     }
 

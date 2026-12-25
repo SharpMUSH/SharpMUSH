@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Enkel</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Feltsæt til</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Alle niveauer</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Dette niveau: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Som hele kortet</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} har sit eget feltsæt, så det sæt, du vælger til alle niveauer, vises ikke der.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Paletten gælder for alle niveauer. Har et niveaus feltsæt ingen palet med det navn, vises niveauet i sættets egne farver.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Farver</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Giver en palets id for hver person, for eksempel night. %# er den, der ser kortet.</value>
+    <value>Giver en palets id for hver person, for eksempel night. %# er den, der ser kortet. %0 er niveauet.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Dine egne farver</value>
