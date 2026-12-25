@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>你的标记未保存：{0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>移动房间或更改出口时，地图的图块图片会隐藏。应用更改后即可看到它们。</value>
+  </data>
 </root>

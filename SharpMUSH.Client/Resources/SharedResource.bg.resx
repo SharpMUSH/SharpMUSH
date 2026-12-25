@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Маркерът не е запазен: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Картинките на картата са скрити, докато местите стаи или променяте изходи. Приложете промените, за да ги видите начертани.</value>
+  </data>
 </root>

@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Deine Markierung wurde nicht gespeichert: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Die Kachelbilder der Karte sind ausgeblendet, solange Räume verschoben oder Ausgänge geändert werden. Zum Anzeigen die Änderungen anwenden.</value>
+  </data>
 </root>

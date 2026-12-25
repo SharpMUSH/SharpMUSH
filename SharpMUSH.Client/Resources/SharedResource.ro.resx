@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Marcajul tău nu a fost salvat: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Imaginile hărții sunt ascunse cât timp mutați camere sau modificați ieșiri. Aplicați modificările pentru a le vedea desenate.</value>
+  </data>
 </root>

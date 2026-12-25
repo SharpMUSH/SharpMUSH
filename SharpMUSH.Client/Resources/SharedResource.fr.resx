@@ -10945,4 +10945,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Votre repère n’a pas été enregistré : {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Les images de la carte sont masquées tant que vous déplacez des salles ou modifiez des sorties. Appliquez vos modifications pour les voir dessinées.</value>
+  </data>
 </root>

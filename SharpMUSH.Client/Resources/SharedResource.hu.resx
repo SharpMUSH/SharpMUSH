@@ -11602,10 +11602,10 @@
     <value>Saját jelölő módosítása</value>
   </data>
   <data name="NavMapMarkerTitle" xml:space="preserve">
-    <value>A saját jelölőd a térképeken</value>
+    <value>Saját jelölője a térképeken</value>
   </data>
   <data name="NavMapMarkerNote" xml:space="preserve">
-    <value>Ez a kép mutatja minden térképen, hol van a karaktered. Csak te látod.</value>
+    <value>Ez a kép mutatja minden térképen, hol van a karaktere. Csak Ön látja.</value>
   </data>
   <data name="NavMapMarkerCrystal" xml:space="preserve">
     <value>Kristály</value>
@@ -11620,15 +11620,18 @@
     <value>PNG, GIF vagy WebP. Az animált GIF vagy WebP mozog a térképen. Az átlátszó hátterű kép mutat a legjobban.</value>
   </data>
   <data name="NavMapMarkerPreview" xml:space="preserve">
-    <value>A jelölőd előnézete</value>
+    <value>A jelölő előnézete</value>
   </data>
   <data name="NavMapMarkerMissing" xml:space="preserve">
-    <value>Egyik telepített csempekészletben sincs {0} kép. Amíg másikat nem választasz, a kristály látszik.</value>
+    <value>Egyik telepített csempekészletben sincs {0} kép. Amíg másikat nem választ, a kristály látszik.</value>
   </data>
   <data name="NavMapMarkerAddress" xml:space="preserve">
     <value>A cím / vagy https:// kezdetű lehet, és legfeljebb 400 karakter.</value>
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
-    <value>A jelölőd nem lett mentve: {0}</value>
+    <value>A jelölő nem lett mentve: {0}</value>
+  </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>A térkép képei rejtve vannak, amíg szobákat helyez át vagy kijáratokat módosít. Alkalmazza a módosításokat, hogy lássa őket.</value>
   </data>
 </root>

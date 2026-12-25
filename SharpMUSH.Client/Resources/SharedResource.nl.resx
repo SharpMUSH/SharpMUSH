@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Je markering is niet opgeslagen: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>De tegelafbeeldingen van de kaart zijn verborgen terwijl je kamers verplaatst of uitgangen wijzigt. Pas je wijzigingen toe om ze te zien.</value>
+  </data>
 </root>

@@ -79,6 +79,27 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	[Arguments("North", 2, 0)]
+	[Arguments("East", 1, 1)]
+	[Arguments("West", 2, 0)]
+	public async Task AnExitToARoomPlacedInAnotherDirectionIsNoStreet(string name, int x, int y)
+	{
+		var map = Map([(0, 0, 0, "grass"), (x, y, 0, "grass")], (0, 1));
+		var plan = Plan(await SetAsync(), map with { Exits = [map.Exits[0] with { Name = name }] });
+
+		await Assert.That(Places(plan).Any(place => place.Type == "road")).IsFalse();
+	}
+
+	[Test]
+	public async Task AnExitEastFromAnyRowOfATallRoomIsAStreet()
+	{
+		var map = Map([(0, 0, 0, null), (2, 2, 0, null)], (0, 1));
+		var plan = Plan(await SetAsync(), map with { Rooms = [map.Rooms[0] with { Size = [1, 3] }, map.Rooms[1]], Exits = [map.Exits[0] with { Name = "East" }] });
+
+		await Assert.That(plan.At(Cell, 2 * Cell).Type).IsEqualTo("road");
+	}
+
+	[Test]
 	public async Task ABuildingStandsBesideItsRoomAndHousesFillTheStreet()
 	{
 		var plan = Plan(await SetAsync(), Map([(0, 0, 0, null), (1, 0, 0, "village"), (2, 0, 0, null)], (0, 1), (1, 2)));

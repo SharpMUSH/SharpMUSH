@@ -219,7 +219,8 @@ public class MapsController(
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		Response.Headers.CacheControl = "no-store";
-		return Ok(picture is null ? await pictures.MarkerAsync(viewer) : await pictures.MarkerAsync(picture, size));
+		// An empty parameter is read as null too, and asks for the crystal.
+		return Ok(Request.Query.ContainsKey(nameof(picture)) ? await pictures.MarkerAsync(picture ?? "", size) : await pictures.MarkerAsync(viewer));
 	}
 
 	[HttpGet("here")]
