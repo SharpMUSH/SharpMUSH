@@ -7562,7 +7562,7 @@
     <value>Geef het type een naam.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Een type bestaat alleen uit letters, cijfers, _ en -.</value>
+    <value>Een type bestaat alleen uit letters, cijfers, _ en -, hoogstens 32 tekens.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Kaart {0} hernoemen naar {1}</value>
@@ -11966,5 +11966,146 @@
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ongedaan maken</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Plaatsen kiezen of verplaatsen</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Meerdere plaatsen kiezen</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Plaatsen langs een lijn toevoegen</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Een blok plaatsen toevoegen</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Plaatsen met wegen verbinden</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Klik op een plaats om die te wijzigen, of sleep de plaats om die te verplaatsen. Shift+klik voegt een plaats toe aan de gekozen plaatsen. Samen gekozen plaatsen verplaatsen samen.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Sleep een kader om de plaatsen die je samen wilt wijzigen. Houd Shift ingedrukt om ze toe te voegen aan de al gekozen plaatsen.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Klik om een plaats toe te voegen, of sleep om er meer toe te voegen, elk verbonden met de vorige. De eerste wordt verbonden met de gekozen plaats; druk eerst op Escape om los te beginnen.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Sleep een kader om het met plaatsen te vullen, elk verbonden met die ernaast.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Sleep van de ene plaats naar de andere, of over meerdere plaatsen, om elk met de volgende te verbinden.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>De wegen die je maakt, hebben geen weg terug.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Afstand in vakken</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Namen</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Boerderij #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} plaatsen gekozen</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terrein, namen en wegen veranderen alleen in deze realiteit. Een verplaatsing geldt voor elke realiteit.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Eén naam per regel, in de volgorde van de plaatsen op de kaart: van boven naar beneden en van links naar rechts. Een lege regel laat een plaats zonder naam.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} namen voor {1} plaatsen. Haal regels weg.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Een plaatsnaam mag geen = [ ] % of \ bevatten.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Niet voor alle hetzelfde</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Buren verbinden</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Wegen ertussen verwijderen</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Geen twee van deze plaatsen liggen dicht genoeg bij elkaar, of ze zijn al verbonden.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Verwijderde wegen: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Een aantal vakken verplaatsen. Een min verplaatst de andere kant op.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Oost</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Noord</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Niveaus omhoog</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Verplaatsen</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Deze plaatsen wissen</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Deze plaats wissen</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Sommige gekozen plaatsen liggen te ver buiten beeld, dus er is niets veranderd. Breng ze allemaal in beeld of kies opnieuw.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Gewiste plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Toegevoegde plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Verbonden paren plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Deze plaatsen zijn al verbonden.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Sleep van de ene plaats naar de andere om ze te verbinden.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Kies eerst het terreintype van de nieuwe plaatsen.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Er is al een plaats op {0},{1}, dus er is niets verplaatst.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Er kunnen hoogstens {0} plaatsen tegelijk worden verplaatst, dus er is niets verplaatst.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Sleep een plaats om die te verplaatsen. Met het toetsenbord verplaatsen de pijltjestoetsen de gekozen plaats, en Shift met een pijltjestoets verplaatst die vijf vakken.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Kies een plaats op de kaart om die te wijzigen, of gebruik het gereedschap boven de kaart om plaatsen toe te voegen en te verbinden.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Hier is nog geen plaats.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Plaats toevoegen</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>De plaats op {0} naar {1} verplaatsen</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>{0} plaatsen verplaatsen, die op {1} naar {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Verbonden plaatsen</value>
   </data>
 </root>

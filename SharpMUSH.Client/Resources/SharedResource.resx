@@ -11690,7 +11690,7 @@
     <value>Give the type its name.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>A type is letters, digits, _ and - only.</value>
+    <value>A type is letters, digits, _ and -, and at most 32 characters.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Rename map {0} to {1}</value>
@@ -17657,5 +17657,146 @@
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Erase {0} places</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Choose or move places</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Choose several places</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Add places along a line</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Add a block of places</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Join places with ways</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Click a place to change it, or drag it to move it. Shift+click adds a place to those chosen. Places chosen together move together.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Drag a box around the places you want to change together. Hold Shift to add to those already chosen.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Click to add a place, or drag to add several, each joined to the one before it. The first is joined to the chosen place; press Escape first to start apart.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Drag a box to fill it with places, each joined to those beside it.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Drag from one place to another, or across several places, to join each to the next.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>The ways you make have no way back.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Cells apart</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Names</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Farm #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} places chosen</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terrain, names and ways change in this reality only. A move applies to every reality.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>One name on each line, in the order the places stand on the map: from top to bottom, and from left to right. An empty line leaves a place without a name.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} names for {1} places. Take some lines away.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>A place name can't hold = [ ] % or \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Not the same for all</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Join neighbours</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Remove ways between them</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>No two of these places stand close enough together, or they are joined already.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Ways removed: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Move by a number of cells. A minus moves the other way.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>East</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>North</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Levels up</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Erase these places</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Erase this place</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Some of the chosen places are too far from the view, so nothing changed. Bring them all into view, or choose again.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Places erased: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Places added: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Pairs of places joined: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>These places are joined already.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Drag from one place to another to join them.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Choose the terrain type of the new places first.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>There is a place at {0},{1} already, so nothing moved.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>At most {0} places can move at once, so nothing moved.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Drag a place to move it. With the keyboard, the arrow keys move the chosen place, and Shift with an arrow key moves it five cells.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Choose a place on the map to change it, or use the tools over the map to add places and join them.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>There is no place here yet.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Add a place</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Move the place at {0} to {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Move {0} places, the one at {1} to {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Joined places</value>
   </data>
 </root>

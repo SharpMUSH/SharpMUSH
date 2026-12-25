@@ -127,6 +127,22 @@ public sealed class WorldRooms(
 		await mediator.Send(new SetAttributeCommand(room.Object().DBRef, PlacePath,
 			MarkupText.Plain(WorldPlaceId.Of(map.Object().DBRef, at.X, at.Y, at.Z)), owner));
 
+	/// <summary>
+	/// Writes the new place's id on each room whose place moved. A lent room called after where its place was is called after where it is.
+	/// </summary>
+	public async ValueTask MovedAsync(AnySharpObject map, IReadOnlyList<(DBRef Room, WorldPosition From, WorldPosition To)> rooms)
+	{
+		foreach (var (dbref, from, to) in rooms)
+		{
+			if (await mediator.Send(new GetObjectNodeQuery(dbref)) is not AnySharpObject room) continue;
+			await MarkAsync(room, await room.Object().Owner.WithCancellation(CancellationToken.None), map, to);
+			if (store.Room(dbref) is { Permanent: false } && room.Object().Name is var name && name.EndsWith(Where(from), StringComparison.Ordinal))
+				await mediator.Send(new SetNameCommand(room, MarkupText.Plain($"{name[..^Where(from).Length]}{Where(to)}")));
+		}
+
+		static string Where(WorldPosition at) => $" ({at})";
+	}
+
 	/// <summary>Takes the place's id off a room that no longer stands on it.</summary>
 	public async ValueTask UnmarkAsync(DBRef room) => await mediator.Send(new ClearAttributeCommand(room, PlacePath));
 

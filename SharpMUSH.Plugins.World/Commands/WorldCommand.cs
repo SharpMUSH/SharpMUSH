@@ -44,7 +44,7 @@ public static partial class WorldCommand
 
 	private static bool IsType(string text) => text.Length <= MaxTypeLength && TypePattern().IsMatch(text);
 
-	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
+	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "MOVE", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "value"])]
 	public static async ValueTask<Option<CallState>> World(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -116,6 +116,7 @@ public static partial class WorldCommand
 				: await Say("Which place? Give it as <map>/<x>,<y>[,<z>].", "#-1 NO PLACE");
 		}
 		var graph = record.Space == MapSpaces.Graph;
+		if (switches.Contains("MOVE")) return await MoveAsync();
 		// A side may be set for a box of places at once: the wall of a whole row.
 		if (!graph && parts[1].Contains(':') && (switches.Contains("WALL") || switches.Contains("LOCK") || switches.Contains("SIGHT")))
 			return await BoxAsync() switch
@@ -419,6 +420,40 @@ public static partial class WorldCommand
 			return await Say(await NotedAsync(back is null
 				? $"{shown} leads from {place} to {to}{only}."
 				: $"{shown} leads from {place} to {to}, and {WorldLinks.Split(back)[0]} from {to} back{only}."), "");
+		}
+
+		// Moves the places parts[1] lists, spaces between them: the first to where the value says, the others by the same step.
+		async ValueTask<Option<CallState>> MoveAsync()
+		{
+			if (!graph) return await Say("Only a graph map's places move; elsewhere, paint the new places and erase the old.", "#-1 NOT A GRAPH MAP");
+			if (reality is not null) return await Say("A place moves in every reality at once; leave the reality out.", "#-1 BAD SWITCH");
+			var places = new List<WorldPosition>();
+			foreach (var given in parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+			{
+				if (WorldPosition.Parse(given) is not { } place) return await Say($"{given} is not a place: give it as <x>,<y> or <x>,<y>,<z>.", "#-1 BAD PLACE");
+				places.Add(place);
+			}
+			if (places.Distinct().Count() > WorldStore.MaxMoved)
+				return await Say($"That is more than {WorldStore.MaxMoved} places at once; move them in parts.", "#-1 TOO MANY PLACES");
+			if (places.Count == 0 || parts.Length > 2 || WorldPosition.Parse((value ?? "").Trim()) is not { } to)
+				return await Say("Move places as <map>/<x>,<y>[,<z>][ <x>,<y>[,<z>] ...]=<x>,<y>[,<z>], where the first of them goes.", "#-1 BAD PLACE");
+
+			var first = places[0];
+			var moved = await store.MoveAsync(dbref, places, (to.X - first.X, to.Y - first.Y, to.Z - first.Z));
+			if (moved.Result != WorldMoving.Moved)
+			{
+				return moved.Result switch
+				{
+					WorldMoving.Nothing => await Say($"There is no place at {moved.At}.", "#-1 NOTHING THERE"),
+					WorldMoving.Taken => await Say($"There is a place at {moved.At} already, so nothing moved.", "#-1 TAKEN"),
+					WorldMoving.Kept => await Say($"Nothing is painted at {moved.At}, but a name, data or a way is still kept there, so nothing moved.", "#-1 TAKEN"),
+					WorldMoving.TooFar => await Say($"{moved.At} is too far out, so nothing moved.", "#-1 BAD PLACE"),
+					_ => await Say($"{name} is not a world map.", "#-1 NOT A WORLD MAP"),
+				};
+			}
+			await parser.ServiceProvider.GetRequiredService<WorldRooms>().MovedAsync(map, moved.Rooms);
+			var count = places.Distinct().Count();
+			return await Say(count == 1 ? $"Moved {first} to {to}." : $"Moved {count} places, {first} to {to} and the others with it.", count.ToString());
 		}
 
 		// A way is told by its first name, whichever of its names it was given by.

@@ -508,6 +508,32 @@ public class WorldCommandIntegrationTests
 	}
 
 	[Test]
+	public async Task AGraphMapsPlacesMoveWithTheirWaysAndTheRoomsOnThem()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Moors");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}=graph", map);
+		await God($"@world/paint {map}/0,0=grass", "places");
+		await God($"@world/paint {map}/4,2=grass", "places");
+		await God($"@world/link {map}/0,0=4,2,Old Road;road,Back Road;back", "leads");
+		var hut = TestIsolationHelpers.GenerateUniqueName("Hut");
+		await God($"@dig {hut}", hut);
+		var room = await Eval($"num(*{hut})") is ['#', '-', ..] ? await Eval($"lsearch(all,name,{hut})") : await Eval($"num(*{hut})");
+		await God($"@world/room {map}/4,2={room}", "4,2,0");
+
+		await Assert.That(await God($"@world/move {map}/4,2=6,3", "Moved")).Contains("Moved 4,2,0 to 6,3,0.");
+		await Assert.That(await Eval($"worldway({map},0,0,0,road,to)/[worldway({map},6,3,0,back,to)]/[worldcell({map},4,2,0)]")).IsEqualTo("6,3,0/0,0,0/");
+		await Assert.That(await Eval($"get({room}/MAP`PLACE)")).EndsWith("/6,3,0");
+
+		await Assert.That(await God($"@world/move {map}/0,0 6,3=0,5", "Moved")).Contains("Moved 2 places, 0,0,0 to 0,5,0 and the others with it.");
+		await Assert.That(await Eval($"worldway({map},0,5,0,road,to)")).IsEqualTo("6,8,0");
+		await Assert.That(string.Join("\n", await God($"@world/move {map}/0,5=6,8", "nothing moved"))).Contains("There is a place at 6,8,0 already, so nothing moved.");
+		await Assert.That(string.Join("\n", await God($"@world/move {map}/1,1=2,2", "no place"))).Contains("There is no place at 1,1,0.");
+		await Assert.That(string.Join("\n", await God($"@world/move {map}/0,5=away", "Move places"))).Contains("where the first of them goes.");
+		await Assert.That(string.Join("\n", await God($"@world/move {map}/=0,5", "Move places"))).Contains("where the first of them goes.");
+	}
+
+	[Test]
 	public async Task AHexMapIsWalledDrawnAndReadOnItsSixSides()
 	{
 		var map = TestIsolationHelpers.GenerateUniqueName("Steppe");

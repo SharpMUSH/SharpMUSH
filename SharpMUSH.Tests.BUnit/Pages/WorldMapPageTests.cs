@@ -162,7 +162,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public static readonly MapDto DownsMap = WildsMap with { Map = new("#64", "Downs", MapKinds.Coordinates, null), Space = new(MapSpaces.Graph, -20, -20, 20, 20, [0, 1]) };
 
 	public static MapCellsDto DownsCells(int left, int bottom, int right, int top) => new(0, left, bottom, right, top,
-		[new(0, 0, "forest") { Room = "#85" }, new(3, 0, "forest") { Name = "Barrow" }], [], false)
+		[.. new MapCellDto[] { new(0, 0, "forest") { Room = "#85" }, new(3, 0, "forest") { Name = "Barrow" } }
+			.Where(cell => cell.X >= left && cell.X <= right && cell.Y >= bottom && cell.Y <= top)], [], false)
 	{
 		Links =
 		[
@@ -247,6 +248,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>Whether the viewer controls the wilds, so may plan changes to its places.</summary>
 	public bool WildsEditable { get; set; }
+
+	/// <summary>How many places stand north of the Downs' own, in rows of a hundred.</summary>
+	public int DownsMore { get; set; }
 
 	/// <summary>How many more objects the builder of the harbour works may build; null for no quota.</summary>
 	public int? BuildsLeft { get; set; }
@@ -347,7 +351,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path == "api/maps/64/cells")
 		{
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
-			return Json(DownsCells(int.Parse(query["left"]!), int.Parse(query["bottom"]!), int.Parse(query["right"]!), int.Parse(query["top"]!)));
+			var downs = DownsCells(int.Parse(query["left"]!), int.Parse(query["bottom"]!), int.Parse(query["right"]!), int.Parse(query["top"]!));
+			return Json(downs with { Cells = [.. downs.Cells, .. Enumerable.Range(0, DownsMore).Select(at => new MapCellDto(at % 100, 10 + at / 100, "moor"))] });
 		}
 		if (path == "api/preferences/portal.map" && request.Content is not null)
 		{
@@ -2713,17 +2718,17 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 64));
 		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.Find(".map-room--place").ClickAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
 
 		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(3, 0)");
 		await Assert.That(cut.FindAll(".map-builder-list li").Select(item => item.TextContent.Replace("NavMapUnlink", "").Trim()))
 			.IsEquivalentTo(["NavMapWayLeads(Back, 0,0,0)", "NavMapWayLeads(Shrine Path, 0,3,0) · NavMapSideStatewall"]);
 		var selects = cut.FindComponents<MudBlazor.MudSelect<string>>();
-		await Assert.That(selects[0].Instance.Value).IsEqualTo("back").Because("a graph place's first way is chosen, not a side");
-		await cut.InvokeAsync(() => selects[0].Instance.ValueChanged.InvokeAsync("shrine_path"));
-		await Assert.That(cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.Value).IsEqualTo(MapWallKinds.Wall);
+		await Assert.That(selects[1].Instance.Value).IsEqualTo("back").Because("a graph place's first way is chosen, not a side");
+		await cut.InvokeAsync(() => selects[1].Instance.ValueChanged.InvokeAsync("shrine_path"));
+		await Assert.That(cut.FindComponents<MudBlazor.MudSelect<string>>()[2].Instance.Value).IsEqualTo(MapWallKinds.Wall);
 		await Assert.That(cut.FindComponents<MudBlazor.MudTextField<string>>().Select(field => field.Instance.Value)).Contains("Brambles.");
-		await cut.InvokeAsync(() => cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.ValueChanged.InvokeAsync("open"));
+		await cut.InvokeAsync(() => cut.FindComponents<MudBlazor.MudSelect<string>>()[2].Instance.ValueChanged.InvokeAsync("open"));
 
 		var names = cut.FindComponents<MudBlazor.MudTextField<string>>().Single(field => field.Instance.Label == "NavMapWayNames");
 		await cut.InvokeAsync(() => names.Instance.ValueChanged.InvokeAsync("Ridgeway;ridge"));
@@ -2742,6 +2747,159 @@ public class WorldMapPageTests : TrackingBunitContext
 			"@world/link #64/3,0,0=3,5,0,Ridgeway;ridge,Down",
 			"@world/link #64/3,0,0/back",
 		]);
+	}
+
+	/// <summary>The graph map with its camp at 0,0 and its barrow at 3,0, being edited.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditDownsAsync()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 64));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		return cut;
+	}
+
+	private static IEnumerable<string?> ChosenPlaces(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
+		cut.FindAll(".map-room--place.map-room--selected").Select(place => place.GetAttribute("data-room-id"));
+
+	private static IEnumerable<string> ReviewedCommands(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
+		cut.FindAll(".map-review-commands").SelectMany(commands => commands.TextContent.Split('\n'));
+
+	[Test]
+	public async Task PlacesAreAddedAlongALineFromTheChosenOneAndOneClickAddsTheNext()
+	{
+		var cut = await EditDownsAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
+		await Tool(cut, "NavMapSpotsPath");
+
+		await DrawAsync(cut, (5, 0), (9, 0));
+
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsAdded(3)");
+		await Assert.That(ChosenPlaces(cut)).IsEquivalentTo(["place:5,0", "place:7,0", "place:9,0"]);
+
+		await DrawAsync(cut, (9, 2), (9, 2));
+
+		await Assert.That(ChosenPlaces(cut)).IsEquivalentTo(["place:9,2"]);
+		await Click(cut, "NavMapReview");
+		await Assert.That(ReviewedCommands(cut).Where(command => command.StartsWith("@world/link", StringComparison.Ordinal))).IsEquivalentTo([
+			"@world/link #64/3,0,0=5,0,0,East;e,West;w", "@world/link #64/5,0,0=7,0,0,East;e,West;w", "@world/link #64/7,0,0=9,0,0,East;e,West;w",
+			"@world/link #64/9,0,0=9,2,0,North;n,South;s",
+		]);
+	}
+
+	[Test]
+	public async Task PlacesChosenTogetherMoveTogetherAndStopWhereAnotherStands()
+	{
+		var cut = await EditDownsAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
+		var canvas = cut.FindComponent<MapCanvas>();
+
+		var refused = await cut.InvokeAsync(() => canvas.Instance.Dragged("place:3,0", -3 * MapLayout.Cell * canvas.Instance.Zoom, 0));
+
+		await Assert.That(refused).IsNull();
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsBlocked(0, 0)");
+
+		await cut.Find("[data-room-id='place:0,0']").ClickAsync(new MouseEventArgs { ShiftKey = true });
+		await Assert.That(cut.Find("#map-places-title").TextContent).IsEqualTo("NavMapSpotsTitle(2)");
+		var moved = await cut.InvokeAsync(() => canvas.Instance.Dragged("place:3,0", MapLayout.Cell * canvas.Instance.Zoom, -2 * MapLayout.Cell * canvas.Instance.Zoom));
+
+		await Assert.That(moved).IsEqualTo("place:4,2");
+		await Assert.That(ChosenPlaces(cut)).IsEquivalentTo(["place:1,2", "place:4,2"]);
+		await Click(cut, "NavMapReview");
+		await Assert.That(ReviewedCommands(cut)).IsEquivalentTo(["@world/move #64/0,0,0 3,0,0=1,2,0"]);
+	}
+
+	[Test]
+	public async Task MorePlacesThanOneMoveTakesStayWhereTheyAre()
+	{
+		_api.DownsMore = MapPlan.MostMoved + 1;
+		var cut = await EditDownsAsync();
+		await Tool(cut, "NavMapSpotsChoose");
+		await DrawAsync(cut, (0, 10), (99, 60));
+
+		await cut.InvokeAsync(() => cut.FindComponent<MapMoveBy>().Instance.OnMove.InvokeAsync((0, 1, 0)));
+
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo($"NavMapSpotsTooMany({MapPlan.MostMoved})");
+		await Assert.That(cut.Find("#map-places-title").TextContent).IsEqualTo($"NavMapSpotsTitle({MapPlan.MostMoved + 1})");
+	}
+
+	[Test]
+	public async Task ChosenPlacesTheViewLeftBehindNeitherMoveNorGo()
+	{
+		var cut = await EditDownsAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
+		await cut.Find("[data-room-id='place:0,0']").ClickAsync(new MouseEventArgs { ShiftKey = true });
+		var move = cut.FindComponent<MapMoveBy>().Instance.OnMove;
+		var erase = cut.FindComponent<MapPlaces>().Instance.OnErase;
+		var canvas = cut.FindComponent<MapCanvas>().Instance;
+		// The places around 19,19: the window read for it holds neither.
+		var layout = new MapLayout(WorldMapApiHandler.DownsMap);
+		var (x, y) = layout.PlaceCentre(19, 19);
+		await cut.InvokeAsync(() => canvas.OnView.InvokeAsync(layout.PlacesIn(x - 1, y - 1, x + 1, y + 1)));
+
+		await cut.InvokeAsync(() => move.InvokeAsync((0, 1, 0)));
+
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsBeyond");
+		await cut.InvokeAsync(() => erase.InvokeAsync());
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).IsEqualTo("NavMapChangesWaiting(0)");
+	}
+
+	[Test]
+	public async Task NothingMovesOnTheMapWhileThePlanIsReviewed()
+	{
+		var cut = await EditDownsAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
+		var canvas = cut.FindComponent<MapCanvas>().Instance;
+		await cut.InvokeAsync(() => canvas.Dragged("place:3,0", 0, -2 * MapLayout.Cell * canvas.Zoom));
+		await Click(cut, "NavMapReview");
+
+		await Assert.That(await cut.InvokeAsync(() => canvas.Dragged("place:3,2", MapLayout.Cell * canvas.Zoom, 0))).IsNull();
+		await Assert.That(await cut.InvokeAsync(() => canvas.Nudged("place:3,2", 1, 0, false, false))).IsNull();
+
+		await Assert.That(ReviewedCommands(cut)).IsEquivalentTo(["@world/move #64/3,0,0=3,2,0"]);
+	}
+
+	[Test]
+	public async Task SeveralPlacesAreNamedAndErasedTogether()
+	{
+		var cut = await EditDownsAsync();
+		await Tool(cut, "NavMapSpotsChoose");
+		await DrawAsync(cut, (0, 0), (3, 0));
+		await Assert.That(ChosenPlaces(cut)).IsEquivalentTo(["place:0,0", "place:3,0"]);
+
+		var names = cut.FindComponents<MudBlazor.MudTextField<string>>().Single(field => field.Instance.Label == "NavMapGroupNames");
+		await cut.InvokeAsync(() => names.Instance.ValueChanged.InvokeAsync("Old Camp\nMound"));
+		await Assert.That(cut.FindAll(".map-room--place .map-room-name").Select(name => name.TextContent)).IsEquivalentTo(["Old Camp", "Mound"]);
+		await cut.InvokeAsync(() => names.Instance.ValueChanged.InvokeAsync("One\nTwo\nThree"));
+		await Assert.That(names.Instance.ErrorText).IsEqualTo("NavMapSpotsNamesCount(3, 2)");
+
+		await Click(cut, "NavMapSpotsErase");
+
+		await Assert.That(cut.FindAll(".map-room--place")).IsEmpty();
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsErased(2)");
+	}
+
+	[Test]
+	public async Task ANewPlaceNeedsATerrainTypeAndOneIsAddedOnAFreeSpotFromThePanel()
+	{
+		var cut = await EditDownsAsync();
+		await Tool(cut, "NavMapSpotsBlock");
+		var terrain = cut.FindComponent<MapTerrainSelect>();
+		await Assert.That(terrain.Instance.Value).IsNotEmpty().Because("the map has terrain to start with");
+		await cut.InvokeAsync(() => terrain.Instance.ValueChanged.InvokeAsync(""));
+
+		await DrawAsync(cut, (0, 3), (2, 5));
+
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsTerrainFirst");
+		await cut.InvokeAsync(() => terrain.Instance.ValueChanged.InvokeAsync("moor"));
+		await DrawAsync(cut, (0, 3), (2, 5));
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsAdded(4)");
+
+		await Tool(cut, "NavMapSpotsNone");
+		await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnCell.InvokeAsync((-2, 0)));
+		await Click(cut, "NavMapSpotsAdd");
+		await Assert.That(ChosenPlaces(cut)).IsEquivalentTo(["place:-2,0"]);
 	}
 
 	[Test]

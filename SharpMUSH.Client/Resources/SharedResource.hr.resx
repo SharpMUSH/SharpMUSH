@@ -7562,7 +7562,7 @@
     <value>Dajte tipu ime.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Tip smije sadržavati samo slova, znamenke, _ i -.</value>
+    <value>Tip smije sadržavati samo slova, znamenke, _ i -, najviše 32 znaka.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Preimenuj kartu {0} u {1}</value>
@@ -11966,5 +11966,146 @@
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Poništi</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Odabir ili pomicanje mjesta</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Odabir više mjesta</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Dodavanje mjesta duž crte</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Dodavanje bloka mjesta</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Povezivanje mjesta putovima</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Kliknite mjesto da ga promijenite ili ga povucite da ga pomaknete. Shift+klik dodaje mjesto odabranima. Mjesta odabrana zajedno pomiču se zajedno.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Povucite okvir oko mjesta koja želite promijeniti zajedno. Držite Shift da ih dodate već odabranima.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Kliknite da dodate mjesto ili povucite da ih dodate više, svako povezano s prethodnim. Prvo se povezuje s odabranim mjestom; najprije pritisnite Escape da počnete odvojeno.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Povucite okvir da ga ispunite mjestima, svako povezano sa susjednima.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Povucite od jednog mjesta do drugog ili preko više mjesta da svako povežete sa sljedećim.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Putovi koje napravite nemaju put natrag.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Razmak u poljima</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Imena</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Farma #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>Odabrana mjesta: {0}</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Teren, imena i putovi mijenjaju se samo u ovoj stvarnosti. Pomicanje vrijedi za svaku stvarnost.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Jedno ime u svakom retku, redom kojim mjesta stoje na karti: odozgo prema dolje i slijeva nadesno. Prazan redak ostavlja mjesto bez imena.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>Imena: {0}, mjesta: {1}. Uklonite neke retke.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Naziv mjesta ne smije sadržavati = [ ] % ni \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Nije isto za sve</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Poveži susjede</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Ukloni putove među njima</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Nijedna dva od tih mjesta nisu dovoljno blizu ili su već povezana.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Uklonjeni putovi: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Pomicanje za broj polja. Minus pomiče u suprotnom smjeru.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Istok</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Sjever</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Razine gore</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Pomakni</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Izbriši ova mjesta</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Izbriši ovo mjesto</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Neka od odabranih mjesta predaleko su od prikaza pa se ništa nije promijenilo. Prikažite ih sva ili odaberite ponovno.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Izbrisana mjesta: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Dodana mjesta: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Povezani parovi mjesta: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Ova su mjesta već povezana.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Povucite od jednog mjesta do drugog da ih povežete.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Najprije odaberite vrstu terena novih mjesta.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Na {0},{1} već postoji mjesto pa se ništa nije pomaknulo.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Odjednom se može pomaknuti najviše {0} mjesta pa se ništa nije pomaknulo.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Povucite mjesto da ga pomaknete. Tipkovnicom strelice pomiču odabrano mjesto, a Shift sa strelicom pomiče ga za pet polja.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Odaberite mjesto na karti da ga promijenite ili alatima iznad karte dodajte mjesta i povežite ih.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Ovdje još nema mjesta.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Dodaj mjesto</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Pomakni mjesto s {0} na {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Pomakni mjesta ({0}), ono na {1} na {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Povezana mjesta</value>
   </data>
 </root>

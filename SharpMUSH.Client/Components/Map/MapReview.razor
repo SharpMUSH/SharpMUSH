@@ -157,7 +157,7 @@ else
         MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
         MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
         MapChangeKind.Paint or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceRoom
-            or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
+            or MapChangeKind.MovePlaces or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
         _ => "Map",
     };
 
@@ -191,6 +191,7 @@ else
         { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, Tiles))],
         { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],
         { Kind: MapChangeKind.PlaceRoom, Other.Length: 0 } => Loc["NavMapPlanUnplaceRoom", change.Name],
+        { Moved.Places.Count: > 1 and var moved } => Loc["NavMapPlanMoveSeveral", moved.ToString("N0", CultureInfo.CurrentCulture), change.Name, change.Other ?? ""],
         { Kind: MapChangeKind.Link } => Loc["NavMapPlanLink", change.Other ?? "", change.Name],
         _ => Loc[$"NavMapPlan{change.Kind}", change.Name, change.Other ?? ""],
     };

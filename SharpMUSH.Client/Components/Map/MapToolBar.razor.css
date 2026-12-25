@@ -18,6 +18,8 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--space-2) var(--space-3);
+	/* As high as a bar with a field in it, so that choosing a tool does not move the map. */
+	min-height: 3.3125rem;
 }
 
 .map-tools-icons ::deep .map-tools-group {
@@ -47,6 +49,24 @@
 .map-tools-icons ::deep .map-tools-reason {
 	flex: 1 1 10rem;
 	max-width: 18rem;
+}
+
+.map-tools-icons ::deep .map-tools-fields {
+	display: flex;
+	flex: 1 1 20rem;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-3);
+	max-width: 36rem;
+}
+
+.map-tools-icons ::deep .map-tools-fields > * {
+	flex: 1 1 8rem;
+	margin: 0;
+}
+
+.map-tools-icons ::deep .map-tools-fields > .map-tools-number {
+	flex: 0 1 6rem;
 }
 
 @container page (max-width: 48rem) {

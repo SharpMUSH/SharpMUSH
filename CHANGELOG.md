@@ -89,6 +89,12 @@ Two version numbers matter:
   sometimes compiling it again on the next.
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
   code. A command object that did not transmit their reality answered them with nothing.
+- Edit map has drawing tools for World maps of joined places (`@world/create <map>=graph`). A drag adds a line or a block of
+  places, each joined to the next, with names such as `Farm #`. Another drag joins places that are there. Places move by
+  dragging, one or several together, and keep their ways. Several places chosen together can be named, given a terrain type,
+  joined, hidden or erased in one step. The map shows place names under the places, on as many as fit.
+- `@world/move` moves places of such a map with their terrain, names, data, ways and rooms, in every reality at once. See
+  `help @world move`.
 - Edit map has a form that makes land. It paints the whole map, or an area you choose, with sea, rivers, woods, mountains,
   villages and roads, or with a cave. You set how much there is of each and see the result on the map before you apply
   it. Another seed gives different land. New land connects to the land around the area, and named places, items and

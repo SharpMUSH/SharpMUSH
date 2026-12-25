@@ -1,0 +1,44 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A terrain type chosen from those the map has, or typed on a map that has none yet. *@
+@if (Types.Count > 0)
+{
+    <MudSelect T="string" Value="Value" ValueChanged="ValueChanged" Label="@Loc["NavMapTerrain"]" Placeholder="@Placeholder" ShrinkLabel="@(Placeholder is not null)" Variant="Variant.Outlined" Margin="Margin.Dense" ToStringFunc="Label">
+        @foreach (var type in Types)
+        {
+            <MudSelectItem @key="type" T="string" Value="type">@Label(type)</MudSelectItem>
+        }
+    </MudSelect>
+}
+else
+{
+    <MudTextField T="string" Value="Value" ValueChanged="ValueChanged" Label="@Loc["NavMapTerrain"]" Placeholder="grass" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="Immediate"
+                  Error="@(!Valid(Value))" />
+}
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The map's legend, and the places on show, whose types it may not list.</summary>
+    [Parameter] public IReadOnlyList<MapLegendDto> Legend { get; set; } = [];
+    [Parameter] public MapCellsDto? Cells { get; set; }
+
+    /// <summary>Shown when no type is chosen.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>Tells of a typed name with each letter, not once it is finished.</summary>
+    [Parameter] public bool Immediate { get; set; }
+
+    private IReadOnlyList<string> Types => Known(Legend, Cells);
+
+    /// <summary>The legend's types in its order, then the others there are places of. A legend entry that no place can be painted with is left out.</summary>
+    public static IReadOnlyList<string> Known(IReadOnlyList<MapLegendDto> legend, MapCellsDto? cells) =>
+        [.. legend.Select(entry => entry.Type).Where(Valid).Concat((cells?.Cells ?? []).Select(cell => cell.Type).Order(StringComparer.Ordinal)).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>A terrain type is letters, digits, <c>_</c> and <c>-</c>, at most 32.</summary>
+    public static bool Valid(string type) => type.Trim() is { Length: <= 32 } trimmed && trimmed.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+
+    private string Label(string? type) => Legend.FirstOrDefault(entry => string.Equals(entry.Type, type, StringComparison.OrdinalIgnoreCase)) is { } entry && entry.Label != entry.Type ? entry.Label : MapNames.Words(type ?? "");
+}

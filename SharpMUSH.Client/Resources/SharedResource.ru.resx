@@ -7562,7 +7562,7 @@
     <value>Дайте типу имя.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Тип может содержать только буквы, цифры, _ и -.</value>
+    <value>Тип может содержать только буквы, цифры, _ и -, не больше 32 знаков.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Переименовать карту {0} в {1}</value>
@@ -11966,5 +11966,146 @@
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отменить</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Выбрать или переместить места</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Выбрать несколько мест</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Добавить места вдоль линии</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Добавить блок мест</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Соединить места путями</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Щёлкните место, чтобы изменить его, или перетащите, чтобы переместить. Shift+щелчок добавляет место к выбранным. Места, выбранные вместе, перемещаются вместе.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Обведите рамкой места, которые хотите изменить вместе. Удерживайте Shift, чтобы добавить к уже выбранным.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Щёлкните, чтобы добавить место, или проведите, чтобы добавить несколько, каждое соединено с предыдущим. Первое соединяется с выбранным местом; чтобы начать отдельно, сначала нажмите Escape.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Обведите рамку, чтобы заполнить её местами, каждое соединено с соседними.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Проведите от одного места к другому или через несколько мест, чтобы соединить каждое со следующим.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>У создаваемых путей нет обратного пути.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Шаг в клетках</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Названия</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Ферма #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>Выбрано мест: {0}</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Местность, названия и пути меняются только в этой реальности. Перемещение действует во всех реальностях.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>По одному названию в строке, в том порядке, в каком места стоят на карте: сверху вниз и слева направо. Пустая строка оставляет место без названия.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>Названий: {0}, мест: {1}. Уберите лишние строки.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Название места не может содержать = [ ] % или \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Не одинаково для всех</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Соединить соседей</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Убрать пути между ними</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Среди этих мест нет достаточно близких друг к другу, или они уже соединены.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Убрано путей: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Сдвиг на число клеток. Минус сдвигает в обратную сторону.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Восток</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Север</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Уровней вверх</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Переместить</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Стереть эти места</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Стереть это место</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Некоторые из выбранных мест слишком далеко от видимой области, поэтому ничего не изменилось. Покажите их все или выберите заново.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Стёрто мест: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Добавлено мест: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Соединено пар мест: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Эти места уже соединены.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Проведите от одного места к другому, чтобы соединить их.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Сначала выберите тип местности новых мест.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>На {0},{1} уже есть место, поэтому ничего не переместилось.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>За один раз можно переместить не больше {0} мест, поэтому ничего не переместилось.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Перетащите место, чтобы переместить его. С клавиатуры стрелки двигают выбранное место, а Shift со стрелкой сдвигает его на пять клеток.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Выберите место на карте, чтобы изменить его, или добавляйте и соединяйте места инструментами над картой.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Здесь ещё нет места.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Добавить место</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Переместить место с {0} на {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Переместить места ({0}), с {1} на {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Соединённые места</value>
   </data>
 </root>

@@ -434,7 +434,7 @@
     /// <summary>Why the legend fields cannot be set as they stand, or null when they can.</summary>
     private string? TypeProblem =>
         _type.Trim().Length == 0 ? Loc["NavMapSettingsTypeMissing"].Value
-        : !_type.Trim().All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '_' or '-') ? Loc["NavMapSettingsTypeCharacters"].Value
+        : !MapTerrainSelect.Valid(_type) ? Loc["NavMapSettingsTypeCharacters"].Value
         : null;
 
     /// <summary>Opens the form on <paramref name="entry"/>, or empty for a new type.</summary>

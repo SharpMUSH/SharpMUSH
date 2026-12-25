@@ -7562,7 +7562,7 @@
     <value>Gi typen et navn.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>En type består bare av bokstaver, sifre, _ og -.</value>
+    <value>En type består bare av bokstaver, sifre, _ og - og er på høyst 32 tegn.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Gi kartet {0} nytt navn: {1}</value>
@@ -11966,5 +11966,146 @@
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Angre</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Velg eller flytt steder</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Velg flere steder</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Legg til steder langs en linje</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Legg til en blokk med steder</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Koble steder sammen med veier</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Klikk på et sted for å endre det, eller dra det for å flytte det. Shift+klikk legger et sted til de valgte. Steder som er valgt sammen, flyttes sammen.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Dra en ramme rundt stedene du vil endre sammen. Hold Shift for å legge til de allerede valgte.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Klikk for å legge til et sted, eller dra for å legge til flere, hvert koblet til det forrige. Det første kobles til det valgte stedet; trykk først Escape for å begynne for seg.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Dra en ramme for å fylle den med steder, hvert koblet til dem ved siden av.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Dra fra et sted til et annet, eller over flere steder, for å koble hvert til det neste.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Veiene du lager, har ingen vei tilbake.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Avstand i felter</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Navn</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Gård #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} steder valgt</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terreng, navn og veier endres bare i denne virkeligheten. En flytting gjelder i alle virkeligheter.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Ett navn på hver linje, i samme rekkefølge som stedene på kartet: fra topp til bunn og fra venstre til høyre. En tom linje lar et sted være uten navn.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} navn til {1} steder. Fjern noen linjer.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Et stedsnavn kan ikke inneholde = [ ] % eller \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Ikke likt for alle</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Koble naboer sammen</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Fjern veier mellom dem</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Ingen to av stedene ligger nær nok hverandre, eller de er allerede koblet sammen.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Fjernede veier: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Flytt et antall felter. Et minus flytter motsatt vei.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Øst</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Nord</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Nivåer opp</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Flytt</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Slett disse stedene</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Slett dette stedet</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Noen av de valgte stedene er for langt fra utsnittet, så ingenting ble endret. Få med alle i utsnittet, eller velg på nytt.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Slettede steder: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Steder lagt til: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Par av steder koblet sammen: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Stedene er allerede koblet sammen.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Dra fra et sted til et annet for å koble dem sammen.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Velg først terrengtypen for de nye stedene.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Det er allerede et sted på {0},{1}, så ingenting ble flyttet.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Høyst {0} steder kan flyttes på én gang, så ingenting ble flyttet.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Dra et sted for å flytte det. Med tastaturet flytter piltastene det valgte stedet, og Shift med en piltast flytter det fem felter.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Velg et sted på kartet for å endre det, eller bruk verktøyene over kartet til å legge til steder og koble dem sammen.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Det er ikke noe sted her ennå.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Legg til et sted</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Flytt stedet på {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Flytt {0} steder, det på {1} til {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Sammenkoblede steder</value>
   </data>
 </root>

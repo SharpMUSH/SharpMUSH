@@ -6876,7 +6876,7 @@
     <value>Donnez un nom au type.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Un type ne contient que des lettres, des chiffres, _ et -.</value>
+    <value>Un type ne contient que des lettres, des chiffres, _ et -, 32 caractères au plus.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Renommer la carte {0} en {1}</value>
@@ -11280,5 +11280,146 @@
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Annuler</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Choisir ou déplacer des lieux</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Choisir plusieurs lieux</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Ajouter des lieux le long d’une ligne</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Ajouter un bloc de lieux</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Relier des lieux par des chemins</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Cliquez sur un lieu pour le modifier, ou faites-le glisser pour le déplacer. Maj+clic ajoute un lieu à ceux choisis. Les lieux choisis ensemble se déplacent ensemble.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Tracez un cadre autour des lieux que vous voulez modifier ensemble. Maintenez Maj pour les ajouter à ceux déjà choisis.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Cliquez pour ajouter un lieu, ou faites glisser pour en ajouter plusieurs, chacun relié au précédent. Le premier est relié au lieu choisi ; appuyez d’abord sur Échap pour commencer à part.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Tracez un cadre pour le remplir de lieux, chacun relié à ses voisins.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Faites glisser d’un lieu à un autre, ou sur plusieurs lieux, pour relier chacun au suivant.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Les chemins que vous créez n’ont pas de retour.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Écart en cases</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Noms</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Ferme #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} lieux choisis</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Le terrain, les noms et les chemins changent dans cette réalité seulement. Un déplacement vaut pour toutes les réalités.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Un nom par ligne, dans l’ordre des lieux sur la carte : de haut en bas et de gauche à droite. Une ligne vide laisse un lieu sans nom.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} noms pour {1} lieux. Retirez des lignes.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Un nom de lieu ne peut pas contenir = [ ] % ou \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Pas identique pour tous</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Relier les voisins</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Retirer les chemins entre eux</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Aucun de ces lieux n’est assez proche d’un autre, ou ils sont déjà reliés.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Chemins retirés : {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Déplacer d’un nombre de cases. Un moins déplace dans l’autre sens.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Est</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Nord</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Niveaux vers le haut</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Déplacer</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Effacer ces lieux</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Effacer ce lieu</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Certains des lieux choisis sont trop loin de la vue, donc rien n’a changé. Affichez-les tous ou refaites votre choix.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Lieux effacés : {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Lieux ajoutés : {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Paires de lieux reliées : {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Ces lieux sont déjà reliés.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Faites glisser d’un lieu à un autre pour les relier.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Choisissez d’abord le type de terrain des nouveaux lieux.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Il y a déjà un lieu en {0},{1}, donc rien n’a bougé.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>On peut déplacer au plus {0} lieux à la fois, donc rien n’a bougé.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Faites glisser un lieu pour le déplacer. Au clavier, les flèches déplacent le lieu choisi, et Maj avec une flèche le déplace de cinq cases.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Choisissez un lieu sur la carte pour le modifier, ou utilisez les outils au-dessus de la carte pour ajouter des lieux et les relier.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Il n’y a pas encore de lieu ici.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Ajouter un lieu</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Déplacer le lieu de {0} vers {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Déplacer {0} lieux, celui en {1} vers {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Lieux reliés</value>
   </data>
 </root>

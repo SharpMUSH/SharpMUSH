@@ -7562,7 +7562,7 @@
     <value>Nadaj typowi nazwę.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Typ może zawierać tylko litery, cyfry, _ i -.</value>
+    <value>Typ może zawierać tylko litery, cyfry, _ i -, najwyżej 32 znaki.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Zmień nazwę mapy {0} na {1}</value>
@@ -11966,5 +11966,146 @@
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Cofnij</value>
+  </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Wybieranie lub przesuwanie miejsc</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Wybieranie kilku miejsc</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Dodawanie miejsc wzdłuż linii</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Dodawanie bloku miejsc</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Łączenie miejsc drogami</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Kliknij miejsce, aby je zmienić, albo przeciągnij je, aby je przesunąć. Shift+kliknięcie dodaje miejsce do wybranych. Miejsca wybrane razem przesuwają się razem.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Przeciągnij ramkę wokół miejsc, które chcesz zmienić razem. Przytrzymaj Shift, aby dodać je do już wybranych.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Kliknij, aby dodać miejsce, albo przeciągnij, aby dodać kilka, każde połączone z poprzednim. Pierwsze łączy się z wybranym miejscem; naciśnij najpierw Escape, aby zacząć osobno.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Przeciągnij ramkę, aby wypełnić ją miejscami, każde połączone z sąsiednimi.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Przeciągnij z jednego miejsca do drugiego albo przez kilka miejsc, aby połączyć każde z następnym.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Tworzone drogi nie mają drogi powrotnej.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Odstęp w polach</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Nazwy</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Farma #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>Wybrane miejsca: {0}</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Teren, nazwy i drogi zmieniają się tylko w tej rzeczywistości. Przesunięcie dotyczy każdej rzeczywistości.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Jedna nazwa w każdym wierszu, w kolejności miejsc na mapie: od góry do dołu i od lewej do prawej. Pusty wiersz pozostawia miejsce bez nazwy.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>Nazwy: {0}, miejsca: {1}. Usuń kilka wierszy.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Nazwa miejsca nie może zawierać = [ ] % ani \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Nie takie samo dla wszystkich</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Połącz sąsiadów</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Usuń drogi między nimi</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Żadne dwa z tych miejsc nie leżą dość blisko siebie albo są już połączone.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Usunięte drogi: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Przesunięcie o liczbę pól. Minus przesuwa w przeciwną stronę.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Wschód</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Północ</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Poziomy w górę</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Przesuń</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Usuń te miejsca</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Usuń to miejsce</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Niektóre z wybranych miejsc są zbyt daleko od widoku, więc nic się nie zmieniło. Proszę pokazać wszystkie albo wybrać ponownie.</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Usunięte miejsca: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Dodane miejsca: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Połączone pary miejsc: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Te miejsca są już połączone.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Przeciągnij z jednego miejsca do drugiego, aby je połączyć.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Najpierw wybierz typ terenu nowych miejsc.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>W punkcie {0},{1} jest już miejsce, więc nic się nie przesunęło.</value>
+  </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Naraz można przesunąć najwyżej {0} miejsc, więc nic się nie przesunęło.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Przeciągnij miejsce, aby je przesunąć. Na klawiaturze strzałki przesuwają wybrane miejsce, a Shift ze strzałką przesuwa je o pięć pól.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Wybierz miejsce na mapie, aby je zmienić, albo użyj narzędzi nad mapą, aby dodać miejsca i je połączyć.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Tu nie ma jeszcze miejsca.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Dodaj miejsce</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Przesuń miejsce z {0} do {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Przesuń miejsca ({0}), to z {1} do {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Połączone miejsca</value>
   </data>
 </root>

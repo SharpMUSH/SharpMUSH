@@ -1,0 +1,69 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The tools over a map of joined places while it is edited: what a press or a drag on the map does. The drawing itself is done on the
+   map (MapDrawPen), and each drag joins the plan as one step. *@
+<MapToolBar Hint="@(Note ?? Loc[$"NavMapSpotsHint{Tool.Shape?.ToString() ?? "None"}"].Value)">
+    <div class="map-tools-group" role="group" aria-label="@Loc["NavMapDrawTools"]">
+        @foreach (var shape in Shapes)
+        {
+            <MapToolButton @key="@(shape?.ToString() ?? "None")" Icon="@MapDrawIcons.Shape(shape)" Label="@Loc[$"NavMapSpots{shape?.ToString() ?? "None"}"]" Pressed="@(Tool.Shape == shape)" OnClick="() => UseAsync(shape)" />
+        }
+    </div>
+    @if (Tool.Digs || Tool.Shape == MapDrawShape.Connect)
+    {
+        <div class="map-tools-group">
+            <MapToolButton Icon="@Icons.Material.Outlined.ArrowRightAlt" Label="@Loc["NavMapDrawOneWay"]" About="@Loc["NavMapSpotsOneWayAbout"]" Pressed="Tool.OneWay" OnClick="TurnAsync" />
+        </div>
+    }
+    @if (Tool.Digs)
+    {
+        @* What is typed here is not a shortcut. *@
+        <div class="map-tools-fields" @onkeydown:stopPropagation="true">
+            <MapTerrainSelect @bind-Value="Tool.Terrain" Legend="Legend" Cells="Cells" Immediate="true" />
+            <MudSelect T="int" @bind-Value="Tool.Apart" Label="@Loc["NavMapSpotsApart"]" Variant="Variant.Outlined" Margin="Margin.Dense" Class="map-tools-number">
+                @for (var apart = 1; apart <= MostApart; apart++)
+                {
+                    <MudSelectItem T="int" Value="apart" />
+                }
+            </MudSelect>
+            <MudTextField T="string" @bind-Value="Tool.Pattern" Label="@Loc["NavMapSpotsNames"]" Placeholder="@Loc["NavMapSpotsNamesExample"]" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                          Error="@(MapPlan.RoomNameProblem(Tool.Pattern) == "character")" ErrorText="@Loc["NavMapSpotsNameCharacter"]" />
+        </div>
+    }
+    @if (Tool.Shape is not null)
+    {
+        <CapsuleButton Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</CapsuleButton>
+    }
+</MapToolBar>
+
+@code {
+    [Parameter, EditorRequired] public MapDrawTool Tool { get; set; } = default!;
+
+    /// <summary>The map's legend and the places on show, to choose the new places' terrain from.</summary>
+    [Parameter] public IReadOnlyList<MapLegendDto> Legend { get; set; } = [];
+    [Parameter] public MapCellsDto? Cells { get; set; }
+
+    /// <summary>What the last drag did, or why it did nothing; shown in place of what the tool does.</summary>
+    [Parameter] public string? Note { get; set; }
+
+    /// <summary>A tool was chosen, or drawing was stopped.</summary>
+    [Parameter] public EventCallback OnTool { get; set; }
+
+    private static readonly IReadOnlyList<MapDrawShape?> Shapes = [null, MapDrawShape.Choose, MapDrawShape.Path, MapDrawShape.Block, MapDrawShape.Connect];
+
+    /// <summary>The furthest apart new places are put, in cells.</summary>
+    private const int MostApart = 5;
+
+    private Task UseAsync(MapDrawShape? shape)
+    {
+        Tool.Use(shape);
+        return OnTool.InvokeAsync();
+    }
+
+    private Task TurnAsync()
+    {
+        Tool.OneWay = !Tool.OneWay;
+        return OnTool.InvokeAsync();
+    }
+}

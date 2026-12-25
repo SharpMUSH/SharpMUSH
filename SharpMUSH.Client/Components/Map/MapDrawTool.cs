@@ -3,16 +3,19 @@ namespace SharpMUSH.Client.Components.Map;
 /// <summary>What a press or a drag on the map does while one of the drawing tools is in use.</summary>
 public enum MapDrawShape
 {
-	/// <summary>Chooses the rooms inside a dragged box, or the clicked room.</summary>
+	/// <summary>Chooses the rooms or joined places inside a dragged box, or the clicked one.</summary>
 	Choose,
 
-	/// <summary>Digs a room on each cell a drag passes, each joined to the one before it. On a picture, digs one room where it ends.</summary>
+	/// <summary>
+	/// Digs a room on each cell a drag passes, each joined to the one before it. On a picture, digs one room where it ends. On a map of joined
+	/// places, adds places along the drag.
+	/// </summary>
 	Path,
 
-	/// <summary>Digs a room on each cell of a dragged box, each joined to those beside it.</summary>
+	/// <summary>Digs a room on each cell of a dragged box, or adds places to it, each joined to those beside it.</summary>
 	Block,
 
-	/// <summary>Joins the rooms a drag passes, each to the next.</summary>
+	/// <summary>Joins the rooms or places a drag passes, each to the next.</summary>
 	Connect,
 
 	/// <summary>Paints the places a drag passes.</summary>
@@ -36,6 +39,12 @@ public sealed class MapDrawTool
 
 	/// <summary>The exits made lead one way only.</summary>
 	public bool OneWay { get; set; }
+
+	/// <summary>The terrain type of the places added to a map of joined places.</summary>
+	public string Terrain { get; set; } = "";
+
+	/// <summary>How many cells apart the places are that a drag adds to a map of joined places: side by side, no way shows between them.</summary>
+	public int Apart { get; set; } = 2;
 
 	/// <summary>How many places wide the brush is.</summary>
 	public int Size { get; set; } = 1;
