@@ -21,7 +21,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_of == Tiles.Set) return;
+        if (_of == Tiles.Set && _set is not null) return;
         _of = Tiles.Set;
         _set = await Shelf.SetAsync(_of);
     }

@@ -36,8 +36,9 @@ public static class TileCategories
 		: (Other, []);
 
 	/// <summary>The tags of a ground, with those that follow from how it is drawn.</summary>
-	public static IReadOnlyList<string> TagsOf(TileGroundSpec ground) =>
-		[.. ground.Tags.Concat(Drawn(ground.Frames > 1 || ground.Cover.Any(cover => cover.Frames > 1), ground.Light is not null || ground.Cover.Any(IsLit), false)).Distinct(StringComparer.Ordinal)];
+	/// <param name="under">The ground whose tiles it has; null when it has its own.</param>
+	public static IReadOnlyList<string> TagsOf(TileGroundSpec ground, TileGroundSpec? under) =>
+		[.. ground.Tags.Concat(Drawn(ground.Frames > 1 || under is { Frames: > 1 } || ground.Cover.Any(cover => cover.Frames > 1), ground.Light is not null || ground.Cover.Any(IsLit), false)).Distinct(StringComparer.Ordinal)];
 
 	/// <summary>The tags of a picture: its own, those of the ground its category comes from, and those that follow from how it is drawn.</summary>
 	/// <param name="across">How many tiles wide it is.</param>

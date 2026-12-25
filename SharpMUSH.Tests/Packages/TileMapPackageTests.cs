@@ -5,6 +5,7 @@ using SharpMUSH.Implementation.Services;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
@@ -266,6 +267,15 @@ public class TileMapPackageTests
 			["water water moving", "grass ground ", "forest other moving", "village homes brick,lit", "rock ground ", "road roads "]);
 		await Assert.That(pictures.Select(picture => $"{picture.Id} {picture.Category} {string.Join(',', picture.Tags)}").ToArray()).IsEquivalentTo(
 			["trees plants tall,moving", "house homes brick,lit"]).Because("a picture has the category and the tags of its ground unless it names a category of its own");
+	}
+
+	[Test]
+	public async Task AGroundWithTheTilesOfAMovingOneMovesToo()
+	{
+		var water = new TileGroundSpec("water", ["water"]) { Frames = 4 };
+
+		await Assert.That(TileCategories.TagsOf(new("reef", ["reef"]) { On = "water", Tags = ["sea"] }, water)).IsEquivalentTo(["sea", "moving"]);
+		await Assert.That(TileCategories.TagsOf(new("moor", ["moor"]) { Tags = ["heath"] }, null)).IsEquivalentTo(["heath"]);
 	}
 
 	[Test]

@@ -3,6 +3,7 @@ using NSubstitute;
 using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
@@ -335,6 +336,25 @@ public class WorldMapReaderTests
 		await Assert.That((await Stored(50).TiledAsync(_viewer, 50, new("small-land/isles", 9), default)).Expect<TiledMap>().Set).IsEqualTo("small-land/land");
 		await Assert.That((seen.Set, seen.OwnPalette)).IsEqualTo(("small-land/land", null));
 		await Assert.That((edited.OwnSet, edited.OwnPalette, edited.Seed)).IsEqualTo(("small-land/land", "[u(here/season)]", 7));
+	}
+
+	[Test]
+	public async Task APictureOfAMapAroundItIsListedWithItsCategoryAndTagsAndDrawnWithoutThem()
+	{
+		var map = Map(50, "Harbour", MapKinds.Coordinates);
+		var world = Map(51, "World", MapKinds.Coordinates);
+		Zone(map, world);
+		_values[(51, WorldMapReader.TilesAttribute)] = "small-land/land";
+		var balloon = Attribute("MAP`PICTURES`BALLOON", """{"picture":"/api/wiki-assets/ab/balloon.png","category":"vehicles","tags":["sky"]}""");
+		_attributes.GetAttributePatternAsync(world, world, "MAP`PICTURES`*", false, IAttributeService.AttributePatternMode.Wildcard).Returns(new SharpAttributesOrError(new[] { balloon }));
+		_permissions.Controls(_viewer, map).Returns(true);
+
+		var above = (await Stored(50).ReadAsync(_viewer, 50, default)).Expect<MapDto>().Tiles!.InheritedPictures.Single();
+		var drawn = (await Stored(50).TiledAsync(_viewer, 50, default, default)).Expect<TiledMap>().Pictures.Single();
+
+		var listed = MapPictureSpec.Read(above.Text).Expect<MapPictureSpec>();
+		await Assert.That($"{listed.Category} {string.Join(',', listed.Tags)}").IsEqualTo("vehicles sky");
+		await Assert.That((drawn.Spec.Category, drawn.Spec.Tags.Count)).IsEqualTo((null, 0)).Because("they change nothing on the map, so its pictures stay in the cache");
 	}
 
 	[Test]

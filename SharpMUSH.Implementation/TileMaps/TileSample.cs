@@ -35,8 +35,9 @@ public static class TileSample
 		var fills = spec is not null && (spec.On is null || spec.Cover.Any(cover => cover.Group && !cover.Landmark));
 		var several = !way && !fills && spec!.Cover.Any(cover => cover.Variants > 1 || cover.Landmark);
 		var (across, up) = several ? (2, 2) : (1, 1);
-		if (!way && !fills && (!several || spec!.Cover.Any(cover => cover.Landmark))
-			&& set.Grounds[code].Cover.Any(cover => cover.Width > side || cover.Height > side * 3 / 4)) side *= 2;
+		// Several houses may go on past the picture's top, but none of them is taller than it.
+		var tallest = several && !spec!.Cover.Any(cover => cover.Landmark) ? side : side * 3 / 4;
+		if (!way && !fills && set.Grounds[code].Cover.Any(cover => cover.Width > side || cover.Height > tallest)) side *= 2;
 		// A picture stands on the middle of its place and reaches upwards, so there is more room above that than below.
 		var raised = way || fills ? side / 2 : side * 3 / 4;
 		var (left, top) = ((across - 1) * set.Side / 2 - side / 2, -raised);

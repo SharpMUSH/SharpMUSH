@@ -39,23 +39,34 @@ public sealed class MapPictureShelf(WorldMapService api)
 	/// <summary>The key of the group <see cref="Grounds"/> makes.</summary>
 	public const string GroundsKey = "grounds";
 
-	private Task<IReadOnlyList<TileMapSummaryDto>>? _installed;
+	private Task<ApiResult<TileMapsResponse>>? _installed;
 	private Task<IReadOnlyList<MapPictureGroup>>? _reading;
 
 	/// <summary>The tile sets' pictures, those that suit the game's genre first; empty until they are read.</summary>
 	public IReadOnlyList<MapPictureGroup> Groups { get; private set; } = [];
 
-	public async Task<IReadOnlyList<MapPictureGroup>> LoadAsync() => Groups = await (_reading ??= ReadAsync());
+	public async Task<IReadOnlyList<MapPictureGroup>> LoadAsync()
+	{
+		Groups = await (_reading ??= ReadAsync());
+		if (_installed is null) _reading = null;
+		return Groups;
+	}
 
 	/// <summary>The installed tile set called <paramref name="key"/>; null when there is none.</summary>
 	public async Task<TileMapSummaryDto?> SetAsync(string? key) =>
-		(await (_installed ??= InstalledAsync())).FirstOrDefault(set => string.Equals(set.Key, key, StringComparison.OrdinalIgnoreCase));
+		(await InstalledAsync()).FirstOrDefault(set => string.Equals(set.Key, key, StringComparison.OrdinalIgnoreCase));
 
-	private async Task<IReadOnlyList<TileMapSummaryDto>> InstalledAsync() => await api.TileSetsAsync() is TileMapsResponse installed ? installed.Sets : [];
+	/// <summary>The installed tile sets; empty when the server did not answer, and then the next call asks again.</summary>
+	private async Task<IReadOnlyList<TileMapSummaryDto>> InstalledAsync()
+	{
+		if (await (_installed ??= api.TileSetsAsync()) is TileMapsResponse installed) return installed.Sets;
+		_installed = null;
+		return [];
+	}
 
 	private async Task<IReadOnlyList<MapPictureGroup>> ReadAsync()
 	{
-		var read = await Task.WhenAll((await (_installed ??= InstalledAsync())).Select(async set => (Set: set, Pictures: await api.TilePicturesAsync(set.Key))));
+		var read = await Task.WhenAll((await InstalledAsync()).Select(async set => (Set: set, Pictures: await api.TilePicturesAsync(set.Key))));
 		return [.. read.Where(entry => entry.Pictures is TilePicturesDto).Select(entry => Group(entry.Set, entry.Pictures))];
 	}
 

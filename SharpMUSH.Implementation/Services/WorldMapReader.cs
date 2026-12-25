@@ -383,7 +383,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			await PalettesAsync(map, shown, ct), await EffectsAsync(map, look.Effects, shown, ct, Edited(shown, perceived)))
 		{
 			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
-			Pictures = await PicturesAsync(map, look.Pictures, shown, ct),
+			Pictures = [.. (await PicturesAsync(map, look.Pictures, shown, ct)).Select(picture => picture with { Spec = picture.Spec.Drawn })],
 			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
 			TriedEdge = look.Edge,
@@ -475,13 +475,13 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var changed = (tried ?? new Dictionary<string, string>()).Where(picture => MapPaletteSpec.IsId(picture.Key)).Take(MapPictureSpec.Most * 2)
 			.DistinctBy(picture => picture.Key.ToLowerInvariant()).ToDictionary(picture => picture.Key.ToLowerInvariant(), picture => picture.Value);
 		foreach (var (id, text) in changed)
-			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec.Drawn));
+			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
 			var own = seen.Count == 1;
 			foreach (var (id, text, _) in await OwnTextsAsync(at, PicturesAttribute, shown, MapPictureSpec.Most))
-				if (!(own && changed.ContainsKey(id)) && MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec.Drawn));
+				if (!(own && changed.ContainsKey(id)) && MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
 		}
 
 		return [.. pictures.Values.Take(MapPictureSpec.Most)];

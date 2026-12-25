@@ -191,6 +191,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The beginning of the reads of the moor that fail from now on; null when none do.</summary>
 	public string? MoorFails { get; set; }
+
+	/// <summary>Whether the list of tile sets answers with an error.</summary>
+	public bool TileSetsFail { get; set; }
 	public List<string> Preferred { get; } = [];
 
 	/// <summary>The windows of the wilds' places read, as their queries.</summary>
@@ -371,6 +374,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 				[new("keep", 0, 0, 32, 32, 1, 2, ["castle"]) { Category = "buildings", Tags = ["stone", "large"] },
 					new("mill", 33, 0, 16, 16, 2, 1, ["village"]) { Category = "buildings", Tags = ["wood", "moving"] },
 					new("oak", 33, 17, 16, 15, 1, 1, ["forest"]) { Category = "plants", Tags = ["tree"] }])),
+			"api/tile-maps" when TileSetsFail => new(HttpStatusCode.InternalServerError),
 			"api/tile-maps" => Json(new TileMapsResponse(TileSets) { EffectKinds = EffectKinds }),
 			"api/maps/marker" => Json(new MapMarkerDto(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["picture"]!, 1) { Address = "/api/map-pictures/mark.webp", Width = 1, Height = 1 }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
@@ -2172,6 +2176,21 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Press(cut, "NavMapPaint");
 
 		await Assert.That((await CommandsAsync(cut)).Single()).EndsWith("=grass");
+	}
+
+	[Test]
+	public async Task TheTileSetsAreAskedForAgainAfterTheServerFailed()
+	{
+		Arrange();
+		var shelf = new MapPictureShelf(Services.GetRequiredService<WorldMapService>());
+
+		_api.TileSetsFail = true;
+		await Assert.That(await shelf.SetAsync("land/overworld")).IsNull();
+		await Assert.That(await shelf.LoadAsync()).IsEmpty();
+		_api.TileSetsFail = false;
+
+		await Assert.That((await shelf.SetAsync("land/overworld"))?.Key).IsEqualTo("land/overworld");
+		await Assert.That((await shelf.LoadAsync()).Count).IsEqualTo(1);
 	}
 
 	[Test]
