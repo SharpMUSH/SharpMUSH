@@ -68,7 +68,7 @@
     private Task<IEnumerable<string>> Search(string? text, CancellationToken _)
     {
         var pictures = Tiles is null ? Shelf.Groups : Shelf.Groups.Prepend(MapPictureShelf.Own(Tiles, ""));
-        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => room.Environment), _set, pictures).Matching(text);
+        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => room.Environment), _set, pictures, DrawsRooms).Matching(text);
         _found = found.ToDictionary(choice => choice.Type);
         return Task.FromResult<IEnumerable<string>>([.. found.Select(choice => choice.Type)]);
     }
@@ -123,6 +123,14 @@
                 else if (choice.Entry is { } entry && !string.Equals(entry.Label, choice.Type, StringComparison.OrdinalIgnoreCase))
                 {
                     <small>@entry.Label</small>
+                }
+                @if (choice.DrawnAs is { } near)
+                {
+                    <small class="map-room-type-near">@Loc["NavMapRoomTypeNear", near]</small>
+                }
+                else if (choice.Plain)
+                {
+                    <small class="map-room-type-near">@Loc["NavMapRoomTypePlain", _set!.Name]</small>
                 }
             </span>
             <small>@From(choice)</small>

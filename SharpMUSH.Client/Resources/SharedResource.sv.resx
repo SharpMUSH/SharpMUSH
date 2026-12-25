@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Även: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Ritas som {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Ingen bild i {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>Den har också standardtyperna, märkta ”{0}”, ”{1}” eller ”{2}”. Alla rutuppsättningar kan rita dem.</value>
   </data>

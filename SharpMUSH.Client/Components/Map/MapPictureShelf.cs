@@ -109,7 +109,11 @@ public sealed class MapPictureShelf(WorldMapService api)
 	/// <param name="tile">The ground or picture the legend's entry for the type names; null when it names none.</param>
 	public static MapPictureChoice? Drawn(MapPictureGroup grounds, string type, string? tile, IEnumerable<MapPictureGroup> pictures) => tile is not null
 		? grounds.Pictures.FirstOrDefault(ground => string.Equals(ground.Name, tile, StringComparison.OrdinalIgnoreCase)) ?? Find(pictures, tile)?.Picture
-		: OfType(grounds, type) ?? (StandardTypes.DrawnAs(type, word => OfType(grounds, word) is { Cut.Category: not TileCategories.Roads }, word => OfType(grounds, word) is not null) is { } near ? OfType(grounds, near) : null);
+		: DrawnAs(grounds, type) is { } word ? OfType(grounds, word) : null;
+
+	/// <summary>The type whose ground <paramref name="type"/> is drawn with: itself when the set has it, else the nearest. Null when the set has none.</summary>
+	public static string? DrawnAs(MapPictureGroup grounds, string type) => OfType(grounds, type) is not null ? type
+		: StandardTypes.DrawnAs(type, word => OfType(grounds, word) is { Cut.Category: not TileCategories.Roads }, word => OfType(grounds, word) is not null);
 
 	private static MapPictureChoice? OfType(MapPictureGroup grounds, string type) =>
 		grounds.Pictures.FirstOrDefault(ground => ground.Cut!.Types.Contains(type, StringComparer.OrdinalIgnoreCase));

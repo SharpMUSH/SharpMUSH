@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>También: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Se dibuja como {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Sin imagen en {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>También tiene los tipos estándar, marcados como «{0}», «{1}» o «{2}». Todos los juegos de teselas pueden dibujarlos.</value>
   </data>

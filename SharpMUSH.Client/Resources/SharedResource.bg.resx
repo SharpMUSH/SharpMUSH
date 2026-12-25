@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Също: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Рисува се като {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Няма изображение в {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>В него са и стандартните типове, отбелязани с „{0}“, „{1}“ или „{2}“. Всеки набор плочки може да ги нарисува.</value>
   </data>

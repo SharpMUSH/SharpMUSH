@@ -17862,6 +17862,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Also: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Drawn as {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>No picture in {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>It also has the standard types, marked “{0}”, “{1}” or “{2}”. Every tile set can draw them.</value>
   </data>

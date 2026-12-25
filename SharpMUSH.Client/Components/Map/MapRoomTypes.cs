@@ -33,12 +33,19 @@ public sealed record MapRoomTypeChoice(string Type, MapRoomTypeSource Source, Ma
 
 	/// <summary>What a standard type is for; null for any other type.</summary>
 	public StandardTypeGroup? Group { get; init; }
+
+	/// <summary>The other standard type a room of this type is drawn as, since the tile set has no picture for this one; null when it has.</summary>
+	public string? DrawnAs { get; init; }
+
+	/// <summary>Whether the tile set draws a room of this type as a plain one.</summary>
+	public bool Plain { get; init; }
 }
 
 /// <summary>The types a map knows for its rooms.</summary>
 /// <param name="set">The map's tile set; null when it has none.</param>
 /// <param name="pictures">Where to find the pictures the legend names.</param>
-public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable<string?> onMap, TileMapSummaryDto? set, IEnumerable<MapPictureGroup> pictures)
+/// <param name="drawsRooms">Whether the set draws the map's rooms by their types. It does not on a painted map.</param>
+public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable<string?> onMap, TileMapSummaryDto? set, IEnumerable<MapPictureGroup> pictures, bool drawsRooms)
 {
 	private readonly MapPictureGroup? _grounds = set is null ? null : MapPictureShelf.Grounds(set, set.Name);
 
@@ -90,8 +97,19 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	private MapRoomTypeChoice Choice(string type, MapRoomTypeSource source)
 	{
 		var entry = legend.FirstOrDefault(entry => Same(entry.Type, type));
-		return new(type, source, entry, _grounds is null ? null : MapPictureShelf.Drawn(_grounds, type, entry?.Tile, pictures))
+		var choice = new MapRoomTypeChoice(type, source, entry, _grounds is null ? null : MapPictureShelf.Drawn(_grounds, type, entry?.Tile, pictures))
 		{ Group = source == MapRoomTypeSource.Standard ? StandardTypes.Of(type)?.Group : null };
+		return !drawsRooms || _grounds is null || entry?.Tile is not null ? choice : AsRoom(choice, _grounds);
+	}
+
+	/// <summary><paramref name="choice"/> with what a room of that type is drawn as, when the set has no picture for the type itself.</summary>
+	private MapRoomTypeChoice AsRoom(MapRoomTypeChoice choice, MapPictureGroup grounds)
+	{
+		if (MapPictureShelf.DrawnAs(grounds, choice.Type) is not { } word) return choice with { Plain = true };
+		if (Same(word, choice.Type) || StandardTypes.Of(word) is not { } near || near == StandardTypes.Of(choice.Type)) return choice;
+		return set?.Grounds.FirstOrDefault(ground => ground.Id == choice.Picture?.Name) is { AroundRooms: true }
+			? choice with { Picture = null, Plain = true }
+			: choice with { DrawnAs = near.Name };
 	}
 
 	private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);

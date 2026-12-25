@@ -11485,6 +11485,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Aussi : {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Dessiné comme {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Pas d’image dans {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>Elle contient aussi les types standard, marqués « {0} », « {1} » ou « {2} ». Tous les jeux de tuiles peuvent les dessiner.</value>
   </data>

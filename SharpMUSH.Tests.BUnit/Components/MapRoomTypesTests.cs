@@ -12,7 +12,7 @@ public class MapRoomTypesTests
 
 	private static readonly IReadOnlyList<MapLegendDto> Legend = [new("ooc", "Out of character", null, null), new("dock", "Dock", "blue", null) { Tile = "road" }];
 
-	private static MapRoomTypes Types(TileMapSummaryDto? set) => new(Legend, ["tavern", "ooc", null, "tavern"], set, []);
+	private static MapRoomTypes Types(TileMapSummaryDto? set, bool drawsRooms = true) => new(Legend, ["tavern", "ooc", null, "tavern"], set, [], drawsRooms);
 
 	private static readonly string Standard = string.Join(' ', StandardTypes.All.Select(type => type.Name));
 
@@ -42,6 +42,32 @@ public class MapRoomTypesTests
 		await Assert.That(pictures["tavern"]).IsEqualTo("inn");
 		await Assert.That(pictures["ooc"]).IsNull();
 		await Assert.That(pictures["smithy"]).IsEqualTo("street").Because("the set has no smithy, shop or building, and a city is the nearest to those");
+	}
+
+	[Test]
+	public async Task ATypeTheSetHasNoPictureForSaysWhatARoomIsDrawnAs()
+	{
+		var types = Types(Set).Matching("").ToDictionary(choice => choice.Type);
+
+		await Assert.That(types["smithy"].DrawnAs).IsEqualTo("city");
+		foreach (var own in new[] { "inn", "city", "tavern", "dock", "road" })
+			await Assert.That((types[own].DrawnAs, types[own].Plain)).IsEqualTo((null, false)).Because($"{own} has a picture");
+		await Assert.That(types["ooc"].Plain).IsTrue();
+		await Assert.That(Types(Set).Matching("moonbase")[0].Plain).IsTrue();
+		await Assert.That(Types(Set, drawsRooms: false).Matching("").Any(choice => choice.Plain || choice.DrawnAs is not null)).IsFalse()
+			.Because("a painted map draws no room by its type");
+		await Assert.That(Types(null).Matching("").Any(choice => choice.Plain || choice.DrawnAs is not null)).IsFalse();
+	}
+
+	[Test]
+	public async Task TheWallOfAnIndoorMapStandsForNoOtherType()
+	{
+		var manor = new TileMapSummaryDto("land/manor", "Manor", "land", "/preview", [new("floor", ["floor"]), new("garden", ["garden", "grass"]) { AroundRooms = true }], []);
+		var types = Types(manor).Matching("").ToDictionary(choice => choice.Type);
+
+		await Assert.That((types["hills"].Picture, types["hills"].Plain)).IsEqualTo((null, true));
+		await Assert.That((types["field"].Picture?.Name, types["field"].Plain)).IsEqualTo(("garden", false)).Because("grass is another word for a field");
+		await Assert.That(types["kitchen"].DrawnAs).IsEqualTo("inside");
 	}
 
 	[Test]

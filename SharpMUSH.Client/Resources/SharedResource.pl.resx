@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Także: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Rysowany jako {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Brak obrazka w zestawie {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>Zawiera też typy standardowe, oznaczone „{0}”, „{1}” lub „{2}”. Każdy zestaw kafelków potrafi je narysować.</value>
   </data>

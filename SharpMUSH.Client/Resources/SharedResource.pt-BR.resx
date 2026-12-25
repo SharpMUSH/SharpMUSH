@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Também: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Desenhado como {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Sem imagem em {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>Ela também tem os tipos padrão, marcados como “{0}”, “{1}” ou “{2}”. Todos os conjuntos de blocos podem desenhá-los.</value>
   </data>

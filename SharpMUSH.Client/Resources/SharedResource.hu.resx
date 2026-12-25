@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Más szóval: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Így rajzolva: {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Nincs kép ebben: {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>A szabványos típusok is benne vannak, „{0}”, „{1}” vagy „{2}” jelöléssel. Ezeket minden csempekészlet ki tudja rajzolni.</value>
   </data>

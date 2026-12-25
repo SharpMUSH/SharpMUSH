@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Ook: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Getekend als {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Geen afbeelding in {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>De lijst bevat ook de standaardtypes, gemarkeerd met ‘{0}’, ‘{1}’ of ‘{2}’. Elke tegelset kan ze tekenen.</value>
   </data>

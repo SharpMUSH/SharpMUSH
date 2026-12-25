@@ -12171,6 +12171,12 @@
   <data name="NavMapRoomTypeWords" xml:space="preserve">
     <value>Auch: {0}</value>
   </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Gezeichnet als {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Kein Bild in {0}</value>
+  </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
     <value>Sie enthält auch die Standardtypen mit der Angabe „{0}“, „{1}“ oder „{2}“. Jeder Kachelsatz kann sie zeichnen.</value>
   </data>
