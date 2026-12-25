@@ -14,7 +14,7 @@
     <MudButton Variant="Variant.Outlined" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">@Loc[_open ? "NavMapItemClose" : "NavMapTileChoose"]</MudButton>
     @if (Value.Length > 0)
     {
-        <MudButton Variant="Variant.Text" OnClick="@(() => ChooseAsync(""))">@Loc["NavMapTileRemove"]</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => ChooseAsync(""))">@Loc["NavMapTileRemove"]</MudButton>
     }
     @if (_open)
     {
