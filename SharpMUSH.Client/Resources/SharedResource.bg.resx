@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>На {0},{1} вече има място, затова нищо не се премести.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Наведнъж могат да се преместят най-много {0} места, затова нищо не се премести.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Плъзнете място, за да го преместите. С клавиатурата стрелките местят избраното място, а Shift със стрелка го мести с пет клетки.</value>
   </data>

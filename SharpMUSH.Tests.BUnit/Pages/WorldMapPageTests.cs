@@ -248,6 +248,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>Whether the viewer controls the wilds, so may plan changes to its places.</summary>
 	public bool WildsEditable { get; set; }
 
+	/// <summary>How many places stand north of the Downs' own, in rows of a hundred.</summary>
+	public int DownsMore { get; set; }
+
 	/// <summary>How many more objects the builder of the harbour works may build; null for no quota.</summary>
 	public int? BuildsLeft { get; set; }
 
@@ -347,7 +350,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path == "api/maps/64/cells")
 		{
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
-			return Json(DownsCells(int.Parse(query["left"]!), int.Parse(query["bottom"]!), int.Parse(query["right"]!), int.Parse(query["top"]!)));
+			var downs = DownsCells(int.Parse(query["left"]!), int.Parse(query["bottom"]!), int.Parse(query["right"]!), int.Parse(query["top"]!));
+			return Json(downs with { Cells = [.. downs.Cells, .. Enumerable.Range(0, DownsMore).Select(at => new MapCellDto(at % 100, 10 + at / 100, "moor"))] });
 		}
 		if (path == "api/preferences/portal.map" && request.Content is not null)
 		{
@@ -2803,6 +2807,20 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(ChosenPlaces(cut)).IsEquivalentTo(["place:1,2", "place:4,2"]);
 		await Click(cut, "NavMapReview");
 		await Assert.That(ReviewedCommands(cut)).IsEquivalentTo(["@world/move #64/0,0,0 3,0,0=1,2,0"]);
+	}
+
+	[Test]
+	public async Task MorePlacesThanOneMoveTakesStayWhereTheyAre()
+	{
+		_api.DownsMore = MapPlan.MostMoved + 1;
+		var cut = await EditDownsAsync();
+		await Tool(cut, "NavMapSpotsChoose");
+		await DrawAsync(cut, (0, 10), (99, 60));
+
+		await cut.InvokeAsync(() => cut.FindComponent<MapMoveBy>().Instance.OnMove.InvokeAsync((0, 1, 0)));
+
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo($"NavMapSpotsTooMany({MapPlan.MostMoved})");
+		await Assert.That(cut.Find("#map-places-title").TextContent).IsEqualTo($"NavMapSpotsTitle({MapPlan.MostMoved + 1})");
 	}
 
 	[Test]

@@ -12,7 +12,11 @@ public sealed partial class MapPlan
 	/// <summary>What one change paints on a level: a rectangle of one type, or separate places with a type each.</summary>
 	/// <param name="Type">The type for the rectangle, or null to erase it. Not used when <paramref name="Places"/> is set.</param>
 	/// <param name="Before">The map's stored land settings before this change, to restore on undo; null when the change only paints.</param>
-	private sealed record Paints(string? Reality, string Land, int Level, int Left, int Bottom, int Right, int Top, string? Type, IReadOnlyDictionary<(int X, int Y), string?>? Places, string? Before);
+	private sealed record Paints(string? Reality, string Land, int Level, int Left, int Bottom, int Right, int Top, string? Type, IReadOnlyDictionary<(int X, int Y), string?>? Places, string? Before)
+	{
+		public bool Covers((int X, int Y, int Z) place) => place.Z == Level
+			&& (Places?.ContainsKey((place.X, place.Y)) ?? place.X >= Left && place.X <= Right && place.Y >= Bottom && place.Y <= Top);
+	}
 
 	private readonly Dictionary<string, Paints> _paints = new();
 

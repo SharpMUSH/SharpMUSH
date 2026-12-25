@@ -161,6 +161,21 @@ public class MapPlanPlacesTests
 	}
 
 	[Test]
+	public async Task DroppingAMoveDropsTheTerrainPaintedWhereItWent()
+	{
+		var plan = Plan();
+		plan.MovePlaces(Shown(plan), new HashSet<(int, int)> { (4, 0) }, 2, 0);
+		plan.PaintPlaces([(6, 0)], 0, "grass");
+		plan.PaintPlaces([(0, 0), (6, 0), (2, 0)], 0, "sand");
+		plan.PaintPlaces([(0, 0)], 0, "rock");
+
+		plan.Drop(plan.Changes.First(change => change.Moved is not null).Key);
+
+		await Assert.That(Commands(plan)).IsEquivalentTo(["@world/paint #50/0,0,0=rock"])
+			.Because("nothing is at 6,0 without the move, and painting it would make a place");
+	}
+
+	[Test]
 	public async Task AWayOnlyThePlanMakesIsTakenOutAndTheWayBackStays()
 	{
 		var plan = Plan();

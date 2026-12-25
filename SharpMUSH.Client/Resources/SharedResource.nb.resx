@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Det er allerede et sted på {0},{1}, så ingenting ble flyttet.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Høyst {0} steder kan flyttes på én gang, så ingenting ble flyttet.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Dra et sted for å flytte det. Med tastaturet flytter piltastene det valgte stedet, og Shift med en piltast flytter det fem felter.</value>
   </data>

@@ -646,6 +646,12 @@
         if (_plan is null || ShownCells() is not { } cells || cells.Level != _level || (east, north, up) == (0, 0, 0)) return false;
         var chosen = PlacesChosen().ToHashSet();
         _drawNote = null;
+        if (cells.Cells.Count(cell => chosen.Contains((cell.X, cell.Y))) > MapPlan.MostMoved)
+        {
+            _drawNote = Loc["NavMapSpotsTooMany", MapPlan.MostMoved];
+            if (_canvas is not null) await _canvas.Announce(_drawNote);
+            return false;
+        }
         if (_plan.MovePlaces(cells, chosen, east, north, up) is var (x, y))
         {
             _drawNote = Loc["NavMapSpotsBlocked", x, y];

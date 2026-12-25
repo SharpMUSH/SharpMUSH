@@ -17772,6 +17772,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>There is a place at {0},{1} already, so nothing moved.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>At most {0} places can move at once, so nothing moved.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Drag a place to move it. With the keyboard, the arrow keys move the chosen place, and Shift with an arrow key moves it five cells.</value>
   </data>

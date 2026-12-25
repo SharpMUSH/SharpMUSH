@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>A(z) {0},{1} ponton már van hely, ezért semmi sem mozdult.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Egyszerre legfeljebb {0} hely mozgatható, ezért semmi sem mozdult.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Húzzon egy helyet az áthelyezéséhez. Billentyűzettel a nyilak mozgatják a kiválasztott helyet, a Shift egy nyíllal öt mezővel.</value>
   </data>

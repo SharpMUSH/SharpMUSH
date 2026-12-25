@@ -11395,6 +11395,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Il y a déjà un lieu en {0},{1}, donc rien n’a bougé.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>On peut déplacer au plus {0} lieux à la fois, donc rien n’a bougé.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Faites glisser un lieu pour le déplacer. Au clavier, les flèches déplacent le lieu choisi, et Maj avec une flèche le déplace de cinq cases.</value>
   </data>

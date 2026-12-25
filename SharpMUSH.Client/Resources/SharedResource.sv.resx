@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Det finns redan en plats på {0},{1}, så inget flyttades.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Högst {0} platser kan flyttas på en gång, så inget flyttades.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Dra en plats för att flytta den. Med tangentbordet flyttar piltangenterna den valda platsen, och Skift med en piltangent flyttar den fem rutor.</value>
   </data>

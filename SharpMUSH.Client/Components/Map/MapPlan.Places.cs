@@ -236,10 +236,11 @@ public sealed partial class MapPlan
 	/// Moves <paramref name="places"/> of the level on show by the same step, in every reality. When they moved last, the two moves are one. Gives
 	/// the first spot where another place on show is in the way, and then nothing moves; null when they moved.
 	/// </summary>
+	/// <param name="places">At most <see cref="MostMoved"/> of them.</param>
 	public (int X, int Y)? MovePlaces(MapCellsDto shown, IReadOnlySet<(int X, int Y)> places, int dx, int dy, int dz = 0)
 	{
 		var z = shown.Level;
-		var cells = shown.Cells.Where(cell => places.Contains((cell.X, cell.Y))).OrderByDescending(cell => cell.Y).ThenBy(cell => cell.X).Take(MostMoved).ToList();
+		var cells = shown.Cells.Where(cell => places.Contains((cell.X, cell.Y))).OrderByDescending(cell => cell.Y).ThenBy(cell => cell.X).ToList();
 		if (cells.Count == 0 || (dx, dy, dz) == (0, 0, 0)) return null;
 		var moving = cells.Select(cell => (cell.X, cell.Y)).ToHashSet();
 		if (dz == 0 && shown.Cells.FirstOrDefault(cell => !moving.Contains((cell.X, cell.Y)) && moving.Contains((cell.X - dx, cell.Y - dy))) is { } taken) return (taken.X, taken.Y);
@@ -338,7 +339,8 @@ public sealed partial class MapPlan
 			: change.Adds.Any(places.Contains)
 			|| change.Ways.Any(way => places.Contains((way.X, way.Y, way.Z)) || way.Names is not null && places.Contains((way.ToX, way.ToY, way.ToZ)) || way.Names is null && ways.Contains((way.X, way.Y, way.Z, way.Way)))
 			|| change.Sides.Any(side => places.Contains((side.At.X, side.At.Y, side.Z)) || ways.Contains((side.At.X, side.At.Y, side.Z, side.At.Side)))
-			|| change.Kind is MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceRoom && places.Any(place => Place(place.X, place.Y, place.Z) == change.Name);
+			|| change.Kind is MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceRoom && places.Any(place => Place(place.X, place.Y, place.Z) == change.Name)
+			|| _paints.TryGetValue(change.Key, out var paints) && places.Any(paints.Covers);
 	}
 
 	/// <summary>Where a place that is at (x, y, z) now is once the plan has run.</summary>

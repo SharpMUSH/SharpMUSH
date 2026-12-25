@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Er is al een plaats op {0},{1}, dus er is niets verplaatst.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Er kunnen hoogstens {0} plaatsen tegelijk worden verplaatst, dus er is niets verplaatst.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Sleep een plaats om die te verplaatsen. Met het toetsenbord verplaatsen de pijltjestoetsen de gekozen plaats, en Shift met een pijltjestoets verplaatst die vijf vakken.</value>
   </data>

@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>W punkcie {0},{1} jest już miejsce, więc nic się nie przesunęło.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Naraz można przesunąć najwyżej {0} miejsc, więc nic się nie przesunęło.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Przeciągnij miejsce, aby je przesunąć. Na klawiaturze strzałki przesuwają wybrane miejsce, a Shift ze strzałką przesuwa je o pięć pól.</value>
   </data>

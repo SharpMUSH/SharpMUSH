@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Ya hay un lugar en {0},{1}, así que no se movió nada.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Se pueden mover como máximo {0} lugares a la vez, así que no se movió nada.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Arrastra un lugar para moverlo. Con el teclado, las flechas mueven el lugar elegido, y Mayús con una flecha lo mueve cinco casillas.</value>
   </data>

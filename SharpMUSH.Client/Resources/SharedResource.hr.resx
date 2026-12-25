@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Na {0},{1} već postoji mjesto pa se ništa nije pomaknulo.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Odjednom se može pomaknuti najviše {0} mjesta pa se ništa nije pomaknulo.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Povucite mjesto da ga pomaknete. Tipkovnicom strelice pomiču odabrano mjesto, a Shift sa strelicom pomiče ga za pet polja.</value>
   </data>

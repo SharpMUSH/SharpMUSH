@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Bei {0},{1} gibt es schon einen Ort, deshalb wurde nichts verschoben.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Es können höchstens {0} Orte auf einmal verschoben werden, deshalb wurde nichts verschoben.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Ziehen Sie einen Ort, um ihn zu verschieben. Mit der Tastatur verschieben die Pfeiltasten den gewählten Ort, Umschalt mit einer Pfeiltaste um fünf Felder.</value>
   </data>

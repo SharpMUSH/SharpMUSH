@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>{0},{1} 处已有地点，因此没有移动。</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>一次最多只能移动 {0} 个地点，因此没有移动。</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>拖动地点可移动它。使用键盘时，方向键移动所选地点，Shift 加方向键移动五格。</value>
   </data>

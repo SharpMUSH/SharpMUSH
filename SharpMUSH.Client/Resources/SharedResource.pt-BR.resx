@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Já existe um lugar em {0},{1}, então nada foi movido.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>É possível mover no máximo {0} lugares de uma vez, então nada foi movido.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Arraste um lugar para movê-lo. Pelo teclado, as setas movem o lugar escolhido, e Shift com uma seta o move cinco casas.</value>
   </data>

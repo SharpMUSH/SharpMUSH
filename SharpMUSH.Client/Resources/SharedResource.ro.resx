@@ -12081,6 +12081,9 @@
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Există deja un loc la {0},{1}, așa că nu s-a mutat nimic.</value>
   </data>
+  <data name="NavMapSpotsTooMany" xml:space="preserve">
+    <value>Se pot muta cel mult {0} locuri odată, așa că nu s-a mutat nimic.</value>
+  </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
     <value>Trage un loc ca să-l muți. De la tastatură, săgețile mută locul ales, iar Shift cu o săgeată îl mută cinci celule.</value>
   </data>
