@@ -1,0 +1,57 @@
+using Mediator;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Queries.Database;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Library.Services.Interfaces;
+
+namespace SharpMUSH.Implementation.Services;
+
+/// <summary>The softcode that installed packages fill one of the engine's list slots with, <paramref name="slot"/> by its full name.</summary>
+/// <remarks>The list is kept until the installed packages change, which their ids, revisions and dates tell.</remarks>
+public sealed class PackageSlotFillers(IPackageRegistryService registry, IMediator mediator, string slot)
+{
+	private sealed record Known(string Signature, IReadOnlyList<(string Package, DBRef Object, string Attribute)> Fillers);
+
+	private volatile Known? _known;
+
+	/// <summary>Tells <paramref name="packages"/> from the same ones at another revision or installed again.</summary>
+	public static string Signature(IEnumerable<InstalledPackageRecord> packages) =>
+		string.Join(';', packages.Select(package => $"{package.Id}@{package.CurrentRevision}@{package.InstalledAt.UtcTicks}"));
+
+	/// <summary>The packages that fill the slot, in the order their softcode runs.</summary>
+	public async ValueTask<IReadOnlyList<string>> PackagesAsync() => [.. (await CurrentAsync()).Select(filler => filler.Package)];
+
+	/// <summary>The attributes that fill the slot, in the order they run; one whose object is gone is left out.</summary>
+	public async ValueTask<IReadOnlyList<(string Package, AnySharpObject Holder, string Attribute)>> ListAsync(CancellationToken ct)
+	{
+		var found = new List<(string, AnySharpObject, string)>();
+		foreach (var (package, at, attribute) in await CurrentAsync())
+		{
+			if (await mediator.Send(new GetObjectNodeQuery(at), ct) is AnySharpObject holder) found.Add((package, holder, attribute));
+		}
+
+		return found;
+	}
+
+	private async ValueTask<IReadOnlyList<(string Package, DBRef Object, string Attribute)>> CurrentAsync()
+	{
+		var installed = await registry.GetInstalledPackagesAsync();
+		var signature = Signature(installed.Where(package => package.Contributions is not null));
+		if (_known is { } known && known.Signature == signature) return known.Fillers;
+
+		var fillers = installed.SelectMany(package => (package.Contributions ?? []).Where(contribution => contribution.Slot == slot)
+			.Select(contribution => (package.Id, contribution))).ToList();
+		var dependencies = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+		foreach (var package in fillers.Count > 1 ? installed : [])
+			dependencies[package.Id] = [.. (await registry.GetPackageDependenciesAsync(package.Id)).Select(dependency => dependency.DependsOnId)];
+
+		var placed = await PackageSlotListing.PlacedAsync(registry, installed, fillers);
+		IReadOnlyList<(string, DBRef, string)> current =
+			[.. PackageSlotCheck.Ordered(fillers, [], id => dependencies.GetValueOrDefault(id) ?? []).SelectMany(filler => placed.Where(at => at.Package == filler.Package))];
+		// While a package is being applied its objects are not known yet: that is read again.
+		if (placed.Count >= fillers.Count) _known = new(signature, current);
+		return current;
+	}
+}

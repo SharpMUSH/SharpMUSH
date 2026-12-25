@@ -1,0 +1,56 @@
+.map-widget-map {
+	position: relative;
+}
+
+.map-widget ::deep .map-frame {
+	height: 260px;
+	min-height: 0;
+	scrollbar-width: none;
+}
+
+.map-widget--sheet ::deep .map-frame {
+	height: 45vh;
+}
+
+.map-widget-zoom {
+	position: absolute;
+	inset-block-end: var(--space-3);
+	inset-inline-end: var(--space-3);
+	z-index: 2;
+	display: flex;
+	gap: var(--space-2);
+}
+
+.map-widget-zoom ::deep .kit-capsule {
+	background: var(--surface);
+}
+
+.map-widget ::deep .map-widget-whole {
+	display: inline-flex;
+	padding: var(--space-2);
+	border-radius: 6px;
+	color: var(--text-dim);
+}
+
+.map-widget ::deep .map-widget-whole:is(:hover, :focus-visible) {
+	color: var(--text);
+}
+
+.map-widget-room {
+	margin-top: var(--space-4);
+}
+
+.map-widget-name {
+	margin: 0 0 var(--space-3);
+	font: 600 var(--text-md)/1.3 var(--font-ui);
+}
+
+.map-widget-note {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.map-widget-link {
+	display: inline-block;
+	margin-top: var(--space-4);
+}

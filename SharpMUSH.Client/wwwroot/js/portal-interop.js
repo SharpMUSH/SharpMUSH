@@ -535,7 +535,7 @@
 
     // Scrolls a World map's frame so a room sits in the middle of its view, and the frame into the page's view,
     // then gives the room focus when asked. Smooth unless the reader asked for less motion.
-    window.SharpMUSH.mapCentre = function (frame, room, focus) {
+    window.SharpMUSH.mapCentre = function (frame, room, focus, stay) {
         if (!frame || !room) return;
         var still = document.documentElement?.dataset.reduceMotion === "on" || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
         var view = frame.getBoundingClientRect();
@@ -545,8 +545,23 @@
             top: frame.scrollTop + (box.top + box.height / 2) - (view.top + frame.clientTop + frame.clientHeight / 2),
             behavior: still ? "auto" : "smooth"
         });
-        frame.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+        // A small map beside something else leaves the page where it is.
+        if (!stay) frame.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
         if (focus) room.focus({ preventScroll: true });
+    };
+
+    // Tells .NET when an element comes into view and when it leaves it, so what it shows is read only while someone can see it.
+    window.SharpMUSH.watchInView = function (element, dotNet) {
+        if (!element || !dotNet || typeof window.IntersectionObserver !== "function") return null;
+        var last = null;
+        var observer = new window.IntersectionObserver(function (entries) {
+            var now = entries[entries.length - 1].isIntersecting;
+            if (now === last) return;
+            last = now;
+            dotNet.invokeMethodAsync("InView", now).catch(function () { });
+        });
+        observer.observe(element);
+        return { dispose: function () { observer.disconnect(); } };
     };
 
     // Brings the top of a World map's builder panel into the page's view once a room or cell is chosen, when it sits

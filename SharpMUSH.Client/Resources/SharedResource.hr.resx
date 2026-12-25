@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, ni na jednoj karti</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Ovdje sada: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Stvarnost</value>
   </data>
@@ -12107,5 +12104,41 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Povezana mjesta</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Natpis</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Natpis na karti pokazuje igračima što ova soba nudi, primjerice trgovinu ili gostionicu.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Tekst natpisa</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Pekara</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Postavi natpis {1} na {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Ukloni natpis s {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Što ova soba nudi</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Ovdje sada</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>U drugoj stvarnosti</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Karta</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Niste ni na jednoj karti.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Otvori kartu svijeta</value>
   </data>
 </root>

@@ -91,9 +91,10 @@ public static class BuiltInWidgets
 			typeof(OnlineCharactersWidget)),
 		new("Quickstart", "LayWidgetQuickstart", WidgetSize.Medium, Content, typeof(QuickstartWidget)),
 
-		// Play's aside (README §5.6, §7.4): who is here and the exits, from the play connection's room.
+		// Play's aside (README §5.6, §7.4): who is here and the exits, from the play connection's room, then a small map around it.
 		new("Here", "LayWidgetHere", WidgetSize.Medium, [WidgetZone.RightSidebar], typeof(HereWidget)),
 		new("Exits", "LayWidgetExits", WidgetSize.Medium, [WidgetZone.RightSidebar], typeof(ExitsWidget)),
+		new("Map", "LayWidgetMap", WidgetSize.Medium, [WidgetZone.RightSidebar], typeof(MapWidget), Feature: GameFeatures.WorldMap),
 
 		// Schema-driven (Area 21): its config carries { schemaUrl, dataUrl } pointing at softcode
 		// HTTP-handler routes, and it renders the returned Portal Schema Document.

@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, en ningún mapa</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Aquí ahora: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Realidad</value>
   </data>
@@ -12107,5 +12104,41 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Lugares unidos</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Letrero</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Un letrero en el mapa indica a los jugadores qué ofrece esta sala, por ejemplo una tienda o una posada.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Texto del letrero</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Panadería</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Poner el letrero {1} en {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Quitar el letrero de {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Qué ofrece esta sala</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Aquí ahora</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>En otra realidad</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Mapa</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>No está en ningún mapa.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Abrir el mapa del mundo</value>
   </data>
 </root>

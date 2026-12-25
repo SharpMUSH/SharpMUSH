@@ -11311,9 +11311,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, on no map</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Here now: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Reality</value>
   </data>
@@ -17798,5 +17795,41 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Joined places</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Sign</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>A sign on the map tells players what this room offers, such as a shop or an inn.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Text on the sign</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Bakery</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Put the sign {1} on {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Remove the sign from {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>What this room offers</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Here now</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>In another reality</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>You are not on a map.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Open the World map</value>
   </data>
 </root>

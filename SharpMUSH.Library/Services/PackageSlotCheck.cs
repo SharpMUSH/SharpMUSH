@@ -27,7 +27,9 @@ public static class EngineSlots
 			"Kinds of map effect that a script of the plugin draws, over every view of a map with tile pictures.",
 			Interface: "SharpMUSH.Library.Plugins.IMapEffectKindSource"),
 		new("map-effect", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
-			"Effects for maps with tile pictures, run for each viewer: %0 is the level and %1 the map. Give one effect as JSON, a list of them, or nothing.")
+			"Effects for maps with tile pictures, run for each viewer: %0 is the level and %1 the map. Give one effect as JSON, a list of them, or nothing."),
+		new("map-mark", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
+			"Signs on the rooms of World maps, run for each viewer: %0 is the map. Give a JSON list of objects with room and label, and icon, tone and link if wanted, or nothing.")
 	];
 }
 

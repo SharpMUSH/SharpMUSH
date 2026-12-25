@@ -1,0 +1,56 @@
+format: "1.28"
+package: scene-map
+title: "Scene System: World map"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Puts a sign on each room of a World map where a scene is running, with the scene's title and a link to it. Each player sees only the scenes they may read."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [scene, map, rp, bridge]
+category: Scenes
+bridge: true
+requires_server: ">=1.1.2"
+
+# scene() and scenelist() are the Scene plugin's: the package installs only while that plugin is running.
+plugins: [scene]
+
+# A bridge: the Scene System keeps scenes, and the World map draws rooms. Neither knows the other. The server runs
+# MARKS`SCENES for each player who has a map open, and shows the signs whose rooms are on that map.
+depends:
+  - package: scene
+    version: ">=1.13"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/scene/
+      branch: main
+  - package: world-map
+    version: ">=1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+
+contributes:
+  - slot: engine/map-mark
+    object: signs
+    attribute: MARKS`SCENES
+
+objects:
+  - ref: signs
+    target: "{{world-map/command}}"
+    attributes:
+      # The icon and colour of a scene's sign.
+      DATA`SCENE`ICON: |-
+        mask
+      DATA`SCENE`TONE: |-
+        info
+      # %# the player reading the map: a sign for each running scene they may read. scenelist() gives at most 50, those
+      # with the latest poses.
+      MARKS`SCENES: |-
+        json_array(iter(scenelist(active),u(%!/FUN`SCENE`SIGN,%i0),%b,%r),%r)
+      # %0 a scene: its sign, on the room it runs in.
+      FUN`SCENE`SIGN: |-
+        json(object,room,json(string,scene(%0,room)),label,json(string,u(%!/FUN`SCENE`LABEL,%0)),icon,json(string,v(DATA`SCENE`ICON)),tone,json(string,v(DATA`SCENE`TONE)),link,json(string,/scenes/%0))
+      # %0 a scene: what its sign says.
+      FUN`SCENE`LABEL: |-
+        Scene[if(strmatch(setr(scene_title,scene(%0,title)),#-1*),%b%0,: %q<scene_title>)][if(strmatch(scene(%0,joinpolicy),invite-only),%b%(invite only%))]

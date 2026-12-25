@@ -1,0 +1,360 @@
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using SharpMUSH.Client.Components.Map
+@using SharpMUSH.Client.Models.Widgets
+@using SharpMUSH.Client.Services
+@using SharpMUSH.Library.API
+@inherits SharpMUSH.Client.Components.Play.PlaySessionComponent
+@inject WorldMapService Maps
+@inject IAccountAuthState AccountAuth
+@inject IServiceProvider Services
+@inject TimeProvider Time
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> Loc
+@implements IAsyncDisposable
+
+@* The part of the World map around the character, beside the game. It follows them from room to room and shows who is
+   near and what the rooms offer. Choosing a room says what is there and how to walk to it; the walk is a command sent as if
+   typed. Nothing is read while the widget is out of view: folded away, scrolled past, or in the aside a phone does not show.
+   A character on no map has no card; the Room sheet, where the map has a tab of its own, says so. *@
+<div class="map-widget @(InSheet ? "map-widget--sheet" : null)" @ref="_root">
+    @if (_layout is null)
+    {
+        @if (InSheet && _read)
+        {
+            <EmptyState Compact="true" Icon="@Icons.Material.Outlined.Map" Failed="_failed">@Loc[_failed ? "WidUnavailable" : "WidMapNone"]</EmptyState>
+        }
+    }
+    else if (InSheet)
+    {
+        @Body()
+    }
+    else
+    {
+        <KitCard Aside="true" Title="@_layout.Map.Map.Name" Controls="Whole">@Body()</KitCard>
+    }
+</div>
+
+@code {
+    [Parameter] public JsonElement? Config { get; set; }
+
+    /// <summary>Injected by ZoneRenderer; declared so DynamicComponent does not throw on it.</summary>
+    [Parameter] public string Zone { get; set; } = string.Empty;
+
+    [CascadingParameter] private PlayPageContext? Page { get; set; }
+
+    private const double ZoomStep = 1.25;
+    private const double MinZoom = 0.15;
+    private const double MaxZoom = 1.5;
+
+    /// <summary>The pictures of a place are this many pixels of the screen: the widget is small, and its zoom changes little.</summary>
+    private const int Detail = 48;
+
+    /// <summary>How often, and how far apart, the widget asks again for a move the server has not finished telling it of.</summary>
+    private const int FollowTries = 4;
+    private static readonly TimeSpan FollowWait = TimeSpan.FromMilliseconds(250);
+
+    private ElementReference _root;
+    private MapCanvas? _canvas;
+    private MapLayout? _layout;
+    private MapPresence? _presence;
+    private MapCellsDto? _cells;
+    private MapPicturesDto? _pictures;
+    private (int Left, int Bottom, int Right, int Top)? _view;
+    private int _level;
+    private double _zoom = 0.6;
+    private string? _centre;
+    private string? _selected;
+    private MapRouteDto? _route;
+    private string? _room;
+    private bool _read;
+    private bool _failed;
+
+    /// <summary>The widget is in view; what it shows may be old while it is not.</summary>
+    private bool _inView;
+    private bool _stale = true;
+
+    /// <summary>Each read takes the next number, and only the latest one's answer is kept.</summary>
+    private int _asked;
+    private int _cellsAsked;
+    private int _routeAsked;
+
+    private readonly CancellationTokenSource _closed = new();
+    private DotNetObjectReference<MapWidget>? _self;
+    private IJSObjectReference? _watch;
+
+    private bool InSheet => Page?.InSheet == true;
+
+    /// <summary>
+    /// Whether maps are read as the character this session plays: they are read as the one the tab acts as, which on <c>/client</c> is
+    /// another while the player is on another character's page.
+    /// </summary>
+    private bool Acting => AccountAuth.ActiveCharacter is { } acting && PlayCharacter == acting.Objid;
+
+    protected override void OnInitialized()
+    {
+        _room = PlayTerminal.OobChannels.Room.Info?.ObjId;
+        PlayTerminal.OobChannels.RoomChanged += OnRoomChanged;
+        AccountAuth.ActiveCharacterChanged += OnActingChanged;
+        _ = new MapPresenceFeed(Maps, Services.GetService<IPortalVisibility>(), Time)
+            .RunAsync(() => _inView && Acting && _layout is { } layout ? (Number(layout), layout.Map.Reality) : null, PresentAsync, _closed.Token);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await WatchAsync();
+        if (_centre is { } room && _canvas is not null)
+        {
+            _centre = null;
+            await _canvas.CentreAsync(room, focus: false, stay: true);
+        }
+    }
+
+    private async Task WatchAsync()
+    {
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            _watch = await JS.InvokeAsync<IJSObjectReference?>("SharpMUSH.watchInView", _root, _self);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // No portal-interop.js (tests): the widget counts as in view.
+        }
+        if (_closed.IsCancellationRequested) await ReleaseAsync();
+        else if (_watch is null) await InView(true);
+    }
+
+    /// <summary>The widget came into view, or left it.</summary>
+    [JSInvokable]
+    public async Task InView(bool shown)
+    {
+        _inView = shown;
+        if (!shown) return;
+        if (_stale) await FollowAsync();
+        // A frame that was not drawn could not be scrolled.
+        else _centre = _layout?.Map.Here;
+        StateHasChanged();
+    }
+
+    private void OnRoomChanged() => _ = InvokeAsync(async () =>
+    {
+        // The people and exits of the room change too, which the map learns of by itself.
+        if (PlayTerminal.OobChannels.Room.Info?.ObjId is not { } room || room == _room) return;
+        _room = room;
+        await FreshenAsync();
+    });
+
+    private void OnActingChanged() => _ = InvokeAsync(FreshenAsync);
+
+    private async Task FreshenAsync()
+    {
+        _stale = true;
+        if (!_inView) return;
+        await FollowAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>The palette the map asks for; null for the tile set's own colours.</summary>
+    private MapPaletteDto? Palette => _pictures?.Palettes is { Count: > 0 } palettes ? palettes.FirstOrDefault(palette => palette.Id == _pictures.Palette) ?? palettes[0] : null;
+
+    private static int Number(MapLayout layout) => int.Parse(layout.Map.Map.Id.AsSpan(1), System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Reads the map the character is on, around the room they are in.</summary>
+    private async Task FollowAsync()
+    {
+        if (!Acting)
+        {
+            if (AccountAuth.ActiveCharacter is null) (_layout, _read) = (null, true);
+            return;
+        }
+        var asked = ++_asked;
+        _stale = false;
+        var room = _room?.Split(':')[0];
+        for (var tries = 1; ; tries++)
+        {
+            var here = await Maps.HereAsync();
+            if (asked != _asked) return;
+            if (here is not MapHereDto { } at)
+            {
+                (_layout, _read, _failed, _stale) = (null, true, true, true);
+                return;
+            }
+            // The move is told as it happens, so the first answer can still have the character where they were.
+            if (room is not null && at.Room != room && tries < FollowTries)
+            {
+                await Task.Delay(FollowWait, Time);
+                if (asked != _asked) return;
+                continue;
+            }
+            if (at.Map is not { } map)
+            {
+                (_layout, _presence, _read, _failed) = (null, null, true, false);
+                return;
+            }
+            var result = await Maps.GetAsync(int.Parse(map.Id.AsSpan(1), System.Globalization.CultureInfo.InvariantCulture));
+            if (asked != _asked) return;
+            (_read, _failed) = (true, result is not MapDto);
+            if (result is not MapDto read)
+            {
+                (_layout, _stale) = (null, true);
+                return;
+            }
+            Show(read);
+            await ReadCellsAsync(again: true);
+            return;
+        }
+    }
+
+    private void Show(MapDto map)
+    {
+        var another = _layout?.Map.Map.Id != map.Map.Id;
+        if (another) (_view, _cells, _pictures) = (null, null, null);
+        (_layout, _presence) = (new MapLayout(map), MapPresence.Of(map));
+        Unselect();
+        if (map.Here is { } here && _layout.Rooms.TryGetValue(here, out var room))
+        {
+            (_level, _centre) = (room.Level, here);
+            if (another && _layout.Space is not null && room.Placed && _layout.Spot(room) is var (x, y, _)) _view = ((int)x - 5, (int)y - 5, (int)x + 5, (int)y + 5);
+        }
+        else if (!_layout.Levels.Contains(_level)) _level = _layout.Levels[0];
+    }
+
+    private async Task ViewAsync((int Left, int Bottom, int Right, int Top) view)
+    {
+        _view = view;
+        await ReadCellsAsync();
+    }
+
+    /// <summary>Reads the stored places around the view, and the pictures a tile set draws them, or the rooms, with.</summary>
+    private async Task ReadCellsAsync(bool again = false)
+    {
+        if (_layout is not { } layout) return;
+        var (asked, level) = (++_cellsAsked, _level);
+        var changed = again;
+        if (layout.Space is not null && _view is { } view && (again || !layout.Holds(_cells, level, view)) && layout.Window(view) is var (left, bottom, right, top)
+            && await Maps.CellsAsync(Number(layout), level, left, bottom, right, top, layout.Map.Reality) is MapCellsDto cells)
+        {
+            if (asked != _cellsAsked) return;
+            (_cells, changed) = (cells, true);
+            StateHasChanged();
+        }
+        if (asked != _cellsAsked || !changed && _pictures?.Level == level) return;
+        var window = layout.Space is null ? layout.RoomWindow(level, _view) : _cells?.Level == level ? (_cells.Left, _cells.Bottom, _cells.Right, _cells.Top) : null;
+        if (window is not { } over || layout.Map.Tiles?.At(level)?.Set is null)
+        {
+            _pictures = null;
+            return;
+        }
+        var pictures = await Maps.PicturesAsync(Number(layout), level, over, Detail, reality: layout.Map.Reality);
+        if (asked != _cellsAsked) return;
+        _pictures = pictures is MapPicturesDto drawn ? drawn : null;
+        StateHasChanged();
+    }
+
+    private Task PresentAsync((int Map, string? Reality) of, MapNowDto now) => InvokeAsync(async () =>
+    {
+        if (_layout is not { } layout || of != (Number(layout), layout.Map.Reality)) return;
+        var presence = MapPresence.Of(now);
+        if (now.Here is { } here && here != layout.Map.Here || presence.Outgrows(layout.Map))
+        {
+            await FreshenAsync();
+            return;
+        }
+        if (_presence?.Same(presence) == true) return;
+        _presence = presence;
+        StateHasChanged();
+    });
+
+    private void Unselect()
+    {
+        _routeAsked++;
+        (_selected, _route) = (null, null);
+    }
+
+    private async Task SelectAsync(string room)
+    {
+        var again = _selected == room;
+        Unselect();
+        if (again) return;
+        _selected = room;
+        if (room == _layout?.Map.Here) return;
+        var asked = _routeAsked;
+        var route = await Maps.RouteAsync(room);
+        if (asked == _routeAsked) _route = route is MapRouteDto found ? found : null;
+    }
+
+    private async Task WalkAsync(string command)
+    {
+        Unselect();
+        await (Page is not null ? Page.Send(command) : PlayTerminal.SendAsync(command));
+    }
+
+    private void ZoomBy(double factor)
+    {
+        _zoom = Math.Clamp(_zoom * factor, MinZoom, MaxZoom);
+    }
+
+    private RenderFragment Whole => __builder =>
+    {
+        <a class="map-widget-whole" href="@($"/map/{Number(_layout!)}")" aria-label="@Loc["WidMapWhole"]" title="@Loc["WidMapWhole"]">
+            <MudIcon Icon="@Icons.Material.Outlined.OpenInFull" Size="Size.Small" />
+        </a>
+    };
+
+    private RenderFragment Body() => __builder =>
+    {
+        <div class="map-widget-map" data-keeps-input="true">
+            <MapCanvas @ref="_canvas" Layout="_layout!" Level="_level" Zoom="_zoom" Presence="_presence" Selected="@_selected" OnSelect="SelectAsync" OnZoomAt="ZoomBy"
+                       Route="_route?.Steps" Cells="_cells" Pictures="_pictures" Palette="Palette" OnPicturesGone="@(() => ReadCellsAsync(again: true))" OnView="ViewAsync" />
+            <div class="map-widget-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
+                <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)" OnClick="() => ZoomBy(ZoomStep)" />
+                <CapsuleButton Icon="@Icons.Material.Outlined.Remove" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)" OnClick="() => ZoomBy(1 / ZoomStep)" />
+            </div>
+        </div>
+        @if (_selected is { } id && _layout!.Rooms.TryGetValue(id, out var room))
+        {
+            <div class="map-widget-room" role="status">
+                <h3 class="map-widget-name">@room.Room.Name</h3>
+                <MapRoomOffers Marks="@_presence!.Marks(room.Room)" People="@_presence.People(id)" />
+                @if (_route?.Command is { } walk)
+                {
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.DirectionsWalk" OnClick="() => WalkAsync(walk)">@Loc["NavMapWalkThere"]</CapsuleButton>
+                }
+                else if (id == _layout.Map.Here)
+                {
+                    <p class="map-widget-note">@Loc["NavMapYouAreHere"]</p>
+                }
+            </div>
+        }
+        @if (InSheet)
+        {
+            <a class="map-widget-link" href="@($"/map/{Number(_layout!)}")">@Loc["WidMapWhole"]</a>
+        }
+    };
+
+    private async Task ReleaseAsync()
+    {
+        if (_watch is not { } watch) return;
+        _watch = null;
+        try
+        {
+            await watch.InvokeVoidAsync("dispose");
+            await watch.DisposeAsync();
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+        {
+            // The page is already gone, and its observer with it.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _closed.Cancel();
+        PlayTerminal.OobChannels.RoomChanged -= OnRoomChanged;
+        AccountAuth.ActiveCharacterChanged -= OnActingChanged;
+        await ReleaseAsync();
+        _self?.Dispose();
+        _closed.Dispose();
+    }
+}

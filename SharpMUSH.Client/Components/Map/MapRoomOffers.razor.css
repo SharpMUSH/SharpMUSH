@@ -1,0 +1,58 @@
+.map-offers,
+.map-people-list ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3) var(--space-5);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.map-offers {
+	flex-direction: column;
+	margin-bottom: var(--space-4);
+}
+
+.map-offers li,
+.map-people-list li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.map-offer-icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border: 1.5px solid var(--room-tone, var(--text-dim));
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--room-tone, var(--surface)) 18%, var(--surface));
+	color: color-mix(in srgb, var(--room-tone, var(--text)) 65%, var(--text));
+	font-weight: 600;
+}
+
+.map-people-list {
+	margin-bottom: var(--space-4);
+}
+
+.map-people-list--faded {
+	opacity: 0.75;
+}
+
+.map-people-title {
+	margin: 0 0 var(--space-2);
+	color: var(--text-dim);
+	font: 600 var(--text-sm)/1.3 var(--font-ui);
+}
+
+.map-people-list ::deep .map-people-picture {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	font-size: var(--text-xs);
+}

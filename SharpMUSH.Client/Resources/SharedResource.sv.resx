@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, på ingen karta</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Här nu: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Verklighet</value>
   </data>
@@ -12107,5 +12104,41 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Förbundna platser</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Skylt</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>En skylt på kartan visar spelarna vad rummet erbjuder, till exempel en butik eller ett värdshus.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Text på skylten</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Bageri</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Sätt skylten {1} på {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Ta bort skylten från {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Vad rummet erbjuder</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Här nu</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>I en annan verklighet</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Karta</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Du är inte på någon karta.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Öppna världskartan</value>
   </data>
 </root>

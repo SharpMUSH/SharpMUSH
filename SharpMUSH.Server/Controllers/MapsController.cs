@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
@@ -23,6 +24,7 @@ namespace SharpMUSH.Server.Controllers;
 /// Routes:
 ///   GET api/maps          — every map the character may see
 ///   GET api/maps/{dbref}  — one map's rooms and exits
+///   GET api/maps/{dbref}/now — who is where on it, and what packages mark its rooms with
 ///   GET api/maps/{dbref}/cells?level=&amp;left=&amp;bottom=&amp;right=&amp;top= — a window of a stored map's places (<see cref="IWorldMapSource"/>)
 ///   GET api/maps/{dbref}/pictures?level=&amp;left=&amp;top=&amp;right=&amp;bottom= — the pictures a tile set draws a window of them with
 ///   POST api/maps/{dbref}/pictures — the same pictures with a builder's plan applied
@@ -56,7 +58,8 @@ public class MapsController(
 	IRealityLayers realities,
 	MapViewCatalog views,
 	MapEffectCatalog effects,
-	MapPictureService pictures) : ControllerBase
+	MapPictureService pictures,
+	MapMarkService marks) : ControllerBase
 {
 	private WorldMapReader Reader => new(mediator, permissions, reality, attributes, connections, sources, realities);
 
@@ -78,13 +81,31 @@ public class MapsController(
 		Response.Headers.CacheControl = "no-store";
 		return await Reader.ReadAsync(viewer, dbref, ct, asked: reality) switch
 		{
-			MapDto { CanEdit: true } map => Ok(map with
+			MapDto { CanEdit: true } map => Ok(await MarkedAsync(map) with
 			{
 				Marker = await pictures.MarkerAsync(viewer),
 				BuildsLeft = await BuildingHelpers.BuildsLeftAsync(mediator, configuration, viewer),
 				Tiles = map.Tiles is { } set ? set with { PackageEffects = await effects.PackagesAsync() } : null,
 			}),
-			MapDto map => Ok(map with { Marker = await pictures.MarkerAsync(viewer) }),
+			MapDto map => Ok(await MarkedAsync(map) with { Marker = await pictures.MarkerAsync(viewer) }),
+			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see."))
+		};
+
+		// A sign on a room that the viewer may not see is left out with the room.
+		async Task<MapDto> MarkedAsync(MapDto map) => await marks.ReadAsync(viewer, dbref, ct) is { Count: > 0 } given
+			? map with { Rooms = [.. map.Rooms.Select(room => given.TryGetValue(int.Parse(room.Id.AsSpan(1), CultureInfo.InvariantCulture), out var here) ? room with { Marks = [.. room.Marks, .. here] } : room)] }
+			: map;
+	}
+
+	/// <summary>Who is where on a map, and what packages mark its rooms with. A page with the map open asks for this again and again, so the rest of the map is not read.</summary>
+	[HttpGet("{dbref:int}/now")]
+	public async Task<IActionResult> GetNow(int dbref, [FromQuery] string? reality = null, CancellationToken ct = default)
+	{
+		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
+		Response.Headers.CacheControl = "no-store";
+		return await Reader.NowAsync(viewer, dbref, await marks.ReadAsync(viewer, dbref, ct), ct, asked: reality) switch
+		{
+			MapNowDto now => Ok(now),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see."))
 		};
 	}

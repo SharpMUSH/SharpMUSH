@@ -16,6 +16,8 @@
 @inject ISnackbar Snackbar
 @inject IDialogService Dialogs
 @inject IConnectionStateService Hub
+@inject IServiceProvider Services
+@inject TimeProvider Time
 @implements IDisposable
 
 <PageTitle>@(_layout?.Map.Map.Name ?? Loc["NavWorldMap"].Value) — <GameName /></PageTitle>
@@ -214,7 +216,7 @@
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" OnTool="PlaceTool" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync"
+                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
@@ -1190,6 +1192,7 @@
         // Not awaited: the map does not wait for the live connection, which only tells it when the character moves.
         _ = Hub.ConnectAsync();
         _ = FollowPaletteAsync();
+        _ = new MapPresenceFeed(Maps, Services.GetService<IPortalVisibility>(), Time).RunAsync(() => _editing || Id is not { } id || _layout is null ? null : (id, Reality), PresentAsync, _closed.Token);
         await Task.WhenAll(LoadListAsync(), LoadHereAsync(), LoadViewsAsync());
     }
 
@@ -1243,7 +1246,7 @@
         switch (result)
         {
             case MapDto map:
-                (_layout, _fit, _untouched, _centre) = (new MapLayout(map), true, true, map.Here);
+                (_layout, _presence, _fit, _untouched, _centre) = (new MapLayout(map), MapPresence.Of(map), true, true, map.Here);
                 _selected = map.Here;
                 _level = map.Here is { } here && _layout.Rooms.TryGetValue(here, out var room)
                     ? room.Level
@@ -1552,6 +1555,24 @@
         var wanted = Shown.TileWidth * _zoom * density * 0.85;
         return Details.FirstOrDefault(detail => detail >= wanted, Details[^1]);
     }
+
+    /// <summary>Who is where on the map and what its rooms offer, as last told.</summary>
+    private MapPresence? _presence;
+
+    /// <summary>The server said who is where. A map that has got another room since, or that the character moved on unnoticed, is read again.</summary>
+    private Task PresentAsync((int Map, string? Reality) of, MapNowDto now) => InvokeAsync(async () =>
+    {
+        if (_editing || _layout is null || of != (Id, Reality)) return;
+        var presence = MapPresence.Of(now);
+        if (now.Here is { } here && here != _layout.Map.Here || presence.Outgrows(_layout.Map))
+        {
+            await FollowAsync(now.Here ?? _here?.Room ?? "");
+            return;
+        }
+        if (_presence?.Same(presence) == true) return;
+        _presence = presence;
+        StateHasChanged();
+    });
 
     /// <summary>Asks for the palette and what the effects say, over a single picture, while pictures are on show.</summary>
     private async Task FollowPaletteAsync()
@@ -2052,14 +2073,7 @@
                 {
                     <p class="map-room-desc">@description</p>
                 }
-                @if (room.Room.People.Except(room.Room.Faded).ToList() is { Count: > 0 } present)
-                {
-                    <p class="map-room-people">@Loc["NavMapPeopleHere", string.Join(", ", present)]</p>
-                }
-                @if (room.Room.Faded.Count > 0)
-                {
-                    <p class="map-room-people map-room-people--faded">@Loc["NavMapPeopleElsewhere", string.Join(", ", room.Room.Faded)]</p>
-                }
+                <MapRoomOffers Marks="@((_presence ?? MapPresence.Of(_layout.Map)).Marks(room.Room))" People="@((_presence ?? MapPresence.Of(_layout.Map)).People(room.Room.Id))" />
                 @if (room is { Placed: true, Room.OnPlace: true } && _layout.Spot(room) is var (seenX, seenY, seenOn) && seenOn == _level && Remembered((int)seenX, (int)seenY))
                 {
                     <p class="map-place-remembered">@Loc["NavMapRememberedHere"]</p>
@@ -2142,7 +2156,10 @@
             .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? _cells.Cells.Select(place => place.Type) : []).ToHashSet();
         var kinds = Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
         var explored = View is null && _cells?.Level == _level && _layout?.HasWays == false ? _cells.Explored : null;
-        if (kinds.Count == 0 && outlined.Count == 0 && explored is null) return;
+        var signs = View is null && _presence is { } presence ? Shown.Map.Rooms.SelectMany(presence.Marks).ToList() : [];
+        if (kinds.Count == 0 && outlined.Count == 0 && explored is null && signs.Count == 0) return;
+        @if (kinds.Count + outlined.Count > 0 || explored is not null)
+        {
         <ul class="map-legend" aria-label="@Loc["NavMapLegend"]">
             @foreach (var kind in kinds)
             {
@@ -2182,9 +2199,11 @@
                 </li>
             }
         </ul>
+        }
         @* The map icons are CC BY 3.0: whoever drew the ones shown is credited beside them. *@
         var authors = MapLegendStyle.Authors(kinds.Select(kind => kind.Icon)
-            .Concat(View is not null ? _viewIcons : _cells?.Level == _level ? _cells.Cells.Select(place => place.Icon) : []));
+            .Concat(View is not null ? _viewIcons : _cells?.Level == _level ? _cells.Cells.Select(place => place.Icon) : [])
+            .Concat(signs.Select(sign => MapLegendStyle.Glyph(sign.Icon) is null && MapLegendStyle.Svg(sign.Icon) is null ? MapLegendStyle.PlainSign : sign.Icon)));
         @if (authors.Count > 0)
         {
             <p class="map-credit">
@@ -2274,7 +2293,7 @@
         }
         if (fresh is null || _editing || fresh.Map.Id != _layout.Map.Map.Id) return;
         var followSelection = _selected is null || _selected == _layout.Map.Here;
-        _layout = new MapLayout(fresh);
+        (_layout, _presence) = (new MapLayout(fresh), MapPresence.Of(fresh));
         if (fresh.Here is { } here && _layout.Rooms.TryGetValue(here, out var placed))
         {
             (_level, _centre) = (placed.Level, here);

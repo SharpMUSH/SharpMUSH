@@ -294,7 +294,7 @@
                         aria-label="@Label(room, here)" aria-describedby="@(movable ? HintId : null)"
                         aria-keyshortcuts="@(movable ? MoveKeys : null)"
                         data-room-id="@room.Room.Id" data-map-drag="@(movable ? (Layout.IsGraph && room.Room.Size is null ? "point" : "box") : null)" data-map-unplaced="@(movable && !room.Placed ? "true" : null)"
-                        title="@room.Room.Name" @onclick="e => ClickAsync(room, e)"
+                        title="@Tip(room)" @onclick="e => ClickAsync(room, e)"
                         @key="room.Room.Id" @ref="_buttons[room.Room.Id]">
                     @if (Kind(room) is { } kind)
                     {
@@ -309,17 +309,17 @@
                         }
                     }
                     <span class="map-room-name">@room.Room.Name</span>
-                    @if (room.Room.People.Count > 0)
+                    @if (_counted.TryGetValue(room.Room.Id, out var count))
                     {
-                        var present = room.Room.People.Count - room.Room.Faded.Count;
-                        <span class="map-room-count @(present > 0 && room.Room.Faded.Count > 0 ? "map-room-count--both" : null)" aria-hidden="true">
+                        var (present, faded) = count;
+                        <span class="map-room-count @(present > 0 && faded > 0 ? "map-room-count--both" : null)" aria-hidden="true">
                             @if (present > 0)
                             {
                                 <span class="map-room-count--present"><MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@present</span>
                             }
-                            @if (room.Room.Faded.Count > 0)
+                            @if (faded > 0)
                             {
-                                <span class="map-room-count--faded"><MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@room.Room.Faded.Count</span>
+                                <span class="map-room-count--faded"><MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" />@faded</span>
                             }
                         </span>
                     }
@@ -327,8 +327,9 @@
             }
             @if (!Editing && Standing() is { } standing)
             {
-                <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" />
+                <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" Walks="@(!_still && _walked)" />
             }
+            <MapPeople Figures="_figures" More="_more" Signs="_signs" Size="@FigureSize" SignSize="@SignSize" Still="_still" />
             @if (Selected is { } chosenId && Layout.Rooms.TryGetValue(chosenId, out var chosenRoom) && Resizable(chosenRoom) && chosenRoom.Level == Level)
             {
                 @* The chosen room's corners, for a pointer: drawn small, with room around them to grab. The keyboard resizes
@@ -447,6 +448,9 @@
 
     /// <summary>The places a character has not seen, for a builder who asked; null shows those of <see cref="Cells"/>.</summary>
     [Parameter] public MapExploredDto? Explored { get; set; }
+
+    /// <summary>Who is where and what the rooms offer, when it was read again after the map; null shows them as the map was read.</summary>
+    [Parameter] public MapPresence? Presence { get; set; }
 
     /// <summary>The place chosen for its panel, by position.</summary>
     [Parameter] public (int X, int Y)? SelectedPlace { get; set; }
@@ -791,6 +795,7 @@
         }
         // The route is drawn last, so no other line crosses it.
         _edges = [.. _edges.OrderBy(edge => edge.Route)];
+        Populate(shown, links);
     }
 
     /// <summary>The cells of this level no room covers, within one cell of its rooms (around 0, 0 when it has none).</summary>
@@ -1187,13 +1192,17 @@
         _ => null,
     };
 
-    /// <summary>Scrolls <paramref name="id"/>'s room to the middle of the view, and moves focus to it when <paramref name="focus"/>.</summary>
-    public async Task CentreAsync(string id, bool focus = true)
+    /// <summary>
+    /// Scrolls <paramref name="id"/>'s room to the middle of the view, and moves focus to it when <paramref name="focus"/>. The page around the
+    /// map scrolls to show it unless <paramref name="stay"/>.
+    /// </summary>
+    public async Task CentreAsync(string id, bool focus = true, bool stay = false)
     {
         if (!_buttons.TryGetValue(id, out var button)) return;
         try
         {
-            await JS.InvokeVoidAsync("SharpMUSH.mapCentre", _frame, button, focus);
+            if (stay) await JS.InvokeVoidAsync("SharpMUSH.mapCentre", _frame, button, focus, true);
+            else await JS.InvokeVoidAsync("SharpMUSH.mapCentre", _frame, button, focus);
         }
         catch (JSException)
         {
@@ -1406,15 +1415,158 @@
         room.Room.Environment is { } environment && _legend.TryGetValue(environment, out var entry) ? entry : null;
 
     /// <summary>The room's name, then its kind and whether the reader is in it, as a screen reader hears it.</summary>
-    private string Label(MapPlacement room, bool here) => string.Join(", ", new[]
-    {
+    private string Label(MapPlacement room, bool here) => string.Join(", ", ((IEnumerable<string?>)
+    [
         room.Room.Name,
         Kind(room)?.Label,
-        room.Room.People.Count > room.Room.Faded.Count ? Loc["NavMapPeopleCount", room.Room.People.Count - room.Room.Faded.Count].Value : null,
-        room.Room.Faded.Count > 0 ? Loc["NavMapPeopleElsewhere", room.Room.Faded.Count].Value : null,
+        .. Now.Marks(room.Room).Select(mark => mark.Label),
+        Now.People(room.Room.Id).Count(person => !person.Faded) is > 0 and var present ? Loc["NavMapPeopleCount", present].Value : null,
+        Now.People(room.Room.Id).Count(person => person.Faded) is > 0 and var faded ? Loc["NavMapPeopleElsewhere", faded].Value : null,
         room.Placed && Layout.Space is not null && Layout.Spot(room) is { } spot ? Elsewhere((int)spot.X, (int)spot.Y) : null,
         here ? Loc["NavMapYouAreHere"].Value : null,
-    }.Where(part => part is not null));
+    ]).Where(part => part is not null));
+
+    /// <summary>What pointing at a room shows: its name, what it offers and who is in it, a line for each.</summary>
+    private string Tip(MapPlacement room) => string.Join('\n', ((IEnumerable<string?>)
+    [
+        room.Room.Name,
+        .. Now.Marks(room.Room).Select(mark => mark.Label),
+        string.Join(", ", Now.People(room.Room.Id).Where(person => !person.Faded).Select(person => person.Name)),
+    ]).Where(line => line is { Length: > 0 }));
+
+    private MapPresence _asRead = MapPresence.Of(new MapDto(new("", "", MapKinds.Compass, null), null, [], [], null, false));
+    private MapDto? _readFrom;
+    private MapPresence Now => Presence ?? _asRead;
+
+    private readonly MapWalks _walks = new();
+    private List<MapFigure> _figures = [];
+    private List<MapMore> _more = [];
+    private List<MapSign> _signs = [];
+
+    /// <summary>The people present and faded in the rooms that show them as a number.</summary>
+    private readonly Dictionary<string, (int Present, int Faded)> _counted = [];
+
+    /// <summary>The drawing itself moved or changed size, so what stands on it goes along at once instead of walking.</summary>
+    private bool _still;
+    private (string Map, double Zoom, double Left, double Top, double Width, double Height) _stoodOn;
+
+    /// <summary>The reader's own last move was one to walk, not a jump.</summary>
+    private bool _walked;
+    private string? _stoodAs;
+
+    /// <summary>The narrowest a room is drawn, in pixels, with the people in it as figures; a narrower one has a number.</summary>
+    private const double FigureWidth = 40;
+
+    /// <summary>The narrowest a room is drawn, in pixels, with a sign on it.</summary>
+    private const double SignWidth = 14;
+
+    /// <summary>How much of a room's width each figure needs, in pixels, for the names to be under them.</summary>
+    private const double FigureNameWidth = 40;
+
+    /// <summary>The height of a figure's name, in pixels.</summary>
+    private const double FigureNameHeight = 14;
+
+    private double FigureSize => Math.Round(Math.Clamp(28 * Zoom, 18, 44));
+
+    private double SignSize => Math.Round(Math.Clamp(24 * Zoom, 14, 30));
+
+    /// <summary>Places the people and the signs on the rooms on show.</summary>
+    private void Populate(Dictionary<string, MapPlacement> shown, HashSet<(string From, string To)> links)
+    {
+        if (_readFrom != Layout.Map) (_readFrom, _asRead) = (Layout.Map, MapPresence.Of(Layout.Map));
+        var stands = (Layout.Map.Map.Id, Zoom, _left, _top, _width, _height);
+        (_still, _stoodOn) = (_stoodOn != stands, stands);
+        (_figures, _more, _signs) = ([], [], []);
+        _counted.Clear();
+        var everyone = Layout.Rooms.Values.SelectMany(room => Now.People(room.Room.Id).Select(person => (Person: person, Room: room.Room.Id))).DistinctBy(entry => entry.Person.Id)
+            .ToDictionary(entry => entry.Person.Id, entry => _walks.Key(Layout.Map.Map.Id, entry.Person.Id, entry.Room, (a, b) => links.Contains((a, b)) || links.Contains((b, a)), Apart));
+        _walks.Keep(everyone.Keys.ToHashSet());
+        var standing = Editing ? null : Standing();
+        if (standing is { Region: false } && Now.People(standing.Room.Id).FirstOrDefault(person => person.You) is { } you && everyone.TryGetValue(you.Id, out var stoodAs))
+            (_walked, _stoodAs) = (_stoodAs == stoodAs, stoodAs);
+        else _walked = false;
+        foreach (var room in shown.Values.Where(room => !room.Region))
+        {
+            Hang(room);
+            var people = Seen(room, standing);
+            if (Editing || Wide(room) < FigureWidth)
+            {
+                if (Now.People(room.Room.Id) is { Count: > 0 } all) _counted[room.Room.Id] = (all.Count(person => !person.Faded), all.Count(person => person.Faded));
+                continue;
+            }
+            Stand(room, people, everyone);
+        }
+        // The order never changes while someone stays, so that the page moves their figure rather than making it again.
+        _figures.Sort((a, b) => string.CompareOrdinal(a.Key, b.Key));
+
+        double? Apart(string from, string to)
+        {
+            if (!shown.TryGetValue(from, out var a) || !shown.TryGetValue(to, out var b)) return null;
+            var ((ax, ay), (bx, by)) = (Centre(a), Centre(b));
+            return Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)) / MapLayout.Cell;
+        }
+    }
+
+    /// <summary>The people to draw in a room, those in another reality last. The marker stands for the reader.</summary>
+    private List<MapPersonDto> Seen(MapPlacement room, MapPlacement? standing) =>
+        [.. Now.People(room.Room.Id).Where(person => !person.You || standing != room).OrderBy(person => person.Faded)];
+
+    /// <summary>How wide a room is drawn, in pixels, for what stands in it. A pin has a cell's width around it, and a hexagon narrows to its sides.</summary>
+    private double Wide(MapPlacement room) =>
+        (Pin(room) && !InTown(room) ? MapLayout.Cell : (room.Width - 2 * Inset) * (Layout.IsHex ? 0.6 : 1)) * Zoom;
+
+    private double FigureStep => FigureSize * 0.86;
+
+    /// <summary>How many figures stand side by side in <paramref name="wide"/> pixels.</summary>
+    private int Fits(double wide) => Math.Max(1, (int)((wide - FigureSize) / FigureStep) + 1);
+
+    /// <summary>The people in a room side by side along its lower edge (above a pin), and how many more there are than fit.</summary>
+    private void Stand(MapPlacement room, List<MapPersonDto> people, Dictionary<string, string> keys)
+    {
+        if (people.Count == 0) return;
+        var (wide, fits) = (Wide(room), Fits(Wide(room)));
+        var drawn = people.Count <= fits ? people.Count : Math.Max(1, fits - 1);
+        var places = people.Count > drawn && fits > 1 ? drawn + 1 : drawn;
+        // Names need more room than the figures do.
+        var named = wide / places >= FigureNameWidth;
+        var step = named ? Math.Max(FigureStep, wide / places) : FigureStep;
+        var name = named ? FigureNameHeight : 0;
+        var (x, y, up) = Pin(room) switch
+        {
+            true when InTown(room) => (Centre(room).X, room.Y + room.Height - Inset, FigureSize / 2 + name),
+            true => (Centre(room).X, Centre(room).Y, 9 * Zoom + 2 + FigureSize / 2 + name),
+            _ => (Centre(room).X, room.Y + room.Height * (Layout.IsHex ? 0.86 : 1) - (Layout.IsHex ? 0 : Inset), FigureSize / 4),
+        };
+        for (var i = 0; i < drawn; i++) _figures.Add(new(keys.GetValueOrDefault(people[i].Id, people[i].Id), people[i], Spot(x, y, Along(i), -up), named ? Math.Round(step) - 2 : null));
+        if (places > drawn) _more.Add(new(room.Room.Id, people.Count - drawn, Spot(x, y, Along(drawn), -up)));
+
+        double Along(int at) => (at - (places - 1) / 2.0) * step;
+    }
+
+    /// <summary>What a room offers, as signs along its upper edge from the right (beside a pin), and how many more there are than fit.</summary>
+    private void Hang(MapPlacement room)
+    {
+        var marks = Now.Marks(room.Room);
+        if (marks.Count == 0) return;
+        var pin = Pin(room) && !InTown(room);
+        var wide = pin ? MapLayout.Cell * Zoom : (room.Width - 2 * Inset) * Zoom;
+        if (wide < SignWidth) return;
+        // The dot of an exit to another map keeps its corner.
+        var door = !pin && _doors.Contains(room.Room.Id) ? 18 * Zoom : 0;
+        var step = SignSize + 3;
+        var fits = Math.Clamp((int)((wide - door) / step), 1, 3);
+        var drawn = marks.Count <= fits ? marks.Count : Math.Max(1, fits - 1);
+        var (x, y) = pin ? Centre(room) : (room.X + room.Width - Inset, Layout.IsHex ? Centre(room).Y - room.Height * 0.36 : room.Y + Inset);
+        if (!pin && Layout.IsHex) x = Centre(room).X + room.Width * 0.2;
+        for (var i = 0; i < drawn; i++) _signs.Add(new($"{room.Room.Id}/{i}", marks[i], 0, Spot(x, y, Along(i), 0)));
+        if (marks.Count > drawn && fits > 1) _signs.Add(new($"{room.Room.Id}/more", null, marks.Count - drawn, Spot(x, y, Along(drawn), 0)));
+
+        double Along(int at) => pin ? 9 * Zoom + 2 + SignSize / 2 + at * step : -(door + SignSize / 2 + 2 + at * step);
+    }
+
+    /// <summary>A point of the drawing, and from it (<paramref name="across"/>, <paramref name="down"/>) pixels that stay the same at any zoom.</summary>
+    private string Spot(double x, double y, double across, double down) =>
+        $"left: calc({Percent(x - _left, _width)}% + {Px(across)}); top: calc({Percent(y - _top, _height)}% + {Px(down)});";
 
     private string RoomClass(MapPlacement room) => string.Join(' ', new[]
     {

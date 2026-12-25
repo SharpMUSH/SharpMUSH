@@ -25,6 +25,11 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 		=> Client.GetFeatureApiAsync<MapDto>(serverInfo, GameFeatures.WorldMap, $"api/maps/{dbref}" + (reality is null ? "" : $"?reality={Uri.EscapeDataString(reality)}"),
 			"The server returned no map.");
 
+	/// <summary>Who is where on a map, and what packages mark its rooms with, in <paramref name="reality"/>.</summary>
+	public Task<ApiResult<MapNowDto>> NowAsync(int dbref, string? reality = null)
+		=> Client.GetFeatureApiAsync<MapNowDto>(serverInfo, GameFeatures.WorldMap, $"api/maps/{dbref}/now" + (reality is null ? "" : $"?reality={Uri.EscapeDataString(reality)}"),
+			"The server did not say who is where.");
+
 	/// <summary>The places of a stored map's window, <c>[left, right] × [bottom, top]</c> on <paramref name="level"/>, in <paramref name="reality"/>.</summary>
 	public Task<ApiResult<MapCellsDto>> CellsAsync(int dbref, int level, int left, int bottom, int right, int top, string? reality = null)
 		=> Client.GetFeatureApiAsync<MapCellsDto>(serverInfo, GameFeatures.WorldMap,

@@ -1,0 +1,46 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The sign on a room that says what it offers: a few words, an icon and a colour (its MAP`MARK). *@
+<p class="map-note">@Loc["NavMapSignHelp"]</p>
+<MudTextField T="string" Value="Label" ValueChanged="label => SetAsync(label, Icon, Tone)" Label="@Loc["NavMapSignText"]" Placeholder="@Loc["NavMapSignExample"]" ShrinkLabel="true"
+              MaxLength="MapMarkDto.MaxLabel" Variant="Variant.Outlined" Margin="Margin.Dense" />
+<div class="map-builder-row">
+    <MudSelect T="string" Value="Icon" ValueChanged="icon => SetAsync(Label, icon, Tone)" Label="@Loc["NavMapSettingsIcon"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+        <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoIcon"]</MudSelectItem>
+        @if (Icon.Length > 0 && !MapLegendStyle.IconNames.Contains(Icon))
+        {
+            <MudSelectItem T="string" Value="@Icon">@Icon</MudSelectItem>
+        }
+        @foreach (var icon in MapLegendStyle.IconNames)
+        {
+            <MudSelectItem T="string" Value="@icon"><MudIcon Icon="@MapLegendStyle.Svg(icon)" Size="Size.Small" /> @icon</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="string" Value="Tone" ValueChanged="tone => SetAsync(Label, Icon, tone)" Label="@Loc["NavMapSettingsTone"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+        <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoTone"]</MudSelectItem>
+        @foreach (var tone in MapLegendStyle.ToneNames)
+        {
+            <MudSelectItem T="string" Value="@tone"><span class="map-settings-swatch" style="@MapLegendStyle.Style(tone)"></span> @tone</MudSelectItem>
+        }
+    </MudSelect>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The room as the plan leaves it.</summary>
+    [Parameter, EditorRequired] public MapRoomDto Room { get; set; } = default!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string Label => MapPlan.Words(Room.Sign);
+    private string Icon => Room.Sign?.Icon ?? "";
+    private string Tone => Room.Sign?.Tone ?? "";
+
+    private Task SetAsync(string? label, string? icon, string? tone)
+    {
+        Plan.SetRoomSign(Room.Id, label ?? "", icon ?? "", tone ?? "");
+        return OnChanged.InvokeAsync();
+    }
+}
