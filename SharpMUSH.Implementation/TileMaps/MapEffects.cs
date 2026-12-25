@@ -114,7 +114,8 @@ public static class MapEffects
 		private MapPartDto? Part(MapEffectPart part, MapEffectSpec effect)
 		{
 			var settings = part.Of(effect);
-			if (settings.TryGetValue(MapDrawing.Strength, out var strength) && strength.Number <= 0) return null;
+			// The last night of a level counts, so one with strength 0 brings back the day after one before it.
+			if (settings.TryGetValue(MapDrawing.Strength, out var strength) && strength.Number <= 0 && part.Drawing != MapDrawing.Night) return null;
 			var drawn = new MapPartDto(part.Drawing.Id, settings);
 			if (part.Drawing == MapDrawing.Flock) return Sprite(settings["sprite"].Text) is { } sprite ? drawn with { Sprite = sprite } : null;
 			if (part.Drawing == MapDrawing.Script)

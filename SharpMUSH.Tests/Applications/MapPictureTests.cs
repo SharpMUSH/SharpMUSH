@@ -392,6 +392,8 @@ public sealed class MapPictureTests : IDisposable
 
 		var (light, dark) = (await PixelsAsync(byDay, spec), await PixelsAsync(byNight, spec));
 		await Assert.That(dark.Average(value => value)).IsLessThan(light.Average(value => value) - 20);
+		var restored = await SceneAsync(night, [("a", """{"kind":"night"}"""), ("b", """{"kind":"night","strength":0}""")]);
+		await Assert.That(await PixelsAsync(restored, spec)).IsEquivalentTo(light).Because("the last night of a level counts, one with strength 0 too");
 		await Assert.That(await PixelsAsync(byNight, spec with { Palette = "autumn" })).IsEquivalentTo(await PixelsAsync(byDay, spec with { Palette = "autumn" }));
 
 		static async Task<int[]> PixelsAsync(Scene scene, MapImageSpec spec) =>
