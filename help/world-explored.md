@@ -27,7 +27,7 @@ A world map can show each character only the places they have seen. The rest of 
 - [@world share]: copy what one character has seen to others
 - [worldexplored()]: check whether a character has seen a place, or how much of the map they have seen
 
-In the portal, pick Edit map. The setting is in the map's settings, and the Explored land section marks places as seen or not seen.
+In the portal, pick Edit map. The setting is on the Map tab, under Sight. The Explored tab marks places as seen or not seen.
 
 ::: seealso
 - [@world]
