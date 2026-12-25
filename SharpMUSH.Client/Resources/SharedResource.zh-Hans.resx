@@ -1876,7 +1876,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavClaimNameRequired" xml:space="preserve">
-    <value>请输入你要认领的角色名称。</value>
+    <value>请输入您要认领的角色名称。</value>
     <comment>MT</comment>
   </data>
   <data name="NavClaimPasswordRequired" xml:space="preserve">
@@ -1941,7 +1941,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavMailYouSent" xml:space="preserve">
-    <value>由你发送</value>
+    <value>由您发送</value>
     <comment>MT</comment>
   </data>
   <data name="NavMailReadFullMessage" xml:space="preserve">
@@ -3254,7 +3254,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolSceneLiveFeedDown" xml:space="preserve">
-    <value>实时姿态未能送达 — 正在重新连接。你发布的内容仍会被记录。</value>
+    <value>实时姿态未能送达 — 正在重新连接。您发布的内容仍会被记录。</value>
     <comment>MT</comment>
   </data>
   <data name="RolWaitingForActivity" xml:space="preserve">
@@ -3539,7 +3539,7 @@
     <value>只读</value>
   </data>
   <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
-    <value>你不能更改此属性。</value>
+    <value>您不能更改此属性。</value>
   </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>已删除 &amp;{0}。</value>
@@ -3660,22 +3660,22 @@
     <comment>MT</comment>
   </data>
   <data name="TermEvalTooltipAsYou" xml:space="preserve">
-    <value>以你的身份运行缓冲区，包括未保存的修改</value>
+    <value>以您的身份运行缓冲区，包括未保存的修改</value>
   </data>
   <data name="TermConsole" xml:space="preserve">
     <value>控制台</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleAsYou" xml:space="preserve">
-    <value>表达式以你的身份运行：%!、%# 和 me 都是你的角色。</value>
+    <value>表达式以您的身份运行：%!、%# 和 me 都是您的角色。</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleSemantics" xml:space="preserve">
-    <value>表达式以你的身份运行。▶ 以 {0} 的身份运行缓冲区，与 u() 相同：%! 和 me 是 {0}，%# 是你。</value>
+    <value>表达式以您的身份运行。▶ 以 {0} 的身份运行缓冲区，与 u() 相同：%! 和 me 是 {0}，%# 是您。</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleInputPlaceholder" xml:space="preserve">
-    <value>以你的身份求值表达式</value>
+    <value>以您的身份求值表达式</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleEvaluate" xml:space="preserve">
@@ -4711,10 +4711,10 @@
     <value>目前无人在线。</value>
   </data>
   <data name="NavCharYou" xml:space="preserve">
-    <value>你</value>
+    <value>您</value>
   </data>
   <data name="NavCharYourCharacters" xml:space="preserve">
-    <value>你的角色</value>
+    <value>您的角色</value>
   </data>
   <data name="NavCharCreate" xml:space="preserve">
     <value>创建角色</value>
@@ -4819,7 +4819,7 @@
     <value>发送举报</value>
   </data>
   <data name="NavGalleryReported" xml:space="preserve">
-    <value>你的举报已发送给管理人员。</value>
+    <value>您的举报已发送给管理人员。</value>
   </data>
   <data name="NavGalleryShowImage" xml:space="preserve">
     <value>显示图片</value>
@@ -4993,7 +4993,7 @@
     <value>偏好</value>
   </data>
   <data name="NavSettingsDescription" xml:space="preserve">
-    <value>你的账户、你的角色以及门户的外观。</value>
+    <value>您的账户、您的角色以及门户的外观。</value>
   </data>
   <data name="NavMailMessageCount" xml:space="preserve">
     <value>{count, plural, other {# 条消息}}</value>
@@ -5044,7 +5044,7 @@
     <value>正在进行</value>
   </data>
   <data name="NavScenesMine" xml:space="preserve">
-    <value>你的场景</value>
+    <value>您的场景</value>
   </data>
   <data name="NavScenesScheduled" xml:space="preserve">
     <value>已排期</value>
@@ -5071,7 +5071,7 @@
     <value>所有者已结束的场景。</value>
   </data>
   <data name="NavScenesMineNone" xml:space="preserve">
-    <value>登录并以某个角色行动，即可查看你参与过的场景。</value>
+    <value>登录并以某个角色行动，即可查看您参与过的场景。</value>
   </data>
   <data name="NavScenePrivate" xml:space="preserve">
     <value>私密</value>
@@ -5173,11 +5173,11 @@
     <value>场景中</value>
   </data>
   <data name="NavPlaySceneNotJoined" xml:space="preserve">
-    <value>你尚未加入此场景。加入后即可在此发表姿态。</value>
+    <value>您尚未加入此场景。加入后即可在此发表姿态。</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneFocusedElsewhere" xml:space="preserve">
-    <value>你的姿态会发往另一个场景。加入此场景即可在此发表姿态。</value>
+    <value>您的姿态会发往另一个场景。加入此场景即可在此发表姿态。</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneHere" xml:space="preserve">
@@ -5206,7 +5206,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneJoinFailed" xml:space="preserve">
-    <value>游戏未允许你加入此场景。</value>
+    <value>游戏未允许您加入此场景。</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneLeave" xml:space="preserve">
@@ -5246,7 +5246,7 @@
     <value>这个房间里没有正在进行的场景。</value>
   </data>
   <data name="NavPlayChannelsEmpty" xml:space="preserve">
-    <value>你还没有加入任何频道。</value>
+    <value>您还没有加入任何频道。</value>
   </data>
   <data name="NavPlayChannelsBrowse" xml:space="preserve">
     <value>浏览频道</value>
@@ -5330,7 +5330,7 @@
     <value>组名最多 {0} 个字符。</value>
   </data>
   <data name="NavPlayGroupNameTaken" xml:space="preserve">
-    <value>你已有同名的组。</value>
+    <value>您已有同名的组。</value>
   </data>
   <data name="NavPlayGroupTooFewChannels" xml:space="preserve">
     <value>请至少选择 {1} 个频道。</value>
@@ -5357,7 +5357,7 @@
     <value>{1}（{0}）：{2}</value>
   </data>
   <data name="NavPlayChannelsNone" xml:space="preserve">
-    <value>没有你能看到的频道。</value>
+    <value>没有您能看到的频道。</value>
   </data>
   <data name="NavPlayChannelsMembers" xml:space="preserve">
     <value>{count, plural, other {# 名成员}}</value>
@@ -5369,7 +5369,7 @@
     <value>屏蔽 #{0}</value>
   </data>
   <data name="NavPlayChannelsGagged" xml:space="preserve">
-    <value>已屏蔽：你仍在频道中，但听不到任何消息。选择以重新收听。</value>
+    <value>已屏蔽：您仍在频道中，但听不到任何消息。选择以重新收听。</value>
   </data>
   <data name="NavPlayChannelsGagHint" xml:space="preserve">
     <value>屏蔽：留在频道中，但不接收任何消息。</value>
@@ -5465,7 +5465,7 @@
     <value>描述发生了什么…</value>
   </data>
   <data name="NavPlayPlaceholderPose" xml:space="preserve">
-    <value>描述你的动作…</value>
+    <value>描述您的动作…</value>
   </data>
   <data name="NavPlayPlaceholderOoc" xml:space="preserve">
     <value>场外发言…</value>
@@ -5555,7 +5555,7 @@
     <value>显示输入示例</value>
   </data>
   <data name="NavShowInputExamplesTooltip" xml:space="preserve">
-    <value>在空的输入框中显示示例：主输入框中显示可尝试的命令，频道或对话中显示消息的接收者。关闭后，输入框保持空白。保存在你的账户中。</value>
+    <value>在空的输入框中显示示例：主输入框中显示可尝试的命令，频道或对话中显示消息的接收者。关闭后，输入框保持空白。保存在您的账户中。</value>
   </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>发送给 {0}</value>
@@ -5615,11 +5615,11 @@
     <value>本游戏未启用场景系统。</value>
   </data>
   <data name="RolPriorityHelper" xml:space="preserve">
-    <value>在层级中的位置。你只能管理低于你最高角色的角色。</value>
+    <value>在层级中的位置。您只能管理低于您最高角色的角色。</value>
     <comment>MT</comment>
   </data>
   <data name="RolResolutionExplanation" xml:space="preserve">
-    <value>你持有的任何允许某项权限的角色都会授予该权限，无论优先级如何；拒绝只会阻止没有任何角色允许的权限。账户例外优先于所有角色，允许“管理员”的角色授予一切权限。优先级只决定谁管理谁：你只能更改低于你最高角色的角色和账户，并且只能授予你自己拥有的权限。</value>
+    <value>您持有的任何允许某项权限的角色都会授予该权限，无论优先级如何；拒绝只会阻止没有任何角色允许的权限。账户例外优先于所有角色，允许“管理员”的角色授予一切权限。优先级只决定谁管理谁：您只能更改低于您最高角色的角色和账户，并且只能授予您自己拥有的权限。</value>
     <comment>MT</comment>
   </data>
   <data name="RolOverrides" xml:space="preserve">
@@ -5843,13 +5843,13 @@
     <value>删除</value>
   </data>
   <data name="RolAccessYou" xml:space="preserve">
-    <value>你</value>
+    <value>您</value>
   </data>
   <data name="RolAccessHeld" xml:space="preserve">
-    <value>你拥有此权限</value>
+    <value>您拥有此权限</value>
   </data>
   <data name="RolAccessNotHeld" xml:space="preserve">
-    <value>你没有此权限</value>
+    <value>您没有此权限</value>
   </data>
   <data name="RolAccessCharacterOverride" xml:space="preserve">
     <value>角色例外</value>
@@ -5864,10 +5864,10 @@
     <value>未知权限</value>
   </data>
   <data name="RolAccessOwnerNote" xml:space="preserve">
-    <value>你是此游戏的所有者，因此无论权限组如何设置，你都拥有所有权限。</value>
+    <value>您是此游戏的所有者，因此无论权限组如何设置，您都拥有所有权限。</value>
   </data>
   <data name="RolAccessAdministratorNote" xml:space="preserve">
-    <value>你的某个权限组允许“管理员”，因此你拥有所有权限。</value>
+    <value>您的某个权限组允许“管理员”，因此您拥有所有权限。</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
     <value>添加权限…</value>
@@ -5981,11 +5981,11 @@
     <value>此场景未在进行，因此不接受动作。</value>
   </data>
   <data name="RolComposeNoPermission" xml:space="preserve">
-    <value>你可以观看此场景，但你的角色无法在其中发言：这需要 scene.join 和 scene.pose 权限。</value>
+    <value>您可以观看此场景，但您的角色无法在其中发言：这需要 scene.join 和 scene.pose 权限。</value>
     <comment>MT</comment>
   </data>
   <data name="RolComposeRefused" xml:space="preserve">
-    <value>游戏没有记录你的发言。</value>
+    <value>游戏没有记录您的发言。</value>
     <comment>MT</comment>
   </data>
   <data name="RolModeIc" xml:space="preserve">
@@ -6061,7 +6061,7 @@
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeyRemoveConfirm" xml:space="preserve">
-    <value>此通行密钥将无法再登录你的账户。</value>
+    <value>此通行密钥将无法再登录您的账户。</value>
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeyCreatedOn" xml:space="preserve">
@@ -6100,7 +6100,7 @@
     <value>为每个角色设置自己的主题和强调色，一眼就能分清他们的窗口。外观随角色保存，在任何设备上都会跟随。</value>
   </data>
   <data name="NavThemeNoCharacters" xml:space="preserve">
-    <value>将角色关联到你的账户，即可为其设置专属外观。</value>
+    <value>将角色关联到您的账户，即可为其设置专属外观。</value>
   </data>
   <data name="NavThemeActing" xml:space="preserve">
     <value>正在游玩</value>
@@ -6121,7 +6121,7 @@
     <value>自定义颜色</value>
   </data>
   <data name="NavThemeAccentAdjusted" xml:space="preserve">
-    <value>你的强调色在这里会显示得稍亮或稍暗，以便在此主题上保持可读。</value>
+    <value>您的强调色在这里会显示得稍亮或稍暗，以便在此主题上保持可读。</value>
   </data>
   <data name="NavThemeSaveFailed" xml:space="preserve">
     <value>无法保存：{0}</value>
@@ -6169,16 +6169,16 @@
     <value>无法辨色</value>
   </data>
   <data name="NavThemeVisionNote" xml:space="preserve">
-    <value>浏览器不会报告色盲情况，请在这里选择你的色觉。未选择主题时，你会得到一个匹配的主题，并跟随设备的浅色或深色设置。</value>
+    <value>浏览器不会报告色盲情况，请在这里选择您的色觉。未选择主题时，您会得到一个匹配的主题，并跟随设备的浅色或深色设置。</value>
   </data>
   <data name="NavThemeVisionFollows" xml:space="preserve">
-    <value>你的主题会跟随设备的浅色或深色设置，并使用为此色觉挑选的颜色。</value>
+    <value>您的主题会跟随设备的浅色或深色设置，并使用为此色觉挑选的颜色。</value>
   </data>
   <data name="NavThemeVisionKept" xml:space="preserve">
-    <value>你选择的主题保持不变，但其状态色和代码色会换成你能区分的颜色。选择匹配的主题即可更换其余部分。</value>
+    <value>您选择的主题保持不变，但其状态色和代码色会换成您能区分的颜色。选择匹配的主题即可更换其余部分。</value>
   </data>
   <data name="NavThemeVisionDefault" xml:space="preserve">
-    <value>匹配你的色觉（{0}）</value>
+    <value>匹配您的色觉（{0}）</value>
   </data>
   <data name="RolScheduleScene" xml:space="preserve">
     <value>安排场景</value>
@@ -6209,7 +6209,7 @@
     <value>此场景尚未开始。场景开始后即开始记录。</value>
   </data>
   <data name="RolSceneScheduledUnidentified" xml:space="preserve">
-    <value>场景已加入日程，但同一时刻还为你安排了另一个场景，因此未设置其简介和隐私。请在两个场景的页面中分别检查。</value>
+    <value>场景已加入日程，但同一时刻还为您安排了另一个场景，因此未设置其简介和隐私。请在两个场景的页面中分别检查。</value>
   </data>
   <data name="RolSceneAboutToggle" xml:space="preserve">
     <value>详情与角色</value>
@@ -6279,7 +6279,7 @@
     <value>读屏模式</value>
   </data>
   <data name="NavScreenReaderModeTooltip" xml:space="preserve">
-    <value>在此浏览器中使用读屏软件游玩：出口的字母快捷键会关闭，你自己输入的命令不会被朗读，Alt 加数字可重读最近的一行（Alt+1 为最新一行），并告知游戏，以便省略用字符绘制的图片。</value>
+    <value>在此浏览器中使用读屏软件游玩：出口的字母快捷键会关闭，您自己输入的命令不会被朗读，Alt 加数字可重读最近的一行（Alt+1 为最新一行），并告知游戏，以便省略用字符绘制的图片。</value>
   </data>
   <data name="NavEchoCommands" xml:space="preserve">
     <value>显示我的命令</value>
@@ -6288,7 +6288,7 @@
     <value>按此宽度换行</value>
   </data>
   <data name="NavWrapAtWidthTooltip" xml:space="preserve">
-    <value>无论窗口多宽，行都在你设置的宽度处换行，游戏也会收到这个宽度。关闭时，比最大字号所能填满的更宽的窗口会显示更多列。</value>
+    <value>无论窗口多宽，行都在您设置的宽度处换行，游戏也会收到这个宽度。关闭时，比最大字号所能填满的更宽的窗口会显示更多列。</value>
   </data>
   <data name="NavInputMaxLines" xml:space="preserve">
     <value>输入行数</value>
@@ -6303,7 +6303,7 @@
     <value>游戏发送的未指定尺寸的图片最大可显示多大：任何一边都不超过字号的这么多倍，且不会比输出区域更宽。指定了尺寸的图片保持原尺寸。保存在此浏览器中。</value>
   </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
-    <value>在输出中显示你发送的每条命令。关闭后会隐藏它们，包括已显示的。保存在此浏览器中。</value>
+    <value>在输出中显示您发送的每条命令。关闭后会隐藏它们，包括已显示的。保存在此浏览器中。</value>
   </data>
   <data name="NavShowPages" xml:space="preserve">
     <value>显示私信</value>
@@ -6507,11 +6507,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarTitle" xml:space="preserve">
-    <value>将日程添加到你的日历</value>
+    <value>将日程添加到您的日历</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarSub" xml:space="preserve">
-    <value>你的日历应用会按你的本地时间显示每个场景，并每小时检查一次更新。</value>
+    <value>您的日历应用会按您的本地时间显示每个场景，并每小时检查一次更新。</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarClose" xml:space="preserve">
@@ -6527,7 +6527,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarPrivate" xml:space="preserve">
-    <value>你的私人链接</value>
+    <value>您的私人链接</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarPrivateHint" xml:space="preserve">
@@ -6539,11 +6539,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarShownOnce" xml:space="preserve">
-    <value>此地址只显示这一次。离开页面前，请将它复制到你的日历应用中。</value>
+    <value>此地址只显示这一次。离开页面前，请将它复制到您的日历应用中。</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMadeOn" xml:space="preserve">
-    <value>你于 {0} 创建了私人链接。新建一个链接即可再次看到地址；旧链接将失效。</value>
+    <value>您于 {0} 创建了私人链接。新建一个链接即可再次看到地址；旧链接将失效。</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMake" xml:space="preserve">
@@ -6770,10 +6770,10 @@
     <comment>MT</comment>
   </data>
   <data name="RolSceneNoticeOnlyYou" xml:space="preserve">
-    <value>只有你能看到这条。</value>
+    <value>只有您能看到这条。</value>
   </data>
   <data name="RolSceneNotices" xml:space="preserve">
-    <value>发给你的通知</value>
+    <value>发给您的通知</value>
   </data>
   <data name="NavPaletteGroupInput" xml:space="preserve">
     <value>此提示</value>
@@ -6866,7 +6866,7 @@
     <value>管理账号的登录方式。现有的角色密码仍可使用。移除或更改登录方式会使其他会话退出登录。</value>
   </data>
   <data name="AuthLegacyUpgradeBody" xml:space="preserve">
-    <value>添加其他登录方式前，请使用属于你的角色的密码设置账号密码。使用角色密码登录账号的功能将保持启用。</value>
+    <value>添加其他登录方式前，请使用属于您的角色的密码设置账号密码。使用角色密码登录账号的功能将保持启用。</value>
   </data>
   <data name="AuthCharacterPassword" xml:space="preserve">
     <value>角色密码</value>
@@ -9815,13 +9815,13 @@
     <value>账号密码</value>
   </data>
   <data name="AuthUnlinkIdentityConfirm" xml:space="preserve">
-    <value>你将无法再使用 {0} 登录。之后可以重新关联。</value>
+    <value>您将无法再使用 {0} 登录。之后可以重新关联。</value>
   </data>
   <data name="AuthRemovePasswordConfirmTitle" xml:space="preserve">
     <value>移除账号密码？</value>
   </data>
   <data name="AuthRemovePasswordConfirm" xml:space="preserve">
-    <value>你将改用通行密钥或已关联的服务登录。之后可以重新设置密码。</value>
+    <value>您将改用通行密钥或已关联的服务登录。之后可以重新设置密码。</value>
   </data>
   <data name="GuideIdentityIntroductionExample" xml:space="preserve">
     <value>一座雨水与旧秘密之城，每个故事都从酒馆开始。</value>
@@ -9851,7 +9851,7 @@
     <value>在门户上试用 {0}</value>
   </data>
   <data name="NavThemeTrying" xml:space="preserve">
-    <value>正在为 {1} 试用 {0}。在你保留之前不会保存任何内容。</value>
+    <value>正在为 {1} 试用 {0}。在您保留之前不会保存任何内容。</value>
   </data>
   <data name="NavThemeTryKeep" xml:space="preserve">
     <value>保留</value>
@@ -9884,7 +9884,7 @@
     <value>主题背景保持静止，页面上不会有滑动或旋转。设备要求减少动态效果时始终开启。</value>
   </data>
   <data name="MailSentEmpty" xml:space="preserve">
-    <value>你发送的邮件都已不在任何邮箱中。</value>
+    <value>您发送的邮件都已不在任何邮箱中。</value>
   </data>
   <data name="MailSentRead" xml:space="preserve">
     <value>已读</value>
@@ -9947,7 +9947,7 @@
     <value>已邀请</value>
   </data>
   <data name="RolSceneInviteHidden" xml:space="preserve">
-    <value>私密且仅限受邀：只有你、场景中的玩家、你邀请的玩家以及游戏的巫师能看到这个场景。</value>
+    <value>私密且仅限受邀：只有您、场景中的玩家、您邀请的玩家以及游戏的巫师能看到这个场景。</value>
   </data>
   <data name="RolSceneUninvite" xml:space="preserve">
     <value>撤回 {0} 的邀请</value>
@@ -10001,7 +10001,7 @@
     <value>游戏偏好</value>
   </data>
   <data name="PrefIntro" xml:space="preserve">
-    <value>游戏的扩展包允许你选择的设置。保存在账户上的设置在每台电脑和每个角色上都相同；其余的属于你正在扮演的角色。</value>
+    <value>游戏的扩展包允许您选择的设置。保存在账户上的设置在每台电脑和每个角色上都相同；其余的属于您正在扮演的角色。</value>
   </data>
   <data name="PrefNone" xml:space="preserve">
     <value>此游戏中没有扩展包提供可选的偏好。</value>
@@ -10013,10 +10013,10 @@
     <value>角色</value>
   </data>
   <data name="PrefOnAccountNote" xml:space="preserve">
-    <value>保存在你的账户上：每台电脑和每个角色都相同。</value>
+    <value>保存在您的账户上：每台电脑和每个角色都相同。</value>
   </data>
   <data name="PrefOnCharacterNote" xml:space="preserve">
-    <value>保存在你正在扮演的角色上。</value>
+    <value>保存在您正在扮演的角色上。</value>
   </data>
   <data name="PrefResetKey" xml:space="preserve">
     <value>将 {0} 恢复为默认值</value>
@@ -10061,7 +10061,7 @@
     <value>提醒</value>
   </data>
   <data name="TermHlIntro" xml:space="preserve">
-    <value>规则会在游戏发送的每一行新内容中查找文本。它可以为整行或仅匹配的部分着色或设置样式、播放声音，或在此标签页处于后台时显示通知。在“高级”中，规则还可以隐藏某行，或用其他文本代替匹配的内容。你的规则保存在你的账户中。</value>
+    <value>规则会在游戏发送的每一行新内容中查找文本。它可以为整行或仅匹配的部分着色或设置样式、播放声音，或在此标签页处于后台时显示通知。在“高级”中，规则还可以隐藏某行，或用其他文本代替匹配的内容。您的规则保存在您的账户中。</value>
   </data>
   <data name="TermHlAllowNotifications" xml:space="preserve">
     <value>尚未询问浏览器是否允许此页面显示通知。</value>
@@ -10088,7 +10088,7 @@
     <value>查找</value>
   </data>
   <data name="TermHlPatternExample" xml:space="preserve">
-    <value>例如：你的名字</value>
+    <value>例如：您的名字</value>
   </data>
   <data name="TermHlMatch" xml:space="preserve">
     <value>解读方式</value>
@@ -10340,7 +10340,7 @@
     <value>频道前缀</value>
   </data>
   <data name="NavShortcutNotKept" xml:space="preserve">
-    <value>你的账户没有保存这些设置。在此页面重新加载之前它们仍然有效。</value>
+    <value>您的账户没有保存这些设置。在此页面重新加载之前它们仍然有效。</value>
   </data>
   <data name="NavShortcutLeadsHelp" xml:space="preserve">
     <value>以前缀开头的一行，其余内容会发送到对应频道。以字母或数字结尾的前缀后面需要加一个空格。以 {0} 开头则去掉 {0} 后按输入原样发送。</value>
@@ -10403,7 +10403,7 @@
     <value>转义字符不能是 {0}，MUSH 命令以它开头。</value>
   </data>
   <data name="NavClientCharacters" xml:space="preserve">
-    <value>你的角色</value>
+    <value>您的角色</value>
   </data>
   <data name="NavClientNewLines" xml:space="preserve">
     <value>新行</value>
@@ -10432,7 +10432,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>运行一条命令，并读取它所触及的、你控制的每个对象的调试输出，包括 {0} 的对象。不会更改任何标志。</value>
+    <value>运行一条命令，并读取它所触及的、您控制的每个对象的调试输出，包括 {0} 的对象。不会更改任何标志。</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
@@ -10448,7 +10448,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>它在门户的后台终端中运行，因此你的游戏终端中不会显示任何内容。命令排入队列的所有内容运行完毕后，输出即完整。</value>
+    <value>它在门户的后台终端中运行，因此您的游戏终端中不会显示任何内容。命令排入队列的所有内容运行完毕后，输出即完整。</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10532,7 +10532,7 @@
     <value>移回私信</value>
   </data>
   <data name="RolMoveSceneHere" xml:space="preserve">
-    <value>把场景移到你所在的地方</value>
+    <value>把场景移到您所在的地方</value>
   </data>
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>场景未移动。</value>
@@ -10574,7 +10574,7 @@
     <value>以 {0} 登录</value>
   </data>
   <data name="AuthSignInStarNote" xml:space="preserve">
-    <value>新标签页以加星标的角色登录；没有星标时以你的第一个角色登录。已在扮演角色的标签页保持不变。</value>
+    <value>新标签页以加星标的角色登录；没有星标时以您的第一个角色登录。已在扮演角色的标签页保持不变。</value>
   </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>透明度</value>

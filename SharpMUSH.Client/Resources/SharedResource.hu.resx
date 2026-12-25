@@ -512,7 +512,7 @@
     <comment>MT</comment>
   </data>
   <data name="AuthUnlinkConfirmTitle" xml:space="preserve">
-    <value>Leválasztod: {0}?</value>
+    <value>Leválasztja: {0}?</value>
     <comment>MT</comment>
   </data>
   <data name="AuthUnlinkConfirm" xml:space="preserve">
@@ -3142,7 +3142,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolCategoriesHelp" xml:space="preserve">
-    <value>A szerepköröknek és az egyéni jogosultságoknak külön kategórialistájuk van, és ez az oldal aszerint csoportosítja őket. Hozz létre egy kategóriát, mielőtt bármit beleteszel. Az a kategória, amely még tartalmaz valamit, nem törölhető. A játékban: @role/category és @permission/category.</value>
+    <value>A szerepköröknek és az egyéni jogosultságoknak külön kategórialistájuk van, és ez az oldal aszerint csoportosítja őket. Hozzon létre egy kategóriát, mielőtt bármit beletesz. Az a kategória, amely még tartalmaz valamit, nem törölhető. A játékban: @role/category és @permission/category.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCategoryDescriptionLabel" xml:space="preserve">
@@ -3254,7 +3254,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolSceneLiveFeedDown" xml:space="preserve">
-    <value>Az élő pózok nem érkeznek meg – újracsatlakozás folyamatban. Amit beküldesz, azt akkor is rögzítjük.</value>
+    <value>Az élő pózok nem érkeznek meg – újracsatlakozás folyamatban. Amit beküld, azt akkor is rögzítjük.</value>
     <comment>MT</comment>
   </data>
   <data name="RolWaitingForActivity" xml:space="preserve">
@@ -3539,7 +3539,7 @@
     <value>Csak olvasható</value>
   </data>
   <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
-    <value>Ezt az attribútumot nem módosíthatod.</value>
+    <value>Ezt az attribútumot nem módosíthatja.</value>
   </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>&amp;{0} törölve.</value>
@@ -3660,22 +3660,22 @@
     <comment>MT</comment>
   </data>
   <data name="TermEvalTooltipAsYou" xml:space="preserve">
-    <value>A puffer futtatása a saját nevedben, a mentetlen változtatásokkal együtt</value>
+    <value>A puffer futtatása a saját nevében, a mentetlen változtatásokkal együtt</value>
   </data>
   <data name="TermConsole" xml:space="preserve">
     <value>Konzol</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleAsYou" xml:space="preserve">
-    <value>A kifejezések a nevedben futnak: %!, %# és me a karaktered.</value>
+    <value>A kifejezések az Ön nevében futnak: %!, %# és me a karaktere.</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleSemantics" xml:space="preserve">
-    <value>A kifejezések a nevedben futnak. A ▶ a puffert {0} nevében futtatja, ahogy az u() tenné: %! és me {0}, %# te vagy.</value>
+    <value>A kifejezések az Ön nevében futnak. A ▶ a puffert {0} nevében futtatja, ahogy az u() tenné: %! és me {0}, %# Ön.</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleInputPlaceholder" xml:space="preserve">
-    <value>Kifejezés kiértékelése a nevedben</value>
+    <value>Kifejezés kiértékelése az Ön nevében</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleEvaluate" xml:space="preserve">
@@ -4711,10 +4711,10 @@
     <value>Senki sincs online.</value>
   </data>
   <data name="NavCharYou" xml:space="preserve">
-    <value>te</value>
+    <value>Ön</value>
   </data>
   <data name="NavCharYourCharacters" xml:space="preserve">
-    <value>Karaktereid</value>
+    <value>Az Ön karakterei</value>
   </data>
   <data name="NavCharCreate" xml:space="preserve">
     <value>Karakter létrehozása</value>
@@ -4819,7 +4819,7 @@
     <value>Jelentés küldése</value>
   </data>
   <data name="NavGalleryReported" xml:space="preserve">
-    <value>A jelentésedet elküldtük a stábnak.</value>
+    <value>A jelentését elküldtük a stábnak.</value>
   </data>
   <data name="NavGalleryShowImage" xml:space="preserve">
     <value>Kép megjelenítése</value>
@@ -4831,7 +4831,7 @@
     <value>Címkék</value>
   </data>
   <data name="NavGalleryTagsHelp" xml:space="preserve">
-    <value>A címkéket vesszővel válaszd el.</value>
+    <value>A címkéket vesszővel válassza el.</value>
   </data>
   <data name="NavGalleryWarning" xml:space="preserve">
     <value>Tartalmi figyelmeztetés</value>
@@ -4867,7 +4867,7 @@
     <value>Új kép feltöltése</value>
   </data>
   <data name="NavPickerFromGallery" xml:space="preserve">
-    <value>Vagy válassz a galériából</value>
+    <value>Vagy válasszon a galériából</value>
   </data>
   <data name="NavPickerGalleryEmpty" xml:space="preserve">
     <value>A galériában még nincs kép.</value>
@@ -4993,7 +4993,7 @@
     <value>Beállítások</value>
   </data>
   <data name="NavSettingsDescription" xml:space="preserve">
-    <value>A fiókod, a karaktereid és a portál megjelenése.</value>
+    <value>A fiókja, a karakterei és a portál megjelenése.</value>
   </data>
   <data name="NavMailMessageCount" xml:space="preserve">
     <value>{count, plural, one {# üzenet} other {# üzenet}}</value>
@@ -5071,7 +5071,7 @@
     <value>Jelenetek, amelyeket a tulajdonosuk lezárt.</value>
   </data>
   <data name="NavScenesMineNone" xml:space="preserve">
-    <value>Jelentkezz be, és válassz karaktert, hogy lásd a jeleneteket, amelyekben részt vettél.</value>
+    <value>Jelentkezzen be, és válasszon karaktert, hogy lássa a jeleneteket, amelyekben részt vett.</value>
   </data>
   <data name="NavScenePrivate" xml:space="preserve">
     <value>privát</value>
@@ -5173,11 +5173,11 @@
     <value>Jelenetben</value>
   </data>
   <data name="NavPlaySceneNotJoined" xml:space="preserve">
-    <value>Még nem csatlakoztál ehhez a jelenethez. Csatlakozz, hogy itt pózolhass.</value>
+    <value>Még nem csatlakozott ehhez a jelenethez. Csatlakozzon, hogy itt pózolhasson.</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneFocusedElsewhere" xml:space="preserve">
-    <value>A pózaid egy másik jelenetbe kerülnek. Csatlakozz ehhez, hogy itt pózolhass.</value>
+    <value>A pózai egy másik jelenetbe kerülnek. Csatlakozzon ehhez, hogy itt pózolhasson.</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneHere" xml:space="preserve">
@@ -5196,7 +5196,7 @@
     <value>Vendégként játszol</value>
   </data>
   <data name="NavPlayGuestDetail" xml:space="preserve">
-    <value>Hozz létre fiókot, hogy saját karaktered lehessen.</value>
+    <value>Hozzon létre fiókot, hogy saját karaktere lehessen.</value>
   </data>
   <data name="NavPlayGuestCreateAccount" xml:space="preserve">
     <value>Fiók létrehozása</value>
@@ -5206,7 +5206,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneJoinFailed" xml:space="preserve">
-    <value>A játék nem engedte, hogy csatlakozz ehhez a jelenethez.</value>
+    <value>A játék nem engedte, hogy csatlakozzon ehhez a jelenethez.</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneLeave" xml:space="preserve">
@@ -5222,7 +5222,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneRowNotJoined" xml:space="preserve">
-    <value>Nem csatlakoztál</value>
+    <value>Nem csatlakozott</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneGoInactive" xml:space="preserve">
@@ -5246,7 +5246,7 @@
     <value>Ebben a szobában nem fut jelenet.</value>
   </data>
   <data name="NavPlayChannelsEmpty" xml:space="preserve">
-    <value>Még egy csatornához sem csatlakoztál.</value>
+    <value>Még egy csatornához sem csatlakozott.</value>
   </data>
   <data name="NavPlayChannelsBrowse" xml:space="preserve">
     <value>Csatornák böngészése</value>
@@ -5315,7 +5315,7 @@
     <value>Csatornák</value>
   </data>
   <data name="NavPlayGroupNoChannels" xml:space="preserve">
-    <value>Előbb csatlakozz egy csatornához, hogy csoportba tehesd.</value>
+    <value>Előbb csatlakozzon egy csatornához, hogy csoportba tehesse.</value>
   </data>
   <data name="NavPlayGroupNotOn" xml:space="preserve">
     <value>nem vagy tag</value>
@@ -5324,25 +5324,25 @@
     <value>Csoport törlése</value>
   </data>
   <data name="NavPlayGroupNameMissing" xml:space="preserve">
-    <value>Adj nevet a csoportnak.</value>
+    <value>Adjon nevet a csoportnak.</value>
   </data>
   <data name="NavPlayGroupNameTooLong" xml:space="preserve">
     <value>Egy csoport neve legfeljebb {0} karakter lehet.</value>
   </data>
   <data name="NavPlayGroupNameTaken" xml:space="preserve">
-    <value>Már van ilyen nevű csoportod.</value>
+    <value>Már van ilyen nevű csoportja.</value>
   </data>
   <data name="NavPlayGroupTooFewChannels" xml:space="preserve">
-    <value>Válassz legalább {1} csatornát.</value>
+    <value>Válasszon legalább {1} csatornát.</value>
   </data>
   <data name="NavPlayGroupTooManyChannels" xml:space="preserve">
     <value>Egy csoportban legfeljebb {3} csatorna lehet.</value>
   </data>
   <data name="NavPlayGroupTooMany" xml:space="preserve">
-    <value>Legfeljebb {2} csoportod lehet.</value>
+    <value>Legfeljebb {2} csoportja lehet.</value>
   </data>
   <data name="NavPlayGroupNotSaved" xml:space="preserve">
-    <value>A csoportot nem sikerült menteni. Próbáld újra.</value>
+    <value>A csoportot nem sikerült menteni. Próbálja újra.</value>
   </data>
   <data name="NavPlayGroupSendTo" xml:space="preserve">
     <value>Célcsatorna</value>
@@ -5357,7 +5357,7 @@
     <value>{1} – {0}: {2}</value>
   </data>
   <data name="NavPlayChannelsNone" xml:space="preserve">
-    <value>Nincs olyan csatorna, amelyet láthatsz.</value>
+    <value>Nincs olyan csatorna, amelyet láthat.</value>
   </data>
   <data name="NavPlayChannelsMembers" xml:space="preserve">
     <value>{count, plural, one {# tag} other {# tag}}</value>
@@ -5369,16 +5369,16 @@
     <value>Némítás: #{0}</value>
   </data>
   <data name="NavPlayChannelsGagged" xml:space="preserve">
-    <value>Némítva: a csatornán maradsz, de semmit sem hallasz. Válaszd ki, hogy újra halld.</value>
+    <value>Némítva: a csatornán marad, de semmit sem hall. Válassza ki, hogy újra hallja.</value>
   </data>
   <data name="NavPlayChannelsGagHint" xml:space="preserve">
-    <value>Némítás: maradj a csatornán, de ne hallj semmit.</value>
+    <value>Némítás: maradjon a csatornán, de ne halljon semmit.</value>
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>A játék nem hajtotta végre ezt a változtatást.</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
-    <value>Még nincs privát üzenet. Írd be: `page &lt;név&gt;=&lt;üzenet&gt;`, ha privátban írnál valakinek.</value>
+    <value>Még nincs privát üzenet. Írja be: `page &lt;név&gt;=&lt;üzenet&gt;`, ha privátban írnál valakinek.</value>
   </data>
   <data name="NavPlayHereCount" xml:space="preserve">
     <value>{count, plural, other {# itt}}</value>
@@ -5414,10 +5414,10 @@
     <value>Elhagyja a jelenetet</value>
   </data>
   <data name="NavPlayGo" xml:space="preserve">
-    <value>Menj</value>
+    <value>Ugrás</value>
   </data>
   <data name="NavPlayLook" xml:space="preserve">
-    <value>Nézd meg</value>
+    <value>Megnézés</value>
   </data>
   <data name="NavPlayStay" xml:space="preserve">
     <value>Maradok</value>
@@ -5462,16 +5462,16 @@
     <value>Parancs</value>
   </data>
   <data name="NavPlayPlaceholderEmit" xml:space="preserve">
-    <value>Írd le, mi történik…</value>
+    <value>Írja le, mi történik…</value>
   </data>
   <data name="NavPlayPlaceholderPose" xml:space="preserve">
-    <value>Írd le, mit csinálsz…</value>
+    <value>Írja le, mit csinál…</value>
   </data>
   <data name="NavPlayPlaceholderOoc" xml:space="preserve">
     <value>Szerepen kívül…</value>
   </data>
   <data name="NavPlayPlaceholderCommand" xml:space="preserve">
-    <value>Írj be egy parancsot…</value>
+    <value>Írjon be egy parancsot…</value>
   </data>
   <data name="NavPlayComposerBreaks" xml:space="preserve">
     <value>Sortörés %r-ként</value>
@@ -5483,13 +5483,13 @@
     <value>Minden nem üres sor külön megy. Kattintson, ha a sortöréseket %r-ként szeretné küldeni.</value>
   </data>
   <data name="NavPlayComposerRawOn" xml:space="preserve">
-    <value>Amit beírsz, softcode-ként megy el.</value>
+    <value>Amit beír, softcode-ként megy el.</value>
   </data>
   <data name="NavPlayComposerRawOff" xml:space="preserve">
-    <value>Amit beírsz, úgy megy el, ahogy látod.</value>
+    <value>Amit beír, úgy megy el, ahogy látja.</value>
   </data>
   <data name="NavPlayComposerRawLookalike" xml:space="preserve">
-    <value>Ez softcode-nak tűnik ({0}). Válaszd a Softcode-ot, hogy softcode-ként küldd el.</value>
+    <value>Ez softcode-nak tűnik ({0}). Válassza a Softcode-ot, hogy softcode-ként küldje el.</value>
   </data>
   <data name="NavPlayComposerRawCommand" xml:space="preserve">
     <value>A parancsok mindig softcode-ként mennek el.</value>
@@ -5522,7 +5522,7 @@
     <value>Játékrészek</value>
   </data>
   <data name="NavPlayNobodyElseHere" xml:space="preserve">
-    <value>Rajtad kívül senki sincs itt.</value>
+    <value>Önön kívül senki sincs itt.</value>
   </data>
   <data name="LayAppScope" xml:space="preserve">
     <value>Elrendezési hatókör</value>
@@ -5555,7 +5555,7 @@
     <value>Beviteli példák megjelenítése</value>
   </data>
   <data name="NavShowInputExamplesTooltip" xml:space="preserve">
-    <value>Példát mutat az üres beviteli mezőben: kipróbálható parancsokat a fő mezőben, a címzettet egy csatornában vagy beszélgetésben. Kikapcsolva a mezők üresek maradnak. A fiókodhoz mentve.</value>
+    <value>Példát mutat az üres beviteli mezőben: kipróbálható parancsokat a fő mezőben, a címzettet egy csatornában vagy beszélgetésben. Kikapcsolva a mezők üresek maradnak. A fiókjához mentve.</value>
   </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Üzenet ide: {0}</value>
@@ -5615,11 +5615,11 @@
     <value>A jelenetrendszer nincs bekapcsolva ebben a játékban.</value>
   </data>
   <data name="RolPriorityHelper" xml:space="preserve">
-    <value>Hely a hierarchiában. Csak a legmagasabb szerepköröd alatti szerepköröket kezelheted.</value>
+    <value>Hely a hierarchiában. Csak a legmagasabb szerepköre alatti szerepköröket kezelheti.</value>
     <comment>MT</comment>
   </data>
   <data name="RolResolutionExplanation" xml:space="preserve">
-    <value>Bármely szerepköröd, amely engedélyez egy jogosultságot, megadja azt, a prioritástól függetlenül; a Tiltás csak azt blokkolja, amit egyik szerepkör sem engedélyez. A fiókra vonatkozó kivétel minden szerepkört felülír, és az Adminisztrátort engedélyező szerepkör mindent megad. A prioritás csak azt dönti el, ki kit kezel: csak a legmagasabb szerepköröd alatti szerepköröket és fiókokat módosíthatod, és csak azt engedélyezheted, amivel rendelkezel.</value>
+    <value>Bármely szerepköre, amely engedélyez egy jogosultságot, megadja azt, a prioritástól függetlenül; a Tiltás csak azt blokkolja, amit egyik szerepkör sem engedélyez. A fiókra vonatkozó kivétel minden szerepkört felülír, és az Adminisztrátort engedélyező szerepkör mindent megad. A prioritás csak azt dönti el, ki kit kezel: csak a legmagasabb szerepköre alatti szerepköröket és fiókokat módosíthatja, és csak azt engedélyezheti, amivel rendelkezik.</value>
     <comment>MT</comment>
   </data>
   <data name="RolOverrides" xml:space="preserve">
@@ -5780,7 +5780,7 @@
     <value>Nincs egyező oldal.</value>
   </data>
   <data name="WkFactSearchBuilding" xml:space="preserve">
-    <value>A tényindex még készül. Próbáld újra egy pillanat múlva.</value>
+    <value>A tényindex még készül. Próbálja újra egy pillanat múlva.</value>
   </data>
   <data name="WkAddCategory" xml:space="preserve">
     <value>Kategória hozzáadása</value>
@@ -5981,11 +5981,11 @@
     <value>Ez a jelenet nem fut, ezért nem fogad pózokat.</value>
   </data>
   <data name="RolComposeNoPermission" xml:space="preserve">
-    <value>Ezt a jelenetet nézheted, de a karaktered nem posztolhat benne: ehhez a scene.join és a scene.pose jogosultság kell.</value>
+    <value>Ezt a jelenetet nézheti, de a karaktere nem posztolhat benne: ehhez a scene.join és a scene.pose jogosultság kell.</value>
     <comment>MT</comment>
   </data>
   <data name="RolComposeRefused" xml:space="preserve">
-    <value>A játék nem rögzítette a posztodat.</value>
+    <value>A játék nem rögzítette a posztját.</value>
     <comment>MT</comment>
   </data>
   <data name="RolModeIc" xml:space="preserve">
@@ -6017,7 +6017,7 @@
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeysDescription" xml:space="preserve">
-    <value>Jelentkezz be ujjlenyomattal, arccal vagy az eszköz PIN-kódjával a jelszó begépelése helyett.</value>
+    <value>Jelentkezzen be ujjlenyomattal, arccal vagy az eszköz PIN-kódjával a jelszó begépelése helyett.</value>
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeysNone" xml:space="preserve">
@@ -6057,11 +6057,11 @@
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeyRemoveConfirmTitle" xml:space="preserve">
-    <value>Eltávolítod: {0}?</value>
+    <value>Eltávolítja: {0}?</value>
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeyRemoveConfirm" xml:space="preserve">
-    <value>Ezzel az azonosítókulccsal többé nem lehet belépni a fiókodba.</value>
+    <value>Ezzel az azonosítókulccsal többé nem lehet belépni a fiókjába.</value>
     <comment>MT</comment>
   </data>
   <data name="AuthPasskeyCreatedOn" xml:space="preserve">
@@ -6085,7 +6085,7 @@
     <comment>MT</comment>
   </data>
   <data name="WkFenceUnnamed" xml:space="preserve">
-    <value>{0}. sor: ennek a :::-nak nincs neve, ezért üres blokkot nyit. Ha egy blokkot kellett volna lezárnia, adj a körülvevő blokknak több kettőspontot, mint a benne lévőknek.</value>
+    <value>{0}. sor: ennek a :::-nak nincs neve, ezért üres blokkot nyit. Ha egy blokkot kellett volna lezárnia, adjon a körülvevő blokknak több kettőspontot, mint a benne lévőknek.</value>
   </data>
   <data name="WkFenceUnclosed" xml:space="preserve">
     <value>{0}. sor: az itt nyitott ::: blokk sosem záródik le, így az oldal vagy a körülvevő blokk végéig tart.</value>
@@ -6097,10 +6097,10 @@
     <value>{0}. sor: a ::: item csak közvetlenül egy flexen belül rendeződik.</value>
   </data>
   <data name="NavThemeIntro" xml:space="preserve">
-    <value>Adj minden karakternek saját témát és kiemelőszínt, hogy egy pillantással megkülönböztesd az ablakaikat. A megjelenés a karakterrel együtt tárolódik, és minden eszközre követi.</value>
+    <value>Adjon minden karakternek saját témát és kiemelőszínt, hogy egy pillantással megkülönböztesse az ablakaikat. A megjelenés a karakterrel együtt tárolódik, és minden eszközre követi.</value>
   </data>
   <data name="NavThemeNoCharacters" xml:space="preserve">
-    <value>Kapcsolj egy karaktert a fiókodhoz, hogy saját megjelenést adhass neki.</value>
+    <value>Kapcsoljon egy karaktert a fiókjához, hogy saját megjelenést adhasson neki.</value>
   </data>
   <data name="NavThemeActing" xml:space="preserve">
     <value>Most játszott</value>
@@ -6133,7 +6133,7 @@
     <value>Világos</value>
   </data>
   <data name="NavThemeFollowsDevice" xml:space="preserve">
-    <value>A játék alapértelmezett témája követi az eszközöd világos vagy sötét beállítását.</value>
+    <value>A játék alapértelmezett témája követi az eszköze világos vagy sötét beállítását.</value>
   </data>
   <data name="NavThemeVision" xml:space="preserve">
     <value>Színlátás</value>
@@ -6169,16 +6169,16 @@
     <value>Nincs színlátás</value>
   </data>
   <data name="NavThemeVisionNote" xml:space="preserve">
-    <value>A böngészők nem jelzik a színtévesztést, ezért itt válaszd ki a tiédet. Ha nem választasz témát, egy hozzá illőt kapsz, amely követi az eszközöd világos vagy sötét beállítását.</value>
+    <value>A böngészők nem jelzik a színtévesztést, ezért itt válassza ki a sajátját. Ha nem választ témát, egy hozzá illőt kap, amely követi az eszköze világos vagy sötét beállítását.</value>
   </data>
   <data name="NavThemeVisionFollows" xml:space="preserve">
-    <value>A témád követi az eszközöd világos vagy sötét beállítását, ehhez a színlátáshoz választott színekkel.</value>
+    <value>A témája követi az eszköze világos vagy sötét beállítását, ehhez a színlátáshoz választott színekkel.</value>
   </data>
   <data name="NavThemeVisionKept" xml:space="preserve">
-    <value>A választott témád megmarad, az állapot- és kódszíneit pedig megkülönböztethetőkre cseréljük. A többihez válaszd a hozzá illő témát.</value>
+    <value>A választott téma megmarad, az állapot- és kódszíneit pedig megkülönböztethetőkre cseréljük. A többihez válassza a hozzá illő témát.</value>
   </data>
   <data name="NavThemeVisionDefault" xml:space="preserve">
-    <value>A színlátásodhoz illő ({0})</value>
+    <value>A színlátásához illő ({0})</value>
   </data>
   <data name="RolScheduleScene" xml:space="preserve">
     <value>Jelenet ütemezése</value>
@@ -6191,13 +6191,13 @@
     <value>A jelenetnek nincs szobája, amíg el nem kezdődik: ott zajlik, ahol a házigazda az indításkor van.</value>
   </data>
   <data name="RolScheduleTimePast" xml:space="preserve">
-    <value>Válassz olyan időpontot, amely még nem múlt el.</value>
+    <value>Válasszon olyan időpontot, amely még nem múlt el.</value>
   </data>
   <data name="RolSceneNotScheduled" xml:space="preserve">
     <value>A jelenet nem lett ütemezve.</value>
   </data>
   <data name="RolSceneScheduledPartly" xml:space="preserve">
-    <value>A jelenet az ütemtervben van, de nem minden lett mentve: {0} Szerkeszd az oldalán.</value>
+    <value>A jelenet az ütemtervben van, de nem minden lett mentve: {0} Szerkessze az oldalán.</value>
   </data>
   <data name="NavSceneHost" xml:space="preserve">
     <value>Házigazda</value>
@@ -6209,7 +6209,7 @@
     <value>Ez a jelenet még nem kezdődött el. A naplója az indulásakor kezdődik.</value>
   </data>
   <data name="RolSceneScheduledUnidentified" xml:space="preserve">
-    <value>A jelenet az ütemtervben van, de ugyanabban a pillanatban egy másikat is ütemeztek neked, ezért a leírása és a láthatósága nincs beállítva. Ellenőrizd mindkét jelenetet az oldalukon.</value>
+    <value>A jelenet az ütemtervben van, de ugyanabban a pillanatban egy másikat is ütemeztek Önnek, ezért a leírása és a láthatósága nincs beállítva. Ellenőrizze mindkét jelenetet az oldalukon.</value>
   </data>
   <data name="RolSceneAboutToggle" xml:space="preserve">
     <value>Részletek és szereplők</value>
@@ -6255,7 +6255,7 @@
     <value>{0} – {1}</value>
   </data>
   <data name="RolPoseTypeNotChanged" xml:space="preserve">
-    <value>Ezt nem sikerült módosítani. Próbáld újra egy kicsit később.</value>
+    <value>Ezt nem sikerült módosítani. Próbálja újra egy kicsit később.</value>
   </data>
   <data name="RolPoseActionRefused" xml:space="preserve">
     <value>A játék ezt nem engedte.</value>
@@ -6279,7 +6279,7 @@
     <value>Képernyőolvasó mód</value>
   </data>
   <data name="NavScreenReaderModeTooltip" xml:space="preserve">
-    <value>Képernyőolvasóval való játékhoz ebben a böngészőben: a kijáratok betűbillentyűi ki vannak kapcsolva, a saját parancsaidat nem olvassa fel újra, az Alt és egy szám újra felolvas egy friss sort (Alt+1 a legújabbat), és a játék is tud róla, így elhagyhatja a karakterekből rajzolt képeket.</value>
+    <value>Képernyőolvasóval való játékhoz ebben a böngészőben: a kijáratok betűbillentyűi ki vannak kapcsolva, a saját parancsait nem olvassa fel újra, az Alt és egy szám újra felolvas egy friss sort (Alt+1 a legújabbat), és a játék is tud róla, így elhagyhatja a karakterekből rajzolt képeket.</value>
   </data>
   <data name="NavEchoCommands" xml:space="preserve">
     <value>Parancsaim megjelenítése</value>
@@ -6303,7 +6303,7 @@
     <value>Mekkora lehet egy kép, amelyet a játék méret nélkül küld: egyik oldala sem hosszabb a betűméret ennyiszeresénél, és sosem szélesebb a kimenetnél. A mérettel küldött kép megtartja a méretét. Ebben a böngészőben tárolódik.</value>
   </data>
   <data name="NavEchoCommandsTooltip" xml:space="preserve">
-    <value>Megjeleníti a kimenetben minden elküldött parancsodat. Kikapcsolva elrejti őket, a már megjelenteket is. Ebben a böngészőben marad meg.</value>
+    <value>Megjeleníti a kimenetben minden elküldött parancsát. Kikapcsolva elrejti őket, a már megjelenteket is. Ebben a böngészőben marad meg.</value>
   </data>
   <data name="NavShowPages" xml:space="preserve">
     <value>Privát üzenetek megjelenítése</value>
@@ -6327,7 +6327,7 @@
     <value>Napló mentése ebben a böngészőben</value>
   </data>
   <data name="NavKeepLongerLogsTooltip" xml:space="preserve">
-    <value>Ebben a böngészőben menti a karakter játékkimenetét, legfeljebb {0} sort {1} napig, így tovább görgethetsz vissza és exportálhatod, a lap bezárása után is. Bárki olvashatja, aki ezt a böngészőprofilt használja. Kikapcsolva törlődik.</value>
+    <value>Ebben a böngészőben menti a karakter játékkimenetét, legfeljebb {0} sort {1} napig, így tovább görgethet vissza és exportálhatja, a lap bezárása után is. Bárki olvashatja, aki ezt a böngészőprofilt használja. Kikapcsolva törlődik.</value>
   </data>
   <data name="PlayLogExportOpen" xml:space="preserve">
     <value>Napló exportálása…</value>
@@ -6354,7 +6354,7 @@
     <value>Minden, ami a képernyőn van</value>
   </data>
   <data name="PlayLogExportScreenOnly" xml:space="preserve">
-    <value>A napló mentése ki van kapcsolva, ezért csak az exportálható, ami most a terminálban van, legfeljebb {0} sor ebből a látogatásból. Kapcsold be a „Napló mentése ebben a böngészőben” lehetőséget a Play beállításaiban, hogy {1} napot megőrizz.</value>
+    <value>A napló mentése ki van kapcsolva, ezért csak az exportálható, ami most a terminálban van, legfeljebb {0} sor ebből a látogatásból. Kapcsolja be a „Napló mentése ebben a böngészőben” lehetőséget a Play beállításaiban, hogy {1} napot megőrizzen.</value>
   </data>
   <data name="PlayLogExportOffHint" xml:space="preserve">
     <value>A napló mentése ki van kapcsolva: csak az exportálható, ami most a terminálban van.</value>
@@ -6375,7 +6375,7 @@
     <value>Eddig</value>
   </data>
   <data name="PlayLogExportPickBoth" xml:space="preserve">
-    <value>Adj meg kezdetet és véget is.</value>
+    <value>Adjon meg kezdetet és véget is.</value>
   </data>
   <data name="PlayLogExportOrder" xml:space="preserve">
     <value>A kezdetnek a vég előtt kell lennie.</value>
@@ -6507,11 +6507,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarTitle" xml:space="preserve">
-    <value>Vedd fel a menetrendet a naptáradba</value>
+    <value>Vegye fel a menetrendet a naptárába</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarSub" xml:space="preserve">
-    <value>A naptáralkalmazásod minden jelenetet a saját helyi idődben mutat, és óránként keres változásokat.</value>
+    <value>A naptáralkalmazása minden jelenetet a saját helyi idejében mutat, és óránként keres változásokat.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarClose" xml:space="preserve">
@@ -6527,11 +6527,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarPrivate" xml:space="preserve">
-    <value>A privát hivatkozásod</value>
+    <value>Az Ön privát hivatkozása</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarPrivateHint" xml:space="preserve">
-    <value>A karakter által látható privát jeleneteket is mutatja. Aki ismeri a hivatkozást, olvashatja, ezért tartsd meg magadnak.</value>
+    <value>A karakter által látható privát jeleneteket is mutatja. Aki ismeri a hivatkozást, olvashatja, ezért tartsa meg magának.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMineOnly" xml:space="preserve">
@@ -6539,11 +6539,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarShownOnce" xml:space="preserve">
-    <value>Ez a cím csak most látszik. Másold be a naptáralkalmazásodba, mielőtt elhagyod az oldalt.</value>
+    <value>Ez a cím csak most látszik. Másolja be a naptáralkalmazásába, mielőtt elhagyja az oldalt.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMadeOn" xml:space="preserve">
-    <value>{0} napon készítettél privát hivatkozást. Készíts újat, hogy újra lásd a címét; a régi megszűnik működni.</value>
+    <value>{0} napon készített privát hivatkozást. Készítsen újat, hogy újra lássa a címét; a régi megszűnik működni.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMake" xml:space="preserve">
@@ -6632,7 +6632,7 @@
     <value>Kezdet</value>
   </data>
   <data name="WidGraphEntryHelp" xml:space="preserve">
-    <value>Ahol egy futás kezdődik. Húzd a fogantyúját egy lépésre, vagy válaszd ki itt a lépést.</value>
+    <value>Ahol egy futás kezdődik. Húzza a fogantyúját egy lépésre, vagy válassza ki itt a lépést.</value>
   </data>
   <data name="WidGraphEntryLabel" xml:space="preserve">
     <value>Kezdet, ide vezet: {0}</value>
@@ -6646,7 +6646,7 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphEmpty" xml:space="preserve">
-    <value>Még nincsenek lépések. Add hozzá az elsőt fent.</value>
+    <value>Még nincsenek lépések. Adja hozzá az elsőt fent.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphGuidance" xml:space="preserve">
@@ -6658,11 +6658,11 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphSelectHint" xml:space="preserve">
-    <value>Válassz ki egy lépést a szerkesztéshez.</value>
+    <value>Válasszon ki egy lépést a szerkesztéshez.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyInvalid" xml:space="preserve">
-    <value>Kisbetűket, számjegyeket, - és _ jelet használj, betűvel vagy számjeggyel kezdve.</value>
+    <value>Kisbetűket, számjegyeket, - és _ jelet használjon, betűvel vagy számjeggyel kezdve.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyTaken" xml:space="preserve">
@@ -6770,10 +6770,10 @@
     <comment>MT</comment>
   </data>
   <data name="RolSceneNoticeOnlyYou" xml:space="preserve">
-    <value>Ezt csak te látod.</value>
+    <value>Ezt csak Ön látja.</value>
   </data>
   <data name="RolSceneNotices" xml:space="preserve">
-    <value>Értesítések neked</value>
+    <value>Értesítések Önnek</value>
   </data>
   <data name="NavPaletteGroupInput" xml:space="preserve">
     <value>Ez a kérdés</value>
@@ -6809,7 +6809,7 @@
     <value>További {0}</value>
   </data>
   <data name="NavPaletteSlots" xml:space="preserve">
-    <value>Töltsd ki a mezőket, majd nyomj Entert.</value>
+    <value>Töltse ki a mezőket, majd nyomjon Entert.</value>
   </data>
   <data name="NavPaletteRunBuffer" xml:space="preserve">
     <value>Puffer futtatása</value>
@@ -6842,10 +6842,10 @@
     <value>Bejelentkezés újrakezdése</value>
   </data>
   <data name="AuthExternalChooseUsername" xml:space="preserve">
-    <value>Válassz felhasználónevet az új fiókodhoz. A szolgáltatódnál használt e-mail-címet nem használjuk fiókok keresésére vagy összevonására.</value>
+    <value>Válasszon felhasználónevet az új fiókjához. A szolgáltatójánál használt e-mail-címet nem használjuk fiókok keresésére vagy összevonására.</value>
   </data>
   <data name="AuthProofExplanation" xml:space="preserve">
-    <value>A folytatáshoz igazold a fiókod egyik bejelentkezési módját. Ez a megerősítés egyetlen műveletre érvényes.</value>
+    <value>A folytatáshoz igazolja a fiókja egyik bejelentkezési módját. Ez a megerősítés egyetlen műveletre érvényes.</value>
   </data>
   <data name="AuthVerifyAccount" xml:space="preserve">
     <value>Fiókjelszó megerősítése</value>
@@ -6854,19 +6854,19 @@
     <value>Megerősítés azonosítókulccsal</value>
   </data>
   <data name="AuthProofCancelled" xml:space="preserve">
-    <value>A hozzáférési kulcs kérése megszakadt. Próbáld újra, amikor készen állsz.</value>
+    <value>A hozzáférési kulcs kérése megszakadt. Próbálja újra, amikor készen áll.</value>
   </data>
   <data name="AuthProofFailed" xml:space="preserve">
-    <value>Nem sikerült igazolni a fiók bejelentkezési módját. Próbáld újra.</value>
+    <value>Nem sikerült igazolni a fiók bejelentkezési módját. Próbálja újra.</value>
   </data>
   <data name="AuthSignInMethods" xml:space="preserve">
     <value>Bejelentkezési módok</value>
   </data>
   <data name="AuthSignInMethodsBody" xml:space="preserve">
-    <value>Kezeld a fiókodhoz hozzáférést adó módokat. A meglévő karakterjelszavak továbbra is működnek. Egy mód eltávolítása vagy módosítása kijelentkezteti a többi munkamenetet.</value>
+    <value>Kezelje a fiókjához hozzáférést adó módokat. A meglévő karakterjelszavak továbbra is működnek. Egy mód eltávolítása vagy módosítása kijelentkezteti a többi munkamenetet.</value>
   </data>
   <data name="AuthLegacyUpgradeBody" xml:space="preserve">
-    <value>Más bejelentkezési módok hozzáadása előtt állíts be fiókjelszót egy saját karaktered jelszavával. A karakterjelszóval történő fiókbejelentkezés engedélyezve marad.</value>
+    <value>Más bejelentkezési módok hozzáadása előtt állítson be fiókjelszót egy saját karaktere jelszavával. A karakterjelszóval történő fiókbejelentkezés engedélyezve marad.</value>
   </data>
   <data name="AuthCharacterPassword" xml:space="preserve">
     <value>Karakterjelszó</value>
@@ -6905,7 +6905,7 @@
     <value>Klienses bejelentkezés ehhez: {0}</value>
   </data>
   <data name="AuthNativeLoginExplanation" xml:space="preserve">
-    <value>Igazold a fiókodat, majd hozz létre egyszer használható belépést egy önálló MU*-klienshez. Minden belépés két perc után lejár.</value>
+    <value>Igazolja a fiókját, majd hozzon létre egyszer használható belépést egy önálló MU*-klienshez. Minden belépés két perc után lejár.</value>
   </data>
   <data name="AuthNativeGenerate" xml:space="preserve">
     <value>Egyszer használható belépés létrehozása</value>
@@ -6914,7 +6914,7 @@
     <value>{0} másodperc múlva lejár</value>
   </data>
   <data name="AuthNativeTransportAdvice" xml:space="preserve">
-    <value>Használj TLS-t támogató önálló klienst. A titkosítatlan telnet bárki számára felfedi ezt a belépést, aki megfigyelheti a kapcsolatot.</value>
+    <value>Használjon TLS-t támogató önálló klienst. A titkosítatlan telnet bárki számára felfedi ezt a belépést, aki megfigyelheti a kapcsolatot.</value>
   </data>
   <data name="AuthNativePending" xml:space="preserve">
     <value>Még fel nem használt belépések</value>
@@ -6923,7 +6923,7 @@
     <value>Független karakterjelszó beállítása</value>
   </data>
   <data name="AuthNativePasswordExplanation" xml:space="preserve">
-    <value>Ez a jelszó közvetlenül ezzel a karakterrel jelentkeztet be. Nem módosítja a fiókod jelszavát.</value>
+    <value>Ez a jelszó közvetlenül ezzel a karakterrel jelentkeztet be. Nem módosítja a fiókja jelszavát.</value>
   </data>
   <data name="AuthNativeSetPassword" xml:space="preserve">
     <value>Karakterjelszó beállítása</value>
@@ -6932,7 +6932,7 @@
     <value>A karakterjelszó megváltozott. A karakter még fel nem használt, egyszer használható belépéseit visszavontuk.</value>
   </data>
   <data name="AuthNativeCopyFailed" xml:space="preserve">
-    <value>Nem sikerült hozzáférni a vágólaphoz. Jelöld ki és másold ki a megjelenített parancsot.</value>
+    <value>Nem sikerült hozzáférni a vágólaphoz. Jelölje ki és másolja ki a megjelenített parancsot.</value>
   </data>
   <data name="AuthNativeClose" xml:space="preserve">
     <value>Bezárás</value>
@@ -6944,7 +6944,7 @@
     <value>Visszavonás</value>
   </data>
   <data name="AuthNativeDisconnectOthers" xml:space="preserve">
-    <value>A jelszó módosítása után bontsd a karakterrel játszó meglévő kliensek kapcsolatát.</value>
+    <value>A jelszó módosítása után bontsa a karakterrel játszó meglévő kliensek kapcsolatát.</value>
   </data>
   <data name="AdmDiscordAccessRestricted" xml:space="preserve">
     <value>Csak összekapcsolt fiókok</value>
@@ -7000,7 +7000,7 @@
   </data>
   <data name="WikiBrowseMembers" xml:space="preserve"><value>Tagok böngészése</value></data>
   <data name="WikiFeaturedTopics" xml:space="preserve"><value>Kiemelt témák</value></data>
-  <data name="WikiStartHere" xml:space="preserve"><value>Kezdd itt</value></data>
+  <data name="WikiStartHere" xml:space="preserve"><value>Kezdje itt</value></data>
   <data name="WidPagesChangedThisWeek" xml:space="preserve">
     <value>Módosított oldalak, 7 nap</value>
     <comment>MT</comment>
@@ -9800,10 +9800,10 @@
     <value>Ki van fent</value>
   </data>
   <data name="NavWikiCategoryWritePage" xml:space="preserve">
-    <value>Írj ide egy oldalt</value>
+    <value>Írjon ide egy oldalt</value>
   </data>
   <data name="WidStatsQuiet" xml:space="preserve">
-    <value>Most senki sem játszik. Légy te az első.</value>
+    <value>Most senki sem játszik. Legyen Ön az első.</value>
   </data>
   <data name="WidStatsQuietPlay" xml:space="preserve">
     <value>Játék</value>
@@ -9815,13 +9815,13 @@
     <value>Fiókjelszó</value>
   </data>
   <data name="AuthUnlinkIdentityConfirm" xml:space="preserve">
-    <value>Többé nem tudsz bejelentkezni ezzel: {0}. Később újra összekapcsolhatod.</value>
+    <value>Többé nem tud bejelentkezni ezzel: {0}. Később újra összekapcsolhatja.</value>
   </data>
   <data name="AuthRemovePasswordConfirmTitle" xml:space="preserve">
-    <value>Eltávolítod a fiókjelszót?</value>
+    <value>Eltávolítja a fiókjelszót?</value>
   </data>
   <data name="AuthRemovePasswordConfirm" xml:space="preserve">
-    <value>Ezután azonosítókulccsal vagy összekapcsolt szolgáltatással jelentkezel be. Később újra beállíthatsz jelszót.</value>
+    <value>Ezután azonosítókulccsal vagy összekapcsolt szolgáltatással jelentkezik be. Később újra beállíthat jelszót.</value>
   </data>
   <data name="GuideIdentityIntroductionExample" xml:space="preserve">
     <value>Az eső és a régi titkok városa, ahol minden történet a fogadóban kezdődik.</value>
@@ -9851,7 +9851,7 @@
     <value>{0} kipróbálása a portálon</value>
   </data>
   <data name="NavThemeTrying" xml:space="preserve">
-    <value>A(z) {0} témát próbálod ki ehhez: {1}. Semmi sem mentődik, amíg meg nem tartod.</value>
+    <value>A(z) {0} témát próbálja ki ehhez: {1}. Semmi sem mentődik, amíg meg nem tartja.</value>
   </data>
   <data name="NavThemeTryKeep" xml:space="preserve">
     <value>Megtartom</value>
@@ -9869,7 +9869,7 @@
     <value>Ki</value>
   </data>
   <data name="NavThemeImageFiltersNote" xml:space="preserve">
-    <value>A képek (avatarok, szobák, galériák, a wiki) felveszik a téma tónusát. Kapcsold ki, hogy a saját színeikben lásd őket.</value>
+    <value>A képek (avatarok, szobák, galériák, a wiki) felveszik a téma tónusát. Kapcsolja ki, hogy a saját színeikben lássa őket.</value>
   </data>
   <data name="NavThemeReduceMotion" xml:space="preserve">
     <value>Mozgás csökkentése</value>
@@ -9947,7 +9947,7 @@
     <value>Meghívottak</value>
   </data>
   <data name="RolSceneInviteHidden" xml:space="preserve">
-    <value>Privát és csak meghívásos: ezt a jelenetet csak te, a benne lévő játékosok, az általad meghívott játékosok és a játék wizardjai láthatják.</value>
+    <value>Privát és csak meghívásos: ezt a jelenetet csak Ön, a benne lévő játékosok, az Ön által meghívott játékosok és a játék wizardjai láthatják.</value>
   </data>
   <data name="RolSceneUninvite" xml:space="preserve">
     <value>{0} meghívásának visszavonása</value>
@@ -10001,7 +10001,7 @@
     <value>Játékbeállítások</value>
   </data>
   <data name="PrefIntro" xml:space="preserve">
-    <value>Beállítások, amelyeket a játék csomagjai rád bíznak. A fiókodon tároltak minden számítógépen és karakteren érvényesek; a többi ahhoz a karakterhez tartozik, akivel játszol.</value>
+    <value>Beállítások, amelyeket a játék csomagjai Önre bíznak. A fiókján tároltak minden számítógépen és karakteren érvényesek; a többi ahhoz a karakterhez tartozik, akivel játszik.</value>
   </data>
   <data name="PrefNone" xml:space="preserve">
     <value>A játék egyik csomagja sem kínál választható beállításokat.</value>
@@ -10013,10 +10013,10 @@
     <value>Karakter</value>
   </data>
   <data name="PrefOnAccountNote" xml:space="preserve">
-    <value>A fiókodon tárolva: minden számítógépen és karakteren ugyanaz.</value>
+    <value>A fiókján tárolva: minden számítógépen és karakteren ugyanaz.</value>
   </data>
   <data name="PrefOnCharacterNote" xml:space="preserve">
-    <value>Annál a karakternél tárolva, akivel játszol.</value>
+    <value>Annál a karakternél tárolva, akivel játszik.</value>
   </data>
   <data name="PrefResetKey" xml:space="preserve">
     <value>{0} visszaállítása alapértelmezettre</value>
@@ -10061,7 +10061,7 @@
     <value>Riasztások</value>
   </data>
   <data name="TermHlIntro" xml:space="preserve">
-    <value>A szabály szöveget keres minden új sorban, amit a játék küld. Kiszínezheti vagy formázhatja a sort vagy csak az egyező részt, lejátszhat egy hangot, vagy értesítést jeleníthet meg, amíg ez a lap a háttérben van. A Speciális részben a szabály el is rejthet egy sort, vagy más szöveget mutathat az egyezés helyett. A szabályaidat a fiókod őrzi.</value>
+    <value>A szabály szöveget keres minden új sorban, amit a játék küld. Kiszínezheti vagy formázhatja a sort vagy csak az egyező részt, lejátszhat egy hangot, vagy értesítést jeleníthet meg, amíg ez a lap a háttérben van. A Speciális részben a szabály el is rejthet egy sort, vagy más szöveget mutathat az egyezés helyett. A szabályait a fiókja őrzi.</value>
   </data>
   <data name="TermHlAllowNotifications" xml:space="preserve">
     <value>A böngésződtől még nem kérdeztük meg, hogy ez az oldal küldhet-e értesítéseket.</value>
@@ -10070,13 +10070,13 @@
     <value>Értesítések engedélyezése</value>
   </data>
   <data name="TermHlNotificationsBlocked" xml:space="preserve">
-    <value>A böngésződ letiltja az oldal értesítéseit. Engedélyezd őket a böngésző webhelybeállításaiban, vagy használj inkább hangot.</value>
+    <value>A böngészője letiltja az oldal értesítéseit. Engedélyezze őket a böngésző webhelybeállításaiban, vagy használjon inkább hangot.</value>
   </data>
   <data name="TermHlNotificationsUnsupported" xml:space="preserve">
-    <value>Ez a böngésző nem tud értesítést megjeleníteni egy oldalról. Használj inkább hangot.</value>
+    <value>Ez a böngésző nem tud értesítést megjeleníteni egy oldalról. Használjon inkább hangot.</value>
   </data>
   <data name="TermHlEmpty" xml:space="preserve">
-    <value>Még nincs szabály. Adj hozzá egyet a kezdéshez.</value>
+    <value>Még nincs szabály. Adjon hozzá egyet a kezdéshez.</value>
   </data>
   <data name="TermHlRules" xml:space="preserve">
     <value>Riasztási szabályok</value>
@@ -10088,7 +10088,7 @@
     <value>Keresés</value>
   </data>
   <data name="TermHlPatternExample" xml:space="preserve">
-    <value>pl. a neved</value>
+    <value>pl. az Ön neve</value>
   </data>
   <data name="TermHlMatch" xml:space="preserve">
     <value>Értelmezés</value>
@@ -10190,7 +10190,7 @@
     <value>Értesítés</value>
   </data>
   <data name="TermHlDoesNothing" xml:space="preserve">
-    <value>Ez a szabály még nem csinál semmit: válassz színt, hangot vagy értesítést, vagy valamit a Speciális részben.</value>
+    <value>Ez a szabály még nem csinál semmit: válasszon színt, hangot vagy értesítést, vagy valamit a Speciális részben.</value>
   </data>
   <data name="TermHlAdd" xml:space="preserve">
     <value>Szabály hozzáadása</value>
@@ -10199,7 +10199,7 @@
     <value>Sor kipróbálása</value>
   </data>
   <data name="TermHlTryExample" xml:space="preserve">
-    <value>Illessz be vagy írj be egy sort a játékból</value>
+    <value>Illesszen be vagy írjon be egy sort a játékból</value>
   </data>
   <data name="TermHlTryMatched" xml:space="preserve">
     <value>Egyezik: „{0}”: {1}.</value>
@@ -10208,10 +10208,10 @@
     <value>Egyik szabály sem egyezik ezzel a sorral.</value>
   </data>
   <data name="TermHlSaveFailed" xml:space="preserve">
-    <value>A szabályokat nem sikerült menteni. Próbáld újra egy kicsit később.</value>
+    <value>A szabályokat nem sikerült menteni. Próbálja újra egy kicsit később.</value>
   </data>
   <data name="TermHlErrEmpty" xml:space="preserve">
-    <value>Írj be valamit, amit keresni kell.</value>
+    <value>Írjon be valamit, amit keresni kell.</value>
   </data>
   <data name="TermHlErrTooLong" xml:space="preserve">
     <value>Egy minta legfeljebb {0} karakter lehet.</value>
@@ -10310,7 +10310,7 @@
     <value>rejtve</value>
   </data>
   <data name="TermHlTooLarge" xml:space="preserve">
-    <value>Ezek a szabályok több helyet foglalnak, mint amennyit a fiók tárol. Rövidíts néhány mintát vagy átírást, vagy törölj egy szabályt.</value>
+    <value>Ezek a szabályok több helyet foglalnak, mint amennyit a fiók tárol. Rövidítsen néhány mintát vagy átírást, vagy töröljön egy szabályt.</value>
   </data>
   <data name="NavInputShortcuts" xml:space="preserve">
     <value>Beviteli gyorsbillentyűk</value>
@@ -10403,13 +10403,13 @@
     <value>A feloldó karakter nem lehet {0}, ezzel kezdődnek a MUSH-parancsok.</value>
   </data>
   <data name="NavClientCharacters" xml:space="preserve">
-    <value>Karaktereid</value>
+    <value>Az Ön karakterei</value>
   </data>
   <data name="NavClientNewLines" xml:space="preserve">
     <value>új sorok</value>
   </data>
   <data name="NavClientSwitchFailed" xml:space="preserve">
-    <value>{0} nem játszható. Próbáld újra egy pillanat múlva.</value>
+    <value>{0} nem játszható. Próbálja újra egy pillanat múlva.</value>
   </data>
   <data name="NavPlayTypingName" xml:space="preserve">
     <value>{0} éppen ír…</value>
@@ -10488,7 +10488,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopied" xml:space="preserve">
-    <value>Másolva. Illeszd be, ahová kell.</value>
+    <value>Másolva. Illessze be, ahová kell.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopy" xml:space="preserve">
@@ -10496,7 +10496,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">
-    <value>A kimenetet nem sikerült másolni. Jelöld ki, és másold ki magad.</value>
+    <value>A kimenetet nem sikerült másolni. Jelölje ki, és másolja ki maga.</value>
     <comment>MT</comment>
   </data>
   <data name="NavBackgroundTerminal" xml:space="preserve">
@@ -10532,7 +10532,7 @@
     <value>Vissza az Üzenetek közé</value>
   </data>
   <data name="RolMoveSceneHere" xml:space="preserve">
-    <value>A jelenet áthelyezése oda, ahol vagy</value>
+    <value>A jelenet áthelyezése oda, ahol Ön van</value>
   </data>
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>A jelenet nem lett áthelyezve.</value>
@@ -10666,7 +10666,7 @@
     <value>Váltás erre</value>
   </data>
   <data name="NavMailDeleteConfirm" xml:space="preserve">
-    <value>Törlöd: „{0}”?</value>
+    <value>Törli: „{0}”?</value>
   </data>
   <data name="NavPlayChannelGag" xml:space="preserve">
     <value>Némítás</value>

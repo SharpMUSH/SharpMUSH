@@ -516,7 +516,7 @@
     <comment>MT</comment>
   </data>
   <data name="AuthUnlinkConfirm" xml:space="preserve">
-    <value>{0} gehört dann nicht mehr zu den Charakteren dieses Kontos, und alles, was der Charakter dem Konto gab (etwa eine Mitarbeiterrolle), geht mit ihm. Um ihn wieder zu verbinden, brauchst du sein Passwort im Spiel.</value>
+    <value>{0} gehört dann nicht mehr zu den Charakteren dieses Kontos, und alles, was der Charakter dem Konto gab (etwa eine Mitarbeiterrolle), geht mit ihm. Um ihn wieder zu verbinden, brauchen Sie sein Passwort im Spiel.</value>
     <comment>MT</comment>
   </data>
   <data name="AuthUsername" xml:space="preserve">
@@ -1941,7 +1941,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavMailYouSent" xml:space="preserve">
-    <value>Von dir gesendet</value>
+    <value>Von Ihnen gesendet</value>
     <comment>MT</comment>
   </data>
   <data name="NavMailReadFullMessage" xml:space="preserve">
@@ -3118,7 +3118,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolCustomHelp" xml:space="preserve">
-    <value>Eigene Berechtigungen legt dein Spiel für seinen eigenen Softcode fest, etwa scene.close. Erlaube eine davon in einer Rolle wie jede andere Berechtigung; Softcode prüft sie mit permission(%#,scene.close) oder einer PERM^scene.close-Sperre. Im Spiel: @permission/define.</value>
+    <value>Eigene Berechtigungen legt Ihr Spiel für seinen eigenen Softcode fest, etwa scene.close. Erlauben Sie eine davon in einer Rolle wie jede andere Berechtigung; Softcode prüft sie mit permission(%#,scene.close) oder einer PERM^scene.close-Sperre. Im Spiel: @permission/define.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCustomScopeLabel" xml:space="preserve">
@@ -3142,7 +3142,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolCategoriesHelp" xml:space="preserve">
-    <value>Rollen und eigene Berechtigungen haben jeweils eine eigene Liste von Kategorien, nach der diese Seite sie gruppiert. Lege eine Kategorie an, bevor du etwas hineinlegst. Eine Kategorie, die noch etwas enthält, kann nicht gelöscht werden. Im Spiel: @role/category und @permission/category.</value>
+    <value>Rollen und eigene Berechtigungen haben jeweils eine eigene Liste von Kategorien, nach der diese Seite sie gruppiert. Legen Sie eine Kategorie an, bevor Sie etwas hineinlegen. Eine Kategorie, die noch etwas enthält, kann nicht gelöscht werden. Im Spiel: @role/category und @permission/category.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCategoryDescriptionLabel" xml:space="preserve">
@@ -3198,7 +3198,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolCategoryHelper" xml:space="preserve">
-    <value>Kategorien legst du im Tab Kategorien an.</value>
+    <value>Kategorien legen Sie im Tab Kategorien an.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCategoryNameAndDescriptionRequired" xml:space="preserve">
@@ -3254,7 +3254,7 @@
     <comment>MT</comment>
   </data>
   <data name="RolSceneLiveFeedDown" xml:space="preserve">
-    <value>Live-Posen kommen nicht an — es wird neu verbunden. Was du sendest, wird trotzdem aufgezeichnet.</value>
+    <value>Live-Posen kommen nicht an — es wird neu verbunden. Was Sie senden, wird trotzdem aufgezeichnet.</value>
     <comment>MT</comment>
   </data>
   <data name="RolWaitingForActivity" xml:space="preserve">
@@ -3539,7 +3539,7 @@
     <value>Schreibgeschützt</value>
   </data>
   <data name="TermAttributeReadOnlyTooltip" xml:space="preserve">
-    <value>Du kannst dieses Attribut nicht ändern.</value>
+    <value>Sie können dieses Attribut nicht ändern.</value>
   </data>
   <data name="TermDeletedAttribute" xml:space="preserve">
     <value>&amp;{0} gelöscht.</value>
@@ -3660,22 +3660,22 @@
     <comment>MT</comment>
   </data>
   <data name="TermEvalTooltipAsYou" xml:space="preserve">
-    <value>Puffer unter deinem Namen ausführen, ungespeicherte Änderungen eingeschlossen</value>
+    <value>Puffer unter Ihrem Namen ausführen, ungespeicherte Änderungen eingeschlossen</value>
   </data>
   <data name="TermConsole" xml:space="preserve">
     <value>Konsole</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleAsYou" xml:space="preserve">
-    <value>Ausdrücke laufen als du: %!, %# und me sind dein Charakter.</value>
+    <value>Ausdrücke laufen unter Ihrem Namen: %!, %# und me sind Ihr Charakter.</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleSemantics" xml:space="preserve">
-    <value>Ausdrücke laufen als du. ▶ führt den Puffer als {0} aus, wie u() es täte: %! und me sind {0}, %# bist du.</value>
+    <value>Ausdrücke laufen unter Ihrem Namen. ▶ führt den Puffer als {0} aus, wie u() es täte: %! und me sind {0}, %# sind Sie.</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleInputPlaceholder" xml:space="preserve">
-    <value>Ausdruck als du auswerten</value>
+    <value>Ausdruck unter Ihrem Namen auswerten</value>
     <comment>MT</comment>
   </data>
   <data name="TermConsoleEvaluate" xml:space="preserve">
@@ -4648,7 +4648,7 @@
     <value>{0} · Welt-Wiki</value>
   </data>
   <data name="NavWikiHeroTitle" xml:space="preserve">
-    <value>Alles, was du zum Spielen brauchst</value>
+    <value>Alles, was Sie zum Spielen brauchen</value>
   </data>
   <data name="NavWikiHeroBlurb" xml:space="preserve">
     <value>Hintergrund, Regeln und Einstiegshilfen, gepflegt von Team und Spielern. Zum Lesen ist kein Konto nötig.</value>
@@ -4711,10 +4711,10 @@
     <value>Niemand ist online.</value>
   </data>
   <data name="NavCharYou" xml:space="preserve">
-    <value>du</value>
+    <value>Sie</value>
   </data>
   <data name="NavCharYourCharacters" xml:space="preserve">
-    <value>Deine Charaktere</value>
+    <value>Ihre Charaktere</value>
   </data>
   <data name="NavCharCreate" xml:space="preserve">
     <value>Charakter erstellen</value>
@@ -4819,7 +4819,7 @@
     <value>Meldung senden</value>
   </data>
   <data name="NavGalleryReported" xml:space="preserve">
-    <value>Deine Meldung wurde an das Team gesendet.</value>
+    <value>Ihre Meldung wurde an das Team gesendet.</value>
   </data>
   <data name="NavGalleryShowImage" xml:space="preserve">
     <value>Bild anzeigen</value>
@@ -4993,7 +4993,7 @@
     <value>Einstellungen</value>
   </data>
   <data name="NavSettingsDescription" xml:space="preserve">
-    <value>Dein Konto, deine Charaktere und wie dieses Portal aussieht.</value>
+    <value>Ihr Konto, Ihre Charaktere und wie dieses Portal aussieht.</value>
   </data>
   <data name="NavMailMessageCount" xml:space="preserve">
     <value>{count, plural, one {# Nachricht} other {# Nachrichten}}</value>
@@ -5044,7 +5044,7 @@
     <value>Jetzt live</value>
   </data>
   <data name="NavScenesMine" xml:space="preserve">
-    <value>Deine Szenen</value>
+    <value>Ihre Szenen</value>
   </data>
   <data name="NavScenesScheduled" xml:space="preserve">
     <value>Geplant</value>
@@ -5071,7 +5071,7 @@
     <value>Szenen, die ihre Besitzer beendet haben.</value>
   </data>
   <data name="NavScenesMineNone" xml:space="preserve">
-    <value>Melde dich an und spiele als Charakter, um die Szenen zu sehen, an denen du teilgenommen hast.</value>
+    <value>Melden Sie sich an und spielen Sie als Charakter, um die Szenen zu sehen, an denen Sie teilgenommen haben.</value>
   </data>
   <data name="NavScenePrivate" xml:space="preserve">
     <value>privat</value>
@@ -5173,11 +5173,11 @@
     <value>In der Szene</value>
   </data>
   <data name="NavPlaySceneNotJoined" xml:space="preserve">
-    <value>Du bist dieser Szene noch nicht beigetreten. Tritt ihr bei, um hier zu posen.</value>
+    <value>Sie sind dieser Szene noch nicht beigetreten. Treten Sie ihr bei, um hier zu posen.</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneFocusedElsewhere" xml:space="preserve">
-    <value>Deine Posen gehen an eine andere Szene. Tritt dieser bei, um hier zu posen.</value>
+    <value>Ihre Posen gehen an eine andere Szene. Treten Sie dieser bei, um hier zu posen.</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneHere" xml:space="preserve">
@@ -5193,10 +5193,10 @@
     <comment>MT</comment>
   </data>
   <data name="NavPlayGuestLabel" xml:space="preserve">
-    <value>Du spielst als Gast</value>
+    <value>Sie spielen als Gast</value>
   </data>
   <data name="NavPlayGuestDetail" xml:space="preserve">
-    <value>Erstelle ein Konto, um einen eigenen Charakter zu behalten.</value>
+    <value>Erstellen Sie ein Konto, um einen eigenen Charakter zu behalten.</value>
   </data>
   <data name="NavPlayGuestCreateAccount" xml:space="preserve">
     <value>Konto erstellen</value>
@@ -5206,7 +5206,7 @@
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneJoinFailed" xml:space="preserve">
-    <value>Das Spiel hat dich dieser Szene nicht beitreten lassen.</value>
+    <value>Das Spiel hat Sie dieser Szene nicht beitreten lassen.</value>
     <comment>MT</comment>
   </data>
   <data name="NavPlaySceneLeave" xml:space="preserve">
@@ -5246,7 +5246,7 @@
     <value>In diesem Raum läuft keine Szene.</value>
   </data>
   <data name="NavPlayChannelsEmpty" xml:space="preserve">
-    <value>Du bist noch in keinem Kanal.</value>
+    <value>Sie sind noch in keinem Kanal.</value>
   </data>
   <data name="NavPlayChannelsBrowse" xml:space="preserve">
     <value>Kanäle durchsuchen</value>
@@ -5315,7 +5315,7 @@
     <value>Kanäle</value>
   </data>
   <data name="NavPlayGroupNoChannels" xml:space="preserve">
-    <value>Tritt zuerst einem Kanal bei, um ihn in eine Gruppe aufzunehmen.</value>
+    <value>Treten Sie zuerst einem Kanal bei, um ihn in eine Gruppe aufzunehmen.</value>
   </data>
   <data name="NavPlayGroupNotOn" xml:space="preserve">
     <value>nicht beigetreten</value>
@@ -5324,25 +5324,25 @@
     <value>Gruppe entfernen</value>
   </data>
   <data name="NavPlayGroupNameMissing" xml:space="preserve">
-    <value>Gib der Gruppe einen Namen.</value>
+    <value>Geben Sie der Gruppe einen Namen.</value>
   </data>
   <data name="NavPlayGroupNameTooLong" xml:space="preserve">
     <value>Der Name einer Gruppe darf höchstens {0} Zeichen lang sein.</value>
   </data>
   <data name="NavPlayGroupNameTaken" xml:space="preserve">
-    <value>Du hast bereits eine Gruppe mit diesem Namen.</value>
+    <value>Sie haben bereits eine Gruppe mit diesem Namen.</value>
   </data>
   <data name="NavPlayGroupTooFewChannels" xml:space="preserve">
-    <value>Wähle mindestens {1} Kanäle.</value>
+    <value>Wählen Sie mindestens {1} Kanäle.</value>
   </data>
   <data name="NavPlayGroupTooManyChannels" xml:space="preserve">
     <value>Eine Gruppe kann höchstens {3} Kanäle enthalten.</value>
   </data>
   <data name="NavPlayGroupTooMany" xml:space="preserve">
-    <value>Du kannst höchstens {2} Gruppen haben.</value>
+    <value>Sie können höchstens {2} Gruppen haben.</value>
   </data>
   <data name="NavPlayGroupNotSaved" xml:space="preserve">
-    <value>Die Gruppe konnte nicht gespeichert werden. Versuche es erneut.</value>
+    <value>Die Gruppe konnte nicht gespeichert werden. Versuchen Sie es erneut.</value>
   </data>
   <data name="NavPlayGroupSendTo" xml:space="preserve">
     <value>Kanal zum Senden</value>
@@ -5357,7 +5357,7 @@
     <value>{1} in {0}: {2}</value>
   </data>
   <data name="NavPlayChannelsNone" xml:space="preserve">
-    <value>Es gibt keine Kanäle, die du sehen kannst.</value>
+    <value>Es gibt keine Kanäle, die Sie sehen können.</value>
   </data>
   <data name="NavPlayChannelsMembers" xml:space="preserve">
     <value>{count, plural, one {# Mitglied} other {# Mitglieder}}</value>
@@ -5369,7 +5369,7 @@
     <value>#{0} stummschalten</value>
   </data>
   <data name="NavPlayChannelsGagged" xml:space="preserve">
-    <value>Stummgeschaltet: Du bleibst im Kanal, hörst aber nichts. Auswählen, um ihn wieder zu hören.</value>
+    <value>Stummgeschaltet: Sie bleiben im Kanal, hören aber nichts. Auswählen, um ihn wieder zu hören.</value>
   </data>
   <data name="NavPlayChannelsGagHint" xml:space="preserve">
     <value>Stummschalten: im Kanal bleiben, aber nichts hören.</value>
@@ -5378,7 +5378,7 @@
     <value>Das Spiel hat diese Änderung nicht vorgenommen.</value>
   </data>
   <data name="NavPlayPagesEmpty" xml:space="preserve">
-    <value>Noch keine Pages. Gib `page &lt;Name&gt;=&lt;Nachricht&gt;` ein, um jemandem privat zu schreiben.</value>
+    <value>Noch keine Pages. Geben Sie `page &lt;Name&gt;=&lt;Nachricht&gt;` ein, um jemandem privat zu schreiben.</value>
   </data>
   <data name="NavPlayHereCount" xml:space="preserve">
     <value>{count, plural, other {# hier}}</value>
@@ -5423,7 +5423,7 @@
     <value>Bleiben</value>
   </data>
   <data name="NavPlayExitKey" xml:space="preserve">
-    <value>Drücke {0}, um zu gehen</value>
+    <value>Drücken Sie {0}, um zu gehen</value>
   </data>
   <data name="NavPlayFullImage" xml:space="preserve">
     <value>Ganzes Bild</value>
@@ -5462,16 +5462,16 @@
     <value>Befehl</value>
   </data>
   <data name="NavPlayPlaceholderEmit" xml:space="preserve">
-    <value>Beschreib, was passiert…</value>
+    <value>Beschreiben Sie, was passiert…</value>
   </data>
   <data name="NavPlayPlaceholderPose" xml:space="preserve">
-    <value>Beschreib, was du tust…</value>
+    <value>Beschreiben Sie, was Sie tun…</value>
   </data>
   <data name="NavPlayPlaceholderOoc" xml:space="preserve">
-    <value>Sprich außerhalb der Rolle…</value>
+    <value>Sprechen Sie außerhalb der Rolle…</value>
   </data>
   <data name="NavPlayPlaceholderCommand" xml:space="preserve">
-    <value>Gib einen Befehl ein…</value>
+    <value>Geben Sie einen Befehl ein…</value>
   </data>
   <data name="NavPlayComposerBreaks" xml:space="preserve">
     <value>Zeilenumbrüche als %r</value>
@@ -5483,13 +5483,13 @@
     <value>Jede nicht leere Zeile wird einzeln gesendet. Klicken, um Zeilenumbrüche als %r zu senden.</value>
   </data>
   <data name="NavPlayComposerRawOn" xml:space="preserve">
-    <value>Was du tippst, wird als Softcode gesendet.</value>
+    <value>Was Sie tippen, wird als Softcode gesendet.</value>
   </data>
   <data name="NavPlayComposerRawOff" xml:space="preserve">
-    <value>Was du tippst, wird als der Text gesendet, den du siehst.</value>
+    <value>Was Sie tippen, wird als der Text gesendet, den Sie sehen.</value>
   </data>
   <data name="NavPlayComposerRawLookalike" xml:space="preserve">
-    <value>Das sieht nach Softcode aus ({0}). Wähle Softcode, um es als Softcode zu senden.</value>
+    <value>Das sieht nach Softcode aus ({0}). Wählen Sie Softcode, um es als Softcode zu senden.</value>
   </data>
   <data name="NavPlayComposerRawCommand" xml:space="preserve">
     <value>Befehle werden immer als Softcode gesendet.</value>
@@ -5555,7 +5555,7 @@
     <value>Eingabebeispiele anzeigen</value>
   </data>
   <data name="NavShowInputExamplesTooltip" xml:space="preserve">
-    <value>Zeigt ein Beispiel in einem leeren Eingabefeld: Befehle zum Ausprobieren im Hauptfeld, an wen die Nachricht in einem Kanal oder Gespräch geht. Ausgeschaltet bleiben die Felder leer. Wird für dein Konto gespeichert.</value>
+    <value>Zeigt ein Beispiel in einem leeren Eingabefeld: Befehle zum Ausprobieren im Hauptfeld, an wen die Nachricht in einem Kanal oder Gespräch geht. Ausgeschaltet bleiben die Felder leer. Wird für Ihr Konto gespeichert.</value>
   </data>
   <data name="NavPlayMessageTo" xml:space="preserve">
     <value>Nachricht an {0}</value>
@@ -5615,11 +5615,11 @@
     <value>Das Szenensystem ist in diesem Spiel nicht aktiviert.</value>
   </data>
   <data name="RolPriorityHelper" xml:space="preserve">
-    <value>Position in der Hierarchie. Du kannst nur Rollen unterhalb deiner höchsten Rolle verwalten.</value>
+    <value>Position in der Hierarchie. Sie können nur Rollen unterhalb Ihrer höchsten Rolle verwalten.</value>
     <comment>MT</comment>
   </data>
   <data name="RolResolutionExplanation" xml:space="preserve">
-    <value>Jede deiner Rollen, die eine Berechtigung erlaubt, gewährt sie, unabhängig von der Priorität; ein Verweigern sperrt nur, was keine Rolle erlaubt. Eine Kontoausnahme schlägt jede Rolle, und eine Rolle, die Administrator erlaubt, gewährt alles. Die Priorität entscheidet nur, wer wen verwaltet: Du kannst nur Rollen und Konten unterhalb deiner höchsten Rolle ändern und nur erlauben, was du selbst hast.</value>
+    <value>Jede Ihrer Rollen, die eine Berechtigung erlaubt, gewährt sie, unabhängig von der Priorität; ein Verweigern sperrt nur, was keine Rolle erlaubt. Eine Kontoausnahme schlägt jede Rolle, und eine Rolle, die Administrator erlaubt, gewährt alles. Die Priorität entscheidet nur, wer wen verwaltet: Sie können nur Rollen und Konten unterhalb Ihrer höchsten Rolle ändern und nur erlauben, was Sie selbst haben.</value>
     <comment>MT</comment>
   </data>
   <data name="RolOverrides" xml:space="preserve">
@@ -5780,7 +5780,7 @@
     <value>Keine passenden Seiten.</value>
   </data>
   <data name="WkFactSearchBuilding" xml:space="preserve">
-    <value>Der Faktenindex wird noch aufgebaut. Versuche es gleich noch einmal.</value>
+    <value>Der Faktenindex wird noch aufgebaut. Versuchen Sie es gleich noch einmal.</value>
   </data>
   <data name="WkAddCategory" xml:space="preserve">
     <value>Kategorie hinzufügen</value>
@@ -5843,13 +5843,13 @@
     <value>Löschen</value>
   </data>
   <data name="RolAccessYou" xml:space="preserve">
-    <value>Du</value>
+    <value>Sie</value>
   </data>
   <data name="RolAccessHeld" xml:space="preserve">
-    <value>Du hast diese Berechtigung</value>
+    <value>Sie haben diese Berechtigung</value>
   </data>
   <data name="RolAccessNotHeld" xml:space="preserve">
-    <value>Du hast diese Berechtigung nicht</value>
+    <value>Sie haben diese Berechtigung nicht</value>
   </data>
   <data name="RolAccessCharacterOverride" xml:space="preserve">
     <value>Ausnahme für den Charakter</value>
@@ -5864,10 +5864,10 @@
     <value>Unbekannte Berechtigung</value>
   </data>
   <data name="RolAccessOwnerNote" xml:space="preserve">
-    <value>Dir gehört dieses Spiel, daher hast du jede Berechtigung, unabhängig von deinen Rollen.</value>
+    <value>Ihnen gehört dieses Spiel, daher haben Sie jede Berechtigung, unabhängig von Ihren Rollen.</value>
   </data>
   <data name="RolAccessAdministratorNote" xml:space="preserve">
-    <value>Eine deiner Rollen erlaubt „Administrator“, daher hast du jede Berechtigung.</value>
+    <value>Eine Ihrer Rollen erlaubt „Administrator“, daher haben Sie jede Berechtigung.</value>
   </data>
   <data name="WikiRequirementsAdd" xml:space="preserve">
     <value>Berechtigung hinzufügen…</value>
@@ -5981,11 +5981,11 @@
     <value>Diese Szene läuft nicht und nimmt daher keine Posen an.</value>
   </data>
   <data name="RolComposeNoPermission" xml:space="preserve">
-    <value>Du kannst diese Szene ansehen, aber dein Charakter kann hier nicht posen: Dafür braucht er die Berechtigungen scene.join und scene.pose.</value>
+    <value>Sie können diese Szene ansehen, aber Ihr Charakter kann hier nicht posen: Dafür braucht er die Berechtigungen scene.join und scene.pose.</value>
     <comment>MT</comment>
   </data>
   <data name="RolComposeRefused" xml:space="preserve">
-    <value>Das Spiel hat deine Pose nicht aufgezeichnet.</value>
+    <value>Das Spiel hat Ihre Pose nicht aufgezeichnet.</value>
     <comment>MT</comment>
   </data>
   <data name="RolModeIc" xml:space="preserve">
@@ -6085,7 +6085,7 @@
     <comment>MT</comment>
   </data>
   <data name="WkFenceUnnamed" xml:space="preserve">
-    <value>Zeile {0}: Dieses ::: hat keinen Namen und öffnet daher einen leeren Block. Sollte es einen Block schließen, gib dem umgebenden Block mehr Doppelpunkte als den Blöcken darin.</value>
+    <value>Zeile {0}: Dieses ::: hat keinen Namen und öffnet daher einen leeren Block. Sollte es einen Block schließen, geben Sie dem umgebenden Block mehr Doppelpunkte als den Blöcken darin.</value>
   </data>
   <data name="WkFenceUnclosed" xml:space="preserve">
     <value>Zeile {0}: Der hier geöffnete :::-Block wird nie geschlossen und reicht bis zum Ende der Seite oder des umgebenden Blocks.</value>
@@ -6097,10 +6097,10 @@
     <value>Zeile {0}: Ein ::: item wird nur direkt innerhalb eines flex angeordnet.</value>
   </data>
   <data name="NavThemeIntro" xml:space="preserve">
-    <value>Gib jedem Charakter ein eigenes Design und eine eigene Akzentfarbe, damit du ihre Fenster auf einen Blick unterscheiden kannst. Das Aussehen wird mit dem Charakter gespeichert und folgt ihm auf jedes Gerät.</value>
+    <value>Geben Sie jedem Charakter ein eigenes Design und eine eigene Akzentfarbe, damit Sie ihre Fenster auf einen Blick unterscheiden können. Das Aussehen wird mit dem Charakter gespeichert und folgt ihm auf jedes Gerät.</value>
   </data>
   <data name="NavThemeNoCharacters" xml:space="preserve">
-    <value>Verknüpfe einen Charakter mit deinem Konto, um ihm ein eigenes Aussehen zu geben.</value>
+    <value>Verknüpfen Sie einen Charakter mit Ihrem Konto, um ihm ein eigenes Aussehen zu geben.</value>
   </data>
   <data name="NavThemeActing" xml:space="preserve">
     <value>Wird gespielt</value>
@@ -6121,7 +6121,7 @@
     <value>Eigene Farbe</value>
   </data>
   <data name="NavThemeAccentAdjusted" xml:space="preserve">
-    <value>Deine Akzentfarbe wird hier etwas heller oder dunkler gezeigt, damit sie in diesem Design lesbar bleibt.</value>
+    <value>Ihre Akzentfarbe wird hier etwas heller oder dunkler gezeigt, damit sie in diesem Design lesbar bleibt.</value>
   </data>
   <data name="NavThemeSaveFailed" xml:space="preserve">
     <value>Konnte nicht gespeichert werden: {0}</value>
@@ -6133,7 +6133,7 @@
     <value>Hell</value>
   </data>
   <data name="NavThemeFollowsDevice" xml:space="preserve">
-    <value>Das Standarddesign folgt der hellen oder dunklen Einstellung deines Geräts.</value>
+    <value>Das Standarddesign folgt der hellen oder dunklen Einstellung Ihres Geräts.</value>
   </data>
   <data name="NavThemeVision" xml:space="preserve">
     <value>Farbsehen</value>
@@ -6169,16 +6169,16 @@
     <value>Keine Farben</value>
   </data>
   <data name="NavThemeVisionNote" xml:space="preserve">
-    <value>Browser melden keine Farbenblindheit, also wähle sie hier. Ohne gewähltes Design bekommst du ein passendes, das der hellen oder dunklen Einstellung deines Geräts folgt.</value>
+    <value>Browser melden keine Farbenblindheit, also wählen Sie sie hier. Ohne gewähltes Design bekommen Sie ein passendes, das der hellen oder dunklen Einstellung Ihres Geräts folgt.</value>
   </data>
   <data name="NavThemeVisionFollows" xml:space="preserve">
-    <value>Dein Design folgt der hellen oder dunklen Einstellung deines Geräts, in Farben, die für dieses Farbsehen gewählt sind.</value>
+    <value>Ihr Design folgt der hellen oder dunklen Einstellung Ihres Geräts, in Farben, die für dieses Farbsehen gewählt sind.</value>
   </data>
   <data name="NavThemeVisionKept" xml:space="preserve">
-    <value>Dein gewähltes Design bleibt; seine Status- und Codefarben werden durch unterscheidbare ersetzt. Wähle das passende Design für den Rest.</value>
+    <value>Ihr gewähltes Design bleibt; seine Status- und Codefarben werden durch unterscheidbare ersetzt. Wählen Sie das passende Design für den Rest.</value>
   </data>
   <data name="NavThemeVisionDefault" xml:space="preserve">
-    <value>Passend zu deinem Farbsehen ({0})</value>
+    <value>Passend zu Ihrem Farbsehen ({0})</value>
   </data>
   <data name="RolScheduleScene" xml:space="preserve">
     <value>Szene planen</value>
@@ -6191,13 +6191,13 @@
     <value>Die Szene hat keinen Raum, bis sie beginnt: Sie läuft dort, wo die Gastgeber beim Start sind.</value>
   </data>
   <data name="RolScheduleTimePast" xml:space="preserve">
-    <value>Wähle einen Zeitpunkt, der noch nicht vorbei ist.</value>
+    <value>Wählen Sie einen Zeitpunkt, der noch nicht vorbei ist.</value>
   </data>
   <data name="RolSceneNotScheduled" xml:space="preserve">
     <value>Die Szene wurde nicht geplant.</value>
   </data>
   <data name="RolSceneScheduledPartly" xml:space="preserve">
-    <value>Die Szene steht im Plan, aber nicht alles wurde gespeichert: {0} Bearbeite sie auf ihrer Seite.</value>
+    <value>Die Szene steht im Plan, aber nicht alles wurde gespeichert: {0} Bearbeiten Sie sie auf ihrer Seite.</value>
   </data>
   <data name="NavSceneHost" xml:space="preserve">
     <value>Gastgeber</value>
@@ -6209,7 +6209,7 @@
     <value>Diese Szene hat noch nicht begonnen. Ihr Protokoll beginnt, sobald sie startet.</value>
   </data>
   <data name="RolSceneScheduledUnidentified" xml:space="preserve">
-    <value>Die Szene steht im Plan, aber im selben Moment wurde eine weitere für dich geplant, daher wurden Pitch und Sichtbarkeit nicht gesetzt. Prüfe beide Szenen auf ihren Seiten.</value>
+    <value>Die Szene steht im Plan, aber im selben Moment wurde eine weitere für Sie geplant, daher wurden Pitch und Sichtbarkeit nicht gesetzt. Prüfen Sie beide Szenen auf ihren Seiten.</value>
   </data>
   <data name="RolSceneAboutToggle" xml:space="preserve">
     <value>Details und Besetzung</value>
@@ -6255,7 +6255,7 @@
     <value>{0} auf {1}</value>
   </data>
   <data name="RolPoseTypeNotChanged" xml:space="preserve">
-    <value>Das ließ sich nicht ändern. Versuche es gleich noch einmal.</value>
+    <value>Das ließ sich nicht ändern. Versuchen Sie es gleich noch einmal.</value>
   </data>
   <data name="RolPoseActionRefused" xml:space="preserve">
     <value>Das Spiel hat das nicht erlaubt.</value>
@@ -6288,7 +6288,7 @@
     <value>Bei dieser Breite umbrechen</value>
   </data>
   <data name="NavWrapAtWidthTooltip" xml:space="preserve">
-    <value>Zeilen brechen bei deiner Breite um, egal wie breit das Fenster ist, und das Spiel erhält diese Breite. Aus: Ein Fenster, das breiter ist, als die größte Schrift füllt, zeigt mehr Spalten.</value>
+    <value>Zeilen brechen bei Ihrer Breite um, egal wie breit das Fenster ist, und das Spiel erhält diese Breite. Aus: Ein Fenster, das breiter ist, als die größte Schrift füllt, zeigt mehr Spalten.</value>
   </data>
   <data name="NavInputMaxLines" xml:space="preserve">
     <value>Eingabezeilen</value>
@@ -6327,7 +6327,7 @@
     <value>Protokoll in diesem Browser speichern</value>
   </data>
   <data name="NavKeepLongerLogsTooltip" xml:space="preserve">
-    <value>Speichert die Spielausgabe dieses Charakters in diesem Browser, bis zu {0} Zeilen für {1} Tage, damit du weiter zurückblättern und sie exportieren kannst, auch nachdem du den Tab geschlossen hast. Jeder, der dieses Browserprofil nutzt, kann sie lesen. Ausschalten löscht sie.</value>
+    <value>Speichert die Spielausgabe dieses Charakters in diesem Browser, bis zu {0} Zeilen für {1} Tage, damit Sie weiter zurückblättern und sie exportieren können, auch nachdem Sie den Tab geschlossen haben. Jeder, der dieses Browserprofil nutzt, kann sie lesen. Ausschalten löscht sie.</value>
   </data>
   <data name="PlayLogExportOpen" xml:space="preserve">
     <value>Protokoll exportieren…</value>
@@ -6354,7 +6354,7 @@
     <value>Alles auf dem Bildschirm</value>
   </data>
   <data name="PlayLogExportScreenOnly" xml:space="preserve">
-    <value>Das Speichern des Protokolls ist aus, daher wird nur exportiert, was das Terminal gerade enthält, bis zu {0} Zeilen aus diesem Besuch. Schalte „Protokoll in diesem Browser speichern“ in den Play-Einstellungen ein, um {1} Tage zu behalten.</value>
+    <value>Das Speichern des Protokolls ist aus, daher wird nur exportiert, was das Terminal gerade enthält, bis zu {0} Zeilen aus diesem Besuch. Schalten Sie „Protokoll in diesem Browser speichern“ in den Play-Einstellungen ein, um {1} Tage zu behalten.</value>
   </data>
   <data name="PlayLogExportOffHint" xml:space="preserve">
     <value>Das Speichern des Protokolls ist aus: Nur was das Terminal gerade enthält, kann exportiert werden.</value>
@@ -6375,7 +6375,7 @@
     <value>Bis</value>
   </data>
   <data name="PlayLogExportPickBoth" xml:space="preserve">
-    <value>Wähle Anfang und Ende.</value>
+    <value>Wählen Sie Anfang und Ende.</value>
   </data>
   <data name="PlayLogExportOrder" xml:space="preserve">
     <value>Der Anfang muss vor dem Ende liegen.</value>
@@ -6500,18 +6500,18 @@
     <value>Speichern fehlgeschlagen: {0}</value>
   </data>
   <data name="NavGalleryShareWarned" xml:space="preserve">
-    <value>Ein Bild mit Inhaltswarnung bleibt aus der Bildbibliothek heraus. Entferne die Warnung, um es zu teilen.</value>
+    <value>Ein Bild mit Inhaltswarnung bleibt aus der Bildbibliothek heraus. Entfernen Sie die Warnung, um es zu teilen.</value>
   </data>
   <data name="RolCalendarOpen" xml:space="preserve">
     <value>Zum Kalender hinzufügen</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarTitle" xml:space="preserve">
-    <value>Den Spielplan in deinen Kalender übernehmen</value>
+    <value>Den Spielplan in Ihren Kalender übernehmen</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarSub" xml:space="preserve">
-    <value>Deine Kalender-App zeigt jede Szene in deiner Ortszeit und sucht stündlich nach Änderungen.</value>
+    <value>Ihre Kalender-App zeigt jede Szene in Ihrer Ortszeit und sucht stündlich nach Änderungen.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarClose" xml:space="preserve">
@@ -6527,11 +6527,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarPrivate" xml:space="preserve">
-    <value>Dein privater Link</value>
+    <value>Ihr privater Link</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarPrivateHint" xml:space="preserve">
-    <value>Enthält auch die privaten Szenen, die dieser Charakter sehen kann. Jeder mit dem Link kann ihn lesen, also behalte ihn für dich.</value>
+    <value>Enthält auch die privaten Szenen, die dieser Charakter sehen kann. Jeder mit dem Link kann ihn lesen, also behalten Sie ihn für sich.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMineOnly" xml:space="preserve">
@@ -6539,11 +6539,11 @@
     <comment>MT</comment>
   </data>
   <data name="RolCalendarShownOnce" xml:space="preserve">
-    <value>Diese Adresse wird nur jetzt angezeigt. Kopiere sie in deine Kalender-App, bevor du die Seite verlässt.</value>
+    <value>Diese Adresse wird nur jetzt angezeigt. Kopieren Sie sie in Ihre Kalender-App, bevor Sie die Seite verlassen.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMadeOn" xml:space="preserve">
-    <value>Du hast am {0} einen privaten Link erstellt. Erstelle einen neuen, um seine Adresse wieder zu sehen; der alte funktioniert dann nicht mehr.</value>
+    <value>Sie haben am {0} einen privaten Link erstellt. Erstellen Sie einen neuen, um seine Adresse wieder zu sehen; der alte funktioniert dann nicht mehr.</value>
     <comment>MT</comment>
   </data>
   <data name="RolCalendarMake" xml:space="preserve">
@@ -6632,7 +6632,7 @@
     <value>Start</value>
   </data>
   <data name="WidGraphEntryHelp" xml:space="preserve">
-    <value>Wo ein Durchlauf beginnt. Ziehe seinen Griff auf einen Schritt oder wähle den Schritt hier.</value>
+    <value>Wo ein Durchlauf beginnt. Ziehen Sie seinen Griff auf einen Schritt oder wählen Sie den Schritt hier.</value>
   </data>
   <data name="WidGraphEntryLabel" xml:space="preserve">
     <value>Start, führt zu {0}</value>
@@ -6646,7 +6646,7 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphEmpty" xml:space="preserve">
-    <value>Noch keine Schritte. Füge oben den ersten hinzu.</value>
+    <value>Noch keine Schritte. Fügen Sie oben den ersten hinzu.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphGuidance" xml:space="preserve">
@@ -6658,11 +6658,11 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphSelectHint" xml:space="preserve">
-    <value>Wähle einen Schritt, um ihn zu bearbeiten.</value>
+    <value>Wählen Sie einen Schritt, um ihn zu bearbeiten.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyInvalid" xml:space="preserve">
-    <value>Verwende Kleinbuchstaben, Ziffern, - und _, beginnend mit einem Buchstaben oder einer Ziffer.</value>
+    <value>Verwenden Sie Kleinbuchstaben, Ziffern, - und _, beginnend mit einem Buchstaben oder einer Ziffer.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyTaken" xml:space="preserve">
@@ -6770,10 +6770,10 @@
     <comment>MT</comment>
   </data>
   <data name="RolSceneNoticeOnlyYou" xml:space="preserve">
-    <value>Nur du siehst das.</value>
+    <value>Nur Sie sehen das.</value>
   </data>
   <data name="RolSceneNotices" xml:space="preserve">
-    <value>Hinweise für dich</value>
+    <value>Hinweise für Sie</value>
   </data>
   <data name="NavPaletteGroupInput" xml:space="preserve">
     <value>Diese Eingabe</value>
@@ -6809,7 +6809,7 @@
     <value>{0} weitere</value>
   </data>
   <data name="NavPaletteSlots" xml:space="preserve">
-    <value>Fülle die Lücken aus und drücke Enter.</value>
+    <value>Füllen Sie die Lücken aus und drücken Sie Enter.</value>
   </data>
   <data name="NavPaletteRunBuffer" xml:space="preserve">
     <value>Puffer ausführen</value>
@@ -6842,10 +6842,10 @@
     <value>Anmeldung neu beginnen</value>
   </data>
   <data name="AuthExternalChooseUsername" xml:space="preserve">
-    <value>Wähle einen Benutzernamen für dein neues Konto. Die E-Mail-Adresse deines Anbieters wird nicht zum Suchen oder Zusammenführen von Konten verwendet.</value>
+    <value>Wählen Sie einen Benutzernamen für Ihr neues Konto. Die E-Mail-Adresse Ihres Anbieters wird nicht zum Suchen oder Zusammenführen von Konten verwendet.</value>
   </data>
   <data name="AuthProofExplanation" xml:space="preserve">
-    <value>Bestätige eine Anmeldemethode deines Kontos, um fortzufahren. Diese Bestätigung gilt für eine Aktion.</value>
+    <value>Bestätigen Sie eine Anmeldemethode Ihres Kontos, um fortzufahren. Diese Bestätigung gilt für eine Aktion.</value>
   </data>
   <data name="AuthVerifyAccount" xml:space="preserve">
     <value>Kontopasswort bestätigen</value>
@@ -6854,19 +6854,19 @@
     <value>Mit einem Passkey bestätigen</value>
   </data>
   <data name="AuthProofCancelled" xml:space="preserve">
-    <value>Die Passkey-Abfrage wurde abgebrochen. Versuche es erneut, wenn du bereit bist.</value>
+    <value>Die Passkey-Abfrage wurde abgebrochen. Versuchen Sie es erneut, wenn Sie bereit sind.</value>
   </data>
   <data name="AuthProofFailed" xml:space="preserve">
-    <value>Die Anmeldemethode des Kontos konnte nicht bestätigt werden. Versuche es erneut.</value>
+    <value>Die Anmeldemethode des Kontos konnte nicht bestätigt werden. Versuchen Sie es erneut.</value>
   </data>
   <data name="AuthSignInMethods" xml:space="preserve">
     <value>Anmeldemethoden</value>
   </data>
   <data name="AuthSignInMethodsBody" xml:space="preserve">
-    <value>Verwalte die Anmeldemethoden deines Kontos. Bestehende Charakterpasswörter funktionieren weiterhin. Beim Entfernen oder Ändern einer Methode werden andere Sitzungen abgemeldet.</value>
+    <value>Verwalten Sie die Anmeldemethoden Ihres Kontos. Bestehende Charakterpasswörter funktionieren weiterhin. Beim Entfernen oder Ändern einer Methode werden andere Sitzungen abgemeldet.</value>
   </data>
   <data name="AuthLegacyUpgradeBody" xml:space="preserve">
-    <value>Lege mithilfe des Passworts eines eigenen Charakters ein Kontopasswort fest, bevor du weitere Anmeldemethoden hinzufügst. Die Kontoanmeldung mit Charakterpasswort bleibt aktiviert.</value>
+    <value>Legen Sie mithilfe des Passworts eines eigenen Charakters ein Kontopasswort fest, bevor Sie weitere Anmeldemethoden hinzufügen. Die Kontoanmeldung mit Charakterpasswort bleibt aktiviert.</value>
   </data>
   <data name="AuthCharacterPassword" xml:space="preserve">
     <value>Charakterpasswort</value>
@@ -6905,7 +6905,7 @@
     <value>Client-Anmeldung für {0}</value>
   </data>
   <data name="AuthNativeLoginExplanation" xml:space="preserve">
-    <value>Bestätige dein Konto und erstelle dann eine einmalige Anmeldung für einen eigenständigen MU*-Client. Jede Anmeldung läuft nach zwei Minuten ab.</value>
+    <value>Bestätigen Sie Ihr Konto und erstellen Sie dann eine einmalige Anmeldung für einen eigenständigen MU*-Client. Jede Anmeldung läuft nach zwei Minuten ab.</value>
   </data>
   <data name="AuthNativeGenerate" xml:space="preserve">
     <value>Einmalige Anmeldung erstellen</value>
@@ -6914,7 +6914,7 @@
     <value>Läuft in {0} Sekunden ab</value>
   </data>
   <data name="AuthNativeTransportAdvice" xml:space="preserve">
-    <value>Verwende einen eigenständigen Client mit TLS. Unverschlüsseltes Telnet legt diese Anmeldung gegenüber allen offen, die die Verbindung beobachten können.</value>
+    <value>Verwenden Sie einen eigenständigen Client mit TLS. Unverschlüsseltes Telnet legt diese Anmeldung gegenüber allen offen, die die Verbindung beobachten können.</value>
   </data>
   <data name="AuthNativePending" xml:space="preserve">
     <value>Noch ungenutzte Anmeldungen</value>
@@ -6923,7 +6923,7 @@
     <value>Eigenständiges Charakterpasswort festlegen</value>
   </data>
   <data name="AuthNativePasswordExplanation" xml:space="preserve">
-    <value>Dieses Passwort meldet dich direkt bei diesem Charakter an. Es ändert dein Kontopasswort nicht.</value>
+    <value>Dieses Passwort meldet Sie direkt bei diesem Charakter an. Es ändert Ihr Kontopasswort nicht.</value>
   </data>
   <data name="AuthNativeSetPassword" xml:space="preserve">
     <value>Charakterpasswort festlegen</value>
@@ -6932,7 +6932,7 @@
     <value>Charakterpasswort geändert. Noch ungenutzte Einmalanmeldungen für diesen Charakter wurden widerrufen.</value>
   </data>
   <data name="AuthNativeCopyFailed" xml:space="preserve">
-    <value>Zugriff auf die Zwischenablage fehlgeschlagen. Markiere und kopiere den angezeigten Befehl.</value>
+    <value>Zugriff auf die Zwischenablage fehlgeschlagen. Markieren und kopieren Sie den angezeigten Befehl.</value>
   </data>
   <data name="AuthNativeClose" xml:space="preserve">
     <value>Schließen</value>
@@ -9803,7 +9803,7 @@
     <value>Hier eine Seite schreiben</value>
   </data>
   <data name="WidStatsQuiet" xml:space="preserve">
-    <value>Gerade spielt niemand. Sei die erste Person.</value>
+    <value>Gerade spielt niemand. Seien Sie die erste Person.</value>
   </data>
   <data name="WidStatsQuietPlay" xml:space="preserve">
     <value>Spielen</value>
@@ -9815,13 +9815,13 @@
     <value>Kontopasswort</value>
   </data>
   <data name="AuthUnlinkIdentityConfirm" xml:space="preserve">
-    <value>Du kannst dich nicht mehr mit {0} anmelden. Du kannst es später wieder verknüpfen.</value>
+    <value>Sie können sich nicht mehr mit {0} anmelden. Sie können es später wieder verknüpfen.</value>
   </data>
   <data name="AuthRemovePasswordConfirmTitle" xml:space="preserve">
     <value>Kontopasswort entfernen?</value>
   </data>
   <data name="AuthRemovePasswordConfirm" xml:space="preserve">
-    <value>Du meldest dich stattdessen mit einem Passkey oder einem verknüpften Dienst an. Du kannst später wieder ein Passwort festlegen.</value>
+    <value>Sie melden sich stattdessen mit einem Passkey oder einem verknüpften Dienst an. Sie können später wieder ein Passwort festlegen.</value>
   </data>
   <data name="GuideIdentityIntroductionExample" xml:space="preserve">
     <value>Eine Stadt aus Regen und alten Geheimnissen, in der jede Geschichte in der Taverne beginnt.</value>
@@ -9851,7 +9851,7 @@
     <value>{0} im Portal ausprobieren</value>
   </data>
   <data name="NavThemeTrying" xml:space="preserve">
-    <value>Du probierst {0} für {1} aus. Nichts wird gespeichert, bis du es behältst.</value>
+    <value>Sie probieren {0} für {1} aus. Nichts wird gespeichert, bis Sie es behalten.</value>
   </data>
   <data name="NavThemeTryKeep" xml:space="preserve">
     <value>Behalten</value>
@@ -9869,7 +9869,7 @@
     <value>Aus</value>
   </data>
   <data name="NavThemeImageFiltersNote" xml:space="preserve">
-    <value>Bilder (Avatare, Räume, Galerien, das Wiki) nehmen den Ton des Designs an. Schalte das aus, um sie in ihren eigenen Farben zu sehen.</value>
+    <value>Bilder (Avatare, Räume, Galerien, das Wiki) nehmen den Ton des Designs an. Schalten Sie das aus, um sie in ihren eigenen Farben zu sehen.</value>
   </data>
   <data name="NavThemeReduceMotion" xml:space="preserve">
     <value>Bewegung reduzieren</value>
@@ -10403,13 +10403,13 @@
     <value>Das Escape-Zeichen darf nicht {0} sein, damit beginnen MUSH-Befehle.</value>
   </data>
   <data name="NavClientCharacters" xml:space="preserve">
-    <value>Deine Charaktere</value>
+    <value>Ihre Charaktere</value>
   </data>
   <data name="NavClientNewLines" xml:space="preserve">
     <value>neue Zeilen</value>
   </data>
   <data name="NavClientSwitchFailed" xml:space="preserve">
-    <value>{0} konnte nicht gespielt werden. Versuche es gleich noch einmal.</value>
+    <value>{0} konnte nicht gespielt werden. Versuchen Sie es gleich noch einmal.</value>
   </data>
   <data name="NavPlayTypingName" xml:space="preserve">
     <value>{0} tippt …</value>
@@ -10432,7 +10432,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugDescription" xml:space="preserve">
-    <value>Führe einen Befehl aus und lies die Debug-Ausgabe aller Objekte, die du kontrollierst und die er erreicht, einschließlich der Objekte von {0}. Es werden keine Flags geändert.</value>
+    <value>Führen Sie einen Befehl aus und lesen Sie die Debug-Ausgabe aller Objekte, die Sie kontrollieren und die er erreicht, einschließlich der Objekte von {0}. Es werden keine Flags geändert.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugStep1" xml:space="preserve">
@@ -10448,7 +10448,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugRunHint" xml:space="preserve">
-    <value>Er läuft im Hintergrundterminal des Portals, daher erscheint nichts in deinem Spielterminal. Die Ausgabe ist vollständig, sobald alles gelaufen ist, was der Befehl in die Warteschlange gestellt hat.</value>
+    <value>Er läuft im Hintergrundterminal des Portals, daher erscheint nichts in Ihrem Spielterminal. Die Ausgabe ist vollständig, sobald alles gelaufen ist, was der Befehl in die Warteschlange gestellt hat.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCommand" xml:space="preserve">
@@ -10464,7 +10464,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugNoCharacter" xml:space="preserve">
-    <value>Wähle zuerst einen Charakter zum Spielen. Der Befehl läuft als dieser Charakter.</value>
+    <value>Wählen Sie zuerst einen Charakter zum Spielen. Der Befehl läuft als dieser Charakter.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugInGame" xml:space="preserve">
@@ -10488,7 +10488,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopied" xml:space="preserve">
-    <value>Kopiert. Füge es ein, wo du es brauchst.</value>
+    <value>Kopiert. Fügen Sie es ein, wo Sie es brauchen.</value>
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopy" xml:space="preserve">
@@ -10496,7 +10496,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">
-    <value>Die Ausgabe konnte nicht kopiert werden. Markiere sie und kopiere sie selbst.</value>
+    <value>Die Ausgabe konnte nicht kopiert werden. Markieren Sie sie und kopieren Sie sie selbst.</value>
     <comment>MT</comment>
   </data>
   <data name="NavBackgroundTerminal" xml:space="preserve">
@@ -10574,7 +10574,7 @@
     <value>Als {0} anmelden</value>
   </data>
   <data name="AuthSignInStarNote" xml:space="preserve">
-    <value>Ein neuer Tab meldet sich mit dem markierten Charakter an, ohne Stern mit deinem ersten. Ein Tab, der schon einen Charakter spielt, behält ihn.</value>
+    <value>Ein neuer Tab meldet sich mit dem markierten Charakter an, ohne Stern mit Ihrem ersten. Ein Tab, der schon einen Charakter spielt, behält ihn.</value>
   </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alpha</value>
