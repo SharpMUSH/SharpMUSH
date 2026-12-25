@@ -358,7 +358,7 @@ A tile set without a palette called `night`, such as a cavern, does not change. 
 
 With the `world-map` package installed, every map has this effect by itself. A map turns orange at sunset, dark at night, and bright after sunrise. A map page that is already open changes within a minute. Levels below 0 do not change.
 
-Each player sees the light of the time of day in the room they are in, which [timeofday()] gives: the real time, unless a package such as `time` gives the game an IC time. `` ICTIME `` on a room gives that room a time of its own. In a scene's room copy the scene's owner sets it with `+scene/room/time`.
+Each player sees the light of the time of day in the room they are in, see [timeofday()]. It is the real time, unless a package such as `time` gives the game an IC time. `` ICTIME `` on a room gives that room a time of its own. In a scene's room copy the scene's owner sets it with `+scene/room/time`.
 
 ```sharp
 > &ICTIME here=22:30
