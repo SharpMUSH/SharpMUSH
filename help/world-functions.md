@@ -12,6 +12,7 @@
     {"id": "world-output", "heading": "Several fields and delimiters", "lookup": "world output", "since": "1.3.0", "aliases": []},
     {"id": "world-json", "heading": "World maps as JSON", "lookup": "world json", "since": "1.3.0", "aliases": []},
     {"id": "worldrow", "heading": "worldrow()", "lookup": "worldrow()", "since": "1.3.0", "aliases": []},
+    {"id": "worldrows", "heading": "worldrows()", "lookup": "worldrows()", "since": "1.3.0", "aliases": []},
     {"id": "world-layers", "heading": "Levels as layers", "lookup": "world layers", "since": "1.3.0", "aliases": ["map layers"]},
     {"id": "worldway", "heading": "worldway()", "lookup": "worldway()", "since": "0.9.0", "aliases": []},
     {"id": "worlddraw", "heading": "worlddraw()", "lookup": "worlddraw()", "since": "0.9.0", "aliases": []},
@@ -37,6 +38,7 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [world output]: several fields in one call, and delimiters
 - [world json]: the same fields as JSON
 - [worldrow()]: the fields of each place in a row, in one read
+- [worldrows()]: the terrain of a rectangle of places, to copy or save it
 - [world layers]: every level on its own, and the separator between them
 - [worldway()]: whether a mover can go one way out of a place
 - [worlddraw()]: the places around one, drawn as text, or the fields of each
@@ -171,6 +173,28 @@ Output:
 ```
 forest|forest||
 OOO
+```
+
+## worldrows()
+
+`worldrows(<map>, <x>, <y>, <z>, <width>, <height>)`
+
+Returns the terrain of a rectangle of places, in the form that [@world paint rows] takes. Use it to copy land to another map, or to save land before you change it.
+
+`<x>`, `<y>` is the northwest corner. The rectangle goes `<width>` places east and `<height>` places south, with at most 262144 places. An empty place is `-`.
+
+The result has the terrain only, not names, walls or data. With `<map>/<reality>`, it has only the terrain painted for that reality, and `-` for all other places.
+
+A width or height that is below 1 or too large returns `#-1 BAD WIDTH`.
+
+```sharp
+> think worldrows(Wilds, 0, 4, 0, 5, 2)
+> @world/paint/rows Steppe/20,4=[worldrows(Wilds, 0, 4, 0, 5, 2)]
+```
+
+Output:
+```
+g:grass w:water|3g2w/4gw
 ```
 
 ## Levels as layers

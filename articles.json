@@ -20656,6 +20656,15 @@
         ]
       },
       {
+        "id": "world-paint-rows",
+        "lookup": "@world paint rows",
+        "heading": "Painting rows of places",
+        "aliases": [
+          "@world/paint/rows"
+        ],
+        "since": "1.3.0"
+      },
+      {
         "id": "world-wall",
         "lookup": "@world wall",
         "heading": "Walls and ways",
@@ -20771,6 +20780,13 @@
         "id": "worldrow",
         "lookup": "worldrow()",
         "heading": "worldrow()",
+        "aliases": [],
+        "since": "1.3.0"
+      },
+      {
+        "id": "worldrows",
+        "lookup": "worldrows()",
+        "heading": "worldrows()",
         "aliases": [],
         "since": "1.3.0"
       },
