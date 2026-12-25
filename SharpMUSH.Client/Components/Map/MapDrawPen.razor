@@ -127,8 +127,7 @@
         if (Tool.Paints)
         {
             var places = stroke.Cells();
-            if (places.Count <= MostShown) _ground = Ground(places);
-            else _ground = Outline(places);
+            _ground = places.Count <= MostShown ? Ground(places) : Outline(places);
             if (_stroke is not null) _label = stroke.Extent is var (across, up) ? $"{across} × {up}" : places.Count > 1 ? places.Count.ToString("N0", CultureInfo.CurrentCulture) : null;
             return;
         }

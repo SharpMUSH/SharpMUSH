@@ -10024,6 +10024,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Simple</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Jeu de tuiles pour</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Tous les niveaux</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Ce niveau : {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Comme toute la carte</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} a son propre jeu de tuiles : celui que vous choisissez pour tous les niveaux n'y apparaît pas.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>La palette vaut pour tous les niveaux. Si le jeu de tuiles d'un niveau n'a pas de palette de ce nom, le niveau garde les couleurs du jeu.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Couleurs</value>
   </data>
@@ -10037,7 +10055,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Donne l'identifiant d'une palette pour chaque personne, par exemple night. %# est la personne qui regarde.</value>
+    <value>Donne l'identifiant d'une palette pour chaque personne, par exemple night. %# est la personne qui regarde. %0 est le niveau.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Vos propres couleurs</value>

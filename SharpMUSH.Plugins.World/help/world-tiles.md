@@ -10,6 +10,7 @@
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
+    {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
     {"id": "palettes", "heading": "Palettes", "lookup": "world palettes", "aliases": ["map`palette"]},
@@ -41,12 +42,12 @@ Sets for many genres come with the World map, and other packages bring more. Nam
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-In the portal, open the map, pick Edit map, then the Map tab. It shows each choice on the map before it is applied.
+In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 
 - [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
 - [world tile types]: which picture a terrain type gets
-- [world tiles rooms]: a town drawn from its rooms and exits
+- [world tiles rooms], [world tiles levels]: towns, and a set for one level
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
@@ -127,6 +128,25 @@ The Forge/MAP`TILE - Set.
 
 `` MAP`SEED `` on the map gives other houses and trees along the same streets.
 
+## A tile set for one level
+
+`` MAP`LEVEL`<level>`TILES `` on the map chooses the tile set of one level, such as a cellar under a town. It works on painted maps and on maps of rooms. The other levels keep the set in `` MAP`TILES ``, and `none` draws the level plain.
+
+```sharp
+> &MAP`TILES Bellhaven=tiles-fantasy/overworld
+> &MAP`LEVEL`-1`TILES Bellhaven=tiles-fantasy/dungeon
+```
+
+Output:
+```
+Bellhaven/MAP`TILES - Set.
+Bellhaven/MAP`LEVEL`-1`TILES - Set.
+```
+
+In the portal, show the level, choose Edit map and its Map tab, and open Tile set and colours. Under Tile set for, choose the level, then its set.
+
+A map inside another map takes the set in the other map's `` MAP`TILES ``, never the set of one of its levels. `` MAP`PALETTE `` is the palette of every level. A level whose set has no palette of that name shows the set's own colours.
+
 ## Items
 
 An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has an Items tab: choose a picture from any set, click the map to place it, then name, size, move or remove it.
@@ -184,7 +204,7 @@ Use a PNG, GIF or WebP with a see-through background. A map can have 100.
 
 A palette shows the same pictures in other colours. Each set brings some, such as `autumn` and `night`. `` MAP`PALETTE `` holds the name of the one to use; empty is the set's own colours.
 
-It is evaluated for each player who looks, who is `%#`, as the map. It can follow the hour, the season, or what a player is.
+It is evaluated for each player who looks, who is `%#`, as the map. `%0` is the level. It can follow the hour, the season, or what a player is.
 
 ```sharp
 > &MAP`PALETTE Isle=night

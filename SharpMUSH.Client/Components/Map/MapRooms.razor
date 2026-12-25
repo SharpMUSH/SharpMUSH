@@ -15,7 +15,7 @@
                   Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@Loc["NavMapRoomTypeHelp"]" />
     <MudTextField T="string" Value="_description" ValueChanged="DescribeAsync" Label="@Loc["NavMapGroupDescription"]" Placeholder="@Loc["NavMapGroupDescriptionKeep"]" ShrinkLabel="true"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" Sizing="InputSizing.Auto" />
-    @if (Layout.Space is null && Layout.Map.Tiles is { Set: not null } tiles && Stored is { Count: > 0 } stored)
+    @if (Layout.Space is null && Tiles is { Set: not null } tiles && Stored is { Count: > 0 } stored)
     {
         <MapRoomTile Plan="Plan" Rooms="stored" Tiles="tiles" Shelf="Shelf" OnChanged="OnChanged" />
     }
@@ -72,6 +72,9 @@
 
     /// <summary>The chosen rooms that are on the map already: only those can be given a picture.</summary>
     private IReadOnlyList<MapRoomDto> Stored => [.. _rooms.Select(room => room.Room).Where(room => Plan.Map.Rooms.Any(stored => stored.Id == room.Id))];
+
+    /// <summary>The tile settings of the rooms' level; null when they are on levels drawn with different tile sets, which share no pictures.</summary>
+    private MapTilesDto? Tiles => _rooms.Select(room => Layout.Map.Tiles?.At(room.Level)).DistinctBy(tiles => tiles?.Set).ToList() is [var same] ? same : null;
 
     protected override void OnParametersSet()
     {

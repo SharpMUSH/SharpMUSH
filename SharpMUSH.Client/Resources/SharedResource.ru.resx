@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Простой</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Набор тайлов для</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Все уровни</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Этот уровень: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Как у всей карты</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>У уровня «{0}» свой набор тайлов, поэтому набор, выбранный для всех уровней, на нём не виден.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Палитра действует на всех уровнях. Если в наборе тайлов уровня нет палитры с таким именем, уровень показан в собственных цветах набора.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Цвета</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Софткод</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Возвращает идентификатор палитры для каждого зрителя, например night. %# — это зритель.</value>
+    <value>Возвращает идентификатор палитры для каждого зрителя, например night. %# — это зритель. %0 — это уровень.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Свои цвета</value>

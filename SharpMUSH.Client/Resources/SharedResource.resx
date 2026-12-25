@@ -16401,6 +16401,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Plain</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Tile set for</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Every level</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>This level: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Same as the whole map</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} has a tile set of its own, so the set you choose for every level does not show on it.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>The palette counts for every level. Where a level's tile set has no palette of that name, the level shows the set's own colours.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Colours</value>
   </data>
@@ -16414,7 +16432,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Gives a palette's id for each viewer, such as night. %# is the viewer.</value>
+    <value>Gives a palette's id for each viewer, such as night. %# is the viewer. %0 is the level.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Your own colours</value>

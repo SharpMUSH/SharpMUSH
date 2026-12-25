@@ -1489,6 +1489,28 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderGivesTheLevelOnShowATileSetOfItsOwn()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, new(null) { OwnLevelSets = [new(1, "land/overworld")], LevelSets = [new(1, "land/overworld")] });
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await Assert.That(_api.PicturesAsked).IsEmpty().Because("the level on show has no set");
+		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
+		await TabAsync(cut, "Map");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+
+		var scope = cut.FindComponents<MudSelect<bool>>().Single();
+		await cut.InvokeAsync(() => scope.Instance.ValueChanged.InvokeAsync(true));
+		await Assert.That(cut.Find(".map-settings-set[aria-pressed=true]").TextContent).Contains("NavMapTilesAsMap");
+		await cut.FindAll(".map-settings-set").First(button => button.TextContent.Contains("Overworld")).ClickAsync();
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Assert.That(_api.PicturesAsked[^1]).Contains("tiles=land%2Foverworld");
+		await Click(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LEVEL`0`TILES #59=land/overworld");
+	}
+
+	[Test]
 	public async Task TileSetsForTheGamesGenreHaveAHeadingOfTheirOwn()
 	{
 		Arrange();

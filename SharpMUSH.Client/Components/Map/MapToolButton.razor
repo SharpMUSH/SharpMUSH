@@ -1,6 +1,6 @@
 @* One icon of the tool bars over the map (MapToolBar). *@
 <button type="button" class="map-tool" aria-label="@Label" title="@(About is null ? Label : $"{Label}: {About}")" disabled="@Disabled"
-        aria-pressed="@(Pressed switch { true => "true", false => "false", null => null })" @onclick="OnClick">
+        aria-pressed="@(Pressed is { } pressed ? pressed ? "true" : "false" : null)" @onclick="OnClick">
     <MudIcon Icon="@Icon" Size="Size.Small" />
 </button>
 

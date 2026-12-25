@@ -70,9 +70,8 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 		var last = _path[^1];
 		if (cell == last) return;
 		var (inX, inY) = (atX / MapLayout.Cell - Math.Floor(atX / MapLayout.Cell), atY / MapLayout.Cell - Math.Floor(atY / MapLayout.Cell));
-		if (inX is < Rim or > 1 - Rim || inY is < Rim or > 1 - Rim)
-			// Along the edge of a row the pointer is in no cell's middle: a cell is taken once the pointer has passed all of it.
-			if (Math.Max(Math.Abs(cell.X - last.X), Math.Abs(cell.Y - last.Y)) < 2) return;
+		// Along the edge of a row the pointer is in no cell's middle: a cell is taken once the pointer has passed all of it.
+		if ((inX is < Rim or > 1 - Rim || inY is < Rim or > 1 - Rim) && Math.Max(Math.Abs(cell.X - last.X), Math.Abs(cell.Y - last.Y)) < 2) return;
 		while (_path[^1] != cell)
 		{
 			var from = _path[^1];

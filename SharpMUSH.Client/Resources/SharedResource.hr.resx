@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Jednostavno</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Skup pločica za</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Sve razine</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Ova razina: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Kao cijela karta</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} ima vlastiti skup pločica, pa se skup koji odaberete za sve razine ondje ne vidi.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Paleta vrijedi za sve razine. Ako skup pločica neke razine nema paletu tog imena, razina se prikazuje u bojama samog skupa.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Boje</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Daje id palete za svakog gledatelja, na primjer night. %# je gledatelj.</value>
+    <value>Daje id palete za svakog gledatelja, na primjer night. %# je gledatelj. %0 je razina.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Vlastite boje</value>

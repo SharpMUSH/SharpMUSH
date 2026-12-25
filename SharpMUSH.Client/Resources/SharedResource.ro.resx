@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Simplu</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Set de dale pentru</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Toate nivelurile</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Acest nivel: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>La fel ca toată harta</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} are propriul set de dale, așa că setul ales pentru toate nivelurile nu apare acolo.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Paleta este valabilă pentru toate nivelurile. Dacă setul de dale al unui nivel nu are o paletă cu acest nume, nivelul apare în culorile setului.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Culori</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Dă id-ul unei palete pentru fiecare privitor, de exemplu night. %# este privitorul.</value>
+    <value>Dă id-ul unei palete pentru fiecare privitor, de exemplu night. %# este privitorul. %0 este nivelul.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Culori proprii</value>
