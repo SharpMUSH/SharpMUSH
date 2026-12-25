@@ -66,6 +66,9 @@ public sealed class RoomPlan
 	private readonly IReadOnlyDictionary<string, string> _legend;
 	private readonly string _built;
 
+	/// <summary>The type of the rooms that stand on the land around the map.</summary>
+	private readonly string _open;
+
 	/// <summary>The box of places the level takes.</summary>
 	public (int Left, int Bottom, int Right, int Top) Box { get; }
 
@@ -79,6 +82,7 @@ public sealed class RoomPlan
 		_liquids = [.. set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
 		_built = set.Code(_spec.Room, null) is >= 0 and var code && code < set.Grounds.Count ? Word(set.Spec.Grounds[code]) : _spec.Room;
+		_open = Ground(ground => ground.Types.Contains(_spec.Around[0])) ?? _spec.Around[0];
 
 		var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 		foreach (var room in map.Rooms.DistinctBy(room => room.Id).OrderBy(room => CompassPlaces.Number(room.Id)))
@@ -139,9 +143,10 @@ public sealed class RoomPlan
 
 	// ---- what each room is
 
-	/// <summary>The type that gives a place the ground <paramref name="ground"/>: its first, but not one the map's legend draws as something else.</summary>
+	/// <summary>The type that gives a place the ground <paramref name="ground"/>: the one the land around the rooms has,
+	/// else its first, but not one the map's legend draws as something else.</summary>
 	private string Word(TileGroundSpec ground) =>
-		ground.Types.FirstOrDefault(type => !_legend.ContainsKey(type)) ?? ground.Types[0];
+		_spec.Around.Concat(ground.Types).FirstOrDefault(type => ground.Types.Contains(type) && !_legend.ContainsKey(type)) ?? ground.Types[0];
 
 	private Room Drawn(MapRoomDto room, IReadOnlyDictionary<string, string> legend, int x, int y)
 	{
@@ -158,8 +163,7 @@ public sealed class RoomPlan
 		if (_set.Code(type, asked) is not (>= 0 and var code) || code >= _set.Grounds.Count) return Of(_built, null, null);
 		var ground = _set.Spec.Grounds[code];
 		if (ground.Types.Count == 0) return Of(_built, null, null);
-		// Indoors, the nearest a set has to a field may be the rock or wall its rooms are cut out of. Such a room is drawn as a plain one.
-		if (_spec.Indoors && asked is null && ground.Types.Contains(_spec.Around[0]) && !ground.Types.Contains(type)) return Of(_built, null, null);
+		if (_spec.Indoors && asked is null && Outside(ground, type)) return Of(_built, null, null);
 		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null);
 		var under = Ground(other => other.Id == ground.On) ?? _built;
 		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null);
@@ -167,6 +171,13 @@ public sealed class RoomPlan
 
 		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building);
 	}
+
+	/// <summary>
+	/// Whether <paramref name="ground"/> is the rock, wall or open space around an indoor map, and only the nearest the set has to
+	/// <paramref name="type"/>, such as a field. Such a room is drawn as a plain one. The open space also stands for the other words for it.
+	/// </summary>
+	private bool Outside(TileGroundSpec ground, string type) => !ground.Types.Contains(type)
+		&& (ground.Types.Contains(_spec.Around[0]) || _spec.Around.Any(ground.Types.Contains) && StandardTypes.Of(type)?.Words.Any(ground.Types.Contains) != true);
 
 	/// <summary>
 	/// Gives a building in the middle of a town the ground of the town, where its own ground is another: with most of the
@@ -379,7 +390,7 @@ public sealed class RoomPlan
 	{
 		var (houses, gardens) = (Pictures(_spec.Houses), Pictures(_spec.Gardens));
 		if (houses.Count == 0) return;
-		var plots = _rooms.Where(room => room.Land == _built || room.Building is not null && room.Land == _spec.Around[0]).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
+		var plots = _rooms.Where(room => room.Land == _built || room.Building is not null && room.Land == _open).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
 		foreach (var (x, y) in plots)
 		{
 			var (left, bottom) = (x * Spacing, y * Spacing);

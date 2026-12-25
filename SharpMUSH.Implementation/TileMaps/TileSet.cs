@@ -287,9 +287,9 @@ public sealed partial class TileSet
 			set.WayKinds = kinds;
 
 			// The standard types this set does not list are drawn as the nearest one it does.
-			var own = set._codes.Keys.ToHashSet(StringComparer.Ordinal);
-			foreach (var word in StandardTypes.All.SelectMany(type => type.Words).Where(word => !own.Contains(word)))
-				if (StandardTypes.DrawnAs(word, own.Contains) is { } drawn) set._codes[word] = set._codes[drawn];
+			var own = new Dictionary<string, int>(set._codes, StringComparer.Ordinal);
+			foreach (var word in StandardTypes.All.SelectMany(type => type.Words).Where(word => !own.ContainsKey(word)))
+				if (StandardTypes.DrawnAs(word, near => own.TryGetValue(near, out var code) && code < spec.Grounds.Count, own.ContainsKey) is { } drawn) set._codes[word] = own[drawn];
 		}
 
 		private Cover Cover(TileCoverSpec cover)

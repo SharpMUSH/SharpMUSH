@@ -54,4 +54,11 @@ public class StandardTypesTests
 	[Arguments("kitchen", "water", null)]
 	public async Task ASetDrawsTheNearestTypeItHas(string type, string set, string? drawn) =>
 		await Assert.That(Drawn(type, set)).IsEqualTo(drawn);
+
+	[Test]
+	[Arguments("city", "town village", "street road", "town")]
+	[Arguments("city", "forest", "street road", "street")]
+	[Arguments("street", "town village", "street road", "street")]
+	public async Task AGroundNearATypeComesBeforeARoad(string type, string grounds, string ways, string drawn) =>
+		await Assert.That(StandardTypes.DrawnAs(type, grounds.Split(' ').Contains, ways.Split(' ').Contains)).IsEqualTo(drawn);
 }

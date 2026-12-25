@@ -169,8 +169,8 @@ public class TileDrawingTests
 	{
 		var set = await TileMapFixture.CompiledAsync();
 
-		await Assert.That(set.Code("swamp")).IsEqualTo(-1);
-		await Assert.That(set.Code("swamp", "forest")).IsEqualTo(set.Code("forest"));
+		await Assert.That(set.Code("ooc")).IsEqualTo(-1);
+		await Assert.That(set.Code("ooc", "forest")).IsEqualTo(set.Code("forest"));
 		await Assert.That(set.Code("grass", "no-such-ground")).IsEqualTo(set.Code("grass"));
 	}
 

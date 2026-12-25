@@ -111,6 +111,18 @@ public class RoomPlanTests
 		await Assert.That(plan.At(Cell, 0).Type).IsEqualTo("road");
 	}
 
+	/// <summary>The land around the rooms goes by one of its ground's types, which need not be the first the set lists.</summary>
+	[Test]
+	public async Task TheOrderOfAGroundsTypesChangesNothing()
+	{
+		var map = Map([(0, 0, 0, "village"), (1, 0, 0, "village"), (2, 0, 0, "grass")], (0, 1), (1, 2));
+		var (first, second) = (Places(Plan(await SetAsync(), map)),
+			Places(Plan(await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet().Replace("types: [grass]", "types: [field, grass]")), map)));
+
+		await Assert.That(first.Count(place => place.Tile is not null)).IsGreaterThan(3).Because("houses stand around the two");
+		await Assert.That(second).IsEquivalentTo(first);
+	}
+
 	[Test]
 	public async Task NothingIsBuiltOnWater()
 	{

@@ -224,9 +224,9 @@ objects:
       # The terrain MudForge draws for the words a World map knows and MudForge does not.
       DATA`MUDFORGE`TERRAINS: |-
         {"grass":"field","plains":"field","plain":"field","meadow":"field","grassland":"field","pasture":"field","farmland":"field","farm":"field","crops":"field","wheat":"field","woods":"forest","wood":"forest","rainforest":"jungle","bog":"swamp","fen":"swamp","highland":"hills","mountains":"mountain","peak":"mountain","stone":"rock","cliff":"rock","cliffs":"rock","sand":"beach","shore":"beach","coast":"beach","badlands":"wasteland","barren":"wasteland","waste":"wasteland","snow":"tundra","magma":"lava","volcano":"lava","lake":"water","sea":"water","pond":"water","harbour":"water","harbor":"water","port":"water","dock":"water","docks":"water","pier":"water","cavern":"cave","tunnel":"cave","mine":"cave","crypt":"underground","tomb":"underground","dungeon":"underground","crystals":"crystal","ruin":"ruins","rubble":"ruins","sky":"air","clouds":"air","void":"air","space":"air","street":"city","square":"city","plaza":"city","paving":"city","village":"town","settlement":"town","hamlet":"town","home":"building","house":"building","houses":"building","cottage":"building","residential":"building","apartments":"building","shop":"building","store":"building","market":"building","shops":"building","inn":"building","tavern":"building","bar":"building","pub":"building","hotel":"building","smithy":"building","forge":"building","blacksmith":"building","workshop":"building","temple":"building","church":"building","shrine":"building","chapel":"building","library":"building","archive":"building","study":"building","hall":"building","palace":"building","manor":"building","government":"building","castle":"building","fort":"building","fortress":"building","keep":"building","stronghold":"building","base":"building","barracks":"building","guard":"building","garrison":"building","tower":"building","spire":"building","lighthouse":"building","stable":"building","stables":"building","indoors":"inside","room":"inside","floor":"inside","corridor":"inside","passage":"inside","hallway":"inside","kitchen":"inside","scullery":"inside","bedroom":"inside","quarters":"inside","bath":"inside","bathroom":"inside","cellar":"inside","vault":"inside","prison":"inside","jail":"inside","cell":"inside","brig":"inside"}
-      # MudForge.Map.Terrains: those words, and the terrains setting, which wins.
+      # MudForge.Map.Terrains: the terrains setting, which wins, then those words. MudForge reads the first 256.
       FUN`MUDFORGE`TERRAINS: |-
-        fold(me/FUN`MUDFORGE`TERRAIN,u(me/FUN`MUDFORGE`SETTING,TERRAINS),v(DATA`MUDFORGE`TERRAINS),|)
+        [setq(mudforge_terrains,fold(me/FUN`MUDFORGE`TERRAIN,u(me/FUN`MUDFORGE`SETTING,TERRAINS),json(object),|))][json_mod(json_mod(%q<mudforge_terrains>,patch,v(DATA`MUDFORGE`TERRAINS)),patch,%q<mudforge_terrains>)]
       # fold(): %0 the table so far, %1 <environment>=<terrain>.
       FUN`MUDFORGE`TERRAIN: |-
         json_mod(%0,patch,json(object,trim(before(%1,=)),json(string,lcstr(trim(after(%1,=))))))
@@ -442,7 +442,7 @@ objects:
 
         Staff choose what is shown: `+config gmcp-mudforge`.
       HELP`MUDFORGE`SETUP: |-
-        A room's type, such as `forest`, `city`, `water` or `smithy`, comes from an attribute on the room, `ENVIRONMENT` unless `+config gmcp/environment` names another. MudForge draws every type listed in `help world standard types`, buildings and rooms indoors too. For words of your own, see `+help mudforge terrains`.
+        A room's type, such as `forest`, `city`, `water` or `smithy`, comes from an attribute on the room, `ENVIRONMENT` unless `+config gmcp/environment` names another. Write it in small letters. MudForge draws every type listed in `help world standard types`, buildings and rooms indoors too. For words of your own, see `+help mudforge terrains`.
 
         Creatures and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge draw`.
 

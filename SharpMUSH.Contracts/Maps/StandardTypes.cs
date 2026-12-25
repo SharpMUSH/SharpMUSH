@@ -95,6 +95,13 @@ public static class StandardTypes
 			: standard.Words.FirstOrDefault(has) ?? standard.Instead.Select(name => Nearest(ByWord[name])).FirstOrDefault(found => found is not null);
 	}
 
+	/// <summary>
+	/// The word to draw <paramref name="type"/> as in a tile set that has grounds and ways, such as roads and rivers: a ground near it
+	/// comes before a way, which is only a strip.
+	/// </summary>
+	public static string? DrawnAs(string type, Func<string, bool> ground, Func<string, bool> way) =>
+		ground(type) || way(type) ? type : DrawnAs(type, ground) ?? DrawnAs(type, way);
+
 	private static StandardType Ground(string name, string others, string instead) => Read(name, StandardTypeGroup.Ground, others, instead);
 
 	private static StandardType Town(string name, string others, string instead) => Read(name, StandardTypeGroup.Town, others, instead);
