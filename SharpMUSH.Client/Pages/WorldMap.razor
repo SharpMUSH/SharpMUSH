@@ -34,7 +34,7 @@
 <ChildContent>
 <div class="map-page">
     <PageHeader Title="@(_layout?.Map.Map.Name ?? Loc["NavWorldMap"].Value)" Kicker="@(_layout is null ? null : Loc["NavWorldMap"].Value)"
-                Description="@(_layout is null ? null : KindLabel(_layout.Map.Map.Kind))">
+                Description="@(_layout is null ? null : _layout.HasWays ? Loc["NavMapKindWays"] : KindLabel(_layout.Map.Map.Kind))">
         <Actions>
             @if (_layout is not null && !_editing)
             {
@@ -209,12 +209,16 @@
                                     {
                                         <MapRoomBar Tool="_draw" Picture="Shown.IsGraph" Note="@_drawNote" OnTool="() => _drawNote = null" />
                                     }
+                                    else if (Joining)
+                                    {
+                                        <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" OnTool="PlaceTool" />
+                                    }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
                                     <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
-                                               Draw="@(Rooming || Walling && _draw.Paints ? _draw : null)" OnDraw="DrawAsync" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
+                                               Draw="@(Rooming || Joining || Walling && _draw.Paints ? _draw : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
                                     <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
                                         <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
                                                        OnClick="() => ZoomBy(ZoomStep)" />
@@ -235,7 +239,7 @@
                                 <div class="map-work-side">
                                     <KitCard Class="map-room-panel">
                                         <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Group="_group" Draw="_draw" Cell="_cell" Choices="_choices" Cells="ShownCells()"
-                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Places="_places" OnMovePlaces="MovePlacesAsync" OnErasePlaces="ErasePlacesAsync" OnAddPlace="AddPlaceHereAsync" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
                                             OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnChoose="Choose" OnApplied="AppliedAsync" />
                                     </KitCard>
                                 </div>
@@ -414,6 +418,8 @@
         _draw.Use(null);
         _drawNote = null;
         _group.Clear();
+        _places.Clear();
+        _lastAdded = null;
         (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects, _sight) = (false, null, null, null, null, null, null, null);
         (_seenBy, _seen, _seenProblem) = (null, null, null);
         // An answer still on its way is for the plan that is gone.
@@ -497,6 +503,11 @@
     {
         if (_plan is null) return;
         _drawNote = null;
+        if (Joining)
+        {
+            await DrawPlacesAsync(drawn);
+            return;
+        }
         switch (drawn.Shape)
         {
             case MapDrawShape.Choose:
@@ -515,6 +526,147 @@
                 break;
         }
         if (_drawNote is { } note && _canvas is not null) await _canvas.Announce(note);
+    }
+
+    /// <summary>The places of a map of joined places chosen together, when there is more than one; <see cref="_cell"/> is null then.</summary>
+    private readonly HashSet<(int X, int Y)> _places = [];
+
+    /// <summary>Where the last place was added along a line: the next one is joined to it.</summary>
+    private (int X, int Y)? _lastAdded;
+
+    /// <summary>The tools for joined places are over the map: it is being edited, and its places are joined by ways.</summary>
+    private bool Joining => _editing && _plan is not null && Shown is { Space: not null, HasWays: true } && Placing is null && _builder is not { Reviewing: true };
+
+    /// <summary>The joined place that the next one added is joined to: the one added last, else the one chosen.</summary>
+    private (int X, int Y)? JoinFrom => _lastAdded ?? (_cell is var (x, y) ? ((int)x, (int)y) : null);
+
+    /// <summary>A tool was chosen. New places start with the terrain of the place chosen, else the first the map has.</summary>
+    private void PlaceTool()
+    {
+        _drawNote = null;
+        if (_draw.Terrain.Length > 0 || ShownCells() is not { } cells) return;
+        _draw.Terrain = cells.Cells.FirstOrDefault(cell => JoinFrom == (cell.X, cell.Y))?.Type ?? MapTerrainSelect.Known(Shown.Map.Legend, cells).FirstOrDefault() ?? "";
+    }
+
+    /// <summary>Joined places were drawn, chosen or joined with a tool.</summary>
+    private async Task DrawPlacesAsync(MapDrawn drawn)
+    {
+        if (ShownCells() is not { } cells || cells.Level != _level) return;
+        switch (drawn.Shape)
+        {
+            case MapDrawShape.Choose:
+                ChoosePlaces(drawn.Add ? [.. PlacesChosen(), .. drawn.Cells] : drawn.Cells);
+                // What was chosen is dragged next.
+                if (!drawn.Add && _places.Count > 1) _draw.Use(null);
+                break;
+            case MapDrawShape.Connect when drawn.Cells.Count < 2:
+                _drawNote = Loc["NavMapSpotsConnectTwo"];
+                break;
+            case MapDrawShape.Connect:
+                _drawNote = _plan!.ConnectPlaces(cells, drawn.Cells, _draw.OneWay) is > 0 and var joined ? Loc["NavMapSpotsConnected", joined] : Loc["NavMapSpotsConnectNone"];
+                await PlanChangedAsync(null);
+                break;
+            case MapDrawShape.Path when drawn.Cells is [var pressed] && cells.Cells.Any(cell => (cell.X, cell.Y) == pressed):
+                ChoosePlaces([pressed]);
+                break;
+            case MapDrawShape.Path or MapDrawShape.Block:
+                await AddPlacesAsync(cells, drawn.Cells, drawn.Shape == MapDrawShape.Block, drawn.Mouse);
+                break;
+        }
+        if (_drawNote is { } note && _canvas is not null) await _canvas.Announce(note);
+    }
+
+    private async Task AddPlacesAsync(MapCellsDto cells, IReadOnlyList<(int X, int Y)> spots, bool block, bool mouse)
+    {
+        if (_draw.Terrain.Trim().Length == 0 || !MapTerrainSelect.Valid(_draw.Terrain))
+        {
+            _drawNote = Loc["NavMapSpotsTerrainFirst"];
+            return;
+        }
+        if (MapPlan.RoomNameProblem(_draw.Pattern) == "character") return;
+        // A line that starts on a place goes on from there.
+        var from = !block && cells.Cells.Any(cell => (cell.X, cell.Y) == spots[0]) ? null : JoinFrom;
+        var added = _plan!.AddPlaces(cells, spots, block, _draw.Apart, _draw.Terrain, _draw.Pattern, from, _draw.OneWay);
+        await PlanChangedAsync(null);
+        if (added.Places.Count == 0)
+        {
+            _drawNote = added.Joined > 0 ? Loc["NavMapSpotsConnected", added.Joined] : Loc["NavMapSpotsConnectNone"];
+            return;
+        }
+        ChoosePlaces(added.Places);
+        if (!block) _lastAdded = spots[^1];
+        // The name is typed right away, over the one the place got.
+        if (added.Places.Count > 1) _drawNote = Loc["NavMapSpotsAdded", added.Places.Count];
+        else if (mouse) _builder?.NameNext();
+    }
+
+    /// <summary>Adds a place on the free spot chosen, joined to none.</summary>
+    private async Task AddPlaceHereAsync()
+    {
+        if (_cell is not var (x, y) || ShownCells() is not { } cells || cells.Level != _level) return;
+        _plan!.AddPlaces(cells, [((int)x, (int)y)], false, 1, _draw.Terrain, "", null, false);
+        _choices++;
+        await PlanChangedAsync(null);
+        ChoosePlaces([((int)x, (int)y)]);
+    }
+
+    private IReadOnlyList<(int X, int Y)> PlacesChosen() => _cell is var (x, y) ? [((int)x, (int)y)] : [.. _places];
+
+    /// <summary>Chooses these joined places and nothing else; several of them together.</summary>
+    private void ChoosePlaces(IReadOnlyList<(int X, int Y)> places)
+    {
+        var chosen = places.Distinct().ToList();
+        Choose([]);
+        if (chosen is [var one]) (_cell, _place) = (one, one);
+        else _places.UnionWith(chosen);
+    }
+
+    /// <summary>Takes a joined place into those chosen, or out when it is one of them.</summary>
+    private void AddToPlaces((int X, int Y) place)
+    {
+        var chosen = PlacesChosen().Where(there => ShownCells()?.Cells.Any(cell => (cell.X, cell.Y) == there) == true).ToHashSet();
+        if (!chosen.Remove(place)) chosen.Add(place);
+        ChoosePlaces([.. chosen]);
+    }
+
+    /// <summary>A joined place was dragged, or moved by keys, and the others chosen with it move along.</summary>
+    private async Task<bool> MovePlaceAsync((int X, int Y) place, int east, int north)
+    {
+        if (!_places.Contains(place)) ChoosePlaces([place]);
+        var moved = await MoveChosenAsync(east, north, 0);
+        // The map asks for an answer, so nothing else redraws the page.
+        StateHasChanged();
+        return moved;
+    }
+
+    private Task MovePlacesAsync((int East, int North, int Up) by) => MoveChosenAsync(by.East, by.North, by.Up);
+
+    private async Task<bool> MoveChosenAsync(int east, int north, int up)
+    {
+        if (_plan is null || ShownCells() is not { } cells || cells.Level != _level || (east, north, up) == (0, 0, 0)) return false;
+        var chosen = PlacesChosen().ToHashSet();
+        _drawNote = null;
+        if (_plan.MovePlaces(cells, chosen, east, north, up) is var (x, y))
+        {
+            _drawNote = Loc["NavMapSpotsBlocked", x, y];
+            if (_canvas is not null) await _canvas.Announce(_drawNote);
+            return false;
+        }
+        _level += up;
+        ChoosePlaces([.. chosen.Select(place => (place.X + east, place.Y + north))]);
+        await PlanChangedAsync(null);
+        return true;
+    }
+
+    private async Task ErasePlacesAsync()
+    {
+        var chosen = PlacesChosen().ToHashSet();
+        if (_plan is null || ShownCells() is not { } cells || cells.Level != _level || !cells.Cells.Any(cell => chosen.Contains((cell.X, cell.Y)))) return;
+        _plan.ErasePlaces(cells, chosen);
+        ChoosePlaces([]);
+        await PlanChangedAsync(null);
+        _drawNote = Loc["NavMapSpotsErased", chosen.Count];
+        if (_canvas is not null) await _canvas.Announce(_drawNote);
     }
 
     private async Task DigAsync(MapDrawn drawn)
@@ -577,6 +729,8 @@
     {
         var chosen = rooms.Where(Shown.Rooms.ContainsKey).Distinct().ToList();
         _group.Clear();
+        _places.Clear();
+        _lastAdded = null;
         (_selected, _cell, _place) = (chosen is [var one] ? one : null, null, null);
         if (chosen.Count > 1) _group.UnionWith(chosen);
         _choices++;
@@ -639,13 +793,15 @@
                 _draw.Use(null);
                 _walls.Use(null);
                 return Task.CompletedTask;
-            case "Escape" when _group.Count > 0:
+            case "Escape" when _group.Count > 0 || _places.Count > 0:
                 Choose([]);
                 return Task.CompletedTask;
             case "Delete" or "Backspace" when Walling && _walls.Selected.Count > 0:
                 return ChangeWallsAsync(MapWallBrush.Erase);
             case "Delete" when Rooming && (_group.Count > 0 || _selected is not null):
                 return RemoveChosenAsync();
+            case "Delete" when Joining && PlacesChosen().Count > 0:
+                return ErasePlacesAsync();
             case "z" or "Z" when held && !e.ShiftKey:
                 return UndoPlanAsync();
             case "z" or "Z" or "y" or "Y" when held:
@@ -696,6 +852,14 @@
         _choices++;
         _cell = cell;
         _group.Clear();
+        _places.Clear();
+        _lastAdded = null;
+        if (Joining)
+        {
+            // A free spot is marked too: the panel offers a place on it.
+            (_place, _selected) = (((int)cell.X, (int)cell.Y), null);
+            PlaceTool();
+        }
         return _builder is { Placing: true } builder && _layout?.Space is not null ? builder.PlaceAsync((int)cell.X, (int)cell.Y) : Task.CompletedTask;
     }
 
@@ -788,6 +952,13 @@
         if (_selected is { } chosen && !_preview.Rooms.ContainsKey(chosen)) _selected = null;
         if (_group.RemoveWhere(id => !_preview.Rooms.ContainsKey(id)) > 0 && _group.Count < 2) Choose([.. _group]);
         if (!_preview.Levels.Contains(_level) && _preview.Rooms.Count > 0) _level = _preview.Levels[0];
+        // A joined place whose adding or moving was undone is chosen no longer.
+        if (Joining && _cells?.Level == _level && ShownCells() is { } shown)
+        {
+            var there = shown.Cells.Select(cell => (cell.X, cell.Y)).ToHashSet();
+            if (_places.RemoveWhere(place => !there.Contains(place)) > 0 && _places.Count < 2) ChoosePlaces([.. _places]);
+            if (_lastAdded is { } last && !there.Contains(last)) _lastAdded = null;
+        }
         // New land can make the map larger, so read the places again up to the new edges.
         return ReadCellsAsync();
     }

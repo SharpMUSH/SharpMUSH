@@ -64,6 +64,18 @@
     /// <summary>The rooms chosen together, when there is more than one.</summary>
     [Parameter] public IReadOnlySet<string> Group { get; set; } = new HashSet<string>();
 
+    /// <summary>The places chosen together on a map of joined places, when there is more than one.</summary>
+    [Parameter] public IReadOnlySet<(int X, int Y)> Places { get; set; } = new HashSet<(int X, int Y)>();
+
+    /// <summary>The joined places chosen are to move this far east, north and up.</summary>
+    [Parameter] public EventCallback<(int East, int North, int Up)> OnMovePlaces { get; set; }
+
+    /// <summary>The joined places chosen are to be erased.</summary>
+    [Parameter] public EventCallback OnErasePlaces { get; set; }
+
+    /// <summary>A joined place is to be added on the free spot chosen.</summary>
+    [Parameter] public EventCallback OnAddPlace { get; set; }
+
     /// <summary>The tools that draw on the map: the Land tab chooses among those that paint.</summary>
     [Parameter] public MapDrawTool Draw { get; set; } = new();
 
@@ -197,7 +209,7 @@
     /// </summary>
     private Task ShowChosenAsync()
     {
-        if (Selected is null && Cell is null && Group.Count == 0 || Placing) return Task.CompletedTask;
+        if (Selected is null && Cell is null && Group.Count == 0 && Places.Count == 0 || Placing) return Task.CompletedTask;
         var stays = Layout.Space is not null && Cell is var (x, y) && Tab switch
         {
             ItemsTab => PlaceAt((int)x, (int)y)?.Tile is not null,
@@ -240,6 +252,7 @@
     private ElementReference _panel;
     private (string? Selected, (double X, double Y)? Cell, bool Group) _scrolledFor;
     private MudTextField<string>? _roomNameField;
+    private MudTextField<string>? _placeNameField;
     private bool _nameNext;
 
     /// <summary>The number of undos and redos the fields were filled after: each may have changed what they show.</summary>
@@ -351,13 +364,13 @@
             _scrollToReview = false;
             await PanelIntoViewAsync();
         }
-        if (_nameNext && _roomNameField is { } field && Selected is not null)
+        if (_nameNext && (Selected is not null ? _roomNameField : _placeNameField) is { } field && (Selected is not null || Cell is not null))
         {
             _nameNext = false;
             await field.FocusAsync();
             await field.SelectAsync();
         }
-        var chosen = (Selected, Cell, Group.Count > 0);
+        var chosen = (Selected, Cell, Group.Count > 0 || Places.Count > 0);
         if (chosen == _scrolledFor) return;
         _scrolledFor = chosen;
         // The map stays in view for the next one.
@@ -366,7 +379,7 @@
         await PanelIntoViewAsync();
     }
 
-    /// <summary>The next room that is chosen has its name selected in its field, to type another over it.</summary>
+    /// <summary>The next room or joined place that is chosen has its name selected in its field, to type another over it.</summary>
     public void NameNext() => _nameNext = true;
 
     private async Task PanelIntoViewAsync()
@@ -1077,7 +1090,26 @@
     /// </summary>
     private RenderFragment Chosen() => __builder =>
     {
-        if (Cell is var (placeX, placeY) && Layout.Space is not null)
+        if (Places.Count > 1 && Cells is { } cells && cells.Level == Level)
+        {
+            <section class="map-builder-section" aria-labelledby="map-places-title">
+                <MapPlaces Plan="Plan" Layout="Layout" Cells="cells" Places="Places" OneWay="Draw.OneWay" OnMove="OnMovePlaces" OnErase="OnErasePlaces" OnChanged="() => OnChanged.InvokeAsync(null)" />
+            </section>
+        }
+        else if (Cell is var (freeX, freeY) && Layout.HasWays && PlaceAt((int)freeX, (int)freeY) is null)
+        {
+            <section class="map-builder-section" aria-labelledby="map-place-title">
+                <div class="map-builder-head">
+                    <h3 id="map-place-title" class="map-builder-title">@Loc["NavMapPlaceAt", (int)freeX, (int)freeY]</h3>
+                    <p class="map-note">@Loc["NavMapSpotsFree"]</p>
+                </div>
+                <div class="map-builder-row">
+                    <MapTerrainSelect @bind-Value="Draw.Terrain" Legend="Layout.Map.Legend" Cells="Cells" Immediate="true" />
+                    <MudButton Variant="Variant.Outlined" Disabled="@(Draw.Terrain.Trim().Length == 0 || !MapTerrainSelect.Valid(Draw.Terrain))" OnClick="OnAddPlace">@Loc["NavMapSpotsAdd"]</MudButton>
+                </div>
+            </section>
+        }
+        else if (Cell is var (placeX, placeY) && Layout.Space is not null)
         {
             @WorldPlace((int)placeX, (int)placeY)
         }
@@ -1098,7 +1130,7 @@
         }
         else
         {
-            <p class="map-note">@Loc[Layout.IsGraph ? "NavMapNoChangesPicture" : Layout.Space is not null ? "NavMapNoChangesWorld" : "NavMapNoChanges"]</p>
+            <p class="map-note">@Loc[Layout.IsGraph ? "NavMapNoChangesPicture" : Layout.HasWays ? "NavMapSpotsNoChanges" : Layout.Space is not null ? "NavMapNoChangesWorld" : "NavMapNoChanges"]</p>
             @Tray()
             @Checks()
         }
@@ -1369,7 +1401,7 @@
                 <p class="map-note">@(place is null ? "" : $"{Layout.Map.Legend.FirstOrDefault(entry => entry.Type == place.Type)?.Label ?? place.Type} · ")@(Layout.Map.LevelNames.GetValueOrDefault(Level) ?? Loc["NavMapLevel", Level].Value)</p>
             </div>
             <div class="map-builder-row">
-                <MudTextField T="string" Value="_placeName" ValueChanged="name => NamePlaceAsync(x, y, name)" Label="@Loc["NavMapPlaceName"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField T="string" @ref="_placeNameField" Value="_placeName" ValueChanged="name => NamePlaceAsync(x, y, name)" Label="@Loc["NavMapPlaceName"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 @if (Plan.Reality is not null)
                 {
                     <MudButton Variant="Variant.Outlined" OnClick="() => ResetPlaceNameAsync(x, y)">@Loc["NavMapRealityReset"]</MudButton>
@@ -1377,6 +1409,7 @@
             </div>
             @if (Layout.HasWays)
             {
+                <MapTerrainSelect Value="@place!.Type" ValueChanged="type => ChangeTypeAsync(x, y, type)" Legend="Layout.Map.Legend" Cells="Cells" />
                 @Ways(x, y)
             }
             @if (Sides.Length > 0)
@@ -1414,6 +1447,12 @@
                 }
             }
             <h4 class="map-builder-subtitle">@Loc["NavMapPlaceVisibility"]</h4>
+            @if (Layout.HasWays && place?.Room is { } standing && Layout.Rooms.ContainsKey(standing))
+            {
+                <div class="map-builder-row">
+                    <MudButton Variant="Variant.Outlined" OnClick="() => OnChoose.InvokeAsync([standing])">@Loc["NavMapPlaceRoom"]</MudButton>
+                </div>
+            }
             <MudTextField T="string" Value="_placeRoom" ValueChanged="room => PlaceRoomAsync(x, y, room)" Label="@Loc["NavMapPlaceRoomField"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Placeholder="#123" Error="@(_placeRoomProblem is not null)" ErrorText="@_placeRoomProblem" />
             <div class="map-builder-row">
@@ -1421,8 +1460,22 @@
                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Visibility" OnClick="() => HidePlaceAsync(x, y, false)">@Loc["NavMapShowPlace"]</MudButton>
             </div>
             @SightFrom()
+            @if (Layout.HasWays)
+            {
+                <MapMoveBy OnMove="OnMovePlaces" />
+                <div class="map-builder-row">
+                    <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnErasePlaces">@Loc["NavMapSpotsEraseOne"]</MudButton>
+                </div>
+            }
         </section>
     };
+
+    private async Task ChangeTypeAsync(int x, int y, string type)
+    {
+        if (string.IsNullOrWhiteSpace(type) || !MapTerrainSelect.Valid(type)) return;
+        Plan.PaintPlaces([(x, y)], Level, type);
+        await OnChanged.InvokeAsync(null);
+    }
 
     /// <summary>Shades what cannot be seen from the place chosen, or the one the room chosen stands on.</summary>
     private RenderFragment SightFrom() => __builder =>

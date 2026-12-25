@@ -121,8 +121,11 @@ public sealed partial class MapPlan
 	private MapSpaceDto? PlannedSpace()
 	{
 		if (Map.Space is not { } space) return null;
-		foreach (var paints in _changes.Select(change => _paints.GetValueOrDefault(change.Key)).OfType<Paints>().Where(paints => paints.Reality == Reality))
+		foreach (var change in _changes)
 		{
+			foreach (var level in change.Moved?.Targets.GroupBy(place => place.Z) ?? [])
+				space = new MapGround(level.Key, level.ToDictionary(place => (place.X, place.Y), _ => (string?)"moved")).Over(space);
+			if (_paints.GetValueOrDefault(change.Key) is not { } paints || paints.Reality != Reality) continue;
 			if (paints.Places is { } places) space = new MapGround(paints.Level, places).Over(space);
 			else if (paints.Type is { } type)
 				space = new MapGround(paints.Level, new Dictionary<(int X, int Y), string?>
@@ -138,9 +141,9 @@ public sealed partial class MapPlan
 
 	/// <summary>
 	/// The softcode that reads the terrain <paramref name="change"/> will paint over. Run it before the change, for undo. Null when the change
-	/// paints nothing.
+	/// paints nothing, or the plan moves places after it: put back, the terrain would be where they no longer are.
 	/// </summary>
-	public string? ReadBefore(MapChange change) => _paints.TryGetValue(change.Key, out var paints)
+	public string? ReadBefore(MapChange change) => _paints.TryGetValue(change.Key, out var paints) && Settled
 		? $"worldrows({paints.Land},{paints.Left},{paints.Top},{paints.Level},{paints.Right - paints.Left + 1},{paints.Top - paints.Bottom + 1})"
 		: null;
 

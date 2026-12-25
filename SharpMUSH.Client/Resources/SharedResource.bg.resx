@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отмени</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Избиране или местене на места</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Избиране на няколко места</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Добавяне на места по линия</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Добавяне на блок от места</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Свързване на места с пътища</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Щракнете върху място, за да го промените, или го плъзнете, за да го преместите. Shift+щракване добавя място към избраните. Местата, избрани заедно, се местят заедно.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Плъзнете правоъгълник около местата, които искате да промените заедно. Задръжте Shift, за да добавите към вече избраните.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Щракнете, за да добавите място, или плъзнете, за да добавите няколко, всяко свързано с предишното. Първото се свързва с избраното място; натиснете първо Escape, за да започнете отделно.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Плъзнете правоъгълник, за да го запълните с места, всяко свързано със съседните.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Плъзнете от едно място до друго или през няколко места, за да свържете всяко със следващото.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Пътищата, които правите, нямат път обратно.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Разстояние в клетки</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Имена</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Ферма #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>Избрани места: {0}</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Теренът, имената и пътищата се променят само в тази реалност. Преместването важи за всяка реалност.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>По едно име на ред, в реда на местата на картата: отгоре надолу и отляво надясно. Празен ред оставя мястото без име.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} имена за {1} места. Махнете някои редове.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Името на място не може да съдържа = [ ] % или \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Не е еднакво за всички</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Свързване на съседите</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Премахване на пътищата между тях</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Никои две от тези места не са достатъчно близо едно до друго или вече са свързани.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Премахнати пътища: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Преместване с брой клетки. Минусът мести в обратната посока.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Изток</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Север</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Нива нагоре</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Преместване</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Изтриване на тези места</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Изтриване на това място</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Изтрити места: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Добавени места: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Свързани двойки места: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Тези места вече са свързани.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Плъзнете от едно място до друго, за да ги свържете.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Първо изберете типа терен на новите места.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>На {0},{1} вече има място, затова нищо не се премести.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Плъзнете място, за да го преместите. С клавиатурата стрелките местят избраното място, а Shift със стрелка го мести с пет клетки.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Изберете място на картата, за да го промените, или използвайте инструментите над картата, за да добавяте места и да ги свързвате.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Тук още няма място.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Добавяне на място</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Преместване на мястото от {0} на {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Преместване на {0} места, това на {1} отива на {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Свързани места</value>
+  </data>
 </root>

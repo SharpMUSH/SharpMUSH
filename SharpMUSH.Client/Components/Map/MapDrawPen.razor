@@ -47,6 +47,9 @@
     /// <summary>The loaded places of the level on show, with what the plan paints on them.</summary>
     [Parameter] public MapCellsDto? Cells { get; set; }
 
+    /// <summary>On a map of joined places, the place the next one is joined to; null for none.</summary>
+    [Parameter] public (int X, int Y)? From { get; set; }
+
     [Parameter] public EventCallback<MapDrawn> OnDrawn { get; set; }
 
     /// <summary>The most places drawn one by one while a drag goes on; of a larger area only the outline is drawn.</summary>
@@ -66,7 +69,13 @@
     {
         // Escape or another tool ended the drag.
         if (!Tool.Dragging) Cancel();
+        if (!ReferenceEquals(_spotsOf, Cells) || _spots is not null != Layout.HasWays)
+            (_spots, _spotsOf) = (Layout.HasWays ? (Cells?.Cells ?? []).Select(cell => (cell.X, cell.Y)).ToHashSet() : null, Cells);
     }
+
+    /// <summary>Where the places of a map of joined places are; null on every other map.</summary>
+    private HashSet<(int X, int Y)>? _spots;
+    private MapCellsDto? _spotsOf;
 
     private (double X, double Y) At(PointerEventArgs e) => (Left + e.OffsetX / Zoom, Top + e.OffsetY / Zoom);
 
@@ -74,7 +83,7 @@
     {
         var (x, y) = At(e);
         if (Tool.Shape == MapDrawShape.Fill && (_terrain is null || _read != (Layout, Cells))) (_terrain, _read) = (new(Layout, Cells), (Layout, Cells));
-        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain);
+        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain, _spots, Tool.Apart);
     }
 
     private void Down(PointerEventArgs e)
@@ -138,6 +147,11 @@
             if (_stroke is not null) _label = stroke.Extent is var (across, up) ? $"{across} × {up}" : places.Count > 1 ? places.Count.ToString("N0", CultureInfo.CurrentCulture) : null;
             return;
         }
+        if (_spots is not null)
+        {
+            ShowSpots(stroke, _spots);
+            return;
+        }
         // A room with no place is where the strip below the level draws it.
         var drawn = Layout.On(Level).Concat(Layout.Unplaced(Level)).ToDictionary(room => room.Room.Id);
         var rooms = stroke.Rooms().Where(drawn.ContainsKey).Select(id => drawn[id]).ToList();
@@ -164,6 +178,20 @@
         if (_stroke is null) return;
         if (Tool.Shape == MapDrawShape.Path && cells.Count > 1) _line = Points([.. cells.Select(cell => ((cell.X + 0.5) * MapLayout.Cell, -(cell.Y + 0.5) * MapLayout.Cell))]);
         _label = stroke.Extent is var (columns, rows) ? $"{columns} × {rows}" : free.Count > 1 ? free.Count.ToString(CultureInfo.CurrentCulture) : null;
+    }
+
+    /// <summary>On a map of joined places: the places chosen or passed, the new ones, and the line that will join them.</summary>
+    private void ShowSpots(MapDrawStroke stroke, IReadOnlySet<(int X, int Y)> spots)
+    {
+        var cells = stroke.Cells();
+        _boxes = [.. cells.Distinct().Select(cell => Layout.PlaceBox(cell.X, cell.Y)).Select(box => (box.Left + MapLayout.RoomInset, box.Top + MapLayout.RoomInset, box.Width - 2 * MapLayout.RoomInset, box.Height - 2 * MapLayout.RoomInset))];
+        if (_stroke is not null)
+            _label = stroke.Extent is var (columns, rows) ? $"{columns} × {rows}" : cells.Count > 1 ? cells.Count.ToString(CultureInfo.CurrentCulture) : null;
+        if (cells.Count == 0 || Tool.Shape is not (MapDrawShape.Path or MapDrawShape.Connect)) return;
+        var points = cells.Select(cell => Layout.PlaceCentre(cell.X, cell.Y)).ToList();
+        if (Tool.Shape == MapDrawShape.Path && !spots.Contains(cells[0]) && From is var (x, y)) points.Insert(0, Layout.PlaceCentre(x, y));
+        if (Tool.Shape == MapDrawShape.Connect && stroke.Dragged) points.Add((stroke.Line.X2, stroke.Line.Y2));
+        if (points.Count > 1) _line = Points(points);
     }
 
     private static string Points(IReadOnlyList<(double X, double Y)> points) => string.Join(' ', points.Select(point => $"{Num(point.X)},{Num(point.Y)}"));

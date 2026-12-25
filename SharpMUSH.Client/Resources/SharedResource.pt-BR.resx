@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Desfazer</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Escolher ou mover lugares</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Escolher vários lugares</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Adicionar lugares ao longo de uma linha</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Adicionar um bloco de lugares</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Ligar lugares com caminhos</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Clique em um lugar para mudá-lo, ou arraste-o para movê-lo. Shift+clique junta um lugar aos escolhidos. Lugares escolhidos juntos se movem juntos.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Arraste uma caixa em volta dos lugares que você quer mudar juntos. Segure Shift para juntá-los aos já escolhidos.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Clique para adicionar um lugar, ou arraste para adicionar vários, cada um ligado ao anterior. O primeiro é ligado ao lugar escolhido; pressione Escape antes para começar separado.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Arraste uma caixa para enchê-la de lugares, cada um ligado aos vizinhos.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Arraste de um lugar a outro, ou por vários lugares, para ligar cada um ao seguinte.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Os caminhos que você cria não têm volta.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Distância em casas</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Nomes</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Fazenda #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} lugares escolhidos</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terreno, nomes e caminhos mudam só nesta realidade. Mover vale para todas as realidades.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Um nome em cada linha, na ordem dos lugares no mapa: de cima para baixo e da esquerda para a direita. Uma linha vazia deixa um lugar sem nome.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} nomes para {1} lugares. Tire algumas linhas.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Um nome de lugar não pode conter = [ ] % ou \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Não é igual em todos</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Ligar vizinhos</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Remover os caminhos entre eles</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Nenhum destes lugares está perto o bastante de outro, ou já estão ligados.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Caminhos removidos: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Mover um número de casas. O sinal de menos move no sentido contrário.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Leste</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Norte</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Níveis acima</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Apagar estes lugares</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Apagar este lugar</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Lugares apagados: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Lugares adicionados: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Pares de lugares ligados: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Estes lugares já estão ligados.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Arraste de um lugar a outro para ligá-los.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Escolha antes o tipo de terreno dos novos lugares.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Já existe um lugar em {0},{1}, então nada foi movido.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Arraste um lugar para movê-lo. Pelo teclado, as setas movem o lugar escolhido, e Shift com uma seta o move cinco casas.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Escolha um lugar no mapa para mudá-lo, ou use as ferramentas acima do mapa para adicionar lugares e ligá-los.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Ainda não há um lugar aqui.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Adicionar um lugar</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Mover o lugar de {0} para {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Mover {0} lugares, o de {1} para {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Lugares ligados</value>
+  </data>
 </root>

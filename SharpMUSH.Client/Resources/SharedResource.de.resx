@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Rückgängig</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Orte wählen oder verschieben</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Mehrere Orte wählen</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Orte entlang einer Linie hinzufügen</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Einen Block von Orten hinzufügen</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Orte mit Wegen verbinden</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Klicken Sie auf einen Ort, um ihn zu ändern, oder ziehen Sie ihn, um ihn zu verschieben. Umschalt+Klick nimmt einen Ort zu den gewählten dazu. Zusammen gewählte Orte werden zusammen verschoben.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Ziehen Sie einen Rahmen um die Orte, die Sie zusammen ändern möchten. Halten Sie Umschalt gedrückt, um sie zu den bereits gewählten dazuzunehmen.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Klicken Sie, um einen Ort hinzuzufügen, oder ziehen Sie für mehrere, von denen jeder mit dem vorigen verbunden wird. Der erste wird mit dem gewählten Ort verbunden; drücken Sie vorher Escape, um getrennt zu beginnen.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Ziehen Sie einen Rahmen, um ihn mit Orten zu füllen, von denen jeder mit seinen Nachbarn verbunden wird.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Ziehen Sie von einem Ort zu einem anderen oder über mehrere Orte, um jeden mit dem nächsten zu verbinden.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Die Wege, die Sie anlegen, haben keinen Rückweg.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Abstand in Feldern</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Namen</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Hof #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} Orte gewählt</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Gelände, Namen und Wege ändern sich nur in dieser Realität. Ein Verschieben gilt in jeder Realität.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Ein Name pro Zeile, in der Reihenfolge der Orte auf der Karte: von oben nach unten und von links nach rechts. Eine leere Zeile lässt einen Ort ohne Namen.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} Namen für {1} Orte. Entfernen Sie einige Zeilen.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Ein Ortsname darf = [ ] % oder \ nicht enthalten.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Nicht bei allen gleich</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Nachbarn verbinden</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Wege zwischen ihnen entfernen</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Keine zwei dieser Orte liegen nah genug beieinander, oder sie sind schon verbunden.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Entfernte Wege: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Um eine Anzahl Felder verschieben. Ein Minus verschiebt in die andere Richtung.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Osten</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Norden</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Ebenen nach oben</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Verschieben</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Diese Orte löschen</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Diesen Ort löschen</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Gelöschte Orte: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Hinzugefügte Orte: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Verbundene Ortspaare: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Diese Orte sind schon verbunden.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Ziehen Sie von einem Ort zu einem anderen, um sie zu verbinden.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Wählen Sie zuerst den Geländetyp der neuen Orte.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Bei {0},{1} gibt es schon einen Ort, deshalb wurde nichts verschoben.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Ziehen Sie einen Ort, um ihn zu verschieben. Mit der Tastatur verschieben die Pfeiltasten den gewählten Ort, Umschalt mit einer Pfeiltaste um fünf Felder.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Wählen Sie einen Ort auf der Karte, um ihn zu ändern, oder fügen Sie mit den Werkzeugen über der Karte Orte hinzu und verbinden Sie sie.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Hier gibt es noch keinen Ort.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Ort hinzufügen</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Den Ort bei {0} nach {1} verschieben</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>{0} Orte verschieben, den bei {1} nach {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Verbundene Orte</value>
+  </data>
 </root>

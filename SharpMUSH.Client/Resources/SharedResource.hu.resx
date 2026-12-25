@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Visszavonás</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Helyek kiválasztása vagy áthelyezése</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Több hely kiválasztása</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Helyek hozzáadása egy vonal mentén</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Helyekből álló tömb hozzáadása</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Helyek összekötése utakkal</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Kattintson egy helyre a módosításához, vagy húzza az áthelyezéséhez. A Shift+kattintás a kiválasztottakhoz ad egy helyet. Az együtt kiválasztott helyek együtt mozognak.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Húzzon keretet azok köré a helyek köré, amelyeket együtt szeretne módosítani. A Shift lenyomásával a már kiválasztottakhoz adja őket.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Kattintson egy hely hozzáadásához, vagy húzzon több helyért, amelyek mind az előzőhöz kapcsolódnak. Az első a kiválasztott helyhez kapcsolódik; a különálló kezdéshez előbb nyomja meg az Escape billentyűt.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Húzzon keretet, amelyet helyek töltenek ki, mindegyik a szomszédaihoz kapcsolódva.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Húzzon egyik helyről a másikra, vagy több helyen át, hogy mindegyiket összekösse a következővel.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>A létrehozott utaknak nincs visszaútjuk.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Távolság mezőkben</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Nevek</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Tanya #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} hely kiválasztva</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>A terep, a nevek és az utak csak ebben a valóságban változnak. Az áthelyezés minden valóságra érvényes.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Soronként egy név, abban a sorrendben, ahogy a helyek a térképen állnak: fentről lefelé és balról jobbra. Az üres sor név nélkül hagyja a helyet.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} név {1} helyhez. Töröljön néhány sort.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>A hely neve nem tartalmazhat = [ ] % vagy \ jelet.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Nem mindegyiknél azonos</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Szomszédok összekötése</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Köztük lévő utak eltávolítása</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Nincs két egymáshoz elég közeli hely, vagy már össze vannak kötve.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Eltávolított utak: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Áthelyezés adott számú mezővel. A mínusz az ellenkező irányba mozgat.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Kelet</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Észak</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Szintek felfelé</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Áthelyezés</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Helyek törlése</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Hely törlése</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Törölt helyek: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Hozzáadott helyek: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Összekötött helypárok: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Ezek a helyek már össze vannak kötve.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Húzzon egyik helyről a másikra az összekötésükhöz.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Először válassza ki az új helyek tereptípusát.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>A(z) {0},{1} ponton már van hely, ezért semmi sem mozdult.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Húzzon egy helyet az áthelyezéséhez. Billentyűzettel a nyilak mozgatják a kiválasztott helyet, a Shift egy nyíllal öt mezővel.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Válasszon egy helyet a térképen a módosításához, vagy a térkép feletti eszközökkel adjon hozzá helyeket és kösse össze őket.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Itt még nincs hely.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Hely hozzáadása</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>A(z) {0} ponton lévő hely áthelyezése ide: {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>{0} hely áthelyezése, a(z) {1} ponton lévő ide: {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Összekötött helyek</value>
+  </data>
 </root>

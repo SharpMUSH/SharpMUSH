@@ -1,0 +1,22 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Moves what is chosen on a map of joined places by numbers: the way to another level, and to spots out of view. *@
+<p class="map-note">@Loc["NavMapSpotsMove"]</p>
+<div class="map-builder-row map-builder-row--numbers">
+    <MudNumericField T="int" @bind-Value="_east" Label="@Loc["NavMapSpotsEast"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <MudNumericField T="int" @bind-Value="_north" Label="@Loc["NavMapSpotsNorth"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <MudNumericField T="int" @bind-Value="_up" Label="@Loc["NavMapSpotsUp"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <MudButton Variant="Variant.Outlined" Disabled="@((_east, _north, _up) == (0, 0, 0))" OnClick="MoveAsync">@Loc["NavMapSpotsMoveBy"]</MudButton>
+</div>
+
+@code {
+    [Parameter] public EventCallback<(int East, int North, int Up)> OnMove { get; set; }
+
+    private int _east, _north, _up;
+
+    private async Task MoveAsync()
+    {
+        await OnMove.InvokeAsync((_east, _north, _up));
+        (_east, _north, _up) = (0, 0, 0);
+    }
+}

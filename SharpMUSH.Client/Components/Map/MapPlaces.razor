@@ -1,0 +1,111 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Several places of a map of joined places chosen together: what is set here is set on each of them. *@
+<h3 id="map-places-title" class="map-builder-title">@Loc["NavMapSpotsTitle", _places.Count]</h3>
+@if (Plan.Reality is not null)
+{
+    <p class="map-note">@Loc["NavMapSpotsReality"]</p>
+}
+<MudTextField T="string" Value="_names" ValueChanged="RenameAsync" Label="@Loc["NavMapGroupNames"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="@Math.Clamp(_places.Count, 2, 12)"
+              HelperText="@Loc["NavMapSpotsNamesHelp"]" Error="@(_problem is not null)" ErrorText="@_problem" />
+<MapTerrainSelect Value="@_type" ValueChanged="SetTypeAsync" Legend="Layout.Map.Legend" Cells="Cells" Placeholder="@(_type.Length == 0 ? Loc["NavMapSpotsDiffer"].Value : null)" />
+<div class="map-builder-row">
+    <MudButton Variant="Variant.Outlined" OnClick="JoinAsync">@Loc["NavMapSpotsJoin"]</MudButton>
+    <MudButton Variant="Variant.Outlined" OnClick="UnjoinAsync">@Loc["NavMapSpotsUnjoin"]</MudButton>
+</div>
+@if (_note is { } note)
+{
+    <p class="map-note" role="status">@note</p>
+}
+<MapMoveBy OnMove="OnMove" />
+<div class="map-builder-row">
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.VisibilityOff" OnClick="() => HideAsync(true)">@Loc["NavMapHidePlace"]</MudButton>
+    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Visibility" OnClick="() => HideAsync(false)">@Loc["NavMapShowPlace"]</MudButton>
+</div>
+<div class="map-builder-row">
+    <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnErase">@Loc["NavMapSpotsErase"]</MudButton>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+
+    /// <summary>The places on show, as the plan will leave them.</summary>
+    [Parameter, EditorRequired] public MapCellsDto Cells { get; set; } = default!;
+
+    /// <summary>The places chosen.</summary>
+    [Parameter, EditorRequired] public IReadOnlySet<(int X, int Y)> Places { get; set; } = default!;
+
+    /// <summary>The ways that join the places lead one way only.</summary>
+    [Parameter] public bool OneWay { get; set; }
+
+    /// <summary>The plan changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The places are to move this far east, north and up. The page follows them.</summary>
+    [Parameter] public EventCallback<(int East, int North, int Up)> OnMove { get; set; }
+
+    /// <summary>The places are to be erased.</summary>
+    [Parameter] public EventCallback OnErase { get; set; }
+
+    /// <summary>The chosen places, in the order they are read on the map.</summary>
+    private IReadOnlyList<MapCellDto> _places = [];
+    private MapCellsDto? _of;
+    private HashSet<(int X, int Y)> _for = [];
+    private string _names = "";
+    private string _type = "";
+    private string? _problem;
+    private string? _note;
+
+    protected override void OnParametersSet()
+    {
+        var others = !_for.SetEquals(Places);
+        // What was typed stays while there is something wrong with it.
+        if (!others && ((_of?.Cells ?? []).SequenceEqual(Cells.Cells) || _problem is not null)) return;
+        if (others) (_for, _note) = ([.. Places], null);
+        _of = Cells;
+        _places = [.. Cells.Cells.Where(cell => Places.Contains((cell.X, cell.Y))).OrderByDescending(cell => cell.Y).ThenBy(cell => cell.X)];
+        (_names, _problem) = (string.Join('\n', _places.Select(place => place.Name)).TrimEnd('\n'), null);
+        _type = _places.Select(place => place.Type).Distinct(StringComparer.OrdinalIgnoreCase).ToList() is [var same] ? same : "";
+    }
+
+    private Task RenameAsync(string names)
+    {
+        _names = names ?? "";
+        var lines = _names.TrimEnd().Split('\n', StringSplitOptions.TrimEntries);
+        _problem = lines.Length > _places.Count ? Loc["NavMapSpotsNamesCount", lines.Length, _places.Count].Value
+            : lines.Any(line => MapPlan.RoomNameProblem(line) == "character") ? Loc["NavMapSpotsNameCharacter"].Value
+            : null;
+        if (_problem is not null) return Task.CompletedTask;
+        // Empty lines at the end are left out of the text.
+        foreach (var (place, name) in _places.Zip(lines.Concat(Enumerable.Repeat("", _places.Count))).Where(pair => (pair.First.Name ?? "") != pair.Second)) Plan.NamePlace(place.X, place.Y, Cells.Level, name);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetTypeAsync(string type)
+    {
+        if (string.IsNullOrWhiteSpace(type) || !MapTerrainSelect.Valid(type)) return Task.CompletedTask;
+        Plan.PaintPlaces([.. _places.Select(place => (place.X, place.Y))], Cells.Level, type);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task JoinAsync()
+    {
+        var joined = Plan.ConnectPlacesBeside(Cells, Places, OneWay);
+        _note = joined == 0 ? Loc["NavMapSpotsJoinedNone"] : Loc["NavMapSpotsConnected", joined];
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task UnjoinAsync()
+    {
+        _note = Loc["NavMapSpotsUnjoined", Plan.UnlinkPlaces(Cells, Places)];
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task HideAsync(bool hidden)
+    {
+        foreach (var place in _places) Plan.HidePlace(place.X, place.Y, Cells.Level, hidden);
+        return OnChanged.InvokeAsync();
+    }
+}

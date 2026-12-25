@@ -80,6 +80,11 @@
 	stroke: color-mix(in srgb, var(--room-tone) 45%, var(--surface));
 }
 
+/* On a map of joined places each stands alone on the sheet, with no neighbours to mark its edge. */
+.map-figure[data-ways] .map-place:not(.map-place--selected) {
+	stroke: color-mix(in srgb, var(--room-tone, var(--text-dim)) 70%, var(--surface));
+}
+
 /* Drawn by the map's tile set: the picture behind shows, and the sides of the places only while they are edited. */
 .map-figure[data-pictured] .map-place--pictured {
 	fill: none;
@@ -450,6 +455,11 @@ span.map-room-icon {
 	box-shadow: 0 0 0 2px var(--surface);
 }
 
+/* A free spot of a map of joined places: a mark, not a button. */
+.map-cell--free {
+	pointer-events: none;
+}
+
 .map-spot {
 	fill: none;
 	stroke: var(--accent);
@@ -511,12 +521,12 @@ span.map-room-icon {
 	}
 }
 
-/* Over a tile set's picture a place carries its name on a label below it, as a pin does. */
-.map-figure[data-pictured] .map-room--place {
+/* Over a tile set's picture, and on a map of joined places, a place carries its name on a label below it, as a pin does. */
+.map-figure:is([data-pictured], [data-ways]) .map-room--place {
 	overflow: visible;
 }
 
-.map-figure[data-pictured] .map-room--place .map-room-name {
+.map-figure:is([data-pictured], [data-ways]) .map-room--place .map-room-name {
 	position: absolute;
 	top: 100%;
 	left: 50%;
@@ -533,9 +543,23 @@ span.map-room-icon {
 }
 
 @container map-place (height < 18px) {
-	.map-figure[data-pictured] .map-room--place .map-room-name {
+	.map-figure[data-pictured]:not([data-ways]) .map-room--place .map-room-name {
 		display: none;
 	}
+}
+
+/* The button is a little smaller than the place it is on. */
+.map-figure[data-ways] .map-room--place .map-room-name {
+	margin-top: calc(var(--space-3) * var(--map-zoom) + 2px);
+}
+
+/* A joined place whose name would lie over another's shows it when it is pointed at. */
+.map-figure[data-ways] .map-room--place:not(.map-room--labelled, :hover, :focus-visible) .map-room-name {
+	display: none;
+}
+
+.map-figure[data-ways] .map-room--place:is(:hover, :focus-visible) {
+	z-index: 2;
 }
 
 /* Its tile set draws the exit as a street. */

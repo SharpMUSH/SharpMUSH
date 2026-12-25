@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>撤销</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>选择或移动地点</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>选择多个地点</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>沿线添加地点</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>添加一片地点</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>用道路连接地点</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>点击地点可更改它，拖动可移动它。Shift+点击可将地点加入所选。一起选择的地点会一起移动。</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>拖出一个框，圈住要一起更改的地点。按住 Shift 可加入已选择的地点。</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>点击可添加一个地点，拖动可添加多个，每个都与前一个相连。第一个会与所选地点相连；要单独开始，请先按 Escape。</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>拖出一个框，用地点填满它，每个地点都与相邻的地点相连。</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>从一个地点拖到另一个地点，或拖过多个地点，将每个地点与下一个相连。</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>你创建的道路没有返回的路。</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>间隔格数</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>农场 #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>已选择 {0} 个地点</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>地形、名称和道路仅在此现实中更改。移动对所有现实生效。</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>每行一个名称，按地点在地图上的顺序：从上到下，从左到右。空行表示该地点没有名称。</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{1} 个地点有 {0} 个名称。请删去几行。</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>地点名称不能包含 = [ ] % 或 \。</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>各地点不相同</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>连接相邻地点</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>移除它们之间的道路</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>这些地点彼此不够近，或者已经相连。</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>已移除道路：{0}。</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>按格数移动。负数表示反方向。</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>东</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>北</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>上移层数</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>移动</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>清除这些地点</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>清除此地点</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>已清除地点：{0}。</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>已添加地点：{0}。</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>已连接的地点对：{0}。</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>这些地点已经相连。</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>从一个地点拖到另一个地点即可连接它们。</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>请先选择新地点的地形类型。</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>{0},{1} 处已有地点，因此没有移动。</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>拖动地点可移动它。使用键盘时，方向键移动所选地点，Shift 加方向键移动五格。</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>在地图上选择一个地点以更改它，或使用地图上方的工具添加并连接地点。</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>此处还没有地点。</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>添加地点</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>将 {0} 处的地点移到 {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>移动 {0} 个地点，其中 {1} 处的移到 {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>相连的地点</value>
+  </data>
 </root>

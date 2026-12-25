@@ -8,7 +8,9 @@ namespace SharpMUSH.Client.Components.Map;
 /// state, so the map and the tests share it.
 /// </summary>
 /// <param name="size">How many places wide a brush is.</param>
-public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shape, double x, double y, int size = 1, MapWallGround? ground = null)
+/// <param name="spots">On a map of joined places, where its places are; null elsewhere.</param>
+/// <param name="apart">How many cells apart the places added there are.</param>
+public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shape, double x, double y, int size = 1, MapWallGround? ground = null, IReadOnlySet<(int X, int Y)>? spots = null, int apart = 1)
 {
 	/// <summary>The most places one drag takes in, as <c>@world/paint</c> allows far more than a browser draws at once.</summary>
 	public const int MostPlaces = 20000;
@@ -47,7 +49,8 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 		for (var i = 1; i <= steps; i++)
 		{
 			var (atX, atY) = (fromX + (toX - fromX) * i / steps, fromY + (toY - fromY) * i / steps);
-			if (shape == MapDrawShape.Connect) Pass(atX, atY);
+			if (spots is not null) PassSpot(atX, atY);
+			else if (shape == MapDrawShape.Connect) Pass(atX, atY);
 			else if (shape == MapDrawShape.Brush) Take(layout.PlaceAt(atX, atY));
 			else Follow(atX, atY);
 		}
@@ -57,6 +60,33 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 	{
 		if (RoomAt(layout, level, atX, atY) is { } room && _rooms.LastOrDefault() != room) _rooms.Add(room);
 	}
+
+	/// <summary>
+	/// On a map of joined places, adds the place at a point of the drag or, with the tool that adds places, a free spot far enough from the last
+	/// one and from the places around it. Going back to the one before the last takes the last away.
+	/// </summary>
+	private void PassSpot(double atX, double atY)
+	{
+		var spot = layout.PlaceAt(atX, atY);
+		var last = _path[^1];
+		if (spot == last) return;
+		var (inX, inY) = (atX / MapLayout.Cell - Math.Floor(atX / MapLayout.Cell), atY / MapLayout.Cell - Math.Floor(atY / MapLayout.Cell));
+		if (_path.Count > 1 && _path[^2] == spot) _path.RemoveAt(_path.Count - 1);
+		// Passing over a corner takes no place.
+		else if (_path.Count >= MapPlan.MostDug || inX is < Rim or > 1 - Rim || inY is < Rim or > 1 - Rim) return;
+		else if (spots!.Contains(spot) || shape == MapDrawShape.Path && Far(spot, last) >= apart && Around(spot).All(near => near == last || !spots.Contains(near))) _path.Add(spot);
+
+		static int Far((int X, int Y) a, (int X, int Y) b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+		IEnumerable<(int X, int Y)> Around((int X, int Y) at) =>
+			from dx in Enumerable.Range(1 - apart, 2 * apart - 1) from dy in Enumerable.Range(1 - apart, 2 * apart - 1) select (at.X + dx, at.Y + dy);
+	}
+
+	/// <summary>The joined places inside the box, or the one clicked, from top to bottom.</summary>
+	private IReadOnlyList<(int X, int Y)> Inside() => Box is var (left, top, right, bottom)
+		? [.. spots!.Where(spot => layout.PlaceBox(spot.X, spot.Y) is var (atX, atY, width, height) && atX < right && left < atX + width && atY < bottom && top < atY + height)
+			.OrderByDescending(spot => spot.Y).ThenBy(spot => spot.X)]
+		: [.. _path.Take(1).Where(spots!.Contains)];
 
 	private void Take((int X, int Y) place)
 	{
@@ -85,6 +115,9 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 	/// <summary>The cells or places taken in so far, each once unless a path comes back to it.</summary>
 	public IReadOnlyList<(int X, int Y)> Cells() => shape switch
 	{
+		MapDrawShape.Choose when spots is not null => Inside(),
+		MapDrawShape.Connect when spots is not null => [.. _path.Where(spots.Contains)],
+		MapDrawShape.Block when spots is not null => Rectangle(MapPlan.MostDug, apart),
 		MapDrawShape.Path when !layout.IsGraph => _path,
 		MapDrawShape.Block => Rectangle(MapPlan.MostDug),
 		MapDrawShape.Area => layout.IsHex ? Hexes() : Rectangle(MostPlaces),
@@ -106,16 +139,21 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 
 	/// <summary>How the box or path measures, as columns and rows; null when it is one cell.</summary>
 	public (int Columns, int Rows)? Extent => shape is MapDrawShape.Block or MapDrawShape.Area && !layout.IsHex && layout.PlaceAt(_at.X, _at.Y) is var (toX, toY) && (toX, toY) != _path[0]
-		? (Math.Abs(toX - _path[0].X) + 1, Math.Abs(toY - _path[0].Y) + 1)
+		? (Math.Abs(toX - _path[0].X) / Between + 1, Math.Abs(toY - _path[0].Y) / Between + 1)
 		: null;
 
-	/// <summary>The cells of the box from the first one to the pointer, from its first corner on, up to <paramref name="most"/> of them.</summary>
-	private List<(int X, int Y)> Rectangle(int most)
+	private int Between => spots is null ? 1 : apart;
+
+	/// <summary>
+	/// The cells of the box from the first one to the pointer, from its first corner on, up to <paramref name="most"/> of them, every
+	/// <paramref name="every"/>th in a row and column.
+	/// </summary>
+	private List<(int X, int Y)> Rectangle(int most, int every = 1)
 	{
 		var ((fromX, fromY), (toX, toY)) = (_path[0], layout.PlaceAt(_at.X, _at.Y));
-		var columns = Math.Min(Math.Abs(toX - fromX) + 1, most);
-		var rows = Math.Min(Math.Abs(toY - fromY) + 1, most / columns);
-		var (east, north) = (toX < fromX ? -1 : 1, toY < fromY ? -1 : 1);
+		var columns = Math.Min(Math.Abs(toX - fromX) / every + 1, most);
+		var rows = Math.Min(Math.Abs(toY - fromY) / every + 1, most / columns);
+		var (east, north) = (toX < fromX ? -every : every, toY < fromY ? -every : every);
 		return [.. from row in Enumerable.Range(0, rows) from column in Enumerable.Range(0, columns) select (fromX + column * east, fromY + row * north)];
 	}
 

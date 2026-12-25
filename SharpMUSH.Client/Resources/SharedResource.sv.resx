@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ångra</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Välj eller flytta platser</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Välj flera platser</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Lägg till platser längs en linje</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Lägg till ett block av platser</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Förbind platser med vägar</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Klicka på en plats för att ändra den, eller dra den för att flytta den. Skift+klick lägger till en plats till de valda. Platser som valts tillsammans flyttas tillsammans.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Dra en ram runt platserna du vill ändra tillsammans. Håll ned Skift för att lägga till dem till de redan valda.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Klicka för att lägga till en plats, eller dra för att lägga till flera, var och en förbunden med den förra. Den första förbinds med den valda platsen; tryck först på Escape för att börja för sig.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Dra en ram för att fylla den med platser, var och en förbunden med dem bredvid.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Dra från en plats till en annan, eller över flera platser, för att förbinda var och en med nästa.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Vägarna du gör har ingen väg tillbaka.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Avstånd i rutor</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Namn</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Gård #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} platser valda</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terräng, namn och vägar ändras bara i den här verkligheten. En flytt gäller i alla verkligheter.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Ett namn på varje rad, i samma ordning som platserna på kartan: uppifrån och ned och från vänster till höger. En tom rad lämnar en plats utan namn.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} namn för {1} platser. Ta bort några rader.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Ett platsnamn får inte innehålla = [ ] % eller \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Inte samma för alla</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Förbind grannar</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Ta bort vägar mellan dem</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Inga två av platserna ligger tillräckligt nära varandra, eller så är de redan förbundna.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Borttagna vägar: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Flytta ett antal rutor. Ett minus flyttar åt andra hållet.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Öster</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Norr</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Nivåer upp</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Flytta</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Radera de här platserna</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Radera den här platsen</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Raderade platser: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Tillagda platser: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Förbundna par av platser: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Platserna är redan förbundna.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Dra från en plats till en annan för att förbinda dem.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Välj först terrängtyp för de nya platserna.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Det finns redan en plats på {0},{1}, så inget flyttades.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Dra en plats för att flytta den. Med tangentbordet flyttar piltangenterna den valda platsen, och Skift med en piltangent flyttar den fem rutor.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Välj en plats på kartan för att ändra den, eller använd verktygen ovanför kartan för att lägga till platser och förbinda dem.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Det finns ingen plats här än.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Lägg till en plats</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Flytta platsen på {0} till {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Flytta {0} platser, den på {1} till {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Förbundna platser</value>
+  </data>
 </root>

@@ -22,7 +22,7 @@
    OnReshape and is read out. The builder's fields do the same without a drag (portal-interop.js, mapEdit). *@
 <div class="map-frame @(Editing ? "map-frame--editing" : null) @(Placing ? "map-frame--placing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
     <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); --map-zoom: @Num(Zoom); --map-dots: @Px(DotSpacing);"
-            data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
+            data-ways="@Layout.HasWays" data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
         @if (_pictured.Count > 0)
         {
             <MapPictures Layout="Layout" Pictures="Pictures!" Palette="Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
@@ -58,7 +58,7 @@
             @foreach (var place in _places)
             {
                 var (px, py, pw, ph) = Layout.PlaceBox(place.X, place.Y);
-                var placeClass = $"map-place {(PlaceStyle(place) is null ? null : "map-place--toned")} {(_pictured.Contains(place.Type) ? "map-place--pictured" : null)} {(SelectedPlace == (place.X, place.Y) ? "map-place--selected" : null)}";
+                var placeClass = $"map-place {(PlaceStyle(place) is null ? null : "map-place--toned")} {(_pictured.Contains(place.Type) ? "map-place--pictured" : null)} {(SelectedPlace == (place.X, place.Y) || Places.Contains((place.X, place.Y)) ? "map-place--selected" : null)}";
                 @if (Layout.IsHex)
                 {
                     <polygon class="@placeClass" style="@PlaceStyle(place)" points="@Points(Layout.HexCorners(place.X, place.Y))" />
@@ -220,7 +220,7 @@
         }
         @if (Editing)
         {
-            <p id="@HintId" class="visually-hidden">@Loc[Layout.Resizable ? "NavMapMoveHint" : "NavMapMoveHintHex"]</p>
+            <p id="@HintId" class="visually-hidden">@Loc[Joining ? "NavMapSpotsMoveHint" : Layout.Resizable ? "NavMapMoveHint" : "NavMapMoveHintHex"]</p>
         }
         <p class="visually-hidden" role="status" aria-live="polite">@_announced</p>
         <div class="map-rooms">
@@ -236,6 +236,10 @@
                    world tools take the same place as numbers, for a keyboard. *@
                 <div class="map-pick" @onclick="PickPlaceAsync"></div>
             }
+            @if (Joining && SelectedPlace is var (freeX, freeY) && !_places.Any(place => (place.X, place.Y) == (freeX, freeY)))
+            {
+                <div class="map-cell map-cell--selected map-cell--free" style="@CellBox(freeX, freeY)"></div>
+            }
             @foreach (var (x, y) in _empty)
             {
                 var chosen = Cell == (x, y);
@@ -245,12 +249,12 @@
             }
             @foreach (var place in _marked)
             {
-                var chosen = SelectedPlace == (place.X, place.Y);
-                var item = Editing && place.Tile is not null;
-                <button type="button" class="map-room map-room--place @(item ? "map-room--item" : null) @(item && !Placing ? "map-room--movable" : null) @(chosen ? "map-room--selected" : null)" style="@PlaceButtonBox(place.X, place.Y) @PlaceStyle(place)"
+                var chosen = SelectedPlace == (place.X, place.Y) || Places.Contains((place.X, place.Y));
+                var item = Editing && place.Tile is not null || Joining;
+                <button type="button" class="map-room map-room--place @(item && !Joining ? "map-room--item" : null) @(item && !Placing ? "map-room--movable" : null) @(chosen ? "map-room--selected" : null) @(_labelled.Contains((place.X, place.Y)) ? "map-room--labelled" : null)" style="@PlaceButtonBox(place.X, place.Y) @PlaceStyle(place)"
                         aria-pressed="@(chosen ? "true" : "false")" aria-label="@PlaceLabel(place)" title="@PlaceName(place)"
-                        data-room-id="@(item ? ItemId(place.X, place.Y) : null)" data-map-drag="@(item && !Placing ? "box" : null)" aria-describedby="@(item ? HintId : null)"
-                        @onclick="() => OnPlace.InvokeAsync(place)">
+                        data-room-id="@(item ? Joining ? PlaceId(place.X, place.Y) : ItemId(place.X, place.Y) : null)" data-map-drag="@(item && !Placing ? "box" : null)" aria-describedby="@(item ? HintId : null)"
+                        @onclick="click => ClickAsync(place, click)">
                     @if (MapLegendStyle.Svg(Icon(place)) is { } svg)
                     {
                         <svg class="map-room-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">@((MarkupString)svg)</svg>
@@ -259,7 +263,10 @@
                     {
                         <span class="map-room-icon" aria-hidden="true">@glyph</span>
                     }
-                    <span class="map-room-name">@PlaceName(place)</span>
+                    @if (!Joining || Named(place))
+                    {
+                        <span class="map-room-name">@PlaceName(place)</span>
+                    }
                     @if (place.People > 0)
                     {
                         <span class="map-room-count" aria-hidden="true">
@@ -277,7 +284,8 @@
                     <span class="map-room-name">@room.Room.Name</span>
                 </a>
             }
-            @foreach (var room in _rooms.Where(room => !room.Region))
+            @* Of a room on a joined place that is edited, the place is what is chosen and moved. *@
+            @foreach (var room in _rooms.Where(room => !room.Region && !(Joining && room.Room.OnPlace)))
             {
                 var here = room.Room.Id == Layout.Map.Here;
                 var movable = Movable(room);
@@ -335,7 +343,7 @@
         </div>
         @if (Editing && Draw?.Shape is not null)
         {
-            <MapDrawPen Tool="Draw" Layout="Layout" Level="Level" Left="_left" Top="_top" Width="_width" Height="_height" Zoom="Zoom" Cells="@(Cells?.Level == Level ? Cells : null)" OnDrawn="OnDraw" />
+            <MapDrawPen Tool="Draw" Layout="Layout" Level="Level" Left="_left" Top="_top" Width="_width" Height="_height" Zoom="Zoom" Cells="@(Cells?.Level == Level ? Cells : null)" From="From" OnDrawn="OnDraw" />
         }
         else if (Editing && Pen is not null && Layout.Space is not null)
         {
@@ -374,6 +382,18 @@
 
     /// <summary>A builder moved one of the rooms chosen together, by pointer or keys: how far they all go, in the map's own units.</summary>
     [Parameter] public EventCallback<(double X, double Y)> OnMoveGroup { get; set; }
+
+    /// <summary>The places chosen together on a map of joined places: they move as one.</summary>
+    [Parameter] public IReadOnlySet<(int X, int Y)> Places { get; set; } = new HashSet<(int X, int Y)>();
+
+    /// <summary>A builder clicked a joined place with Shift or Ctrl held, which adds it to those chosen or takes it out.</summary>
+    [Parameter] public EventCallback<(int X, int Y)> OnAddPlace { get; set; }
+
+    /// <summary>A builder moved a joined place, by pointer or keys, this far east and north. Gives whether it moved.</summary>
+    [Parameter] public Func<(int X, int Y), int, int, Task<bool>>? MovePlace { get; set; }
+
+    /// <summary>The joined place that the next one added is joined to.</summary>
+    [Parameter] public (int X, int Y)? From { get; set; }
 
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
@@ -451,6 +471,35 @@
 
         (double Left, double Top, double Width, double Height) Box(int across, int up) =>
             area.Places.Skip(up * area.Width + across).First() is var (x, y) ? Layout.PlaceBox(x, y) : default;
+    }
+
+    /// <summary>A map of joined places is edited: each of them can be chosen and moved.</summary>
+    private bool Joining => Editing && Layout.HasWays && MovePlace is not null;
+
+    /// <summary>The most joined places that are buttons at once while editing; those without a name or a room of more are drawn only.</summary>
+    private const int MostButtons = 1500;
+
+    /// <summary>Whether a joined place has a name of its own, or its room's.</summary>
+    private bool Named(MapCellDto place) => place.Name is not null || RoomOn(place) is not null;
+
+    private string? RoomOn(MapCellDto place) => place.Room is { } room && Layout.Rooms.TryGetValue(room, out var standing) ? standing.Room.Name : null;
+
+    private const string PlacePrefix = "place:";
+
+    private static string PlaceId(int x, int y) => string.Create(CultureInfo.InvariantCulture, $"{PlacePrefix}{x},{y}");
+
+    /// <summary>The joined place an element is named after; null for a room or an item.</summary>
+    private MapCellDto? Joined(string id) => Joining && id.StartsWith(PlacePrefix, StringComparison.Ordinal) ? _marked.FirstOrDefault(place => PlaceId(place.X, place.Y) == id) : null;
+
+    private Task ClickAsync(MapCellDto place, MouseEventArgs click) =>
+        Joining && (click.ShiftKey || click.CtrlKey || click.MetaKey) ? OnAddPlace.InvokeAsync((place.X, place.Y)) : OnPlace.InvokeAsync(place);
+
+    /// <summary>Moves a joined place, and gives the name it has where it went, for the keyboard to follow it.</summary>
+    private async Task<string?> MoveJoinedAsync(MapCellDto place, int east, int north)
+    {
+        if ((east, north) == (0, 0) || !await MovePlace!((place.X, place.Y), east, north)) return null;
+        await Announce(Loc["NavMapMovedTo", PlaceName(place), place.X + east, place.Y + north].Value);
+        return PlaceId(place.X + east, place.Y + north);
     }
 
     private const double Inset = MapLayout.RoomInset;
@@ -533,6 +582,31 @@
     /// <summary>The places with something to say beyond their terrain, which are buttons; a room the map draws stands for its own.</summary>
     private List<MapCellDto> _marked = [];
 
+    /// <summary>The joined places whose names have room at this zoom.</summary>
+    private HashSet<(int X, int Y)> _labelled = [];
+
+    /// <summary>
+    /// The joined places whose names are shown under them: as many as fit without one lying over another, the chosen ones first. The others show
+    /// theirs when they are pointed at. Widths are estimates, since the browser alone knows the font.
+    /// </summary>
+    private HashSet<(int X, int Y)> Labelled()
+    {
+        var size = Math.Clamp(13 * Zoom, 11, 18);
+        var height = 2 * size;
+        var labels = new List<(double Left, double Right, double Top)>();
+        var labelled = new HashSet<(int X, int Y)>();
+        foreach (var place in _marked.Where(place => !Joining || Named(place)).OrderByDescending(place => SelectedPlace == (place.X, place.Y) || Places.Contains((place.X, place.Y))))
+        {
+            var (left, top, width, tall) = Layout.PlaceBox(place.X, place.Y);
+            var half = Math.Min(160, PlaceName(place).Sum(letter => letter < '\u2e80' ? 0.6 : 1.1) * size + 1.6 * size) / 2;
+            var (centre, under) = ((left + width / 2) * Zoom, (top + tall) * Zoom);
+            if (labels.Any(label => centre - half < label.Right && label.Left < centre + half && Math.Abs(label.Top - under) < height)) continue;
+            labels.Add((centre - half, centre + half, under));
+            labelled.Add((place.X, place.Y));
+        }
+        return labelled;
+    }
+
     /// <param name="Bend">What the line curves toward when the map could not draw the exit the way it leads; null for a straight one.</param>
     private sealed record Edge(double X1, double Y1, double X2, double Y2, bool OneWay, bool Route, (double X, double Y)? Bend, bool Street);
 
@@ -610,10 +684,11 @@
         // Read in the order the eye does: rows top to bottom, cells left to right.
         _marked =
         [
-            .. _places.Where(place => place.Name is not null || Editing && place.Tile is not null || place.Info.Count > 0 || place.Image is not null
-                                      || place.Room is { } room && !(Layout.Rooms.TryGetValue(room, out var drawn) && drawn.Placed))
+            .. _places.Where(place => Joining && _places.Count <= MostButtons || place.Name is not null || Editing && place.Tile is not null || place.Info.Count > 0 || place.Image is not null
+                                      || place.Room is { } room && (Joining || !(Layout.Rooms.TryGetValue(room, out var drawn) && drawn.Placed)))
                 .OrderByDescending(place => place.Y).ThenBy(place => place.X),
         ];
+        _labelled = Layout.HasWays ? Labelled() : [];
         _backdrop = Layout.IsGraph && Layout.Map.Size is [> 0, > 0, ..] && ImageUrlPolicy.IsRenderable(Layout.Map.Backdrop)
             ? ApiUrl.Resolve(Layout.Map.Backdrop!)
             : null;
@@ -636,6 +711,12 @@
         if (Editing && Layout.IsGraph && _backdrop is null)
         {
             var reach = Reach * MapLayout.GraphRoom;
+            bounds = (bounds.Left - reach, bounds.Top - reach, bounds.Right + reach, bounds.Bottom + reach);
+        }
+        if (Joining)
+        {
+            // Room to add places in, and to move them to.
+            var reach = 3 * MapLayout.Cell;
             bounds = (bounds.Left - reach, bounds.Top - reach, bounds.Right + reach, bounds.Bottom + reach);
         }
         if (Layout.HasWays)
@@ -914,6 +995,7 @@
             var (toX, toY) = Layout.PlaceAt(centreX + x / Zoom, centreY + y / Zoom);
             return await MoveItemAsync(item, toX, toY);
         }
+        if (Joined(id) is { } place) return await MoveJoinedAsync(place, (int)Math.Round(x / Zoom / MapLayout.Cell), -(int)Math.Round(y / Zoom / MapLayout.Cell));
         if (Together(id)) await OnMoveGroup.InvokeAsync(Layout.IsGraph ? (x / Zoom, y / Zoom) : (Math.Round(x / Zoom / MapLayout.Cell), -Math.Round(y / Zoom / MapLayout.Cell)));
         else if (Room(id) is { } room) await ReshapeAsync(room, Layout.Moved(room, x / Zoom, y / Zoom));
         return null;
@@ -942,6 +1024,11 @@
             var (stepX, stepY) = Layout.Step(dx, dy, big);
             return resize ? null : await MoveItemAsync(item, item.X + stepX, item.Y + stepY);
         }
+        if (Joined(id) is { } place)
+        {
+            var step = big ? BigStep : 1;
+            return resize ? null : await MoveJoinedAsync(place, dx * step, -dy * step);
+        }
         if (Together(id))
         {
             var step = Layout.IsGraph ? MapLayout.PictureStep * (big ? 5 : 1) : 1;
@@ -964,6 +1051,9 @@
 
     /// <summary>The room <paramref name="id"/> as drawn on this level, when a builder may move it.</summary>
     private MapPlacement? Room(string id) => Editing ? _rooms.FirstOrDefault(room => room.Room.Id == id && Movable(room)) : null;
+
+    /// <summary>How many cells Shift with an arrow key moves a joined place.</summary>
+    private const int BigStep = 5;
 
     private async Task ReshapeAsync(MapPlacement room, MapReshape? to)
     {
@@ -1281,7 +1371,7 @@
     private string? PlaceStyle(MapCellDto place) => MapLegendStyle.Style(place.Tone ?? Terrain(place)?.Tone);
 
     /// <summary>What a place is called: its own name, else its label, else its terrain's.</summary>
-    private string PlaceName(MapCellDto place) => place.Name ?? (Editing && place.Tile is { } tile ? MapNames.Picture(tile, Layout.Map.Tiles) : null) ?? place.Label ?? Terrain(place)?.Label ?? place.Type;
+    private string PlaceName(MapCellDto place) => place.Name ?? (Editing && place.Tile is { } tile ? MapNames.Picture(tile, Layout.Map.Tiles) : null) ?? (Joining ? RoomOn(place) : null) ?? place.Label ?? Terrain(place)?.Label ?? place.Type;
 
     /// <summary>Which other realities have the place at (x, y) otherwise; null when none does.</summary>
     private string? Elsewhere(int x, int y) => _elsewhere.FirstOrDefault(place => place.X == x && place.Y == y) is { } place

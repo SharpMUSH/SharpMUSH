@@ -40,6 +40,15 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 
 	/// <summary>For places marked as seen or not seen, which: a box on one level, or null for the whole map.</summary>
 	public MapSeenBox? Seen { get; init; }
+
+	/// <summary>The ways of a graph map it makes and removes.</summary>
+	public IReadOnlyList<MapWayChange> Ways { get; init; } = [];
+
+	/// <summary>The places of a graph map it adds.</summary>
+	public IReadOnlyList<(int X, int Y, int Z)> Adds { get; init; } = [];
+
+	/// <summary>The places of a graph map it moves; null when it moves none.</summary>
+	public MapPlacesMoved? Moved { get; init; }
 }
 
 /// <summary>The places from (<paramref name="Left"/>, <paramref name="Bottom"/>) to (<paramref name="Right"/>, <paramref name="Top"/>) on one level.</summary>
@@ -86,6 +95,7 @@ public enum MapChangeKind
 	Walls,
 	NamePlace,
 	HidePlace,
+	MovePlaces,
 	PlaceRoom,
 	Link,
 	Unlink,
@@ -687,7 +697,7 @@ public sealed partial class MapPlan(MapDto map)
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
 		var value = state == OrdinarySide ? "" : reason.Trim().Length > 0 ? $"{state},{reason.Trim()}" : state;
-		Last(new(Scoped($"side:{at}/{side}"), MapChangeKind.Side, id, $"{at}/{side}",
+		Last(new(Spot(Scoped($"side:{at}/{side}")), MapChangeKind.Side, id, $"{at}/{side}",
 			[new($"@world/wall {Land}/{at}/{side}={value}", StateCheck(x, y, z, side, state), "1")])
 		{ Other = state, Reality = Reality, Sides = [new(new(x, y, side), z, state, NullIfEmpty(reason.Trim()), null)] });
 	}
@@ -843,8 +853,6 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	private MapCellsDto PlannedSides(MapCellsDto cells)
 	{
-		// A graph map's ways are links, not sides.
-		if (SpaceKind == MapSpaces.Graph) return cells;
 		var planned = _changes.Where(change => change.Reality == Reality).SelectMany(change => change.Sides).Where(side => side.Z == cells.Level).ToList();
 		if (planned.Count == 0) return cells;
 		var walls = WallsBySide(cells);
@@ -866,14 +874,9 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	public void Link(int x, int y, int z, int toX, int toY, int toZ, string names, string back)
 	{
-		var id = Map.Map.Id;
-		var at = Place(x, y, z);
-		var to = Place(toX, toY, toZ);
 		var (given, returning) = (Names(names), Names(back));
-		var way = Way(given);
-		var value = returning.Length > 0 ? $"{to},{given},{returning}" : $"{to},{given}";
-		var steps = new List<MapStep> { new($"@world/link {Land}/{at}={value}", $"worldway({Land},{x},{y},{z},{way},to)", to) };
-		Upsert(new(Scoped($"link:{at}/{way}"), MapChangeKind.Link, id, at, steps) { Other = given.Split(';')[0], Reality = Reality });
+		var way = new MapWayChange(x, y, z, Way(given), given, toX, toY, toZ);
+		Upsert(LinkChange(Spot(Scoped($"link:{Place(x, y, z)}/{way.Way}")), way, NullIfEmpty(returning)));
 	}
 
 	/// <summary>
@@ -884,12 +887,13 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		_changes.RemoveAll(change => change.Key == Scoped($"link:{at}/{way}"));
-		var to = $"{x},{y},{z},{way},to";
+		// A way that only the plan makes is gone once the plan does not make it.
+		if (Unplan(x, y, z, way) && Settled && Stored is { } read && read.Level == z && !read.Links.Any(link => (link.X, link.Y, link.Way) == (x, y, way))) return;
+		var to = $"{at},{way},to";
 		var (check, expected) = Reality is null ? ($"worldway({Land},{to})", "") : ($"comp(worldway({Land},{to}),worldway({id},{to}))", "0");
-		Upsert(new(Scoped($"unlink:{at}/{way}"), MapChangeKind.Unlink, id, $"{at}/{way}",
+		Last(new(Spot(Scoped($"unlink:{at}/{way}")), MapChangeKind.Unlink, id, $"{at}/{way}",
 			[new($"@world/link {Land}/{at}/{way}", check, expected)])
-		{ Reality = Reality });
+		{ Reality = Reality, Ways = [new(x, y, z, way, null, 0, 0, 0)] });
 	}
 
 	/// <summary>A way's names as <c>@world/link</c> takes them: trimmed, <c>;</c> between them.</summary>
@@ -905,13 +909,14 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		if (StoredAt(x, y, z) is { } stored && (stored.Name ?? "") == name.Trim())
+		var key = Spot(Scoped($"place-name:{at}"));
+		if (Settled && StoredAt(x, y, z) is { } stored && (stored.Name ?? "") == name.Trim())
 		{
-			_changes.RemoveAll(change => change.Key == Scoped($"place-name:{at}"));
+			_changes.RemoveAll(change => change.Key == key);
 			return;
 		}
 
-		Upsert(new(Scoped($"place-name:{at}"), MapChangeKind.NamePlace, id, at,
+		Upsert(new(key, MapChangeKind.NamePlace, id, at,
 			[new($"@world/place {Land}/{at}={Cleared(name.Trim())}", $"worldcell({Land},{x},{y},{z},name)", name.Trim())])
 		{ Other = name.Trim(), Reality = Reality });
 	}
@@ -920,7 +925,7 @@ public sealed partial class MapPlan(MapDto map)
 	public void ResetPlaceName(int x, int y, int z)
 	{
 		var at = Place(x, y, z);
-		Upsert(new(Scoped($"place-name:{at}"), MapChangeKind.NamePlace, Map.Map.Id, at,
+		Upsert(new(Spot(Scoped($"place-name:{at}")), MapChangeKind.NamePlace, Map.Map.Id, at,
 			[Painted($"@world/place {Land}/{at}=", $"{x},{y},{z},name", "")])
 		{ Reality = Reality });
 	}
@@ -932,7 +937,7 @@ public sealed partial class MapPlan(MapDto map)
 		var at = Place(x, y, z);
 		// Shown in one reality alone, a place that is hidden in the others must say so.
 		var value = hidden ? "true" : Reality is null ? "null" : "false";
-		Upsert(new(Scoped($"place-hidden:{at}"), MapChangeKind.HidePlace, id, at,
+		Upsert(new(Spot(Scoped($"place-hidden:{at}")), MapChangeKind.HidePlace, id, at,
 			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"hidden\":{value}}}}}",
 				$"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"hidden\":true*))", hidden ? "1" : "0")])
 		{ Other = hidden ? "1" : "", Reality = Reality });
@@ -995,6 +1000,7 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary><paramref name="cells"/> with the terrain, items and names the plan puts on them, and what it does to movement and sight at their sides.</summary>
 	public MapCellsDto Preview(MapCellsDto cells)
 	{
+		if (SpaceKind == MapSpaces.Graph) return PlannedPlaces(cells);
 		cells = PlannedSides(Ground(cells).Over(cells));
 		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
 		var names = _changes.Where(change => change is { Kind: MapChangeKind.NamePlace, Other: not null } && change.Reality == Reality).ToDictionary(change => change.Name, change => change.Other!, StringComparer.Ordinal);
@@ -1013,7 +1019,7 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var id = Map.Map.Id;
 		var at = Place(x, y, z);
-		Upsert(new($"place-room:{at}", MapChangeKind.PlaceRoom, id, at,
+		Upsert(new(Spot($"place-room:{at}"), MapChangeKind.PlaceRoom, id, at,
 			[new($"@world/room {id}/{at}={room.Trim()}", $"num(worldcell({id},{x},{y},{z},room))", room.Trim().Length > 0 ? room.Trim().Split(':')[0] : "#-1")])
 		{ Other = room.Trim() });
 	}
@@ -1084,7 +1090,10 @@ public sealed partial class MapPlan(MapDto map)
 		return key;
 	}
 
-	/// <summary>Drops the change <paramref name="key"/>, and with a dig the later changes to its room.</summary>
+	/// <summary>
+	/// Drops the change <paramref name="key"/>, and the later changes that only make sense with it: with a dig those to its room, and on a graph map
+	/// those to places it adds or moves and to ways it makes.
+	/// </summary>
 	public void Drop(string key)
 	{
 		if (_changes.FirstOrDefault(change => change.Key == key) is not { } change) return;
@@ -1093,7 +1102,9 @@ public sealed partial class MapPlan(MapDto map)
 			Remove(change.Room);
 			return;
 		}
-		_changes.Remove(change);
+		var at = _changes.IndexOf(change);
+		_changes.RemoveAt(at);
+		DropFollowing(change, at);
 		if (change.Kind == MapChangeKind.Join) _joins.Remove(change.Key);
 		if (change.Kind == MapChangeKind.Add) _added.Remove(change.Room);
 	}
@@ -1360,6 +1371,8 @@ public sealed partial class MapPlan(MapDto map)
 
 	private MapRoomDto Planned(MapRoomDto room)
 	{
+		if (room is { OnPlace: true, Position: [var x, var y, ..] stands } && !Settled && Moved(((int)x, (int)y, stands.Length > 2 ? (int)stands[2] : 0)) is var at)
+			room = room with { Position = [at.X, at.Y, at.Z] };
 		foreach (var change in _changes.Where(change => change.Room == room.Id))
 		{
 			room = change.Kind switch

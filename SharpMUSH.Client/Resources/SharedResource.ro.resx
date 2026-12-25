@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Anulează</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Alege sau mută locuri</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Alege mai multe locuri</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Adaugă locuri de-a lungul unei linii</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Adaugă un bloc de locuri</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Leagă locuri prin drumuri</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Fă clic pe un loc ca să-l schimbi sau trage-l ca să-l muți. Shift+clic adaugă un loc la cele alese. Locurile alese împreună se mută împreună.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Trage un cadru în jurul locurilor pe care vrei să le schimbi împreună. Ține apăsat Shift ca să le adaugi la cele deja alese.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Fă clic ca să adaugi un loc sau trage ca să adaugi mai multe, fiecare legat de cel dinainte. Primul se leagă de locul ales; apasă întâi Escape ca să începi separat.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Trage un cadru ca să-l umpli cu locuri, fiecare legat de cele de lângă el.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Trage de la un loc la altul sau peste mai multe locuri, ca să-l legi pe fiecare de următorul.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>Drumurile pe care le faci nu au cale de întoarcere.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Distanța în celule</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Nume</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Fermă #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>Locuri alese: {0}</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terenul, numele și drumurile se schimbă doar în această realitate. O mutare se aplică în toate realitățile.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Câte un nume pe fiecare rând, în ordinea locurilor de pe hartă: de sus în jos și de la stânga la dreapta. Un rând gol lasă un loc fără nume.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>Nume: {0}, locuri: {1}. Scoate câteva rânduri.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Un nume de loc nu poate conține = [ ] % sau \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Nu e la fel la toate</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Leagă vecinii</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Elimină drumurile dintre ele</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Niciun loc nu e destul de aproape de altul sau sunt deja legate.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Drumuri eliminate: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Mută cu un număr de celule. Minusul mută în sens opus.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Est</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Nord</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Niveluri în sus</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Mută</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Șterge aceste locuri</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Șterge acest loc</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Locuri șterse: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Locuri adăugate: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Perechi de locuri legate: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Aceste locuri sunt deja legate.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Trage de la un loc la altul ca să le legi.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Alege întâi tipul de teren al locurilor noi.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Există deja un loc la {0},{1}, așa că nu s-a mutat nimic.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Trage un loc ca să-l muți. De la tastatură, săgețile mută locul ales, iar Shift cu o săgeată îl mută cinci celule.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Alege un loc de pe hartă ca să-l schimbi sau folosește uneltele de deasupra hărții ca să adaugi locuri și să le legi.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Aici nu este încă niciun loc.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Adaugă un loc</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Mută locul de la {0} la {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Mută locuri ({0}), cel de la {1} la {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Locuri legate</value>
+  </data>
 </root>

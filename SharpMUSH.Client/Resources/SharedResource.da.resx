@@ -11967,4 +11967,139 @@
   <data name="NavMapUndo" xml:space="preserve">
     <value>Fortryd</value>
   </data>
+  <data name="NavMapSpotsNone" xml:space="preserve">
+    <value>Vælg eller flyt steder</value>
+  </data>
+  <data name="NavMapSpotsChoose" xml:space="preserve">
+    <value>Vælg flere steder</value>
+  </data>
+  <data name="NavMapSpotsPath" xml:space="preserve">
+    <value>Tilføj steder langs en linje</value>
+  </data>
+  <data name="NavMapSpotsBlock" xml:space="preserve">
+    <value>Tilføj en blok af steder</value>
+  </data>
+  <data name="NavMapSpotsConnect" xml:space="preserve">
+    <value>Forbind steder med veje</value>
+  </data>
+  <data name="NavMapSpotsHintNone" xml:space="preserve">
+    <value>Klik på et sted for at ændre det, eller træk det for at flytte det. Skift+klik føjer et sted til de valgte. Steder, der er valgt sammen, flyttes sammen.</value>
+  </data>
+  <data name="NavMapSpotsHintChoose" xml:space="preserve">
+    <value>Træk en ramme om de steder, du vil ændre sammen. Hold Skift nede for at føje til de allerede valgte.</value>
+  </data>
+  <data name="NavMapSpotsHintPath" xml:space="preserve">
+    <value>Klik for at tilføje et sted, eller træk for at tilføje flere, hvert forbundet med det forrige. Det første forbindes med det valgte sted; tryk først på Escape for at begynde for sig.</value>
+  </data>
+  <data name="NavMapSpotsHintBlock" xml:space="preserve">
+    <value>Træk en ramme for at fylde den med steder, hvert forbundet med dem ved siden af.</value>
+  </data>
+  <data name="NavMapSpotsHintConnect" xml:space="preserve">
+    <value>Træk fra et sted til et andet, eller hen over flere steder, for at forbinde hvert med det næste.</value>
+  </data>
+  <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
+    <value>De veje, du laver, har ingen vej tilbage.</value>
+  </data>
+  <data name="NavMapSpotsApart" xml:space="preserve">
+    <value>Afstand i felter</value>
+  </data>
+  <data name="NavMapSpotsNames" xml:space="preserve">
+    <value>Navne</value>
+  </data>
+  <data name="NavMapSpotsNamesExample" xml:space="preserve">
+    <value>Gård #</value>
+  </data>
+  <data name="NavMapSpotsTitle" xml:space="preserve">
+    <value>{0} steder valgt</value>
+  </data>
+  <data name="NavMapSpotsReality" xml:space="preserve">
+    <value>Terræn, navne og veje ændres kun i denne virkelighed. En flytning gælder i alle virkeligheder.</value>
+  </data>
+  <data name="NavMapSpotsNamesHelp" xml:space="preserve">
+    <value>Et navn på hver linje i samme rækkefølge som stederne på kortet: fra top til bund og fra venstre til højre. En tom linje lader et sted være uden navn.</value>
+  </data>
+  <data name="NavMapSpotsNamesCount" xml:space="preserve">
+    <value>{0} navne til {1} steder. Fjern nogle linjer.</value>
+  </data>
+  <data name="NavMapSpotsNameCharacter" xml:space="preserve">
+    <value>Et stednavn må ikke indeholde = [ ] % eller \.</value>
+  </data>
+  <data name="NavMapSpotsDiffer" xml:space="preserve">
+    <value>Ikke ens for alle</value>
+  </data>
+  <data name="NavMapSpotsJoin" xml:space="preserve">
+    <value>Forbind naboer</value>
+  </data>
+  <data name="NavMapSpotsUnjoin" xml:space="preserve">
+    <value>Fjern veje mellem dem</value>
+  </data>
+  <data name="NavMapSpotsJoinedNone" xml:space="preserve">
+    <value>Ingen to af stederne ligger tæt nok på hinanden, eller de er allerede forbundet.</value>
+  </data>
+  <data name="NavMapSpotsUnjoined" xml:space="preserve">
+    <value>Fjernede veje: {0}.</value>
+  </data>
+  <data name="NavMapSpotsMove" xml:space="preserve">
+    <value>Flyt et antal felter. Et minus flytter den anden vej.</value>
+  </data>
+  <data name="NavMapSpotsEast" xml:space="preserve">
+    <value>Øst</value>
+  </data>
+  <data name="NavMapSpotsNorth" xml:space="preserve">
+    <value>Nord</value>
+  </data>
+  <data name="NavMapSpotsUp" xml:space="preserve">
+    <value>Niveauer op</value>
+  </data>
+  <data name="NavMapSpotsMoveBy" xml:space="preserve">
+    <value>Flyt</value>
+  </data>
+  <data name="NavMapSpotsErase" xml:space="preserve">
+    <value>Slet disse steder</value>
+  </data>
+  <data name="NavMapSpotsEraseOne" xml:space="preserve">
+    <value>Slet dette sted</value>
+  </data>
+  <data name="NavMapSpotsErased" xml:space="preserve">
+    <value>Slettede steder: {0}.</value>
+  </data>
+  <data name="NavMapSpotsAdded" xml:space="preserve">
+    <value>Tilføjede steder: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnected" xml:space="preserve">
+    <value>Forbundne par af steder: {0}.</value>
+  </data>
+  <data name="NavMapSpotsConnectNone" xml:space="preserve">
+    <value>Stederne er allerede forbundet.</value>
+  </data>
+  <data name="NavMapSpotsConnectTwo" xml:space="preserve">
+    <value>Træk fra et sted til et andet for at forbinde dem.</value>
+  </data>
+  <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
+    <value>Vælg først terræntypen for de nye steder.</value>
+  </data>
+  <data name="NavMapSpotsBlocked" xml:space="preserve">
+    <value>Der er allerede et sted på {0},{1}, så intet blev flyttet.</value>
+  </data>
+  <data name="NavMapSpotsMoveHint" xml:space="preserve">
+    <value>Træk et sted for at flytte det. Med tastaturet flytter piletasterne det valgte sted, og Skift med en piletast flytter det fem felter.</value>
+  </data>
+  <data name="NavMapSpotsNoChanges" xml:space="preserve">
+    <value>Vælg et sted på kortet for at ændre det, eller brug værktøjerne over kortet til at tilføje steder og forbinde dem.</value>
+  </data>
+  <data name="NavMapSpotsFree" xml:space="preserve">
+    <value>Her er intet sted endnu.</value>
+  </data>
+  <data name="NavMapSpotsAdd" xml:space="preserve">
+    <value>Tilføj et sted</value>
+  </data>
+  <data name="NavMapPlanMovePlaces" xml:space="preserve">
+    <value>Flyt stedet på {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanMoveSeveral" xml:space="preserve">
+    <value>Flyt {0} steder, det på {1} til {2}</value>
+  </data>
+  <data name="NavMapKindWays" xml:space="preserve">
+    <value>Forbundne steder</value>
+  </data>
 </root>
