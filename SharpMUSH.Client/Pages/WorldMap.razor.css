@@ -548,7 +548,8 @@
 	display: none;
 }
 
-.map-sheet:focus {
+.map-sheet:focus,
+.map-stage:focus {
 	outline: none;
 }
 

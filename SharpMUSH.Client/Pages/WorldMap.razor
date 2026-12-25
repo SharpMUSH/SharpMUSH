@@ -153,7 +153,7 @@
                     }
                     else if (View is { } view)
                     {
-                        <div class="map-stage map-stage--view" @ref="_stage">
+                        <div class="map-stage map-stage--view" tabindex="-1" @onkeydown="WallKeyAsync" @ref="_stage">
                         <MapViewFrame @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
                                       Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
                                       Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
@@ -179,7 +179,7 @@
                                     </div>
                                 }
                                 @* The wall tools' shortcuts work while focus is on the map or its tools, as does Escape to close the details of a room or place. *@
-                                <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync" @ref="_sheet">
+                                <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
                                     @if (TownReplanned)
                                     {
                                         <p class="map-note" role="status">@Loc["NavMapTownLater"]</p>
@@ -189,7 +189,7 @@
                                         <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
                                                     OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" OnUndo="UndoWallsAsync" />
                                     }
-                                    <div class="map-stage" @ref="_stage">
+                                    <div class="map-stage" tabindex="-1" @ref="_stage">
                                     <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
@@ -1164,7 +1164,7 @@
         return _editing ? SelectCell((place.X, place.Y)) : Task.CompletedTask;
     }
 
-    private ElementReference _stage, _sheet;
+    private ElementReference _stage;
 
     /// <summary>
     /// The reader has asked for the details of what is chosen. On a wide page they lie over the map, so those of the room a
@@ -1182,7 +1182,7 @@
         (_details, _selected, _place) = (false, null, null);
         ForgetRoute();
         // The button that had focus is gone.
-        await _sheet.FocusAsync(preventScroll: true);
+        await _stage.FocusAsync(preventScroll: true);
     }
 
     private RenderFragment CloseDetails => @<CapsuleButton Class="map-details-close" Icon="@Icons.Material.Outlined.Close" AriaLabel="@Loc["NavMapPaletteClose"]" OnClick="CloseDetailsAsync" />;

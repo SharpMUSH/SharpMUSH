@@ -2843,6 +2843,10 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(frame.State.Level).IsEqualTo(1);
 		await Assert.That(frame.State.Place).IsEqualTo(new MapViewPlace(0, 0, 1));
 		await Assert.That(frame.State.Room).IsNull();
+
+		await cut.Find(".map-details [aria-label=NavMapPaletteClose]").ClickAsync();
+		await Assert.That(cut.FindAll(".map-room-panel")).IsEmpty();
+		await Assert.That(frame.State.Place).IsNull();
 	}
 
 	[Test]
