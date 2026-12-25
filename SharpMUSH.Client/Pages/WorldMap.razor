@@ -213,7 +213,7 @@
                             {
                                 <div class="map-work-side">
                                     <KitCard Class="map-room-panel">
-                                        <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
+                                        <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Choices="_choices" Cells="ShownCells()"
                                             Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
                                             OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                                     </KitCard>
@@ -506,8 +506,12 @@
 
     private void StopPlacing() => _builder?.StopPlacing();
 
+    /// <summary>How many times something was chosen on the map while editing.</summary>
+    private int _choices;
+
     private Task SelectCell((double X, double Y) cell)
     {
+        _choices++;
         _cell = cell;
         return _builder is { Placing: true } builder && _layout?.Space is not null ? builder.PlaceAsync((int)cell.X, (int)cell.Y) : Task.CompletedTask;
     }
@@ -776,6 +780,7 @@
     {
         if (Id == _shown) return;
         (_shown, _reality) = (Id, null);
+        (_details, _placeDetails) = (false, false);
         await LoadMapAsync();
     }
 
@@ -839,6 +844,7 @@
     private void OnActingChanged() => _ = InvokeAsync(async () =>
     {
         (_shown, _reality) = (null, null);
+        (_details, _placeDetails) = (false, false);
         _maps = null;
         StateHasChanged();
         await Task.WhenAll(LoadListAsync(), LoadHereAsync());
@@ -1372,6 +1378,7 @@
     /// <summary>The reader chose a room on the map, which opens its details.</summary>
     private async Task ChooseRoomAsync(string id)
     {
+        _choices++;
         OpenDetails();
         await Select(id);
     }

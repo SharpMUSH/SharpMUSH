@@ -62,6 +62,9 @@
     [Parameter] public string? Selected { get; set; }
     [Parameter] public (double X, double Y)? Cell { get; set; }
 
+    /// <summary>How many times something was chosen on the map, so choosing the same place again counts as a choice too.</summary>
+    [Parameter] public int Choices { get; set; }
+
     /// <summary>The places of a world map read for the view, for the place chosen.</summary>
     [Parameter] public MapCellsDto? Cells { get; set; }
 
@@ -222,7 +225,8 @@
     private string? _joinIdProblem;
     private string? _addProblem;
     private ElementReference _panel;
-    private (string? Selected, (double X, double Y)? Cell) _scrolledFor, _shownFor;
+    private (string? Selected, (double X, double Y)? Cell) _scrolledFor;
+    private (string? Selected, (double X, double Y)? Cell, int Choices) _shownFor;
     private double? _x, _y;
     private double _width = 1, _height = 1;
     private int _z;
@@ -239,9 +243,9 @@
             // The same place or level in another reality may hold something else.
             (_reality, _formFor, _levelFor) = (Plan.Reality, null, null);
         }
-        if ((Selected, Cell) != _shownFor)
+        if ((Selected, Cell, Choices) != _shownFor)
         {
-            _shownFor = (Selected, Cell);
+            _shownFor = (Selected, Cell, Choices);
             await ShowChosenAsync();
         }
         if (Level != _levelFor)

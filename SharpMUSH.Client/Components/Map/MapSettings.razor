@@ -72,8 +72,8 @@
     @if (Plan.Reality is null)
     {
         <div class="map-builder-row">
-            <MudNumericField T="double?" Value="_width" ValueChanged="width => { _width = width; return SizeAsync(); }" Label="@Loc[Graph ? "NavMapSettingsWidthPixels" : "NavMapSettingsWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
-            <MudNumericField T="double?" Value="_height" ValueChanged="height => { _height = height; return SizeAsync(); }" Label="@Loc[Graph ? "NavMapSettingsHeightPixels" : "NavMapSettingsHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+            <MudNumericField T="double?" Value="_width" ValueChanged="width => TypeSizeAsync(width, _height)" Label="@Loc[Graph ? "NavMapSettingsWidthPixels" : "NavMapSettingsWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+            <MudNumericField T="double?" Value="_height" ValueChanged="height => TypeSizeAsync(_width, height)" Label="@Loc[Graph ? "NavMapSettingsHeightPixels" : "NavMapSettingsHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
             @if (Graph)
             {
                 <MudButton Variant="Variant.Outlined" Disabled="@string.IsNullOrWhiteSpace(_backdrop)" OnClick="SizeFromPictureAsync">@Loc["NavMapSettingsFromPicture"]</MudButton>
@@ -572,6 +572,16 @@
         return OnChanged.InvokeAsync();
     }
 
+    /// <summary>How many times the size was typed or asked of a picture; an answer to an older question is dropped.</summary>
+    private int _sizes;
+
+    private Task TypeSizeAsync(double? width, double? height)
+    {
+        _sizes++;
+        (_width, _height) = (width, height);
+        return SizeAsync();
+    }
+
     private Task SizeAsync()
     {
         if (_width is not > 0 || _height is not > 0) return Task.CompletedTask;
@@ -593,6 +603,7 @@
     private async Task SizeFromPictureAsync()
     {
         _problem = null;
+        var asked = ++_sizes;
         double[]? size;
         try
         {
@@ -602,6 +613,7 @@
         {
             size = null;
         }
+        if (asked != _sizes) return;
         if (size is [var width, var height])
         {
             (_width, _height) = (width, height);
@@ -629,7 +641,8 @@
     {
         _library = null;
         await BackdropAsync(url);
-        await SizeFromPictureAsync();
+        // The size is the whole map's, so the picture of one reality leaves it alone.
+        if (Plan.Reality is null) await SizeFromPictureAsync();
     }
 
     private async Task UploadAsync(IBrowserFile? file)

@@ -6,6 +6,7 @@ using Bunit.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Components.Map;
@@ -400,6 +401,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/route/10" => Json(new MapRouteDto([], null)),
 			// The pier's sailors see it as the spirit layer describes it.
 			"api/maps/description/83" => Json(new MapDescriptionDto("SPIRIT`DESC")),
+			"api/wiki-assets/library" => Json(new[] { new LibraryAssetInfo("8", "chart.png", "/api/wiki-assets/8/chart.png", "image/png", 10, DateTimeOffset.UnixEpoch, null, false) }),
 			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
 		};
 	}
@@ -2631,6 +2633,10 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(Shown()).IsEqualTo("map-tab-Chosen");
 		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(1, 0)");
 
+		await TabAsync(cut, "Map");
+		await PlaceAsync(cut, 1, 0);
+		await Assert.That(Shown()).IsEqualTo("map-tab-Chosen").Because("the place already chosen was chosen again");
+
 		await TabAsync(cut, "Land");
 		await PlaceAsync(cut, 0, 0);
 		await Assert.That(Shown()).IsEqualTo("map-tab-Land").Because("a place is chosen there to paint it");
@@ -2652,6 +2658,79 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapNameCharacter");
 		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
 		await Assert.That(cut.FindAll(".map-editbar button").Single(button => button.TextContent.Trim() == "NavMapReview").HasAttribute("disabled")).IsTrue();
+	}
+
+	private (IRenderedComponent<MapSettings> Settings, MapPlan Plan) PictureSettings(string? reality = null)
+	{
+		Arrange();
+		var plan = new MapPlan(WorldMapApiHandler.IsleWorksMap with { Reality = reality });
+		var settings = Render<MapSettings>(parameters => parameters
+			.Add(p => p.Plan, plan)
+			.Add(p => p.Folds, ["name"]));
+		return (settings, plan);
+	}
+
+	private static async Task ChooseLibraryPictureAsync(IRenderedComponent<MapSettings> settings)
+	{
+		await settings.Find("[aria-label=NavMapSettingsLibrary]").ClickAsync();
+		settings.WaitForAssertion(() => settings.Find(".map-settings-tile"));
+		// Not awaited: the click ends only once the picture's size has been read.
+		_ = settings.Find(".map-settings-tile").ClickAsync();
+	}
+
+	[Test]
+	public async Task ThePictureOfOneRealityLeavesTheSizeOfTheMapAlone()
+	{
+		var (settings, plan) = PictureSettings("umbra");
+		var size = JSInterop.Setup<double[]?>("SharpMUSH.imageSize", _ => true).SetResult([1600, 900]);
+
+		await ChooseLibraryPictureAsync(settings);
+
+		settings.WaitForState(() => plan.Changes.Count > 0);
+		await Assert.That(size.Invocations).IsEmpty();
+		await Assert.That(plan.Preview().Backdrop).IsEqualTo("/api/wiki-assets/8/chart.png");
+		await Assert.That(plan.Preview().Size!).IsEquivalentTo([900.0, 640.0]);
+	}
+
+	[Test]
+	public async Task ASizeTypedWhileThePictureIsReadIsKept()
+	{
+		var (settings, plan) = PictureSettings();
+		var size = JSInterop.Setup<double[]?>("SharpMUSH.imageSize", _ => true);
+		await ChooseLibraryPictureAsync(settings);
+		settings.WaitForState(() => size.Invocations.Count == 1);
+
+		await settings.FindComponents<MudNumericField<double?>>()[0].Find("input").ChangeAsync("800");
+		size.SetResult([1600, 900]);
+		await settings.InvokeAsync(() => { });
+
+		await Assert.That(plan.Preview().Size!).IsEquivalentTo([800.0, 640.0]);
+	}
+
+	[Test]
+	public async Task APictureChosenForTheMapGivesItItsSize()
+	{
+		var (settings, plan) = PictureSettings();
+		JSInterop.Setup<double[]?>("SharpMUSH.imageSize", _ => true).SetResult([1600, 900]);
+
+		await ChooseLibraryPictureAsync(settings);
+
+		settings.WaitForState(() => plan.Preview().Size is [1600, 900]);
+	}
+
+	[Test]
+	public async Task DetailsOpenOnOneMapAreClosedOnTheNext()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await cut.Find(".map-room--place").ClickAsync();
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).HasSingleItem();
+
+		cut.Render(parameters => parameters.Add(p => p.Id, 50));
+
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).IsEmpty();
 	}
 
 	[Test]
