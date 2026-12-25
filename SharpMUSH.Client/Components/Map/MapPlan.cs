@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Portal;
 
 namespace SharpMUSH.Client.Components.Map;
 
@@ -11,7 +12,11 @@ namespace SharpMUSH.Client.Components.Map;
 /// same queue entry, and must give <see cref="Expect"/>, or a dbref when that is null. <c>{new:1}</c> in either stands
 /// for the room the plan digs as <c>new:1</c>, once it exists.
 /// </summary>
-public sealed record MapStep(string Command, string Check, string? Expect);
+public sealed record MapStep(string Command, string Check, string? Expect)
+{
+	/// <summary>The step as <c>POST api/commands/batch</c> takes it.</summary>
+	public PortalCommandStep Request => new(Command, Check, Expect);
+}
 
 /// <summary>A change a builder has planned: what it does, to which room, and the commands that make it, in order.</summary>
 /// <param name="Room">The room it changes, or the key of the room it digs (<c>new:1</c>).</param>
@@ -62,6 +67,7 @@ public enum MapChangeKind
 	Describe,
 	Rename,
 	RoomTile,
+	RoomType,
 	Join,
 	RenameExit,
 	RemoveExit,
@@ -267,6 +273,22 @@ public sealed partial class MapPlan(MapDto map)
 		_changes.RemoveAll(change => change.Key == $"tile:{room}");
 		if ((Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Tile ?? "") == tile) return;
 		Upsert(new($"tile:{room}", MapChangeKind.RoomTile, room, Name(room), [Set(room, MapAttributes.Tile, tile)]) { Other = tile });
+	}
+
+	private const string TypeAttribute = "ENVIRONMENT";
+
+	/// <summary>Makes <paramref name="room"/>, or a room the plan digs, a place of kind <paramref name="type"/>, which the map's legend may draw its own way. Empty text clears it.</summary>
+	public void SetRoomType(string room, string type)
+	{
+		type = type.Trim();
+		if (_dug.TryGetValue(room, out var dug))
+		{
+			Redig(room, dug with { Environment = NullIfEmpty(type) });
+			return;
+		}
+		_changes.RemoveAll(change => change.Key == $"type:{room}");
+		if (string.Equals(Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Environment ?? "", type, StringComparison.OrdinalIgnoreCase)) return;
+		Upsert(new($"type:{room}", MapChangeKind.RoomType, room, Name(room), [Set(room, TypeAttribute, type)]) { Other = type });
 	}
 
 	/// <summary>The planned ground or picture of each changed room, as a JSON object by dbref. Empty text lets the room's type decide. An empty string when no room changes.</summary>
@@ -763,10 +785,6 @@ public sealed partial class MapPlan(MapDto map)
 		DrawSides(OneWays(sides, z).Select(side => MapSides.Beyond(SpaceKind, side.X, side.Y, side.Side)).Select(side => new MapSide(side.X, side.Y, side.Side)),
 			z, MapWallBrush.OneWay with { Sight = null }, "");
 
-	/// <summary>The last change to walls on level <paramref name="z"/>, in the reality planned for; null when there is none.</summary>
-	public MapChange? LastWalls(int z) =>
-		_changes.LastOrDefault(change => change.Kind == MapChangeKind.Walls && change.Reality == Reality && change.Sides[0].Z == z);
-
 	private string SpaceKind => Map.Space?.Kind ?? MapSpaces.Square;
 
 	private MapSide Owner(MapSide side)
@@ -1015,11 +1033,17 @@ public sealed partial class MapPlan(MapDto map)
 		_added[room.Id] = room;
 	}
 
-	/// <summary>Takes <paramref name="room"/> off this map, or drops it from the plan when the plan digs or adds it.</summary>
+	/// <summary>
+	/// Takes <paramref name="room"/> off this map, or drops it from the plan when the plan digs or adds it. The rooms dug from a room that is
+	/// dropped stay where they are drawn, and lose the exits that joined them to it.
+	/// </summary>
 	public void Remove(string room)
 	{
-		if (_dug.Remove(room))
+		if (_dug.ContainsKey(room))
 		{
+			var next = _dugExits.Where(exit => exit.Value.From == room).Select(exit => exit.Key).ToList();
+			var drawn = next.Count > 0 ? new MapLayout(Preview()) : null;
+			_dug.Remove(room);
 			_dugExits.Remove(room);
 			_dugDescriptions.Remove(room);
 			// A way to or from it would have nowhere to go.
@@ -1029,8 +1053,12 @@ public sealed partial class MapPlan(MapDto map)
 				_changes.RemoveAll(change => change.Key == key);
 			}
 			_changes.RemoveAll(change => change.Room == room);
-			// A room dug from this one would have no room to be joined from.
-			foreach (var (key, _) in _dugExits.Where(exit => exit.Value.From == room).ToList()) Remove(key);
+			foreach (var key in next)
+			{
+				_dugExits[key] = (null, "", null);
+				if (drawn!.Rooms.TryGetValue(key, out var stays) && stays.Placed && drawn.Spot(stays) is var (x, y, z)) Place(key, x, y, z);
+				else Upsert(DigChange(key));
+			}
 			return;
 		}
 		_changes.RemoveAll(change => change.Room == room);
@@ -1074,7 +1102,8 @@ public sealed partial class MapPlan(MapDto map)
 	public MapDto Preview()
 	{
 		var removed = _changes.Where(change => change.Kind == MapChangeKind.Remove).Select(change => change.Room).ToHashSet();
-		var rooms = Map.Rooms.Concat(_added.Values).Where(room => !removed.Contains(room.Id)).Select(Planned).Concat(_dug.Values).ToList();
+		var rooms = Map.Rooms.Concat(_added.Values).Where(room => !removed.Contains(room.Id)).Select(Planned)
+			.Concat(_dug.Values.Select(room => room with { Environment = room.Environment?.ToLowerInvariant() })).ToList();
 		var gone = _changes.Where(change => change.Kind == MapChangeKind.RemoveExit).Select(change => change.Room).ToHashSet();
 		var renamed = _changes.Where(change => change.Kind == MapChangeKind.RenameExit)
 			.ToDictionary(change => change.Room, change => change.Steps[0].Command[(change.Steps[0].Command.IndexOf('=') + 1)..]);
@@ -1135,9 +1164,15 @@ public sealed partial class MapPlan(MapDto map)
 	public IReadOnlyList<MapRoomDto> NoWayIn()
 	{
 		var preview = Preview();
+		// Rooms dug side by side lead to each other, and are still cut off when none of them is joined to a room that is there already.
+		var ways = preview.Exits.Where(exit => exit.Destination is not null).ToLookup(exit => exit.Source, exit => exit.Destination!);
+		var known = preview.Rooms.Select(room => room.Id).Where(id => !_dug.ContainsKey(id)).ToList();
+		if (known.Count == 0) known = [.. preview.Rooms.Take(1).Select(room => room.Id)];
+		var joined = known.ToHashSet();
+		for (var at = 0; at < known.Count; at++) known.AddRange(ways[known[at]].Where(joined.Add));
 		var reached = preview.Exits.Where(exit => exit.Destination is not null && exit.Destination != exit.Source)
 			.Select(exit => exit.Destination!).ToHashSet();
-		return [.. preview.Rooms.Where(room => room.Editable && !room.OnPlace && !reached.Contains(room.Id) && room.Id != Map.Here)];
+		return [.. preview.Rooms.Where(room => room.Editable && !room.OnPlace && room.Id != Map.Here && (!reached.Contains(room.Id) || _dug.ContainsKey(room.Id) && !joined.Contains(room.Id)))];
 	}
 
 	/// <summary>
@@ -1212,29 +1247,20 @@ public sealed partial class MapPlan(MapDto map)
 	}
 
 	/// <summary>Whether <paramref name="value"/> is a dbref or an objid (<c>#84:1793148715366</c>), as a dig's first step must give.</summary>
-	public static bool IsDbref(string? value) => value is not null && DbrefPattern().IsMatch(value.Trim());
+	public static bool IsDbref(string? value) => PortalCommandStep.IsDbref(value);
 
 	/// <summary>
 	/// Whether <paramref name="step"/> worked, by what its check read: a dbref where it expects one, an error where it
 	/// expects <c>#-1</c> (no zone), and otherwise the value it expects, an objid read as its dbref.
 	/// </summary>
-	public static bool Worked(MapStep step, string? read)
-	{
-		var value = read?.Trim() ?? "";
-		return step.Expect switch
-		{
-			null => IsDbref(value),
-			"#-1" => value.StartsWith("#-1", StringComparison.Ordinal),
-			{ } expect => (IsDbref(value) ? value.Split(':')[0] : value) == expect,
-		};
-	}
+	public static bool Worked(MapStep step, string? read) => step.Request.Worked(read);
 
 	/// <summary>
 	/// <paramref name="text"/> with each dug room it names by token (<c>{new:1}</c>) given as the objid in
 	/// <paramref name="made"/>, once that room exists.
 	/// </summary>
 	public static string Resolve(string text, IReadOnlyDictionary<string, string> made) =>
-		TokenPattern().Replace(text, match => made.GetValueOrDefault(match.Groups[1].Value) ?? match.Value);
+		PortalCommandStep.Resolve(text, made);
 
 	/// <summary>
 	/// <paramref name="command"/> as the review shows it: the token of a new room is shown as the room's name in angle brackets, and a long command
@@ -1247,9 +1273,6 @@ public sealed partial class MapPlan(MapDto map)
 	private const int MostShown = 600;
 
 	private static string Token(string key) => $"{{{key}}}";
-
-	[GeneratedRegex(@"^#\d+(:\d+)?$")]
-	private static partial Regex DbrefPattern();
 
 	[GeneratedRegex(@"\{(new:\d+)\}")]
 	private static partial Regex TokenPattern();
@@ -1280,6 +1303,7 @@ public sealed partial class MapPlan(MapDto map)
 			steps.Add(Set(self, "MAP`SIZE`W", Num(width)));
 			steps.Add(Set(self, "MAP`SIZE`H", Num(height)));
 		}
+		if (room.Environment is { } type) steps.Add(Set(self, TypeAttribute, type));
 		if (from is not null)
 		{
 			var source = _dug.ContainsKey(from) ? Token(from) : from;
@@ -1315,7 +1339,6 @@ public sealed partial class MapPlan(MapDto map)
 		Upsert(DigChange(key));
 	}
 
-	/// <summary>Adds <paramref name="change"/>, in place of an earlier one with its key, so a room moved twice moves once.</summary>
 	/// <summary>Plans <paramref name="change"/> after every other, so that it counts over what was drawn on the same side before.</summary>
 	private void Last(MapChange change)
 	{
@@ -1323,6 +1346,7 @@ public sealed partial class MapPlan(MapDto map)
 		Upsert(change);
 	}
 
+	/// <summary>Adds <paramref name="change"/>, in place of an earlier one with its key, so a room moved twice moves once.</summary>
 	private void Upsert(MapChange change)
 	{
 		// What is set again after it was reset stays set.
@@ -1343,6 +1367,7 @@ public sealed partial class MapPlan(MapDto map)
 				MapChangeKind.Rename => room with { Name = change.Steps[0].Expect! },
 				MapChangeKind.Place => room with { Position = Values(change, IsGraph ? ["MAP`POS`X", "MAP`POS`Y"] : ["MAP`COORDS`X", "MAP`COORDS`Y", "MAP`COORDS`Z"]) },
 				MapChangeKind.Unplace => room with { Position = null },
+				MapChangeKind.RoomType => room with { Environment = NullIfEmpty(change.Other!.ToLowerInvariant()) },
 				MapChangeKind.RoomTile => room with { Tile = NullIfEmpty(change.Other!) },
 				MapChangeKind.Size => room with { Size = Values(change, ["MAP`SIZE`W", "MAP`SIZE`H"]) is [> 0, > 0, ..] size ? size : null },
 				_ => room,
@@ -1439,6 +1464,12 @@ public sealed record MapApplied(string Title, MapAppliedState State, string? Err
 	/// <summary>The commands that undo the painting; empty when it painted nothing.</summary>
 	public IReadOnlyList<MapStep> Undo { get; init; } = [];
 }
+
+/// <summary>How applying a plan went.</summary>
+/// <param name="Applied">The result of each change, in the order they run.</param>
+/// <param name="Made">The objid of each room that was dug, by its key in the plan.</param>
+/// <param name="Left">The keys of the changes that did not run, or not to their end, which stay planned.</param>
+public sealed record MapRun(IReadOnlyList<MapApplied> Applied, IReadOnlyDictionary<string, string> Made, IReadOnlySet<string> Left);
 
 public enum MapAppliedState
 {

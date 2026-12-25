@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Remover o caminho {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Pinte um lugar, ou cada lugar de uma caixa, com um tipo de terreno. Clique no mapa para escolher um lugar.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Até x</value>
   </data>
@@ -11277,9 +11274,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Virar as portas de mão única</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Desfazer {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Parar de desenhar</value>
   </data>
@@ -11318,9 +11312,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Este terreno continua além da parte carregada do mapa, e o contorno para ali. Role o mapa para aquele lado e clique de novo no terreno para desenhar o resto.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Nada para desfazer</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Clique em um lugar para editá-lo ou escolha um ícone para desenhar paredes.</value>
@@ -11562,9 +11553,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Clique no canto oposto da área.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Mostrar o comando</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Criar terreno em {0} lugares</value>
   </data>
@@ -11735,5 +11723,248 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Remover</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Todas as alterações</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Alterações aplicadas: {0} de {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>As alterações que não foram executadas continuam esperando. Você pode revisá-las e aplicá-las de novo.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Parar</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Alterações aplicadas: {0} de {1}. O jogo limita a velocidade de envio de comandos. O restante continua em alguns segundos.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Alterações aplicadas: {0} de {1}. O jogo não responde. Uma nova tentativa continua daí, e nenhum comando é executado duas vezes.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Aplicando alterações: {0} de {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Salas de oeste a leste</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Cavar {0} salas</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>O bloco começa nesta célula e segue para o leste e o norte. Cada sala é ligada às que estão ao lado. Coloque # no nome onde vai o número de cada sala.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Você pode cavar no máximo {0} salas de uma vez.</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Salas de sul a norte</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Cavar um bloco de salas</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Escolher várias salas</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Ligar salas com saídas</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Você não pode alterar uma dessas salas, então nada foi ligado.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Essas salas já estão ligadas.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Arraste de uma sala a outra para ligá-las.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} e {1} estão ligadas.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Pares de salas ligadas: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Novas salas: {0}. Todas estão escolhidas, para que você possa nomeá-las e descrevê-las juntas.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Arraste uma caixa sobre células vazias. Cada célula ganha uma sala, ligada por saídas às salas ao lado.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Arraste uma caixa em volta das salas que quer alterar juntas. Segure Shift para adicioná-las às já escolhidas.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Arraste de uma sala a outra, ou passando por várias, para ligar cada uma à seguinte.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Clique em uma sala para alterá-la, arraste-a para movê-la ou clique em um ponto vazio para cavar uma sala ali. Shift+clique escolhe várias salas.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Arraste sobre células vazias. Cada célula ganha uma sala, ligada por saídas à anterior. Comece em uma sala para ligar as novas a ela.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Clique em um ponto livre para cavar uma sala ligada à escolhida, ou arraste de qualquer sala até um ponto livre.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Sala #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Nome das novas salas (# é um número)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Rua do Mercado #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Escolher e mover salas</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Só de ida</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>As saídas que você cria não têm volta.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Cavar salas ao longo de uma linha</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Cavar uma sala</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>O que um clique ou arraste no mapa faz</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Descartar esta alteração: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Outra sala está no caminho, então nada foi movido.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Descrição para todas estas salas</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Deixe vazio para manter a descrição própria de cada sala.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Não é igual em todas</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Ligar cada sala às que estão ao lado</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Estas salas já estão todas ligadas, ou nenhuma está ao lado de outra.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Salas que você não pode alterar: {0}. Elas ficam como estão.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Arraste uma destas salas no mapa para mover todas.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Nomes</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Nomes: {0}, salas: {1}. Escreva um nome em cada linha.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Um nome em cada linha, na ordem das salas no mapa: de cima para baixo e da esquerda para a direita.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Tirar estas salas deste mapa</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Salas tiradas do mapa: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Salas escolhidas: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Estas salas não têm entrada: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Caixa</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Pincel</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Preencher</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Arraste uma caixa no mapa para pintar todos os lugares dentro dela.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Arraste no mapa para pintar.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Clique em um lugar para pintá-lo com todos os lugares do mesmo terreno ligados a ele.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Escolha um tipo de terreno, depois uma ferramenta abaixo, e arraste no mapa. "Apagar" remove o terreno.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Pintar por coordenadas</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Largura do pincel</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Pintar arrastando no mapa</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Limpar o tipo de {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Apagar {0} lugares</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Pintar {1} lugares como {0}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Mudar o tipo de {0} para {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Refazer</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Comandos: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Saídas</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Ocultar todos os comandos</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Terreno</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Configurações do mapa</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Posição e tamanho</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Salas</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Mostrar todos os comandos</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Muros</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Posição e tamanho</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Tipo de sala</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>rua</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>A legenda do mapa dá a cada tipo de sala uma cor e um ícone.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Desfazer</value>
   </data>
 </root>

@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Fjern vejen {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Mal et sted, eller hvert sted i en boks, med en terræntype. Klik på kortet for at vælge et sted.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Til x</value>
   </data>
@@ -11277,9 +11274,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Vend envejsdøre om</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Fortryd {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Stop med at tegne</value>
   </data>
@@ -11318,9 +11312,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Terrænet fortsætter uden for den indlæste del af kortet, og omridset stopper der. Rul kortet den vej, og klik på terrænet igen for at tegne resten.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Intet at fortryde</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klik på et sted for at redigere det, eller vælg et ikon for at tegne vægge.</value>
@@ -11562,9 +11553,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Klik på det modsatte hjørne af området.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Vis kommandoen</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Lav land på {0} steder</value>
   </data>
@@ -11735,5 +11723,248 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Fjern</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Hver ændring</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Anvendte ændringer: {0} af {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>De ændringer, der ikke blev kørt, venter stadig. Du kan gennemse og anvende dem igen.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Anvendte ændringer: {0} af {1}. Spillet begrænser, hvor hurtigt kommandoer kan sendes. Resten fortsætter om få sekunder.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Ændringer anvendt: {0} af {1}. Spillet svarer ikke. Prøv igen fortsætter derfra, og ingen kommando køres to gange.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Anvender ændringer: {0} af {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Rum fra vest til øst</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Grav {0} rum</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Blokken begynder ved dette felt og går mod øst og nord. Hvert rum forbindes med dem ved siden af. Sæt # i navnet dér, hvor rummets nummer skal stå.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Du kan højst grave {0} rum ad gangen.</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Rum fra syd til nord</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Grav en blok af rum</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Vælg flere rum</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Forbind rum med udgange</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Du kan ikke ændre et af de rum, så intet blev forbundet.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>De rum er allerede forbundet.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Træk fra et rum til et andet for at forbinde dem.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} og {1} er forbundet.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Par af rum, der blev forbundet: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Nye rum: {0}. De er alle valgt, så du kan navngive og beskrive dem sammen.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Træk en boks over tomme felter. Hvert felt får et rum, der er forbundet med udgange til rummene ved siden af.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Træk en boks om de rum, du vil ændre sammen. Hold Skift nede for at føje dem til de rum, der allerede er valgt.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Træk fra et rum til et andet, eller hen over flere rum, for at forbinde hvert rum med det næste.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Klik på et rum for at ændre det, træk det for at flytte det, eller klik på et tomt sted for at grave et rum der. Skift+klik vælger flere rum.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Træk over tomme felter. Hvert felt får et rum, der er forbundet med udgange til det forrige. Begynd på et rum for at forbinde de nye rum med det.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Klik på et ledigt sted for at grave et rum, der er forbundet med det valgte, eller træk fra et rum til et ledigt sted.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Rum #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Navn på nye rum (# er et nummer)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Torvegade #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Vælg og flyt rum</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Kun én vej</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>De udgange, du laver, har ingen vej tilbage.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Grav rum langs en linje</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Grav et rum</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Hvad et klik eller et træk på kortet gør</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Drop denne ændring: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Et andet rum er i vejen, så intet blev flyttet.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Beskrivelse til alle disse rum</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Lad feltet være tomt for at beholde hvert rums egen beskrivelse.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Ikke ens for alle</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Forbind hvert rum med dem ved siden af</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Disse rum er allerede alle forbundet, eller ingen af dem ligger ved siden af hinanden.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Rum, du ikke kan ændre: {0}. De forbliver, som de er.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Træk et af disse rum på kortet for at flytte dem alle.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Navne</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Navne: {0}, rum: {1}. Skriv et navn på hver linje.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Et navn på hver linje i samme rækkefølge som rummene på kortet: fra top til bund og fra venstre til højre.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Fjern disse rum fra dette kort</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Rum fjernet fra kortet: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Valgte rum: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Disse rum har ingen indgang: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Boks</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Pensel</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Fyld</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Træk en boks på kortet for at male hvert sted i den.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Træk på kortet for at male.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Klik på et sted for at male det og alle de steder med samme terræn, der hænger sammen med det.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Vælg en terræntype, derefter et værktøj nedenfor, og træk på kortet. "Visk ud" fjerner terrænet.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Mal efter koordinater</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Penselbredde</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Mal ved at trække på kortet</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Fjern typen af {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Visk {0} steder ud</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Mal {1} steder som {0}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Sæt typen af {0} til {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Gentag</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Kommandoer: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Udgange</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Skjul alle kommandoer</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Kortindstillinger</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Position og størrelse</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Rum</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Vis alle kommandoer</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Mure</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Position og størrelse</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Rumtype</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>gade</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>Kortets signatur giver hver rumtype en farve og et ikon.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Fortryd</value>
   </data>
 </root>

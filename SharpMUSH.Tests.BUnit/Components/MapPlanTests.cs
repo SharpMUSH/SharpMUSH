@@ -185,7 +185,9 @@ public class MapPlanTests
 
 		plan.Drop(plan.Changes[0].Key);
 
-		await Assert.That(plan.Changes).IsEmpty().Because("the loft would have no room to be joined from");
+		await Assert.That(plan.Changes.Single().Steps.Select(step => step.Command)).DoesNotContain(command => command.StartsWith("@open", StringComparison.Ordinal)).Because("the loft has no room to be joined to");
+		await Assert.That(plan.Preview().Rooms.Single(room => room.Id == loft).Position).IsEquivalentTo([1.0, 0.0, 1.0]);
+		await Assert.That(plan.NoWayIn().Select(room => room.Name)).IsEquivalentTo(["Quay", "Loft"]).Because("no exit leads into either");
 	}
 
 	[Test]
@@ -1203,5 +1205,208 @@ public class MapPlanTests
 
 		plan.Turn(Vale());
 		await Assert.That(Walls(plan.Preview(ValeCells()))).IsEqualTo(Walls(ValeCells())).Because("the ordinary map is as it was");
+	}
+
+	private static MapLayout Drawn(MapPlan plan) => new(plan.Preview());
+
+	private static string[] Exits(MapPlan plan)
+	{
+		var map = plan.Preview();
+		string Name(string? id) => map.Rooms.Single(room => room.Id == id).Name;
+		return [.. map.Exits.Select(exit => $"{Name(exit.Source)} {exit.Name} {Name(exit.Destination)}")];
+	}
+
+	[Test]
+	public async Task ALineOfCellsDigsARoomOnEachAndJoinsItToTheOneBefore()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+
+		var dug = plan.DigCells(Drawn(plan), 0, [(0, 0), (1, 0), (2, 1)], false, "Pier #");
+
+		await Assert.That(dug.Count).IsEqualTo(2);
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Name)).IsEquivalentTo(["Quay", "Pier 1", "Pier 2"]);
+		await Assert.That(Exits(plan)).IsEquivalentTo(["Quay East Pier 1", "Pier 1 West Quay", "Pier 1 Northeast Pier 2", "Pier 2 Southwest Pier 1"]);
+	}
+
+	[Test]
+	public async Task ABlockKeepsTheRoomsInItAndJoinsEachRoomToThoseBesideIt()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+
+		var dug = plan.DigCells(Drawn(plan), 0, [(0, 0), (1, 0), (0, 1), (1, 1)], true, "Pier #", oneWay: false);
+
+		await Assert.That(dug.Count).IsEqualTo(3);
+		await Assert.That(Exits(plan)).IsEquivalentTo([
+			"Quay North Pier 1", "Pier 1 South Quay", "Quay East Pier 3", "Pier 3 West Quay",
+			"Pier 1 East Pier 2", "Pier 2 West Pier 1", "Pier 3 North Pier 2", "Pier 2 South Pier 3",
+		]);
+		await Assert.That(plan.NoWayIn()).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABlockDugOneWayHasOneExitBetweenTwoRooms()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+
+		plan.DigCells(Drawn(plan), 0, [(0, 0), (1, 0), (0, 1), (1, 1)], true, "Pier #", oneWay: true);
+
+		var pairs = plan.Preview().Exits.Select(exit => string.Join(' ', new[] { exit.Source, exit.Destination }.Order())).ToList();
+		await Assert.That(pairs.Count).IsEqualTo(4);
+		await Assert.That(pairs.Distinct().Count()).IsEqualTo(4);
+		await Assert.That(plan.NoWayIn().Select(room => room.Name)).DoesNotContain("Pier 1");
+	}
+
+	[Test]
+	public async Task AChosenRoomThatMayNotMoveIsInTheWay()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Shed", [1, 0, 0]) with { Editable = false }));
+
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, 1, 0)).IsFalse();
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, 2, 0)).IsTrue();
+	}
+
+	[Test]
+	public async Task OneDragDigsNoMoreThanTheMostRooms()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+
+		var dug = plan.DigCells(Drawn(plan), 0, [.. Enumerable.Range(1, 400).Select(x => (x, 0))], false, "Pier");
+
+		await Assert.That(dug.Count).IsEqualTo(MapPlan.MostDug);
+	}
+
+	[Test]
+	public async Task RoomsDugSideBySideWithNoWayToTheMapHaveNoWayIn()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Shed", [1, 0, 0])) with
+		{
+			Exits = [new("#30", "East", ["e"], "#10", "#11", null), new("#31", "West", ["w"], "#11", "#10", null)],
+		});
+
+		plan.DigCells(Drawn(plan), 0, [(8, 8), (9, 8)], true, "Hut #");
+
+		await Assert.That(plan.NoWayIn().Select(room => room.Name)).IsEquivalentTo(["Hut 1", "Hut 2"]);
+	}
+
+	[Test]
+	[Arguments("Pier #", 2, new[] { "Pier 2", "Pier 3" })]
+	[Arguments("Pier", 1, new[] { "Pier" })]
+	[Arguments("Shed", 2, new[] { "Shed 1", "Shed 2" })]
+	public async Task NewRoomsAreNumberedPastTheNamesInUse(string pattern, int count, string[] names) =>
+		await Assert.That(MapPlan.NewNames(pattern, count, ["Quay", "pier 1"])).IsEquivalentTo(names);
+
+	[Test]
+	public async Task JoiningRoomsNamesExitsForTheirDirectionAndSkipsThoseJoined()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Shed", [1, 0, 0]), Room("#12", "Mill", [3, 5, 0])));
+
+		await Assert.That(plan.Connect(Drawn(plan), ["#10", "#11", "#12"])).IsEqualTo(2);
+		await Assert.That(Exits(plan)).IsEquivalentTo(["Quay East Shed", "Shed West Quay", "Shed Mill Mill", "Mill Shed Shed"]).Because("the mill is in no straight line from the shed");
+		await Assert.That(plan.Connect(Drawn(plan), ["#10", "#11"])).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task RoomsMoveTogetherUnlessAnotherRoomIsInTheWay()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Shed", [1, 0, 0]), Room("#12", "Mill", [3, 0, 0])));
+
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, 2, 0)).IsFalse();
+		await Assert.That(plan.Changes).IsEmpty();
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, 1, 0)).IsTrue().Because("they may take each other's places");
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Position![0])).IsEquivalentTo([1.0, 2.0, 3.0]);
+	}
+
+	[Test]
+	public async Task UndoAndRedoTurnTheWholePlan()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		plan.DigCells(Drawn(plan), 0, [(1, 0), (2, 0)], false, "Pier #");
+		plan.Keep();
+		plan.Rename(plan.Changes[0].Room, "Jetty");
+		plan.Keep();
+
+		await Assert.That(plan.Undo()).IsTrue();
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Name)).IsEquivalentTo(["Quay", "Pier 1", "Pier 2"]);
+		await Assert.That(plan.Undo()).IsTrue();
+		await Assert.That(plan.Changes).IsEmpty().Because("a drag is undone as one step");
+		await Assert.That(plan.Undo()).IsFalse();
+		plan.Redo();
+		plan.Redo();
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Name)).IsEquivalentTo(["Quay", "Jetty", "Pier 2"]);
+		await Assert.That(plan.CanRedo).IsFalse();
+	}
+
+	[Test]
+	public async Task WhatDidNotRunStaysPlannedFromTheRoomsThatWereMade()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var dug = plan.DigCells(Drawn(plan), 0, [(1, 0), (2, 0)], false, "Pier #");
+		plan.NameLevel(0, "Shore");
+		var now = Grid(Room("#10", "Quay", [0, 0, 0]), Room("#90", "Pier 1", [1, 0, 0]));
+
+		var left = plan.Left(now, new Dictionary<string, string> { [dug[0]] = "#90:17" }, plan.Changes.Skip(1).Select(change => change.Key).ToHashSet());
+
+		await Assert.That(left.Changes.Select(change => change.Kind)).IsEquivalentTo([MapChangeKind.Dig, MapChangeKind.NameLevel]);
+		await Assert.That(left.Changes[0].Steps[^1].Command).Contains(",#90");
+		await Assert.That(left.CanUndo).IsFalse();
+	}
+
+	[Test]
+	public async Task ARoomThatWasDugInPartIsFinishedAndNotDugAgain()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var dug = plan.DigCells(Drawn(plan), 0, [(1, 0), (2, 0)], false, "Pier #");
+		plan.SetRoomType(dug[0], "dock");
+		plan.Describe(dug[0], "Tarred planks.");
+		var all = plan.Changes.Select(change => change.Key).ToHashSet();
+		var made = new Dictionary<string, string> { [dug[0]] = "#90:17" };
+
+		var bare = plan.Left(Grid(Room("#10", "Quay", [0, 0, 0])), made, all);
+		var placed = plan.Left(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#90", "Pier 1", [1, 0, 0])), made, all);
+
+		await Assert.That(bare.Changes.Select(change => change.Kind)).IsEquivalentTo(
+			[MapChangeKind.Add, MapChangeKind.Place, MapChangeKind.RoomType, MapChangeKind.Join, MapChangeKind.Describe, MapChangeKind.Dig]);
+		await Assert.That(placed.Changes.Select(change => change.Kind)).IsEquivalentTo(
+			[MapChangeKind.RoomType, MapChangeKind.Join, MapChangeKind.Describe, MapChangeKind.Dig]).Because("it is on the map, in its place");
+		await Assert.That(placed.Changes[1].Steps[0].Command).IsEqualTo("@open East;e=#90,West;w,#10");
+		await Assert.That(bare.Preview().Rooms.Single(room => room.Id == "#90").Position).IsEquivalentTo([1.0, 0, 0]);
+	}
+
+	[Test]
+	public async Task ATypeIsDrawnTheSameOnARoomThePlanDigs()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var pier = plan.Dig("Pier", 1, 0, 0, "#10", "East;e", null);
+
+		plan.SetRoomType(pier, "Forest");
+
+		await Assert.That(plan.Preview().Rooms.Single(room => room.Id == pier).Environment).IsEqualTo("forest");
+	}
+
+	[Test]
+	public async Task ARoomWithNoPlaceDoesNotHoldTheOthersBackOnAPicture()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Ford", [100, 100]), Room("#11", "Shed", null)) with
+		{
+			Map = new("#53", "Isle", MapKinds.Graph, null),
+			Backdrop = "/isle.png",
+			Size = [500, 300],
+		});
+
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, -40, -20)).IsTrue();
+		await Assert.That(plan.Preview().Rooms[0].Position).IsEquivalentTo([60.0, 80]);
+	}
+
+	[Test]
+	public async Task ARoomTypeIsSetOnTheRoomAndOnARoomThePlanDigs()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var pier = plan.Dig("Pier", 1, 0, 0, "#10", "East;e", null);
+
+		plan.SetRoomType("#10", "street");
+		plan.SetRoomType(pier, "dock");
+
+		await Assert.That(Commands(plan.Changes.Single(change => change.Kind == MapChangeKind.RoomType))).IsEquivalentTo(["&ENVIRONMENT #10=street"]);
+		await Assert.That(plan.Changes[0].Steps.Select(step => step.Command)).Contains($"&ENVIRONMENT {{{pier}}}=dock");
 	}
 }

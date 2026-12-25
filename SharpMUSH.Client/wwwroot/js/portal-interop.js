@@ -132,6 +132,9 @@
         function onPointerDown(e) {
             if (e.pointerType !== "mouse" || e.button !== 0) return;
             // A room or corner a builder may drag moves that, not the view, and the wall pen draws.
+            var pen = e.target && e.target.closest && e.target.closest("[data-map-pen]");
+            // A drag that ends over a button on the map, or off it, still ends for the sheet it was drawn on.
+            if (pen && pen.setPointerCapture) pen.setPointerCapture(e.pointerId);
             if (e.target && e.target.closest && e.target.closest("[data-map-drag], [data-map-handle], [data-map-pen]")) return;
             drag = { x: e.clientX, y: e.clientY, left: frame.scrollLeft, top: frame.scrollTop, moved: false };
             window.addEventListener("pointermove", onPointerMove);
@@ -305,13 +308,30 @@
                 picture: figure.getAttribute("data-picture") ? numbers(figure.getAttribute("data-picture")) : null,
                 // A room's button is drawn in from its box by data-inset pixels: the box, not the button, meets the edge.
                 inset: Number(figure.getAttribute("data-inset")) || 0,
+                // The other rooms chosen with this one go along, but for those with no place on the map yet.
+                along: !handle && el.getAttribute("aria-pressed") === "true" && !el.hasAttribute("data-map-unplaced")
+                    ? Array.prototype.filter.call(frame.querySelectorAll('.map-room--selected[data-map-drag]'), function (other) { return other !== el && !other.hasAttribute("data-map-unplaced"); }) : [],
                 origin: numbers(figure.getAttribute("data-origin"))
             };
+            drag.reach = reach([el].concat(drag.along), drag.inset);
             if (handle) e.preventDefault();
             window.addEventListener("pointermove", onPointerMove);
             window.addEventListener("pointerup", onPointerUp);
             window.addEventListener("pointercancel", cancel);
             window.addEventListener("keydown", onEscape, true);
+        }
+
+        // The box around the rooms that move, whose sides stop at the picture's edge: a room with a size counts whole, a point
+        // (a room with none) by its middle.
+        function reach(rooms, inset) {
+            var box = [Infinity, Infinity, -Infinity, -Infinity];
+            rooms.forEach(function (room) {
+                var point = room.getAttribute("data-map-drag") === "point";
+                var inX = point ? room.offsetWidth / 2 : -inset, inY = point ? room.offsetHeight / 2 : -inset;
+                box = [Math.min(box[0], room.offsetLeft + inX), Math.min(box[1], room.offsetTop + inY),
+                    Math.max(box[2], room.offsetLeft + room.offsetWidth - inX), Math.max(box[3], room.offsetTop + room.offsetHeight - inY)];
+            });
+            return box;
         }
 
         function snap(value) {
@@ -322,17 +342,16 @@
         function shaped(dx, dy) {
             var b = drag.box, left = b.left, top = b.top, right = b.left + b.width, bottom = b.top + b.height;
             var p = drag.picture, i = drag.point ? 0 : drag.inset;
-            if (p) p = [p[0] + i, p[1] + i, p[2] - 2 * i, p[3] - 2 * i];
             if (!drag.corner) {
                 dx = snap(dx); dy = snap(dy);
                 if (p) {
-                    // A box stays inside the picture; a point (a room with no size) keeps its middle inside.
-                    var halfW = drag.point ? b.width / 2 : 0, halfH = drag.point ? b.height / 2 : 0;
-                    dx = Math.min(Math.max(dx, p[0] - halfW - left), p[0] + p[2] + halfW - right);
-                    dy = Math.min(Math.max(dy, p[1] - halfH - top), p[1] + p[3] + halfH - bottom);
+                    // Rooms that move together stop together at the picture's edge.
+                    dx = Math.min(Math.max(dx, p[0] - drag.reach[0]), p[0] + p[2] - drag.reach[2]);
+                    dy = Math.min(Math.max(dy, p[1] - drag.reach[1]), p[1] + p[3] - drag.reach[3]);
                 }
                 return { left: left + dx, top: top + dy, width: b.width, height: b.height, dx: dx, dy: dy };
             }
+            if (p) p = [p[0] + i, p[1] + i, p[2] - 2 * i, p[3] - 2 * i];
             var c = drag.corner, min = Math.max(8, drag.snap);
             if (c.indexOf("w") >= 0) left = Math.min(left + snap(dx), right - min);
             else right = Math.max(right + snap(dx), left + min);
@@ -373,6 +392,7 @@
                 drag.moved = true;
                 frame.classList.add("map-frame--editing-drag");
                 drag.el.classList.add("map-room--dragging");
+                drag.along.forEach(function (other) { other.classList.add("map-room--dragging"); });
                 var origin = frame.querySelector('[data-room="' + CSS.escape(drag.id) + '"]:not([data-map-handle])');
                 if (origin) { origin.classList.add("map-box--origin"); drag.origin_el = origin; }
                 drag.chip = document.createElement("span");
@@ -384,6 +404,7 @@
             drag.dx = box.dx; drag.dy = box.dy;
             var s = drag.el.style;
             s.left = box.left + "px"; s.top = box.top + "px"; s.width = box.width + "px"; s.height = box.height + "px";
+            drag.along.forEach(function (other) { other.style.transform = "translate(" + box.dx + "px," + box.dy + "px)"; });
             drag.chip.textContent = readout(box);
             drag.chip.hidden = drag.chip.textContent === "";
             drag.chip.style.left = box.left + box.width / 2 + "px";
@@ -395,6 +416,7 @@
             if (!drag) return;
             if (drag.style === null) drag.el.removeAttribute("style"); else drag.el.setAttribute("style", drag.style);
             drag.el.classList.remove("map-room--dragging");
+            drag.along.forEach(function (other) { other.classList.remove("map-room--dragging"); other.style.transform = ""; });
             if (drag.origin_el) drag.origin_el.classList.remove("map-box--origin");
             if (drag.chip) drag.chip.remove();
             frame.classList.remove("map-frame--editing-drag");
@@ -464,7 +486,8 @@
 
     // Tells a World map what part of its drawing is in view, once the frame stops scrolling or changes size: dotNet's
     // ViewAt(x, y, width, height), in the drawing's pixels. A drawing narrower than its frame is centred in it, so
-    // its view starts at its own edge.
+    // its view starts at its own edge, and the frame says how wide the empty part on each side is (--map-free-left and so on),
+    // for the sheet a builder draws on.
     window.SharpMUSH.mapViewport = function (frame, dotNet) {
         if (!frame || !dotNet) return { dispose: function () { } };
         var timer = 0;
@@ -473,9 +496,20 @@
             timer = 0;
             var figure = frame.firstElementChild;
             if (!figure) return;
+            free(figure);
             var offset = Math.max(0, (frame.clientWidth - figure.offsetWidth) / 2);
             dotNet.invokeMethodAsync("ViewAt", Math.max(0, frame.scrollLeft - offset), frame.scrollTop,
                 Math.min(frame.clientWidth, figure.offsetWidth), Math.min(frame.clientHeight, figure.offsetHeight));
+        }
+        function free(figure) {
+            var view = frame.getBoundingClientRect(), box = figure.getBoundingClientRect();
+            var left = view.left + frame.clientLeft, top = view.top + frame.clientTop;
+            var wide = figure.offsetWidth < frame.clientWidth, high = frame.scrollHeight <= frame.clientHeight;
+            var sides = {
+                left: wide ? box.left - left : 0, right: wide ? left + frame.clientWidth - box.right : 0,
+                top: high ? box.top - top : 0, bottom: high ? top + frame.clientHeight - box.bottom : 0
+            };
+            Object.keys(sides).forEach(function (side) { frame.style.setProperty("--map-free-" + side, Math.max(0, Math.floor(sides[side])) + "px"); });
         }
         function soon() {
             if (timer) window.clearTimeout(timer);
@@ -539,6 +573,13 @@
             : scroller.getBoundingClientRect();
         var peek = Math.min(240, (view.bottom - view.top) / 3);
         var top = panel.getBoundingClientRect().top;
+        // Scrolled past its start, it is brought back to it, under the bar that stays on top while editing.
+        var bar = document.querySelector(".map-editbar");
+        var start = view.top + (bar ? bar.offsetHeight : 0) + 12;
+        if (top < start) {
+            scroller.scrollBy({ top: top - start, behavior: still ? "auto" : "smooth" });
+            return;
+        }
         if (top <= view.bottom - peek) return;
         scroller.scrollBy({ top: top - (view.bottom - peek), behavior: still ? "auto" : "smooth" });
     };

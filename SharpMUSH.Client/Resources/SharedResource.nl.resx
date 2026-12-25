@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>De weg {0} verwijderen</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Schilder een plaats, of elke plaats in een vak, met een terreintype. Klik op de kaart om een plaats te kiezen.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Tot x</value>
   </data>
@@ -11277,9 +11274,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Eenrichtingsdeuren omdraaien</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>{0} ongedaan maken</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Stoppen met tekenen</value>
   </data>
@@ -11318,9 +11312,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Dit terrein loopt door buiten het geladen deel van de kaart en de omtrek stopt daar. Schuif de kaart die kant op en klik opnieuw op het terrein om de rest te tekenen.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Niets om ongedaan te maken</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klik op een plaats om die te bewerken of kies een pictogram om muren te tekenen.</value>
@@ -11562,9 +11553,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Klik op de tegenoverliggende hoek van het gebied.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Opdracht tonen</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Land maken op {0} plekken</value>
   </data>
@@ -11735,5 +11723,248 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Verwijderen</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Elke wijziging</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Toegepaste wijzigingen: {0} van {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>De wijzigingen die niet zijn uitgevoerd, wachten nog. Je kunt ze opnieuw controleren en toepassen.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Stoppen</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Toegepaste wijzigingen: {0} van {1}. Het spel beperkt hoe snel opdrachten verstuurd kunnen worden. De rest gaat over een paar seconden verder.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Wijzigingen toegepast: {0} van {1}. Het spel antwoordt niet. Opnieuw proberen gaat daar verder, en geen opdracht wordt twee keer uitgevoerd.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Wijzigingen toepassen: {0} van {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Kamers van west naar oost</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>{0} kamers graven</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Het blok begint bij deze cel en loopt naar het oosten en noorden. Elke kamer wordt verbonden met de kamers ernaast. Zet # in de naam op de plek van het nummer.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Je kunt hoogstens {0} kamers tegelijk graven.</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Kamers van zuid naar noord</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Een blok kamers graven</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Meerdere kamers kiezen</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Kamers met uitgangen verbinden</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Je kunt een van die kamers niet wijzigen, dus er is niets verbonden.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Die kamers zijn al verbonden.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Sleep van de ene kamer naar de andere om ze te verbinden.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} en {1} zijn verbonden.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Verbonden paren kamers: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Nieuwe kamers: {0}. Ze zijn allemaal gekozen, zodat je ze samen een naam en beschrijving kunt geven.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Sleep een vak over lege cellen. Elke cel krijgt een kamer, met uitgangen verbonden met de kamers ernaast.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Sleep een vak om de kamers die je samen wilt wijzigen. Houd Shift ingedrukt om ze toe te voegen aan de kamers die al gekozen zijn.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Sleep van de ene kamer naar de andere, of over meerdere kamers, om elke kamer met de volgende te verbinden.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Klik op een kamer om die te wijzigen, sleep hem om hem te verplaatsen, of klik op een lege plek om daar een kamer te graven. Shift+klik kiest meerdere kamers.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Sleep over lege cellen. Elke cel krijgt een kamer, met uitgangen verbonden met de vorige. Begin op een kamer om de nieuwe kamers daarmee te verbinden.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Klik op een vrije plek om een kamer te graven die met de gekozen kamer verbonden is, of sleep van een kamer naar een vrije plek.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Kamer #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Naam van nieuwe kamers (# is een nummer)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Marktstraat #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Kamers kiezen en verplaatsen</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Alleen heen</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>De uitgangen die je maakt, hebben geen weg terug.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Kamers langs een lijn graven</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Een kamer graven</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Wat klikken of slepen op de kaart doet</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Deze wijziging laten vallen: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Er staat een andere kamer in de weg, dus er is niets verplaatst.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Beschrijving voor al deze kamers</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Laat dit leeg om de eigen beschrijving van elke kamer te houden.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Niet voor alle hetzelfde</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Elke kamer verbinden met de kamers ernaast</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Deze kamers zijn al allemaal verbonden, of er liggen er geen naast elkaar.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Kamers die je niet kunt wijzigen: {0}. Ze blijven zoals ze zijn.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Sleep een van deze kamers op de kaart om ze allemaal te verplaatsen.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Namen</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Namen: {0}, kamers: {1}. Schrijf één naam per regel.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Eén naam per regel, in de volgorde van de kamers op de kaart: van boven naar beneden en van links naar rechts.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Deze kamers van deze kaart halen</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Kamers van de kaart gehaald: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Gekozen kamers: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Deze kamers hebben geen ingang: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Vak</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Kwast</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Vullen</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Sleep een vak op de kaart om elke plaats erin te schilderen.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Sleep over de kaart om te schilderen.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Klik op een plaats om die te schilderen, met alle plaatsen van hetzelfde terrein die eraan vastzitten.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Kies een terreintype, daarna hieronder een gereedschap, en sleep over de kaart. 'Gummen' haalt terrein weg.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Schilderen op coördinaten</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Kwastbreedte</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Schilderen door over de kaart te slepen</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Type van {0} wissen</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>{0} plaatsen gummen</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>{1} plaatsen schilderen als {0}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Type van {0} instellen op {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Opnieuw</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Opdrachten: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Uitgangen</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Alle opdrachten verbergen</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Terrein</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Kaartinstellingen</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Positie en grootte</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Kamers</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Alle opdrachten tonen</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Muren</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Positie en grootte</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Kamertype</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>straat</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>De legenda van de kaart geeft elk kamertype een kleur en een pictogram.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Ongedaan maken</value>
   </data>
 </root>

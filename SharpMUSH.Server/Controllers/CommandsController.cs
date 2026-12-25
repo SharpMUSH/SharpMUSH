@@ -22,6 +22,7 @@ namespace SharpMUSH.Server.Controllers;
 ///
 /// Routes:
 ///   POST /api/commands        — { command, result?, character? } → { output, result, truncated }
+///   POST /api/commands/batch  — { steps: [{ command, result, expect, keep? }], character?, id? } → { answers, refused, busy }
 ///   POST /api/commands/eval   — { expression, arguments?, object?, character? } → { output, result, truncated }
 ///
 /// It acts as the character the session is bound to, whatever character a terminal in the same tab
@@ -44,6 +45,7 @@ namespace SharpMUSH.Server.Controllers;
 [Authorize(Policy = DelegatedPolicies.Commands)]
 public class CommandsController(
 	IPortalCommandService commands,
+	PortalBatchRuns batches,
 	IVisibleWorldProjection projection,
 	IMediator mediator,
 	IPermissionService permissions,
@@ -87,6 +89,52 @@ public class CommandsController(
 			return Problem(MayNotConnect, statusCode: StatusCodes.Status403Forbidden);
 
 		return Answer(await commands.RunAsync(actor.AccountId, character, OAuthBearerAuthenticationHandler.App(User), request, ct));
+	}
+
+	/// <summary>
+	/// Runs commands one after another and stops after the first whose result is not as expected. The first refusal is answered as
+	/// <see cref="Run"/> answers it; a later one is reported beside the answers of the commands that ran.
+	/// A batch sent again under its id goes on after the last command that ran.
+	/// </summary>
+	[HttpPost("batch")]
+	public async Task<ActionResult<PortalCommandBatchResponse>> RunBatch([FromBody] PortalCommandBatchRequest request, CancellationToken ct)
+	{
+		if (request.Steps is not { Count: > 0 and <= PortalCommandBatchRequest.MaxSteps } steps)
+			return BadRequest($"A batch has 1 to {PortalCommandBatchRequest.MaxSteps} commands.");
+		if (steps.Any(step => step is null || string.IsNullOrWhiteSpace(step.Command) || string.IsNullOrWhiteSpace(step.Result)))
+			return BadRequest("Each command of a batch needs a result expression.");
+
+		if (request.Id?.Length > PortalCommandBatchRequest.MaxIdLength)
+			return BadRequest($"The id of a batch may be at most {PortalCommandBatchRequest.MaxIdLength} characters.");
+
+		var run = batches.Of(User.GetCapabilityActor()?.AccountId, request);
+		if (!run.Steps.SequenceEqual(steps)) return BadRequest("Another batch was sent under this id.");
+		await run.Gate.WaitAsync(ct);
+		try
+		{
+			while (!run.Ended)
+			{
+				ct.ThrowIfCancellationRequested();
+				var step = steps[run.Answers.Count];
+				// A command that has started is waited for even when the caller is gone: whether it ran must be known if the batch is sent again.
+				var answered = await Run(new PortalCommandRequest(PortalCommandStep.Resolve(step.Command, run.Kept), PortalCommandStep.Resolve(step.Result, run.Kept), request.Character),
+					CancellationToken.None);
+				if (answered.Value is not { } answer)
+				{
+					if (run.Answers.Count == 0) return answered.Result!;
+					var refusal = answered.Result as ObjectResult;
+					return new PortalCommandBatchResponse([.. run.Answers], (refusal?.Value as ProblemDetails)?.Detail ?? refusal?.Value as string ?? "The command was not run.",
+						refusal?.StatusCode == StatusCodes.Status429TooManyRequests);
+				}
+				run.Answers.Add(answer);
+				if (step.Keep is { } name && step.Worked(answer.Result)) run.Kept[name] = answer.Result!.Trim();
+			}
+			return new PortalCommandBatchResponse([.. run.Answers]);
+		}
+		finally
+		{
+			run.Gate.Release();
+		}
 	}
 
 	[HttpPost("eval")]

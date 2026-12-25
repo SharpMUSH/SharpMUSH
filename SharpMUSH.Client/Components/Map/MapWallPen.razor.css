@@ -1,8 +1,14 @@
 .map-pen {
 	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
+	/* It reaches over the empty part of the frame around a small drawing, so a drag can start there. The border keeps the drawing's
+	   corner where a press is measured from (portal-interop.js, mapViewport). */
+	inset: calc(-1 * var(--map-free-top, 0px)) auto auto calc(-1 * var(--map-free-left, 0px));
+	box-sizing: border-box;
+	width: calc(100% + var(--map-free-left, 0px) + var(--map-free-right, 0px));
+	height: calc(100% + var(--map-free-top, 0px) + var(--map-free-bottom, 0px));
+	border: 0 solid transparent;
+	border-width: var(--map-free-top, 0px) var(--map-free-right, 0px) var(--map-free-bottom, 0px) var(--map-free-left, 0px);
+	overflow: visible;
 	cursor: crosshair;
 	/* One finger draws; two still zoom and move the map. */
 	touch-action: none;

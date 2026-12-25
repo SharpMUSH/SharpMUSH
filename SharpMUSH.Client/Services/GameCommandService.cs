@@ -27,6 +27,15 @@ public class GameCommandService(IHttpClientFactory httpClientFactory)
 			"api/commands", new PortalCommandRequest(command, result, character), "The server returned no command result.");
 
 	/// <summary>
+	/// Runs <paramref name="steps"/> one after another in one request, up to the first whose result is not as expected.
+	/// <paramref name="character"/> pins them to that character, as in <see cref="RunAsync"/>. When no answer comes, the same steps can be
+	/// sent again under the same <paramref name="id"/>: none of them runs twice.
+	/// </summary>
+	public Task<ApiResult<PortalCommandBatchResponse>> RunBatchAsync(IReadOnlyList<PortalCommandStep> steps, string? character = null, string? id = null) =>
+		Client.PostApiAsync<PortalCommandBatchRequest, PortalCommandBatchResponse>(
+			"api/commands/batch", new PortalCommandBatchRequest(steps, character, id), "The server returned no command results.");
+
+	/// <summary>
 	/// Evaluates <paramref name="expression"/> with <paramref name="arguments"/> as <c>%0</c>-<c>%9</c>, as the
 	/// tab's character or, given <paramref name="objectDbref"/>, as that object (which the character must
 	/// control): <c>%!</c> and <c>me</c> are then the object and <c>%#</c> the character, as under <c>u()</c>.

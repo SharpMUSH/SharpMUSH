@@ -378,8 +378,21 @@
 	padding: var(--space-4) var(--space-5) var(--space-4) calc(var(--space-5) + 1.5em);
 }
 
-.map-applied-undo {
+.map-applied-undo,
+.map-applied-note {
+	margin: 0;
 	padding: 0 var(--space-5) var(--space-4);
+}
+
+.map-unread {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.map-applied-note:first-child {
+	padding-top: var(--space-4);
 }
 
 .map-applied--failed {
@@ -592,13 +605,13 @@
 
 	/* The count of changes over the two buttons. */
 	.map-main:has(> .map-editbar) {
-		--map-bar: calc(80px + var(--space-3));
+		--map-bar: calc(116px + var(--space-3));
 	}
 
 	.map-editbar {
 		flex-wrap: wrap;
 		justify-content: space-between;
-		min-height: 80px;
+		min-height: 116px;
 		padding-block: var(--space-3);
 	}
 
@@ -606,8 +619,9 @@
 		display: none;
 	}
 
+	/* Undo and Redo stand beside it, and the other two buttons under it. */
 	.map-editbar-count {
-		flex: 1 0 100%;
+		flex: 1 0 calc(100% - 8rem);
 	}
 
 	/* A frame about as wide as high: a taller one shows mostly empty space around a map fitted to it. */
@@ -620,4 +634,14 @@
 	.map-list {
 		order: 2;
 	}
+}
+
+.map-applied-all {
+	padding: 0 var(--space-5) var(--space-4);
+}
+
+.map-applied-all > summary {
+	width: fit-content;
+	color: var(--text-dim);
+	cursor: pointer;
 }

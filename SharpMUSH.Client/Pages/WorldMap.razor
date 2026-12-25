@@ -98,6 +98,16 @@
                 else if (_layout is null)
                 {
                     <EmptyState Failed="@(!_missing)" Icon="@(_missing ? Icons.Material.Outlined.WrongLocation : null)">@(_missing ? Loc["NavMapMissing"] : Loc["WidUnavailable"])</EmptyState>
+                    @if (_unread is { } unread)
+                    {
+                        <div class="map-unread">
+                            @if (Unapplied)
+                            {
+                                <p class="map-applied-note">@Loc["NavMapAppliedLeft"]</p>
+                            }
+                            <CapsuleButton Icon="@Icons.Material.Outlined.Refresh" OnClick="() => CarryOnAsync(unread)">@Loc["Retry"]</CapsuleButton>
+                        </div>
+                    }
                 }
                 else
                 {
@@ -120,20 +130,26 @@
                     @if (_applied is { } applied)
                     {
                         <KitCard Class="map-applied" Title="@Loc["NavMapAppliedTitle"]">
-                            <ol class="map-applied-list">
-                                @foreach (var change in applied)
+                            @if (applied.Count <= MostApplied)
+                            {
+                                @AppliedList(applied)
+                            }
+                            else
+                            {
+                                <p class="map-applied-note">@Loc["NavMapAppliedCount", applied.Count(change => change.State == MapAppliedState.Done), applied.Count]</p>
+                                @if (applied.Any(change => change.State == MapAppliedState.Failed))
                                 {
-                                    <li class="map-applied--@change.State.ToString().ToLowerInvariant()">
-                                        @change.Title:
-                                        @(change.State switch
-                                        {
-                                            MapAppliedState.Done => Loc["NavMapApplied"],
-                                            MapAppliedState.Failed => Loc["NavMapFailed", change.Error ?? ""],
-                                            _ => Loc["NavMapNotRun"],
-                                        })
-                                    </li>
+                                    @AppliedList([.. applied.Where(change => change.State == MapAppliedState.Failed)])
                                 }
-                            </ol>
+                                <details class="map-applied-all">
+                                    <summary>@Loc["NavMapAppliedAll"]</summary>
+                                    @AppliedList(applied)
+                                </details>
+                            }
+                            @if (Unapplied && applied.Any(change => change.State != MapAppliedState.Done))
+                            {
+                                <p class="map-applied-note">@Loc["NavMapAppliedLeft"]</p>
+                            }
                             @if (_editing && applied.Any(change => change.Undo.Count > 0))
                             {
                                 <div class="map-applied-undo">
@@ -178,7 +194,7 @@
                                         <CapsuleButton OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</CapsuleButton>
                                     </div>
                                 }
-                                @* The wall tools' shortcuts work while focus is on the map or its tools, as does Escape to close the details of a room or place. *@
+                                @* The tools' shortcuts work while focus is on the map or its tools, as does Escape to close the details of a room or place. *@
                                 <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
                                     @if (TownReplanned)
                                     {
@@ -186,14 +202,19 @@
                                     }
                                     @if (Walling)
                                     {
-                                        <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
-                                                    OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" OnUndo="UndoWallsAsync" />
+                                        <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Painting="@(_draw.Paints ? _draw.Shape : null)" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
+                                                    OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" />
+                                    }
+                                    else if (Rooming)
+                                    {
+                                        <MapRoomBar Tool="_draw" Picture="Shown.IsGraph" Note="@_drawNote" OnTool="() => _drawNote = null" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
                                     <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
+                                               Draw="@(Rooming || Walling && _draw.Paints ? _draw : null)" OnDraw="DrawAsync" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
                                     <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
                                         <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
                                                        OnClick="() => ZoomBy(ZoomStep)" />
@@ -213,9 +234,9 @@
                             {
                                 <div class="map-work-side">
                                     <KitCard Class="map-room-panel">
-                                        <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Choices="_choices" Cells="ShownCells()"
+                                        <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Group="_group" Draw="_draw" Cell="_cell" Choices="_choices" Cells="ShownCells()"
                                             Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnChoose="Choose" OnApplied="AppliedAsync" />
                                     </KitCard>
                                 </div>
                             }
@@ -390,6 +411,9 @@
     private void StopEditing()
     {
         _walls = new();
+        _draw.Use(null);
+        _drawNote = null;
+        _group.Clear();
         (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects, _sight) = (false, null, null, null, null, null, null, null);
         (_seenBy, _seen, _seenProblem) = (null, null, null);
         // An answer still on its way is for the plan that is gone.
@@ -401,7 +425,13 @@
     private MapBuilder? _builder;
 
     /// <summary>Changes planned and not yet applied, which nothing but this page holds.</summary>
-    private bool Unapplied => _editing && _plan?.Changes.Count > 0;
+    private bool Unapplied => _editing && _plan?.Changes.Count > 0 || _unread is { Plan: not null, Run.Left.Count: > 0 };
+
+    /// <summary>A plan that ran, and what was chosen on the map then.</summary>
+    private sealed record Ran(MapRun Run, MapPlan? Plan, int Level, string? Selected, IReadOnlyList<string> Group, (double X, double Y)? Cell);
+
+    /// <summary>The plan that ran last, while the map could not be read again since.</summary>
+    private Ran? _unread;
 
     private Task ReviewPlan() => _builder?.OpenReviewAsync() ?? Task.CompletedTask;
 
@@ -420,7 +450,7 @@
     }
 
     private Task<bool> ConfirmDiscardAsync() =>
-        Dialogs.ConfirmAsync(Loc, Loc["NavMapUnappliedTitle"], Loc["NavMapUnappliedBody", _plan!.Map.Map.Name],
+        Dialogs.ConfirmAsync(Loc, Loc["NavMapUnappliedTitle"], Loc["NavMapUnappliedBody", (_plan ?? _unread?.Plan)?.Map.Map.Name ?? ""],
             Loc["NavMapDiscard"]);
 
     /// <summary>What the builder is to do on the map while an item is being placed; null when none is.</summary>
@@ -431,9 +461,10 @@
     /// <summary>The wall tools are over the map: it is being edited, and its places have sides to draw on.</summary>
     private bool Walling => _editing && _plan is not null && Shown is { Space: not null, HasWays: false } && Placing is null && _builder is not { Reviewing: true };
 
-    /// <summary>A wall tool was chosen. Choosing one ends placing an item.</summary>
+    /// <summary>A wall tool was chosen. Choosing one ends placing an item and painting.</summary>
     private void WallTool()
     {
+        _draw.Use(null);
         if (_builder is { Placing: true } builder) builder.StopPlacing();
     }
 
@@ -450,38 +481,187 @@
 
     private Task WallsAsync(bool changed) => changed ? PlanChangedAsync(null) : Task.CompletedTask;
 
-    private Task UndoWallsAsync()
+    private readonly MapDrawTool _draw = new();
+
+    /// <summary>The rooms chosen together, when there is more than one; <see cref="_selected"/> is null then.</summary>
+    private readonly HashSet<string> _group = [];
+
+    /// <summary>What the last drag did, or why it did nothing, for the bar over the map.</summary>
+    private string? _drawNote;
+
+    /// <summary>The room tools are over the map: it is being edited, and it is a map of rooms.</summary>
+    private bool Rooming => _editing && _plan is not null && Shown.Space is null && _builder is not { Reviewing: true };
+
+    /// <summary>Something was drawn with a tool: rooms are dug, joined or chosen, or terrain is painted.</summary>
+    private async Task DrawAsync(MapDrawn drawn)
     {
-        if (_plan?.LastWalls(_level) is not { } last) return Task.CompletedTask;
-        _plan.Drop(last.Key);
-        // The undone walls may have been selected.
+        if (_plan is null) return;
+        _drawNote = null;
+        switch (drawn.Shape)
+        {
+            case MapDrawShape.Choose:
+                Choose(drawn.Add ? [.. _group, .. _selected is { } one ? [one] : Array.Empty<string>(), .. drawn.Rooms] : drawn.Rooms);
+                // What was chosen is dragged next.
+                if (!drawn.Add && _group.Count > 1) _draw.Use(null);
+                break;
+            case MapDrawShape.Connect:
+                await ConnectAsync(drawn.Rooms);
+                break;
+            case MapDrawShape.Path or MapDrawShape.Block:
+                await DigAsync(drawn);
+                break;
+            default:
+                if (_builder is not null) await _builder.PaintAsync(drawn.Cells);
+                break;
+        }
+        if (_drawNote is { } note && _canvas is not null) await _canvas.Announce(note);
+    }
+
+    private async Task DigAsync(MapDrawn drawn)
+    {
+        var pattern = _draw.Pattern.Trim() is { Length: > 0 } typed ? typed : Loc["NavMapDrawName"].Value;
+        if (MapPlan.RoomNameProblem(pattern) is not null) return;
+        IReadOnlyList<string> dug;
+        if (!Shown.IsGraph) dug = _plan!.DigCells(Shown, _level, drawn.Cells, drawn.Shape == MapDrawShape.Block, pattern, _selected, _draw.OneWay);
+        else if (drawn.Point is var (x, y))
+        {
+            var from = drawn.Rooms.FirstOrDefault() ?? _selected;
+            dug = [_plan!.DigAt(Shown, x, y, pattern, from is not null && Shown.Rooms.TryGetValue(from, out var room) && room is { Region: false, Room.Editable: true } ? from : null, _draw.OneWay)];
+        }
+        else
+        {
+            if (drawn.Rooms.Count > 1) await ConnectAsync(drawn.Rooms);
+            else if (drawn.Rooms is [var pressed]) Choose([pressed]);
+            return;
+        }
+        if (dug.Count == 0 && drawn.Cells.Count == 1 && MapDrawStroke.RoomAt(Shown, _level, (drawn.Cells[0].X + 0.5) * MapLayout.Cell, -(drawn.Cells[0].Y + 0.5) * MapLayout.Cell) is { } there)
+        {
+            Choose([there]);
+            return;
+        }
+        await PlanChangedAsync(dug is [var single] ? single : null);
+        if (dug.Count == 0) return;
+        Choose(dug);
+        if (dug.Count == 1)
+        {
+            // The name is typed right away, over the one the room got.
+            if (drawn.Mouse) _builder?.NameNext();
+        }
+        else _drawNote = Loc["NavMapDrawDug", dug.Count];
+    }
+
+    private async Task ConnectAsync(IReadOnlyList<string> rooms)
+    {
+        if (rooms.Count < 2)
+        {
+            _drawNote = Loc["NavMapDrawConnectTwo"];
+            return;
+        }
+        if (rooms.Any(id => Shown.Rooms.TryGetValue(id, out var room) && !room.Room.Editable))
+        {
+            _drawNote = Loc["NavMapDrawConnectLocked"];
+            return;
+        }
+        var joined = _plan!.Connect(Shown, rooms, _draw.OneWay);
+        _drawNote = joined switch
+        {
+            0 => Loc["NavMapDrawConnectNone"],
+            1 when rooms.Count == 2 => Loc["NavMapDrawConnected", Shown.Rooms[rooms[0]].Room.Name, Shown.Rooms[rooms[1]].Room.Name],
+            _ => Loc["NavMapDrawConnectedMany", joined],
+        };
+        await PlanChangedAsync(null);
+    }
+
+    /// <summary>Chooses these rooms and nothing else; several of them together.</summary>
+    private void Choose(IReadOnlyList<string> rooms)
+    {
+        var chosen = rooms.Where(Shown.Rooms.ContainsKey).Distinct().ToList();
+        _group.Clear();
+        (_selected, _cell, _place) = (chosen is [var one] ? one : null, null, null);
+        if (chosen.Count > 1) _group.UnionWith(chosen);
+        _choices++;
+    }
+
+    /// <summary>Takes a room into those chosen, or out when it is one of them.</summary>
+    private void AddToGroupAsync(string room)
+    {
+        var chosen = _selected is { } one ? [one] : _group.ToHashSet();
+        if (!chosen.Remove(room)) chosen.Add(room);
+        Choose([.. chosen]);
+    }
+
+    private async Task MoveGroupAsync((double X, double Y) by)
+    {
+        if (_plan is null || by == (0, 0)) return;
+        if (!_plan.MoveTogether(Shown, _group, by.X, by.Y))
+        {
+            _drawNote = Loc["NavMapGroupBlocked"];
+            if (_canvas is not null) await _canvas.Announce(_drawNote);
+            return;
+        }
+        _drawNote = null;
+        await PlanChangedAsync(null);
+    }
+
+    private Task UndoPlanAsync() => _plan?.Undo() == true ? TurnedAsync() : Task.CompletedTask;
+
+    private Task RedoPlanAsync() => _plan?.Redo() == true ? TurnedAsync() : Task.CompletedTask;
+
+    private Task TurnedAsync()
+    {
+        // The walls drawn or changed last may have been selected.
         _walls.Selected.Clear();
+        _drawNote = null;
+        // Colours or an effect being tried were for the plan as it was.
+        (_tried, _triedEffect) = (null, null);
         return PlanChangedAsync(null);
     }
 
-    /// <summary>The wall tools' keys: Escape ends a drag without drawing, else clears the selection, else stops drawing. Delete erases the selection. Ctrl+Z undoes.</summary>
+    /// <summary>
+    /// The keys over the map. Escape ends a drag without drawing, else clears what is selected with the wall tools, else stops drawing, else
+    /// clears the choice of several rooms. Delete erases the selected walls, or takes the chosen rooms off the map. Ctrl+Z undoes, and
+    /// Ctrl+Shift+Z or Ctrl+Y does it again.
+    /// </summary>
     private Task WallKeyAsync(KeyboardEventArgs e)
     {
         if (!_editing && e.Key == "Escape" && _details) return CloseDetailsAsync();
-        if (!Walling) return Task.CompletedTask;
+        if (!_editing || _builder is { Reviewing: true }) return Task.CompletedTask;
+        var held = e.CtrlKey || e.MetaKey;
         switch (e.Key)
         {
-            case "Escape" when _walls.Dragging:
-                _walls.Dragging = false;
+            case "Escape" when _draw.Dragging || _walls.Dragging:
+                (_draw.Dragging, _walls.Dragging) = (false, false);
                 return Task.CompletedTask;
             case "Escape" when _walls.Selected.Count > 0:
                 _walls.Selected.Clear();
                 return Task.CompletedTask;
-            case "Escape":
+            case "Escape" when _draw.Shape is not null || _walls.Shape is not null:
+                _draw.Use(null);
                 _walls.Use(null);
                 return Task.CompletedTask;
-            case "Delete" or "Backspace" when _walls.Selected.Count > 0:
+            case "Escape" when _group.Count > 0:
+                Choose([]);
+                return Task.CompletedTask;
+            case "Delete" or "Backspace" when Walling && _walls.Selected.Count > 0:
                 return ChangeWallsAsync(MapWallBrush.Erase);
-            case "z" or "Z" when (e.CtrlKey || e.MetaKey) && !e.ShiftKey:
-                return UndoWallsAsync();
+            case "Delete" when Rooming && (_group.Count > 0 || _selected is not null):
+                return RemoveChosenAsync();
+            case "z" or "Z" when held && !e.ShiftKey:
+                return UndoPlanAsync();
+            case "z" or "Z" or "y" or "Y" when held:
+                return RedoPlanAsync();
             default:
                 return Task.CompletedTask;
         }
+    }
+
+    /// <summary>Takes the chosen rooms the builder may change off the map.</summary>
+    private Task RemoveChosenAsync()
+    {
+        var rooms = (_selected is { } one ? [one] : _group.ToList()).Where(id => Shown.Rooms.TryGetValue(id, out var room) && room is { Region: false, Room.Editable: true }).ToList();
+        foreach (var room in rooms) _plan!.Remove(room);
+        if (rooms.Count > 0) _drawNote = rooms.Count == 1 ? null : Loc["NavMapGroupTakenOff", rooms.Count].Value;
+        return rooms.Count > 0 ? PlanChangedAsync(null) : Task.CompletedTask;
     }
 
     /// <summary>Where the bar over the map starts, which stays put as the bar follows the page.</summary>
@@ -490,8 +670,10 @@
     /// <summary>The builder started or stopped placing an item, which ends drawing walls; starting scrolls the map into view.</summary>
     private async Task PlacingAsync()
     {
+        if (_draw.Paints) _walls.Use(null);
         if (Placing is null) return;
         _walls.Use(null);
+        _draw.Use(null);
         // The page draws the bar over the map first.
         await Task.Yield();
         try
@@ -513,6 +695,7 @@
     {
         _choices++;
         _cell = cell;
+        _group.Clear();
         return _builder is { Placing: true } builder && _layout?.Space is not null ? builder.PlaceAsync((int)cell.X, (int)cell.Y) : Task.CompletedTask;
     }
 
@@ -589,6 +772,7 @@
     private Task PlanChangedAsync(string? room)
     {
         if (_plan is null) return Task.CompletedTask;
+        _plan.Keep();
         var bare = Shown.Space is { Levels.Count: 0 };
         _preview = new MapLayout(_plan.Preview());
         // On an empty map, zoom to show all of the new land.
@@ -598,25 +782,67 @@
         if (room is not null && _preview.Rooms.TryGetValue(room, out var placed))
         {
             (_selected, _level) = (room, placed.Placed ? placed.Level : _level);
+            _group.Clear();
         }
+        // A room taken off the map, or one whose digging was undone, is chosen no longer.
+        if (_selected is { } chosen && !_preview.Rooms.ContainsKey(chosen)) _selected = null;
+        if (_group.RemoveWhere(id => !_preview.Rooms.ContainsKey(id)) > 0 && _group.Count < 2) Choose([.. _group]);
         if (!_preview.Levels.Contains(_level) && _preview.Rooms.Count > 0) _level = _preview.Levels[0];
         // New land can make the map larger, so read the places again up to the new edges.
         return ReadCellsAsync();
     }
 
-    /// <summary>The plan ran, all of it or up to a failed step: read the map again and keep editing it from there.</summary>
-    private async Task AppliedAsync(IReadOnlyList<MapApplied> applied)
+    /// <summary>The plan ran, all of it or a part: read the map again and keep editing it from there, with the changes that did not run.</summary>
+    private Task AppliedAsync(MapRun run) => CarryOnAsync(new(run, _plan, _level, _selected, [.. _group], _cell));
+
+    private async Task CarryOnAsync(Ran ran)
     {
-        var (level, selected, cell) = (_level, _selected, _cell);
+        var (run, plan, level, selected, group, cell) = ran;
+        var applied = run.Applied;
         await LoadMapAsync();
         (_applied, _fit, _untouched) = (applied, false, false);
-        if (_layout is null) return;
+        if (_layout is null)
+        {
+            // The plan waits until the map can be read, unless the map is gone.
+            if (!_missing) _unread = ran;
+            return;
+        }
         if (_layout.Levels.Contains(level)) _level = level;
-        if (selected is not null && _layout.Rooms.ContainsKey(selected)) _selected = selected;
         StartEditing();
+        if (plan is not null && run.Left.Count > 0)
+        {
+            _plan = plan.Left(_layout.Map, run.Made, run.Left);
+            _preview = new MapLayout(_plan.Preview());
+        }
+        if (group.Count > 0) Choose([.. group.Select(Real)]);
+        else if (selected is not null && Shown.Rooms.ContainsKey(Real(selected))) _selected = Real(selected);
         if (_layout.Space is not null) _cell = cell;
         _applied = applied;
+
+        // A room that was dug is chosen as the room it became.
+        string Real(string room) => run.Made.TryGetValue(room, out var id) ? id.Split(':')[0] : room;
     }
+
+    /// <summary>The most changes whose results are all listed at once; of more, only the failed one is.</summary>
+    private const int MostApplied = 8;
+
+    private RenderFragment AppliedList(IReadOnlyList<MapApplied> changes) => __builder =>
+    {
+        <ol class="map-applied-list">
+            @foreach (var change in changes)
+            {
+                <li class="map-applied--@change.State.ToString().ToLowerInvariant()">
+                    @change.Title:
+                    @(change.State switch
+                    {
+                        MapAppliedState.Done => Loc["NavMapApplied"],
+                        MapAppliedState.Failed => Loc["NavMapFailed", change.Error ?? ""],
+                        _ => Loc["NavMapNotRun"],
+                    })
+                </li>
+            }
+        </ol>
+    };
 
     private bool _undoing;
 
@@ -640,7 +866,7 @@
         }
 
         _undoing = false;
-        await AppliedAsync(undone);
+        await AppliedAsync(new(undone, new Dictionary<string, string>(), new HashSet<string>()));
     }
 
     /// <summary>Runs <paramref name="steps"/> as the character. Null when every step worked, otherwise the game's message.</summary>
@@ -811,7 +1037,7 @@
 
     private async Task LoadMapAsync()
     {
-        (_layout, _selected, _missing, _applied) = (null, null, false, null);
+        (_layout, _selected, _missing, _applied, _unread) = (null, null, false, null, null);
         (_cells, _view, _place) = (null, null, null);
         (_pictures, _picturesOf) = (null, null);
         _viewTypes.Clear();
@@ -1205,11 +1431,14 @@
     /// <summary>What is being edited, how many changes wait, and the way to apply or discard them. It stays in view as the page scrolls.</summary>
     private RenderFragment EditBar() => __builder =>
     {
-        <div class="map-editbar" role="region" aria-label="@Loc["NavMapEditing", _layout!.Map.Map.Name]">
+        var still = _builder is { Reviewing: true };
+        <div class="map-editbar" role="region" aria-label="@Loc["NavMapEditing", _layout!.Map.Map.Name]" @onkeydown="WallKeyAsync">
             <p class="map-editbar-note"><strong>@Loc["NavMapEditing", _layout.Map.Map.Name]</strong> <span>@Loc["NavMapEditNote"]</span></p>
             <span class="map-editbar-count" role="status">@Loc["NavMapChangesWaiting", _plan?.Changes.Count ?? 0]</span>
+            <span title="@Loc["NavMapUndo"] (Ctrl+Z)"><CapsuleButton Icon="@Icons.Material.Outlined.Undo" AriaLabel="@Loc["NavMapUndo"]" Disabled="@(still || _plan is not { CanUndo: true })" OnClick="UndoPlanAsync" /></span>
+            <span title="@Loc["NavMapRedo"] (Ctrl+Y)"><CapsuleButton Icon="@Icons.Material.Outlined.Redo" AriaLabel="@Loc["NavMapRedo"]" Disabled="@(still || _plan is not { CanRedo: true })" OnClick="RedoPlanAsync" /></span>
             <CapsuleButton OnClick="LeaveEditingAsync">@Loc[Unapplied ? "NavMapDiscard" : "NavMapLeaveEdit"]</CapsuleButton>
-            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.FactCheck" Disabled="@(!Unapplied || _builder is { Reviewing: true })" OnClick="ReviewPlan">@Loc["NavMapReview"]</CapsuleButton>
+            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.FactCheck" Disabled="@(!Unapplied || still)" OnClick="ReviewPlan">@Loc["NavMapReview"]</CapsuleButton>
         </div>
     };
 
@@ -1386,6 +1615,7 @@
     private async Task Select(string id)
     {
         (_selected, _cell, _place) = (id, null, null);
+        _group.Clear();
         if (!_editing) await LoadRouteAsync(id);
     }
 

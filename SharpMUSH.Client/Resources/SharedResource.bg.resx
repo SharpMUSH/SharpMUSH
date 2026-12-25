@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Премахни пътя {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Оцветете място или всички места в правоъгълник с тип терен. Щракнете върху картата, за да изберете място.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>До x</value>
   </data>
@@ -11277,9 +11274,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Обръщане на еднопосочните врати</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Отмяна на {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Край на рисуването</value>
   </data>
@@ -11318,9 +11312,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Този терен продължава извън заредената част на картата и контурът спира там. Превъртете картата нататък и щракнете отново върху терена, за да нарисувате останалото.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Няма какво да се отмени</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Щракнете върху място, за да го редактирате, или изберете икона, за да рисувате стени.</value>
@@ -11562,9 +11553,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Щракнете срещуположния ъгъл на областта.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Покажи командата</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Създаване на земя на {0} места</value>
   </data>
@@ -11735,5 +11723,248 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Премахване</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Всяка промяна</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Приложени промени: {0} от {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>Промените, които не бяха изпълнени, още чакат. Можете да ги прегледате и приложите отново.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Спри</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Приложени промени: {0} от {1}. Играта ограничава колко бързо се изпращат команди. Останалите продължават след няколко секунди.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Приложени промени: {0} от {1}. Играта не отговаря. „Опитай отново“ продължава оттам и никоя команда не се изпълнява два пъти.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Прилагане на промените: {0} от {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Стаи от запад на изток</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Изкопай стаи: {0}</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Блокът започва от тази клетка и върви на изток и север. Всяка стая се свързва със съседните. Сложете # в името там, където да стои номерът на стаята.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Можете да изкопаете най-много {0} стаи наведнъж.</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Стаи от юг на север</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Копаене на блок от стаи</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Избиране на няколко стаи</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Свързване на стаи с изходи</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Не можете да променяте една от тези стаи, затова нищо не беше свързано.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Тези стаи вече са свързани.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Плъзнете от една стая до друга, за да ги свържете.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} и {1} са свързани.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Свързани двойки стаи: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Нови стаи: {0}. Всички са избрани, за да можете да ги именувате и опишете заедно.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Плъзнете правоъгълник върху празни клетки. Всяка клетка получава стая, свързана с изходи със съседните стаи.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Плъзнете правоъгълник около стаите, които искате да промените заедно. Задръжте Shift, за да ги добавите към вече избраните.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Плъзнете от една стая до друга или през няколко стаи, за да свържете всяка със следващата.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Щракнете върху стая, за да я промените, плъзнете я, за да я преместите, или щракнете върху празно място, за да изкопаете стая там. Shift+щракване избира няколко стаи.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Плъзнете по празни клетки. Всяка клетка получава стая, свързана с изходи с предишната. Започнете от стая, за да свържете новите с нея.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Щракнете върху свободно място, за да изкопаете стая, свързана с избраната, или плъзнете от която и да е стая до свободно място.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Стая #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Име на новите стаи (# е номер)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Пазарна улица #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Избиране и местене на стаи</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Само в едната посока</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>Изходите, които правите, нямат път обратно.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Копаене на стаи по линия</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Копаене на стая</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Какво прави щракване или плъзгане по картата</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Откажи тази промяна: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Друга стая пречи, затова нищо не беше преместено.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Описание за всички тези стаи</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Оставете полето празно, за да запазите собственото описание на всяка стая.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Не е еднакво за всички</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Свържи всяка стая със съседните</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Всички тези стаи вече са свързани или никои от тях не са една до друга.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Стаи, които не можете да променяте: {0}. Те остават, каквито са.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Плъзнете една от тези стаи по картата, за да преместите всички.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Имена</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Имена: {0}, стаи: {1}. Напишете по едно име на ред.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>По едно име на ред, в реда на стаите на картата: отгоре надолу и отляво надясно.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Махни тези стаи от тази карта</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Стаи, махнати от картата: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Избрани стаи: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Тези стаи нямат вход: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Правоъгълник</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Четка</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Запълване</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Плъзнете правоъгълник по картата, за да оцветите всяко място в него.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Плъзнете по картата, за да оцветите.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Щракнете върху място, за да го оцветите заедно с всички свързани с него места със същия терен.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Изберете тип терен, после инструмент отдолу и плъзнете по картата. „Изтриване“ маха терена.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Оцветяване по координати</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Ширина на четката</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Оцветяване с плъзгане по картата</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Изчисти типа на {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Изтрий места: {0}</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Оцвети места като {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Задай тип на {0}: {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Върни</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Команди: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Изходи</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Скрий всички команди</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Терен</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Настройки на картата</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Позиция и размер</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Стаи</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Покажи всички команди</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Стени</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Позиция и размер</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Тип стая</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>улица</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>Легендата на картата дава на всеки тип стая цвят и икона.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Отмени</value>
   </data>
 </root>

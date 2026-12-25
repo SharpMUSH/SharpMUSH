@@ -67,6 +67,99 @@ public class PortalCommandApiTests(ServerWebAppFactory factory)
 		await Assert.That(answer.Truncated).IsFalse();
 	}
 
+	private static Task<PortalCommandBatchResponse> RunBatchAsync(HttpClient http, params PortalCommandStep[] steps) => RunNamedBatchAsync(http, null, steps);
+
+	private static async Task<PortalCommandBatchResponse> RunNamedBatchAsync(HttpClient http, string? id, params PortalCommandStep[] steps)
+	{
+		var response = await http.PostAsJsonAsync("api/commands/batch", new PortalCommandBatchRequest(steps, Id: id));
+		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK)
+			.Because(await response.Content.ReadAsStringAsync());
+		return (await response.Content.ReadFromJsonAsync<PortalCommandBatchResponse>())!;
+	}
+
+	/// <summary>A batch runs in order, and a later command names an object an earlier one made by the name kept for it.</summary>
+	[Test]
+	public async Task ABatchRunsInOrder_AndLaterCommandsUseTheObjectsItMade()
+	{
+		var http = CreateClient();
+		var thing = TestIsolationHelpers.GenerateUniqueName("PortalBatch");
+
+		var answer = await RunBatchAsync(http,
+			new($"@create {thing}", "%>", null, "new:1"),
+			new("&NOTE {new:1}=first", "get({new:1}/NOTE)", "first"),
+			new("&NOTE {new:1}=[get({new:1}/NOTE)] second", "name({new:1})", "#-1"),
+			new("think never", "1", "1"));
+
+		await Assert.That(answer.Answers.Count).IsEqualTo(3).Because("the third result is not an error, as it had to be");
+		await Assert.That(PortalCommandStep.IsDbref(answer.Answers[0].Result)).IsTrue();
+		await Assert.That(answer.Answers[1].Result).IsEqualTo("first");
+		await Assert.That(answer.Refused).IsNull();
+	}
+
+	/// <summary>The command whose result is wrong is the last that runs, and its output says why.</summary>
+	[Test]
+	public async Task ABatchStopsAtTheFirstCommandThatDidNotWork()
+	{
+		var http = CreateClient();
+		var marker = TestIsolationHelpers.GenerateUniqueName("PortalStop");
+		var thing = (await RunAsync(http, $"@create {marker}", "%>")).Result!;
+
+		var answer = await RunBatchAsync(http,
+			new($"think {marker} one", "1", "1"),
+			new($"think {marker} two", "0", "1"),
+			new($"&NOTE {thing}=ran", "1", "1"));
+
+		await Assert.That(answer.Answers.Count).IsEqualTo(2);
+		await Assert.That(answer.Answers[1].Output).Contains($"{marker} two");
+		await Assert.That((await RunAsync(http, "think", $"get({thing}/NOTE)")).Result).IsEqualTo("").Because("the command after it did not run");
+	}
+
+	/// <summary>A batch sent again under its id, as when its answer was lost, answers the same and runs nothing twice.</summary>
+	[Test]
+	public async Task ABatchSentAgainUnderItsIdRunsNothingTwice()
+	{
+		var http = CreateClient();
+		var thing = (await RunAsync(http, $"@create {TestIsolationHelpers.GenerateUniqueName("PortalAgain")}", "%>")).Result!;
+		var id = Guid.NewGuid().ToString("N");
+		PortalCommandStep[] steps = [new($"think [set({thing},COUNT:[get({thing}/COUNT)]x)]", $"get({thing}/COUNT)", "x"), new("think done", "1", "1")];
+
+		var first = await RunNamedBatchAsync(http, id, steps);
+		var again = await RunNamedBatchAsync(http, id, steps);
+
+		await Assert.That(first.Answers.Count).IsEqualTo(2);
+		await Assert.That(again.Answers.Select(answer => answer.Result)).IsEquivalentTo(first.Answers.Select(answer => answer.Result));
+		await Assert.That((await RunAsync(http, "think", $"get({thing}/COUNT)")).Result).IsEqualTo("x");
+
+		var other = await http.PostAsJsonAsync("api/commands/batch", new PortalCommandBatchRequest([new("think other", "1", "1")], Id: id));
+		await Assert.That(other.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+	}
+
+	/// <summary>A command the game does not take is refused as a single one is, or reported after those that ran.</summary>
+	[Test]
+	public async Task ARefusedCommandOfABatchIsReportedAfterThoseThatRan()
+	{
+		var http = CreateClient();
+
+		var later = await RunBatchAsync(http, new("think ran", "1", "1"), new("think one\nthink two", "1", "1"));
+		await Assert.That(later.Answers).HasSingleItem();
+		await Assert.That(later.Refused).IsNotNull();
+		await Assert.That(later.Busy).IsFalse();
+
+		var first = await http.PostAsJsonAsync("api/commands/batch", new PortalCommandBatchRequest([new("think one\nthink two", "1", "1")]));
+		await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+	}
+
+	[Test]
+	[Arguments(0)]
+	[Arguments(PortalCommandBatchRequest.MaxSteps + 1)]
+	public async Task ABatchHoldsALimitedNumberOfCommands(int count)
+	{
+		var response = await CreateClient().PostAsJsonAsync("api/commands/batch",
+			new PortalCommandBatchRequest([.. Enumerable.Repeat(new PortalCommandStep("think x", "1", "1"), count)]));
+
+		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+	}
+
 	/// <summary>
 	/// A softcode <c>$</c>-command — the thing <c>IEngineCommandInvoker</c> cannot run — runs as a typed
 	/// line does: in place, inside the request's own queue entry. Its <c>@pemit</c> is in the answer,
@@ -296,6 +389,7 @@ public class PortalCommandApiTests(ServerWebAppFactory factory)
 		var identity = await PortalControllers.IdentityFor(factory, character);
 		return new CommandsController(
 			factory.Services.GetRequiredService<IPortalCommandService>(),
+			factory.Services.GetRequiredService<PortalBatchRuns>(),
 			factory.Services.GetRequiredService<IVisibleWorldProjection>(),
 			Mediator,
 			factory.Services.GetRequiredService<IPermissionService>(),

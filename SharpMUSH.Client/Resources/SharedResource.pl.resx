@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Usuń drogę {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Pomaluj miejsce lub każde miejsce w prostokącie typem terenu. Kliknij mapę, aby wybrać miejsce.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Do x</value>
   </data>
@@ -11277,9 +11274,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Odwróć drzwi jednokierunkowe</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Cofnij: {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Zakończ rysowanie</value>
   </data>
@@ -11318,9 +11312,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Ten teren ciągnie się poza wczytaną część mapy i obrys tam się kończy. Przewiń mapę w tamtą stronę i kliknij teren ponownie, aby narysować resztę.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Nie ma czego cofnąć</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Kliknij miejsce, aby je edytować, albo wybierz ikonę, aby rysować ściany.</value>
@@ -11562,9 +11553,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Kliknij przeciwległy róg obszaru.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Pokaż polecenie</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Utwórz krainę (miejsca: {0})</value>
   </data>
@@ -11735,5 +11723,248 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Usuń</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Każda zmiana</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Zastosowane zmiany: {0} z {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>Zmiany, które się nie wykonały, nadal czekają. Możesz je ponownie przejrzeć i zastosować.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Zatrzymaj</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Zastosowane zmiany: {0} z {1}. Gra ogranicza szybkość wysyłania poleceń. Reszta ruszy za kilka sekund.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Zastosowane zmiany: {0} z {1}. Gra nie odpowiada. Ponowna próba zaczyna od tego miejsca i żadne polecenie nie wykona się dwa razy.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Stosowanie zmian: {0} z {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Pokoje z zachodu na wschód</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Wykop pokoje: {0}</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Blok zaczyna się na tym polu i biegnie na wschód i północ. Każdy pokój jest łączony z sąsiednimi. Wstaw # w nazwie tam, gdzie ma być numer pokoju.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Najwięcej pokoi, które można wykopać naraz: {0}</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Pokoje z południa na północ</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Kopanie bloku pokoi</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Wybieranie kilku pokoi</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Łączenie pokoi wyjściami</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Nie możesz zmienić jednego z tych pokoi, więc nic nie połączono.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Te pokoje są już połączone.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Przeciągnij z jednego pokoju do drugiego, aby je połączyć.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} i {1} są połączone.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Połączone pary pokoi: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Nowe pokoje: {0}. Wszystkie są wybrane, więc możesz je razem nazwać i opisać.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Przeciągnij prostokąt po pustych polach. Każde pole dostaje pokój połączony wyjściami z sąsiednimi pokojami.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Przeciągnij prostokąt wokół pokoi, które chcesz zmienić razem. Przytrzymaj Shift, aby dodać je do już wybranych.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Przeciągnij z jednego pokoju do drugiego albo przez kilka pokoi, aby połączyć każdy z następnym.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Kliknij pokój, aby go zmienić, przeciągnij go, aby go przesunąć, albo kliknij puste miejsce, aby wykopać tam pokój. Shift+kliknięcie wybiera kilka pokoi.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Przeciągnij po pustych polach. Każde pole dostaje pokój połączony wyjściami z poprzednim. Zacznij na pokoju, aby połączyć z nim nowe.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Kliknij wolne miejsce, aby wykopać pokój połączony z wybranym, albo przeciągnij z dowolnego pokoju na wolne miejsce.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Pokój #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Nazwa nowych pokoi (# to numer)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Ulica Targowa #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Wybieranie i przesuwanie pokoi</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Tylko w jedną stronę</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>Tworzone wyjścia nie mają drogi powrotnej.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Kopanie pokoi wzdłuż linii</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Kopanie pokoju</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Co robi kliknięcie lub przeciągnięcie na mapie</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Porzuć tę zmianę: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Inny pokój stoi na drodze, więc nic nie przesunięto.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Opis dla wszystkich tych pokoi</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Zostaw puste, aby każdy pokój zachował własny opis.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Nie takie samo dla wszystkich</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Połącz każdy pokój z sąsiednimi</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Wszystkie te pokoje są już połączone albo żaden nie leży obok innego.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Pokoje, których nie możesz zmienić: {0}. Zostają bez zmian.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Przeciągnij jeden z tych pokoi na mapie, aby przesunąć wszystkie.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Nazwy</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Nazwy: {0}, pokoje: {1}. Wpisz jedną nazwę w każdym wierszu.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Jedna nazwa w każdym wierszu, w kolejności pokoi na mapie: od góry do dołu i od lewej do prawej.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Zdejmij te pokoje z tej mapy</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Pokoje zdjęte z mapy: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Wybrane pokoje: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Te pokoje nie mają wejścia: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Prostokąt</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Pędzel</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Wypełnienie</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Przeciągnij prostokąt po mapie, aby pomalować każde miejsce w nim.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Przeciągnij po mapie, aby malować.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Kliknij miejsce, aby pomalować je i wszystkie połączone z nim miejsca o tym samym terenie.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Wybierz typ terenu, potem narzędzie poniżej i przeciągnij po mapie. „Wymaż” usuwa teren.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Malowanie według współrzędnych</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Szerokość pędzla</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Malowanie przez przeciąganie po mapie</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Wyczyść typ {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Wymaż miejsca: {0}</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Pomaluj miejsca jako {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Ustaw typ {0} na {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Ponów</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Polecenia: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Wyjścia</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Ukryj wszystkie polecenia</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Ustawienia mapy</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Położenie i rozmiar</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Pokoje</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Pokaż wszystkie polecenia</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Ściany</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Położenie i rozmiar</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Typ pokoju</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>ulica</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>Legenda mapy nadaje każdemu typowi pokoju kolor i ikonę.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Cofnij</value>
   </data>
 </root>

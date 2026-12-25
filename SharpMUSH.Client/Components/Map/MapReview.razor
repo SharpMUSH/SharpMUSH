@@ -1,0 +1,352 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Models.Portal
+@inject GameCommandService Commands
+@inject TimeProvider Time
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The plan before it is applied: every change under what it is about, each with the commands it runs in a part that opens. Apply runs
+   them, many to a request, and shows how far it is; what did not run stays in the plan. *@
+<h3 id="map-review-title" class="map-builder-title">@Loc["NavMapReviewTitle", Plan.Map.Map.Name]</h3>
+<p class="map-note">@Loc["NavMapApplyNote"]</p>
+@if (Plan.Builds > 0 && Plan.Map.BuildsLeft is { } left)
+{
+    <p class="@(Plan.Builds > left ? "map-builder-warning" : "map-note")">@Loc[Plan.Builds > left ? "NavMapQuotaShort" : "NavMapQuota", Plan.Builds, left]</p>
+}
+@if (Plan.NoWayIn() is { Count: > 0 } stranded)
+{
+    <p class="map-builder-warning">@(stranded.Count == 1 ? Loc["NavMapNoWayIn", stranded[0].Name] : Loc["NavMapNoWayInMany", Names(stranded)])</p>
+}
+<div class="map-review-bar">
+    <span class="map-builder-dim">@Loc["NavMapReviewCommands", Plan.Changes.Sum(change => change.Steps.Count)]</span>
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ToggleAll">@Loc[AllOpen ? "NavMapReviewHide" : "NavMapReviewShow"]</MudButton>
+</div>
+@foreach (var group in Plan.Changes.GroupBy(change => About(change.Kind)).OrderBy(group => Array.IndexOf(Abouts, group.Key)))
+{
+    var closed = _closed.Contains(group.Key);
+    <section class="map-review-group" aria-label="@Loc[$"NavMapReview{group.Key}"]" @key="group.Key">
+        <button type="button" class="map-review-head" aria-expanded="@(closed ? "false" : "true")" @onclick="() => { if (!_closed.Remove(group.Key)) _closed.Add(group.Key); }">
+            <MudIcon Class="map-review-chevron" Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" />
+            <span>@Loc[$"NavMapReview{group.Key}"]</span>
+            <span class="map-review-count">@group.Count()</span>
+        </button>
+        @if (!closed)
+        {
+            <ul class="map-review">
+                @foreach (var change in group)
+                {
+                    <li @key="change.Key">
+                        <details class="map-review-more" open="@_open.Contains(change.Key)">
+                            <summary @onclick="() => { if (!_open.Remove(change.Key)) _open.Add(change.Key); }" @onclick:preventDefault="true">
+                                <MudIcon Class="map-review-chevron" Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" />
+                                <strong>@Title(change)</strong>
+                                <span class="map-review-steps">@Loc["NavMapReviewCommands", change.Steps.Count]</span>
+                            </summary>
+                            <pre class="map-review-commands">@string.Join("\n", change.Steps.Select(step => Plan.Show(step.Command)))</pre>
+                        </details>
+                        <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" Disabled="_applying" aria-label="@Loc["NavMapDropOne", Title(change)]" title="@Loc["NavMapDrop"]" OnClick="() => OnDrop.InvokeAsync(change.Key)" />
+                        @if (change.Painted.Count > 0)
+                        {
+                            <ul class="map-review-painted">
+                                @foreach (var (type, places) in change.Painted)
+                                {
+                                    <li>@TerrainName(type) <span class="map-builder-dim">@places.ToString("N0", CultureInfo.CurrentCulture)</span></li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+@if (_applying)
+{
+    <div class="map-review-progress">
+        <p class="map-note" role="status">@Loc[_lost ? "NavMapApplyLost" : _waiting ? "NavMapApplyWaiting" : "NavMapApplying", _done, Plan.Changes.Count]</p>
+        <MudProgressLinear Color="Color.Primary" Value="@(100d * _done / Math.Max(1, Plan.Changes.Count))" aria-label="@Loc["NavMapApplying", _done, Plan.Changes.Count]" />
+        @if (_lost && _run is { } run)
+        {
+            <MudButton Variant="Variant.Outlined" OnClick="() => ContinueAsync(run)">@Loc["Retry"]</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Outlined" Disabled="_stop" OnClick="() => _stop = true">@Loc["NavMapApplyStop"]</MudButton>
+        }
+    </div>
+}
+else
+{
+    <div class="map-builder-row map-review-actions">
+        <MudButton Variant="Variant.Outlined" OnClick="OnBack">@Loc["NavMapBackToMap"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(Plan.Changes.Count == 0 || OverQuota)" OnClick="ApplyAsync">
+            @Loc["NavMapApply", Plan.Changes.Count]
+        </MudButton>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The tile set settings of the map as planned, to name pictures by.</summary>
+    [Parameter] public MapTilesDto? Tiles { get; set; }
+
+    [Parameter] public IReadOnlyList<MapLegendDto> Legend { get; set; } = [];
+
+    /// <summary>The objid of the character the commands run as.</summary>
+    [Parameter] public string? Character { get; set; }
+
+    /// <summary>A change is to be left out, by its key.</summary>
+    [Parameter] public EventCallback<string> OnDrop { get; set; }
+
+    [Parameter] public EventCallback OnBack { get; set; }
+
+    /// <summary>The plan ran, all of it or until a command failed or the builder stopped it.</summary>
+    [Parameter] public EventCallback<MapRun> OnApplied { get; set; }
+
+    /// <summary>How many commands go in one request. The builder sees how far it is, and can stop, after each.</summary>
+    private const int Batch = 40;
+
+    /// <summary>How long to wait after the game says that too much was sent, and how often.</summary>
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(3);
+    private const int MostPauses = 40;
+
+    /// <summary>How often commands are sent again by themselves when no answer comes.</summary>
+    private const int MostUnanswered = 5;
+
+    /// <summary>A part with more changes than this starts closed.</summary>
+    private const int MostListed = 24;
+
+    private static readonly string[] Abouts = ["Map", "Rooms", "Places", "Exits", "Land", "Walls"];
+
+    private readonly HashSet<string> _open = [];
+    private readonly HashSet<string> _closed = [];
+    private bool _applying, _waiting, _stop;
+
+    /// <summary>The game did not answer, and applying waits for the builder to try again.</summary>
+    private bool _lost;
+    private int _done;
+
+    /// <summary>The most rooms with no way in that are named; more are counted.</summary>
+    private const int MostNamed = 6;
+
+    private static string Names(IReadOnlyList<MapRoomDto> rooms) =>
+        string.Join(", ", rooms.Take(MostNamed).Select(room => room.Name)) + (rooms.Count > MostNamed ? $", +{rooms.Count - MostNamed}" : "");
+
+    private bool AllOpen => _open.Count > 0 && Plan.Changes.All(change => _open.Contains(change.Key));
+
+    protected override void OnInitialized() =>
+        _closed.UnionWith(Plan.Changes.GroupBy(change => About(change.Kind)).Where(group => group.Count() > MostListed).Select(group => group.Key));
+
+    private void ToggleAll()
+    {
+        if (AllOpen)
+        {
+            _open.Clear();
+            return;
+        }
+        _open.UnionWith(Plan.Changes.Select(change => change.Key));
+        _closed.Clear();
+    }
+
+    /// <summary>What a kind of change is about, by which the review sorts them.</summary>
+    private static string About(MapChangeKind kind) => kind switch
+    {
+        MapChangeKind.Dig or MapChangeKind.Add or MapChangeKind.Remove or MapChangeKind.Rename or MapChangeKind.Describe or MapChangeKind.RoomTile or MapChangeKind.RoomType => "Rooms",
+        MapChangeKind.Place or MapChangeKind.Unplace or MapChangeKind.Size => "Places",
+        MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
+        MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
+        MapChangeKind.Paint or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceRoom
+            or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
+        _ => "Map",
+    };
+
+    /// <summary>What a change does, and for which reality when it is for one alone.</summary>
+    private string Title(MapChange change) => change.Reality is { } layer
+        ? $"{Plan.Map.Realities.FirstOrDefault(reality => reality.Layer == layer)?.Name ?? layer}: {What(change)}"
+        : What(change);
+
+    private string What(MapChange change) => change switch
+    {
+        { Kind: MapChangeKind.NameLevel, Name.Length: 0 } => Loc["NavMapPlanClearLevel", change.Other ?? ""],
+        { Kind: MapChangeKind.MapSetting, Other.Length: 0 } => Loc["NavMapPlanClearSetting", change.Name],
+        { Kind: MapChangeKind.MoveMap, Other.Length: 0 } => Loc["NavMapPlanUnparentMap", change.Name],
+        { Kind: MapChangeKind.Side } => Loc["NavMapPlanSide", change.Name, Loc[$"NavMapSideState{change.Other}"].Value],
+        { Kind: MapChangeKind.Walls } => $"{Loc[MapWallBar.Label(change.Other!)].Value} × {change.Name}",
+        { Kind: MapChangeKind.SideSight } => Loc["NavMapPlanSideSight", change.Name,
+            Loc[change.Other is { Length: > 0 } sight ? $"NavMapSight{sight}" : change.Reality is null ? "NavMapSightRules" : "NavMapSideStateordinary"].Value],
+        { Kind: MapChangeKind.Reveal or MapChangeKind.Forget } => Loc[$"NavMapPlan{change.Kind}{(change.Name.Length == 0 ? "All" : "")}", change.Name,
+            change.Other ?? Loc["NavMapSeenWhole"].Value],
+        // A box of places is named by its corners, and separate places are counted.
+        { Kind: MapChangeKind.Paint, Name.Length: 0 } when int.TryParse(change.Other, CultureInfo.InvariantCulture, out var erased) => Loc["NavMapPlanErasePlaces", erased.ToString("N0", CultureInfo.CurrentCulture)],
+        { Kind: MapChangeKind.Paint } when int.TryParse(change.Other, CultureInfo.InvariantCulture, out var painted) => Loc["NavMapPlanPaintPlaces", change.Name, painted.ToString("N0", CultureInfo.CurrentCulture)],
+        { Kind: MapChangeKind.RoomType, Other.Length: 0 } => Loc["NavMapPlanClearRoomType", change.Name],
+        { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
+        { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
+        { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
+        { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
+        { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
+        { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Tiles)],
+        { Kind: MapChangeKind.RoomTile, Other.Length: 0 } => Loc["NavMapPlanClearRoomTile", change.Name],
+        { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, Tiles))],
+        { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],
+        { Kind: MapChangeKind.PlaceRoom, Other.Length: 0 } => Loc["NavMapPlanUnplaceRoom", change.Name],
+        { Kind: MapChangeKind.Link } => Loc["NavMapPlanLink", change.Other ?? "", change.Name],
+        _ => Loc[$"NavMapPlan{change.Kind}", change.Name, change.Other ?? ""],
+    };
+
+    private string TerrainName(string type) =>
+        Legend.FirstOrDefault(entry => entry.Type == type) is { } entry && entry.Label != type ? entry.Label : MapNames.Words(type);
+
+    /// <summary>The plan builds more than the builder's quota allows: the game would refuse it part way.</summary>
+    private bool OverQuota => Plan.Map.BuildsLeft is { } left && Plan.Builds > left;
+
+    /// <summary>A plan being applied: how far it is, what it made, and the commands sent that no answer has come for.</summary>
+    private sealed class Run(IReadOnlyList<MapChange> changes)
+    {
+        public IReadOnlyList<MapChange> Changes => changes;
+        public Dictionary<string, string> Made { get; } = [];
+        public Dictionary<int, IReadOnlyList<MapStep>> Undo { get; } = [];
+
+        /// <summary>The next command to run: which change, and which of its steps.</summary>
+        public (int Change, int Step) At { get; set; }
+
+        /// <summary>What painting covered, read before it so that it can be put back.</summary>
+        public string? Before { get; set; }
+
+        public Sent? Sent { get; set; }
+
+        /// <summary><see cref="Sent"/> went out before, and no answer came.</summary>
+        public bool Again { get; set; }
+    }
+
+    /// <summary>Commands that went to the game together. Sent again under the same id, none of them runs twice.</summary>
+    private sealed record Sent(string Id, IReadOnlyList<(int Change, int Step)> Steps, IReadOnlyList<PortalCommandStep> Commands);
+
+    private Run? _run;
+
+    /// <summary>
+    /// Runs the plan, command by command, as the character. Each command's check is read right after it; the first that does not give what
+    /// it should stops the rest.
+    /// </summary>
+    private Task ApplyAsync()
+    {
+        (_run, _stop, _done) = (new([.. Plan.Changes]), false, 0);
+        return ContinueAsync(_run);
+    }
+
+    /// <summary>Applies the rest of <paramref name="run"/>. When the game does not answer, it waits there for the builder to try again.</summary>
+    private async Task ContinueAsync(Run run)
+    {
+        (_applying, _waiting, _lost) = (true, false, false);
+        var changes = run.Changes;
+        string? problem = null;
+        try
+        {
+            var (pauses, unanswered) = (0, 0);
+            // Commands that went out unanswered may have run, so the run ends only once that is known.
+            while (run.At.Change < changes.Count && problem is null && (!_stop || run.Sent is not null))
+            {
+                var sent = run.Sent ??= await NextAsync(run);
+                var answered = await Commands.RunBatchAsync(sent.Commands, Character, sent.Id);
+                if (answered is ApiFailure failure && Unanswered(failure, run.Again))
+                {
+                    run.Again = true;
+                    if (_stop || unanswered++ >= MostUnanswered)
+                    {
+                        _lost = true;
+                        return;
+                    }
+                    await Task.Delay(Pause, Time);
+                    continue;
+                }
+                (run.Sent, run.Again, unanswered) = (null, false, 0);
+                if (answered is ApiFailure refusal)
+                {
+                    if (refusal.Status == System.Net.HttpStatusCode.TooManyRequests && pauses++ < MostPauses) await WaitAsync();
+                    else problem = refusal.Message;
+                    continue;
+                }
+                if (answered is not PortalCommandBatchResponse answers) return;
+                foreach (var (answer, (change, number)) in answers.Answers.Zip(sent.Steps))
+                {
+                    var ran = changes[change].Steps[number];
+                    if (!MapPlan.Worked(ran, answer.Result))
+                    {
+                        problem = answer.Output.LastOrDefault() ?? MapPlan.Resolve(ran.Command, run.Made);
+                        break;
+                    }
+                    if (changes[change].Kind == MapChangeKind.Dig && number == 0) run.Made[changes[change].Room] = answer.Result!.Trim();
+                    run.At = (change, number + 1);
+                    if (run.At.Step < changes[change].Steps.Count) continue;
+                    if (Plan.ReadBefore(changes[change]) is not null) run.Undo[change] = Plan.Undo(changes[change], run.Before);
+                    run.At = (change + 1, 0);
+                }
+                if (answers.Answers.Count > 0) pauses = 0;
+                _done = run.At.Change;
+                if (problem is null && answers.Refused is { } refused)
+                {
+                    if (answers.Busy && pauses++ < MostPauses) await WaitAsync();
+                    else problem = refused;
+                }
+                StateHasChanged();
+            }
+        }
+        finally
+        {
+            _applying = _lost;
+        }
+        var at = run.At.Change;
+        await OnApplied.InvokeAsync(new([.. changes.Select((change, index) => index < at
+                ? new MapApplied(Title(change), MapAppliedState.Done, null) { Undo = run.Undo.GetValueOrDefault(index) ?? [] }
+                : index == at && problem is not null ? new(Title(change), MapAppliedState.Failed, problem)
+                : new(Title(change), MapAppliedState.NotRun, null))],
+            run.Made, changes.Skip(at).Select(change => change.Key).ToHashSet()));
+
+        async Task WaitAsync()
+        {
+            _waiting = true;
+            StateHasChanged();
+            await Task.Delay(Pause, Time);
+            _waiting = false;
+        }
+    }
+
+    /// <summary>The next commands of <paramref name="run"/>, up to <see cref="Batch"/> of them.</summary>
+    private async Task<Sent> NextAsync(Run run)
+    {
+        var (changes, (at, step)) = (run.Changes, run.At);
+        // What painting covers is read first, so that it can be put back.
+        var reads = Plan.ReadBefore(changes[at]);
+        if (reads is not null && step == 0)
+            run.Before = await Commands.EvaluateAsync(reads, character: Character) is PortalCommandResponse { Result: { } rows } ? rows : null;
+        var batch = new List<(int Change, int Step)>();
+        for (var next = at; next < changes.Count && batch.Count < Batch; next++)
+        {
+            if (next > at && (reads is not null || Plan.ReadBefore(changes[next]) is not null)) break;
+            var from = next == at ? step : 0;
+            // A change stays whole where it fits.
+            if (next > at && batch.Count + changes[next].Steps.Count > Batch) break;
+            batch.AddRange(Enumerable.Range(from, Math.Min(changes[next].Steps.Count - from, Batch)).Select(number => (next, number)));
+        }
+        return new(Guid.NewGuid().ToString("N"), batch, [.. batch.Select(command => Request(changes[command.Change], command.Step, run.Made))]);
+    }
+
+    /// <summary>
+    /// The answer does not say whether the commands ran. Once they went out unanswered, that holds for a server that is starting again and
+    /// for a session that ended, too.
+    /// </summary>
+    private static bool Unanswered(ApiFailure failure, bool again) => failure switch
+    {
+        { Kind: ApiFailureKind.Transport } or { Status: null or System.Net.HttpStatusCode.OK } => true,
+        { Status: System.Net.HttpStatusCode.ServiceUnavailable or System.Net.HttpStatusCode.Unauthorized } => again,
+        { Status: >= System.Net.HttpStatusCode.InternalServerError } => true,
+        _ => false,
+    };
+
+    private static PortalCommandStep Request(MapChange change, int number, Dictionary<string, string> made)
+    {
+        var step = change.Steps[number];
+        return new(MapPlan.Resolve(step.Command, made), MapPlan.Resolve(step.Check, made), step.Expect, change.Kind == MapChangeKind.Dig && number == 0 ? change.Room : null);
+    }
+}

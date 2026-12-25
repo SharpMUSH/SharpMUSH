@@ -133,6 +133,14 @@ Two version numbers matter:
   the page scrolls. The controls beside the map are in tabs: Selection, Items, Land, Explored and Map. A name, a position, a
   size or a side joins the plan when you leave its field, without a button for each one. The Map tab has the map's settings
   in sections that open and close, the rooms you can add, and what the checks found.
+- Edit map builds and changes many rooms at once, on compass, coordinate and picture maps. Drag along a line or over a block
+  to dig a room in each cell, joined by exits and numbered in their names. Drag from room to room to join them. Drag a box or
+  Shift+click to choose several rooms, then name them one per line, give them a type, a description or a picture, move them
+  together, join each to those beside it, or take them off the map. Terrain is painted by dragging with a brush or a box, or
+  filled with one click. Undo and Redo go back and forth through every change (Ctrl+Z, Ctrl+Y), and a room's type can be set.
+- **Review and apply** in Edit map lists changes by kind, with the commands of each in a section that opens. It sends
+  many commands in one request, shows how far it is, and can be stopped. When a command fails, the changes that did not run
+  stay in the plan.
 - On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,

@@ -6947,9 +6947,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Retirer le chemin {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Peignez un lieu, ou chaque lieu d’un rectangle, avec un type de terrain. Cliquez sur la carte pour choisir un lieu.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Jusqu’à x</value>
   </data>
@@ -10591,9 +10588,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Retourner les portes à sens unique</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Annuler {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Arrêter de dessiner</value>
   </data>
@@ -10632,9 +10626,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Ce terrain continue au-delà de la partie chargée de la carte, et le contour s’arrête là. Faites défiler la carte de ce côté et cliquez de nouveau sur le terrain pour dessiner le reste.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Rien à annuler</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Cliquez sur un lieu pour le modifier, ou choisissez une icône pour dessiner des murs.</value>
@@ -10876,9 +10867,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Cliquez sur le coin opposé de la zone.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Afficher la commande</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Créer des terres sur {0} lieux</value>
   </data>
@@ -11049,5 +11037,248 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Retirer</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Chaque modification</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Modifications appliquées : {0} sur {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>Les modifications qui n’ont pas été exécutées attendent toujours. Vous pouvez les vérifier et les appliquer à nouveau.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Modifications appliquées : {0} sur {1}. Le jeu limite la vitesse d’envoi des commandes. Le reste continue dans quelques secondes.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Modifications appliquées : {0} sur {1}. Le jeu ne répond pas. Un nouvel essai reprend à cet endroit, et aucune commande n’est exécutée deux fois.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Application des modifications : {0} sur {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Salles d’ouest en est</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Creuser {0} salles</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Le bloc commence à cette case et s’étend vers l’est et le nord. Chaque salle est reliée à ses voisines. Mettez # dans le nom à l’endroit où va le numéro de chaque salle.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Vous pouvez creuser au plus {0} salles à la fois.</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Salles du sud au nord</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Creuser un bloc de salles</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Choisir plusieurs salles</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Relier des salles par des sorties</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Vous ne pouvez pas modifier l’une de ces salles, donc rien n’a été relié.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Ces salles sont déjà reliées.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Faites glisser d’une salle à une autre pour les relier.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} et {1} sont reliées.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Paires de salles reliées : {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Nouvelles salles : {0}. Elles sont toutes choisies, pour que vous puissiez les nommer et les décrire ensemble.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Tracez un rectangle sur des cases vides. Chaque case reçoit une salle, reliée par des sorties aux salles voisines.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Tracez un rectangle autour des salles que vous voulez modifier ensemble. Maintenez Maj pour les ajouter aux salles déjà choisies.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Faites glisser d’une salle à une autre, ou à travers plusieurs salles, pour relier chacune à la suivante.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Cliquez sur une salle pour la modifier, faites-la glisser pour la déplacer, ou cliquez sur un endroit vide pour y creuser une salle. Maj+clic choisit plusieurs salles.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Faites glisser sur des cases vides. Chaque case reçoit une salle, reliée par des sorties à la précédente. Commencez sur une salle pour y relier les nouvelles.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Cliquez sur un endroit libre pour creuser une salle reliée à celle choisie, ou faites glisser d’une salle vers un endroit libre.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Salle #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Nom des nouvelles salles (# est un numéro)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Rue du Marché #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Choisir et déplacer des salles</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Sens unique seulement</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>Les sorties que vous créez n’ont pas de retour.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Creuser des salles le long d’une ligne</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Creuser une salle</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Ce que fait un clic ou un glissement sur la carte</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Abandonner cette modification : {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Une autre salle gêne, donc rien n’a été déplacé.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Description pour toutes ces salles</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Laissez ce champ vide pour garder la description propre à chaque salle.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Pas identique pour toutes</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Relier chaque salle à ses voisines</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Ces salles sont déjà toutes reliées, ou aucune n’est à côté d’une autre.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Salles que vous ne pouvez pas modifier : {0}. Elles restent telles quelles.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Faites glisser l’une de ces salles sur la carte pour les déplacer toutes.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Noms</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Noms : {0}, salles : {1}. Écrivez un nom par ligne.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Un nom par ligne, dans l’ordre des salles sur la carte : de haut en bas et de gauche à droite.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Retirer ces salles de cette carte</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Salles retirées de la carte : {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Salles choisies : {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Ces salles n’ont aucune entrée : {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Rectangle</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Pinceau</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Remplir</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Tracez un rectangle sur la carte pour peindre chaque lieu qu’il contient.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Faites glisser sur la carte pour peindre.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Cliquez sur un lieu pour le peindre avec tous les lieux de même terrain qui le touchent.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Choisissez un type de terrain, puis un outil ci-dessous, et faites glisser sur la carte. « Effacer » enlève le terrain.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Peindre par coordonnées</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Largeur du pinceau</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Peindre en faisant glisser sur la carte</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Effacer le type de {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Effacer {0} lieux</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Peindre {1} lieux en {0}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Définir le type de {0} : {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Rétablir</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Commandes : {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Sorties</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Masquer toutes les commandes</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Terrain</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Réglages de la carte</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Position et taille</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Salles</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Afficher toutes les commandes</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Murs</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Position et taille</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Type de salle</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>rue</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>La légende de la carte donne à chaque type de salle une couleur et une icône.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Annuler</value>
   </data>
 </root>

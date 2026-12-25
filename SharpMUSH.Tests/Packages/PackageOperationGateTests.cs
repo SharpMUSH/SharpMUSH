@@ -12,7 +12,8 @@ namespace SharpMUSH.Tests.Packages;
 /// <summary>
 /// Package operations run one at a time (#1484). The gate itself, and that apply, uninstall and
 /// rollback each wait for it. The install service under test has a gate of its own, so holding it
-/// here never holds up another test's package operations.
+/// here never holds up another test's package operations; past it, an operation takes the world's gate
+/// as well, so it never runs in the middle of another test's.
 /// </summary>
 public class PackageOperationGateTests
 {
@@ -38,7 +39,7 @@ public class PackageOperationGateTests
 			services.GetRequiredService<IPackageLifecycleRunner>(),
 			services.GetRequiredService<IPluginPackageInstaller>(),
 			services.GetRequiredService<IMediator>(),
-			gate,
+			new GateBeforeTheWorlds(gate, services.GetRequiredService<IPackageOperationGate>()),
 			services.GetRequiredService<ILockService>(),
 			services.GetRequiredService<IPackageDeclarationService>(),
 			services.GetRequiredService<IPackageSettingService>(),
@@ -47,6 +48,12 @@ public class PackageOperationGateTests
 			services.GetRequiredService<EngineVersion>(),
 			services.GetRequiredService<Lazy<IPluginManager>>(), services.GetRequiredService<Lazy<IPluginAdministration>>(),
 			TestPackageWrites.Factory(services, (IApplicationRegistryService)Database));
+	}
+
+	private sealed class GateBeforeTheWorlds(IPackageOperationGate own, IPackageOperationGate world) : IPackageOperationGate
+	{
+		public Task<T> RunAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken = default)
+			=> own.RunAsync(() => world.RunAsync(operation, cancellationToken), cancellationToken);
 	}
 
 	private static PackageManifest Manifest(string id, string version) =>

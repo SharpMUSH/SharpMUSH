@@ -1,0 +1,147 @@
+@using System.Globalization
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Several rooms chosen together: what is set here is set on each of them. Rooms the builder may not change stay as they are. *@
+<h3 id="map-rooms-title" class="map-builder-title">@Loc["NavMapGroupTitle", Rooms.Count]</h3>
+@if (_rooms.Count < Rooms.Count)
+{
+    <p class="map-note">@Loc["NavMapGroupLocked", Rooms.Count - _rooms.Count]</p>
+}
+@if (_rooms.Count > 0)
+{
+    <MudTextField T="string" Value="_names" ValueChanged="RenameAsync" Label="@Loc["NavMapGroupNames"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="@Math.Min(_rooms.Count, 12)"
+                  HelperText="@Loc["NavMapGroupNamesHelp"]" Error="@(_namesProblem is not null)" ErrorText="@_namesProblem" />
+    <MudTextField T="string" Value="_type" ValueChanged="SetTypeAsync" Label="@Loc["NavMapRoomType"]" Placeholder="@(_typesDiffer ? Loc["NavMapGroupDiffer"] : Loc["NavMapRoomTypeExample"])" ShrinkLabel="true"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@Loc["NavMapRoomTypeHelp"]" />
+    <MudTextField T="string" Value="_description" ValueChanged="DescribeAsync" Label="@Loc["NavMapGroupDescription"]" Placeholder="@Loc["NavMapGroupDescriptionKeep"]" ShrinkLabel="true"
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" Sizing="InputSizing.Auto" />
+    @if (Layout.Space is null && Tiles is { Set: not null } tiles && Stored is { Count: > 0 } stored)
+    {
+        <MapRoomTile Plan="Plan" Rooms="stored" Tiles="tiles" Shelf="Shelf" OnChanged="OnChanged" />
+    }
+    @if (!Layout.IsGraph)
+    {
+        <div class="map-builder-row map-builder-row--numbers">
+            <MudNumericField T="int?" Value="_level" ValueChanged="MoveLevelAsync" Label="@Loc["NavMapLevelField"]" Placeholder="@(_level is null ? Loc["NavMapGroupDiffer"] : "")" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </div>
+    }
+    <p class="map-note">@Loc["NavMapGroupMove"]</p>
+    @if (_note is { } note)
+    {
+        <p class="map-note" role="status">@note</p>
+    }
+    @if (!Layout.IsGraph)
+    {
+        <div class="map-builder-row">
+            <MudButton Variant="Variant.Outlined" OnClick="JoinAsync">@Loc["NavMapGroupJoin"]</MudButton>
+        </div>
+    }
+    <div class="map-builder-row">
+        <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="RemoveAsync">@Loc["NavMapGroupTakeOff"]</MudButton>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The map as the plan will leave it.</summary>
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+
+    /// <summary>The ids of the rooms chosen.</summary>
+    [Parameter, EditorRequired] public IReadOnlySet<string> Rooms { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+
+    /// <summary>The exits that join the rooms lead one way only.</summary>
+    [Parameter] public bool OneWay { get; set; }
+
+    /// <summary>The plan changed.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The chosen rooms the builder may change, in the order they are read on the map.</summary>
+    private IReadOnlyList<MapPlacement> _rooms = [];
+    private MapLayout? _of;
+    private HashSet<string> _for = [];
+
+    private string _names = "";
+    private string? _namesProblem;
+    private string _type = "";
+    private bool _typesDiffer;
+    private string _description = "";
+    private int? _level;
+    private string? _note;
+
+    /// <summary>The chosen rooms that are on the map already: only those can be given a picture.</summary>
+    private IReadOnlyList<MapRoomDto> Stored => [.. _rooms.Select(room => room.Room).Where(room => Plan.Map.Rooms.Any(stored => stored.Id == room.Id))];
+
+    /// <summary>The tile settings of the rooms' level; null when they are on levels drawn with different tile sets, which share no pictures.</summary>
+    private MapTilesDto? Tiles => _rooms.Select(room => Layout.Map.Tiles?.At(room.Level)).DistinctBy(tiles => tiles?.Set).ToList() is [var same] ? same : null;
+
+    protected override void OnParametersSet()
+    {
+        var others = !_for.SetEquals(Rooms);
+        if (!others && ReferenceEquals(_of, Layout)) return;
+        if (others) (_for, _description, _note) = ([.. Rooms], "", null);
+        _of = Layout;
+        _rooms = [.. Rooms.Where(Layout.Rooms.ContainsKey).Select(id => Layout.Rooms[id]).Where(room => room is { Region: false, Room.Editable: true })
+            .OrderBy(room => room.Level).ThenBy(room => room.Y).ThenBy(room => room.X)];
+        (_names, _namesProblem) = (string.Join('\n', _rooms.Select(room => room.Room.Name)), null);
+        var types = _rooms.Select(room => room.Room.Environment ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        (_type, _typesDiffer) = (types is [var same] ? same : "", types.Count > 1);
+        _level = _rooms.Select(room => room.Level).Distinct().ToList() is [var level] ? level : null;
+    }
+
+    private Task RenameAsync(string names)
+    {
+        _names = names ?? "";
+        var lines = _names.TrimEnd().Split('\n', StringSplitOptions.TrimEntries);
+        _namesProblem = lines.Length != _rooms.Count ? Loc["NavMapGroupNamesCount", lines.Length, _rooms.Count].Value
+            : lines.Any(line => MapPlan.RoomNameProblem(line) == "character") ? Loc["NavMapNameCharacter"].Value
+            : lines.Any(line => MapPlan.RoomNameProblem(line) is not null) ? Loc["NavMapNameMissing"].Value
+            : null;
+        if (_namesProblem is not null) return Task.CompletedTask;
+        foreach (var (room, name) in _rooms.Zip(lines).Where(pair => pair.First.Room.Name != pair.Second)) Plan.Rename(room.Room.Id, name);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetTypeAsync(string type)
+    {
+        foreach (var room in _rooms) Plan.SetRoomType(room.Room.Id, type ?? "");
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task DescribeAsync(string text)
+    {
+        _description = text ?? "";
+        // Emptied again, it keeps what was planned: the page's Undo takes that back.
+        if (string.IsNullOrWhiteSpace(_description)) return Task.CompletedTask;
+        foreach (var room in _rooms) Plan.Describe(room.Room.Id, _description);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task MoveLevelAsync(int? level)
+    {
+        if (level is not { } to) return Task.CompletedTask;
+        _note = null;
+        var before = _level;
+        _level = to;
+        var ids = _rooms.Select(room => room.Room.Id).ToHashSet();
+        // Rooms on several levels keep the steps between them when the lowest goes to the level typed.
+        if (_rooms.Count == 0 || to == _rooms.Min(room => room.Level) && before is not null) return Task.CompletedTask;
+        if (Plan.MoveTogether(Layout, ids, 0, 0, to - _rooms.Min(room => room.Level))) return OnChanged.InvokeAsync();
+        (_level, _note) = (before, Loc["NavMapGroupBlocked"]);
+        return Task.CompletedTask;
+    }
+
+    private Task JoinAsync()
+    {
+        var joined = Plan.ConnectBeside(Layout, _rooms.Select(room => room.Room.Id).ToHashSet(), OneWay);
+        _note = joined == 0 ? Loc["NavMapGroupJoinedNone"] : Loc["NavMapDrawConnectedMany", joined];
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task RemoveAsync()
+    {
+        foreach (var room in _rooms) Plan.Remove(room.Room.Id);
+        return OnChanged.InvokeAsync();
+    }
+}
