@@ -241,7 +241,7 @@
     private RenderFragment SizeChoice(double size, Func<double, Task> choose) => __builder =>
     {
         <div class="map-items-size">
-        <MudSelect T="double" Value="size" ValueChanged="choose" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Dense="true">
+        <MudSelect T="double" Value="size" ValueChanged="choose" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
             @foreach (var choice in Sizes.Append(size).Distinct().Order())
             {
                 <MudSelectItem T="double" Value="choice">@($"{choice:0.##} ×")</MudSelectItem>
@@ -256,12 +256,12 @@
             <p class="map-items-note">@Loc["NavMapItemUploadNote"]</p>
             <ImageUrlField Label="@Loc["NavMapItemOwnFile"]" Value="@picture.Address" ValueChanged="address => GiveFile(picture, address)" Accept=".png,.gif,.webp" Placeholder="/api/wiki-assets/…" StartOpen="@(picture.Address.Length == 0)" />
             <div class="map-items-row">
-                <MudTextField T="string" @bind-Value="picture.Name" Label="@Loc["NavMapItemOwnName"]" Variant="Variant.Outlined" Immediate="true" ReadOnly="@(picture.Id is not null)" />
-                <MudNumericField T="double" @bind-Value="picture.Tiles" Label="@Loc["NavMapItemOwnWidth"]" Variant="Variant.Outlined"
+                <MudTextField T="string" @bind-Value="picture.Name" Label="@Loc["NavMapItemOwnName"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" ReadOnly="@(picture.Id is not null)" />
+                <MudNumericField T="double" @bind-Value="picture.Tiles" Label="@Loc["NavMapItemOwnWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                                  Min="MapPictureSpec.LeastTiles" Max="MapPictureSpec.MostTiles" Step="0.25" Immediate="true" />
             </div>
             <div class="map-items-row map-items-row--top">
-                <MudSelect T="string" @bind-Value="picture.Category" Label="@Loc["NavMapItemCategory"]" Variant="Variant.Outlined" Dense="true">
+                <MudSelect T="string" @bind-Value="picture.Category" Label="@Loc["NavMapItemCategory"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                     <MudSelectItem T="string" Value="@("")">@Loc[$"NavMapCategory{TileCategories.Other}"]</MudSelectItem>
                     @foreach (var category in TileCategories.Named)
                     {
@@ -272,9 +272,9 @@
                               Error="@picture.BadTags" ErrorText="@Loc["NavMapItemOwnTagsBad", TileCategories.MostTags, TileCategories.TagLength]" Variant="Variant.Outlined" Immediate="true" />
             </div>
             <div class="map-items-row">
-                <MudNumericField T="double" @bind-Value="picture.Depth" Label="@Loc["NavMapItemOwnDepth"]" Variant="Variant.Outlined"
+                <MudNumericField T="double" @bind-Value="picture.Depth" Label="@Loc["NavMapItemOwnDepth"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                                  Min="0" Max="MapPictureSpec.MostDepth" Step="0.25" Immediate="true" />
-                <MudNumericField T="double" @bind-Value="picture.Float" Label="@Loc["NavMapItemOwnFloat"]" Variant="Variant.Outlined"
+                <MudNumericField T="double" @bind-Value="picture.Float" Label="@Loc["NavMapItemOwnFloat"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                                  Min="0" Max="MapPictureSpec.MostFloat" Step="0.25" Immediate="true" />
             </div>
             <p class="map-items-note">@Loc["NavMapItemOwnDepthNote"]</p>

@@ -5,16 +5,17 @@
 
 @* The form that makes land on the whole map or an area of it: sea, rivers, woods, mountains and villages, or a cave. The land is
    added to the plan as one change. While that change is in the plan, changing a setting makes the land again. *@
-<div class="map-builder-row">
-    <h3 id="map-land-title" class="map-builder-title">@Loc["NavMapLand"]</h3>
-    <MudButton Variant="Variant.Outlined" aria-expanded="@(Tool.Open ? "true" : "false")" aria-controls="map-land-body" aria-describedby="map-land-title" OnClick="ToggleAsync">
-        @Loc[Tool.Open ? "NavMapSettingsHide" : "NavMapSettingsShow"]
-    </MudButton>
-</div>
-@if (Tool.Open)
+<h3 id="map-land-title" class="map-builder-title">@Loc["NavMapLand"]</h3>
+<p class="map-note">@Loc["NavMapLandNote"]</p>
+@if (!Tool.Open)
+{
+    <div class="map-builder-row">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Landscape" OnClick="ToggleAsync">@Loc["NavMapLandStart"]</MudButton>
+    </div>
+}
+else
 {
     <div id="map-land-body" class="map-land">
-        <p class="map-note">@Loc["NavMapLandNote"]</p>
         <h4 class="map-builder-subtitle">@Loc["NavMapLandArea"]</h4>
         <div class="map-builder-row map-land-numbers">
             @Number("x", Tool.Area.X, x => Tool.Area with { X = x })
@@ -35,7 +36,7 @@
 
         <h4 class="map-builder-subtitle">@Loc["NavMapLandWhat"]</h4>
         <div class="map-builder-row">
-            <MudSelect T="string" Value="Recipe.Kind" ValueChanged="kind => SetAsync(Recipe with { Kind = kind })" Label="@Loc["NavMapLandKind"]" Variant="Variant.Outlined">
+            <MudSelect T="string" Value="Recipe.Kind" ValueChanged="kind => SetAsync(Recipe with { Kind = kind })" Label="@Loc["NavMapLandKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                 @foreach (var kind in LandKinds.All)
                 {
                     <MudSelectItem T="string" Value="kind">@Loc[$"NavMapLandKind{kind}"]</MudSelectItem>
@@ -43,7 +44,7 @@
             </MudSelect>
             @if (!Cave)
             {
-                <MudSelect T="string" Value="Recipe.Shape" ValueChanged="shape => SetAsync(Recipe with { Shape = shape })" Label="@Loc["NavMapLandShape"]" Variant="Variant.Outlined">
+                <MudSelect T="string" Value="Recipe.Shape" ValueChanged="shape => SetAsync(Recipe with { Shape = shape })" Label="@Loc["NavMapLandShape"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                     @foreach (var shape in LandShapes.All)
                     {
                         <MudSelectItem T="string" Value="shape">@Loc[$"NavMapLandShape{shape}"]</MudSelectItem>
@@ -68,7 +69,7 @@
         <MudCheckBox T="bool" Value="Tool.Keep" ValueChanged="KeepAsync" Label="@Loc["NavMapLandKeep"]" Dense="true" />
         <div class="map-builder-row">
             <MudNumericField T="int" Value="Recipe.Seed" ValueChanged="seed => SetAsync(Recipe with { Seed = seed })" Min="0" Max="LandRecipe.MostSeed"
-                             Label="@Loc["NavMapLandSeed"]" HelperText="@Loc["NavMapLandSeedNote"]" Variant="Variant.Outlined" />
+                             Label="@Loc["NavMapLandSeed"]" HelperText="@Loc["NavMapLandSeedNote"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Casino" Disabled="_making || !Tool.Area.Fits" OnClick="AnotherAsync">@Loc["NavMapLandAnother"]</MudButton>
         </div>
         <div class="map-builder-row">
@@ -78,8 +79,9 @@
             }
             else
             {
-                <MudButton Variant="Variant.Outlined" Disabled="@(_making || !Tool.Area.Fits)" OnClick="MakeAsync">@Loc["NavMapLandMake"]</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_making || !Tool.Area.Fits)" OnClick="MakeAsync">@Loc["NavMapLandMake"]</MudButton>
             }
+            <MudButton Variant="Variant.Outlined" Disabled="_making" OnClick="ToggleAsync">@Loc["NavMapPaletteClose"]</MudButton>
         </div>
         <p class="@(_state is MapLandState.NoTerrain or MapLandState.Unread ? "map-builder-warning" : "map-note")" role="status">@Said()</p>
     </div>
@@ -123,7 +125,7 @@
 
     private RenderFragment Number(string label, int value, Func<int, LandArea> moved) => __builder =>
     {
-        <MudNumericField T="int" Value="value" ValueChanged="next => MoveAsync(moved(next))" Label="@label" Variant="Variant.Outlined" />
+        <MudNumericField T="int" Value="value" ValueChanged="next => MoveAsync(moved(next))" Label="@label" Variant="Variant.Outlined" Margin="Margin.Dense" />
     };
 
     /// <summary>Shows the number while a slider is dragged. The land is made when the slider is released.</summary>

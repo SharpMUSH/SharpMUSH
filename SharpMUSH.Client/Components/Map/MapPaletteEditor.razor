@@ -9,7 +9,7 @@
     <legend>@(Spec.Name ?? Id)</legend>
     <p class="map-note">@Loc["NavMapPaletteCalled", Id]</p>
     <MudSelect T="string" Value="@(Spec.From ?? Given[0].Id)" ValueChanged="@(from => SetAsync(Spec with { From = from == Given[0].Id ? null : from }))"
-               Label="@Loc["NavMapPaletteFrom"]" Variant="Variant.Outlined" Dense="true">
+               Label="@Loc["NavMapPaletteFrom"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
         @foreach (var palette in Given)
         {
             <MudSelectItem T="string" Value="@palette.Id">@(palette.Name.Length == 0 ? Loc["NavMapPaletteOwn"].Value : palette.Name)</MudSelectItem>
@@ -66,7 +66,7 @@
         <details>
             <summary>@Loc["NavMapPaletteOnly"]</summary>
             <MudTextField T="string" Value="_only" ValueChanged="OnlyAsync" Label="@Loc["NavMapPaletteOnlyLabel"]" HelperText="@Loc["NavMapPaletteOnlyHelp"]"
-                          Error="@(_onlyWrong is not null)" ErrorText="@_onlyWrong" Lines="3" Variant="Variant.Outlined" />
+                          Error="@(_onlyWrong is not null)" ErrorText="@_onlyWrong" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" />
         </details>
     }
     <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapPaletteDelete"]</MudButton>

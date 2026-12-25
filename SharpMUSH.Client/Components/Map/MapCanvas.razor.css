@@ -247,6 +247,16 @@
 	stroke-width: 2.5;
 }
 
+/* A room on painted land is only an outline, so the picture of its place stays visible. */
+.map-box--pictured:not(.map-box--pin) {
+	fill: transparent;
+}
+
+.map-box--pictured:not(.map-box--here, .map-box--selected, .map-box--route, .map-box--outside, .map-box--pin) {
+	stroke: var(--surface);
+	stroke-width: 2;
+}
+
 .map-vertical path {
 	fill: var(--text-dim);
 }

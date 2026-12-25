@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Visa rummet</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Ange plats</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Ta bort plats</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Ta bort platsen för {0}</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Ange storlek</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Ange namn</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Ange beskrivning</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Beskrivning</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Gå dit</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Kartinställningar</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Visa</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Dölj</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Kartans namn</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Ingen</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Flytta</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>En karta inuti en annan visas på den som ett område du kan öppna.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Öppnas på nivå</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Ange</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Bild</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Ingen ikon</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Ange typ</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Ge typen ett namn.</value>
@@ -7688,7 +7661,7 @@
     <value>Öppna riktningsutgångarna</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Plats {0},{1},{2}</value>
+    <value>Plats {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Platsens namn</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Vad en nekad spelare får veta</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Ange sida</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Ange väg</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Ta bort det placerade rummet från {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Placera rum</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Dra ett rum för att flytta det, eller ett hörn av det valda rummet för att ändra storleken. Med tangentbordet flyttar piltangenterna det valda rummet (längre med Skift) och Ctrl+Skift med piltangenterna ändrar storleken.</value>
@@ -11250,9 +11214,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Skymmer sikten</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Ange sikt</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Skugga det som inte syns härifrån</value>
   </data>
@@ -11630,6 +11591,60 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Kartans rutbilder är dolda medan du flyttar rum eller ändrar utgångar. Tillämpa ändringarna för att se dem ritade.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Valt</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Utforskat</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Karta</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Välj en plats på kartan för att ändra dess namn, dess sidor eller rummet som står där.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Sidor</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Vägar</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Rum och synlighet</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Måla terräng</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>Från x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>Från y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Riktningsutgångar</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Välj område och inställningar</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Lägg till en typ</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Namn och storlek</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Rutuppsättning och färger</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Ge kartan ett namn.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Kategori</value>

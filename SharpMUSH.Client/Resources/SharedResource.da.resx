@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Vis rummet</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Angiv placering</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Fjern placering</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Fjern placeringen af {0}</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Angiv størrelse</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Angiv navn</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Angiv beskrivelse</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Beskrivelse</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Gå derhen</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Kortindstillinger</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Vis</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Skjul</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Kortets navn</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Intet</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Flyt</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>Et kort inde i et andet vises på det som et område, du kan åbne.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Åbner på niveau</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Angiv</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Billede</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Intet ikon</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Angiv type</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Giv typen et navn.</value>
@@ -7688,7 +7661,7 @@
     <value>Åbn retningsudgangene</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Sted {0},{1},{2}</value>
+    <value>Sted {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Stedets navn</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Hvad en afvist spiller får at vide</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Sæt side</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Sæt vej</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Fjern det placerede rum fra {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Placér rum</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Træk et rum for at flytte det, eller et hjørne af det valgte rum for at ændre størrelsen. Med tastaturet flytter piletasterne det valgte rum (længere med Skift), og Ctrl+Skift med piletasterne ændrer størrelsen.</value>
@@ -11250,9 +11214,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Spærrer udsynet</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Sæt udsyn</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Skyg det, der ikke kan ses herfra</value>
   </data>
@@ -11630,6 +11591,60 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Kortets feltbilleder er skjult, mens du flytter rum eller ændrer udgange. Anvend dine ændringer for at se dem tegnet.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Valgt</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Udforsket</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Kort</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Vælg et sted på kortet for at ændre dets navn, dets sider eller det rum, der står der.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Sider</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Veje</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Rum og synlighed</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Mal terræn</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>Fra x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>Fra y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Retningsudgange</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Vælg område og indstillinger</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Tilføj en type</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Navn og størrelse</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Feltsæt og farver</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Giv kortet et navn.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Kategori</value>

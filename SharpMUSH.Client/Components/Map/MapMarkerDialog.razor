@@ -18,7 +18,7 @@
                 <div class="map-marker-choice">
                     <p>@Loc["NavMapMarkerNote"]</p>
                     <TypeChips Items="@Kinds" Selected="@_kind" SelectedChanged="KindAsync" AriaLabel="@Loc["NavMapMarkerTitle"]" />
-                    <MudSelect T="double" Value="_size" ValueChanged="SizeAsync" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Dense="true">
+                    <MudSelect T="double" Value="_size" ValueChanged="SizeAsync" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                         @foreach (var size in Sizes.Append(_size).Distinct().Order())
                         {
                             <MudSelectItem T="double" Value="size">@($"{size:0.##} ×")</MudSelectItem>

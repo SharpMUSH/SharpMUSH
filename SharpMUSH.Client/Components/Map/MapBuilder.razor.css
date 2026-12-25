@@ -5,6 +5,109 @@
 	padding: var(--space-4) var(--space-5);
 }
 
+/* The panel's parts, in the look of the app builder's tabs. They stay in view as the panel scrolls. */
+.map-tabs {
+	position: sticky;
+	top: var(--map-bar, 0);
+	z-index: 2;
+	display: flex;
+	gap: var(--space-1);
+	margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-5)) 0;
+	padding: var(--space-2) var(--space-4) 0;
+	border-bottom: 1px solid var(--border-soft);
+	border-radius: var(--radius-card) var(--radius-card) 0 0;
+	background: var(--surface);
+	overflow-x: auto;
+}
+
+.map-tab {
+	flex: none;
+	min-height: 40px;
+	padding: 0 var(--space-4);
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: none;
+	color: var(--text-dim);
+	font: inherit;
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.map-tab:hover {
+	color: var(--text);
+}
+
+.map-tab:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -2px;
+}
+
+.map-tab--on {
+	border-bottom-color: var(--accent);
+	color: var(--text);
+	font-weight: 600;
+}
+
+.map-tabpanel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+	min-width: 0;
+}
+
+/* A fold's heading has room above it already. */
+.map-builder-section.map-builder-section--folds {
+	gap: 0;
+	margin-top: calc(-1 * var(--space-4));
+}
+
+.map-builder-head {
+	display: grid;
+	gap: var(--space-1);
+}
+
+/* A dense field starts 5px lower than its box, for its label. A button beside it is centred on the box. */
+.map-builder-section ::deep .map-builder-row > .mud-input-control + .mud-button-root,
+.map-builder-section ::deep .map-builder-row > .mud-select + .mud-button-root {
+	margin-top: 5px;
+}
+
+.map-builder-section ::deep .map-palette > .mud-button-text {
+	justify-self: start;
+}
+
+/* The legend's types, to paint with. */
+.map-terrains {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}
+
+.map-terrain {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: 32px;
+	padding: 0 var(--space-3) 0 var(--space-2);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--text);
+	font: inherit;
+	font-size: var(--text-sm);
+	cursor: pointer;
+}
+
+.map-terrain:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.map-terrain[aria-pressed="true"] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+
 .map-builder-section {
 	display: flex;
 	flex-direction: column;
@@ -26,17 +129,12 @@
 	letter-spacing: 0.06em;
 }
 
-.map-builder-fields,
 .map-builder-row,
 .map-builder-section ::deep .map-builder-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-3);
 	align-items: center;
-}
-
-.map-builder-fields > * {
-	flex: 1 1 6rem;
 }
 
 .map-builder-list,
@@ -78,15 +176,6 @@
 .map-builder-section ::deep .map-builder-warning {
 	margin: 0;
 	color: var(--warn);
-}
-
-.map-builder-footer {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: var(--space-3);
-	padding-top: var(--space-4);
-	border-top: 1px solid var(--border-soft);
 }
 
 .map-review {
@@ -142,7 +231,11 @@
 /* The settings and their palette editor are components of their own, so what they share with the builder is reached from here. */
 .map-builder-section ::deep .map-settings {
 	display: grid;
-	gap: var(--space-4);
+}
+
+/* The next heading after the settings is ruled off from them, as they are from each other. */
+.map-builder-section--folds > ::deep .map-settings + .map-fold {
+	border-top: 1px solid var(--border-soft);
 }
 
 .map-builder-section ::deep .map-settings li {

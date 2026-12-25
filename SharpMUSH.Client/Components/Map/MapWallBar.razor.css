@@ -1,11 +1,11 @@
 /* Kept over the map as the page scrolls. */
 .map-tools {
 	position: sticky;
-	top: 0;
+	top: var(--map-bar, 0);
 	z-index: 3;
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-3);
+	gap: var(--space-2);
 	padding: var(--space-3);
 	border: 1px solid var(--border);
 	border-radius: 8px;
@@ -13,8 +13,7 @@
 	color: var(--text);
 }
 
-.map-tools-icons,
-.map-tools-now {
+.map-tools-icons {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -68,22 +67,26 @@
 	margin-left: auto;
 }
 
-/* As tall with every tool, so that choosing one does not move the map. */
-.map-tools-now {
-	min-height: 3.5rem;
-}
-
+/* One line on a wide page with every tool, so that choosing one does not move the map. */
 .map-tools-hint {
-	flex: 1 1 18rem;
 	margin: 0;
+	padding-inline: var(--space-2);
+	color: var(--text-dim);
 	font-size: var(--text-sm);
+	line-height: 1.4;
 }
 
 .map-tools-reason {
-	flex: 0 1 18rem;
+	flex: 1 1 10rem;
+	max-width: 18rem;
 }
 
 @container page (max-width: 48rem) {
+	/* Two rows of icons and the edit bar would leave little of the map in view. */
+	.map-tools {
+		position: static;
+	}
+
 	.map-tool {
 		width: 40px;
 		height: 40px;

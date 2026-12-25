@@ -1,0 +1,27 @@
+@* One part of the map settings under a heading that opens and closes it. Which are open is kept in Folds by the builder, so
+   that they are as the builder left them after a look at the plan or at another tab. *@
+<details class="map-fold" open="@Folds.Contains(Name)">
+    <summary class="map-fold-head" @onclick="Toggle" @onclick:preventDefault="true">
+        <h3 class="map-fold-title" id="@Id">@Title</h3>
+        <MudIcon Class="map-fold-chevron" Icon="@Icons.Material.Outlined.ChevronRight" Size="Size.Small" />
+    </summary>
+    <div class="map-fold-body">@ChildContent</div>
+</details>
+
+@code {
+    /// <summary>The names of the parts that are open.</summary>
+    [Parameter, EditorRequired] public HashSet<string> Folds { get; set; } = [];
+
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>The heading's id, for what is labelled by it.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private void Toggle()
+    {
+        if (!Folds.Remove(Name)) Folds.Add(Name);
+    }
+}

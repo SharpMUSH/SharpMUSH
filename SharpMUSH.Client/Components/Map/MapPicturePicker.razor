@@ -5,11 +5,11 @@
    tile set, category and tags. *@
 <div class="map-picker">
     <div class="map-picker-find">
-        <MudTextField T="string" Value="_search" ValueChanged="@(text => _search = text ?? "")" Label="@Loc["NavMapItemSearch"]" Variant="Variant.Outlined" Immediate="true"
+        <MudTextField T="string" Value="_search" ValueChanged="@(text => _search = text ?? "")" Label="@Loc["NavMapItemSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                       Clearable="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
         @if (Groups.Skip(1).Any())
         {
-            <MudSelect T="string" @bind-Value="_set" Label="@Loc["NavMapItemFrom"]" Variant="Variant.Outlined" Dense="true">
+            <MudSelect T="string" @bind-Value="_set" Label="@Loc["NavMapItemFrom"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                 <MudSelectItem T="string" Value="@("")">@Loc["NavMapItemAllSets"]</MudSelectItem>
                 @foreach (var group in Groups)
                 {

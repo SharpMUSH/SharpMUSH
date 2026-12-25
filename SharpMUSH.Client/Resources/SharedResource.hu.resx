@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Szoba megjelenítése</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Hely beállítása</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Hely törlése</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>{0} helyének törlése</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Méret beállítása</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Név beállítása</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Leírás beállítása</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Leírás</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Odamegyek</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Térkép beállításai</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Megjelenítés</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Elrejtés</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Térkép neve</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Nincs</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Áthelyezés</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>A másik térképen belüli térkép ott megnyitható területként jelenik meg.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Ezen a szinten nyílik</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Beállítás</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Kép</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Nincs ikon</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Típus beállítása</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Adj nevet a típusnak.</value>
@@ -7688,7 +7661,7 @@
     <value>Irány-kijáratok megnyitása</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Hely: {0},{1},{2}</value>
+    <value>Hely: {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Hely neve</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Mit lát az elutasított játékos</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Oldal beállítása</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Út beállítása</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Az elhelyezett szoba levétele innen: {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Szoba elhelyezése</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Húzz egy szobát az áthelyezéséhez, vagy a kiválasztott szoba egy sarkát az átméretezéséhez. Billentyűzettel a nyilak mozgatják a kiválasztott szobát (Shifttel messzebb), a Ctrl+Shift a nyilakkal átméretezi.</value>
@@ -11250,9 +11214,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Eltakarja a kilátást</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Kilátás beállítása</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Sötétítse el, ami innen nem látszik</value>
   </data>
@@ -11630,6 +11591,60 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>A térkép képei rejtve vannak, amíg szobákat helyez át vagy kijáratokat módosít. Alkalmazza a módosításokat, hogy lássa őket.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Kijelölés</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Táj</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Felfedezett</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Térkép</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Válassz egy helyet a térképen, hogy módosítsd a nevét, az oldalait vagy az ott álló szobát.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Nagyítás</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Oldalak</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Utak</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Szoba és láthatóság</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Terep festése</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>x-től</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>y-tól</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Irány-kijáratok</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Terület és beállítások kiválasztása</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Típus hozzáadása</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Név és méret</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Csempekészlet és színek</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Adj nevet a térképnek.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Kategória</value>

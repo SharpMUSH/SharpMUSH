@@ -1,0 +1,48 @@
+.map-fold + .map-fold {
+	border-top: 1px solid var(--border-soft);
+}
+
+.map-fold-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	min-height: 44px;
+	border-radius: var(--radius-row);
+	color: var(--text);
+	cursor: pointer;
+	list-style: none;
+}
+
+.map-fold-head::-webkit-details-marker {
+	display: none;
+}
+
+.map-fold-head:hover .map-fold-title {
+	color: var(--accent);
+}
+
+.map-fold-head:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.map-fold-title {
+	margin: 0;
+	font: 600 var(--text-base)/1.3 var(--font-ui);
+}
+
+.map-fold-head ::deep .map-fold-chevron {
+	color: var(--text-dim);
+	transition: transform var(--motion-move);
+}
+
+.map-fold[open] > .map-fold-head ::deep .map-fold-chevron {
+	transform: rotate(90deg);
+}
+
+.map-fold-body {
+	display: grid;
+	gap: var(--space-3);
+	padding-bottom: var(--space-5);
+}

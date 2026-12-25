@@ -6,6 +6,7 @@ using Bunit.TestDoubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using MudBlazor;
 using MudBlazor.Services;
 using NSubstitute;
 using SharpMUSH.Client.Components.Map;
@@ -400,6 +401,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/route/10" => Json(new MapRouteDto([], null)),
 			// The pier's sailors see it as the spirit layer describes it.
 			"api/maps/description/83" => Json(new MapDescriptionDto("SPIRIT`DESC")),
+			"api/wiki-assets/library" => Json(new[] { new LibraryAssetInfo("8", "chart.png", "/api/wiki-assets/8/chart.png", "image/png", 10, DateTimeOffset.UnixEpoch, null, false) }),
 			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
 		};
 	}
@@ -830,10 +832,12 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
 
 		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		cut.WaitForAssertion(() => cut.Find(".map-editing"));
+		cut.WaitForAssertion(() => cut.Find(".map-editbar"));
 		await Assert.That(RealityChip(cut, "NavMapRealityEvery").GetAttribute("aria-checked")).IsEqualTo("true")
 			.Because("someone looking at the first reality edits the map every one shares");
 		await Assert.That(_api.MoorAsked[^1]).EndsWith("&reality=%2A").Or.EndsWith("&reality=*");
+		await TabAsync(cut, "Land");
+		await cut.Find("section[aria-labelledby=map-paint-title] input").InputAsync("forest");
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapPaint").ClickAsync();
 
 		await RealityChip(cut, "NavMapRealityOnly(The Umbra)").ClickAsync();
@@ -878,7 +882,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		read.SetResult();
 		await first;
 
-		cut.WaitForAssertion(() => cut.Find(".map-editing"));
+		cut.WaitForAssertion(() => cut.Find(".map-editbar"));
 		await Assert.That(_api.MoorAsked.Count(asked => asked.StartsWith("66?", StringComparison.Ordinal))).IsEqualTo(1);
 	}
 
@@ -892,7 +896,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 
-		await Assert.That(cut.FindAll(".map-editing")).IsEmpty();
+		await Assert.That(cut.FindAll(".map-editbar")).IsEmpty();
 		await Assert.That(RealityChip(cut, "normal").GetAttribute("aria-checked")).IsEqualTo("true");
 	}
 
@@ -1036,9 +1040,9 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
 		cut.WaitForAssertion(() => cut.Find("button.map-exit-to"));
 		await cut.Find("button.map-exit-to").ClickAsync();
-		cut.WaitForAssertion(() => cut.Find(".map-route button.mud-button-filled"));
+		cut.WaitForAssertion(() => cut.FindAll(".map-room-actions button").First(button => button.TextContent.Trim() == "NavMapWalkThere"));
 
-		await cut.Find(".map-route button.mud-button-filled").ClickAsync();
+		await cut.FindAll(".map-room-actions button").First(button => button.TextContent.Trim() == "NavMapWalkThere").ClickAsync();
 
 		cut.WaitForState(() => _api.Commands.Count > 0);
 		await Assert.That(_api.Commands).IsEquivalentTo(["walk North"]);
@@ -1101,7 +1105,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-room").Select(room => room.TextContent.Trim())).Contains("Boathouse")
 			.Because("the map shows the plan before it is applied");
 
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
+		await Click(cut, "NavMapReview");
 		await Assert.That(cut.Find(".map-review-commands").TextContent).Contains("@open East;e=<Boathouse>,West;w,#10");
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapApply(1)").ClickAsync();
 
@@ -1130,6 +1134,10 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
 		return cut;
 	}
+
+	/// <summary>Opens one of the editor's tabs: Chosen, Items, Land, Seen or Map.</summary>
+	private static Task TabAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string tab) =>
+		cut.Find($"#map-tab-{tab}").ClickAsync();
 
 	private static Task PressAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
 		cut.FindAll("button").First(button => button.TextContent.Trim() == label).ClickAsync();
@@ -1248,7 +1256,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.Find("button.map-cell[aria-label='NavMapCell(1, 0)']").ClickAsync();
 		await cut.Find(".map-builder input").InputAsync("Boathouse");
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapAddToPlan").ClickAsync();
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
+		await Click(cut, "NavMapReview");
 
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapApply(1)").ClickAsync();
 
@@ -1262,11 +1270,10 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await EditWorksAsync(authorized: true);
 
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings input"));
-		await cut.Find(".map-settings input").InputAsync("Old works");
-		await cut.FindAll(".map-settings button").First(button => button.TextContent.Trim() == "NavMapSetName").ClickAsync();
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
+		await cut.Find(".map-settings input").ChangeAsync("Old works");
+		await Click(cut, "NavMapReview");
 
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("@name #55=Old works");
 	}
@@ -1286,6 +1293,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find("canvas.map-pictures").GetAttribute("aria-hidden")).IsEqualTo("true");
 		await Assert.That(_api.PicturesAsked).All(asked => !asked.Contains("tiles=") && !asked.Contains("seed="))
 			.Because("the map's own settings are the game's to read");
+		await Assert.That(cut.FindAll(".map-box")).IsNotEmpty().And.All(box => box.ClassList.Contains("map-box--pictured"))
+			.Because("a filled room would hide the picture of its place");
 	}
 
 	[Test]
@@ -1383,7 +1392,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		_api.TileSets = [WorldMapApiHandler.Overworld, WorldMapApiHandler.Overworld with { Key = "stars/chart", Name = "Chart", Rooms = false }];
 		var cut = await EditTownAsync();
 		await PressAsync(cut, "NavMapEdit");
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 
 		await Assert.That(cut.Markup).Contains("NavMapTilesRoomsHelp");
@@ -1433,7 +1442,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 
 		await Assert.That(cut.Find(".map-settings-set[aria-pressed=true]").TextContent).Contains("NavMapTilesPlain");
@@ -1443,7 +1452,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await cut.FindAll(".map-settings button").First(button => button.TextContent.Trim() == "NavMapNewLook").ClickAsync();
 		cut.WaitForState(() => _api.PicturesAsked[^1].Contains("seed="));
-		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapReview").ClickAsync();
+		await Click(cut, "NavMapReview");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`TILES #59=land/overworld");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`SEED #59=");
 	}
@@ -1457,7 +1466,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 
 		await Assert.That(cut.Find(".map-settings-sets[aria-label=NavMapTilesSuited]").TextContent.Trim()).IsEqualTo("Chart");
@@ -1472,7 +1481,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		await Press("NavMapEdit");
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 		var name = cut.FindAll(".map-settings label").First(label => label.TextContent.Contains("NavMapPaletteName")).GetAttribute("for");
 
@@ -1499,7 +1508,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-builder-warning").First(warning => warning.TextContent.Contains("NavMapPaletteUnread")));
 	}
@@ -1640,7 +1649,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		await Press(cut, "NavMapEdit");
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
 		return cut;
 	}
@@ -1649,7 +1658,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	private static async Task BackToSettingsAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut)
 	{
 		await Press(cut, "NavMapBackToMap");
-		if (cut.FindAll("#map-effects-title").Count == 0) await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		if (cut.FindAll("#map-effects-title").Count == 0) await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
 	}
 
@@ -1664,7 +1673,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
 		await cut.FindAll(".map-settings-set").First(button => button.TextContent.Contains("Overworld")).ClickAsync();
 		cut.WaitForState(() => _api.PicturesAsked.Count == 1);
@@ -1681,11 +1690,11 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await EditWorksAsync(authorized: true);
 
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find(".map-settings input"));
-		await cut.Find(".map-settings input").InputAsync("Harbour [West]");
+		await cut.Find(".map-settings input").ChangeAsync("Harbour [West]");
 
-		await Assert.That(cut.FindAll(".map-settings button").First(button => button.TextContent.Trim() == "NavMapSetName").HasAttribute("disabled")).IsTrue()
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)")
 			.Because("@name evaluates its name, so [West] would be stored as something else");
 		await Assert.That(cut.Find(".map-settings").TextContent).Contains("NavMapMapNameCharacter");
 	}
@@ -1700,11 +1709,11 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 		await cut.Find(".map-room--place").ClickAsync();
 
-		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(0, 1, 0)");
+		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(0, 1)");
 		await Assert.That(cut.Find(".map-builder input").GetAttribute("value")).IsEqualTo("Old Mill");
-		await cut.Find(".map-builder input").InputAsync("Mill ruins");
-		await Click(cut, "NavMapSetName");
+		await cut.Find(".map-builder input").ChangeAsync("Mill ruins");
 		await Click(cut, "NavMapHidePlace");
+		await TabAsync(cut, "Land");
 		await Click(cut, "NavMapPaint");
 		await Click(cut, "NavMapReview");
 
@@ -1745,6 +1754,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Press(cut, "NavMapEdit");
 
 		await Assert.That(cut.FindAll(".map-unexplored, .map-remembered, #map-seen-title")).IsEmpty();
+		await Assert.That(cut.FindAll("#map-tab-Seen")).IsEmpty();
 	}
 
 	[Test]
@@ -1756,7 +1766,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
 		await Press(cut, "NavMapEdit");
-		cut.WaitForAssertion(() => cut.Find("#map-seen-title"));
+		await TabAsync(cut, "Seen");
 		await Assert.That(cut.FindAll(".map-unexplored")).IsEmpty();
 
 		async Task Name(string name)
@@ -1934,7 +1944,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
 		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
-		await cut.Find("button[aria-controls=map-land-body]").ClickAsync();
+		await TabAsync(cut, "Land");
+		await Click(cut, "NavMapLandStart");
 		cut.WaitForAssertion(() => cut.Find("#map-land-body"));
 		return cut;
 	}
@@ -1972,7 +1983,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Click(cut, "NavMapLandTakeOut");
 
-		await Assert.That(cut.Find(".map-builder-footer").TextContent).Contains("NavMapChangesWaiting(0)");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
 	}
 
 	[Test]
@@ -2004,7 +2015,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		var said = changes ? "NavMapLandMade" : "NavMapLandSame";
 		cut.WaitForAssertion(() => cut.Find("#map-land-body [role=status]").TextContent.MarkupMatches(said));
-		await Assert.That(cut.Find(".map-builder-footer").TextContent).Contains($"NavMapChangesWaiting({(changes ? 1 : 0)})")
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains($"NavMapChangesWaiting({(changes ? 1 : 0)})")
 			.Because("the ground two places around an item of size 2 is kept, which is the whole area");
 	}
 
@@ -2042,6 +2053,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		await Press(cut, "NavMapEdit");
+		await TabAsync(cut, "Items");
 		await Press(cut, "NavMapItemAdd");
 		cut.WaitForAssertion(() => cut.Find(".map-picker-picture"));
 		return cut;
@@ -2061,8 +2073,9 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await ItemsAsync();
 		await Press(cut, "NavMapItemClose");
-		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		await TabAsync(cut, "Map");
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
+		await Click(cut, "NavMapSettingsAddType");
 		var type = cut.FindComponents<MudBlazor.MudTextField<string>>().Last(field => field.Instance.Label == "NavMapSettingsType");
 		await type.Find("input").InputAsync("forest");
 		await Press(cut, "NavMapTileChoose");
@@ -2071,7 +2084,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll(".map-tile-choice .map-picker-picture").First(picture => picture.TextContent.Contains("Mill")).ClickAsync();
 		await Assert.That(cut.FindAll(".map-tile-choice .map-picker")).IsEmpty();
 		await Assert.That(cut.Find(".map-tile-choice strong").TextContent).IsEqualTo("Mill");
-		await Press(cut, "NavMapSettingsSetType");
+		await Click(cut, "NavMapAddToPlan");
 
 		cut.WaitForAssertion(() =>
 		{
@@ -2171,6 +2184,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await ItemsAsync();
 		await Press(cut, "NavMapItemClose");
+		await TabAsync(cut, "Land");
 		await Press(cut, "NavMapTerrainChoose");
 		await cut.FindAll(".map-picker-picture").Single(picture => picture.TextContent.Trim() == "Grass").ClickAsync();
 		await Press(cut, "NavMapPaint");
@@ -2264,7 +2278,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(nudged).IsEqualTo("item:0,0");
 		await Click(cut, "NavMapItemRemove");
 
-		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(0)");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
 	}
 
 	[Test]
@@ -2280,7 +2294,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await cut.Find("[aria-label=NavMapLevelUp]").ClickAsync();
 
-		cut.WaitForAssertion(() => cut.Find("#map-place-title").TextContent.Contains("NavMapPlaceAt(0, 1, 1)"));
+		cut.WaitForAssertion(() => cut.Find(".map-builder-head").TextContent.MarkupMatches("NavMapPlaceAt(0, 1) NavMapLevel(1)"));
 		cut.WaitForAssertion(() => AssertPlaceNameEmpty(cut));
 	}
 
@@ -2328,7 +2342,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 		await cut.Find(".map-room--place").ClickAsync();
-		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(1, 0, 0)");
+		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(1, 0)");
 		var selects = cut.FindComponents<MudBlazor.MudSelect<string>>();
 		await cut.InvokeAsync(() => selects[0].Instance.ValueChanged.InvokeAsync("sw"));
 		await Assert.That(cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.Value).IsEqualTo(MapWallKinds.Wall)
@@ -2349,7 +2363,6 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindComponents<MudBlazor.MudSelect<string>>()[0].Instance.Value).IsEqualTo("ne")
 			.Because("north is a corner on a pointy hex map, not a side");
 		await cut.InvokeAsync(() => cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.ValueChanged.InvokeAsync(MapWallKinds.Wall));
-		await Click(cut, "NavMapSetSide");
 		await Click(cut, "NavMapReview");
 		await Assert.That(cut.FindAll(".map-review-commands").Select(commands => commands.TextContent))
 			.IsEquivalentTo(["@world/wall #63/1,0,0/ne=wall"]);
@@ -2397,7 +2410,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 		await cut.Find(".map-room--place").ClickAsync();
 
-		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(3, 0, 0)");
+		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(3, 0)");
 		await Assert.That(cut.FindAll(".map-builder-list li").Select(item => item.TextContent.Replace("NavMapUnlink", "").Trim()))
 			.IsEquivalentTo(["NavMapWayLeads(Back, 0,0,0)", "NavMapWayLeads(Shrine Path, 0,3,0) · NavMapSideStatewall"]);
 		var selects = cut.FindComponents<MudBlazor.MudSelect<string>>();
@@ -2406,7 +2419,6 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.Value).IsEqualTo(MapWallKinds.Wall);
 		await Assert.That(cut.FindComponents<MudBlazor.MudTextField<string>>().Select(field => field.Instance.Value)).Contains("Brambles.");
 		await cut.InvokeAsync(() => cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.ValueChanged.InvokeAsync("open"));
-		await Click(cut, "NavMapSetWay");
 
 		var names = cut.FindComponents<MudBlazor.MudTextField<string>>().Single(field => field.Instance.Label == "NavMapWayNames");
 		await cut.InvokeAsync(() => names.Instance.ValueChanged.InvokeAsync("Ridgeway;ridge"));
@@ -2443,7 +2455,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.Value).IsEqualTo(MapWallKinds.Lock)
 			.Because("the map source lists the up side of the place below as this place's down side");
 		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapSideLockNote");
-		await Click(cut, "NavMapSetSide");
+		await cut.InvokeAsync(() => cut.FindComponents<MudBlazor.MudSelect<string>>()[1].Instance.ValueChanged.InvokeAsync(MapWallKinds.Lock));
 		await Click(cut, "NavMapReview");
 		await Assert.That(cut.FindAll(".map-review-commands").Select(commands => commands.TextContent))
 			.IsEquivalentTo(["@world/wall #59/0,1,0/d=lock,A trapdoor."]).Because("setting it again keeps the side locked, and its key");
@@ -2479,18 +2491,18 @@ public class WorldMapPageTests : TrackingBunitContext
 		return cut;
 	}
 
-	private static AngleSharp.Dom.IElement HeaderButton(IRenderedComponent<Bunit.Rendering.ContainerFragment> cut, string label) =>
-		cut.FindAll("button").First(button => button.TextContent.Trim() == label && button.Closest(".map-builder") is null);
+	private static AngleSharp.Dom.IElement BarButton(IRenderedComponent<Bunit.Rendering.ContainerFragment> cut, string label) =>
+		cut.FindAll(".map-editbar button").Single(button => button.TextContent.Trim() == label);
 
 	[Test]
-	public async Task APlanCanBeReviewedFromTheHeader()
+	public async Task APlanIsReviewedFromTheBarOverThePage()
 	{
 		var cut = await PlannedAsync();
 
-		await HeaderButton(cut, "NavMapReview").ClickAsync();
+		await BarButton(cut, "NavMapReview").ClickAsync();
 
-		await Assert.That(cut.Find(".map-review-commands").TextContent).Contains("@dig Boathouse")
-			.Because("the review sits at the foot of a long panel, so the header offers it too");
+		await Assert.That(cut.Find(".map-review-commands").TextContent).Contains("@dig Boathouse");
+		await Assert.That(BarButton(cut, "NavMapReview").HasAttribute("disabled")).IsTrue().Because("the plan is under review already");
 	}
 
 	[Test]
@@ -2498,15 +2510,15 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await PlannedAsync();
 
-		await cut.StartClickAsync(HeaderButton(cut, "NavMapDiscard"));
+		await cut.StartClickAsync(BarButton(cut, "NavMapDiscard"));
 		cut.WaitForAssertion(() => cut.Find(".mud-dialog"), TimeSpan.FromSeconds(5));
 		await Assert.That(cut.Find(".mud-dialog").TextContent).Contains("NavMapUnappliedBody(Harbour works)");
 		await cut.FindAll(".mud-dialog button").Single(button => button.TextContent.Trim() == "Cancel").ClickAsync();
 		cut.WaitForState(() => cut.FindAll(".mud-dialog").Count == 0, TimeSpan.FromSeconds(5));
-		await Assert.That(cut.Find(".map-builder-footer").TextContent).Contains("NavMapChangesWaiting(1)")
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(1)")
 			.Because("Cancel keeps the plan");
 
-		await cut.StartClickAsync(HeaderButton(cut, "NavMapDiscard"));
+		await cut.StartClickAsync(BarButton(cut, "NavMapDiscard"));
 		cut.WaitForAssertion(() => cut.Find(".mud-dialog"), TimeSpan.FromSeconds(5));
 		await cut.FindAll(".mud-dialog button").Single(button => button.TextContent.Trim() == "NavMapDiscard").ClickAsync();
 		cut.WaitForState(() => cut.FindAll(".map-builder").Count == 0, TimeSpan.FromSeconds(5));
@@ -2543,8 +2555,9 @@ public class WorldMapPageTests : TrackingBunitContext
 		return history();
 	}
 
+	/// <summary>Presses a button of the editor's panel or of the bar over the page.</summary>
 	private static Task Click(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
-		cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == label).ClickAsync();
+		cut.FindAll(".map-builder button, .map-editbar button").First(button => button.TextContent.Trim() == label).ClickAsync();
 
 	[Test]
 	public async Task ABuilderRenamesAndDescribesARoomFromItsOwnDescription()
@@ -2553,10 +2566,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll("button.map-room").First(room => room.TextContent.Trim() == "Lighthouse").ClickAsync();
 
 		cut.WaitForState(() => cut.Find(".map-builder textarea").GetAttribute("value") == "Whitewashed.\nA lamp above.");
-		await cut.Find(".map-builder input").InputAsync("Old light");
-		await Click(cut, "NavMapSetName");
+		await cut.Find(".map-builder input").ChangeAsync("Old light");
 		await cut.Find(".map-builder textarea").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "Whitewashed.\nThe lamp is out." });
-		await Click(cut, "NavMapSetDescription");
 		await Click(cut, "NavMapReview");
 
 		await Assert.That(cut.FindAll(".map-review-commands").Select(commands => commands.TextContent)).IsEquivalentTo(
@@ -2571,9 +2582,11 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = await EditWorksAsync();
 		await cut.FindAll("button.map-room").First(room => room.TextContent.Trim() == "Lighthouse").ClickAsync();
 
-		await Assert.That(cut.FindAll(".map-builder-list li").Count(item => item.TextContent.Contains("NavMapRename"))).IsEqualTo(1)
+		await Assert.That(cut.FindAll(".map-builder-list [aria-label^=NavRowMore]")).Count().IsEqualTo(1)
 			.Because("the builder does not control the way up");
-		await Click(cut, "NavMapRename");
+		await cut.Find(".map-builder-list [aria-label^=NavRowMore]").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".kit-rowmenu-item"));
+		await cut.FindAll(".kit-rowmenu-item").Single(item => item.TextContent.Trim() == "NavMapRename").ClickAsync();
 		await cut.FindAll(".map-builder-list input").Single().InputAsync("Seaward;sea");
 		await cut.FindAll(".map-builder-list button").First(button => button.TextContent.Trim() == "NavMapSetName").ClickAsync();
 		await Assert.That(cut.Find(".map-builder").TextContent).Contains("Seaward");
@@ -2591,6 +2604,151 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll(".map-review-commands").Select(commands => commands.TextContent)).IsEquivalentTo(
 			["@name #31=Seaward;sea", "@open South;s=#10,Lighthouse steps;steps,#11"]);
+	}
+
+	[Test]
+	public async Task RoomsCanBeAddedOnTheMapTabWhileARoomIsChosen()
+	{
+		var cut = await EditWorksAsync();
+		await cut.Find(".map-room--here").ClickAsync();
+		await Assert.That(cut.FindAll("#map-tray-title")).IsEmpty();
+
+		await TabAsync(cut, "Map");
+
+		await Assert.That(cut.FindAll("#map-tray-title")).Count().IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task ChoosingAPlaceOpensItsFieldsExceptOnATabThatUsesThePlace()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld"));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Press(cut, "NavMapEdit");
+		await Assert.That(Shown()).IsEqualTo("map-tab-Chosen");
+
+		await TabAsync(cut, "Map");
+		await PlaceAsync(cut, 1, 0);
+		await Assert.That(Shown()).IsEqualTo("map-tab-Chosen");
+		await Assert.That(cut.Find("#map-place-title").TextContent).IsEqualTo("NavMapPlaceAt(1, 0)");
+
+		await TabAsync(cut, "Map");
+		await PlaceAsync(cut, 1, 0);
+		await Assert.That(Shown()).IsEqualTo("map-tab-Chosen").Because("the place already chosen was chosen again");
+
+		await TabAsync(cut, "Land");
+		await PlaceAsync(cut, 0, 0);
+		await Assert.That(Shown()).IsEqualTo("map-tab-Land").Because("a place is chosen there to paint it");
+
+		await cut.Find("#map-tab-Land").KeyDownAsync(new KeyboardEventArgs { Key = "Home" });
+		await Assert.That(Shown()).IsEqualTo("map-tab-Chosen");
+
+		string Shown() => cut.FindAll("[role=tab][aria-selected=true]").Single().Id!;
+	}
+
+	[Test]
+	public async Task ARoomNameTheGameWouldRefuseIsNotPlanned()
+	{
+		var cut = await EditWorksAsync();
+		await cut.FindAll("button.map-room").First(room => room.TextContent.Trim() == "Lighthouse").ClickAsync();
+
+		await cut.Find(".map-builder input").ChangeAsync("Old [light]");
+
+		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapNameCharacter");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
+		await Assert.That(cut.FindAll(".map-editbar button").Single(button => button.TextContent.Trim() == "NavMapReview").HasAttribute("disabled")).IsTrue();
+	}
+
+	private (IRenderedComponent<MapSettings> Settings, MapPlan Plan) PictureSettings(string? reality = null)
+	{
+		Arrange();
+		var plan = new MapPlan(WorldMapApiHandler.IsleWorksMap with { Reality = reality });
+		var settings = Render<MapSettings>(parameters => parameters
+			.Add(p => p.Plan, plan)
+			.Add(p => p.Folds, ["name"]));
+		return (settings, plan);
+	}
+
+	private static async Task ChooseLibraryPictureAsync(IRenderedComponent<MapSettings> settings)
+	{
+		await settings.Find("[aria-label=NavMapSettingsLibrary]").ClickAsync();
+		settings.WaitForAssertion(() => settings.Find(".map-settings-tile"));
+		// Not awaited: the click ends only once the picture's size has been read.
+		_ = settings.Find(".map-settings-tile").ClickAsync();
+	}
+
+	[Test]
+	public async Task ThePictureOfOneRealityLeavesTheSizeOfTheMapAlone()
+	{
+		var (settings, plan) = PictureSettings("umbra");
+		var size = JSInterop.Setup<double[]?>("SharpMUSH.imageSize", _ => true).SetResult([1600, 900]);
+
+		await ChooseLibraryPictureAsync(settings);
+
+		settings.WaitForState(() => plan.Changes.Count > 0);
+		await Assert.That(size.Invocations).IsEmpty();
+		await Assert.That(plan.Preview().Backdrop).IsEqualTo("/api/wiki-assets/8/chart.png");
+		await Assert.That(plan.Preview().Size!).IsEquivalentTo([900.0, 640.0]);
+	}
+
+	[Test]
+	public async Task ASizeTypedWhileThePictureIsReadIsKept()
+	{
+		var (settings, plan) = PictureSettings();
+		var size = JSInterop.Setup<double[]?>("SharpMUSH.imageSize", _ => true);
+		await ChooseLibraryPictureAsync(settings);
+		settings.WaitForState(() => size.Invocations.Count == 1);
+
+		await settings.FindComponents<MudNumericField<double?>>()[0].Find("input").ChangeAsync("800");
+		size.SetResult([1600, 900]);
+		await settings.InvokeAsync(() => { });
+
+		await Assert.That(plan.Preview().Size!).IsEquivalentTo([800.0, 640.0]);
+	}
+
+	[Test]
+	public async Task APictureChosenForTheMapGivesItItsSize()
+	{
+		var (settings, plan) = PictureSettings();
+		JSInterop.Setup<double[]?>("SharpMUSH.imageSize", _ => true).SetResult([1600, 900]);
+
+		await ChooseLibraryPictureAsync(settings);
+
+		settings.WaitForState(() => plan.Preview().Size is [1600, 900]);
+	}
+
+	[Test]
+	public async Task DetailsOpenOnOneMapAreClosedOnTheNext()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await cut.Find(".map-room--place").ClickAsync();
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).HasSingleItem();
+
+		cut.Render(parameters => parameters.Add(p => p.Id, 50));
+
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).IsEmpty();
+	}
+
+	[Test]
+	public async Task TheDetailsOfAPlaceCloseByTheirButtonAndByEscape()
+	{
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+
+		await cut.Find(".map-room--place").ClickAsync();
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).HasSingleItem();
+		await cut.Find(".map-details [aria-label=NavMapPaletteClose]").ClickAsync();
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).IsEmpty();
+
+		await cut.Find(".map-room--place").ClickAsync();
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).HasSingleItem();
+		await cut.Find(".map-sheet").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+		await Assert.That(cut.FindAll(".map-details:not(.map-details--waiting)")).IsEmpty();
 	}
 
 	[Test]
@@ -2628,7 +2786,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await EditWorksAsync();
 		await cut.FindAll("button.map-room").First(room => room.TextContent.Trim() == "Lighthouse").ClickAsync();
-		await Click(cut, "NavMapSetPlace");
+		await cut.Find(".map-builder-x input").ChangeAsync("5");
 		await Click(cut, "NavMapReview");
 		await Click(cut, "NavMapApply(1)");
 
@@ -2692,7 +2850,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.FindAll(".map-builder button").First(button => button.TextContent.Trim() == "NavMapMoveHere(Lighthouse)").ClickAsync();
 
 		await Assert.That(cut.Find(".map-builder-x input").GetAttribute("value")).IsEqualTo("1").Because("the fields follow the room");
-		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(1)");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(1)");
 		await Assert.That(_api.Commands).IsEmpty();
 	}
 
@@ -2709,7 +2867,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll("button.map-room[data-map-drag]")).Count().IsEqualTo(3).Because("each room of the builder's on the level on show may be dragged, the shed waiting below the map too");
 		await cut.InvokeAsync(() => canvas.Instance.Dragged("#11", 2.4 * MapLayout.Cell * zoom, 0));
 
-		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(1)");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(1)");
 		await Assert.That(cut.Find("[role=status][aria-live=polite]").TextContent).IsEqualTo("NavMapMovedTo(Lighthouse, 2, 1)")
 			.Because("the move is read out, to the nearest cell");
 		await Assert.That(_api.Commands).IsEmpty();
@@ -2726,7 +2884,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await cut.InvokeAsync(() => canvas.Instance.Dragged("#11", 0, MapLayout.Cell * canvas.Instance.Zoom));
 
-		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(0)");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
 		await Assert.That(cut.Find("[role=status][aria-live=polite]").TextContent).IsEqualTo("NavMapTaken(Lighthouse)");
 	}
 
@@ -2746,7 +2904,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.Find(".map-builder-x input").GetAttribute("value")).IsEqualTo("1");
 		await Assert.That(cut.Find("[role=status][aria-live=polite]").TextContent).IsEqualTo("NavMapResizedTo(Lighthouse, 2, 1)");
-		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(2)").Because("a place and a size");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(2)").Because("a place and a size");
 	}
 
 	[Test]
@@ -2761,7 +2919,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.InvokeAsync(() => canvas.Instance.Nudged("#60", 0, 0, big: false, resize: true));
 		await cut.InvokeAsync(() => canvas.Instance.Nudged("#60", 1, 0, big: false, resize: true));
 
-		await Assert.That(cut.Find(".map-builder").TextContent).Contains("NavMapChangesWaiting(0)").Because("Ford has no size to change");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)").Because("Ford has no size to change");
 	}
 
 	[Test]
@@ -2885,6 +3043,10 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(frame.State.Level).IsEqualTo(1);
 		await Assert.That(frame.State.Place).IsEqualTo(new MapViewPlace(0, 0, 1));
 		await Assert.That(frame.State.Room).IsNull();
+
+		await cut.Find(".map-details [aria-label=NavMapPaletteClose]").ClickAsync();
+		await Assert.That(cut.FindAll(".map-room-panel")).IsEmpty();
+		await Assert.That(frame.State.Place).IsNull();
 	}
 
 	[Test]
@@ -3063,11 +3225,13 @@ public class MapLayoutTests
 			[new("#1", "Gate", [5, 5, 0], null), new("#2", "Road", null, null), new("#3", "Loft", null, null)],
 			[Exit(10, "n", "#1", "#2"), Exit(11, "up", "#2", "#3")]));
 		var hall = new MapLayout(Map(MapKinds.Coordinates, [new("#1", "Hall", [2, 3, 0], [2, 3])], []));
+		var yard = new MapLayout(Map(MapKinds.Coordinates, [new("#1", "Yard", [0, 0, 0], [1, 1])], []));
 		var square = new MapLayout(Map(MapKinds.Graph, [new("#1", "Square", [200, 100], null)], []));
 
 		await Assert.That(compass.Spot(compass.Rooms["#2"])).IsEqualTo((5.0, 6.0, 0)).Because("Road has no cell stored; its exit puts it there");
 		await Assert.That(compass.Spot(compass.Rooms["#3"])).IsEqualTo((5.0, 6.0, 1));
 		await Assert.That(hall.Spot(hall.Rooms["#1"])).IsEqualTo((2.0, 3.0, 0)).Because("a room's spot is its south-west cell");
+		await Assert.That(double.IsNegative(yard.Spot(yard.Rooms["#1"]).Y)).IsFalse().Because("the Y field would show -0");
 		await Assert.That(square.Spot(square.Rooms["#1"])).IsEqualTo((200.0, 100.0, 0));
 	}
 

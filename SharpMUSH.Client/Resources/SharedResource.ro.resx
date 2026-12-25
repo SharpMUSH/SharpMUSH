@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Arată camera</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Setează poziția</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Șterge poziția</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Șterge poziția: {0}</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Setează dimensiunea</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Setează numele</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Setează descrierea</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Descriere</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Mergi acolo</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Setările hărții</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Arată</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Ascunde</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Numele hărții</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Niciuna</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Mută</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>O hartă din altă hartă apare pe ea ca o regiune care se poate deschide.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Se deschide la nivelul</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Setează</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Imagine</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Fără pictogramă</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Setează tipul</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Dă un nume tipului.</value>
@@ -7688,7 +7661,7 @@
     <value>Deschide ieșirile de direcție</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Locul {0},{1},{2}</value>
+    <value>Locul {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Numele locului</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Ce i se spune jucătorului refuzat</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Setează latura</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Setează drumul</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Scoate camera plasată de pe {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Plasează camera</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Trage o cameră pentru a o muta sau un colț al camerei alese pentru a-i schimba mărimea. De la tastatură, săgețile mută camera aleasă (mai departe cu Shift), iar Ctrl+Shift cu săgețile îi schimbă mărimea.</value>
@@ -11250,9 +11214,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Blochează vederea</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Setează vederea</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Umbrește ce nu se vede de aici</value>
   </data>
@@ -11630,6 +11591,60 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Imaginile hărții sunt ascunse cât timp mutați camere sau modificați ieșiri. Aplicați modificările pentru a le vedea desenate.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Selecție</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Explorat</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Hartă</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Alege un loc de pe hartă ca să-i schimbi numele, laturile sau camera care se află acolo.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Laturi</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Drumuri</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Cameră și vizibilitate</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Pictează terenul</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>De la x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>De la y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Ieșiri de direcție</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Alege zona și setările</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Adaugă un tip</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Nume și mărime</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Set de dale și culori</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Dă un nume hărții.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Categorie</value>

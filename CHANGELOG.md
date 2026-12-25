@@ -124,6 +124,13 @@ Two version numbers matter:
 
 ### Changed
 
+- The World map page gives the map more room. The details of a room or place open over the map, on the side away from what
+  you chose, and close with a button or Escape. On a phone they are under the map. The zoom buttons are on the map.
+- Edit map has one bar with the number of changes waiting, **Discard changes** and **Review and apply**. It stays in view as
+  the page scrolls. The controls beside the map are in tabs: Selection, Items, Land, Explored and Map. A name, a position, a
+  size or a side joins the plan when you leave its field, without a button for each one. The Map tab has the map's settings
+  in sections that open and close, the rooms you can add, and what the checks found.
+- On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
   its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an

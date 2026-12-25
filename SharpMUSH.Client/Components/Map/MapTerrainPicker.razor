@@ -4,9 +4,11 @@
 @* The terrain types of a painted map to choose from, each shown as the map's tile set draws it. Nothing on a map without one. *@
 @if (_set is { } set)
 {
-    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Terrain" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">
-        @Loc[_open ? "NavMapItemClose" : "NavMapTerrainChoose"]
-    </MudButton>
+    <div>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Terrain" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">
+            @Loc[_open ? "NavMapItemClose" : "NavMapTerrainChoose"]
+        </MudButton>
+    </div>
     @if (_open)
     {
         <MapPicturePicker First="@MapPictureShelf.Terrains(set, Legend, Pictures, Loc["NavMapTerrainTypes"], set.Name)" Chosen="@Value.Trim().ToLowerInvariant()" OnChoose="picture => ValueChanged.InvokeAsync(picture.Name)" />

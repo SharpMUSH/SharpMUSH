@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Mostrar a sala</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Definir posição</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Remover posição</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Remover a posição de {0}</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Definir tamanho</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Definir nome</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Definir descrição</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Descrição</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Ir até lá</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Configurações do mapa</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Mostrar</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Ocultar</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Nome do mapa</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Nenhum</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Mover</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>Um mapa dentro de outro aparece nele como uma região que se pode abrir.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Abre no nível</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Definir</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Imagem</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Sem ícone</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Definir tipo</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Dê um nome ao tipo.</value>
@@ -7688,7 +7661,7 @@
     <value>Abrir as saídas de direção</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Lugar {0},{1},{2}</value>
+    <value>Lugar {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Nome do lugar</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>O que o jogador recusado lê</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Definir lado</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Definir caminho</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Tirar a sala colocada de {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Colocar sala</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Arraste uma sala para movê-la, ou um canto da sala escolhida para redimensioná-la. Pelo teclado, as setas movem a sala escolhida (mais longe com Shift) e Ctrl+Shift com as setas a redimensiona.</value>
@@ -11250,9 +11214,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Tapa a visão</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Definir visão</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Escurecer o que não se vê daqui</value>
   </data>
@@ -11630,6 +11591,60 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>As imagens do mapa ficam ocultas enquanto você move salas ou altera saídas. Aplique as alterações para vê-las desenhadas.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Seleção</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Terreno</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Explorado</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Mapa</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Escolha um lugar no mapa para mudar o nome, os lados ou a sala que fica ali.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Lados</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Caminhos</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Sala e visibilidade</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Pintar terreno</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>De x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>De y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Saídas de direção</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Escolher a área e as configurações</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Adicionar um tipo</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Nome e tamanho</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Conjunto de blocos e cores</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Dê um nome ao mapa.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Categoria</value>

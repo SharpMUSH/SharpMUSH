@@ -14,6 +14,20 @@ public class MapPlanTests
 	private static IEnumerable<string> Commands(MapChange change) => change.Steps.Select(step => step.Command);
 
 	[Test]
+	public async Task ANamePutBackIsNoChange()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		plan.Rename("#10", "Pier");
+		plan.RenameMap("Docks");
+		await Assert.That(plan.Changes.Count).IsEqualTo(2);
+
+		plan.Rename("#10", "Quay");
+		plan.RenameMap(plan.Map.Map.Name);
+
+		await Assert.That(plan.Changes).IsEmpty();
+	}
+
+	[Test]
 	public async Task PlacingARoomTwiceIsOneChange()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
