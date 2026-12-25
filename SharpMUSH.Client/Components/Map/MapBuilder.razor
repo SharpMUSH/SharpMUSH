@@ -1101,6 +1101,7 @@
                                   HelperText="@Loc["NavMapTerrainNote"]" Error="@(!PaintTypeValid)" />
                     <MudButton Variant="Variant.Outlined" Disabled="@(!PaintTypeValid || PaintTooLarge)" OnClick="PaintAsync">@Loc["NavMapPaint"]</MudButton>
                 </div>
+                <MapTerrainPicker @bind-Value="_paintType" Shelf="Shelf" Tiles="Layout.Map.Tiles" Legend="Layout.Map.Legend" />
                 @if (Layout.Map.Legend.Count > 0)
                 {
                     <div class="map-builder-row" role="group" aria-label="@Loc["NavMapTerrainTypes"]">

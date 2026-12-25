@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Ta bort bilden</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Bild från en annan uppsättning</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Sätt {1} på plats {0}</value>
   </data>
@@ -11630,5 +11627,77 @@
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Din markör sparades inte: {0}</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Alla</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Taggar</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Bilder: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Rensa filter</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Ord som bilden kan hittas med, avgränsade med kommatecken</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Högst {0} taggar. Varje tagg har högst {1} tecken: bokstäverna a till z, siffror och bindestreck.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Underlag i den här kartans rutuppsättning</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Välj en bild</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Välj terräng efter bild</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Mark</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Vatten</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Vägar</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Växter</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Klippor</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Bostäder</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Byggnader</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Monument</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Möbler</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Fordon</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Föremål</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Rymden</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Övrigt</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Ta bort</value>
   </data>
 </root>

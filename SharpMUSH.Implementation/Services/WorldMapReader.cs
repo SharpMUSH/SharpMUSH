@@ -475,13 +475,13 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var changed = (tried ?? new Dictionary<string, string>()).Where(picture => MapPaletteSpec.IsId(picture.Key)).Take(MapPictureSpec.Most * 2)
 			.DistinctBy(picture => picture.Key.ToLowerInvariant()).ToDictionary(picture => picture.Key.ToLowerInvariant(), picture => picture.Value);
 		foreach (var (id, text) in changed)
-			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
+			if (MapPictureSpec.Read(text ?? "") is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec.Drawn));
 		var seen = new HashSet<int>();
 		for (AnySharpObject? at = map; at is not null && seen.Count < MaxDepth && seen.Add(at.Object().DBRef.Number); at = await ParentMapAsync(at, ct))
 		{
 			var own = seen.Count == 1;
 			foreach (var (id, text, _) in await OwnTextsAsync(at, PicturesAttribute, shown, MapPictureSpec.Most))
-				if (!(own && changed.ContainsKey(id)) && MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec));
+				if (!(own && changed.ContainsKey(id)) && MapPictureSpec.Read(text) is MapPictureSpec spec) pictures.TryAdd(id, new(id, spec.Drawn));
 		}
 
 		return [.. pictures.Values.Take(MapPictureSpec.Most)];

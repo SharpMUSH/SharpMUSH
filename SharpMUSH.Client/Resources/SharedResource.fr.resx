@@ -10480,9 +10480,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Supprimer l’image</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Image d’un autre jeu</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Mettre {1} sur le lieu {0}</value>
   </data>
@@ -10944,5 +10941,77 @@
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Votre repère n’a pas été enregistré : {0}</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Catégorie</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Toutes</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Étiquettes</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Images : {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Effacer les filtres</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Mots pour retrouver l'image, séparés par des virgules</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>{0} étiquettes au plus. Chacune compte au plus {1} caractères : lettres de a à z, chiffres et traits d'union.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Terrains du jeu de tuiles de cette carte</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Choisir une image</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Choisir le terrain par son image</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Sol</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Eau</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Routes</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Plantes</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Rochers</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Habitations</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Bâtiments</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Monuments</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Mobilier</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Véhicules</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Objets</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Espace</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Autres</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Retirer</value>
   </data>
 </root>

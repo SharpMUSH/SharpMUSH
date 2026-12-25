@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Izbriši sliku</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Slika iz drugog skupa</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Stavi {1} na mjesto {0}</value>
   </data>
@@ -11630,5 +11627,77 @@
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Tvoja oznaka nije spremljena: {0}</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Kategorija</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Sve</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Oznake</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Slike: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Očisti filtre</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Riječi po kojima se slika može pronaći, odvojene zarezima</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Najviše {0} oznaka. Svaka ima najviše {1} znakova: slova od a do z, znamenke i crtice.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Podloge iz skupa pločica ove karte</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Odaberi sliku</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Odaberi teren prema slici</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Tlo</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Voda</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Ceste</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Biljke</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Stijene</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Kuće</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Zgrade</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Spomenici</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Namještaj</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Vozila</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Predmeti</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Svemir</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Ostalo</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Ukloni</value>
   </data>
 </root>

@@ -52,6 +52,7 @@ public class MapItemTextTests
 	[Arguments("""{"picture":"/api/wiki-assets/ab/hall.png","depth":1.25}""")]
 	[Arguments("""{"picture":"/api/wiki-assets/ab/isle.png","depth_picture":"/api/wiki-assets/cd/isle-depth.png","float":0.75}""")]
 	[Arguments("""{"picture":"/api/wiki-assets/ab/isle.png","depth":2,"depth_picture":"/api/wiki-assets/cd/isle-depth.png"}""")]
+	[Arguments("""{"picture":"/api/wiki-assets/ab/boat.png","name":"Long Boat","category":"vehicles","tags":["wooden","sea"]}""")]
 	public async Task AMapsOwnPictureReadsBackTheSame(string text) => await Assert.That(MapPictureSpec.Read(text).Expect<MapPictureSpec>().Write()).IsEqualTo(text);
 
 	[Test]
@@ -65,6 +66,17 @@ public class MapItemTextTests
 	[Arguments("""{"picture":"/api/wiki-assets/ab/b.png","frames":3}""", "'frames' is 1, 2 or 4.")]
 	[Arguments("""{"picture":"/api/wiki-assets/ab/b.png","size":3}""", "A picture has no 'size'")]
 	[Arguments("""{"picture":"/api/wiki-assets/ab/b.png","picture":"x"}""", "This names a field twice.")]
+	[Arguments("""{"picture":"/api/wiki-assets/ab/b.png","category":"boats"}""", "'category' is one of ground, water, roads, plants")]
+	[Arguments("""{"picture":"/api/wiki-assets/ab/b.png","tags":"boat"}""", "'tags' is a list of words")]
+	[Arguments("""{"picture":"/api/wiki-assets/ab/b.png","tags":["long boat"]}""", "'long boat' is not a tag")]
 	[Arguments("{", "This is not JSON")]
 	public async Task AMistakeInAPictureIsNamed(string text, string message) => await Assert.That(MapPictureSpec.Read(text).Expect<Error<string>>().Value).Contains(message);
+
+	[Test]
+	public async Task ACategoryAndTagsDoNotChangeHowAPictureIsDrawn()
+	{
+		MapPictureSpec Read(string more) => MapPictureSpec.Read($$"""{"picture":"/api/wiki-assets/ab/boat.png"{{more}}}""").Expect<MapPictureSpec>();
+
+		await Assert.That(Read(""","category":"vehicles","tags":["sea"]""").Drawn).IsEqualTo(Read("").Drawn);
+	}
 }

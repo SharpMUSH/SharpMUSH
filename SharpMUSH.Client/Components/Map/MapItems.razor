@@ -74,7 +74,7 @@
     }
     @if (_open)
     {
-        <MapPicturePicker Shelf="Shelf" Own="Own" Chosen="@(TilePictureName.Read(Tool.Tile) is { } armed ? $"{armed.Set}/{armed.Picture}" : null)" OnChoose="picture => TakeAsync(Pinned(picture))" />
+        <MapPicturePicker Shelf="Shelf" First="@(Own is { } mine ? [mine] : [])" Chosen="@(TilePictureName.Read(Tool.Tile) is { } armed ? $"{armed.Set}/{armed.Picture}" : null)" OnChoose="picture => TakeAsync(Pinned(picture))" />
     }
 
     @if (Here is { Count: > 0 } here)
@@ -153,8 +153,11 @@
     {
         public OwnPicture() { }
 
-        public OwnPicture(string id, MapPictureSpec spec) => 
+        public OwnPicture(string id, MapPictureSpec spec)
+        {
             (Id, Name, Address, Tiles, Frames, Depth, DepthAddress, Float) = (id, spec.Name ?? id, spec.Asset, spec.Tiles, spec.Frames, spec.Depth, spec.DepthAsset ?? "", spec.Float);
+            (Category, Tags) = (spec.Category ?? "", string.Join(", ", spec.Tags));
+        }
 
         /// <summary>What it is kept under; null for a new one.</summary>
         public string? Id { get; }
@@ -166,7 +169,22 @@
         public string DepthAddress { get; set; } = "";
         public double Float { get; set; }
 
-        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames, Depth, DepthAddress.Trim() is { Length: > 0 } depth ? depth : null, Float).Write());
+        /// <summary>One of <see cref="TileCategories.Named"/>; empty for none.</summary>
+        public string Category { get; set; } = "";
+
+        /// <summary>The tags as they are typed, with commas between them.</summary>
+        public string Tags { get; set; } = "";
+
+        private IReadOnlyList<string> TagList => [.. Tags.ToLowerInvariant().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(tag => string.Join('-', tag.Split(' ', StringSplitOptions.RemoveEmptyEntries))).Distinct(StringComparer.Ordinal)];
+
+        public bool BadTags => TagList is var tags && (tags.Count > TileCategories.MostTags || !tags.All(TileCategories.IsTag));
+
+        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames, Depth, DepthAddress.Trim() is { Length: > 0 } depth ? depth : null, Float)
+        {
+            Category = Category.Length > 0 ? Category : null,
+            Tags = TagList,
+        }.Write());
     }
 
     private MapPictureGroup? Own => Tiles is { } tiles ? MapPictureShelf.Own(tiles, Loc["NavMapItemOwn"]) : null;
@@ -242,6 +260,17 @@
                 <MudNumericField T="double" @bind-Value="picture.Tiles" Label="@Loc["NavMapItemOwnWidth"]" Variant="Variant.Outlined"
                                  Min="MapPictureSpec.LeastTiles" Max="MapPictureSpec.MostTiles" Step="0.25" Immediate="true" />
             </div>
+            <div class="map-items-row map-items-row--top">
+                <MudSelect T="string" @bind-Value="picture.Category" Label="@Loc["NavMapItemCategory"]" Variant="Variant.Outlined" Dense="true">
+                    <MudSelectItem T="string" Value="@("")">@Loc[$"NavMapCategory{TileCategories.Other}"]</MudSelectItem>
+                    @foreach (var category in TileCategories.Named)
+                    {
+                        <MudSelectItem T="string" Value="@category">@Loc[$"NavMapCategory{category}"]</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" @bind-Value="picture.Tags" Label="@Loc["NavMapItemTags"]" HelperText="@Loc["NavMapItemOwnTagsNote"]"
+                              Error="@picture.BadTags" ErrorText="@Loc["NavMapItemOwnTagsBad", TileCategories.MostTags, TileCategories.TagLength]" Variant="Variant.Outlined" Immediate="true" />
+            </div>
             <div class="map-items-row">
                 <MudNumericField T="double" @bind-Value="picture.Depth" Label="@Loc["NavMapItemOwnDepth"]" Variant="Variant.Outlined"
                                  Min="0" Max="MapPictureSpec.MostDepth" Step="0.25" Immediate="true" />
@@ -254,7 +283,7 @@
                 <p class="map-items-note"><strong>@Loc["NavMapItemOwnDepthFile"]</strong><br />@Loc["NavMapItemOwnDepthFileNote"]</p>
                 <ImageUrlField Label="@Loc["NavMapItemOwnDepthFile"]" Value="@picture.DepthAddress" ValueChanged="address => picture.DepthAddress = address" Accept=".png,.gif,.webp" Placeholder="/api/wiki-assets/…" />
             }
-            @if (picture.Address.Length > 0 && picture.Spec is Error<string>)
+            @if (picture.Address.Length > 0 && !picture.BadTags && picture.Spec is Error<string>)
             {
                 <p class="map-items-problem" role="alert">@Loc["NavMapItemOwnLibrary"]</p>
             }

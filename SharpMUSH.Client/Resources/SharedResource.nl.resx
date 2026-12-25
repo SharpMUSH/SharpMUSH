@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Plaatje verwijderen</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Plaatje uit een andere set</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>{1} op plaats {0} zetten</value>
   </data>
@@ -11630,5 +11627,77 @@
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Je markering is niet opgeslagen: {0}</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Categorie</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Plaatjes: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Filters wissen</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Woorden om het plaatje mee te vinden, gescheiden door komma's</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Hoogstens {0} tags. Elke tag heeft hoogstens {1} tekens: letters a tot en met z, cijfers en koppeltekens.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Ondergronden van de tegelset van deze kaart</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Plaatje kiezen</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Terrein kiezen op plaatje</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Grond</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Water</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Wegen</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Planten</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Rotsen</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Woningen</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Gebouwen</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Monumenten</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Meubels</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Voertuigen</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Voorwerpen</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Ruimte</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Overig</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Verwijderen</value>
   </data>
 </root>

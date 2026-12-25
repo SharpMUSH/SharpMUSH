@@ -65,6 +65,16 @@ public class TileMapPackageTests
 			.Because(string.Join("\n", Errors(Manifest().Replace(good, bad))));
 
 	[Test]
+	[Arguments("category: homes", "category: castles", "'castles' is not a category: it is one of ground, water, roads, plants")]
+	[Arguments("tags: [brick]", "tags: [red brick]", "'red brick' is not a tag: letters, digits and hyphens, at most 24 long.")]
+	[Arguments("tags: [brick]", "tags: [a, b, c, d, e, f, g, h, i, j, k, l, m]", "At most 12 tags.")]
+	public async Task AMistakeInACategoryOrATagIsNamed(string good, string bad, string message)
+	{
+		await Assert.That(Errors(Manifest(sets: SortedSet))).IsEmpty();
+		await Assert.That(Errors(Manifest(sets: SortedSet.Replace(good, bad))).Single()).Contains(message);
+	}
+
+	[Test]
 	public async Task ASetMaySayHowMapsOfRoomsAreDrawn()
 	{
 		var town = Parse(Manifest(sets: RoomsSet())).Expect<ParsedPackageManifest>();
@@ -241,6 +251,46 @@ public class TileMapPackageTests
 		mediator.When(m => m.Send(Arg.Any<SetTileMapsCommand>(), Arg.Any<CancellationToken>()))
 			.Do(call => stored = JsonSerializer.Serialize(call.Arg<SetTileMapsCommand>().Data));
 		return new TileMapService(mediator, new TilePictureCodec(), assets ?? Substitute.For<IWikiAssetService>());
+	}
+
+	[Test]
+	public async Task GroundsAndPicturesAreListedWithTheirCategoriesAndTags()
+	{
+		var world = new World();
+		(await world.ApplyAsync(Manifest(sets: SortedSet))).Expect<PackageApplyResult>();
+
+		var set = (await world.Tiles.ListAsync()).Sets.Single();
+		var pictures = (await world.Tiles.PicturesAsync("small-land/land")).Expect<TilePicturesDto>().Pictures;
+
+		await Assert.That(set.Grounds.Select(ground => $"{ground.Id} {ground.Category} {string.Join(',', ground.Tags)}").ToArray()).IsEquivalentTo(
+			["water water moving", "grass ground ", "forest other moving", "village homes brick,lit", "rock ground ", "road roads "]);
+		await Assert.That(pictures.Select(picture => $"{picture.Id} {picture.Category} {string.Join(',', picture.Tags)}").ToArray()).IsEquivalentTo(
+			["trees plants tall,moving", "house homes brick,lit"]).Because("a picture has the category and the tags of its ground unless it names a category of its own");
+	}
+
+	[Test]
+	public async Task EveryGroundAndRoadHasAPictureOnOneSheet()
+	{
+		var world = new World();
+		(await world.ApplyAsync(Manifest())).Expect<PackageApplyResult>();
+		var set = (await world.Tiles.ListAsync()).Sets.Single();
+
+		await Assert.That(set.GroundPictures).StartsWith("/api/tile-maps/small-land/land/grounds.webp?v=");
+		var sheet = new TilePictureCodec().Read((await world.Tiles.GroundsSheetAsync("small-land/land")).Expect<byte[]>()).Expect<TilePicture>();
+		await Assert.That((sheet.Width, sheet.Height)).IsEqualTo((set.Grounds.Count * TileGroundDto.PictureSide, TileGroundDto.PictureSide));
+		await Assert.That(Has("rock", Rock)).IsTrue();
+		await Assert.That(Has("village", House) && Has("village", Grass)).IsTrue().Because("a house stands on the ground under it");
+		await Assert.That(Has("road", Road) && Has("road", Grass)).IsTrue().Because("a road crosses open land");
+		await Assert.That(await world.Tiles.GroundsSheetAsync("small-land/sea") is NotFound).IsTrue();
+
+		bool Has(string ground, uint colour)
+		{
+			var at = set.Grounds.Index().Single(entry => entry.Item.Id == ground).Index * TileGroundDto.PictureSide;
+			for (var y = 0; y < TileGroundDto.PictureSide; y++)
+				for (var x = at; x < at + TileGroundDto.PictureSide; x++)
+					if (sheet.Pixels.AsSpan((y * sheet.Width + x) * 4, 3).SequenceEqual([(byte)(colour >> 16), (byte)(colour >> 8), (byte)colour])) return true;
+			return false;
+		}
 	}
 
 	[Test]

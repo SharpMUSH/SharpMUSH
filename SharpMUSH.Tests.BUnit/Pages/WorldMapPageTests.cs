@@ -261,8 +261,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>A set that draws forest and not water, in two palettes.</summary>
 	public static readonly TileMapSummaryDto Overworld = new("land/overworld", "Overworld", "land", "/api/tile-maps/land/overworld/preview",
-		[new("woods", ["forest"]), new("grass", ["grass"])], [new("day", "Day"), new("night", "Night")])
-	{ Rooms = true };
+		[new("woods", ["forest"]) { Category = "plants" }, new("grass", ["grass"]) { Category = "ground" }], [new("day", "Day"), new("night", "Night")])
+	{ Rooms = true, GroundPictures = "/api/tile-maps/land/overworld/grounds.webp" };
 
 	/// <summary>Whether <c>api/preferences</c> takes what is put in it.</summary>
 	public bool KeepsPreferences { get; set; }
@@ -359,7 +359,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		return path switch
 		{
 			"api/tile-maps/land/overworld/pictures" => Json(new TilePicturesDto("/api/tile-maps/land/overworld/pictures.webp", 64, 32,
-				[new("keep", 0, 0, 32, 32, 1, 2, ["castle"]), new("mill", 33, 0, 16, 16, 2, 1, ["village"])])),
+				[new("keep", 0, 0, 32, 32, 1, 2, ["castle"]) { Category = "buildings", Tags = ["stone", "large"] },
+					new("mill", 33, 0, 16, 16, 2, 1, ["village"]) { Category = "buildings", Tags = ["wood", "moving"] },
+					new("oak", 33, 17, 16, 15, 1, 1, ["forest"]) { Category = "plants", Tags = ["tree"] }])),
 			"api/tile-maps" => Json(new TileMapsResponse(TileSets) { EffectKinds = EffectKinds }),
 			"api/maps/marker" => Json(new MapMarkerDto(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["picture"]!, 1) { Address = "/api/map-pictures/mark.webp", Width = 1, Height = 1 }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
@@ -1972,9 +1974,12 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find("#map-effects-title"));
 		var type = cut.FindComponents<MudBlazor.MudTextField<string>>().Last(field => field.Instance.Label == "NavMapSettingsType");
 		await type.Find("input").InputAsync("forest");
-		await Press(cut, "NavMapSettingsTileOther");
-		cut.WaitForAssertion(() => cut.Find(".map-settings-borrow .map-picker-picture"));
-		await cut.FindAll(".map-settings-borrow .map-picker-picture").First(picture => picture.TextContent.Contains("Mill")).ClickAsync();
+		await Press(cut, "NavMapTileChoose");
+		cut.WaitForAssertion(() => cut.Find("section[aria-label=Overworld] .map-picker-picture"));
+		await Assert.That(cut.FindAll("section[aria-label=NavMapItemGrounds] .map-picker-picture").Select(picture => picture.TextContent.Trim())).IsEquivalentTo(["Woods", "Grass"]);
+		await cut.FindAll(".map-tile-choice .map-picker-picture").First(picture => picture.TextContent.Contains("Mill")).ClickAsync();
+		await Assert.That(cut.FindAll(".map-tile-choice .map-picker")).IsEmpty();
+		await Assert.That(cut.Find(".map-tile-choice strong").TextContent).IsEqualTo("Mill");
 		await Press(cut, "NavMapSettingsSetType");
 
 		cut.WaitForAssertion(() =>
@@ -2014,11 +2019,93 @@ public class WorldMapPageTests : TrackingBunitContext
 		AngleSharp.Dom.IElement Field(string label) => cut.Find($"#{cut.FindAll(".map-items-card label").Single(found => found.TextContent.Trim() == label).GetAttribute("for")}");
 	}
 
+	private static string[] Pictures(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
+		[.. cut.FindAll(".map-picker-picture").Select(picture => picture.TextContent.Trim())];
+
+	[Test]
+	public async Task ABuilderNarrowsThePicturesDownByCategoryAndTagAndClearsTheFilters()
+	{
+		var cut = await ItemsAsync();
+		await Assert.That(cut.FindAll(".map-picker [role=radio]").Select(chip => chip.TextContent))
+			.IsEquivalentTo(["NavMapItemCategoryAll 3", "NavMapCategoryplants 1", "NavMapCategorybuildings 2"]);
+
+		await cut.FindAll(".map-picker [role=radio]")[2].ClickAsync();
+		await Assert.That(Pictures(cut)).IsEquivalentTo(["Keep", "Mill"]);
+		await Assert.That(cut.FindAll(".map-picker-tags button").Select(tag => tag.TextContent)).IsEquivalentTo(["large", "moving", "stone", "wood"])
+			.Because("the tags are those of the pictures found");
+
+		await cut.FindAll(".map-picker-tags button").Single(tag => tag.TextContent == "wood").ClickAsync();
+		await Assert.That(Pictures(cut)).IsEquivalentTo(["Mill"]);
+		await Assert.That(cut.FindAll(".map-picker-tags button").Single().GetAttribute("aria-pressed")).IsEqualTo("true")
+			.Because("a tag that every picture found has would narrow nothing");
+		await Assert.That(cut.FindAll(".map-picker [role=radio]")[1].TextContent).IsEqualTo("NavMapCategoryplants 0");
+
+		await cut.FindAll(".map-picker [role=radio]")[1].ClickAsync();
+		await Assert.That(cut.Find(".map-picker-none").TextContent).Contains("NavMapItemNone");
+		await Press(cut, "NavMapItemClear");
+		await Assert.That(Pictures(cut).Length).IsEqualTo(3);
+		await Assert.That(cut.FindAll("button").Any(button => button.TextContent.Trim() == "NavMapItemClear")).IsFalse();
+	}
+
+	[Test]
+	public async Task ASearchFindsAPictureByATagOrACategory()
+	{
+		var cut = await ItemsAsync();
+		await cut.Find(".map-picker input").InputAsync("tree");
+		cut.WaitForState(() => Pictures(cut) is ["Oak"]);
+
+		await cut.Find(".map-picker input").InputAsync("categorybuild");
+		cut.WaitForState(() => Pictures(cut) is ["Keep", "Mill"]);
+	}
+
+	[Test]
+	public async Task ABuilderSortsAPictureOfTheMapsOwn()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("balloon", """{"picture":"/api/wiki-assets/abc/balloon.png","category":"vehicles","tags":["flying"]}""")] });
+		await Assert.That(cut.FindAll(".map-picker [role=radio]").Select(chip => chip.TextContent)).Contains("NavMapCategoryvehicles 1");
+		await cut.Find(".map-items-own button").ClickAsync();
+
+		var tags = cut.Find($"#{cut.FindAll(".map-items-card label").Single(label => label.TextContent.Trim() == "NavMapItemTags").GetAttribute("for")}");
+		await tags.InputAsync("flying, größe");
+		await Assert.That(cut.Find(".map-items-card").TextContent).Contains("NavMapItemOwnTagsBad");
+		await tags.InputAsync("Flying, hot air");
+		await Press(cut, "NavMapItemOwnSave");
+
+		await Assert.That((await CommandsAsync(cut)).Single())
+			.Contains("""{"picture":"/api/wiki-assets/abc/balloon.png","name":"balloon","category":"vehicles","tags":["flying","hot-air"]}""");
+	}
+
+	[Test]
+	public async Task ABuilderChoosesTheTerrainToPaintByItsPicture()
+	{
+		var cut = await ItemsAsync();
+		await Press(cut, "NavMapItemClose");
+		await Press(cut, "NavMapTerrainChoose");
+		await cut.FindAll(".map-picker-picture").Single(picture => picture.TextContent.Trim() == "Grass").ClickAsync();
+		await Press(cut, "NavMapPaint");
+
+		await Assert.That((await CommandsAsync(cut)).Single()).EndsWith("=grass");
+	}
+
+	[Test]
+	public async Task TheTerrainPickerShowsATypeAsTheLegendDrawsIt()
+	{
+		var set = WorldMapApiHandler.Overworld;
+		var mill = new MapPictureChoice("land/overworld/mill", "Mill", "/sheet", null, 0, 0, false);
+
+		var groups = MapPictureShelf.Terrains(set, [new("forest", "Old forest", null, null) { Tile = "land/overworld/mill" }, new("fields", "Fields", null, null) { Tile = "grass" }, new("void", "Void", null, null)],
+			[new("land/overworld", "Overworld", [mill])], "legend", "set");
+
+		await Assert.That(groups[0].Pictures.Select(picture => (picture.Name, picture.Label, picture.Sheet)))
+			.IsEquivalentTo([("forest", "Old forest", "/sheet"), ("fields", "Fields", set.GroundPictures)]);
+		await Assert.That(groups[1].Pictures.Select(picture => picture.Name)).IsEquivalentTo(["grass"]);
+	}
+
 	[Test]
 	public async Task ABuilderFindsAPictureAndPutsItOnAPlace()
 	{
 		var cut = await ItemsAsync();
-		await Assert.That(cut.FindAll(".map-picker-picture").Count).IsEqualTo(2);
+		await Assert.That(cut.FindAll(".map-picker-picture").Count).IsEqualTo(3);
 		await cut.Find(".map-picker input").InputAsync("vill");
 		cut.WaitForAssertion(() =>
 		{
