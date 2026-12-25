@@ -70,10 +70,17 @@ public sealed record MapDrawing(string Id, int Most, IReadOnlyList<MapField> Fie
 	/// </summary>
 	public static MapDrawing Ground { get; } = new("ground", 1, [new("ground", MapFieldType.Terrain), MapField.Number("reach", 0, 20, 1)]);
 
+	/// <summary>
+	/// Changes the level's palette towards the tile set's palette called <c>night</c>, in which windows and lamps are lit.
+	/// <c>strength</c> is how far, and <c>warmth</c> how orange the light is. A view draws nothing for it: it shows the palette
+	/// that <see cref="MapNight"/> gives. When a level has several, the last one counts.
+	/// </summary>
+	public static MapDrawing Night { get; } = new("night", int.MaxValue, [Full(), MapField.Number("warmth", 0, 100, 0)]);
+
 	/// <summary>Whatever a plugin's own script draws. It is told every setting of the effect, whatever they are called.</summary>
 	public static MapDrawing Script { get; } = new("script", 4, [Full()]);
 
-	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Plume, Flash, Backdrop, Ground, Script];
+	public static IReadOnlyList<MapDrawing> All { get; } = [Glow, Haze, Tint, Flock, Particles, Plume, Flash, Backdrop, Ground, Night, Script];
 
 	/// <summary>The setting called <paramref name="id"/>, or null.</summary>
 	public MapField? Field(string id) => Fields.FirstOrDefault(field => field.Id == id);

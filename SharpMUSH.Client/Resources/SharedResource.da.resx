@@ -10854,6 +10854,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Giver en effekts JSON for hver seer, eller none. %# er seeren og %0 niveauet.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Nat</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Varmt lys</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Slags</value>
   </data>

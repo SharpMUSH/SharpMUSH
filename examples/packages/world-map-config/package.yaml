@@ -1,0 +1,41 @@
+format: "1.28"
+package: world-map-config
+title: "World map: +config settings"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Puts the World map settings into +config: registers them with the +config registry, so staff see and change them with +config world-map."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [map, config, bridge]
+category: Building
+bridge: true
+requires_server: ">=0.1"
+
+# A bridge: it joins two packages that do not know about each other. world-map declares its settings as
+# DATA`CONFIG`<NAME>, with their types and limits, and reads them with get() whether or not +config is installed.
+# This package is the one leaf that tells the +config registry where they are.
+depends:
+  - package: world-map
+    version: ">=1.7"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+  - package: plus-config
+    version: ">=1.6"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/plus-config/
+      branch: main
+
+contributes:
+  - slot: plus-config/systems
+    object: config_registration
+    attribute: SYSTEM`WORLD-MAP
+
+objects:
+  - ref: config_registration
+    target: "{{plus-config/registry}}"
+    attributes:
+      SYSTEM`WORLD-MAP: |-
+        {{world-map/light}}

@@ -1030,7 +1030,9 @@ The engine declares slots of its own. Plugins fill these:
 A softcode package fills `engine/map-effect` (list) with an attribute that puts
 effects on maps; see [Map effects](#map-effects-format-134). It fills
 `engine/map-mark` (list) with an attribute that puts signs on rooms; see
-[Signs on a map's rooms](#signs-on-a-maps-rooms).
+[Signs on a map's rooms](#signs-on-a-maps-rooms). It fills `engine/time-of-day`
+(exclusive) with an attribute that gives the game a time of day in place of the
+real one; see [The time of day](#the-time-of-day).
 
 ```yaml
 format: "1.28"
@@ -1116,6 +1118,7 @@ What a part can draw, and what `set` can hold:
 | `glow` | light on the ground around places | `colour`, `strength`, `reach`, `flicker` |
 | `haze` | fog on the ground | `colour`, `strength`, `drift` |
 | `tint` | a colour over the land | `colour`, `strength` |
+| `night` | the tile set's `night` colours, or part of the way there; needs `lies: level` | `strength`, `warmth` |
 | `particles` | many small things in the air | `shape` (`streak`, `grain`, `flake`, `spark`, `shaft`), `colour`, `strength`, `size`, `length`, `fall`, `height`, `sway`, `carry`, `wind`, `count`, `splash` |
 | `plume` | smoke that rises from places | `colour`, `strength`, `size`, `rise`, `from`, `wind` |
 | `flock` | one of the tile set's sky pictures | `sprite`, `count` |
@@ -1211,6 +1214,45 @@ nothing else.
 A sign without a room and a label is left out. So are signs after a package's
 first 500, and after the first four on one room. A room's own sign, from its
 ``MAP`MARK``, is shown as well.
+
+## The time of day
+
+`timeofday(<room>)` returns the time of day in a room as `HH:MM`, and the World
+map takes its light from it. It is, in this order:
+
+1. the room's own `ICTIME`, such as a scene's room set to the evening
+2. what the package that fills the slot `engine/time-of-day` gives
+3. the real time, in the server's time zone
+
+A package that reads the time of day needs no dependency for it. A package with a
+calendar or clock of its own fills the slot. One package can fill it at a time:
+
+```yaml
+format: "1.28"
+package: long-days
+title: Long Days
+version: 1.0.0
+objects:
+  - ref: clock
+    type: thing
+    name: Long Days
+    attributes:
+      SLOT`TIME:
+        value: |-
+          timefmt($H:$M,div(%1,2),UTC)
+        flags: [funsyntax]
+contributes:
+  - slot: engine/time-of-day
+    object: clock
+    attribute: SLOT`TIME
+```
+
+The attribute runs as its object. `%0` is the room and `%1` the moment, in
+seconds. It gives a time from `00:00` to `23:59`. When it gives anything else,
+`timeofday()` returns the real time. In this example a day takes two real days.
+
+`ICTIME` is watched on every game: ``WATCH`ICTIME`<name>`` on the event handler
+runs when a room gets another one.
 
 ## Stylesheets (format 1.28)
 

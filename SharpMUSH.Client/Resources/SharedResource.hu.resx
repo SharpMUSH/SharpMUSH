@@ -10854,6 +10854,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Minden nézőnek egy effekt JSON-ját adja, vagy azt, hogy none. %# a néző, %0 a szint.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Éjszaka</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Meleg fény</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Fajta</value>
   </data>

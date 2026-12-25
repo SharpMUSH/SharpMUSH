@@ -10854,6 +10854,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Dă JSON-ul unui efect pentru fiecare privitor sau none. %# este privitorul, iar %0 nivelul.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Noapte</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Lumină caldă</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Tip</value>
   </data>

@@ -352,6 +352,7 @@ internal static class EngineRegistration
 		services.AddSingleton<Implementation.Services.MapSoftcode>();
 		services.AddSingleton<Implementation.Services.MapPictureService>();
 		services.AddSingleton<Implementation.Services.MapMarkService>();
+		services.AddSingleton<Implementation.Services.TimeOfDayService>();
 		services.AddSingleton<ILayoutThemeService, Implementation.Services.LayoutThemeService>();
 		services.AddSingleton<IHouseLookService, Implementation.Services.HouseLookService>();
 		services.AddSingleton<IConfigOptionWriter, ConfigOptionWriter>();

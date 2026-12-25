@@ -10854,6 +10854,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Liefert für jeden Betrachter das JSON eines Effekts oder none. %# ist der Betrachter, %0 das Stockwerk.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Nacht</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Warmes Licht</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Art</value>
   </data>

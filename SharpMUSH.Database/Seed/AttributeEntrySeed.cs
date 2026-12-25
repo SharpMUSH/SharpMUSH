@@ -6,6 +6,12 @@ namespace SharpMUSH.Database.Seed;
 /// </summary>
 public static class AttributeEntrySeed
 {
+	/// <summary>
+	/// The entries that a world gets already watched (<c>@attribute/watch</c>, with its default pattern). Staff may stop the
+	/// watch or change its pattern: only an entry the world does not have yet is given one.
+	/// </summary>
+	public static readonly IReadOnlySet<string> Watched = new HashSet<string>(StringComparer.Ordinal) { "ICTIME" };
+
 	public static readonly (string Name, string[] DefaultFlags)[] Entries =
 	[
 		("AAHEAR", ["no_command","prefixmatch"]),
@@ -69,6 +75,8 @@ public static class AttributeEntrySeed
 		("FORWARDLIST", ["no_command","no_inherit","prefixmatch"]),
 		("GIVE", ["no_command","prefixmatch"]),
 		("HAVEN", ["no_command","prefixmatch"]),
+		// A room's own time of day, HH:MM (timeofday()). Visual, so anyone may read a room's.
+		("ICTIME", ["no_command","visual"]),
 		("IDESCFORMAT", ["no_command","prefixmatch"]),
 		("IDESCRIBE", ["no_command","prefixmatch"]),
 		("IDLE", ["no_command","prefixmatch"]),

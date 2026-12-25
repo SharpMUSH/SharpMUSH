@@ -1367,13 +1367,16 @@
     /// <summary>The palette a builder has open, as its editor has it; null when none is.</summary>
     private MapPaletteDto? _tried;
 
-    /// <summary>The palette to show the pictures in: the one being edited, else the one planned, else the one the map asks for. Softcode is worked out once it is applied.</summary>
-    private MapPaletteDto? ShownPalette()
+    /// <summary>The palette to show the pictures in: the one being edited, unchanged, else the chosen one as the map's night effects change it.</summary>
+    private MapPaletteDto? ShownPalette() => _editing && _tried is not null ? _tried
+        : ChosenPalette() is { } chosen ? MapNight.Over(chosen, _pictures!.Palettes, ShownPictures()?.Effects) : null;
+
+    /// <summary>The palette planned, else the one the map asks for. Softcode is worked out once it is applied.</summary>
+    private MapPaletteDto? ChosenPalette()
     {
         if (_pictures?.Palettes is not { Count: > 0 } palettes) return null;
         var asked = palettes.FirstOrDefault(palette => palette.Id == _pictures.Palette) ?? palettes[0];
         if (!_editing || Tiles is not { } planned) return asked;
-        if (_tried is not null) return _tried;
         var id = planned.OwnPalette == _layout!.Map.Tiles?.OwnPalette ? asked.Id : planned.OwnPalette ?? palettes[0].Id;
         return planned.OwnPalettes.FirstOrDefault(own => string.Equals(own.Id, id, StringComparison.OrdinalIgnoreCase)) is { } own
             && MapPaletteSpec.Read(own.Text) is MapPaletteSpec spec

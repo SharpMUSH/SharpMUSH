@@ -81,7 +81,7 @@ Output:
 > think mapimage(%#, Vale/14 3, 640, 400, v(VIEW`OPTIONS))
 ```
 
-The picture has the light of its palette, such as lit windows at night. It has no weather, birds or other map effects.
+The picture has the light of its palette, such as lit windows at night. The map's `night` effects darken it, unless you name a palette. It has no weather, birds or other map effects.
 
 ## Changing what places are drawn as
 

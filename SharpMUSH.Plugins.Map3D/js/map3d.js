@@ -287,8 +287,8 @@ class Map3D {
 	/** Shows a level's pictures in a palette, coming over from its last one. */
 	palette(level, palette, smoothed) {
 		if (!this.tools) return;
-		const { paletteRows, between, lightOf, lightBetween, unlit } = this.tools, now = performance.now();
-		const rows = paletteRows(palette, smoothed), light = lightOf(unlit() ? { ...palette, light: null } : palette), was = this.shades.get(level), key = JSON.stringify(palette);
+		const { paletteRows, between, lightOf, lightBetween, seen } = this.tools, now = performance.now();
+		const shown = seen(palette), rows = paletteRows(shown, smoothed), light = lightOf(shown), was = this.shades.get(level), key = JSON.stringify(shown);
 		if (was?.smoothed === smoothed && was.key === key) return;
 		// Levels in the same colours share them, so that the dyer is not changed over between them.
 		const twin = [...this.shades.values()].find(other => other.smoothed === smoothed && other.key === key && (!was || other.from === was.number));
@@ -299,7 +299,7 @@ class Map3D {
 		}
 		const part = was?.smoothed === smoothed && !this.quiet ? this.faded(was, now) : null;
 		this.shades.set(level, {
-			key, from: was?.number, smoothed, lamps: Boolean(palette.lit), number: this.numbered++, since: part === null ? -FADE_MS : now, after: rows, light,
+			key, from: was?.number, smoothed, lamps: Boolean(shown.lit), number: this.numbered++, since: part === null ? -FADE_MS : now, after: rows, light,
 			before: part === null ? rows : between(was.before, was.after, part), lightBefore: part === null ? light : lightBetween(was.lightBefore, was.light, part),
 		});
 		this.draw();

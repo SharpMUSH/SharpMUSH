@@ -14,3 +14,4 @@ on the Play page draws the rooms around you.
 
 - `scene-map`
 - `world-map-help`
+- `world-map-config`

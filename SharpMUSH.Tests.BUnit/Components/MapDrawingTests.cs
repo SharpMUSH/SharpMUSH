@@ -206,6 +206,17 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	public async Task ALevelWithANightEffectHasTheColoursOfNight()
+	{
+		var pictures = new MapPicturesDto("land/painted", 0, MapPicturesDto.PictureSide, 4, [new("day", "", "000000808080", null), new("night", "Night", "000000202040", null)], "day", ["forest"], [])
+		{ Effects = new([32, 0, 0, -32], [new([new("night", new Dictionary<string, MapSetting> { ["strength"] = 100, ["warmth"] = 0 })])]) };
+
+		var palette = MapDrawing.Palette(pictures);
+
+		await Assert.That((palette.Id, palette.Colours, palette.Day!.Colours)).IsEqualTo(("day", "000000202040", "000000808080"));
+	}
+
+	[Test]
 	public async Task EveryLanguageOfThePortalHasEveryWord()
 	{
 		var english = ViewStrings.For(CultureInfo.InvariantCulture).EnumerateObject().Select(word => word.Name).ToList();

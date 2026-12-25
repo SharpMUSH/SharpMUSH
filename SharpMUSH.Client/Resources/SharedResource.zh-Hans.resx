@@ -10854,6 +10854,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>为每位查看者给出效果的 JSON，或 none。%# 是查看者，%0 是层。</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>夜晚</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>暖光</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>类型</value>
   </data>

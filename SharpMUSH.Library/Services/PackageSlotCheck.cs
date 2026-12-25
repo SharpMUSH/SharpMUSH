@@ -28,6 +28,8 @@ public static class EngineSlots
 			Interface: "SharpMUSH.Library.Plugins.IMapEffectKindSource"),
 		new("map-effect", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
 			"Effects for maps with tile pictures, run for each viewer: %0 is the level and %1 the map. Give one effect as JSON, a list of them, or nothing."),
+		new("time-of-day", PackageSlotKind.Exclusive, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
+			"The time of day in the game, in place of the real one: what timeofday() returns in a room without an ICTIME. %0 is the room and %1 the moment, in seconds. Give HH:MM, or nothing for the real time."),
 		new("map-mark", PackageSlotKind.List, PackageSlotForm.Attribute, new PackageVersion(4, 3, 0),
 			"Signs on the rooms of World maps, run for each viewer: %0 is the map. Give a JSON list of objects with room and label, and icon, tone and link if wanted, or nothing.")
 	];

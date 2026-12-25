@@ -1,21 +1,27 @@
-format: "1.25"
+format: "1.28"
 package: world-map
 title: "World map"
-version: 1.6.0
+version: 1.7.0
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
 keywords: [map, world, grid, building, portal]
 category: Building
-requires_server: ">=1.1.2"
+requires_server: ">=1.3"
 
 # The portal reads the maps through api/maps, which lists them from this index: an object is a map when it holds
 # its own MAP`KIND. Any type may be one, so a zone master room can be a map. The World Map object carries +map; the
-# Map Guide carries the +help topics.
+# Map Guide carries the +help topics, and World Map Light draws maps in the light of the time of day.
 attributes:
   MAP`KIND:
     index: true
+
+# The maps' light. A map leaves it out with MAP`EFFECT`WORLD-MAP=none.
+contributes:
+  - slot: engine/map-effect
+    object: light
+    attribute: EFFECT`NIGHT
 
 objects:
   # The command object, in the master room. WIZARD because +map reads a map's settings and legend, which the player may
@@ -116,6 +122,98 @@ objects:
       FUN`PLACES`FIELD:
         value: |-
           objeval(%5,worlddraw(%0,%1,%2,%3,%4,,%6,%r))
+        flags: [funsyntax]
+
+  # It reads where the player looking at a map stands, which they may keep to themselves, so it is an admin object.
+  - ref: light
+    type: thing
+    name: World Map Light
+    location: "{{command}}"
+    flags: [no_command, visual]
+    privilege: admin
+    attributes:
+      DATA`CONFIG: |-
+        The light World maps are drawn in.
+      DATA`CONFIG`LABEL: |-
+        World map
+      DATA`CONFIG`DAYLIGHT: |-
+        1
+      DATA`CONFIG`DAYLIGHT`TYPE: |-
+        boolean
+      DATA`CONFIG`DAYLIGHT`DEFAULT: |-
+        1
+      DATA`CONFIG`DAYLIGHT`DESCRIPTION: |-
+        Whether maps get dark at night. Off, every map is always drawn by day.
+      DATA`CONFIG`DAYLIGHT`LABEL: |-
+        Day and night
+      DATA`CONFIG`DAYLIGHT`EXAMPLE: |-
+        no
+      DATA`CONFIG`SUNRISE: |-
+        06:00
+      DATA`CONFIG`SUNRISE`TYPE: |-
+        text
+      DATA`CONFIG`SUNRISE`DEFAULT: |-
+        06:00
+      DATA`CONFIG`SUNRISE`CHECK: |-
+        CHECK`CLOCK
+      DATA`CONFIG`SUNRISE`DESCRIPTION: |-
+        When the sun rises, as HH:MM.
+      DATA`CONFIG`SUNRISE`LABEL: |-
+        Sunrise
+      DATA`CONFIG`SUNRISE`EXAMPLE: |-
+        07:30
+      DATA`CONFIG`SUNSET: |-
+        20:00
+      DATA`CONFIG`SUNSET`TYPE: |-
+        text
+      DATA`CONFIG`SUNSET`DEFAULT: |-
+        20:00
+      DATA`CONFIG`SUNSET`CHECK: |-
+        CHECK`CLOCK
+      DATA`CONFIG`SUNSET`DESCRIPTION: |-
+        When the sun sets, as HH:MM.
+      DATA`CONFIG`SUNSET`LABEL: |-
+        Sunset
+      DATA`CONFIG`SUNSET`EXAMPLE: |-
+        18:45
+      # +config's CHECK for SUNRISE and SUNSET (%0 the time).
+      CHECK`CLOCK: |-
+        if(strlen(u(%!/FUN`MINUTE,%0)),,Give a time from 00:00 to 23:59%, such as 06:30.)
+      # A time of day, 0:00 to 23:59.
+      DATA`PATTERN`CLOCK: |-
+        ^([01]?[0-9]|2[0-3]):[0-5][0-9]$
+      # The effect for %#, who looks at level %0 of map %1: the light of the time of day in the room they are in. Nothing by
+      # day and below ground.
+      EFFECT`NIGHT:
+        value: |-
+          if(cand(gte(%0,0),get(%!/DATA`CONFIG`DAYLIGHT)),u(%!/FUN`EFFECT,u(%!/FUN`NIGHT,timeofday(room(%#)))))
+        flags: [funsyntax]
+      # %0 how far night has fallen, 0 to 100: the effect as JSON, in steps of 5, so that an open map is drawn again
+      # only when its light has changed.
+      FUN`EFFECT:
+        value: |-
+          setq(night,mul(round(fdiv(%0,5),0),5))[if(gt(%q<night>,0),json(object,kind,json(string,night),strength,%q<night>,warmth,u(%!/FUN`WARMTH,%q<night>)))]
+        flags: [funsyntax]
+      # %0 how far night has fallen: how orange the light is. Most a third of the way, and not at all once it is dark.
+      FUN`WARMTH:
+        value: |-
+          round(max(0,if(lt(%0,33),fdiv(mul(%0,80),33),sub(80,fdiv(mul(sub(%0,33),80),57)))),0)
+        flags: [funsyntax]
+      # %0 a time of day, HH:MM: how far night has fallen then, 0 by day to 100 at night. It changes over the hour before
+      # and the hour after sunrise and sunset.
+      FUN`NIGHT:
+        value: |-
+          setqm(minute,u(%!/FUN`MINUTE,%0),sunrise,u(%!/FUN`MINUTE,get(%!/DATA`CONFIG`SUNRISE)),sunset,u(%!/FUN`MINUTE,get(%!/DATA`CONFIG`SUNSET)))[if(strlen(%q<minute>),u(%!/FUN`DARK,modulo(sub(%q<minute>,%q<sunrise>),1440),modulo(sub(%q<sunset>,%q<sunrise>),1440)),0)]
+        flags: [funsyntax]
+      # %0 a time of day, HH:MM: the minutes since midnight, or nothing when it is not one.
+      FUN`MINUTE:
+        value: |-
+          if(regmatch(trim(%0),v(DATA`PATTERN`CLOCK)),add(mul(first(trim(%0),:),60),rest(trim(%0),:)))
+        flags: [funsyntax]
+      # %0 the minutes since sunrise and %1 the minutes from sunrise to sunset: how far night has fallen then.
+      FUN`DARK:
+        value: |-
+          round(bound(fdiv(mul(add(60,if(lt(%0,%1),mul(-1,min(%0,sub(%1,%0))),min(sub(%0,%1),sub(1440,%0)))),100),120),0,100),0)
         flags: [funsyntax]
 
   - ref: world_map
@@ -352,6 +450,27 @@ objects:
         Ford/MAP`POS`X - Set.
         Ford/MAP`POS`Y - Set.
         ```
+      HELP`MAP`LIGHT: |-
+        A map drawn with a tile set follows the time of day: orange at sunset, dark at night with its windows lit, and bright again after sunrise. The time is the real one in the server's time zone. If the game has the `time` package, it is the IC time that `+time` shows.
+
+        The light changes over the hour before and the hour after sunrise and sunset. Levels below 0 always look the same, and so do tile sets without night colours, such as a cavern.
+
+        ## A time of its own for a room
+
+        `` ICTIME `` on a room gives it a time of day of its own, as `HH:MM`. Players in that room see every map in the light of that time. Rooms take it from their parent.
+
+        `` &ICTIME here=23:30 ``
+
+        Output: `` The Docks/ICTIME - Set. ``
+
+        ## Settings
+
+        Staff change these with `+config world-map`:
+
+        - `sunrise`, `sunset`: when the sun rises and sets, such as `07:30`.
+        - `daylight`: `no` draws every map by day.
+
+        `` &MAP`EFFECT`WORLD-MAP <map>=none `` keeps one map in daylight. In the portal, choose Edit map, then the Map tab, then Leave out here beside `world-map`.
       HELP`MAP`PEOPLE: |-
         The portal's maps show the connected players you may locate, each as their character's picture in the room they are in. When someone moves to another room on the map, their picture walks there. Maps check who is where every 10 seconds.
 

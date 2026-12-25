@@ -309,6 +309,7 @@ public static class BundledPackages
 		// new game. A running game that never marked a map would show players an empty page after an upgrade.
 		new("world-map", BundledPackageHandler.None, InstallAtFirstBoot: false, SuggestAtSetup: true),
 		new("world-map-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("world-map-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// A sign on each room of a map where a scene is running.
 		new("scene-map", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// The tile sets painted maps are drawn with, one package for each kind of setting. They come with the World map.

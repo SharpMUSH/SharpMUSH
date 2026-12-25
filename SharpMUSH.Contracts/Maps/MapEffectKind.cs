@@ -101,6 +101,7 @@ public sealed class MapEffectKinds(IEnumerable<MapEffectKind> kinds)
 		new("light", MapEffectGround.Places,
 			[MapDrawing.Glow.Field(Colour)!, Strong(70), MapDrawing.Glow.Field("reach")!, MapDrawing.Glow.Field("flicker")!], [new(MapDrawing.Glow)]),
 		new("dark", MapEffectGround.Anywhere, [MapDrawing.Tint.Field(Colour)!, Strong(70)], [new(MapDrawing.Tint)]),
+		new("night", MapEffectGround.Level, MapDrawing.Night.Fields, [new(MapDrawing.Night)]),
 		new("fog", MapEffectGround.Anywhere, [MapDrawing.Haze.Field(Colour)!, Strong(70), MapDrawing.Haze.Field("drift")!], [new(MapDrawing.Haze)]),
 		new("sky", MapEffectGround.Level, [MapDrawing.Flock.Field("sprite")!, MapDrawing.Flock.Field("count")!], [new(MapDrawing.Flock)]),
 		new("backdrop", MapEffectGround.Level, MapDrawing.Backdrop.Fields, [new(MapDrawing.Backdrop)]),

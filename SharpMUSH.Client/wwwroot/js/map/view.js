@@ -5,7 +5,7 @@
 // textures, small copies and all, which a view then lays on whatever it likes. The light over them is air.js's and stage.js's,
 // and the effects over a level are effects.js's.
 
-export { AIR, drifts, lightBetween, lightOf, setAir, unlit } from './air.js';
+export { AIR, drifts, lightBetween, lightOf, seen, setAir, unlit } from './air.js';
 export { dyer } from './dye.js';
 export { Flock } from './flock.js';
 export { program } from './gl.js';

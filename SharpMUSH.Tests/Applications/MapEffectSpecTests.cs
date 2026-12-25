@@ -18,6 +18,7 @@ public class MapEffectSpecTests
 	[Arguments("""{"kind":"snow","on":"mountain","strength":90,"wind":-40}""")]
 	[Arguments("""{"kind":"storm","wind":0}""")]
 	[Arguments("""{"kind":"dark","on":"mine"}""")]
+	[Arguments("""{"kind":"night","levels":"0:","strength":40,"warmth":70}""")]
 	[Arguments("""{"kind":"backdrop","top":"#203040","picture":"/assets/sky.webp"}""")]
 	[Arguments("""{"kind":"edge","ground":"water","reach":4}""")]
 	public async Task WhatIsWrittenReadsBackTheSame(string text) => await Assert.That(Read(text).Write()).IsEqualTo(text);
@@ -34,8 +35,10 @@ public class MapEffectSpecTests
 	}
 
 	[Test]
-	[Arguments("""{"kind":"frogs"}""", "'kind' is one of light, dark, fog, sky, backdrop, edge, rain,")]
+	[Arguments("""{"kind":"frogs"}""", "'kind' is one of light, dark, night, fog, sky, backdrop, edge, rain,")]
 	[Arguments("""{"kind":"dark","reach":3}""", "'reach' is not part of a 'dark' effect: it has kind, name, levels, on, at, area, colour, strength.")]
+	[Arguments("""{"kind":"night","colour":"#000010"}""", "'colour' is not part of a 'night' effect: it has kind, name, levels, strength, warmth.")]
+	[Arguments("""{"kind":"night","warmth":101}""", "'warmth' is a number from 0 to 100.")]
 	[Arguments("""{"kind":"light","reach":50}""", "'reach' is a number from 0.5 to 20.")]
 	[Arguments("""{"kind":"fog","area":[5,0,1,3]}""", "'area' is [left, bottom, right, top]")]
 	[Arguments("""{"kind":"fog","at":[1,2,3]}""", "'at' is a place, such as [4,7]")]

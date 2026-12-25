@@ -71,6 +71,14 @@ public class TimeIntegrationTests
 
 	private async Task InstallAsync()
 	{
+		await ApplyAsync("time");
+		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("time");
+		Time = objects.First(o => o.Ref == "time").Objid;
+		Clock = objects.First(o => o.Ref == "clock").Objid;
+	}
+
+	private async Task ApplyAsync(string package)
+	{
 		var controller = new PackagesController(
 			WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>(),
 			WebAppFactoryArg.Services.GetRequiredService<IPackageSourceService>(),
@@ -84,13 +92,10 @@ public class TimeIntegrationTests
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Models.Packages.EngineVersion>(),
 			WebAppFactoryArg.Services.GetRequiredService<SharpMUSH.Library.Services.Interfaces.IBundledPackageBootstrap>());
 		var applied = await controller.Apply(
-			new ApplyRequest(BundledPackages.RemoteName, "time", null, null, null), CancellationToken.None);
-		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because("time must install from the catalogue");
+			new ApplyRequest(BundledPackages.RemoteName, package, null, null, null), CancellationToken.None);
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue");
 		// AINSTALL is queued after the apply: it adds the commands.
 		await SettleCommandsAsync();
-		var objects = await WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>().GetPackageObjectsAsync("time");
-		Time = objects.First(o => o.Ref == "time").Objid;
-		Clock = objects.First(o => o.Ref == "clock").Objid;
 	}
 
 	private async Task UninstallAsync() => await WebAppFactoryArg.Services.UninstallWithBridgesAsync("time");
@@ -610,6 +615,116 @@ public class TimeIntegrationTests
 		finally
 		{
 			await UninstallAsync();
+		}
+	}
+
+	/// <summary>The package gives <c>timeofday()</c> its IC time, or the real time in the game's zone when it shows no IC date.</summary>
+	[Test]
+	public async Task TheIcTimeIsTheTimeOfDayInTheGame()
+	{
+		const int evening = 1767225600 + 21 * 3600;
+		try
+		{
+			await InstallAsync();
+			var staff = await Player("NtStaff");
+			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");
+			var room = await Think($"objid(loc(#{staff.DbRef.Number}))");
+			Task<string> Time() => Think($"timeofday({room},{evening})");
+
+			await Assert.That(await Time()).IsEqualTo("21:00");
+			await As(staff, "+config time/ic-hours=-5");
+			await Assert.That(await Time()).IsEqualTo("16:00");
+			await As(staff, "+config time/zone=Asia/Tokyo");
+			await Assert.That(await Time()).IsEqualTo("16:00").Because("the zone does not move the IC clock");
+			await As(staff, "+config time/ic-show=no");
+			await Assert.That(await Time()).IsEqualTo("06:00").Because("it is the next morning in Tokyo");
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>A room's ICTIME is the IC time there, whatever the game's is, and only a real time counts.</summary>
+	[Test]
+	public async Task ARoomMayHaveAnIcTimeOfItsOwn()
+	{
+		const int noon = 1767225600 + 12 * 3600;
+		try
+		{
+			await InstallAsync();
+			var ann = await Player("RtAnn");
+			var room = await Think($"objid(loc(#{ann.DbRef.Number}))");
+			Task<string> Here() => Think($"u({Clock}/FUN`IC`HERE,{room},{noon})");
+
+			await Assert.That(await Here()).IsEqualTo("Thursday, 1 January 2026, 12:00");
+			await God($"&ICTIME {room}=22:30");
+			await Assert.That(await Here()).IsEqualTo("Thursday, 1 January 2026, 22:30");
+			await Assert.That(await Think($"timeofday({room},{noon})")).IsEqualTo("22:30");
+			await Assert.That(await As(ann, "+time")).Contains(", 22:30");
+
+			foreach (var wrong in new[] { "24:00", "late", "9:75" })
+			{
+				await God($"&ICTIME {room}={wrong}");
+				await Assert.That(await Here()).IsEqualTo("Thursday, 1 January 2026, 12:00").Because($"'{wrong}' is no time of day");
+			}
+		}
+		finally
+		{
+			await UninstallAsync();
+		}
+	}
+
+	/// <summary>
+	/// world-map draws maps in the light of the time of day where their reader is: the room's own time, the real time in a
+	/// game without the time package, and the IC time in one with it.
+	/// </summary>
+	[Test]
+	public async Task AMapHasTheLightOfTheRoomItsReaderIsIn()
+	{
+		var registry = WebAppFactoryArg.Services.GetRequiredService<IPackageRegistryService>();
+		var before = await Think("loc(#1)");
+		var had = new List<string>();
+		foreach (var package in new[] { "world-map", "world-map-config" })
+			if (await registry.GetInstalledPackageAsync(package) is InstalledPackageRecord) had.Add(package);
+		try
+		{
+			if (!had.Contains("world-map")) await ApplyAsync("world-map");
+			if (!had.Contains("world-map-config")) await ApplyAsync("world-map-config");
+			var light = (await registry.GetPackageObjectsAsync("world-map")).Single(o => o.Ref == "light").Objid;
+			var staff = await Player("LtStaff");
+			await God($"@permission/allow #{staff.DbRef.Number}=config.admin");
+			var room = await Think($"objid(loc(#{staff.DbRef.Number}))");
+			Task<string> Night(string time) => Think($"u({light}/FUN`NIGHT,{time})");
+			Task<string> Light(int level) => Think($"u({light}/EFFECT`NIGHT,{level})");
+
+			// It changes over the hour before and the hour after sunrise and sunset.
+			foreach (var (time, dark) in new[] { ("00:00", 100), ("05:00", 100), ("05:30", 75), ("06:00", 50), ("07:00", 0), ("12:00", 0), ("19:00", 0), ("19:30", 25), ("20:00", 50), ("21:00", 100), ("23:59", 100), ("#-1 NOT A ROOM", 0) })
+				await Assert.That(await Night(time)).IsEqualTo($"{dark}").Because(time);
+
+			// God reads the map, from a room with a time of its own.
+			await God($"@teleport #1={room}");
+			await God($"&ICTIME {room}=23:00");
+			await Assert.That(await Light(0)).IsEqualTo("""{"kind":"night","strength":100,"warmth":0}""");
+			await Assert.That(await Think($"strlen(u({light}/EFFECT`NIGHT,-1))")).IsEqualTo("0").Because("there is no night below ground");
+			await God($"&ICTIME {room}=19:40");
+			await Assert.That(await Light(0)).IsEqualTo("""{"kind":"night","strength":35,"warmth":77}""");
+
+			// The settings: when the sun sets, after midnight too, and no night at all.
+			await Assert.That(await As(staff, "+config world-map/sunset=7pm")).Contains("Give a time from 00:00 to 23:59, such as 06:30.");
+			await Assert.That(await As(staff, "+config world-map/sunset=02:00")).Contains("world-map/sunset is now 02:00, was 20:00.");
+			await Assert.That(await Night("23:00")).IsEqualTo("0");
+			await Assert.That(await Night("02:00")).IsEqualTo("50");
+			await Assert.That(await Night("04:00")).IsEqualTo("100");
+			await As(staff, "+config world-map/sunset=18:00");
+			await Assert.That(await Light(0)).Contains("\"strength\":100");
+			await As(staff, "+config world-map/daylight=no");
+			await Assert.That(await Think($"strlen(u({light}/EFFECT`NIGHT,0))")).IsEqualTo("0");
+		}
+		finally
+		{
+			await God($"@teleport #1={before}");
+			if (!had.Contains("world-map")) await WebAppFactoryArg.Services.UninstallWithBridgesAsync("world-map");
 		}
 	}
 

@@ -10168,6 +10168,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Donne le JSON d’un effet pour chaque spectateur, ou none. %# est le spectateur et %0 le niveau.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Nuit</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Lumière chaude</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Type</value>
   </data>
