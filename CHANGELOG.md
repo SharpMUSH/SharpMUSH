@@ -111,6 +111,11 @@ Two version numbers matter:
   a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
+- Pictures and terrain of tile sets have a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or
+  `snow`. In the portal, the list of pictures can be narrowed by category, tags, tile set and words. It is used for items,
+  your own marker, and what a type of the legend or a room is drawn as. Edit map also has a list of terrain pictures to
+  paint with. Tile sets give both under `category:` and `tags:` (package format 1.34), and uploaded pictures of a map can
+  have them too. See `help world tile items` and `help world own pictures`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
