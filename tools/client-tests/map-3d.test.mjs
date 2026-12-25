@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -85,6 +85,17 @@ test('a ray meets the first level that has something there', () => {
     assert.deepEqual(nearest([6, 10, 0], down, tops), { y: 2 });
     assert.deepEqual(nearest([1, 10, 0], down, tops), { y: 0 });
     assert.equal(nearest([1, 10, 0], [0, 1, 0], tops), null, 'nothing is above the camera');
+});
+
+test('a point is covered by what stands between it and the eye, not by what is beside or behind it', () => {
+    // Ground from 0 to 4 at height 2, seen from high up in the south.
+    const ground = { y: 2, hit: (x, z) => x >= 0 && x <= 4 && z >= 0 && z <= 4 ? {} : null }, eye = [2, 10, 10];
+
+    assert.equal(covered(eye, [2, 0, 0], [ground]), true);
+    assert.equal(covered(eye, [2, 0, 6], [ground]), false, 'seen past the near edge');
+    assert.equal(covered(eye, [9, 0, 0], [ground]), false, 'seen past the side');
+    assert.equal(covered(eye, [2, 3, 2], [ground]), false, 'over the ground');
+    assert.equal(covered(eye, [2, 0, 0], []), false);
 });
 
 test('a label that would cover one already shown is left out', () => {
