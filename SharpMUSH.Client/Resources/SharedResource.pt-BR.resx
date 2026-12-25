@@ -11959,7 +11959,7 @@
     <value>rua</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>A legenda do mapa dá a cada tipo de sala uma cor e um ícone.</value>
+    <value>O tipo de uma sala diz que espécie de lugar ela é, por exemplo uma rua ou uma estalagem. A legenda do mapa dá a cada tipo de sala uma cor e um ícone.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Desfazer</value>
@@ -12140,5 +12140,26 @@
   </data>
   <data name="WidMapWhole" xml:space="preserve">
     <value>Abrir o mapa do mundo</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>O conjunto de blocos {0} desenha a sala conforme o tipo. Para desenhar uma sala de outra forma, escolha algo em “{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>A lista tem os tipos da legenda, os tipos das salas deste mapa e os tipos para os quais {0} tem imagens. Você também pode digitar um tipo que não está na lista.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>A lista tem os tipos da legenda e os tipos das salas deste mapa. Você também pode digitar um tipo que não está na lista.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Mesma imagem: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Neste mapa</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Não está na lista</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Ajuda: {0}</value>
   </data>
 </root>

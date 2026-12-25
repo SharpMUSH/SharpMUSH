@@ -11959,7 +11959,7 @@
     <value>gata</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Kartans teckenförklaring ger varje rumstyp en färg och en ikon.</value>
+    <value>Rummets typ säger vad det är för slags plats, till exempel en gata eller ett värdshus. Kartans teckenförklaring ger varje rumstyp en färg och en ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ångra</value>
@@ -12140,5 +12140,26 @@
   </data>
   <data name="WidMapWhole" xml:space="preserve">
     <value>Öppna världskartan</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Rutuppsättningen {0} ritar rummet efter dess typ. Välj något under ”{1}” för att rita ett rum på ett annat sätt.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Listan har typerna i teckenförklaringen, typerna för rum på den här kartan och de typer som {0} har bilder för. Du kan också skriva en som inte finns i listan.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Listan har typerna i teckenförklaringen och typerna för rum på den här kartan. Du kan också skriva en som inte finns i listan.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Samma bild: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>På den här kartan</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Finns inte i listan</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hjälp: {0}</value>
   </data>
 </root>

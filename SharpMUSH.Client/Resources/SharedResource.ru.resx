@@ -11959,7 +11959,7 @@
     <value>улица</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Легенда карты задаёт каждому типу комнаты цвет и значок.</value>
+    <value>Тип комнаты говорит, что это за место, например улица или трактир. Легенда карты задаёт каждому типу комнаты цвет и значок.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отменить</value>
@@ -12140,5 +12140,26 @@
   </data>
   <data name="WidMapWhole" xml:space="preserve">
     <value>Открыть карту мира</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Набор тайлов {0} рисует комнату по её типу. Чтобы нарисовать комнату иначе, выберите что-нибудь в разделе «{1}».</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>В списке есть типы из легенды, типы комнат этой карты и типы, для которых в наборе {0} есть картинки. Можно ввести и тип, которого нет в списке.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>В списке есть типы из легенды и типы комнат этой карты. Можно ввести и тип, которого нет в списке.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Та же картинка: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>На этой карте</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Нет в списке</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Справка: {0}</value>
   </data>
 </root>

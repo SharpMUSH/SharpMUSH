@@ -3,11 +3,11 @@
 @* A picture of a tile set, or of the map's own, drawn from its sheet to fit a square. *@
 @if (Picture.Cut is null)
 {
-    <span class="map-thumb" aria-hidden="true"><img src="@ApiUrl.Resolve(Picture.Sheet)" alt="" loading="lazy" /></span>
+    <span class="map-thumb" style="@Box" aria-hidden="true"><img src="@ApiUrl.Resolve(Picture.Sheet)" alt="" loading="lazy" /></span>
 }
 else
 {
-    <span class="map-thumb" aria-hidden="true"><span class="@(Picture.Smooth ? null : "map-thumb-pixels")" style="@Style"></span></span>
+    <span class="map-thumb" style="@Box" aria-hidden="true"><span class="@(Picture.Smooth || Side < Full ? null : "map-thumb-pixels")" style="@Style"></span></span>
 }
 
 @code {
@@ -17,7 +17,11 @@ else
     [Parameter] public int Variant { get; set; }
 
     /// <summary>The side of the square it fits in, in pixels.</summary>
-    private const double Side = 64;
+    [Parameter] public double Side { get; set; } = Full;
+
+    private const double Full = 64;
+
+    private string? Box => Side == Full ? null : string.Create(CultureInfo.InvariantCulture, $"width: {Side}px; height: {Side}px;");
 
     private string Style
     {

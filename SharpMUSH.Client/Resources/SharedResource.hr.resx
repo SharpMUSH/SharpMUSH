@@ -11959,7 +11959,7 @@
     <value>ulica</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Legenda karte svakoj vrsti sobe daje boju i ikonu.</value>
+    <value>Vrsta sobe govori kakvo je to mjesto, na primjer ulica ili gostionica. Legenda karte svakoj vrsti sobe daje boju i ikonu.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Poništi</value>
@@ -12140,5 +12140,26 @@
   </data>
   <data name="WidMapWhole" xml:space="preserve">
     <value>Otvori kartu svijeta</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Skup pločica {0} crta sobu prema njezinoj vrsti. Da biste sobu nacrtali drukčije, odaberite nešto pod „{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Popis sadrži vrste iz legende, vrste soba na ovoj karti i vrste za koje {0} ima slike. Možete upisati i vrstu koje nema na popisu.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Popis sadrži vrste iz legende i vrste soba na ovoj karti. Možete upisati i vrstu koje nema na popisu.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Ista slika: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Na ovoj karti</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Nije na popisu</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Pomoć: {0}</value>
   </data>
 </root>
