@@ -17,18 +17,18 @@ using SharpMUSH.Plugins.World.Storage;
 
 namespace SharpMUSH.Plugins.World.Common;
 
-/// <summary>What someone knows of a window of one level: the places they see now, and those they have seen.</summary>
+/// <summary>The places of a window of one level that someone sees now, and those they have seen.</summary>
 public sealed record WorldKnown(IReadOnlySet<(int X, int Y)> InSight, IReadOnlySet<(int X, int Y)> Explored)
 {
-	/// <summary>Whether they know what is at a place.</summary>
+	/// <summary>Whether they have seen a place or see it now.</summary>
 	public bool Holds(int x, int y) => InSight.Contains((x, y)) || Explored.Contains((x, y));
 }
 
 /// <summary>
 /// Explored land. A map that says how far characters see (<see cref="MapSight.ExploreAttribute"/>) shows each of them only
 /// what they have seen: every place in sight when they arrive somewhere, or leave it, is marked in an id set on them, one
-/// set for each reality of each map (<see cref="SetOf"/>), which the map owns. What is in the set of that name on the map
-/// itself, everyone knows. The marks are places, painted or not, so land painted later where someone has been shows at once.
+/// set for each reality of each map (<see cref="SetOf"/>), which the map owns. Marks in the set of that name on the map
+/// itself count for everyone. Places are marked whether or not they are painted, so land painted later on a marked place shows at once.
 /// </summary>
 public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttributeService attributes, IRealityPolicy policy, IRealityLayers layers)
 	: IObjectMoveListener, IFreedObjectCleanup
@@ -36,10 +36,10 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 	/// <summary>What the names of the sets begin with.</summary>
 	private const string SetPrefix = "EXPLORED#";
 
-	/// <summary>The layer everything is on until a game says otherwise. Its marks are those made while reality is off.</summary>
+	/// <summary>The reality layer objects are on by default. Its marks are also used while the game has reality turned off.</summary>
 	private static readonly string OrdinaryLayer = RealityConfiguration.Default.Layers[0];
 
-	/// <summary>How many containers deep someone is looked for.</summary>
+	/// <summary>How many containers deep a character inside something is still found on the map.</summary>
 	private const int MaxDepth = 20;
 
 	/// <summary>The most boxes of explored places counted.</summary>
@@ -54,8 +54,8 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 	public ValueTask<int?> RadiusAsync(AnySharpObject map, string? reality) => new WorldLegend(attributes, map, reality).ExploreAsync();
 
 	/// <summary>
-	/// What <paramref name="viewer"/> knows of the places from (left, bottom) to (right, top) on <paramref name="level"/>; null
-	/// when the map shows all its land in <paramref name="reality"/>. Whoever may examine the map is not asked about here.
+	/// The places <paramref name="viewer"/> has seen or sees now, from (left, bottom) to (right, top) on <paramref name="level"/>; null
+	/// when the map shows all its land in <paramref name="reality"/>. The caller checks whether the viewer may examine the map, and then skips this.
 	/// </summary>
 	public async ValueTask<WorldKnown?> KnownAsync(AnySharpObject viewer, AnySharpObject map, string? reality, int level, int left, int bottom,
 		int right, int top, CancellationToken ct = default)
@@ -69,7 +69,7 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 		return new(sight, await ExploredAsync(viewer.Object().DBRef, land, level, left, bottom, right, top, ct));
 	}
 
-	/// <summary>Those of <paramref name="places"/>, on any level, that <paramref name="viewer"/> knows; null when the map shows all its land.</summary>
+	/// <summary>Those of <paramref name="places"/>, on any level, that <paramref name="viewer"/> has seen or sees now; null when the map shows all its land.</summary>
 	public async ValueTask<IReadOnlySet<(int X, int Y, int Level)>?> KnownOfAsync(AnySharpObject viewer, AnySharpObject map, string? reality,
 		IReadOnlyCollection<(int X, int Y, int Level)> places, CancellationToken ct = default)
 	{
@@ -102,13 +102,13 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 	{
 		if (store.Map(land) is not { } record) return ImmutableHashSet<(int X, int Y)>.Empty;
 		if (record.Space == MapSpaces.Graph) return Along(land, at, radius);
-		// One more all round: the front of a wood may be just outside.
+		// One place more on every side: the terrain that blocks the view may be just outside.
 		var view = new WorldView(store, land, record, examine: true, new WorldLevels(at.Z, at.Z), at.X - radius - 1, at.Y - radius - 1,
 			at.X + radius + 1, at.Y + radius + 1, records: true);
 		return (await view.SightAsync(new WorldLegend(attributes, map, land.Reality), at.Z)).From(at.X, at.Y, radius);
 	}
 
-	/// <summary>A graph map has no lines to see along: someone sees where the ways lead, <paramref name="steps"/> ways far, none past a wall.</summary>
+	/// <summary>On a graph map a character sees the places they can reach along at most <paramref name="steps"/> ways, none of them past a wall.</summary>
 	private HashSet<(int X, int Y)> Along(WorldLand land, WorldPosition from, int steps)
 	{
 		var seen = new HashSet<(int X, int Y)> { (from.X, from.Y) };
@@ -205,8 +205,8 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 		await mediator.Send(new ScanIdSetsQuery(IdSetScan.Of(new(from, SetOf(land.Map, land.Reality)), within, most)), ct);
 
 	/// <summary>
-	/// Marks what the characters who moved see from where they are now, and what they saw from where they were: that may be more
-	/// than when they came, once a gate has opened.
+	/// Marks what the characters who moved see from their new place, and what they see from the place they left. A gate may have opened
+	/// there since they arrived, so that they see more from it.
 	/// </summary>
 	public async ValueTask ObjectMovedAsync(ObjectMovedNotification moved, CancellationToken cancellationToken)
 	{
@@ -259,7 +259,7 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 			await foreach (var character in CharactersAsync(inside.WithRoomOption(), depth + 1, ct)) yield return character;
 	}
 
-	/// <summary>The marks of a freed map go with it, on every character, so the next object with its number starts with none.</summary>
+	/// <summary>When a map is destroyed its marks are removed from every character, so that a new object with the same number starts with none.</summary>
 	public async ValueTask ObjectsFreedAsync(IReadOnlyCollection<DBRef> objids, CancellationToken cancellationToken = default)
 	{
 		var sets = objids.Select(objid => SetOf(objid, null)).ToHashSet(StringComparer.Ordinal);

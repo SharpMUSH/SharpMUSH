@@ -193,7 +193,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			}));
 		}
 
-		// On a map they explore, a viewer is not told of a room on a place they have never seen.
+		// Leave out the rooms on places the viewer has never seen.
 		var unseen = new HashSet<int>();
 		if (land is not null && await land.SeenAsync(viewer, [.. rooms.Select(entry => Level(entry.Dto.Place)).OfType<(int X, int Y, int Level)>()], ct)
 			is IReadOnlySet<(int X, int Y, int Level)> seen)
@@ -204,7 +204,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		}
 
 		var onMap = rooms.Select(entry => entry.Room.Object().DBRef.Number).ToHashSet();
-		// On a map they explore, a viewer sees people only where they see now.
+		// People are shown only on the places the viewer sees now.
 		var inSight = placesOnly || land is null ? null : await land.InSightAsync(viewer, perceived, ct) is IReadOnlySet<(int X, int Y, int Level)> now ? now : null;
 		var peopled = inSight is null ? onMap : [.. rooms.Where(entry => !entry.Dto.OnPlace || (Level(entry.Dto.Place) is { } on && inSight.Contains(on)))
 			.Select(entry => entry.Room.Object().DBRef.Number)];
@@ -287,8 +287,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	/// <summary>
-	/// The places of <paramref name="window"/> marked as seen by the character called <paramref name="character"/>, or for everyone when that is empty, as
-	/// whoever controls the map is told; NotFound for anyone else, and when there is no such character.
+	/// The places of <paramref name="window"/> marked as seen by the character called <paramref name="character"/>, or for everyone when that is empty, for
+	/// whoever controls the map; NotFound for anyone else, and when there is no such character.
 	/// </summary>
 	public async Task<Found<MapMarksDto>> MarksAsync(AnySharpObject viewer, int number, MapWindow window, string character, CancellationToken ct, string? asked = null)
 	{

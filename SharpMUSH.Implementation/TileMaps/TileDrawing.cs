@@ -517,7 +517,7 @@ public abstract class TileDrawing
 
 	private HashSet<(int X, int Y)>? _taken;
 
-	/// <summary>The places nothing of their ground's stands on: those drawn bare, those with an item, and those to its sides that a wide one covers more than a little of.</summary>
+	/// <summary>The places where no tree, rock or other cover of the ground is drawn: those drawn bare, those with an item, and those beside a wide item that covers more than a little of them.</summary>
 	private HashSet<(int X, int Y)> Taken()
 	{
 		if (_taken is not null) return _taken;

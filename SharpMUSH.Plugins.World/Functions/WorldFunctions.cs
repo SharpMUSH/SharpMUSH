@@ -126,7 +126,7 @@ public static class WorldFunctions
 		new(reading.Store, reading.Land, reading.Record, reading.Examine, levels, left, bottom, right, top,
 			fields is not null && fields.Fields.Any(WorldPlaceFields.NeedsRecords), await KnownAsync(parser, reading, levels, left, bottom, right, top));
 
-	/// <summary>What the executor knows of a window of a map they explore, by level; null when it shows them everything.</summary>
+	/// <summary>The places of a window the executor has seen, by level; null when the map shows them everything.</summary>
 	private static async ValueTask<IReadOnlyDictionary<int, WorldKnown>?> KnownAsync(IMUSHCodeParser parser, Reading reading, WorldLevels levels,
 		int left, int bottom, int right, int top)
 	{
@@ -524,7 +524,7 @@ public static class WorldFunctions
 				var way = direction is not null
 					? await WorldWays.WayAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, direction, unlock)
 					: await WorldWays.LinkAsync(land.Store, land.Record, land.Legend, land.Land, land.Examine, at, Arg(parser, 4), unlock);
-				// The ways out of a place the reader has never seen are not told, nor a graph map's way to one.
+				// Leave out the ways from a place the reader has never seen, and on a graph map the ways to one.
 				return await KnowsAsync(land, at) && (!graph || await KnowsAsync(land, way.To)) ? way : way with { State = WorldWayState.None, Reason = null };
 			}
 
@@ -853,14 +853,14 @@ public static class WorldFunctions
 		}
 	}
 
-	/// <summary>What <c>worldexplored()</c> tells of how much of a map someone has seen.</summary>
+	/// <summary>The fields of <c>worldexplored()</c>.</summary>
 	private enum ExploredField { Count, Total, Percent }
 
 	/// <summary>
-	/// worldexplored(&lt;map&gt;[, &lt;character&gt;[, &lt;place or fields&gt;[, &lt;osep&gt;]]]): of a map its characters explore, whether one (the
-	/// executor when left out) knows a place, in any reality they perceive the map in: 1 or 0. Without a place, how many of its painted places they have
+	/// worldexplored(&lt;map&gt;[, &lt;character&gt;[, &lt;place or fields&gt;[, &lt;osep&gt;]]]): 1 when the character (the
+	/// executor when left out) has seen the place or sees it now, in any reality they perceive the map in, else 0. Without a place, how many of its painted places they have
 	/// explored (<c>count</c>, the default), how many there are (<c>total</c>) or how much that is, in whole percent (<c>percent</c>), in the reality given with the map
-	/// or the one drawn for them. A map that shows all its land is known whole.
+	/// or the one drawn for them. On a map that shows everyone all its land, every place counts as seen.
 	/// </summary>
 	[SharpFunction(Name = "worldexplored", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular,
 		ParameterNames = ["map", "character", "place|fields", "osep"])]

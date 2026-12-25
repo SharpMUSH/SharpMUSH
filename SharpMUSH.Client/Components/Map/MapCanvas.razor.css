@@ -661,7 +661,13 @@ span.map-room-icon {
 	pointer-events: none;
 }
 
-/* While editing, the builder sees through it. */
+/* Beside unexplored land on the edge of the map, in the colour of what is around the map. */
+.map-outside {
+	fill: var(--surface-3);
+	pointer-events: none;
+}
+
+/* While editing, the builder sees through both. */
 .map-unexplored--shaded {
 	opacity: 0.72;
 }

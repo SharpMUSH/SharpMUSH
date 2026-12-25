@@ -167,7 +167,7 @@ public readonly record struct WorldLevels(int First, int Last, bool Layered = fa
 /// </summary>
 /// <param name="examine">Whether the reader may examine the map, and so sees the places its data hides.</param>
 /// <param name="records">Whether to read what is kept about the places beyond their terrain and edges.</param>
-/// <param name="known">On a map the reader explores, what they know of each painted level; null when it shows them everything.</param>
+/// <param name="known">The places the reader has seen on each painted level; null when the map shows them everything.</param>
 public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord record, bool examine, WorldLevels levels,
 	int left, int bottom, int right, int top, bool records, IReadOnlyDictionary<int, WorldKnown>? known = null)
 {
@@ -178,10 +178,10 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 	public WorldView Layer(int level) =>
 		new(store, map, record, examine, new WorldLevels(level, level), left, bottom, right, top, records, known) { _levels = _levels };
 
-	/// <summary>Whether the reader knows what is at a place, painted or not.</summary>
+	/// <summary>Whether the reader has seen a place, painted or not.</summary>
 	public bool Knows(WorldPosition at) => known is null || (known.GetValueOrDefault(at.Z)?.Holds(at.X, at.Y) ?? false);
 
-	/// <summary>The highest place painted at (x, y) on the levels looked through that the reader knows of; null when none is.</summary>
+	/// <summary>The highest place painted at (x, y) on the levels looked through that the reader has seen; null when none is.</summary>
 	public WorldPosition? Top(int x, int y)
 	{
 		foreach (var level in _painted)

@@ -36,7 +36,7 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IReadOnlyList<int> Cells, IReadOnlyList<DrawnName> Names,
 	IReadOnlyList<DrawnWall> Walls, IReadOnlyList<DrawnLink> Links)
 {
-	/// <summary>The places the character has not seen, two numbers each: x and y. Tile pictures go on over a few of them, which these cover.</summary>
+	/// <summary>The places the character has not seen, two numbers each: x and y. Tile pictures reach a few places into them, and the cover hides that part.</summary>
 	public IReadOnlyList<int> Unexplored { get; init; } = [];
 }
 

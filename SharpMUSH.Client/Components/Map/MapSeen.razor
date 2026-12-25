@@ -7,7 +7,7 @@
     <h3 id="map-seen-title" class="map-builder-title">@Loc["NavMapSeen"]</h3>
     <p class="map-note">@Loc["NavMapSeenNote"]</p>
     <MudTextField T="string" Value="_character" ValueChanged="NameAsync" Label="@Loc["NavMapSeenCharacter"]" Variant="Variant.Outlined"
-                  HelperText="@Loc["NavMapSeenCharacterHelp"]" Error="@((NameProblem ?? Problem) is not null)" ErrorText="@(NameProblem ?? Problem)" />
+                  HelperText="@Loc["NavMapSeenCharacterHelp"]" Error="@(Trouble is not null)" ErrorText="@Trouble" />
     <MudCheckBox T="bool" Value="_shown" ValueChanged="ShowAsync" Label="@(Character.Length == 0 ? Loc["NavMapSeenShadeAll"] : Loc["NavMapSeenShade", Character])" Dense="true" />
     <MudRadioGroup T="bool" @bind-Value="_part" aria-label="@Loc["NavMapSeenPlaces"]">
         <MudRadio T="bool" Value="false" Dense="true">@Loc["NavMapSeenWhole"]</MudRadio>
@@ -23,10 +23,10 @@
         </div>
     }
     <div class="map-builder-row">
-        <MudButton Variant="Variant.Outlined" Disabled="@(NameProblem is not null)" OnClick="() => MarkAsync(true)">@Loc["NavMapSeenMark"]</MudButton>
-        <MudButton Variant="Variant.Outlined" Disabled="@(NameProblem is not null)" OnClick="() => MarkAsync(false)">@Loc["NavMapSeenUnmark"]</MudButton>
+        <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(true)">@Loc["NavMapSeenMark"]</MudButton>
+        <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(false)">@Loc["NavMapSeenUnmark"]</MudButton>
     </div>
-    @if (Character.Length > 0 && NameProblem is null)
+    @if (Character.Length > 0 && Trouble is null)
     {
         <div class="map-builder-row">
             <MudTextField T="string" @bind-Value="_from" Label="@Loc["NavMapSeenFrom"]" Variant="Variant.Outlined" Immediate="true"
@@ -68,7 +68,10 @@
 
     private string? NameProblem => IsName(_character) ? null : Loc["NavMapSeenNoOne", Character].Value;
 
-    // The review takes these fields' place, and the map stays shaded meanwhile.
+    /// <summary>The error under the name: no such character, or the map could not read what they have seen. Marking waits until it is gone.</summary>
+    private string? Trouble => NameProblem ?? Problem;
+
+    // The review replaces this form, which is created again afterwards. The map stays shaded, so the form takes its values from it.
     protected override void OnInitialized() => (_character, _shown) = (Shown ?? "", Shown is not null);
 
     protected override void OnParametersSet()

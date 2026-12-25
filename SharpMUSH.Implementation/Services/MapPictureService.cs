@@ -42,7 +42,7 @@ public sealed class MapPictureService(
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
 
-	/// <summary>How many places far the land a viewer has seen is drawn on past where it stops, under what covers the rest: a shore reaches no further.</summary>
+	/// <summary>How many places past the edge of the land a viewer has seen their ground is still drawn, under the cover of unexplored land. A shore is never wider than this.</summary>
 	private const int Onward = 2;
 
 	private readonly ConcurrentDictionary<string, Func<byte[]>> _recipes = new(StringComparer.Ordinal);
@@ -346,8 +346,8 @@ public sealed class MapPictureService(
 
 	/// <summary>
 	/// Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.
-	/// Where they have not seen what comes next, the land goes on as it was for <see cref="Onward"/> places, or a shore would be drawn where only their
-	/// knowledge ends. Nothing stands on those places.
+	/// Past the edge of the land they have seen, its ground is repeated for <see cref="Onward"/> places with nothing standing on it. Otherwise a shore
+	/// would be drawn along that edge.
 	/// </summary>
 	private static async Task<(TileGrid? Land, IReadOnlyList<EffectPlace> Places)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, MapLending lending, AnySharpObject viewer, int level,
 		(int Left, int Top, int Right, int Bottom) box, Fill? fill, CancellationToken ct)
@@ -384,7 +384,7 @@ public sealed class MapPictureService(
 		MapWindow Inside() => new(level, Math.Max(left, space.Left), Math.Max(bottom, space.Bottom), Math.Min(right, space.Right), Math.Min(top, space.Top));
 	}
 
-	/// <summary>Draws the places of <paramref name="window"/> next to those the viewer knows as the ground of the nearest of these.</summary>
+	/// <summary>Gives the unseen places of <paramref name="window"/> beside those the viewer has seen the ground of the nearest seen place.</summary>
 	private static void GoOn(TileGrid grid, TileLattice lattice, MapWindow window, MapExploredDto explored)
 	{
 		var unknown = explored.Unexplored.SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();

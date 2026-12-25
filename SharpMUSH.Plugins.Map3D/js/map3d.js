@@ -18,7 +18,7 @@ const SLAB = 0.28;
 /** How tall a room stands on its level, and a wall on its edge. */
 const ROOM = 0.2;
 
-/** How tall what covers unexplored land is: enough to hide the ground under it from any slant. */
+/** The height of the cover over unexplored land: enough to hide the ground under it from any slant. */
 const COVER = 0.03;
 const WALL = 0.26;
 
@@ -636,7 +636,7 @@ class Map3D {
 				if (icon && !(flags & 2)) decals.push(x, 0.006, z, 0.46 * size, ...icon, ...mark, 0.8);
 			}
 			for (const wall of cells.walls) this.wall(boxes, kind, wall);
-			// Pictures go on a little past the land the character has seen, and what they have not seen is covered.
+			// Pictures reach a few places past the land the character has seen; the cover hides that part.
 			if (drawn && cells.unexplored && kind !== 'graph') {
 				const cover = this.colour('color-mix(in srgb, var(--bg) 92%, var(--text))');
 				for (let i = 0; i < cells.unexplored.length; i += 2) {

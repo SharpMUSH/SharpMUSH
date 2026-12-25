@@ -245,14 +245,14 @@ public static partial class WorldCommand
 			}, "");
 		}
 
-		// The land a change of what is explored is for: one reality's, or that of each the map is in.
+		// The realities whose marks the command changes: the one named, or every reality the map is in.
 		async ValueTask<IReadOnlyList<WorldLand>> ExploredLandsAsync()
 		{
 			if (reality is not null || !await parser.ServiceProvider.GetRequiredService<IRealityPolicy>().IsEnabledAsync()) return [land];
 			return [.. (await realities.TransmittedAsync(dbref)).Select(each => new WorldLand(dbref, each))];
 		}
 
-		// The characters a list with commas names; null once told that one is nobody.
+		// The characters in a list separated by commas; null after an error when a name matches no character.
 		async ValueTask<IReadOnlyList<AnySharpObject>?> CharactersAsync(string names)
 		{
 			var locate = parser.ServiceProvider.GetRequiredService<ILocateService>();
@@ -265,7 +265,7 @@ public static partial class WorldCommand
 			return found;
 		}
 
-		// What is said of a map that shows everyone all its land anyway.
+		// Added to the answer when the map shows everyone the whole map, so the marks have no effect yet.
 		async ValueTask<string> ExploringAsync(string said)
 		{
 			var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
@@ -284,7 +284,7 @@ public static partial class WorldCommand
 			if (!string.IsNullOrWhiteSpace(value) && characters.Count == 0) return await Say("Which characters?", ErrorMessages.Returns.NoMatch);
 
 			var explored = parser.ServiceProvider.GetRequiredService<WorldExplored>();
-			// With nobody named it is for everyone: the map itself holds what they all know.
+			// With no character named, the marks go on the map itself and count for everyone.
 			IReadOnlyList<DBRef> holders = characters.Count == 0 ? [dbref] : [.. characters.Select(character => character.Object().DBRef)];
 			var changed = 0L;
 			foreach (var each in await ExploredLandsAsync())
@@ -313,7 +313,7 @@ public static partial class WorldCommand
 				_ => $"Marked {where} as not seen by {Named(characters)}.",
 			}, changed.ToString());
 
-			// Without places, all that is painted; taking away needs no bounds.
+			// Without places, reveal marks every painted place, and forget removes every mark.
 			IdSelection? Chosen(WorldLand each) => (box, change, store.Map(each)) switch
 			{
 				({ } within, _, _) => IdSelection.Of(Of(within)),

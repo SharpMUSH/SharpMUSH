@@ -1449,6 +1449,10 @@
                 {
                     <p class="map-room-people map-room-people--faded">@Loc["NavMapPeopleElsewhere", string.Join(", ", room.Room.Faded)]</p>
                 }
+                @if (room is { Placed: true, Room.OnPlace: true } && _layout.Spot(room) is var (seenX, seenY, seenOn) && seenOn == _level && Remembered((int)seenX, (int)seenY))
+                {
+                    <p class="map-place-remembered">@Loc["NavMapRememberedHere"]</p>
+                }
                 @if (room.Placed && _layout.Spot(room) is var (roomX, roomY, _) && Elsewhere((int)roomX, (int)roomY) is { } differs)
                 {
                     <p class="map-place-elsewhere">@Loc["NavMapElsewhere", differs]</p>

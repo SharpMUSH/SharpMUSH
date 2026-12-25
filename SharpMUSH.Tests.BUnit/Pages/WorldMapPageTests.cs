@@ -127,7 +127,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>Wilds whose places a map source stores, 41 cells a side over two levels, with one room standing at the middle.</summary>
 	public static readonly MapDto WildsMap = new(new("#59", "Wilds", MapKinds.Coordinates, null), null,
-		[new("#85", "Camp", [0, 0, 0], null)], [], "#85", Truncated: false)
+		[new("#85", "Camp", [0, 0, 0], null) { OnPlace = true }], [], "#85", Truncated: false)
 	{
 		Space = new(MapSpaces.Square, -20, -20, 20, 20, [0, 1]),
 		Legend = [new("forest", "Forest", "green", "forest"), new("water", "Deep water", "blue", "~")],
@@ -1433,16 +1433,19 @@ public class WorldMapPageTests : TrackingBunitContext
 	public async Task ACharacterIsShownWhichPlacesTheyHaveNotSeenAndWhichAreOutOfView()
 	{
 		Arrange();
-		_api.WildsExplored = new([new(3, -2, 2), new(2, 0, 0)], [new(1, 0, 0)]);
+		_api.WildsExplored = new([new(3, -2, 2), new(2, 0, 0)], [new(1, 0, 0), new(0, 0, 0)]);
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
 
 		await Assert.That(cut.Find(".map-unexplored").GetAttribute("d")!.Count(letter => letter == 'M')).IsEqualTo(2).Because("a row of places is one shape");
 		await Assert.That(cut.FindAll(".map-remembered").Count).IsEqualTo(1);
+		await Assert.That(cut.Find(".map-outside").GetAttribute("d")).IsEqualTo("").Because("none of them is on the edge of the map");
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("NavMapUnexplored").And.Contains("NavMapRemembered");
 
 		await cut.Find(".map-room--place").ClickAsync();
 		await Assert.That(cut.Find(".map-place-remembered").TextContent).IsEqualTo("NavMapRememberedHere");
+		await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnSelect.InvokeAsync("#85"));
+		await Assert.That(cut.Find(".map-room-body .map-place-remembered").TextContent).IsEqualTo("NavMapRememberedHere").Because("a room out of view says so too");
 	}
 
 	[Test]
@@ -1489,6 +1492,20 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Name("Nobody");
 		cut.WaitForAssertion(() => { if (!cut.Markup.Contains("NavMapSeenNoOne")) throw new InvalidOperationException("The field does not say there is no such character."); });
+		await Assert.That(cut.FindAll("section[aria-labelledby=map-seen-title] button").Where(button => button.TextContent.Contains("NavMapSeen"))
+			.All(button => button.HasAttribute("disabled"))).IsTrue().Because("nothing can be marked for a character who does not exist");
+	}
+
+	[Test]
+	public async Task UnexploredLandOnTheEdgeOfTheMapHidesTheTreesThatReachOverTheEdge()
+	{
+		Arrange();
+		_api.WildsExplored = new([new(20, -20, -19)], [new(20, 20, 20)]);
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+
+		await Assert.That(cut.Find(".map-outside").GetAttribute("d")!.Count(letter => letter == 'M')).IsEqualTo(3).Because("two places are above them and one is west");
+		await Assert.That(cut.Find(".map-remembered").GetAttribute("d")!.Count(letter => letter == 'M')).IsEqualTo(3).Because("the corner itself, the place above it and the one east");
 	}
 
 	[Test]

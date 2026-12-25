@@ -151,7 +151,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 
 		var legend = new WorldLegend(attributes, map, reality);
 		bool Inside(int x, int y) => x >= left && x <= right && y >= bottom && y <= top;
-		// One more all round, for the walls between the window and the places beside it.
+		// One place more on every side, for the walls between the window and the places beside it.
 		var knowledge = examine ? null : await explored.KnownAsync(viewer, map, reality, level, left - 1, bottom - 1, right + 1, top + 1, ct);
 		bool Known(int x, int y) => knowledge?.Holds(x, y) ?? true;
 
@@ -201,7 +201,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				var reason = reasons?.GetValueOrDefault(WorldGrid.Letter(owned));
 				var (dx, dy, _) = WorldGrid.Step(owned);
 				if (owned != WorldSide.Up && HiddenAt(x + dx, y + dy)) return;
-				// What stands between two places is seen from either.
+				// A wall between two places is sent when either has been seen.
 				if (!Known(x, y) && (owned == WorldSide.Up || !Known(x + dx, y + dy))) return;
 				switch (edge)
 				{

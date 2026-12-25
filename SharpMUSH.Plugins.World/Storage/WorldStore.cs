@@ -399,7 +399,7 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// <summary>How many places are painted on <paramref name="map"/>, on every level.</summary>
 	public long CountPainted(WorldLand map) => _store.Read(tx =>
 	{
-		// A reality's places lie over the ordinary ones, so where both are painted there is one place.
+		// A place painted both for the reality and for the ordinary world counts once.
 		var painted = new Dictionary<(int Level, int X, int Y), bool[]>();
 		foreach (var plane in PlanesIn(tx, map))
 		{

@@ -307,7 +307,7 @@ public sealed record MapCellsDto(int Level, int Left, int Bottom, int Right, int
 	public MapExploredDto? Explored { get; init; }
 }
 
-/// <summary>What a character knows of a window of a map they explore, as runs along its rows. The places in neither list they see now.</summary>
+/// <summary>Which places of a window a character has not seen, and which they have seen but do not see now, as runs along its rows. A place in neither list is in view.</summary>
 /// <param name="Unexplored">The places they have never seen, whether anything is there or not: nothing of these is among the cells.</param>
 /// <param name="Remembered">The places they have seen and do not see now.</param>
 public sealed record MapExploredDto(IReadOnlyList<MapRunDto> Unexplored, IReadOnlyList<MapRunDto> Remembered);

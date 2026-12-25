@@ -227,7 +227,7 @@
         await ChooseAsync();
         if (_window is null) return;
         var moved = another || others || before != _window;
-        // On a map the character explores, a move shows them other places.
+        // A character sees other places after a move, so on such a map they are read again.
         if (moved || fresh && _explores) await ReadAsync();
         // The level on show has the largest pictures, and the map's tile set or palettes may be others when it was read again.
         if (moved || fresh || _picturesOn != state.Level) await ReadPicturesAsync();
