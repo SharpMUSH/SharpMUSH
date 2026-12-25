@@ -38,7 +38,7 @@ public sealed class MapMarkService(IPackageRegistryService registry, IMediator m
 		var marks = new List<(int Room, MapMarkDto Mark)>();
 		foreach (var (package, holder, attribute) in await _fillers.ListAsync(ct))
 		{
-			if (await softcode.EvaluateAsync(holder, viewer, attribute, $"#{number}") is not { Length: > 0 } given) continue;
+			if (await softcode.EvaluateAsync(holder, viewer, attribute, $"#{number}") is not string { Length: > 0 } given) continue;
 			switch (Read(given, package))
 			{
 				case IReadOnlyList<(int, MapMarkDto)> read: marks.AddRange(read); break;

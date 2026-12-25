@@ -199,8 +199,7 @@ public sealed partial class MapPictureService(
 		foreach (var (package, holder, attribute) in await catalog.FillersAsync(ct))
 		{
 			if (map.Effects.Any(effect => effect.Id == package)) continue;
-			var given = await softcode.EvaluateAsync(holder, viewer, attribute, level.ToString(CultureInfo.InvariantCulture), map.Map.Object().DBRef.ToString());
-			if (string.IsNullOrWhiteSpace(given)) continue;
+			if (await softcode.EvaluateAsync(holder, viewer, attribute, level.ToString(CultureInfo.InvariantCulture), map.Map.Object().DBRef.ToString()) is not string { Length: > 0 } given) continue;
 			switch (MapEffectSpec.ReadSome(given, kinds))
 			{
 				case IReadOnlyList<MapEffectSpec> put: effects.AddRange(put.Where(spec => spec.Levels?.Holds(level) ?? true).Take(MapEffectSpec.Most - effects.Count)); break;
@@ -211,7 +210,7 @@ public sealed partial class MapPictureService(
 		foreach (var effect in map.Effects)
 		{
 			var text = MapEffectSpec.IsWritten(effect.Text) ? effect.Text
-				: effect.Stored ? await softcode.EvaluateAsync(effect.Holder, viewer, effect.Attribute, level.ToString(CultureInfo.InvariantCulture)) : null;
+				: effect.Stored && await softcode.EvaluateAsync(effect.Holder, viewer, effect.Attribute, level.ToString(CultureInfo.InvariantCulture)) is string given ? given : null;
 			if (text is not null && MapEffectSpec.Read(text, kinds) is MapEffectSpec spec && (spec.Levels?.Holds(level) ?? true)) effects.Add(spec);
 		}
 
@@ -529,6 +528,6 @@ public sealed partial class MapPictureService(
 	{
 		if (map.PaletteFrom is not { } holder) return palettes[0].Id;
 		var asked = await softcode.EvaluateAsync(holder, viewer, map.PaletteAttribute, level.ToString(CultureInfo.InvariantCulture));
-		return palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase))?.Id ?? palettes[0].Id;
+		return asked is string id && palettes.Find(palette => string.Equals(palette.Id, id, StringComparison.OrdinalIgnoreCase)) is { } chosen ? chosen.Id : palettes[0].Id;
 	}
 }

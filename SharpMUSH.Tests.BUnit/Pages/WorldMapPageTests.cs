@@ -603,6 +603,28 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-person")).Count().IsEqualTo(1).Because("one answer that fails changes nothing");
 	}
 
+	[Test]
+	public async Task ARoomMadeOnAMapTheReaderOnlyLooksAtLeavesThemThere()
+	{
+		_api.HarbourNow = WorldMapApiHandler.HarbourMap with { Here = null };
+		Arrange();
+		_api.Here = new("#20", "Square", WorldMapApiHandler.City);
+		var time = new HeldTime();
+		Services.AddSingleton<TimeProvider>(time);
+		var nav = Services.GetRequiredService<NavigationManager>();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		var address = nav.Uri;
+
+		_api.HarbourNow = _api.HarbourNow with { Rooms = [.. _api.HarbourNow.Rooms, new("#14", "Pier", [1, 0, 0], null) { Figures = [new("#7:1", "Ada")] }] };
+		_api.Now = new(null, [new("#14", [new("#7:1", "Ada")], [])]);
+		time.Pass();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Pier")));
+		await Assert.That(cut.FindAll(".map-person")).Count().IsEqualTo(1);
+		await Assert.That(nav.Uri).IsEqualTo(address).Because("the reader chose this map, and their character stands on another");
+	}
+
 	/// <summary>The page on the harbour works, with the marker dialog open from the reader's own room.</summary>
 	private async Task<IRenderedComponent<Bunit.Rendering.ContainerFragment>> ChoosingAMarkerAsync(MapMarkerDto? marker)
 	{
@@ -910,6 +932,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-legend li").Single(kind => kind.TextContent.Contains("Mire")));
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Spirit wood");
+		await Assert.That(cut.Find(".map-person--faded .map-person-name").TextContent).IsEqualTo("Ada").Because("the umbra is Bram's");
 		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
 		await Assert.That(cut.Find(".map-room--selected").TextContent).Contains("Camp").Because("what was chosen stays chosen");
 		await Assert.That(_api.MoorAsked[^2..]).IsEquivalentTo(["66?reality=umbra", "66/cells?level=0&left=-16&bottom=-16&right=16&top=16&reality=umbra"]);

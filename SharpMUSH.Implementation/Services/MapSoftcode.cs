@@ -16,10 +16,10 @@ public sealed class MapSoftcode(IAttributeService attributes, Lazy<IMUSHCodePars
 	/// <summary>Set while an attribute of a map runs. One that asks for a picture of the map, with <c>mapimage()</c>, gets it without that map's attributes.</summary>
 	private static readonly AsyncLocal<bool> Evaluating = new();
 
-	/// <summary>What an attribute of a map gives, run as that map with the viewer as the enactor and <paramref name="arguments"/> as <c>%0</c> on; null when it fails or runs out of time.</summary>
-	public async Task<string?> EvaluateAsync(AnySharpObject holder, AnySharpObject viewer, string attribute, params string[] arguments)
+	/// <summary>What an attribute of a map gives, run as that map with the viewer as the enactor and <paramref name="arguments"/> as <c>%0</c> on; <see cref="NotFound"/> when it fails or runs out of time.</summary>
+	public async Task<Found<string>> EvaluateAsync(AnySharpObject holder, AnySharpObject viewer, string attribute, params string[] arguments)
 	{
-		if (Evaluating.Value) return null;
+		if (Evaluating.Value) return new NotFound();
 		Evaluating.Value = true;
 		var executor = holder.Object().DBRef;
 		// When softcode asks for a picture, the attributes that run for it get only the time that softcode has left.
@@ -55,6 +55,6 @@ public sealed class MapSoftcode(IAttributeService attributes, Lazy<IMUSHCodePars
 			Evaluating.Value = false;
 		}
 
-		return null;
+		return new NotFound();
 	}
 }

@@ -341,7 +341,7 @@
         var result = await Maps.GetAsync(id, layer);
         if (asked != _realityAsked || id != Id || _layout is null) return true;
         if (result is not MapDto map) return false;
-        (_layout, _reality) = (new MapLayout(map), layer);
+        (_layout, _reality, _presence) = (new MapLayout(map), layer, MapPresence.Of(map));
         (_pictures, _picturesOf, _effects) = (null, null, null);
         _picturesAsked++;
         _viewTypes.Clear();
@@ -1564,15 +1564,32 @@
     {
         if (_editing || _layout is null || of != (Id, Reality)) return;
         var presence = MapPresence.Of(now);
-        if (now.Here is { } here && here != _layout.Map.Here || presence.Outgrows(_layout.Map))
+        if (now.Here is { } here && here != _layout.Map.Here)
         {
-            await FollowAsync(now.Here ?? _here?.Room ?? "");
+            await FollowAsync(here);
+            return;
+        }
+        if (presence.Outgrows(_layout.Map))
+        {
+            await ReadAgainAsync();
             return;
         }
         if (_presence?.Same(presence) == true) return;
         _presence = presence;
         StateHasChanged();
     });
+
+    /// <summary>Reads the map on show again, wherever the character is: it has got rooms since.</summary>
+    private async Task ReadAgainAsync()
+    {
+        if (Id is not { } id) return;
+        var reality = Reality;
+        if (await Maps.GetAsync(id, reality) is not MapDto fresh || _editing || (id, reality) != (Id, Reality)) return;
+        (_layout, _presence) = (new MapLayout(fresh), MapPresence.Of(fresh));
+        if (_cells?.Explored is not null) await ReadCellsAsync(again: true);
+        else FreshenPictures();
+        StateHasChanged();
+    }
 
     /// <summary>Asks for the palette and what the effects say, over a single picture, while pictures are on show.</summary>
     private async Task FollowPaletteAsync()
