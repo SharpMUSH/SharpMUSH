@@ -252,6 +252,8 @@ public sealed partial class MapPlan(MapDto map)
 			Redig(room, dug with { Name = name });
 			return;
 		}
+		_changes.RemoveAll(change => change.Key == $"rename:{room}");
+		if (Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Name == name) return;
 		var previous = Name(room);
 		Upsert(new($"rename:{room}", MapChangeKind.Rename, room, previous, [new($"@name {room}={name}", $"name({room})", name)]) { Other = name });
 	}
@@ -318,6 +320,8 @@ public sealed partial class MapPlan(MapDto map)
 	public void RenameMap(string name)
 	{
 		var id = Map.Map.Id;
+		_changes.RemoveAll(change => change.Key == "map:name");
+		if (Map.Map.Name == name.Trim()) return;
 		Upsert(new("map:name", MapChangeKind.RenameMap, id, Map.Map.Name, [new($"@name {id}={name.Trim()}", $"name({id})", name.Trim())])
 		{ Other = name.Trim() });
 	}

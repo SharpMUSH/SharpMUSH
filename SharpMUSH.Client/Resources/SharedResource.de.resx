@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Raum zeigen</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Position festlegen</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Position entfernen</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Position von {0} entfernen</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Größe festlegen</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Namen festlegen</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Beschreibung festlegen</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Beschreibung</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Dorthin gehen</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Karteneinstellungen</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Anzeigen</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Ausblenden</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Name der Karte</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Keine</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Verschieben</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>Eine Karte in einer anderen erscheint dort als Bereich, den man öffnen kann.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Öffnet auf Ebene</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Festlegen</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Bild</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Kein Symbol</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Typ festlegen</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Gib dem Typ einen Namen.</value>
@@ -7688,7 +7661,7 @@
     <value>Richtungsausgänge öffnen</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Ort {0},{1},{2}</value>
+    <value>Ort {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Name des Orts</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Was ein abgewiesener Spieler liest</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Seite setzen</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Weg setzen</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Platzierten Raum von {0} entfernen</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Raum platzieren</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Ziehe einen Raum, um ihn zu verschieben, oder eine Ecke des gewählten Raums, um seine Größe zu ändern. Mit der Tastatur verschieben die Pfeiltasten den gewählten Raum (mit Umschalt weiter), Strg+Umschalt mit den Pfeiltasten ändert seine Größe.</value>
@@ -11253,9 +11217,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Versperrt die Sicht</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Sicht setzen</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Abdunkeln, was von hier nicht zu sehen ist</value>
   </data>
@@ -11633,5 +11594,59 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Die Kachelbilder der Karte sind ausgeblendet, solange Räume verschoben oder Ausgänge geändert werden. Zum Anzeigen die Änderungen anwenden.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Auswahl</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Erkundet</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Karte</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Wähle einen Ort auf der Karte, um seinen Namen, seine Seiten oder den Raum zu ändern, der dort steht.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Seiten</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Wege</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Raum und Sichtbarkeit</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Gelände malen</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>Von x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>Von y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Richtungsausgänge</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Fläche und Einstellungen wählen</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Typ hinzufügen</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Name und Größe</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Kachelsatz und Farben</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Gib der Karte einen Namen.</value>
   </data>
 </root>

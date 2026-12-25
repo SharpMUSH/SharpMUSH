@@ -11362,23 +11362,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Show its room</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Set place</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Clear place</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Clear {0}'s place</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Set size</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Set name</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Set description</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Description</value>
@@ -11623,15 +11614,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Go there</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Map settings</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Show</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Hide</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Map name</value>
   </data>
@@ -11641,17 +11623,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>None</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Move</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>A map inside another shows on it as a region you can open.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Opens on level</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Set</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Picture</value>
@@ -11709,9 +11685,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>No icon</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Set type</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Give the type its name.</value>
@@ -11801,7 +11774,7 @@
     <value>Terrain type</value>
   </data>
   <data name="NavMapTerrainNote" xml:space="preserve">
-    <value>Letters, digits, _ and -. Empty erases.</value>
+    <value>Letters, digits, _ and -. Leave it empty to erase terrain.</value>
   </data>
   <data name="NavMapPaint" xml:space="preserve">
     <value>Paint</value>
@@ -11816,7 +11789,7 @@
     <value>Open the direction exits</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Place {0},{1},{2}</value>
+    <value>Place {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Place name</value>
@@ -11875,12 +11848,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>What a refused player is told</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Set side</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Set way</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -11928,9 +11895,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Take the placed room off {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Place room</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Drag a room to move it, or a corner of the chosen room to resize it. With the keyboard, the arrow keys move the chosen room (with Shift, further) and Ctrl+Shift with the arrow keys resizes it.</value>
@@ -16944,9 +16908,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Blocks the view</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Set view</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Shade what cannot be seen from here</value>
   </data>
@@ -17266,10 +17227,10 @@
     <value>The land is already like this. There is nothing to change.</value>
   </data>
   <data name="NavMapLandNoTerrain" xml:space="preserve">
-    <value>This map’s tile set has no pictures of open land. Choose Cave as the kind, or choose another tile set in Map settings.</value>
+    <value>This map’s tile set has no pictures of open land. Choose Cave as the kind, or choose another tile set on the Map tab.</value>
   </data>
   <data name="NavMapLandNoCave" xml:space="preserve">
-    <value>This map’s tile set has no pictures of caves. Choose Open land as the kind, or choose another tile set in Map settings.</value>
+    <value>This map’s tile set has no pictures of caves. Choose Open land as the kind, or choose another tile set on the Map tab.</value>
   </data>
   <data name="NavMapLandCorner" xml:space="preserve">
     <value>Click one corner of the area on the map.</value>
@@ -17324,5 +17285,59 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>The map's tile pictures are hidden while you move rooms or change exits. Apply your changes to see them drawn.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Selection</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Explored</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Choose a place on the map to change its name, its sides or the room that stands there.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Sides</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Ways</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Room and visibility</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Paint terrain</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>From x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>From y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Direction exits</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Choose the area and settings</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Add a type</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Name and size</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Tile set and colours</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Give the map a name.</value>
   </data>
 </root>

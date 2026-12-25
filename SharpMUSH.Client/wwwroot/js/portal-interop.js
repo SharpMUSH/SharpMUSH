@@ -543,6 +543,21 @@
         scroller.scrollBy({ top: top - (view.bottom - peek), behavior: still ? "auto" : "smooth" });
     };
 
+    // The details of the room or place just chosen on a World map. Over the map they go to the side away from it, so they
+    // do not cover it; below the map, on a narrow page, they are brought into view.
+    window.SharpMUSH.mapDetails = function (stage) {
+        var details = stage && stage.querySelector(".map-details");
+        if (!details) return;
+        if (getComputedStyle(details).position !== "absolute") {
+            window.SharpMUSH.mapPanelIntoView(details);
+            return;
+        }
+        var chosen = stage.querySelector(".map-room--selected, .map-place--selected");
+        if (!chosen) return;
+        var box = chosen.getBoundingClientRect(), all = stage.getBoundingClientRect();
+        details.dataset.side = box.left + box.width / 2 > all.left + all.width / 2 ? "left" : "right";
+    };
+
     // A picture's size in pixels, [width, height], or null when it does not load: the map settings take a picture
     // map's size from its backdrop.
     window.SharpMUSH.imageSize = function (url) {

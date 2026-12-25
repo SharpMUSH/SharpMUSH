@@ -6,7 +6,7 @@
 @* One effect over a map's pictures. The map shows each change as it is made; the plan takes it once a control is let go. *@
 <fieldset class="map-palette">
     <legend>@(Spec.Name ?? Id)</legend>
-    <MudSelect T="string" Value="@Spec.Kind.Id" ValueChanged="TurnAsync" Label="@Loc["NavMapEffectKind"]" Variant="Variant.Outlined" Dense="true">
+    <MudSelect T="string" Value="@Spec.Kind.Id" ValueChanged="TurnAsync" Label="@Loc["NavMapEffectKind"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
         @foreach (var kind in Offered)
         {
             <MudSelectItem T="string" Value="@kind.Id">@MapEffectWords.Kind(Loc, kind)</MudSelectItem>
@@ -41,7 +41,7 @@
             }
         </div>
         <MudTextField T="string" Value="_area" ValueChanged="AreaAsync" Label="@Loc["NavMapEffectArea"]" HelperText="@Loc["NavMapEffectAreaHelp"]"
-                      Error="_areaWrong" ErrorText="@Loc["NavMapEffectAreaWrong"]" Variant="Variant.Outlined" />
+                      Error="_areaWrong" ErrorText="@Loc["NavMapEffectAreaWrong"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
         @if (!Spec.Placed)
         {
             <p class="map-note">@Loc[Spec.Kind.Ground is MapEffectGround.Places ? "NavMapEffectNowhere" : "NavMapEffectEverywhere"]</p>
@@ -68,11 +68,11 @@
                 break;
             case MapFieldType.Picture:
                 <MudTextField T="string" @key="field.Id" Value="@(_wrong.GetValueOrDefault(field.Id) ?? value?.Text ?? "")" ValueChanged="text => SetAsync(field, text)" Label="@name"
-                              Placeholder="https://example.com/sky.webp" Error="@_wrong.ContainsKey(field.Id)" ErrorText="@Loc["NavMapEffectPictureWrong"]" Variant="Variant.Outlined" />
+                              Placeholder="https://example.com/sky.webp" Error="@_wrong.ContainsKey(field.Id)" ErrorText="@Loc["NavMapEffectPictureWrong"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 break;
             default:
                 var chosen = value?.Text ?? "";
-                <MudSelect T="string" @key="field.Id" Value="@chosen" ValueChanged="text => SetAsync(field, text)" Label="@name" Variant="Variant.Outlined" Dense="true">
+                <MudSelect T="string" @key="field.Id" Value="@chosen" ValueChanged="text => SetAsync(field, text)" Label="@name" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                     @foreach (var (id, said) in Choices(field, chosen))
                     {
                         <MudSelectItem T="string" Value="@id">@said</MudSelectItem>
@@ -82,7 +82,7 @@
         }
     }
     <MudTextField T="string" Value="_levels" ValueChanged="LevelsAsync" Label="@Loc["NavMapEffectLevels"]" HelperText="@Loc["NavMapEffectLevelsHelp"]"
-                  Error="_levelsWrong" ErrorText="@Loc["NavMapEffectLevelsWrong"]" Variant="Variant.Outlined" />
+                  Error="_levelsWrong" ErrorText="@Loc["NavMapEffectLevelsWrong"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
     <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">@Loc["NavMapEffectDelete"]</MudButton>
 </fieldset>
 

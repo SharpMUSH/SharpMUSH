@@ -4,7 +4,6 @@
 @inject IStringLocalizer<SharedResource> Loc
 
 @* The effects over a map's pictures, in its settings: light, fog, darkness and what is in the air. Each change joins the plan. *@
-<h4 class="map-builder-subtitle" id="map-effects-title">@Loc["NavMapEffects"]</h4>
 <p class="map-note">@Loc["NavMapEffectsHelp"]</p>
 @if (Own.Count + Inherited.Count + FromPackages.Count > 0)
 {
@@ -48,11 +47,9 @@
                     {
                         <fieldset class="map-palette">
                             <legend>@effect.Id</legend>
-                            <MudTextField T="string" @bind-Value="_code" Label="@Loc["NavMapEffectCode"]" HelperText="@Loc["NavMapEffectCodeHelp"]"
-                                          Lines="4" Variant="Variant.Outlined" Immediate="true" />
+                            <MudTextField T="string" Value="_code" ValueChanged="code => CodeAsync(effect.Id, code)" Label="@Loc["NavMapEffectCode"]" HelperText="@Loc["NavMapEffectCodeHelp"]"
+                                          Lines="4" Variant="Variant.Outlined" Margin="Margin.Dense" />
                             <div class="map-builder-row">
-                                <MudButton Variant="Variant.Outlined" Disabled="@(_code.Trim().Length == 0 || _code.Trim() == effect.Text)"
-                                           OnClick="() => SetAsync(effect.Id, _code)">@Loc["NavMapSettingsSet"]</MudButton>
                                 <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="() => DeleteAsync(effect.Id)">@Loc["NavMapEffectDelete"]</MudButton>
                             </div>
                         </fieldset>
@@ -76,15 +73,15 @@
         }
     </ul>
 }
-<div class="map-builder-fields">
-    <MudSelect T="string" @bind-Value="_kind" Label="@Loc["NavMapEffectKind"]" Variant="Variant.Outlined" Dense="true">
+<div class="map-builder-row">
+    <MudSelect T="string" @bind-Value="_kind" Label="@Loc["NavMapEffectKind"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
         @foreach (var kind in Offered)
         {
             <MudSelectItem T="string" Value="@kind.Id">@MapEffectWords.Kind(Loc, kind)</MudSelectItem>
         }
         <MudSelectItem T="string" Value="@Softcode">@Loc["NavMapEffectCode"]</MudSelectItem>
     </MudSelect>
-    <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapEffectName"]" Variant="Variant.Outlined" Immediate="true" />
+    <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapEffectName"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
     <MudButton Variant="Variant.Outlined" Disabled="@(NewId is null || Taken || Own.Count >= MapEffectSpec.Most)" OnClick="CreateAsync">@Loc["NavMapEffectNew"]</MudButton>
 </div>
 @if (Taken)
@@ -182,6 +179,12 @@
         Plan.SetEffect(id, text);
         await OnTry.InvokeAsync(null);
         await OnChanged.InvokeAsync();
+    }
+
+    private Task CodeAsync(string id, string code)
+    {
+        _code = code ?? "";
+        return _code.Trim().Length == 0 ? Task.CompletedTask : SetAsync(id, _code);
     }
 
     private async Task DeleteAsync(string id)

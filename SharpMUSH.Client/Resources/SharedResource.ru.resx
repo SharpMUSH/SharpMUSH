@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Показать комнату</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Задать место</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Убрать место</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Убрать место: {0}</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Задать размер</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Задать имя</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Задать описание</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Описание</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Перейти туда</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Настройки карты</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Показать</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Скрыть</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Название карты</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Нет</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Переместить</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>Карта внутри другой показывается на ней как область, которую можно открыть.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Открывается на уровне</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Задать</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Изображение</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Без значка</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Задать тип</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Дайте типу имя.</value>
@@ -7688,7 +7661,7 @@
     <value>Открыть выходы-направления</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Место {0},{1},{2}</value>
+    <value>Место {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Название места</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Что увидит игрок при отказе</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Задать сторону</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Задать путь</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Убрать поставленную комнату с {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Поставить комнату</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Перетащите комнату, чтобы переместить её, или угол выбранной комнаты, чтобы изменить её размер. С клавиатуры стрелки двигают выбранную комнату (с Shift дальше), а Ctrl+Shift со стрелками меняет её размер.</value>
@@ -11253,9 +11217,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Закрывает обзор</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Задать обзор</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Затемнить то, чего отсюда не видно</value>
   </data>
@@ -11633,5 +11594,59 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Изображения карты скрыты, пока вы перемещаете комнаты или меняете выходы. Примените изменения, чтобы увидеть их.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Выбранное</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Местность</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Исследовано</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Карта</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Выберите место на карте, чтобы изменить его название, его стороны или комнату, которая там стоит.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Масштаб</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Стороны</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Пути</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Комната и видимость</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Раскраска местности</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>От x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>От y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Выходы-направления</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Выбрать область и настройки</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Добавить тип</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Название и размер</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Набор тайлов и цвета</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Дайте карте название.</value>
   </data>
 </root>

@@ -36,33 +36,15 @@
     <PageHeader Title="@(_layout?.Map.Map.Name ?? Loc["NavWorldMap"].Value)" Kicker="@(_layout is null ? null : Loc["NavWorldMap"].Value)"
                 Description="@(_layout is null ? null : KindLabel(_layout.Map.Map.Kind))">
         <Actions>
-            @if (_layout is not null && View is null)
+            @if (_layout is not null && !_editing)
             {
-                <CapsuleButton Icon="@Icons.Material.Outlined.ZoomOut" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
-                               OnClick="() => ZoomBy(1 / ZoomStep)" />
-                <CapsuleButton Icon="@Icons.Material.Outlined.ZoomIn" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
-                               OnClick="() => ZoomBy(ZoomStep)" />
-                <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
-            }
-            @if (_layout is not null)
-            {
-                @if (_layout.Map.CanEdit && !_editing)
-                {
-                    <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="EditAsync">@Loc["NavMapEdit"]</CapsuleButton>
-                }
-                else if (_editing)
-                {
-                    @if (Unapplied)
-                    {
-                        <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.FactCheck" OnClick="ReviewPlan">@Loc["NavMapReview"]</CapsuleButton>
-                    }
-                    <CapsuleButton Icon="@Icons.Material.Outlined.Close" OnClick="LeaveEditingAsync">
-                        @(Unapplied ? Loc["NavMapDiscard"] : Loc["NavMapLeaveEdit"])
-                    </CapsuleButton>
-                }
-                @if (_layout.Map.Here is { } here && !_editing)
+                @if (_layout.Map.Here is { } here)
                 {
                     <CapsuleButton Icon="@Icons.Material.Outlined.MyLocation" OnClick="() => GoToRoomAsync(here)">@Loc["NavMapYouAreHere"]</CapsuleButton>
+                }
+                @if (_layout.Map.CanEdit)
+                {
+                    <CapsuleButton Icon="@Icons.Material.Outlined.Edit" OnClick="EditAsync">@Loc["NavMapEdit"]</CapsuleButton>
                 }
             }
         </Actions>
@@ -133,7 +115,7 @@
                     }
                     @if (_editing)
                     {
-                        <p class="map-editing" role="status">@Loc["NavMapEditing", _layout.Map.Map.Name] @Loc["NavMapEditNote"]</p>
+                        @EditBar()
                     }
                     @if (_applied is { } applied)
                     {
@@ -155,45 +137,12 @@
                             @if (_editing && applied.Any(change => change.Undo.Count > 0))
                             {
                                 <div class="map-applied-undo">
-                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Undo" Disabled="_undoing" OnClick="() => UndoAsync(applied)">@Loc["NavMapUndoLand"]</MudButton>
+                                    <CapsuleButton Icon="@Icons.Material.Outlined.Undo" Disabled="_undoing" OnClick="() => UndoAsync(applied)">@Loc["NavMapUndoLand"]</CapsuleButton>
                                 </div>
                             }
                         </KitCard>
                     }
-                    @if (_views.Count > 0 && !_editing)
-                    {
-                        <div class="map-views">
-                            <TypeChips Items="@ViewChips" Selected="@(View?.Key ?? "")" SelectedChanged="ShowViewAsync" AriaLabel="@Loc["NavMapViews"]" />
-                        </div>
-                    }
-                    @if (_layout.Map.Realities.Count > 0)
-                    {
-                        <div class="map-realities">
-                            <span id="map-realities-label" class="map-realities-label">@Loc[_editing ? "NavMapRealityFor" : "NavMapReality"]</span>
-                            <TypeChips Items="@RealityChips" Selected="@(Reality ?? "")" SelectedChanged="ChooseRealityAsync"
-                                       AriaLabel="@Loc[_editing ? "NavMapRealityFor" : "NavMapReality"]" />
-                        </div>
-                        @if (_editing && RealityName(_layout.Map.Reality) is { } only)
-                        {
-                            <p class="map-note">@Loc["NavMapRealityOnlyNote", only]</p>
-                        }
-                        else if (_editing)
-                        {
-                            <p class="map-note">@Loc["NavMapRealityEveryNote"]</p>
-                        }
-                    }
-                    @if (Shown.Levels.Count > 1)
-                    {
-                        var at = Shown.Levels.ToList().IndexOf(_level);
-                        <div class="map-levels">
-                            <CapsuleButton Icon="@Icons.Material.Outlined.ArrowDownward" AriaLabel="@Loc["NavMapLevelDown"]"
-                                           Disabled="@(at <= 0)" OnClick="() => StepLevel(-1)" />
-                            <CapsuleButton Icon="@Icons.Material.Outlined.ArrowUpward" AriaLabel="@Loc["NavMapLevelUp"]"
-                                           Disabled="@(at >= Shown.Levels.Count - 1)" OnClick="() => StepLevel(1)" />
-                            <TypeChips Items="@LevelChips" Selected="@_level.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                       SelectedChanged="SelectLevel" AriaLabel="@Loc["NavMapLevels"]" />
-                        </div>
-                    }
+                    @ViewBar()
                     @if (_layout.Map.Truncated)
                     {
                         <MudAlert Severity="Severity.Info" Dense="true" Class="map-truncated">@Loc["NavMapTruncated"]</MudAlert>
@@ -204,12 +153,13 @@
                     }
                     else if (View is { } view)
                     {
+                        <div class="map-stage map-stage--view" @ref="_stage">
                         <MapViewFrame @ref="_viewFrame" @key="@($"{view.Key} {Reality}")" View="view" Layout="_layout" LevelName="LevelName" Level="_level" Room="@_selected" Place="_place"
                                       Route="_route?.Steps" OnRoom="ChooseInViewAsync" OnPlace="ChooseInViewAsync" OnLevel="ShowLevelAsync"
                                       Read="ReadForViewAsync" ReadPictures="ReadPicturesForViewAsync" OnCells="NoteCells" OnFlat="@(() => ShowViewAsync(""))" />
+                        @DetailsCard()
+                        </div>
                         @Legend()
-                        @RoomPanel()
-                        @PlacePanel()
                     }
                     else
                     {
@@ -225,11 +175,11 @@
                                         {
                                             <MudCheckBox T="bool" @bind-Value="builder.KeepPlacing" Label="@Loc["NavMapItemKeep"]" Dense="true" />
                                         }
-                                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</MudButton>
+                                        <CapsuleButton OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</CapsuleButton>
                                     </div>
                                 }
-                                @* The wall tools' shortcuts work while focus is on the map or its tools. *@
-                                <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
+                                @* The wall tools' shortcuts work while focus is on the map or its tools, as does Escape to close the details of a room or place. *@
+                                <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync" @ref="_sheet">
                                     @if (TownReplanned)
                                     {
                                         <p class="map-note" role="status">@Loc["NavMapTownLater"]</p>
@@ -239,28 +189,36 @@
                                         <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
                                                     OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" OnUndo="UndoWallsAsync" />
                                     }
-                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
+                                    <div class="map-stage" @ref="_stage">
+                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                    <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
+                                        <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
+                                                       OnClick="() => ZoomBy(ZoomStep)" />
+                                        <CapsuleButton Icon="@Icons.Material.Outlined.Remove" AriaLabel="@Loc["NavMapZoomOut"]" Disabled="@(_zoom <= MinZoom)"
+                                                       OnClick="() => ZoomBy(1 / ZoomStep)" />
+                                        <CapsuleButton Icon="@Icons.Material.Outlined.FitScreen" AriaLabel="@Loc["NavMapZoomFit"]" OnClick="FitAsync" />
+                                    </div>
+                                    @if (!_editing)
+                                    {
+                                        @DetailsCard()
+                                    }
+                                    </div>
                                 </div>
                                 @Legend()
                             </div>
-                            <div class="map-work-side">
-                                @if (_editing && _plan is not null)
-                                {
-                                    <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
+                            @if (_editing && _plan is not null)
+                            {
+                                <div class="map-work-side">
+                                    <KitCard Class="map-room-panel">
                                         <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
-                                                    Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                                    OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                                     </KitCard>
-                                }
-                                else
-                                {
-                                    @RoomPanel()
-                                    @PlacePanel()
-                                }
-                            </div>
+                                </div>
+                            }
                         </div>
                     }
                 }
@@ -445,7 +403,7 @@
     /// <summary>Changes planned and not yet applied, which nothing but this page holds.</summary>
     private bool Unapplied => _editing && _plan?.Changes.Count > 0;
 
-    private void ReviewPlan() => _builder?.OpenReview();
+    private Task ReviewPlan() => _builder?.OpenReviewAsync() ?? Task.CompletedTask;
 
     /// <summary>Discard changes: asks first when there are any.</summary>
     private async Task LeaveEditingAsync()
@@ -504,6 +462,7 @@
     /// <summary>The wall tools' keys: Escape ends a drag without drawing, else clears the selection, else stops drawing. Delete erases the selection. Ctrl+Z undoes.</summary>
     private Task WallKeyAsync(KeyboardEventArgs e)
     {
+        if (!_editing && e.Key == "Escape" && _details) return CloseDetailsAsync();
         if (!Walling) return Task.CompletedTask;
         switch (e.Key)
         {
@@ -739,13 +698,14 @@
             return;
         }
         _level = room.Level;
-        await Select(id);
+        await ChooseRoomAsync(id);
     }
 
     private async Task ChooseInViewAsync(MapViewPlace place)
     {
         ((_place, _selected), _level) = (((place.X, place.Y), null), place.Level);
         ForgetRoute();
+        OpenDetails();
         // Around the place, for its panel; the view reads the rest of what it draws itself.
         _view = (place.X - 8, place.Y - 8, place.X + 8, place.Y + 8);
         await ReadCellsAsync();
@@ -1200,8 +1160,93 @@
     {
         (_place, _selected) = ((place.X, place.Y), null);
         ForgetRoute();
+        OpenDetails();
         return _editing ? SelectCell((place.X, place.Y)) : Task.CompletedTask;
     }
+
+    private ElementReference _stage, _sheet;
+
+    /// <summary>
+    /// The reader has asked for the details of what is chosen. On a wide page they lie over the map, so those of the room a
+    /// character stands in, which every map opens with, wait until they are asked for; below the map they are always there.
+    /// </summary>
+    private bool _details;
+
+    /// <summary>Details were just opened: once drawn, they move to the side of the map away from what is chosen.</summary>
+    private bool _placeDetails;
+
+    private void OpenDetails() => (_details, _placeDetails) = (true, true);
+
+    private async Task CloseDetailsAsync()
+    {
+        (_details, _selected, _place) = (false, null, null);
+        ForgetRoute();
+        // The button that had focus is gone.
+        await _sheet.FocusAsync(preventScroll: true);
+    }
+
+    private RenderFragment CloseDetails => @<CapsuleButton Class="map-details-close" Icon="@Icons.Material.Outlined.Close" AriaLabel="@Loc["NavMapPaletteClose"]" OnClick="CloseDetailsAsync" />;
+
+    private RenderFragment DetailsCard() => __builder =>
+    {
+        if (_selected is null && _place is null) return;
+        <div class="map-details @(_details ? null : "map-details--waiting")">
+            @RoomPanel()
+            @PlacePanel()
+        </div>
+    };
+
+    /// <summary>What is being edited, how many changes wait, and the way to apply or discard them. It stays in view as the page scrolls.</summary>
+    private RenderFragment EditBar() => __builder =>
+    {
+        <div class="map-editbar" role="region" aria-label="@Loc["NavMapEditing", _layout!.Map.Map.Name]">
+            <p class="map-editbar-note"><strong>@Loc["NavMapEditing", _layout.Map.Map.Name]</strong> <span>@Loc["NavMapEditNote"]</span></p>
+            <span class="map-editbar-count" role="status">@Loc["NavMapChangesWaiting", _plan?.Changes.Count ?? 0]</span>
+            <CapsuleButton OnClick="LeaveEditingAsync">@Loc[Unapplied ? "NavMapDiscard" : "NavMapLeaveEdit"]</CapsuleButton>
+            <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.FactCheck" Disabled="@(!Unapplied || _builder is { Reviewing: true })" OnClick="ReviewPlan">@Loc["NavMapReview"]</CapsuleButton>
+        </div>
+    };
+
+    /// <summary>How the map is looked at: flat or in a plugin's view, in which reality, and on which level.</summary>
+    private RenderFragment ViewBar() => __builder =>
+    {
+        var realities = _layout!.Map.Realities.Count > 0;
+        var views = _views.Count > 0 && !_editing;
+        var levels = Shown.Levels.Count > 1;
+        if (!realities && !views && !levels) return;
+        <div class="map-viewbar">
+            @if (views)
+            {
+                <div class="map-views">
+                    <TypeChips Items="@ViewChips" Selected="@(View?.Key ?? "")" SelectedChanged="ShowViewAsync" AriaLabel="@Loc["NavMapViews"]" />
+                </div>
+            }
+            @if (levels)
+            {
+                var at = Shown.Levels.ToList().IndexOf(_level);
+                <div class="map-levels">
+                    <CapsuleButton Icon="@Icons.Material.Outlined.ArrowDownward" AriaLabel="@Loc["NavMapLevelDown"]"
+                                   Disabled="@(at <= 0)" OnClick="() => StepLevel(-1)" />
+                    <CapsuleButton Icon="@Icons.Material.Outlined.ArrowUpward" AriaLabel="@Loc["NavMapLevelUp"]"
+                                   Disabled="@(at >= Shown.Levels.Count - 1)" OnClick="() => StepLevel(1)" />
+                    <TypeChips Items="@LevelChips" Selected="@_level.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               SelectedChanged="SelectLevel" AriaLabel="@Loc["NavMapLevels"]" />
+                </div>
+            }
+            @if (realities)
+            {
+                <div class="map-realities">
+                    <span class="map-realities-label">@Loc[_editing ? "NavMapRealityFor" : "NavMapReality"]</span>
+                    <TypeChips Items="@RealityChips" Selected="@(Reality ?? "")" SelectedChanged="ChooseRealityAsync"
+                               AriaLabel="@Loc[_editing ? "NavMapRealityFor" : "NavMapReality"]" />
+                </div>
+                @if (_editing)
+                {
+                    <p class="map-note map-realities-note">@(RealityName(_layout.Map.Reality) is { } only ? Loc["NavMapRealityOnlyNote", only] : Loc["NavMapRealityEveryNote"])</p>
+                }
+            }
+        </div>
+    };
 
     /// <summary>
     /// The chosen place: what it is called and its terrain, whether it may be entered, its picture and the values its
@@ -1213,7 +1258,7 @@
             || _cells.Cells.FirstOrDefault(cell => cell.X == x && cell.Y == y) is not { } place) return;
         var terrain = Shown.Map.Legend.FirstOrDefault(entry => entry.Type == place.Type);
         var name = place.Name ?? place.Label ?? terrain?.Label ?? place.Type;
-        <KitCard Class="map-room-panel" Title="@name" Sub="@(name == terrain?.Label ? null : terrain?.Label)">
+        <KitCard Class="map-room-panel" Title="@name" Sub="@(name == terrain?.Label ? null : terrain?.Label)" Controls="CloseDetails">
             <div class="map-room-body">
                 @if (place.Closed)
                 {
@@ -1245,18 +1290,18 @@
                 {
                     <p class="map-place-elsewhere">@Loc["NavMapElsewhere", elsewhere]</p>
                 }
+                <div class="map-room-actions">
                 @if (place.Room is { } room && _layout?.Rooms.ContainsKey(room) == true)
                 {
-                    <MudButton Variant="Variant.Outlined" OnClick="() => GoToRoomAsync(room)">@Loc["NavMapPlaceRoom"]</MudButton>
+                    <CapsuleButton OnClick="() => GoToRoomAsync(room)">@Loc["NavMapPlaceRoom"]</CapsuleButton>
                 }
                 @if (_layout is { Map.CanEdit: true } && !place.Closed && (place.Room is null || place.Room != _layout.Map.Here))
                 {
                     @* Whoever controls the map may go to any place on it: the place is lent a room if it has none. *@
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.NearMe" Disabled="_walking"
-                               OnClick="@(() => TeleportAsync($"@tel me=[worldroom({_layout!.Map.Map.Id},{x},{y},{_level})]"))">
-                        @Loc["NavMapGoThere"]
-                    </MudButton>
+                    <CapsuleButton Icon="@Icons.Material.Outlined.NearMe" Disabled="_walking"
+                                   OnClick="@(() => TeleportAsync($"@tel me=[worldroom({_layout!.Map.Map.Id},{x},{y},{_level})]"))">@Loc["NavMapGoThere"]</CapsuleButton>
                 }
+                </div>
                 @if (_walkError is not null)
                 {
                     <p class="map-route-error" role="alert">@_walkError</p>
@@ -1278,6 +1323,18 @@
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_placeDetails && !_editing)
+        {
+            _placeDetails = false;
+            try
+            {
+                await JS.InvokeVoidAsync("SharpMUSH.mapDetails", _stage);
+            }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException)
+            {
+                // No portal-interop.js (tests): the details stay on the right of the map.
+            }
+        }
         if (View is not null)
         {
             if (_viewFrame is not null && _centre is { } chosen)
@@ -1310,6 +1367,13 @@
             _fitted = _zoom;
             FreshenPictures();
         }
+    }
+
+    /// <summary>The reader chose a room on the map, which opens its details.</summary>
+    private async Task ChooseRoomAsync(string id)
+    {
+        OpenDetails();
+        await Select(id);
     }
 
     private async Task Select(string id)
@@ -1439,6 +1503,7 @@
     {
         if (_layout?.Rooms.TryGetValue(id, out var room) != true) return;
         (_selected, _level, _place) = (id, room!.Level, null);
+        OpenDetails();
         await ReadCellsAsync();
         StateHasChanged();
         await Task.Yield();
@@ -1463,16 +1528,14 @@
         if (_here is not { CanBuild: true }) return;
         if (!_creating)
         {
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Add" Class="map-new" OnClick="() => (_creating, _newError) = (true, null)">
-                @Loc["NavMapNewMap"]
-            </MudButton>
+            <CapsuleButton Icon="@Icons.Material.Outlined.Add" Class="map-new" OnClick="() => (_creating, _newError) = (true, null)">@Loc["NavMapNewMap"]</CapsuleButton>
             return;
         }
         var problem = MapPlan.RoomNameProblem(_newName);
         <section class="map-new-form" aria-labelledby="map-new-title">
             <h3 id="map-new-title" class="map-new-title">@Loc["NavMapNewMap"]</h3>
-            <MudTextField T="string" @bind-Value="_newName" Label="@Loc["NavMapNewName"]" Variant="Variant.Outlined" Immediate="true" />
-            <MudSelect T="string" @bind-Value="_newKind" Label="@Loc["NavMapNewKind"]" Variant="Variant.Outlined">
+            <MudTextField T="string" @bind-Value="_newName" Label="@Loc["NavMapNewName"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+            <MudSelect T="string" @bind-Value="_newKind" Label="@Loc["NavMapNewKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                 @foreach (var kind in MapKinds.All)
                 {
                     <MudSelectItem Value="@kind">@KindLabel(kind)</MudSelectItem>
@@ -1484,10 +1547,8 @@
                 <p class="map-new-error" role="alert">@_newError</p>
             }
             <div class="map-new-actions">
-                <MudButton Variant="Variant.Outlined" Disabled="_making" OnClick="() => _creating = false">@Loc["NavMapCancel"]</MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_making || problem is not null)" OnClick="CreateMapAsync">
-                    @Loc["NavMapCreate"]
-                </MudButton>
+                <CapsuleButton Disabled="_making" OnClick="() => _creating = false">@Loc["NavMapCancel"]</CapsuleButton>
+                <CapsuleButton Primary="true" Busy="_making" Disabled="@(problem is not null)" OnClick="CreateMapAsync">@Loc["NavMapCreate"]</CapsuleButton>
             </div>
         </section>
     };
@@ -1557,7 +1618,7 @@
         if (_selected is null || _layout?.Rooms.TryGetValue(_selected, out var room) != true) return;
         var exits = _layout.Map.Exits.Where(e => e.Source == _selected).OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
         <KitCard Class="map-room-panel" Title="@room!.Room.Name"
-                 Sub="@(_selected == _layout.Map.Here ? Loc["NavMapYouAreHere"].Value : room.Placed ? null : Loc["NavMapUnplaced"].Value)">
+                 Sub="@(_selected == _layout.Map.Here ? Loc["NavMapYouAreHere"].Value : room.Placed ? null : Loc["NavMapUnplaced"].Value)" Controls="CloseDetails">
             <div class="map-room-body">
                 @if (_description is { } description)
                 {
@@ -1611,21 +1672,25 @@
                     </ul>
                 }
                 @GettingThere()
+                <div class="map-room-actions">
+                @if (_route?.Command is { } walk && _selected is { } goal)
+                {
+                    <CapsuleButton Primary="true" Icon="@Icons.Material.Outlined.DirectionsWalk" Disabled="_walking" OnClick="() => WalkAsync(walk, goal)">@Loc["NavMapWalkThere"]</CapsuleButton>
+                }
                 @if (_selected == _layout.Map.Here)
                 {
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Diamond" OnClick="ChooseMarkerAsync">@Loc["NavMapMarkerChange"]</MudButton>
+                    <CapsuleButton Icon="@Icons.Material.Outlined.Diamond" OnClick="ChooseMarkerAsync">@Loc["NavMapMarkerChange"]</CapsuleButton>
                 }
                 @if (_layout.Map.CanEdit && room.Room.Editable && _selected != _layout.Map.Here)
                 {
                     @* A builder goes straight to a room of theirs, as @tel would take them, whether or not a way leads there. *@
-                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.NearMe" Disabled="_walking"
-                               OnClick="@(() => TeleportAsync($"@tel me={room.Room.Id}"))">
-                        @Loc["NavMapGoThere"]
-                    </MudButton>
-                    @if (_walkError is not null && _route is null && !_noRoute)
-                    {
-                        <p class="map-route-error" role="alert">@_walkError</p>
-                    }
+                    <CapsuleButton Icon="@Icons.Material.Outlined.NearMe" Disabled="_walking"
+                                   OnClick="@(() => TeleportAsync($"@tel me={room.Room.Id}"))">@Loc["NavMapGoThere"]</CapsuleButton>
+                }
+                </div>
+                @if (_walkError is not null)
+                {
+                    <p class="map-route-error" role="alert">@_walkError</p>
                 }
             </div>
         </KitCard>
@@ -1703,7 +1768,7 @@
 
     private RenderFragment GettingThere() => __builder =>
     {
-        if (_layout is null || _selected is not { } to || (!_noRoute && _route?.Steps is not { Count: > 0 })) return;
+        if (_layout is null || _selected is null || (!_noRoute && _route?.Steps is not { Count: > 0 })) return;
         <section class="map-route" aria-labelledby="map-route-title">
             <h3 id="map-route-title" class="map-route-title">@Loc["NavMapGettingThere"]</h3>
             @if (_route is null)
@@ -1734,18 +1799,11 @@
                         <code>@command</code>
                         <CapsuleButton Icon="@Icons.Material.Outlined.ContentCopy" AriaLabel="@Loc["NavMapCopyRoute"]" OnClick="() => CopyAsync(command)" />
                     </div>
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_walking" OnClick="() => WalkAsync(command, to)">
-                        @Loc["NavMapWalkThere"]
-                    </MudButton>
                 }
                 else
                 {
                     <p class="map-note">@Loc["NavMapRouteNoCommand"]</p>
                 }
-            }
-            @if (_walkError is not null)
-            {
-                <p class="map-route-error" role="alert">@_walkError</p>
             }
         </section>
     };

@@ -41,7 +41,7 @@ Sets for many genres come with the World map, and other packages bring more. Nam
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-In the portal, open the map, pick Edit map, then Map settings. It shows each choice on the map before it is applied.
+In the portal, open the map, pick Edit map, then the Map tab. It shows each choice on the map before it is applied.
 
 - [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
@@ -61,7 +61,7 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 - `tiles-historical`: `middle-sea`, `steamworks`, `front-line`
 - `tiles-adventure`: `lost-jungle`, `wasteland`
 
-Map settings lists the sets that suit the game's `GENRE` and `SUBGENRE` first. Both are MSSP settings.
+The Map tab lists the sets that suit the game's `GENRE` and `SUBGENRE` first. Both are MSSP settings.
 
 Each package's page in the portal shows its sets, with the terrain types every one draws. Some types, such as a castle, are one large picture when four places in a square have them and stand alone.
 
@@ -129,7 +129,7 @@ The Forge/MAP`TILE - Set.
 
 ## Items
 
-An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has Items: search the pictures of every set, click the map to place one, then name, size, move or remove it.
+An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has an Items tab: search the pictures of every set, click the map to place one, then name, size, move or remove it.
 
 It is kept in the place's data under `render`, see [@world data]. The place needs a terrain.
 
@@ -194,7 +194,7 @@ A name that the set and the map do not have shows the set's own colours. Open ma
 
 ## Your own palettes
 
-A map can define palettes of its own. The portal's Map settings has sliders and colour pickers for them, under Your own colours. Each is kept in `` MAP`PALETTE`<name> `` as a JSON object, so softcode can write one too. A map inside another may use the palettes of the map around it.
+A map can define palettes of its own. The Map tab of Edit map has sliders and colour pickers for them, under Tile set and colours. Each is kept in `` MAP`PALETTE`<name> `` as a JSON object, so softcode can write one too. A map inside another may use the palettes of the map around it.
 
 - `name`: what the menu calls it
 - `from`: the set's palette it starts from; left out, the set's own colours
@@ -216,7 +216,7 @@ Isle/MAP`PALETTE`BLOOD-MOON - Set.
 Isle/MAP`PALETTE - Set.
 ```
 
-A palette with a mistake in it is not used. Map settings says what is wrong with it.
+A palette with a mistake in it is not used. The Map tab says what is wrong with it.
 
 ## Single colours
 
@@ -236,7 +236,7 @@ Isle/MAP`PALETTE`HANDHELD - Set.
 Isle/MAP`PALETTE`TEAL-SEA - Set.
 ```
 
-Map settings lists the colours of each ground under Change single colours.
+The Map tab lists the colours of each ground under Change single colours.
 
 ## Light
 
@@ -259,7 +259,7 @@ Clouds and mist stand still for a player who has Reduce motion on, as water and 
 
 ## Effects
 
-An effect lies over the tile pictures. In the portal, open Map settings and find Light, weather and sky. Each effect is kept in `` MAP`EFFECT`<name> `` as a JSON object with a `kind`:
+An effect lies over the tile pictures. In the portal, pick Edit map, then the Map tab, and open Light, weather and sky. Each effect is kept in `` MAP`EFFECT`<name> `` as a JSON object with a `kind`:
 
 - `light`: places that give off light, see [world tile light]
 - `dark`: darkness, over a level or some places, see [world tile light]
@@ -280,7 +280,7 @@ Each kind may have:
 
 Output: ``Isle/MAP`EFFECT`DEEP - Set.``
 
-A map has the effects of the map around it too. An effect of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile effects softcode]. An effect with a mistake is not drawn, and Map settings says what is wrong.
+A map has the effects of the map around it too. An effect of its own with the same name takes the place of that one, and `none` takes it away. Text that starts with anything else than `{` is softcode, see [world tile effects softcode]. An effect with a mistake is not drawn, and the Map tab says what is wrong.
 
 With Reduce motion on, light and fog stand still and nothing is in the air.
 
@@ -369,7 +369,7 @@ At most four are drawn on a level. Softcode can choose the weather, see [world t
 
 A `sky` effect puts something in the air. Birds cross the map with their shadow on the ground below them, and snow and leaves come down.
 
-- `sprite`: one of the tile set's sky pictures; Map settings lists them
+- `sprite`: one of the tile set's sky pictures; the Map tab lists them
 - `count`: how many are in view at the most, 1 to 60; 3 when left out
 
 `tiles-fantasy/overworld` has `gull`, `crow`, `leaf` and `snow`, for example, and `tiles-fantasy/cavern` has `bat` and `drop`.
@@ -434,7 +434,7 @@ Open maps ask again every minute.
 
 ## Effects from packages
 
-A package can bring kinds of effect of its own, with settings of their own. Map settings lists them with the others; the packages of [world tile list] bring petals, sunbeams, falling leaves, neon rain, grave mist, smog, dust storms and more. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the effect is not drawn, and Map settings says so.
+A package can bring kinds of effect of its own, with settings of their own. The Map tab lists them with the others; the packages of [world tile list] bring petals, sunbeams, falling leaves, neon rain, grave mist, smog, dust storms and more. In JSON a kind is the package's name, a slash and the kind's name. When the package is gone the effect is not drawn, and the Map tab says so.
 
 ```sharp
 > &MAP`EFFECT`SPRING Isle={"kind":"tiles-fantasy/petals","strength":80}
@@ -442,7 +442,7 @@ A package can bring kinds of effect of its own, with settings of their own. Map 
 
 Output: ``Isle/MAP`EFFECT`SPRING - Set.``
 
-A package can also put effects on every map by itself, such as one weather for the whole game. Map settings lists it as From a package. To leave it out on one map, set an effect with the package's name to `none`. An effect of that name takes its place.
+A package can also put effects on every map by itself, such as one weather for the whole game. The Map tab lists it as From a package. To leave it out on one map, set an effect with the package's name to `none`. An effect of that name takes its place.
 
 ```sharp
 > &MAP`EFFECT`MAP-WEATHER Isle=none

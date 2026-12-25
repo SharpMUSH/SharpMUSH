@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Prikaži sobu</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Postavi položaj</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Ukloni položaj</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Ukloni položaj: {0}</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Postavi veličinu</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Postavi ime</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Postavi opis</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Opis</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Idi tamo</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Postavke karte</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Prikaži</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Sakrij</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Naziv karte</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Nijedna</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Premjesti</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>Karta unutar druge prikazuje se na njoj kao područje koje se može otvoriti.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Otvara se na razini</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Postavi</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Slika</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Bez ikone</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Postavi tip</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Dajte tipu ime.</value>
@@ -7688,7 +7661,7 @@
     <value>Otvori izlaze za smjerove</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Mjesto {0},{1},{2}</value>
+    <value>Mjesto {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Naziv mjesta</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Što se kaže odbijenom igraču</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Postavi stranu</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Postavi put</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Ukloni postavljenu sobu s {0}</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Postavi sobu</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Povuci sobu da je pomakneš ili kut odabrane sobe da joj promijeniš veličinu. Tipkovnicom strelice pomiču odabranu sobu (sa Shiftom dalje), a Ctrl+Shift sa strelicama mijenja joj veličinu.</value>
@@ -11253,9 +11217,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Zaklanja pogled</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Postavi vidljivost</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Zasjeni ono što se odavde ne vidi</value>
   </data>
@@ -11633,5 +11594,59 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Slike karte skrivene su dok premještate sobe ili mijenjate izlaze. Primijenite promjene da biste ih vidjeli nacrtane.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Odabir</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Zemlja</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Istraženo</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Karta</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Odaberi mjesto na karti da promijeniš njegovo ime, njegove strane ili sobu koja tamo stoji.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zumiranje</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Strane</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Putovi</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Soba i vidljivost</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Oboji teren</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>Od x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>Od y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Izlazi za smjerove</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Odaberi područje i postavke</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Dodaj tip</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Naziv i veličina</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Skup pločica i boje</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Daj karti ime.</value>
   </data>
 </root>

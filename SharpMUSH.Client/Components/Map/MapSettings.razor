@@ -13,47 +13,32 @@
 @* The map object itself, in builder mode: its name, the map it sits inside, the level it opens on, its picture and
    size, the tile set its places are drawn with, and its legend. Each change joins the plan as the command a builder would type. *@
 <div class="map-settings">
+    <MapFold Folds="Folds" Name="name" Title="@Loc["NavMapSettingsNameSize"]">
     @if (Plan.Reality is null)
     {
         @* A map is one object: these are the same in every reality. *@
-        <div class="map-builder-row">
-            <MudTextField T="string" @bind-Value="_name" Label="@Loc["NavMapSettingsName"]" Variant="Variant.Outlined" Immediate="true" />
-            <MudButton Variant="Variant.Outlined" Disabled="@(MapPlan.RoomNameProblem(_name) is not null || _name.Trim() == Shown.Map.Name)"
-                       OnClick="RenameAsync">@Loc["NavMapSetName"]</MudButton>
-        </div>
-        @if (MapPlan.RoomNameProblem(_name) == "character")
-        {
-            <p class="map-note">@Loc["NavMapMapNameCharacter"]</p>
-        }
-
-        <div class="map-builder-row">
-            <MudSelect T="string" @bind-Value="_parent" Label="@Loc["NavMapSettingsParent"]" Variant="Variant.Outlined" Dense="true">
+        <MudTextField T="string" Value="_name" ValueChanged="RenameAsync" Label="@Loc["NavMapSettingsName"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Error="@(MapPlan.RoomNameProblem(_name) is not null)" ErrorText="@Loc[MapPlan.RoomNameProblem(_name) == "character" ? "NavMapMapNameCharacter" : "NavMapMapNameMissing"]" />
+            <MudSelect T="string" Value="_parent" ValueChanged="MoveAsync" HelperText="@Loc["NavMapSettingsParentHelp"]" Label="@Loc["NavMapSettingsParent"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                 <MudSelectItem T="string" Value="@None">@Loc["NavMapSettingsNoParent"]</MudSelectItem>
                 @foreach (var map in Maps.Where(map => map.Id != Shown.Map.Id))
                 {
                     <MudSelectItem T="string" Value="@map.Id">@map.Name</MudSelectItem>
                 }
             </MudSelect>
-            <MudButton Variant="Variant.Outlined" Disabled="@(_parent == (Shown.Map.Parent ?? None))" OnClick="MoveAsync">@Loc["NavMapSettingsMove"]</MudButton>
-        </div>
-        <p class="map-note">@Loc["NavMapSettingsParentHelp"]</p>
     }
 
     @if (!Graph)
     {
-        <div class="map-builder-row">
-            <MudNumericField T="int?" @bind-Value="_level" Label="@Loc["NavMapSettingsOpenLevel"]" Variant="Variant.Outlined" />
-            <MudButton Variant="Variant.Outlined" Disabled="@(_level == Shown.Level)" OnClick="OpenLevelAsync">@Loc["NavMapSettingsSet"]</MudButton>
-        </div>
+        <MudNumericField T="int?" Value="_level" ValueChanged="OpenLevelAsync" Label="@Loc["NavMapSettingsOpenLevel"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
     }
     else
     {
         <h4 class="map-builder-subtitle">@Loc["NavMapSettingsPicture"]</h4>
         <div class="map-builder-row">
-            <MudTextField T="string" @bind-Value="_backdrop" Label="@Loc["NavMapSettingsPictureUrl"]" Variant="Variant.Outlined" Immediate="true" />
+            <MudTextField T="string" Value="_backdrop" ValueChanged="BackdropAsync" Label="@Loc["NavMapSettingsPictureUrl"]" Placeholder="/api/wiki-assets/…" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <MudIconButton Icon="@Icons.Material.Outlined.PhotoLibrary" aria-label="@Loc["NavMapSettingsLibrary"]" title="@Loc["NavMapSettingsLibrary"]"
                            aria-expanded="@(_library is not null ? "true" : "false")" OnClick="ToggleLibraryAsync" />
-            <MudButton Variant="Variant.Outlined" Disabled="@(_backdrop.Trim() == (Shown.Backdrop ?? ""))" OnClick="BackdropAsync">@Loc["NavMapSettingsSet"]</MudButton>
         </div>
         @if (_library is not null)
         {
@@ -87,19 +72,20 @@
     @if (Plan.Reality is null)
     {
         <div class="map-builder-row">
-            <MudNumericField T="double?" @bind-Value="_width" Label="@Loc[Graph ? "NavMapSettingsWidthPixels" : "NavMapSettingsWidth"]" Variant="Variant.Outlined" Min="1" />
-            <MudNumericField T="double?" @bind-Value="_height" Label="@Loc[Graph ? "NavMapSettingsHeightPixels" : "NavMapSettingsHeight"]" Variant="Variant.Outlined" Min="1" />
+            <MudNumericField T="double?" Value="_width" ValueChanged="width => { _width = width; return SizeAsync(); }" Label="@Loc[Graph ? "NavMapSettingsWidthPixels" : "NavMapSettingsWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+            <MudNumericField T="double?" Value="_height" ValueChanged="height => { _height = height; return SizeAsync(); }" Label="@Loc[Graph ? "NavMapSettingsHeightPixels" : "NavMapSettingsHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
             @if (Graph)
             {
                 <MudButton Variant="Variant.Outlined" Disabled="@string.IsNullOrWhiteSpace(_backdrop)" OnClick="SizeFromPictureAsync">@Loc["NavMapSettingsFromPicture"]</MudButton>
             }
-            <MudButton Variant="Variant.Outlined" Disabled="@(_width is not > 0 || _height is not > 0)" OnClick="SizeAsync">@Loc["NavMapSettingsSet"]</MudButton>
         </div>
     }
 
+    </MapFold>
+
     @if (Shown.Tiles is { } tiles)
     {
-        <h4 class="map-builder-subtitle">@Loc["NavMapTiles"]</h4>
+        <MapFold Folds="Folds" Name="tiles" Title="@Loc["NavMapTilesColours"]">
         <p class="map-note">@Loc[_sets is { Count: 0 } ? "NavMapTilesNone" : Shown.Space is null ? "NavMapTilesRoomsHelp" : "NavMapTilesHelp"]</p>
         @if (_sets is { Count: > 0 })
         {
@@ -128,7 +114,7 @@
         @if (_sets?.FirstOrDefault(set => Is(set.Key, tiles.Set)) is { } used)
         {
             <div class="map-builder-row">
-                <MudSelect T="string" Value="@PaletteChoice(used, tiles)" ValueChanged="PaletteAsync" Label="@Loc["NavMapPalette"]" Variant="Variant.Outlined" Dense="true">
+                <MudSelect T="string" Value="@PaletteChoice(used, tiles)" ValueChanged="PaletteAsync" Label="@Loc["NavMapPalette"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
                     <MudSelectItem T="string" Value="@("")">@Loc["NavMapPaletteOwn"]</MudSelectItem>
                     @foreach (var (id, name) in Choices(used, tiles))
                     {
@@ -141,9 +127,8 @@
             @if (PaletteChoice(used, tiles) == Softcode)
             {
                 <div class="map-builder-row">
-                    <MudTextField T="string" @bind-Value="_palette" Label="@Loc["NavMapPaletteCodeLabel"]" HelperText="@Loc["NavMapPaletteCodeHelp"]"
-                                  Variant="Variant.Outlined" Immediate="true" />
-                    <MudButton Variant="Variant.Outlined" Disabled="@(_palette.Trim() == (tiles.OwnPalette ?? ""))" OnClick="PaletteCodeAsync">@Loc["NavMapSettingsSet"]</MudButton>
+                    <MudTextField T="string" Value="_palette" ValueChanged="PaletteCodeAsync" Label="@Loc["NavMapPaletteCodeLabel"]" HelperText="@Loc["NavMapPaletteCodeHelp"]"
+                                  Placeholder="if(gt(timefmt($H),20),night,day)" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </div>
             }
             <p class="map-note">@Loc["NavMapNewLookHelp"]</p>
@@ -180,7 +165,7 @@
                 </ul>
             }
             <div class="map-builder-row map-builder-row--long">
-                <MudTextField T="string" @bind-Value="_newPalette" Label="@Loc["NavMapPaletteName"]" Variant="Variant.Outlined" Immediate="true" />
+                <MudTextField T="string" @bind-Value="_newPalette" Label="@Loc["NavMapPaletteName"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
                 <MudButton Variant="Variant.Outlined" Disabled="@(NewId is null || Given.Count == 0 || Taken(NewId, used, tiles))" OnClick="CreateAsync">@Loc["NavMapPaletteNew"]</MudButton>
             </div>
             @if (NewId is { } taken && Taken(taken, used, tiles))
@@ -188,14 +173,17 @@
                 <p class="map-builder-warning">@Loc["NavMapPaletteTaken", taken]</p>
             }
         }
+        </MapFold>
     }
 
     @if (UsedSet is { } drawn && Shown.Tiles is { } over)
     {
-        <MapEffectList Plan="Plan" Own="over.OwnEffects" Inherited="over.InheritedEffects" FromPackages="over.PackageEffects" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Grounds="drawn.Grounds" Place="Place" OnTry="OnTryEffect" OnChanged="OnChanged" />
+        <MapFold Folds="Folds" Name="@EffectsFold" Title="@Loc["NavMapEffects"]" Id="map-effects-title">
+            <MapEffectList Plan="Plan" Own="over.OwnEffects" Inherited="over.InheritedEffects" FromPackages="over.PackageEffects" Kinds="_kinds" Sky="drawn.Sky" Types="Types" Grounds="drawn.Grounds" Place="Place" OnTry="OnTryEffect" OnChanged="OnChanged" />
+        </MapFold>
     }
 
-    <h4 class="map-builder-subtitle">@Loc["NavMapSettingsLegend"]</h4>
+    <MapFold Folds="Folds" Name="legend" Title="@Loc["NavMapSettingsLegend"]">
     <p class="map-note">@Loc["NavMapSettingsLegendHelp"]</p>
     @if (Shown.Legend.Count > 0)
     {
@@ -219,48 +207,62 @@
             }
         </ul>
     }
-    <div class="map-builder-fields">
-        <MudTextField T="string" @bind-Value="_type" Label="@Loc["NavMapSettingsType"]" Variant="Variant.Outlined" Immediate="true" />
-        <MudTextField T="string" @bind-Value="_label" Label="@Loc["NavMapSettingsLabel"]" Variant="Variant.Outlined" Immediate="true" />
-        <MudSelect T="string" @bind-Value="_tone" Label="@Loc["NavMapSettingsTone"]" Variant="Variant.Outlined" Dense="true">
-            <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoTone"]</MudSelectItem>
-            @foreach (var tone in MapLegendStyle.ToneNames)
-            {
-                <MudSelectItem T="string" Value="@tone"><span class="map-settings-swatch" style="@MapLegendStyle.Style(tone)"></span> @tone</MudSelectItem>
-            }
-        </MudSelect>
-        <MudSelect T="string" @bind-Value="_icon" Label="@Loc["NavMapSettingsIcon"]" Variant="Variant.Outlined" Dense="true">
-            <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoIcon"]</MudSelectItem>
-            @foreach (var icon in MapLegendStyle.IconNames)
-            {
-                <MudSelectItem T="string" Value="@icon"><MudIcon Icon="@MapLegendStyle.Svg(icon)" Size="Size.Small" /> @icon</MudSelectItem>
-            }
-        </MudSelect>
-        @if (UsedSet is { } drawing)
-        {
-            <MapTileChoice @bind-Value="_tile" Unset="@Loc["NavMapSettingsNoTile"]" Grounds="drawing.Grounds" Shelf="Shelf" Tiles="Shown.Tiles" />
-        }
-        @if (Shown.Sight is not null)
-        {
-            <MudSelect T="string" @bind-Value="_sight" Label="@Loc["NavMapSettingsSight"]" Variant="Variant.Outlined" Dense="true">
-                <MudSelectItem T="string" Value="@("")">@Loc["NavMapTypeSightclear"]</MudSelectItem>
-                <MudSelectItem T="string" Value="@MapSight.Near">@Loc["NavMapTypeSightnear"]</MudSelectItem>
-                <MudSelectItem T="string" Value="@MapSight.Blocked">@Loc["NavMapTypeSightblocked"]</MudSelectItem>
-            </MudSelect>
-            <MudNumericField T="int?" @bind-Value="_ground" Label="@Loc["NavMapSettingsGround"]" Min="-MapSight.MostHeight" Max="MapSight.MostHeight" Variant="Variant.Outlined" Immediate="true" />
-        }
-        <div class="map-builder-row">
-            <MudButton Variant="Variant.Outlined" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapSettingsSetType"]</MudButton>
-        </div>
-    </div>
-    @if (_type.Length > 0 && TypeProblem is { } problem)
+    @if (!_typing)
     {
-        <p class="map-builder-warning">@problem</p>
+        <div class="map-builder-row">
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditLegend(null)">@Loc["NavMapSettingsAddType"]</MudButton>
+        </div>
     }
+    else
+    {
+        <fieldset class="map-palette">
+            <legend>@(_edited is { } known ? known : Loc["NavMapSettingsAddType"].Value)</legend>
+            <div class="map-builder-row">
+                <MudTextField T="string" @bind-Value="_type" Label="@Loc["NavMapSettingsType"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                <MudTextField T="string" @bind-Value="_label" Label="@Loc["NavMapSettingsLabel"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                <MudSelect T="string" @bind-Value="_tone" Label="@Loc["NavMapSettingsTone"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoTone"]</MudSelectItem>
+                    @foreach (var tone in MapLegendStyle.ToneNames)
+                    {
+                        <MudSelectItem T="string" Value="@tone"><span class="map-settings-swatch" style="@MapLegendStyle.Style(tone)"></span> @tone</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string" @bind-Value="_icon" Label="@Loc["NavMapSettingsIcon"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    <MudSelectItem T="string" Value="@("")">@Loc["NavMapSettingsNoIcon"]</MudSelectItem>
+                    @foreach (var icon in MapLegendStyle.IconNames)
+                    {
+                        <MudSelectItem T="string" Value="@icon"><MudIcon Icon="@MapLegendStyle.Svg(icon)" Size="Size.Small" /> @icon</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (UsedSet is { } drawing)
+                {
+                    <MapTileChoice @bind-Value="_tile" Unset="@Loc["NavMapSettingsNoTile"]" Grounds="drawing.Grounds" Shelf="Shelf" Tiles="Shown.Tiles" />
+                }
+                @if (Shown.Sight is not null)
+                {
+                    <MudSelect T="string" @bind-Value="_sight" Label="@Loc["NavMapSettingsSight"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                        <MudSelectItem T="string" Value="@("")">@Loc["NavMapTypeSightclear"]</MudSelectItem>
+                        <MudSelectItem T="string" Value="@MapSight.Near">@Loc["NavMapTypeSightnear"]</MudSelectItem>
+                        <MudSelectItem T="string" Value="@MapSight.Blocked">@Loc["NavMapTypeSightblocked"]</MudSelectItem>
+                    </MudSelect>
+                    <MudNumericField T="int?" @bind-Value="_ground" Label="@Loc["NavMapSettingsGround"]" Min="-MapSight.MostHeight" Max="MapSight.MostHeight" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                }
+            </div>
+            @if (_type.Length > 0 && TypeProblem is { } problem)
+            {
+                <p class="map-builder-warning">@problem</p>
+            }
+            <div class="map-builder-row">
+                <MudButton Variant="Variant.Outlined" OnClick="() => _typing = false">@Loc["NavMapCancel"]</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(TypeProblem is not null)" OnClick="LegendAsync">@Loc["NavMapAddToPlan"]</MudButton>
+            </div>
+        </fieldset>
+    }
+    </MapFold>
 
     @if (Shown.Sight is { } rules)
     {
-        <h4 class="map-builder-subtitle">@Loc["NavMapSettingsSight"]</h4>
+        <MapFold Folds="Folds" Name="sight" Title="@Loc["NavMapSettingsSight"]">
         <p class="map-note">@Loc["NavMapSettingsSightHelp"]</p>
         <div class="map-builder-row">
             @SightRule("NavMapSettingsWalls", rules.Wall, Plan.SetWallSight)
@@ -268,13 +270,14 @@
         </div>
         <div class="map-builder-row">
             <MudNumericField T="int?" Value="rules.Explore" ValueChanged="far => { Plan.SetExplore(far); return OnChanged.InvokeAsync(); }" Label="@Loc["NavMapSettingsExplore"]"
-                             Min="1" Max="MapSight.MostExplore" Variant="Variant.Outlined" Clearable="true" HelperText="@Loc["NavMapSettingsExploreHelp"]" />
+                             Min="1" Max="MapSight.MostExplore" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" HelperText="@Loc["NavMapSettingsExploreHelp"]" />
         </div>
+        </MapFold>
     }
 
     @if (Plan.OwnSettings.ToList() is { Count: > 0 } alone && Plan.Map.Realities.FirstOrDefault(reality => reality.Layer == Plan.Reality) is { } here)
     {
-        <h4 class="map-builder-subtitle">@Loc["NavMapRealityOwn", here.Name]</h4>
+        <MapFold Folds="Folds" Name="own" Title="@Loc["NavMapRealityOwn", here.Name]">
         <ul class="map-builder-list">
             @foreach (var setting in alone)
             {
@@ -284,6 +287,7 @@
                 </li>
             }
         </ul>
+        </MapFold>
     }
     @if (Plan.Changes.Any(change => change.Kind == MapChangeKind.ResetSetting && change.Reality == Plan.Reality))
     {
@@ -343,6 +347,16 @@
     private string _newPalette = "";
     private string? _open;
 
+    /// <summary>The form for a type of the legend is open, and the type it changes; null for a new one.</summary>
+    private bool _typing;
+    private string? _edited;
+
+    /// <summary>The name of the part about effects, which take a place chosen on the map.</summary>
+    public const string EffectsFold = "effects";
+
+    /// <summary>The names of the parts that are open.</summary>
+    [Parameter, EditorRequired] public HashSet<string> Folds { get; set; } = [];
+
     /// <summary>The palette choice that is a line of softcode.</summary>
     private const string Softcode = "[]";
     private List<LibraryAssetInfo>? _library;
@@ -375,8 +389,15 @@
         : !_type.Trim().All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '_' or '-') ? Loc["NavMapSettingsTypeCharacters"].Value
         : null;
 
-    private void EditLegend(MapLegendDto entry)
+    /// <summary>Opens the form on <paramref name="entry"/>, or empty for a new type.</summary>
+    private void EditLegend(MapLegendDto? entry)
     {
+        (_typing, _edited) = (true, entry?.Label);
+        if (entry is null)
+        {
+            (_type, _label, _tone, _icon, _tile, _sight, _ground) = ("", "", "", "", "", "", null);
+            return;
+        }
         (_sight, _ground) = (MapSight.Kind(entry.Sight) switch
         {
             MapSightKind.Near => MapSight.Near,
@@ -390,7 +411,7 @@
     private RenderFragment SightRule(string label, string? rule, Action<string> set) => __builder =>
     {
         <MudSelect T="string" Value="@(MapSight.Kind(rule) == MapSightKind.Clear && rule is not null ? MapSight.Clear : MapSight.Blocked)" Label="@Loc[label]"
-                   ValueChanged="sight => { set(sight!); return OnChanged.InvokeAsync(); }" Variant="Variant.Outlined" Dense="true">
+                   ValueChanged="sight => { set(sight!); return OnChanged.InvokeAsync(); }" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
             <MudSelectItem T="string" Value="@MapSight.Blocked">@Loc["NavMapSightblocked"]</MudSelectItem>
             <MudSelectItem T="string" Value="@MapSight.Clear">@Loc["NavMapSightclear"]</MudSelectItem>
         </MudSelect>
@@ -497,13 +518,14 @@
         _paletteCode = palette == Softcode;
         if (_paletteCode) return;
         _palette = palette ?? "";
-        await PaletteCodeAsync();
+        await PaletteCodeAsync(_palette);
         // The one just chosen is what the map shows, whichever was open.
         await OpenAsync(null);
     }
 
-    private Task PaletteCodeAsync()
+    private Task PaletteCodeAsync(string code)
     {
+        _palette = code ?? "";
         Plan.SetPalette(_palette);
         return OnChanged.InvokeAsync();
     }
@@ -521,27 +543,31 @@
         return OnChanged.InvokeAsync();
     }
 
-    private Task RenameAsync()
+    private Task RenameAsync(string name)
     {
+        _name = name ?? "";
         if (MapPlan.RoomNameProblem(_name) is not null) return Task.CompletedTask;
         Plan.RenameMap(_name);
         return OnChanged.InvokeAsync();
     }
 
-    private Task MoveAsync()
+    private Task MoveAsync(string parent)
     {
+        _parent = parent;
         Plan.MoveMap(_parent == None ? null : _parent, Maps.FirstOrDefault(map => map.Id == _parent)?.Name);
         return OnChanged.InvokeAsync();
     }
 
-    private Task OpenLevelAsync()
+    private Task OpenLevelAsync(int? level)
     {
+        _level = level;
         Plan.SetDefaultLevel(_level);
         return OnChanged.InvokeAsync();
     }
 
-    private Task BackdropAsync()
+    private Task BackdropAsync(string address)
     {
+        _backdrop = address ?? "";
         Plan.SetBackdrop(_backdrop);
         return OnChanged.InvokeAsync();
     }
@@ -559,7 +585,7 @@
         // Without a tile set to choose from, a TILE already set stays as it is.
         Plan.SetLegend(_type, _label, _tone, _icon, UsedSet is null ? null : _tile,
             Shown.Sight is null ? null : _sight, Shown.Sight is null ? null : MapPlan.HeightText(_ground));
-        (_type, _label, _tone, _icon, _tile, _sight, _ground) = ("", "", "", "", "", "", null);
+        _typing = false;
         return OnChanged.InvokeAsync();
     }
 
@@ -577,7 +603,10 @@
             size = null;
         }
         if (size is [var width, var height])
+        {
             (_width, _height) = (width, height);
+            await SizeAsync();
+        }
         else
             _problem = Loc["NavMapSettingsPictureFailed"];
     }
@@ -598,7 +627,8 @@
 
     private async Task PickAsync(string url)
     {
-        (_backdrop, _library) = (url, null);
+        _library = null;
+        await BackdropAsync(url);
         await SizeFromPictureAsync();
     }
 

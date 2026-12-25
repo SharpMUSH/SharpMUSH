@@ -7378,23 +7378,14 @@
   <data name="NavMapPlaceRoom" xml:space="preserve">
     <value>Toon de kamer</value>
   </data>
-  <data name="NavMapSetPlace" xml:space="preserve">
-    <value>Positie instellen</value>
-  </data>
   <data name="NavMapClearPlace" xml:space="preserve">
     <value>Positie wissen</value>
   </data>
   <data name="NavMapPlanUnplace" xml:space="preserve">
     <value>Positie van {0} wissen</value>
   </data>
-  <data name="NavMapSetSize" xml:space="preserve">
-    <value>Grootte instellen</value>
-  </data>
   <data name="NavMapSetName" xml:space="preserve">
     <value>Naam instellen</value>
-  </data>
-  <data name="NavMapSetDescription" xml:space="preserve">
-    <value>Beschrijving instellen</value>
   </data>
   <data name="NavMapRoomDescription" xml:space="preserve">
     <value>Beschrijving</value>
@@ -7495,15 +7486,6 @@
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Ga erheen</value>
   </data>
-  <data name="NavMapSettings" xml:space="preserve">
-    <value>Kaartinstellingen</value>
-  </data>
-  <data name="NavMapSettingsShow" xml:space="preserve">
-    <value>Tonen</value>
-  </data>
-  <data name="NavMapSettingsHide" xml:space="preserve">
-    <value>Verbergen</value>
-  </data>
   <data name="NavMapSettingsName" xml:space="preserve">
     <value>Naam van de kaart</value>
   </data>
@@ -7513,17 +7495,11 @@
   <data name="NavMapSettingsNoParent" xml:space="preserve">
     <value>Geen</value>
   </data>
-  <data name="NavMapSettingsMove" xml:space="preserve">
-    <value>Verplaatsen</value>
-  </data>
   <data name="NavMapSettingsParentHelp" xml:space="preserve">
     <value>Een kaart binnen een andere verschijnt daarop als een gebied dat je kunt openen.</value>
   </data>
   <data name="NavMapSettingsOpenLevel" xml:space="preserve">
     <value>Opent op niveau</value>
-  </data>
-  <data name="NavMapSettingsSet" xml:space="preserve">
-    <value>Instellen</value>
   </data>
   <data name="NavMapSettingsPicture" xml:space="preserve">
     <value>Afbeelding</value>
@@ -7581,9 +7557,6 @@
   </data>
   <data name="NavMapSettingsNoIcon" xml:space="preserve">
     <value>Geen pictogram</value>
-  </data>
-  <data name="NavMapSettingsSetType" xml:space="preserve">
-    <value>Type instellen</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
     <value>Geef het type een naam.</value>
@@ -7688,7 +7661,7 @@
     <value>Richtingsuitgangen openen</value>
   </data>
   <data name="NavMapPlaceAt" xml:space="preserve">
-    <value>Plaats {0},{1},{2}</value>
+    <value>Plaats {0}, {1}</value>
   </data>
   <data name="NavMapPlaceName" xml:space="preserve">
     <value>Naam van de plaats</value>
@@ -7747,12 +7720,6 @@
   <data name="NavMapSideReason" xml:space="preserve">
     <value>Wat een geweigerde speler te zien krijgt</value>
   </data>
-  <data name="NavMapSetSide" xml:space="preserve">
-    <value>Zijde instellen</value>
-  </data>
-  <data name="NavMapSetWay" xml:space="preserve">
-    <value>Weg instellen</value>
-  </data>
   <data name="NavMapWayToLevel" xml:space="preserve">
     <value>{0} ({1})</value>
   </data>
@@ -7800,9 +7767,6 @@
   </data>
   <data name="NavMapPlanUnplaceRoom" xml:space="preserve">
     <value>Geplaatste kamer van {0} halen</value>
-  </data>
-  <data name="NavMapPlaceRoomHere" xml:space="preserve">
-    <value>Kamer plaatsen</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
     <value>Sleep een kamer om haar te verplaatsen, of een hoek van de gekozen kamer om haar groter of kleiner te maken. Met het toetsenbord verplaatsen de pijltjestoetsen de gekozen kamer (met Shift verder) en Ctrl+Shift met de pijltjestoetsen verandert haar grootte.</value>
@@ -11253,9 +11217,6 @@
   <data name="NavMapSightblocked" xml:space="preserve">
     <value>Houdt het zicht tegen</value>
   </data>
-  <data name="NavMapSetSight" xml:space="preserve">
-    <value>Zicht instellen</value>
-  </data>
   <data name="NavMapSightFrom" xml:space="preserve">
     <value>Verduister wat hiervandaan niet te zien is</value>
   </data>
@@ -11633,5 +11594,59 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>De tegelafbeeldingen van de kaart zijn verborgen terwijl je kamers verplaatst of uitgangen wijzigt. Pas je wijzigingen toe om ze te zien.</value>
+  </data>
+  <data name="NavMapTabChosen" xml:space="preserve">
+    <value>Selectie</value>
+  </data>
+  <data name="NavMapTabLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapTabSeen" xml:space="preserve">
+    <value>Verkend</value>
+  </data>
+  <data name="NavMapTabMap" xml:space="preserve">
+    <value>Kaart</value>
+  </data>
+  <data name="NavMapNoChangesWorld" xml:space="preserve">
+    <value>Kies een plaats op de kaart om de naam, de zijden of de kamer die er staat te wijzigen.</value>
+  </data>
+  <data name="NavMapZoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="NavMapSidesTitle" xml:space="preserve">
+    <value>Zijden</value>
+  </data>
+  <data name="NavMapWays" xml:space="preserve">
+    <value>Wegen</value>
+  </data>
+  <data name="NavMapPlaceVisibility" xml:space="preserve">
+    <value>Kamer en zichtbaarheid</value>
+  </data>
+  <data name="NavMapPaintTitle" xml:space="preserve">
+    <value>Terrein schilderen</value>
+  </data>
+  <data name="NavMapPaintFromX" xml:space="preserve">
+    <value>Van x</value>
+  </data>
+  <data name="NavMapPaintFromY" xml:space="preserve">
+    <value>Van y</value>
+  </data>
+  <data name="NavMapDirectionExits" xml:space="preserve">
+    <value>Richtingsuitgangen</value>
+  </data>
+  <data name="NavMapLandStart" xml:space="preserve">
+    <value>Gebied en instellingen kiezen</value>
+  </data>
+  <data name="NavMapSettingsAddType" xml:space="preserve">
+    <value>Type toevoegen</value>
+  </data>
+  <data name="NavMapSettingsNameSize" xml:space="preserve">
+    <value>Naam en grootte</value>
+  </data>
+  <data name="NavMapTilesColours" xml:space="preserve">
+    <value>Tegelset en kleuren</value>
+  </data>
+  <data name="NavMapMapNameMissing" xml:space="preserve">
+    <value>Geef de kaart een naam.</value>
   </data>
 </root>

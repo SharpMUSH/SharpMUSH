@@ -27,21 +27,19 @@
             }
             @Icon(Icons.Material.Outlined.Undo, Last is null ? Loc["NavMapWallsUndoNone"] : Loc["NavMapWallsUndo", $"{Loc[Label(Last.Other!)].Value} × {Last.Name}"], null, null, Last is null, () => OnUndo.InvokeAsync())
         </div>
-        @if (Tool.Shape is not null)
-        {
-            <MudButton Variant="Variant.Outlined" Size="Size.Small" Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</MudButton>
-        }
-    </div>
-    <div class="map-tools-now">
-        <p class="map-tools-hint" role="status">@Hint</p>
         @if (Drawing && Tool.Brush.Refuses)
         {
             @* What is typed here is not a shortcut. *@
             <div class="map-tools-reason" @onkeydown:stopPropagation="true">
-                <MudTextField T="string" @bind-Value="Tool.Reason" Label="@Loc["NavMapSideReason"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+                <MudTextField T="string" @bind-Value="Tool.Reason" Placeholder="@Loc["NavMapSideReason"]" aria-label="@Loc["NavMapSideReason"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
             </div>
         }
+        @if (Tool.Shape is not null)
+        {
+            <CapsuleButton Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</CapsuleButton>
+        }
     </div>
+    <p class="map-tools-hint" role="status">@Hint</p>
 </div>
 
 @code {
@@ -76,7 +74,7 @@
         { Cut: true } => Loc["NavMapWallsCut"],
         { Selecting: true, Selected.Count: > 0 } => Loc["NavMapWallsSelected", Tool.Selected.Count],
         { Selecting: true } => Loc["NavMapWallsHintSelect"],
-        _ => $"{Loc[$"NavMapWallsHint{Tool.Shape}", Loc[Label(Tool.Brush.Key)].Value]} {Loc[$"NavMapWallsAbout{Tool.Brush.Key}"]}",
+        _ => Loc[$"NavMapWallsHint{Tool.Shape}", Loc[Label(Tool.Brush.Key)].Value],
     };
 
     private Task UseAsync(MapWallShape? shape)
