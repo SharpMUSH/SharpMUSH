@@ -86,7 +86,7 @@ tile_maps:
         cover:
           - { file: tiles/lost-jungle/peaks.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/lost-jungle/crags.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/crags-depth.png, between: true, soft: 25 }
-      - { id: paving, types: [plaza, square, paving, causeway], category: ground, tags: [paved], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6, shadow: cast } ] }
+      - { id: paving, types: [plaza, square, paving, causeway], category: ground, tags: [paved], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, worn: true, bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6, shadow: cast } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11 }
       - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, turn: true }
@@ -158,7 +158,7 @@ tile_maps:
         cover:
           - { file: tiles/wasteland/peaks.png, variants: 3, shadow: cast, depth: tiles/wasteland/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/wasteland/crags.png, variants: 3, shadow: cast, depth: tiles/wasteland/crags-depth.png, between: true, soft: 25 }
-      - { id: slab, types: [paving, plaza, square, parking], category: ground, tags: [paved], tiles: tiles/wasteland/slab.png, texture: true, straight: true, rim: tiles/wasteland/kerb.png, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.15, shadow: cast, depth: tiles/wasteland/wrecks-depth.png } ] }
+      - { id: slab, types: [paving, plaza, square, parking], category: ground, tags: [paved], tiles: tiles/wasteland/slab.png, texture: true, straight: true, worn: true, rim: tiles/wasteland/kerb.png, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.15, shadow: cast, depth: tiles/wasteland/wrecks-depth.png } ] }
       - { id: city, types: [city, downtown], category: buildings, tags: [city, ruined], on: slab, cover: [ { file: tiles/wasteland/towers.png, variants: 6, shadow: cast, depth: tiles/wasteland/towers-depth.png } ] }
       - { id: rubble, types: [ruins, ruin, rubble], category: monuments, tags: [ruined], on: slab, cover: [ { file: tiles/wasteland/rubble.png, variants: 3, shadow: cast, depth: tiles/wasteland/rubble-depth.png } ] }
     ways:

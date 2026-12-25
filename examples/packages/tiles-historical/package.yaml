@@ -77,6 +77,7 @@ tile_maps:
         tiles: tiles/middle-sea/paving.png
         texture: true
         straight: true
+        worn: true
         bank: tiles/middle-sea/quay.png
         rim: tiles/middle-sea/kerb-light.png
         rim_shade: tiles/middle-sea/kerb-dark.png

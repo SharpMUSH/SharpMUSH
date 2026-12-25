@@ -59,6 +59,7 @@ public class TileMapPackageTests
 	[Arguments("t/rock.png", "../rock.png", "'../rock.png' is not a picture in the package")]
 	[Arguments("chance: 0.8", "chance: 8", "'8' is not a chance: a number from 0 to 1, such as 0.25.")]
 	[Arguments("over: [water]", "over: [lava]", "'lava' is not a ground of this set with tiles of its own.")]
+	[Arguments("tiles: t/rock.png", "tiles: t/rock.png, worn: true", "Only ground with 'straight: true' can have a worn edge")]
 	[Arguments("types: [mountain]", "types: [grass]", "The type 'grass' is drawn as two things.")]
 	[Arguments("[[0, -4, 24]]", "[[0, -4]]", "Each light is [across, down, reach], in pixels from the picture's bottom middle.")]
 	public async Task AMistakeInASetIsNamed(string good, string bad, string message)

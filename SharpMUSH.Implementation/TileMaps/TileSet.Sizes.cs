@@ -40,6 +40,7 @@ public sealed partial class TileSet
 			Weights = layer.Weights,
 			Liquid = layer.Liquid,
 			Straight = layer.Straight,
+			Worn = layer.Worn,
 			Soft = layer.Soft,
 			Bank = Strip(layer.Bank),
 			Cliff = Strip(layer.Cliff),

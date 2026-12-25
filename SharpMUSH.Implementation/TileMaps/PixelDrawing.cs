@@ -76,7 +76,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		{
 			for (var px = 0; px < _w; px++)
 			{
-				var (fu, fv) = Shares(px, py, kinds, shares);
+				var (fu, fv) = Edge(px, py, kinds, shares);
 				var lowest = kinds[0];
 				var same = true;
 				for (var k = 1; k < kinds.Length; k++)

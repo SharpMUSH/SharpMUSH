@@ -127,6 +127,7 @@ public sealed partial class TileSet
 		public int[] Weights { get; init; } = [];
 		public bool Liquid { get; init; }
 		public bool Straight { get; init; }
+		public bool Worn { get; init; }
 		public Art? Bank { get; init; }
 		public Art? Cliff { get; init; }
 		public Art? Rim { get; init; }
@@ -239,6 +240,7 @@ public sealed partial class TileSet
 					Weights = [.. ground.Weights],
 					Liquid = ground.Liquid,
 					Straight = ground.Straight,
+					Worn = ground.Straight && ground.Worn,
 					Bank = Strip(ground.Bank),
 					Cliff = Strip(ground.Cliff),
 					Rim = Strip(ground.Rim),

@@ -94,6 +94,7 @@ tile_maps:
         tags: [paved]
         tiles: tiles/overworld/paving.png
         straight: true
+        worn: true
         bank: tiles/overworld/quay.png
         rim: tiles/overworld/kerb-light.png
         rim_shade: tiles/overworld/kerb-dark.png
@@ -368,6 +369,7 @@ tile_maps:
         tiles: tiles/land/paving.webp
         texture: true
         straight: true
+        worn: true
         bank: tiles/land/quay.webp
         rim: tiles/land/kerb-light.png
         rim_shade: tiles/land/kerb-dark.png
@@ -621,6 +623,7 @@ tile_maps:
         tiles: tiles/blossom/paving.png
         texture: true
         straight: true
+        worn: true
         bank: tiles/blossom/quay.png
         rim: tiles/blossom/kerb.png
         cover: [ { file: tiles/blossom/lantern.png, category: objects, tags: [street, stone], chance: 0.2, shadow: cast, light: [[0, -11, 50]] }, { file: tiles/blossom/cherry.png, variants: 3, frames: 4, chance: 0.1, shadow: cast } ]
@@ -699,7 +702,7 @@ tile_maps:
         cover:
           - { file: tiles/far-shores/peaks.png, variants: 3, shadow: cast, depth: tiles/far-shores/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/far-shores/crags.png, variants: 3, shadow: cast, depth: tiles/far-shores/crags-depth.png, between: true, soft: 25 }
-      - { id: paving, types: [paving, plaza, square, street], category: ground, tags: [paved], tiles: tiles/far-shores/paving.png, texture: true, straight: true, bank: tiles/far-shores/drop.png, rim: tiles/far-shores/kerb.png }
+      - { id: paving, types: [paving, plaza, square, street], category: ground, tags: [paved], tiles: tiles/far-shores/paving.png, texture: true, straight: true, worn: true, bank: tiles/far-shores/drop.png, rim: tiles/far-shores/kerb.png }
       - { id: city, types: [city, town, market], category: homes, tags: [city], on: paving, cover: [ { file: tiles/far-shores/cottages.png, variants: 3, shadow: cast, depth: tiles/far-shores/cottages-depth.png, light: [[0, -8, 44]] } ] }
       - { id: island, types: [island, islands, floating], category: rocks, tags: [magic], on: void, cover: [ { file: tiles/far-shores/island.png, landmark: true, float: 0.75, depth: tiles/far-shores/island-depth.png }, { file: tiles/far-shores/islet.png, float: 0.4, depth: tiles/far-shores/islet-depth.png } ] }
     ways:

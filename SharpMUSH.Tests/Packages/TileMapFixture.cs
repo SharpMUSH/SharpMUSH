@@ -66,6 +66,9 @@ internal static class TileMapFixture
 		      - { id: snow, name: Snow, file: t/snow.png, variants: 2, motion: fall }
 		""";
 
+	/// <summary><see cref="Set"/> with straight edges to its mountains, or edges of <paramref name="worn"/> stones.</summary>
+	public static string StraightSet(bool worn) => Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, straight: true, worn: {(worn ? "true" : "false")} }}");
+
 	/// <summary><see cref="Set"/> with a category on the village and on the picture of the trees.</summary>
 	public static string SortedSet => Set("land", "Land")
 		.Replace("types: [village]", "types: [village]\n        category: homes\n        tags: [brick]")

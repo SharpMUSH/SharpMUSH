@@ -36,7 +36,7 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
@@ -250,7 +250,7 @@ public partial class PackageManifestService
 					Error($"{path}.on", $"'{on}' is not a ground with tiles of its own, listed before this one.");
 				}
 
-				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch" }
+				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "patch" }
 					.Where(entry.ContainsKey))
 				{
 					Error($"{path}.{key}", $"A ground that is 'on' another has that one's tiles and edges. Remove '{key}'.");
@@ -258,12 +258,13 @@ public partial class PackageManifestService
 			}
 
 			var liquid = Switch(entry, "liquid", path);
-			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight" } : ["deep", "foam"])
+			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight", "worn" } : ["deep", "foam"])
 			{
 				if (entry.ContainsKey(key)) Error($"{path}.{key}", $"'{key}' is for ground that {(liquid ? "is not" : "is")} 'liquid'.");
 			}
 
 			if (!_smooth && entry.ContainsKey("soft")) Error($"{path}.soft", "Only a set with 'style: smooth' blends its grounds. Remove 'soft'.");
+			if (Switch(entry, "worn", path) && !Switch(entry, "straight", path)) Error($"{path}.worn", "Only ground with 'straight: true' can have a worn edge: every other ground already has an uneven one.");
 			var texture = Switch(entry, "texture", path);
 			if (texture && entry.ContainsKey("weights")) Error($"{path}.weights", "A texture's tiles lie in order, so none is picked. Remove 'weights'.");
 			var tiles = Picture(entry, "tiles", path);
@@ -287,6 +288,7 @@ public partial class PackageManifestService
 				Foam = Picture(entry, "foam", path),
 				Soft = Number(entry, "soft", path, TileGroundSpec.DefaultSoft, 0, 100),
 				Straight = Switch(entry, "straight", path),
+				Worn = Switch(entry, "worn", path),
 				Patch = patch,
 				Light = Glow(entry, "light", path, KnownTileGlowKeys),
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),

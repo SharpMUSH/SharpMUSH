@@ -80,6 +80,7 @@ tile_maps:
         tiles: tiles/gothic/cobble.png
         texture: true
         straight: true
+        worn: true
         rim: tiles/gothic/kerb.png
         cover: [ { file: tiles/gothic/lamp.png, category: objects, tags: [street, metal], chance: 0.25, shadow: cast, light: [[0, -23, 56]] } ]
     ways:

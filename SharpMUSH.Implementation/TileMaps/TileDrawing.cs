@@ -16,6 +16,10 @@ public abstract class TileDrawing
 	/// <summary>How far ragged edges stray, on land and on liquid.</summary>
 	private protected const float LandStray = 0.16f, LiquidStray = 0.10f;
 
+	/// <summary>How far apart the innermost and outermost stones of a worn edge are, in tiles.</summary>
+	private const float WornStray = 0.45f;
+	private readonly bool _worn;
+
 	internal static readonly byte[] Dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 	private protected readonly TileSet _set;
@@ -45,6 +49,7 @@ public abstract class TileDrawing
 		(_side, _pad, _corners) = (set.Side, set.Side + 2, lattice.Hex ? 3 : 4);
 		(_w, _h, _x0, _y0) = (width + 2 * _pad, height + 2 * _pad, left - _pad, top - _pad);
 		_layer = new short[_w * _h];
+		_worn = !lattice.Hex && set.Layers.Any(layer => layer.Worn);
 		var box = _lattice.Box(_x0, _y0, _w, _h);
 		(_placesLeft, _placesBottom, _placesAcross) = (box.Left - 1, box.Bottom - 1, box.Right - box.Left + 3);
 		_places = new int[_placesAcross * (box.Top - box.Bottom + 3)];
@@ -237,6 +242,31 @@ public abstract class TileDrawing
 
 		End(kinds, shares);
 		return (fu, fv);
+	}
+
+	/// <summary>
+	/// <see cref="Shares"/>, and beside worn ground those of a pixel a little to the side: every stone of the edge goes in or out
+	/// by its own amount, a row of stones along an upright side and a stone's width along a level one.
+	/// </summary>
+	private protected (float Across, float Down) Edge(int px, int py, Span<int> kinds, Span<float> shares)
+	{
+		var at = Shares(px, py, kinds, shares);
+		if (!_worn || !Mixed(kinds)) return at;
+		var worn = false;
+		foreach (var kind in kinds) worn |= kind >= 0 && _set.Layers[kind].Worn;
+		if (!worn) return at;
+		var (x, y, stone) = (_x0 + px, _y0 + py, _side / 2);
+		var (row, column) = ((int)Math.Floor((double)y / stone), (int)Math.Floor((double)x / stone));
+		return Shares(px + Shift(row, (int)Math.Floor((double)x / _side), 0), py + Shift(column, (int)Math.Floor((double)y / _side), 1), kinds, shares);
+
+		int Shift(int along, int part, int way) => (int)Math.Round((TileNoise.Share(_seed, along, part, TileNoise.Worn + way) - 0.5) * WornStray * _side);
+	}
+
+	private static bool Mixed(ReadOnlySpan<int> kinds)
+	{
+		foreach (var kind in kinds)
+			if (kind != kinds[0]) return true;
+		return false;
 	}
 
 	private static void End(Span<int> kinds, Span<float> shares)

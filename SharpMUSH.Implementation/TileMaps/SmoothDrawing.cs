@@ -72,7 +72,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	{
 		Span<int> kinds = stackalloc int[_corners];
 		Span<float> shares = stackalloc float[_corners];
-		Shares(px, py, kinds, shares);
+		Edge(px, py, kinds, shares);
 		var count = 0;
 		var straight = false;
 		foreach (var kind in kinds)
