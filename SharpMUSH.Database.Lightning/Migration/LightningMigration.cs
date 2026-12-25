@@ -306,7 +306,7 @@ public partial class LightningDatabase
 				Name = name,
 				DefaultFlags = defaultFlags,
 				Index = stored?.Index,
-				Watch = stored?.Watch,
+				Watch = stored is null && AttributeEntrySeed.Watched.Contains(name) ? AttributeWatch.DefaultPattern(name) : stored?.Watch,
 				ReadLock = stored?.ReadLock,
 				WriteLock = stored?.WriteLock
 			});

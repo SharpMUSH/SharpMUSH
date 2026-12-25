@@ -891,9 +891,9 @@
       <Link>BundledPackages\world-map-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.world-map-help.package.yaml</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\world-map-time\package.yaml">
-      <Link>BundledPackages\world-map-time.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.world-map-time.package.yaml</LogicalName>
+    <EmbeddedResource Include="..\examples\packages\world-map-config\package.yaml">
+      <Link>BundledPackages\world-map-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.world-map-config.package.yaml</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\world-grid\package.yaml">
       <Link>BundledPackages\world-grid.package.yaml</Link>

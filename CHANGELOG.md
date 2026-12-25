@@ -130,13 +130,16 @@ Two version numbers matter:
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
   roof. `shadow: cast` draws a shadow in the shape of the object, starting where it touches the ground. `float: 1.25`
   draws the object 1.25 tiles above the ground, with its shadow on the ground below.
-- The World map follows the IC time that `+time` shows: orange at sunset, dark at night with windows and lamps lit, and
-  bright after sunrise. The bundled `world-map-time` package does this for every map drawn with a tile set that has night
-  colours, on the portal's flat and 3D maps and in `mapimage()`. A map can leave it out. `+config time` has new settings for
-  the hours of sunrise and sunset, and for how far the IC time is ahead of or behind UTC. A room can have an IC time of its
-  own in ``ICTIME``: `+time` shows it there, and players in that room see maps in its light. In a scene's room copy the
-  scene's owner sets it with `+scene/room/time 10:30pm`. Builders can also add the new effect, Night, to a map by hand.
-  See `help world tile time` and `help world tile night`.
+- The World map follows the time of day: orange at sunset, dark at night with windows and lamps lit, and bright after
+  sunrise. This works for every map drawn with a tile set that has night colours, on the portal's flat and 3D maps and in
+  `mapimage()`. The time is the real one, or the IC time that `+time` shows when the `time` package is installed. A map can
+  leave it out, and the new `+config world-map` settings hold the hours of sunrise and sunset and turn it off. Builders can
+  also add the new effect, Night, to a map by hand. See `help world tile time` and `help world tile night`.
+- `timeofday()` returns the time of day in a room, such as `22:30`. A room can have a time of its own in the new standard
+  attribute `ICTIME`, which is watched, so ``WATCH`ICTIME`<name>`` on the event handler runs when it changes. In a scene's
+  room copy the scene's owner sets it with `+scene/room/time 10:30pm`. A package gives the game a time of day in place of the
+  real one by filling the new slot `engine/time-of-day`, as `time` does with its IC time. `+config time/ic-hours` sets how far
+  the IC time is ahead of or behind UTC.
 
 ### Changed
 

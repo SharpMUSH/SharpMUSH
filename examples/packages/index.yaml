@@ -694,18 +694,18 @@ packages:
   - path: world-map/
     name: World map
     package: world-map
-    version: 1.5.2
+    version: 1.6.0
     description: The World map, in the portal and in the game with +map — maps marked with MAP`KIND, each drawn from the rooms zoned to it, as a coordinate grid, by compass exits, or as a free graph
   - path: world-map-help/
     name: World map help
     package: world-map-help
     version: 1.1.0
     description: Registers the world-map topic with +help (requires world-map and plus-help)
-  - path: world-map-time/
-    name: World map light
-    package: world-map-time
+  - path: world-map-config/
+    name: World map settings
+    package: world-map-config
     version: 1.0.0
-    description: Lights the World map by the IC time, with sunset, night and lit windows (requires world-map and time)
+    description: Registers the World map settings with +config (requires world-map and plus-config)
   - path: tiles-fantasy/
     name: Fantasy Tiles
     package: tiles-fantasy

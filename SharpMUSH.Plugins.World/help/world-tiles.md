@@ -20,7 +20,7 @@
     {"id": "effects", "heading": "Effects", "lookup": "world tile effects", "aliases": ["map`effect"]},
     {"id": "light-effects", "heading": "Light and darkness", "lookup": "world tile light", "aliases": ["world darkness"]},
     {"id": "night-effects", "heading": "Night", "lookup": "world tile night", "aliases": ["world night", "world daylight"]},
-    {"id": "ic-light", "heading": "Light by the IC time", "lookup": "world tile time", "aliases": ["world ic time"]},
+    {"id": "time-light", "heading": "Light by the time of day", "lookup": "world tile time", "aliases": ["world time"]},
     {"id": "fog-effects", "heading": "Fog", "lookup": "world fog"},
     {"id": "weather-effects", "heading": "Weather", "lookup": "world weather", "aliases": ["world rain", "world snow"]},
     {"id": "sky-effects", "heading": "Birds, bats and snow", "lookup": "world sky"},
@@ -53,7 +53,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
-- [world tile night], [world tile time]: night, and light by the IC time
+- [world tile night], [world tile time]: night and daylight
 - [world tiles 3d], [world tile sets]: the 3D view, and making a set
 
 ## Sets that come with the map
@@ -354,24 +354,24 @@ Output: ``Isle/MAP`EFFECT`EVENING - Set.``
 
 A tile set without a palette called `night`, such as a cavern, does not change. A level with several night effects is drawn with the last one. The effect also works when the map has another palette, such as `autumn`.
 
-## Light by the IC time
+## Light by the time of day
 
-The `world-map-time` package gives every map this effect by the IC time that `+time` shows. It is there when both the World map and the `time` package are installed. A map turns orange at sunset, dark at night, and bright after sunrise. A map page that is already open changes within a minute. Levels below 0 do not change.
+With the `world-map` package installed, every map has this effect by itself. A map turns orange at sunset, dark at night, and bright after sunrise. A map page that is already open changes within a minute. Levels below 0 do not change.
 
-Each player sees the light of the IC time in the room they are in. `` ICTIME `` on a room gives that room a time of its own. In a scene's room copy the scene's owner sets it with `+scene/room/time`.
+Each player sees the light of the time of day in the room they are in, which [timeofday()] gives: the real time, unless a package such as `time` gives the game an IC time. `` ICTIME `` on a room gives that room a time of its own. In a scene's room copy the scene's owner sets it with `+scene/room/time`.
 
 ```sharp
 > &ICTIME here=22:30
-> &MAP`EFFECT`WORLD-MAP-TIME Isle=none
+> &MAP`EFFECT`WORLD-MAP Isle=none
 ```
 
 Output:
 ```
 The Docks/ICTIME - Set.
-Isle/MAP`EFFECT`WORLD-MAP-TIME - Set.
+Isle/MAP`EFFECT`WORLD-MAP - Set.
 ```
 
-The second command turns the effect off on one map. `+config time/ic-sunrise` and `+config time/ic-sunset` set when the sun rises and sets.
+The second command turns the effect off on one map. `+config world-map/daylight=no` turns it off on every map, and `+config world-map/sunrise` and `+config world-map/sunset` set when the sun rises and sets.
 
 ## Fog
 

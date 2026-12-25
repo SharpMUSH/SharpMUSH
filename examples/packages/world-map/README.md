@@ -9,4 +9,4 @@ is on the map that is its zone, and the room you are in is marked.
 ## Add-ons
 
 - `world-map-help`
-- `world-map-time`: lights the map by the IC time, with `time`
+- `world-map-config`

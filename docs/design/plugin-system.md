@@ -628,6 +628,10 @@ ways every view knows (`MapDrawing`). Three things bring kinds and effects beyon
   `MapDrawing.Script` part the address of its module. `scripts.js` runs it in the map's WebGL context and puts the state
   back after each call. **Load-once**, as the views are.
 
+The `world-map` package fills `engine/map-effect` itself, with a `night` effect by `timeofday()` in the room the viewer is in.
+`TimeOfDayService` answers that from the room's `ICTIME`, else from the softcode in the exclusive slot `engine/time-of-day`,
+else from the server's clock.
+
 **Trust.** A script of a shipped plugin is served as the server's own; an installed plugin's needs `allow_browser_code` and
 passes the install-time hash check on every request. **Failure.** An effect whose kind is gone, whose picture cannot be read
 or whose script throws is left out, and the rest of the map is drawn.

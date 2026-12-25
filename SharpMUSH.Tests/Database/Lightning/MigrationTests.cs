@@ -58,6 +58,30 @@ public class MigrationTests
 		}
 	}
 
+	/// <summary>ICTIME comes watched, and a restart does not watch it again once staff have stopped that.</summary>
+	[Test]
+	public async Task ASeededWatchIsGivenOnce()
+	{
+		var path = Path.Combine(Path.GetTempPath(), "seed-entry-watch-" + Guid.NewGuid().ToString("N"));
+		var db = Create(path);
+		try
+		{
+			await db.Migrate();
+			await Assert.That(Watch()).IsEqualTo("WATCH`ICTIME WATCH`ICTIME`*");
+			await db.SetAttributeWatchAsync("ICTIME", null);
+			await db.Migrate();
+			await Assert.That(Watch()).IsNull();
+		}
+		finally
+		{
+			await db.DisposeAsync();
+			await FixtureDirectoryCleanup.DeleteAsync(path);
+		}
+
+		string? Watch() => db.Store.Read(tx => tx.TryGet(Tables.AttrEntry, Keys.Upper("ICTIME"), out var value)
+			? Codec.Deserialize<AttributeEntryRecord>(value).Watch : throw new InvalidOperationException("Missing seeded entry"));
+	}
+
 	// relations: null — this fixture bypasses the host's Mediator cache, unlike the production wiring.
 	private static LightningDatabase Create(string path) => new(NullLogger<LightningDatabase>.Instance,
 		new LightningStoreOptions { Path = path, MapSize = 256L << 20 }, Substitute.For<IPasswordService>(), relations: null);
@@ -75,7 +99,7 @@ public class MigrationTests
 
 			await Assert.That(db.Store.Count(Tables.Obj)).IsEqualTo(10);
 			await Assert.That(db.Store.Count(Tables.Flag)).IsEqualTo(66);
-			await Assert.That(db.Store.Count(Tables.AttrEntry)).IsEqualTo(227);
+			await Assert.That(db.Store.Count(Tables.AttrEntry)).IsEqualTo(228);
 
 			var next = db.Store.Read(tx => tx.TryGet(Tables.Meta, Keys.Str("next_dbref"), out var v) ? Keys.ReadDbref(v) : -1);
 			await Assert.That(next).IsEqualTo(10);

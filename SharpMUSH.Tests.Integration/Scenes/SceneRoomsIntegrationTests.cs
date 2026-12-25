@@ -199,7 +199,7 @@ public class SceneRoomsIntegrationTests
 			await Assert.That(await Eval($"get({copy}/ICTIME)")).IsEqualTo("08:05");
 			await Assert.That(await As(runner, "+scene/room")).Contains("IC time:").And.Contains("08:05");
 
-			await Assert.That(await As(runner, "+scene/room/time/clear")).Contains("room follows the game's IC time.");
+			await Assert.That(await As(runner, "+scene/room/time/clear")).Contains("room has the game's time again.");
 			await Assert.That(await Eval($"hasattr({copy},ICTIME)")).IsEqualTo("0");
 			await As(runner, $"+scene/finish {scene}");
 		}

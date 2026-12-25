@@ -1,5 +1,7 @@
-﻿using SharpMUSH.Implementation.Common;
+﻿using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Definitions;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
@@ -656,6 +658,32 @@ public partial class Functions
 				_ => time
 			}
 			: time;
+
+	/// <summary>
+	/// <c>timeofday([&lt;room&gt;[, &lt;seconds&gt;]])</c>: the time of day in a room, <c>HH:MM</c>, now or at an instant. See
+	/// <see cref="TimeOfDayService"/> for where it comes from.
+	/// </summary>
+	[SharpFunction(Name = "timeofday", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.NonDeterministic | FunctionFlags.StripAnsi,
+		ParameterNames = ["room", "seconds"])]
+	public async ValueTask<CallState> TimeOfDay(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		var args = parser.CurrentState.ArgumentList;
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		var name = args.TryGet(0, out var roomArg) ? roomArg.Message.ToPlainText().Trim() : "";
+		DateTimeOffset? instant = null;
+		if (args.TryGet(1, out var secondsArg) && secondsArg.Message.ToPlainText().Trim() is { Length: > 0 } seconds)
+		{
+			if (!TimePrecisions.TryParseInstant(seconds, out var given)) return ErrorMessages.Returns.TimeInteger;
+			instant = given;
+		}
+
+		if (name.Length == 0) return await InRoomAsync((await LocateService.Room(executor)).WithExitOption());
+		return await LocateService.LocateAndNotifyIfInvalidWithCallStateFunction(parser, executor, executor, name, LocateFlags.All,
+			async found => found.IsRoom ? await InRoomAsync(found) : ErrorMessages.Returns.NotARoom);
+
+		async ValueTask<CallState> InRoomAsync(AnySharpObject room)
+			=> (await parser.ServiceProvider.GetRequiredService<TimeOfDayService>().InAsync(parser, room, instant)).ToString("HH:mm", CultureInfo.InvariantCulture);
+	}
 
 	[SharpFunction(Name = "timefmt", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular,
 		ParameterNames = ["format", "seconds", "timezone"])]

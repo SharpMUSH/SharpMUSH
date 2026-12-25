@@ -304,14 +304,14 @@ objects:
           $(?is)^\+scene/room/desc +(?\:(\d+)=)?(.+?)$: @include %!/INC`ROOMS`OWNED; @describe %q<room_copy>=%2; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room has a new description.,ok)
         flags: [REGEXP]
       # +scene/room/time [<id>=]<time> and +scene/room/time/clear [<id>]: the IC time of day in the copy, its ICTIME. The
-      # time package shows it with +time, and the World map has its light for those in the copy.
+      # World map has its light for those in the copy, and the time package shows it with +time.
       CMD`ROOMS`TIME:
         value: |-
           $(?is)^\+scene/room/time +(?\:(\d+)=)?(.+?)$: @include %!/INC`ROOMS`OWNED; @assert strlen(setr(room_time,u(%!/FUN`ROOMS`CLOCK,trim(%2))))=@pemit %#=notice(SCENE,'%2' is not a time of day. Give one such as 22:30 or 10:30pm.,warn); &ICTIME %q<room_copy>=%q<room_time>; @pemit %#=notice(SCENE,The IC time in scene %q<scene_id>'s room is %q<room_time> until you change it.,ok)
         flags: [REGEXP]
       CMD`ROOMS`CLEAR:
         value: |-
-          $(?is)^\+scene/room/time/clear(?\: +(\d+))?$: @include %!/INC`ROOMS`OWNED; &ICTIME %q<room_copy>; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room follows the game's IC time.,ok)
+          $(?is)^\+scene/room/time/clear(?\: +(\d+))?$: @include %!/INC`ROOMS`OWNED; &ICTIME %q<room_copy>; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room has the game's time again.,ok)
         flags: [REGEXP]
       # A time of day as a player types it: 22:30, 9, 9pm, 9:15 PM.
       DATA`ROOMS`CLOCK: |-
@@ -358,7 +358,7 @@ objects:
         - `+scene/room/desc \[<id>=\]<text>` — describe the copy
         - `+scene/room/time \[<id>=\]<time>` — set the IC time of day in the copy, such as `22:30` or `10:30pm`. It
           stands still until you change it. `+time` shows it there, and those in the copy see the World map in its light
-        - `+scene/room/time/clear \[<id>\]` — follow the game's IC time again
+        - `+scene/room/time/clear \[<id>\]` — go back to the game's time
 
         For example:
 

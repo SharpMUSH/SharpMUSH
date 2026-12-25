@@ -350,6 +350,7 @@ internal static class EngineRegistration
 		services.AddSingleton<Implementation.Services.PluginMapEffectCatalog>();
 		services.AddSingleton<Implementation.Services.MapEffectCatalog>();
 		services.AddSingleton<Implementation.Services.MapPictureService>();
+		services.AddSingleton<Implementation.Services.TimeOfDayService>();
 		services.AddSingleton<ILayoutThemeService, Implementation.Services.LayoutThemeService>();
 		services.AddSingleton<IHouseLookService, Implementation.Services.HouseLookService>();
 		services.AddSingleton<IConfigOptionWriter, ConfigOptionWriter>();
