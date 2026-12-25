@@ -1,0 +1,34 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A (?) beside a form field. What it says shows on hover, on focus and when it is tapped, in a hover card (hover-card.js), and a
+   screen reader reads it from the hidden copy: give the field aria-describedby with this Id. *@
+<span class="visually-hidden" id="@Id">
+    @foreach (var paragraph in Text)
+    {
+        <text>@paragraph </text>
+    }
+</span>
+<span class="field-help" data-hover-host>
+    <button type="button" class="field-help-button" aria-label="@Loc["KitFieldHelp", Field]" aria-describedby="@Id" popovertarget="@CardId" popovertargetaction="show">
+        <MudIcon Icon="@Icons.Material.Outlined.HelpOutline" />
+    </button>
+    <span class="field-help-card" id="@CardId" aria-hidden="true" popover="auto" data-hover-card="below-end">
+        @foreach (var paragraph in Text)
+        {
+            <span>@paragraph</span>
+        }
+    </span>
+</span>
+
+@code {
+    /// <summary>The id of the hidden copy of the text. No other element on the page may have it.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>The field's label.</summary>
+    [Parameter, EditorRequired] public string Field { get; set; } = "";
+
+    /// <summary>What the help says, a paragraph each.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<string> Text { get; set; } = [];
+
+    private string CardId => $"{Id}-card";
+}

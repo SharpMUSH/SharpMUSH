@@ -11276,7 +11276,7 @@
     <value>rue</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>La légende de la carte donne à chaque type de salle une couleur et une icône.</value>
+    <value>Le type d'une salle indique de quel genre de lieu il s'agit, par exemple une rue ou une auberge. La légende de la carte donne à chaque type de salle une couleur et une icône.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Annuler</value>
@@ -11421,5 +11421,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Lieux reliés</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Le jeu de tuiles {0} dessine la salle selon son type. Pour dessiner une salle autrement, choisissez quelque chose sous « {1} ».</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>La liste contient les types de la légende, les types des salles de cette carte et les types pour lesquels {0} a des images. Vous pouvez aussi saisir un type qui n'est pas dans la liste.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>La liste contient les types de la légende et les types des salles de cette carte. Vous pouvez aussi saisir un type qui n'est pas dans la liste.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Même image : {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Sur cette carte</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Pas dans la liste</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Aide : {0}</value>
   </data>
 </root>

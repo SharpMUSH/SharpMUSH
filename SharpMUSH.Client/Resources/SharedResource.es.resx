@@ -11962,7 +11962,7 @@
     <value>calle</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>La leyenda del mapa da a cada tipo de sala un color y un icono.</value>
+    <value>El tipo de una sala dice qué clase de lugar es, por ejemplo una calle o una posada. La leyenda del mapa da a cada tipo de sala un color y un icono.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Deshacer</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Lugares unidos</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>El juego de teselas {0} dibuja la sala según su tipo. Para dibujar una sala de otra manera, elija algo en «{1}».</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>La lista tiene los tipos de la leyenda, los tipos de las salas de este mapa y los tipos para los que {0} tiene imágenes. También puede escribir uno que no esté en la lista.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>La lista tiene los tipos de la leyenda y los tipos de las salas de este mapa. También puede escribir uno que no esté en la lista.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Misma imagen: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>En este mapa</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>No está en la lista</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Ayuda: {0}</value>
   </data>
 </root>

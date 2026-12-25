@@ -11962,7 +11962,7 @@
     <value>stradă</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Legenda hărții dă fiecărui tip de cameră o culoare și o pictogramă.</value>
+    <value>Tipul unei camere spune ce fel de loc este, de exemplu o stradă sau un han. Legenda hărții dă fiecărui tip de cameră o culoare și o pictogramă.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Anulează</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Locuri legate</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Setul de dale {0} desenează camera după tipul ei. Pentru a desena o cameră altfel, alegeți ceva la „{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Lista conține tipurile din legendă, tipurile camerelor de pe această hartă și tipurile pentru care {0} are imagini. Puteți scrie și un tip care nu este în listă.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Lista conține tipurile din legendă și tipurile camerelor de pe această hartă. Puteți scrie și un tip care nu este în listă.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Aceeași imagine: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Pe această hartă</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Nu este în listă</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Ajutor: {0}</value>
   </data>
 </root>

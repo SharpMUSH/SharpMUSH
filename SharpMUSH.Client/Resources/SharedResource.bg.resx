@@ -11962,7 +11962,7 @@
     <value>улица</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Легендата на картата дава на всеки тип стая цвят и икона.</value>
+    <value>Типът на стаята казва какво място е тя, например улица или хан. Легендата на картата дава на всеки тип стая цвят и икона.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отмени</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Свързани места</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Наборът плочки {0} рисува стаята според типа ѝ. За да нарисувате стая по друг начин, изберете нещо под „{1}“.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>В списъка са типовете от легендата, типовете на стаите на тази карта и типовете, за които {0} има изображения. Можете да въведете и тип, който не е в списъка.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>В списъка са типовете от легендата и типовете на стаите на тази карта. Можете да въведете и тип, който не е в списъка.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Същото изображение: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>На тази карта</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Не е в списъка</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Помощ: {0}</value>
   </data>
 </root>

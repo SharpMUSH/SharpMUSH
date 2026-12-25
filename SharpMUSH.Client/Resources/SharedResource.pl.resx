@@ -11962,7 +11962,7 @@
     <value>ulica</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Legenda mapy nadaje każdemu typowi pokoju kolor i ikonę.</value>
+    <value>Typ pokoju mówi, jakie to miejsce, na przykład ulica lub karczma. Legenda mapy nadaje każdemu typowi pokoju kolor i ikonę.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Cofnij</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Połączone miejsca</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Zestaw kafelków {0} rysuje pokój według jego typu. Aby narysować pokój inaczej, wybierz coś w sekcji „{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Lista zawiera typy z legendy, typy pokojów na tej mapie i typy, dla których {0} ma obrazki. Możesz też wpisać typ, którego nie ma na liście.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Lista zawiera typy z legendy i typy pokojów na tej mapie. Możesz też wpisać typ, którego nie ma na liście.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Ten sam obrazek: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Na tej mapie</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Nie ma na liście</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Pomoc: {0}</value>
   </data>
 </root>

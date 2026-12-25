@@ -11962,7 +11962,7 @@
     <value>gate</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Tegnforklaringen til kartet gir hver romtype en farge og et ikon.</value>
+    <value>Romtypen sier hva slags sted rommet er, for eksempel en gate eller et vertshus. Tegnforklaringen til kartet gir hver romtype en farge og et ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Angre</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Sammenkoblede steder</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Flissettet {0} tegner rommet etter typen. Velg noe under «{1}» for å tegne et rom på en annen måte.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Listen har typene i tegnforklaringen, typene til rom på dette kartet og typene {0} har bilder til. Du kan også skrive en som ikke står på listen.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Listen har typene i tegnforklaringen og typene til rom på dette kartet. Du kan også skrive en som ikke står på listen.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Samme bilde: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>På dette kartet</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Ikke på listen</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hjelp: {0}</value>
   </data>
 </root>
