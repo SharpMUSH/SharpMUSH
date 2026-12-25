@@ -57,10 +57,10 @@ public sealed partial class TileSet
 	public IReadOnlyList<TilePalette> Palettes { get; private set; } = [];
 
 	/// <summary>What stands on places, on one sheet.</summary>
-	public TileSheet Sheet { get; private set; } = new([]);
+	public TileSheet Sheet { get; private set; } = new([], LeastSide, pixel => pixel);
 
 	/// <summary>What flies or falls over the land, on one sheet in the order the set lists it.</summary>
-	public TileSheet SkySheet { get; private set; } = new([]);
+	public TileSheet SkySheet { get; private set; } = new([], LeastSide, pixel => pixel);
 
 	internal IReadOnlyList<Cover> Sky { get; private set; } = [];
 	internal IReadOnlyList<Layer> Layers { get; private set; } = [];
@@ -72,6 +72,12 @@ public sealed partial class TileSet
 
 	/// <summary>The number of each colour in shadow.</summary>
 	internal byte[] Shade { get; private init; } = new byte[PageSize];
+
+	/// <summary>Takes a pixel of an object's picture, from this set or a borrowed one, and gives the darker pixel used in shadow.</summary>
+	private int Shaded(int pixel) => Smooth ? pixel & 0xff << 24 | TileColours.Shaded(pixel & 0xffffff)
+		: pixel < PageSize ? Shade[pixel]
+		: Loans.FirstOrDefault(loan => loan.Page == pixel / PageSize) is { } loan ? pixel / PageSize * PageSize + loan.Shade(pixel % PageSize)
+		: pixel;
 
 	/// <summary>
 	/// What a place of terrain <paramref name="type"/> is drawn as: a ground's number, or past the last of them a kind of
@@ -150,6 +156,25 @@ public sealed partial class TileSet
 
 	internal sealed record Cover(TileCoverSpec Spec, Art Picture)
 	{
+		/// <summary>The depth of each pixel: its distance behind the front in pixels, plus 1. 0 for an empty pixel. Null for a flat picture.</summary>
+		public Art? Back { get; init; }
+
+		/// <summary>
+		/// For a floating object, the depth of the lowest pixel in the first picture. The object is placed so that this pixel is directly above its place on the
+		/// map, and the rest is in front of it or behind it. 0 for an object that stands on the ground, whose front is at its place.
+		/// </summary>
+		public int Front => Spec.Float > 0 && Back is { } back
+			? Enumerable.Range(0, Width * Height).Select(at => (Row: at / Width, Far: back.At(at % Width, at / Width) - 1)).Where(point => point.Far >= 0)
+				.OrderByDescending(point => point.Row).ThenBy(point => point.Far).Select(point => point.Far).FirstOrDefault()
+			: 0;
+
+		/// <summary>The first and last column that are not empty in the first frame of a variant, counted from that variant's left side.</summary>
+		public (int First, int Last) Columns(int variant)
+		{
+			int[] columns = [.. Enumerable.Range(0, Width).Where(x => Enumerable.Range(0, Height).Any(y => Picture.At(variant * Width + x, y) != 0))];
+			return columns.Length > 0 ? (columns[0], columns[^1]) : (0, Width - 1);
+		}
+
 		public int Width { get; } = Picture.Width / Spec.Variants;
 		public int Height { get; } = Picture.Height / Spec.Frames;
 	}
@@ -227,9 +252,7 @@ public sealed partial class TileSet
 
 			set.Layers = layers;
 			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)]))];
-			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover));
 			set.Sky = [.. spec.Sky.Select(sky => Cover(new(sky.File) { Variants = sky.Variants, Frames = sky.Frames }))];
-			set.SkySheet = new(set.Sky);
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
 			set.Ways = [.. spec.Ways.Select(way => new Way(way, Tiles(way.Tiles, 1, one: true), Strip(way.Rim),
 				way.Over.Select(id => layerOf.GetValueOrDefault(id, -1)).ToHashSet(), way.Joins.Select(id => groundIds.GetValueOrDefault(id, -1)).ToHashSet()))];
@@ -239,6 +262,8 @@ public sealed partial class TileSet
 			set.Reach = ReachOf(set);
 			set.Open = set.OpenLayer();
 			Colours(set);
+			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded);
+			set.SkySheet = new(set.Sky, _side, set.Shaded);
 			return set;
 		}
 
@@ -269,7 +294,66 @@ public sealed partial class TileSet
 				Problems.Add($"{cover.File} does not divide into {cover.Variants} across and {cover.Frames} down.");
 			else if (art.Width / cover.Variants > 3 * _side || art.Height / cover.Frames > 4 * _side)
 				Problems.Add($"{cover.File}: each picture may be at most {3 * _side} by {4 * _side} pixels.");
-			return new(cover, cover.Soft > 0 && Problems.Count == 0 ? Softened(art, cover) : art);
+			if (Problems.Count > 0) return new(cover, art);
+			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) });
+		}
+
+		/// <summary>Adds empty rows below a floating object, as many as it is high above the ground, and moves its lamps and smoke up with it.</summary>
+		private Cover Raised(Cover cover)
+		{
+			if (cover.Spec.Float <= 0) return cover;
+			var lowest = Enumerable.Range(0, cover.Picture.Pixels.Length).Where(at => cover.Picture.Pixels[at] != 0)
+				.Select(at => at / cover.Picture.Width % cover.Height).DefaultIfEmpty(cover.Height - 1).Max();
+			var height = lowest + 1 + (int)Math.Round(cover.Spec.Float * _side);
+			var up = height - cover.Height;
+			var spec = cover.Spec with
+			{
+				Light = [.. cover.Spec.Light.Select(light => light with { Y = light.Y - up })],
+				Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [.. smoke.At.Select(at => at is null ? null : at with { Y = at.Y - up })] } : null,
+			};
+			return new(spec, Over(cover.Picture)) { Back = cover.Back is { } back ? Over(back) : null };
+
+			Art Over(Art art)
+			{
+				var pixels = new int[art.Width * height * spec.Frames];
+				for (var frame = 0; frame < spec.Frames; frame++)
+					Array.Copy(art.Pixels, frame * cover.Height * art.Width, pixels, frame * height * art.Width, (lowest + 1) * art.Width);
+				return new(art.Width, height * spec.Frames, pixels);
+			}
+		}
+
+		/// <summary>The depth of each pixel, taken from the depth picture, or worked out from the depth in tiles as a front wall with a flat roof.</summary>
+		private Art? Back(Art art, TileCoverSpec cover)
+		{
+			var back = new Art(art.Width, art.Height, new int[art.Pixels.Length]);
+			if (cover.DepthFile is { } file)
+			{
+				if (!_pictures.TryGetValue(file, out var picture)) return null;
+				if ((picture.Width, picture.Height) != (art.Width, art.Height))
+				{
+					Problems.Add($"{file} is {picture.Width} by {picture.Height} pixels, but {cover.File} is {art.Width} by {art.Height}. A depth picture must be the same size as its picture.");
+					return null;
+				}
+
+				for (var at = 0; at < art.Pixels.Length; at++) back.Pixels[at] = art.Pixels[at] == 0 ? 0 : picture.Pixels[at * 4] + 1;
+				return back;
+			}
+
+			if (cover.Depth <= 0) return null;
+			var (width, height) = (art.Width / cover.Variants, art.Height / cover.Frames);
+			var deep = (int)Math.Round(cover.Depth * _side);
+			for (var top = 0; top < art.Height; top += height)
+			{
+				for (var left = 0; left < art.Width; left += width)
+				{
+					var peak = Enumerable.Range(0, height).FirstOrDefault(y => Enumerable.Range(0, width).Any(x => art.At(left + x, top + y) != 0));
+					for (var y = peak; y < height; y++)
+						for (var x = 0; x < width; x++)
+							if (art.At(left + x, top + y) != 0) back.Pixels[(top + y) * art.Width + left + x] = Math.Max(0, Math.Min(deep, height - 1 - peak) - (y - peak)) + 1;
+				}
+			}
+
+			return back;
 		}
 
 		/// <summary>

@@ -467,6 +467,101 @@ public abstract class TileDrawing
 		return things;
 	}
 
+	/// <summary>The slant of a shadow: how many pixels to the right and how many pixels back it moves for each pixel of height.</summary>
+	private const float ShadowRight = 0.34f, ShadowBack = 0.28f;
+
+	/// <summary>How much weaker the shadow of a floating object gets with each tile of height, and the lowest strength it can have.</summary>
+	private const float ShadowFadePerTile = 0.12f, WeakestShadow = 0.5f;
+
+	/// <summary>
+	/// The strength of the shadow on each pixel, 0 to 1, for the picture and a margin of <paramref name="around"/> pixels on each side. The shadow of an
+	/// object that stands on the ground has the object's shape and falls back and to the right from where it touches the ground.
+	/// </summary>
+	/// <param name="slanted">Whether this is ground for the 2.5D and 3D views, where the shadow of a floating object has its outline and falls to the side. On the flat map it is round and directly below.</param>
+	private protected float[] Shaded(List<Thing> standing, bool slanted, int around = 0)
+	{
+		var (width, height) = (_width + 2 * around, _height + 2 * around);
+		var shaded = new float[width * height];
+		foreach (var thing in standing)
+		{
+			var cover = thing.Cover;
+			var (footX, footY) = (thing.X - _left + around, thing.Y - _top + around);
+			if (cover.Spec.Float > 0) Float(cover, footX, footY, thing.Variant);
+			else if (cover.Spec.Casts) Cast(cover, footX, footY, thing.Variant);
+		}
+
+		return shaded;
+
+		void Cast(TileSet.Cover cover, int footX, int footY, int variant)
+		{
+			foreach (var (x, back, tall) in SolidPixels(cover, variant))
+			{
+				var right = (int)(tall * ShadowRight);
+				// An object with a depth has walls down to the ground, so its shadow has no gap below.
+				for (var i = cover.Back is null ? right : 0; i <= right; i++)
+					Shade(footX - cover.Width / 2 + x + i, footY - 1 - back - (int)(right == 0 ? tall * ShadowBack : i * ShadowBack / ShadowRight), 1);
+			}
+		}
+
+		void Float(TileSet.Cover cover, int footX, int footY, int variant)
+		{
+			var strength = Math.Max(WeakestShadow, 1 - ShadowFadePerTile * (float)cover.Spec.Float);
+			if (!slanted)
+			{
+				var (first, last) = cover.Columns(variant);
+				var (across, middle) = ((last - first + 1) / 2, footX - cover.Width / 2 + (first + last) / 2);
+				var deep = Math.Max(1, across * 2 / 5);
+				for (var dy = -deep; dy <= deep; dy++)
+					for (var dx = -across; dx <= across; dx++)
+						if ((double)dx * dx / ((across + 0.5) * (across + 0.5)) + (double)dy * dy / ((deep + 0.6) * (deep + 0.6)) < 1) Shade(middle + dx, footY - deep + dy, strength);
+				return;
+			}
+
+			// Finds the pixels of the outline on the ground first, then blurs them. A higher object gets more blur.
+			var soft = Math.Max(1, (int)(cover.Spec.Float * _side / 10));
+			var points = SolidPixels(cover, variant).Select(point => (X: point.X + (int)(point.Tall * ShadowRight), Y: point.Back + (int)(point.Tall * ShadowBack))).ToHashSet();
+			if (points.Count == 0) return;
+			var (left, low) = (points.Min(point => point.X) - soft, points.Min(point => point.Y) - soft);
+			var (wide, high) = (points.Max(point => point.X) + soft - left + 1, points.Max(point => point.Y) + soft - low + 1);
+			// A summed-area table: the number of outline pixels in any box is then found from its four corners.
+			var sums = new int[(wide + 1) * (high + 1)];
+			for (var y = 0; y < high; y++)
+				for (var x = 0; x < wide; x++)
+					sums[(y + 1) * (wide + 1) + x + 1] = sums[y * (wide + 1) + x + 1] + sums[(y + 1) * (wide + 1) + x] - sums[y * (wide + 1) + x] + (points.Contains((left + x, low + y)) ? 1 : 0);
+			for (var y = 0; y < high; y++)
+			{
+				var (y0, y1) = (Math.Max(0, y - soft), Math.Min(high, y + soft + 1));
+				for (var x = 0; x < wide; x++)
+				{
+					var (x0, x1) = (Math.Max(0, x - soft), Math.Min(wide, x + soft + 1));
+					var held = sums[y1 * (wide + 1) + x1] - sums[y0 * (wide + 1) + x1] - sums[y1 * (wide + 1) + x0] + sums[y0 * (wide + 1) + x0];
+					Shade(footX - cover.Width / 2 + left + x, footY - 1 - low - y, strength * held / ((2f * soft + 1) * (2f * soft + 1)));
+				}
+			}
+		}
+
+		// Every pixel of a picture that is not empty: its column, its distance behind the front, and its height above the ground.
+		IEnumerable<(int X, int Back, int Tall)> SolidPixels(TileSet.Cover cover, int variant)
+		{
+			var front = cover.Front;
+			for (var y = 0; y < cover.Height; y++)
+			{
+				for (var x = 0; x < cover.Width; x++)
+				{
+					var at = y * cover.Picture.Width + variant * cover.Width + x;
+					if (_set.Smooth ? cover.Picture.Pixels[at] >>> 24 < 128 : cover.Picture.Pixels[at] == 0) continue;
+					var back = cover.Back is null ? 0 : cover.Back.Pixels[at] - 1 - front;
+					yield return (x, back, Math.Max(0, cover.Height - 1 - y - back));
+				}
+			}
+		}
+
+		void Shade(int x, int y, float dark)
+		{
+			if ((uint)x < (uint)width && (uint)y < (uint)height) shaded[y * width + x] = Math.Max(shaded[y * width + x], dark);
+		}
+	}
+
 	private void Stand(List<Thing> things, Ways ways, int x, int y)
 	{
 		var (cx, cy) = _lattice.Centre(x, y);

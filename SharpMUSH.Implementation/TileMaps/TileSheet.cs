@@ -2,35 +2,166 @@ using SharpMUSH.Library.API;
 
 namespace SharpMUSH.Implementation.TileMaps;
 
-/// <summary>Something standing on the ground, for a view that draws it upright.</summary>
+/// <summary>One object on the map, for a view that draws objects upright.</summary>
 /// <param name="Cut">Its picture on the set's <see cref="TileSheet"/>.</param>
-/// <param name="X">Where its bottom middle stands, in pixels of the map.</param>
+/// <param name="X">The position of the middle of its bottom edge, in pixels of the map.</param>
 /// <param name="Phase">The frame it starts on.</param>
-/// <param name="Light">How much lamp light reaches its foot, 0 to 4.</param>
+/// <param name="Light">The lamp light on the ground where it stands, 0 to 4.</param>
 public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light);
 
-/// <summary>Every picture of a set that stands on places, on one sheet.</summary>
+/// <summary>
+/// All the object pictures of a tile set on one sheet. A picture with a depth is cut into slices. Each slice holds the pixels that are about the
+/// same distance behind the front, and the 3D view draws it at that distance.
+/// </summary>
 public sealed class TileSheet
 {
-	/// <summary>How tall the sheet grows before another column of pictures starts beside the first: any browser can hold it.</summary>
+	/// <summary>The height in pixels at which the sheet is made twice as wide instead. Every browser can load a picture of this size.</summary>
 	private const int Tallest = 2048;
 
+	/// <summary>
+	/// The number of slices for each tile of depth; the number of pixels each slice shares with the slice in front, so that no gap shows between them;
+	/// and the number of empty pixels around each slice, so that slices do not run into each other when the sheet is drawn smaller.
+	/// </summary>
+	private const int SlicesToATile = 16, Again = 2, Around = 2;
+
+	/// <summary>A picture or slice on the sheet: its position in the original picture, and its pixels, with the frames of its animation one below another.</summary>
+	/// <param name="Up">The height of its lowest row above the ground.</param>
+	/// <param name="Back">Its distance behind the front of the picture.</param>
+	private sealed record Piece(TileSet.Cover Cover, int X, int Y, TileSet.Art Pixels, int Up = 0, int Back = 0)
+	{
+		public int Left { get; set; }
+		public int Top { get; set; }
+
+		public int Width => Pixels.Width;
+		public int Height => Pixels.Height / Cover.Spec.Frames;
+	}
+
 	private readonly List<TileSet.Cover> _covers;
+	private readonly List<Piece> _pieces = [];
 	private readonly int _width, _height;
 
-	internal TileSheet(IEnumerable<TileSet.Cover> covers)
+	/// <param name="shade">Takes a pixel and gives the darker pixel used in shadow.</param>
+	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade)
 	{
 		_covers = [.. covers.Distinct()];
-		var (cuts, left, top, across) = (new List<MapCutDto>(), 0, 0, 0);
-		foreach (var cover in _covers)
+		var thick = Math.Max(1, side / SlicesToATile);
+		var cuts = _covers.Select(cover => (Cover: cover, Slices: cover.Back is null ? null
+			: Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade)).ToList())).ToList();
+		var whole = cuts.Select(cut => cut.Slices is null ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
+		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
+		_width = 256;
+		while (_width < _pieces.Select(piece => piece.Width).DefaultIfEmpty(0).Max()) _width *= 2;
+		while ((_height = Lay(_width)) > Tallest && _width < Tallest) _width *= 2;
+
+		Cuts = [.. cuts.Select((cut, number) => new MapCutDto(whole[number]?.Left ?? 0, whole[number]?.Top ?? 0, cut.Cover.Width, cut.Cover.Height, cut.Cover.Spec.Frames)
 		{
-			if (top > 0 && top + cover.Picture.Height > Tallest) (left, top, across) = (left + across, 0, 0);
-			cuts.Add(new(left, top, cover.Width, cover.Height, cover.Spec.Frames));
-			(top, across) = (top + cover.Picture.Height, Math.Max(across, cover.Picture.Width));
-			(_width, _height) = (left + across, Math.Max(_height, top));
+			Slices = cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
+				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
+		})];
+	}
+
+	/// <summary>Arranges the pieces in rows, tallest first, and returns the height of the sheet.</summary>
+	private int Lay(int width)
+	{
+		var (left, top, row) = (0, 0, 0);
+		foreach (var piece in _pieces.OrderByDescending(piece => piece.Pixels.Height))
+		{
+			if (left + piece.Width > width) (left, top, row) = (0, top + row, 0);
+			(piece.Left, piece.Top) = (left, top);
+			(left, row) = (left + piece.Width, Math.Max(row, piece.Pixels.Height));
 		}
 
-		Cuts = cuts;
+		return top + row;
+	}
+
+	/// <summary>
+	/// The slices of a picture, nearest first. Part of a slice can be hidden by pixels in front of it, and the picture does not say what is there. For an
+	/// object that stands on the ground, the hidden part is filled down to the ground with a darker copy of the slice's lowest visible pixel in each column. This
+	/// makes the side walls. A floating object has no walls down to the ground. There, a hidden part is filled only when the same row of the slice is visible
+	/// on both sides of it, which completes the ground of an island behind the trees and houses on it.
+	/// </summary>
+	private static List<Piece> Slices(TileSet.Cover cover, int variant, int thick, Func<int, int> shade)
+	{
+		var (left, back, height, frames) = (variant * cover.Width, cover.Back!, cover.Height, cover.Spec.Frames);
+		var (floats, front) = (cover.Spec.Float > 0, cover.Front);
+		var slices = new List<Piece>();
+		var most = 0;
+		for (var y = 0; y < back.Height; y++)
+			for (var x = left; x < left + cover.Width; x++) most = Math.Max(most, back.At(x, y) - 1);
+		for (var from = 0; from <= most; from += thick)
+		{
+			var any = false;
+			var (nearest, beyond) = (from - Again, from + thick);
+			bool In(int far) => far >= nearest && far < beyond;
+			var pixels = new int[cover.Width * back.Height];
+			var (x0, y0, x1, y1) = (int.MaxValue, int.MaxValue, -1, -1);
+			for (var frame = 0; frame < frames; frame++)
+			{
+				for (var x = 0; x < cover.Width; x++)
+				{
+					var over = 0;
+					// Stops at the row where this slice meets the ground.
+					for (var row = 0; row < Math.Min(height, height - from + front); row++)
+					{
+						var y = frame * height + row;
+						var far = back.At(left + x, y) - 1;
+						any |= far >= from && far < beyond;
+						if (In(far)) over = cover.Picture.At(left + x, y);
+						else if (floats || far < 0 || far >= beyond) over = 0;
+						else if (over != 0 && In(back.At(left + x, y - 1) - 1))
+						{
+							// Takes the colour from two pixels further in, because the pixel at the edge is usually a dark outline.
+							var inside = left + x + 2 * Math.Sign(cover.Width / 2 - x);
+							over = shade(In(back.At(inside, y - 1) - 1) ? cover.Picture.At(inside, y - 1) : over);
+						}
+
+						if (over == 0) continue;
+						pixels[y * cover.Width + x] = over;
+						(x0, y0, x1, y1) = (Math.Min(x0, x), Math.Min(y0, row), Math.Max(x1, x), Math.Max(y1, row));
+					}
+				}
+
+				if (!floats) continue;
+				for (var y = frame * height; y < (frame + 1) * height; y++) FillHidden(y, far => far >= 0 && far < nearest);
+			}
+
+			// Making a picture smaller can remove all the pixels of a slice and keep their depth. There is then nothing to draw.
+			if (!any || x1 < 0) continue;
+			var (width, tall) = (x1 - x0 + 1 + 2 * Around, y1 - y0 + 1 + 2 * Around);
+			var part = new TileSet.Art(width, tall * frames, new int[width * tall * frames]);
+			for (var frame = 0; frame < frames; frame++)
+				for (var row = y0; row <= y1; row++)
+					Array.Copy(pixels, (frame * height + row) * cover.Width + x0, part.Pixels, (frame * tall + row - y0 + Around) * width + Around, x1 - x0 + 1);
+			slices.Add(new(cover, left + x0 - Around, y0 - Around, part, height - 1 - y1 - Around - from + front, from - front));
+
+			// Fills the hidden pixels between two visible parts of a row with a mirror image of the pixels next to them.
+			void FillHidden(int y, Func<int, bool> hidden)
+			{
+				var last = -1;
+				for (var x = 0; x < cover.Width; x++)
+				{
+					if (pixels[y * cover.Width + x] == 0)
+					{
+						if (!hidden(back.At(left + x, y) - 1)) last = -1;
+						continue;
+					}
+
+					if (last >= 0)
+						for (var gap = last + 1; gap < x; gap++) pixels[y * cover.Width + gap] = MirroredPixel(y, gap, last, x);
+					last = x;
+				}
+			}
+
+			int MirroredPixel(int y, int gap, int before, int after)
+			{
+				// Skips one pixel, which may belong to the dark outline of the object in front.
+				var mirrored = gap - before < after - gap ? 2 * before - gap - 1 : 2 * after - gap + 1;
+				var end = gap - before < after - gap ? before : after;
+				return (uint)mirrored < (uint)cover.Width && In(back.At(left + mirrored, y) - 1) ? cover.Picture.At(left + mirrored, y) : pixels[y * cover.Width + end];
+			}
+		}
+
+		return slices;
 	}
 
 	public IReadOnlyList<MapCutDto> Cuts { get; }
@@ -38,24 +169,24 @@ public sealed class TileSheet
 	internal int Number(TileSet.Cover cover) => _covers.IndexOf(cover);
 
 	/// <summary>
-	/// The sheet: its pixels are as those of the set's pictures of the ground, lit by each thing's own lamps. A smooth set's
-	/// alpha is that light, so its sheet is twice as wide: the right half is grey, as light as the left half's pixel is solid.
+	/// Draws the sheet. Its pixels have the same form as those of the ground pictures, and each object is lit by its own lamps. In a smooth set the
+	/// alpha holds that light, so the sheet is twice as wide: the right half holds the opacity of the left half's pixels, as greys.
 	/// </summary>
 	public TilePicture Draw(bool smooth)
 	{
 		var across = smooth ? 2 * _width : _width;
 		var sheet = new TilePicture(across, _height, new byte[across * _height * 4]);
 		for (var at = 3; at < sheet.Pixels.Length; at += 4) sheet.Pixels[at] = 255;
-		for (var number = 0; number < _covers.Count; number++)
+		foreach (var piece in _pieces)
 		{
-			var (cover, cut) = (_covers[number], Cuts[number]);
-			for (var y = 0; y < cover.Picture.Height; y++)
+			var cover = piece.Cover;
+			for (var y = 0; y < piece.Pixels.Height; y++)
 			{
-				for (var x = 0; x < cover.Picture.Width; x++)
+				for (var x = 0; x < piece.Width; x++)
 				{
-					if (cover.Picture.At(x, y) == 0) continue;
-					var at = ((cut.Top + y) * across + cut.Left + x) * 4;
-					var (pixel, inX, inY) = (cover.Picture.At(x, y), x % cover.Width, y % cover.Height);
+					if (piece.Pixels.At(x, y) is not (not 0 and var pixel)) continue;
+					var at = ((piece.Top + y) * across + piece.Left + x) * 4;
+					var (inX, inY) = ((piece.X + x) % cover.Width, piece.Y + y % piece.Height);
 					var lamps = cover.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y));
 					if (smooth)
 					{
@@ -77,6 +208,6 @@ public sealed class TileSheet
 }
 
 /// <summary>Smoke that rises over a map.</summary>
-/// <param name="X">Where the foot of what it rises from is, in pixels of the map.</param>
-/// <param name="From">How far over the foot it starts, in tiles.</param>
+/// <param name="X">The position on the ground of the object it rises from, in pixels of the map.</param>
+/// <param name="From">The height above the ground at which it starts, in tiles.</param>
 public readonly record struct TileSmoke(Library.Models.Packages.TileSmokeSpec Spec, int X, int Y, double From);

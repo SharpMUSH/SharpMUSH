@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.0.1
+version: 1.1.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -43,38 +43,38 @@ tile_maps:
         rim: tiles/gothic/rim-grass.png
         cover:
           - { file: tiles/gothic/bush.png, chance: 0.05, stray: 8 }
-          - { file: tiles/gothic/trees.png, variants: 3, frames: 4, chance: 0.03, shadow: 11, stray: 6 }
-          - { file: tiles/gothic/boulders.png, variants: 3, chance: 0.05, shadow: 8, stray: 6 }
-      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/gothic/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+          - { file: tiles/gothic/trees.png, variants: 3, frames: 4, chance: 0.03, shadow: cast, stray: 6 }
+          - { file: tiles/gothic/boulders.png, variants: 3, chance: 0.05, shadow: cast, stray: 6 }
+      - { id: hills, types: [hill, hills, highland], on: grass, cover: [ { file: tiles/gothic/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/gothic/hills-depth.png } ] }
       - id: forest
         types: [forest, wood, woods]
         tiles: tiles/gothic/forest.png
         texture: true
         bank: tiles/gothic/bank.png
         rim: tiles/gothic/rim-forest.png
-        cover: [ { file: tiles/gothic/trees.png, variants: 3, frames: 4, shadow: 11, between: true, stray: 3 } ]
-      - { id: marsh, types: [swamp, marsh, bog, fen], tiles: tiles/gothic/marsh.png, texture: true, cover: [ { file: tiles/gothic/reeds.png, variants: 2, frames: 4, chance: 0.6, stray: 6 }, { file: tiles/gothic/dead.png, variants: 3, chance: 0.3, shadow: 9, stray: 5 } ] }
-      - { id: dead-wood, types: [dead-forest, haunted, blight], on: forest, cover: [ { file: tiles/gothic/dead.png, variants: 3, shadow: 9, stray: 5, between: true } ] }
-      - { id: graveyard, types: [graveyard, cemetery, graves, barrow], on: grass, cover: [ { file: tiles/gothic/graves.png, variants: 3, stray: 3 } ] }
-      - { id: crypt, types: [crypt, tomb, mausoleum], on: grass, cover: [ { file: tiles/gothic/crypt.png, shadow: 15 } ] }
-      - { id: village, types: [village, town, hamlet, settlement], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 6, shadow: 14, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -56], null, [-9, -56], null, [9, -56], null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
-      - { id: manor, types: [manor, castle, estate, asylum], on: grass, cover: [ { file: tiles/gothic/manor.png, landmark: true, shadow: 40, light: [[0, -6, 70]], smoke: { at: [[14, -87]], colour: "#a8a4ac", strength: 50, size: 0.9, rise: 1.8 } }, { file: tiles/gothic/lodge.png, shadow: 18, light: [[0, -8, 70]], smoke: { at: [[16, -67]], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
-      - { id: church, types: [church, chapel, cathedral, abbey], on: grass, cover: [ { file: tiles/gothic/church.png, shadow: 20, light: [[0, -4, 56]] } ] }
+        cover: [ { file: tiles/gothic/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
+      - { id: marsh, types: [swamp, marsh, bog, fen], tiles: tiles/gothic/marsh.png, texture: true, cover: [ { file: tiles/gothic/reeds.png, variants: 2, frames: 4, chance: 0.6, stray: 6 }, { file: tiles/gothic/dead.png, variants: 3, chance: 0.3, shadow: cast, stray: 5 } ] }
+      - { id: dead-wood, types: [dead-forest, haunted, blight], on: forest, cover: [ { file: tiles/gothic/dead.png, variants: 3, shadow: cast, stray: 5, between: true } ] }
+      - { id: graveyard, types: [graveyard, cemetery, graves, barrow], on: grass, cover: [ { file: tiles/gothic/graves.png, variants: 3, stray: 3, shadow: cast, depth: tiles/gothic/graves-depth.png } ] }
+      - { id: crypt, types: [crypt, tomb, mausoleum], on: grass, cover: [ { file: tiles/gothic/crypt.png, shadow: cast, depth: tiles/gothic/crypt-depth.png } ] }
+      - { id: village, types: [village, town, hamlet, settlement], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 6, shadow: cast, depth: tiles/gothic/cottages-depth.png, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -56], null, [-9, -56], null, [9, -56], null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: manor, types: [manor, castle, estate, asylum], on: grass, cover: [ { file: tiles/gothic/manor.png, landmark: true, shadow: cast, depth: tiles/gothic/manor-depth.png, light: [[0, -6, 70]], smoke: { at: [[14, -87]], colour: "#a8a4ac", strength: 50, size: 0.9, rise: 1.8 } }, { file: tiles/gothic/lodge.png, shadow: cast, depth: tiles/gothic/lodge-depth.png, light: [[0, -8, 70]], smoke: { at: [[16, -67]], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: church, types: [church, chapel, cathedral, abbey], on: grass, cover: [ { file: tiles/gothic/church.png, shadow: cast, depth: tiles/gothic/church-depth.png, light: [[0, -4, 56]] } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/gothic/rock.png
         texture: true
         cliff: tiles/gothic/cliff.png
         cover:
-          - { file: tiles/gothic/peaks.png, variants: 3, shadow: 26, group: true, soft: 25 }
-          - { file: tiles/gothic/crags.png, variants: 3, shadow: 12, between: true, soft: 25 }
+          - { file: tiles/gothic/peaks.png, variants: 3, shadow: cast, depth: tiles/gothic/peaks-depth.png, group: true, soft: 25 }
+          - { file: tiles/gothic/crags.png, variants: 3, shadow: cast, depth: tiles/gothic/crags-depth.png, between: true, soft: 25 }
       - id: paving
         types: [city, street, plaza, square, paving]
         tiles: tiles/gothic/cobble.png
         texture: true
         straight: true
         rim: tiles/gothic/kerb.png
-        cover: [ { file: tiles/gothic/lamp.png, chance: 0.25, shadow: 4, light: [[0, -23, 56]] } ]
+        cover: [ { file: tiles/gothic/lamp.png, chance: 0.25, shadow: cast, light: [[0, -23, 56]] } ]
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, manor, church], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13 }
       - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, turn: true }

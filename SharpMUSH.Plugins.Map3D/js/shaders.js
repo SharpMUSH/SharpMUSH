@@ -175,19 +175,19 @@ void main() {
 }`;
 
 // What stands on that ground or is in the air over it, facing the camera from its foot: `size` is its width and height in places, how many frames it
-// has and how far apart they are on the sheet; `cut` its part of the sheet in pixels.
+// has and how far apart they are on the sheet; `cut` its part of the sheet in pixels; `off` moves a slice to the right, up and back, in places.
 export const SPRITE = `#version 300 es
 layout(location=0) in vec3 p;
-layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut;
-uniform mat4 view; uniform float y, frame; uniform vec3 right, up;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut; layout(location=8) in vec3 off;
+uniform mat4 view; uniform float y, frame; uniform vec3 right, up, back;
 out vec2 at, next; out float vHeight; flat out vec4 part, partNext; flat out float vLamps; flat out vec2 vFoot;
 void main() {
 	vec2 way = p.xz + 0.5;
 	float phase = floor(foot.w / 8.0), first = mod(frame + phase, size.z), second = mod(frame + phase + 1.0, size.z);
 	part = cut + vec4(0.0, first * size.w, 0.0, 0.0); partNext = cut + vec4(0.0, second * size.w, 0.0, 0.0);
 	at = part.xy + way * cut.zw; next = partNext.xy + way * cut.zw;
-	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz * 16.0; vHeight = (foot.y + (1.0 - way.y) * size.y) * 16.0;
-	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + right * p.x * size.x + up * (1.0 - way.y) * size.y, 1.0);
+	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz * 16.0; vHeight = (foot.y + off.y + (1.0 - way.y) * size.y) * 16.0;
+	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + back * off.z + right * (off.x + p.x * size.x) + up * (off.y + (1.0 - way.y) * size.y), 1.0);
 }`;
 
 export const spriteInk = air => `#version 300 es

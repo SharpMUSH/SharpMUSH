@@ -395,7 +395,7 @@ span.map-room-icon {
 	padding: var(--space-1) var(--space-3);
 	border-radius: 8px;
 	background: var(--surface);
-	box-shadow: var(--shadow);
+	border: 1px solid var(--border);
 	font-weight: 600;
 	-webkit-line-clamp: 2;
 }
@@ -500,7 +500,7 @@ span.map-room-icon {
 	padding: var(--space-1) var(--space-3);
 	border-radius: 8px;
 	background: var(--surface);
-	box-shadow: var(--shadow);
+	border: 1px solid var(--border);
 	white-space: normal;
 	overflow-wrap: break-word;
 }

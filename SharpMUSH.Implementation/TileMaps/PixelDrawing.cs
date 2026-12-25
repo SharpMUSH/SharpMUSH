@@ -16,6 +16,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		var standing = Standing(ways);
 		var light = new byte[_width * _height];
 		Light(standing, light);
+		var shaded = Shaded(standing, apart);
 		var edges = new Edges(this);
 		var moves = Moves(apart ? [] : standing);
 		for (var frame = 0; frame < frames.Length; frame++)
@@ -30,7 +31,8 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			Draw(ways, ground);
 			var picture = new ushort[_width * _height];
 			for (var y = 0; y < _height; y++) Array.Copy(ground, (y + _pad) * _w + _pad, picture, y * _width, _width);
-			Shadows(standing, picture);
+			for (var at = 0; at < picture.Length; at++)
+				if (shaded[at] * 16 > Dither[((_top + at / _width) & 3) * 4 + ((_left + at % _width) & 3)]) picture[at] = _set.Shade[picture[at]];
 			if (!apart) Stand(standing, picture, frame);
 			frames[frame] = picture;
 		}
@@ -327,25 +329,6 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	}
 
 	// ---- what stands on the ground
-
-	private void Shadows(List<Thing> standing, ushort[] picture)
-	{
-		var deep = Scaled(2);
-		foreach (var thing in standing)
-		{
-			if (thing.Cover.Spec.Shadow is not (> 0 and var reach)) continue;
-			for (var dy = -deep; dy <= deep; dy++)
-			{
-				for (var dx = -reach; dx <= reach; dx++)
-				{
-					var (u, v) = (dx / (reach + 0.5), dy / (deep + 0.6));
-					if (u * u + v * v >= 1) continue;
-					var (x, y) = (thing.X + Scaled(2) + dx - _left, thing.Y - 1 + dy - _top);
-					if ((uint)x < (uint)_width && (uint)y < (uint)_height) picture[y * _width + x] = _set.Shade[picture[y * _width + x]];
-				}
-			}
-		}
-	}
 
 	private void Stand(List<Thing> standing, ushort[] picture, int frame)
 	{

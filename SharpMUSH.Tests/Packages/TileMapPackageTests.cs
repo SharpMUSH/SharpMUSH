@@ -65,6 +65,23 @@ public class TileMapPackageTests
 			.Because(string.Join("\n", Errors(Manifest().Replace(good, bad))));
 
 	[Test]
+	public async Task ShadowAndFloatAreNotUsedTogetherAndDepthIsANumberOrAPicture()
+	{
+		TileCoverSpec Trees(string keys) => Parse(Manifest().Replace("shadow: cast", keys)).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()
+			.Grounds.Single(ground => ground.Id == "forest").Cover.Single();
+
+		var (cast, floating) = (Trees("shadow: cast, depth: 0.75"), Trees("float: 1.25, depth: t/trees-depth.png"));
+
+		await Assert.That((cast.Casts, cast.Float, cast.Depth, cast.DepthFile)).IsEqualTo((true, 0, 0.75, null));
+		await Assert.That((floating.Casts, floating.Float, floating.Depth, floating.DepthFile)).IsEqualTo((false, 1.25, 0, "t/trees-depth.png"));
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "depth: ../a.png")).Single()).Contains("'../a.png' is not a picture in the package");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "depth: 40")).Single()).Contains("'40' is not a number from 0 to 3.");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "shadow: 5")).Single()).Contains("use 'float' with a number of tiles");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "float: 9")).Single()).Contains("'9' is not a number from 0 to 4.");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "shadow: cast, float: 1")).Single()).Contains("can't be used together");
+	}
+
+	[Test]
 	[Arguments("size: 32", "size: 20", "'size' is a multiple of 8, from 16 to 128.")]
 	[Arguments("size: 32", "size: 256", "'256' is not a whole number from 16 to 128.")]
 	[Arguments("style: smooth", "style: round", "'round' is not a style: it is 'pixel' or 'smooth'.")]
