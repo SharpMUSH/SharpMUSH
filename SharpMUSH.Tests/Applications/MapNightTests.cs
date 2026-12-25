@@ -63,8 +63,10 @@ public class MapNightTests
 	}
 
 	[Test]
-	public async Task TheLastNightOfALevelCounts() =>
-		await Assert.That(Shown(Day, [Day, Night], (100, 0), (0, 0)).Colours).IsEqualTo(Day.Colours).Because("a map's own effect comes after a package's");
+	[Arguments(0)]
+	[Arguments(80)]
+	public async Task TheLastNightOfALevelCounts(int warmth) =>
+		await Assert.That(Shown(Day, [Day, Night], (100, 0), (0, warmth)).Colours).IsEqualTo(Day.Colours).Because("a map's own effect comes after a package's");
 
 	[Test]
 	public async Task ABorrowedPicturesColoursGetDarkWithTheRest()

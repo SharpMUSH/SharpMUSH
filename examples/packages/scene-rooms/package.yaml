@@ -311,7 +311,7 @@ objects:
         flags: [REGEXP]
       CMD`ROOMS`CLEAR:
         value: |-
-          $(?is)^\+scene/room/time/clear(?\: +(\d+))?$: @include %!/INC`ROOMS`OWNED; &ICTIME %q<room_copy>; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room has the game's time again.,ok)
+          $(?is)^\+scene/room/time/clear(?\: +(\d+))?$: @include %!/INC`ROOMS`OWNED; &ICTIME %q<room_copy>; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room has no time of its own now.,ok)
         flags: [REGEXP]
       # A time of day as a player types it: 22:30, 9, 9pm, 9:15 PM.
       DATA`ROOMS`CLOCK: |-
@@ -358,7 +358,7 @@ objects:
         - `+scene/room/desc \[<id>=\]<text>` — describe the copy
         - `+scene/room/time \[<id>=\]<time>` — set the IC time of day in the copy, such as `22:30` or `10:30pm`. It
           stands still until you change it. `+time` shows it there, and those in the copy see the World map in its light
-        - `+scene/room/time/clear \[<id>\]` — go back to the game's time
+        - `+scene/room/time/clear \[<id>\]` — take that time away again. The copy then has the time of its parent room, or else the game's
 
         For example:
 

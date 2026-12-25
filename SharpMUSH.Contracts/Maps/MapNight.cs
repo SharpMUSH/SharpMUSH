@@ -43,7 +43,7 @@ public readonly record struct MapNight(double Strength, double Warmth)
 			Pages = [.. day.Pages.Select(page => night.Pages.FirstOrDefault(other => other.Page == page.Page) is not { } other ? page
 				: page with { Colours = Mix(page.Colours, other.Colours, dark), Lit = Mix(page.Lit ?? page.Colours, other.Lit ?? other.Colours, lamps) })],
 		};
-		var warmed = Warmth <= 0 ? mixed
+		var warmed = Strength <= 0 || Warmth <= 0 ? mixed
 			: new MapPaletteSpec { Name = day.Name, Highlights = Orange, Shadows = Plum, Strength = (int)Math.Round(Warmth * MostLean / 100) }.Of(day.Id, [mixed]);
 		return warmed with { Name = day.Name, Defined = day.Defined, Day = day };
 	}
