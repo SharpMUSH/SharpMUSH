@@ -230,6 +230,10 @@
                                 }
                                 @* The wall tools' shortcuts work while focus is on the map or its tools. *@
                                 <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
+                                    @if (TownReplanned)
+                                    {
+                                        <p class="map-note" role="status">@Loc["NavMapTownLater"]</p>
+                                    }
                                     @if (Walling)
                                     {
                                         <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
@@ -990,9 +994,29 @@
 
     /// <summary>The effects of the plan over the pictures here; null while they are the map's own.</summary>
     private MapEffectsDto? _effects;
+
+    private (MapLayout? Stored, MapLayout? Planned, bool Moved) _replanned;
+
+    /// <summary>Whether the plan changes where the rooms of a map of rooms are, their size, or their exits, so that a tile set would draw it differently.</summary>
+    private bool TownReplanned
+    {
+        get
+        {
+            if (!_editing || _layout is not { IsGraph: false, Space: null } stored || _preview is not { } planned || Tiles?.Set is null) return false;
+            if (!ReferenceEquals(_replanned.Stored, stored) || !ReferenceEquals(_replanned.Planned, planned)) _replanned = (stored, planned, !Laid(stored.Map).SetEquals(Laid(planned.Map)));
+            return _replanned.Moved;
+
+            static HashSet<string> Laid(MapDto map) =>
+            [
+                .. map.Rooms.Select(room => $"{room.Id} {string.Join(',', room.Position ?? [])} {string.Join(',', room.Size ?? [])}"),
+                .. map.Exits.Select(exit => $"{exit.Source} {exit.Destination} {CompassPlaces.Direction(exit)}"),
+            ];
+        }
+    }
     private int _effectsAsked;
 
-    private MapPicturesDto? ShownPictures() => _effects is { } planned && _pictures is { } pictures ? pictures with { Effects = planned } : _pictures;
+    /// <summary>The pictures to draw the map with. Those of a map of rooms are left out while the plan moves its rooms or exits: they show the town as it is stored.</summary>
+    private MapPicturesDto? ShownPictures() => TownReplanned ? null : _effects is { } planned && _pictures is { } pictures ? pictures with { Effects = planned } : _pictures;
 
     private Task TryEffectAsync(MapOwnEffectDto? effect)
     {

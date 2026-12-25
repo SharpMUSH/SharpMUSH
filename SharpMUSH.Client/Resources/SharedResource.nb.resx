@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Markøren din ble ikke lagret: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Kartets flisbilder er skjult mens du flytter rom eller endrer utganger. Bruk endringene for å se dem tegnet.</value>
+  </data>
 </root>

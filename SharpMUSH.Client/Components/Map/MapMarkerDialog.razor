@@ -28,7 +28,7 @@
             </div>
             @if (_kind == Tile)
             {
-                @if (_tile.Length > 0 && _shown is { Address: null } && !_reading)
+                @if (_tile.Length > 0 && _shown is { Address: null } && !_reading && _failed is null)
                 {
                     <p class="map-marker-problem" role="alert">@Loc["NavMapMarkerMissing", _tile]</p>
                 }
@@ -48,7 +48,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton Variant="Variant.Outlined" OnClick="() => Dialog.Cancel()">@Loc["Cancel"]</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(_saving || !Ready)">@Loc["Save"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(_saving || _reading || !Ready)">@Loc["Save"]</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -137,20 +137,23 @@
         if (asked != _asked) return;
         _reading = false;
         _shown = read is MapMarkerDto marker ? marker : new(_tile, _size);
+        if (read is ApiFailure failure) _failed = failure.Message;
     }
 
     private async Task SaveAsync()
     {
+        // The choice can change while the game answers. What is shown afterwards is what was saved.
+        var (picture, size) = (Chosen, _size);
         (_saving, _failed) = (true, null);
         var saved = await Preferences.SetAsync(MapPreferences.GroupId, new Dictionary<string, JsonElement>
         {
-            [MapPreferences.Marker] = JsonSerializer.SerializeToElement(Chosen),
-            [MapPreferences.MarkerSize] = JsonSerializer.SerializeToElement(_size),
+            [MapPreferences.Marker] = JsonSerializer.SerializeToElement(picture),
+            [MapPreferences.MarkerSize] = JsonSerializer.SerializeToElement(size),
         });
         _saving = false;
         switch (saved)
         {
-            case PreferenceGroupResponse: Dialog.Close(DialogResult.Ok(_shown is { } shown && shown.Picture == Chosen ? shown with { Size = _size } : new MapMarkerDto(Chosen, _size))); break;
+            case PreferenceGroupResponse: Dialog.Close(DialogResult.Ok(_shown is { } shown && shown.Picture == picture ? shown with { Size = size } : new MapMarkerDto(picture, size))); break;
             case ApiFailure failure: _failed = Loc["NavMapMarkerFailed", failure.Message]; break;
         }
     }

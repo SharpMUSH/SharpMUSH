@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Ваша метка не сохранена: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Изображения карты скрыты, пока вы перемещаете комнаты или меняете выходы. Примените изменения, чтобы увидеть их.</value>
+  </data>
 </root>

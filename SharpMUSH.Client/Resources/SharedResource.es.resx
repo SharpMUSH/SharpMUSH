@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>No se guardó tu marcador: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Las imágenes del mapa se ocultan mientras mueves salas o cambias salidas. Aplica los cambios para verlas dibujadas.</value>
+  </data>
 </root>

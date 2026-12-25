@@ -109,7 +109,8 @@ Two version numbers matter:
   builder can choose another building, ground or picture for it, kept in ``MAP`TILE`` on the room. All eighteen sets that
   come with the World map can draw rooms, and Overworld has new buildings: an inn, a smithy, shops, a temple, a town hall,
   a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
-  `mapimage()` draws these maps for softcode. See `help world tiles rooms`.
+  `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
+  are hidden until the changes are applied. See `help world tiles rooms`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a

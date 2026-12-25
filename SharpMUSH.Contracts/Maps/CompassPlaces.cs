@@ -77,7 +77,17 @@ internal sealed record CompassPlaces(IReadOnlyDictionary<string, (int X, int Y, 
 
 	/// <summary>Whether a tile set's picture of a square map of rooms shows <paramref name="exit"/> as a street: it leads the way it is named, to a room on the same level.</summary>
 	/// <param name="stray">Whether it is one of <see cref="Strays"/>.</param>
-	public static bool IsStreet(MapExitDto exit, bool stray) => !stray && exit.Destination is { } to && to != exit.Source && Direction(exit) is { Z: 0 };
+	/// <param name="from">The cells its source covers, from south-west to north-east.</param>
+	/// <param name="to">The cells its destination covers.</param>
+	public static bool IsStreet(MapExitDto exit, bool stray, (int Left, int Bottom, int Right, int Top) from, (int Left, int Bottom, int Right, int Top) to)
+	{
+		return !stray && exit.Destination is { } end && end != exit.Source && Direction(exit) is { Z: 0 } step
+			&& Way(from.Left, from.Right, to.Left, to.Right, step.X) && Way(from.Bottom, from.Top, to.Bottom, to.Top, step.Y);
+
+		// Along an axis the direction does not go, the rooms are beside each other in some cell.
+		static bool Way(int low, int high, int toLow, int toHigh, int step) =>
+			step == 0 ? low <= toHigh && toLow <= high : (toLow + toHigh).CompareTo(low + high) == step;
+	}
 
 	/// <summary>
 	/// Places the rooms of <paramref name="map"/> one cell apart where that gives every exit its direction and every room a

@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Twój znacznik nie został zapisany: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Obrazki mapy są ukryte, gdy przenosisz pokoje lub zmieniasz wyjścia. Zastosuj zmiany, aby je zobaczyć.</value>
+  </data>
 </root>

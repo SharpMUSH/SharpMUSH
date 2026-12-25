@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Din markør blev ikke gemt: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Kortets feltbilleder er skjult, mens du flytter rum eller ændrer udgange. Anvend dine ændringer for at se dem tegnet.</value>
+  </data>
 </root>

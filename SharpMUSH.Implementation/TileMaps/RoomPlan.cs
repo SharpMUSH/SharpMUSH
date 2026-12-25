@@ -38,6 +38,8 @@ public sealed class RoomPlan
 		public int Right => (X + Width - 1) * Spacing;
 		public int Top => (Y + Height - 1) * Spacing;
 
+		public (int Left, int Bottom, int Right, int Top) Cells => (X, Y, X + Width - 1, Y + Height - 1);
+
 		public (int X, int Y) Nearest(Room to) =>
 			(Math.Clamp(to.Left, Left, Right), Math.Clamp(to.Bottom, Bottom, Top));
 
@@ -93,8 +95,9 @@ public sealed class RoomPlan
 		Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
 
 		var byId = _rooms.ToDictionary(room => room.Id);
-		foreach (var exit in map.Exits.Where(exit => CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false)))
-			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)) Join(from, to);
+		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
+			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
+				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells)) Join(from, to);
 		if (_spec.Indoors) Furnish();
 		else Build();
 		// An exit from an indoor room to an outdoor one continues outside as a path.

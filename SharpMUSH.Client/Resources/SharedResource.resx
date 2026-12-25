@@ -17322,4 +17322,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Your marker was not saved: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>The map's tile pictures are hidden while you move rooms or change exits. Apply your changes to see them drawn.</value>
+  </data>
 </root>

@@ -259,6 +259,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public IReadOnlyList<int>? PicturesReach { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
+	/// <summary>Holds the preview of a marker back until it completes, once a test sets it.</summary>
+	public TaskCompletionSource? MarkerHeld { get; set; }
+	public bool MarkerFails { get; set; }
+
 	/// <summary>A set that draws forest and not water, in two palettes.</summary>
 	public static readonly TileMapSummaryDto Overworld = new("land/overworld", "Overworld", "land", "/api/tile-maps/land/overworld/preview",
 		[new("woods", ["forest"]), new("grass", ["grass"])], [new("day", "Day"), new("night", "Night")])
@@ -355,6 +359,11 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		{
 			EffectsTried.Add((await request.Content!.ReadFromJsonAsync<MapEffectsRequest>(cancellationToken))!);
 			return Json(new MapEffectsDto([16, 0, 0, -16], [new([new("tint", new Dictionary<string, MapSetting> { ["colour"] = "#141830", ["strength"] = 40 })])]));
+		}
+		if (path == "api/maps/marker")
+		{
+			if (MarkerFails) return new(HttpStatusCode.InternalServerError);
+			if (MarkerHeld is { } held) await held.Task;
 		}
 		return path switch
 		{
@@ -523,6 +532,21 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ALargeMarkerInTheTopLeftRoomIsInsideTheDrawing()
+	{
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Gate", [0, 0, 0], null)], [], "#10", false) { Marker = new("", 3) };
+		Arrange();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-marker"));
+
+		var corner = cut.Find(".map-figure").GetAttribute("data-origin")!.Split(',').Select(at => double.Parse(at, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+		// The room is a box from (0, -96), and the crystal stands 6 in from its corner, 35/32 of 144 pixels high and 24/32 wide.
+		await Assert.That(corner[2]).IsEqualTo(1);
+		await Assert.That(corner[1]).IsLessThanOrEqualTo(-90 - 157.5);
+		await Assert.That(corner[0]).IsLessThanOrEqualTo(6 - 54);
+	}
+
+	[Test]
 	public async Task AnImageIsKeptAsTheMarker()
 	{
 		_api.KeepsPreferences = true;
@@ -567,6 +591,39 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(DialogButton(cut, "Save").HasAttribute("disabled")).IsTrue();
 		await Assert.That(cut.Find("#map-marker-file-note").TextContent).Contains("NavMapMarkerAddress");
+	}
+
+	private static Task ChooseTileAsync(IRenderedComponent<Bunit.Rendering.ContainerFragment> cut) =>
+		cut.InvokeAsync(() => cut.FindComponent<MapPicturePicker>().Instance.OnChoose.InvokeAsync(new("land/overworld/keep", "Keep", "", null, 0, 0, false)));
+
+	[Test]
+	public async Task ATileSetPictureIsKeptOnceTheGameHasDrawnIt()
+	{
+		_api.KeepsPreferences = true;
+		_api.MarkerHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var cut = await ChoosingAMarkerAsync(null);
+		await DialogButton(cut, "NavMapMarkerTile").ClickAsync();
+
+		var chosen = ChooseTileAsync(cut);
+		cut.WaitForAssertion(() => { if (!DialogButton(cut, "Save").HasAttribute("disabled")) throw new InvalidOperationException("can be saved before the picture is here"); });
+		_api.MarkerHeld.SetResult();
+		await chosen;
+		await DialogButton(cut, "Save").ClickAsync();
+
+		cut.WaitForAssertion(() => { if (cut.FindAll(".map-marker-body").Count > 0) throw new InvalidOperationException("still open"); });
+		await Assert.That(cut.FindComponent<MapMarker>().Instance.Marker).IsEqualTo(new MapMarkerDto("land/overworld/keep", 1) { Address = "/api/map-pictures/mark.webp", Width = 1, Height = 1 });
+	}
+
+	[Test]
+	public async Task APictureThatCouldNotBeAskedForIsNotCalledMissing()
+	{
+		_api.MarkerFails = true;
+		var cut = await ChoosingAMarkerAsync(null);
+		await DialogButton(cut, "NavMapMarkerTile").ClickAsync();
+
+		await ChooseTileAsync(cut);
+
+		await Assert.That(cut.Find(".map-marker-problem").TextContent).IsNotEmpty().And.DoesNotContain("NavMapMarkerMissing");
 	}
 
 	[Test]
@@ -1248,6 +1305,36 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(1);
 		await Assert.That(cut.FindAll("line.map-edge--street")).IsEmpty();
+	}
+
+	[Test]
+	public async Task AnExitNamedForAnotherDirectionThanItLeadsKeepsItsLine()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Gate", [0, 0, 0], null), new("#11", "Road", [1, 0, 0], null)],
+			[new("#20", "North", [], "#10", "#11", null), new("#21", "South", [], "#11", "#10", null)], "#10", false)
+		{ Tiles = Tiles("land/overworld") };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room--town"));
+
+		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(1);
+		await Assert.That(cut.FindAll("line.map-edge--street")).IsEmpty();
+	}
+
+	[Test]
+	public async Task TheTownIsHiddenWhileThePlanMovesARoom()
+	{
+		var cut = await EditTownAsync("land/overworld");
+		await PressAsync(cut, "NavMapEdit");
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Assert.That(cut.Markup).DoesNotContain("NavMapTownLater").Because("nothing is planned yet");
+		await cut.FindAll("button.map-room").First(room => room.TextContent.Contains("Gate")).ClickAsync();
+
+		await PressAsync(cut, "NavMapClearPlace");
+
+		await Assert.That(cut.FindAll("canvas.map-pictures")).IsEmpty();
+		await Assert.That(cut.FindAll(".map-room--town")).IsEmpty();
+		await Assert.That(cut.Find(".map-sheet .map-note").TextContent).IsEqualTo("NavMapTownLater");
 	}
 
 	[Test]

@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Tvoja oznaka nije spremljena: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Slike karte skrivene su dok premještate sobe ili mijenjate izlaze. Primijenite promjene da biste ih vidjeli nacrtane.</value>
+  </data>
 </root>

@@ -11631,4 +11631,7 @@
   <data name="NavMapMarkerFailed" xml:space="preserve">
     <value>Din markör sparades inte: {0}</value>
   </data>
+  <data name="NavMapTownLater" xml:space="preserve">
+    <value>Kartans rutbilder är dolda medan du flyttar rum eller ändrar utgångar. Tillämpa ändringarna för att se dem ritade.</value>
+  </data>
 </root>
