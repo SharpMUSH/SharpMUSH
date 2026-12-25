@@ -3,38 +3,35 @@
 
 @* On a map that shows each character only the places they have seen: which places count as seen, by one character or by
    everyone. The changes join the plan as @world/reveal, /forget and /share. *@
-<section class="map-builder-section" aria-labelledby="map-seen-title">
-    <h3 id="map-seen-title" class="map-builder-title">@Loc["NavMapSeen"]</h3>
-    <p class="map-note">@Loc["NavMapSeenNote"]</p>
-    <MudTextField T="string" Value="_character" ValueChanged="NameAsync" Label="@Loc["NavMapSeenCharacter"]" Variant="Variant.Outlined"
-                  HelperText="@Loc["NavMapSeenCharacterHelp"]" Error="@(Trouble is not null)" ErrorText="@Trouble" />
-    <MudCheckBox T="bool" Value="_shown" ValueChanged="ShowAsync" Label="@(Character.Length == 0 ? Loc["NavMapSeenShadeAll"] : Loc["NavMapSeenShade", Character])" Dense="true" />
-    <MudRadioGroup T="bool" @bind-Value="_part" aria-label="@Loc["NavMapSeenPlaces"]">
-        <MudRadio T="bool" Value="false" Dense="true">@Loc["NavMapSeenWhole"]</MudRadio>
-        <MudRadio T="bool" Value="true" Dense="true">@Loc["NavMapSeenPart"]</MudRadio>
-    </MudRadioGroup>
-    @if (_part)
-    {
-        <div class="map-builder-row map-builder-row--numbers">
-            <MudNumericField T="int" @bind-Value="_x" Label="x" Variant="Variant.Outlined" />
-            <MudNumericField T="int" @bind-Value="_y" Label="y" Variant="Variant.Outlined" />
-            <MudNumericField T="int" @bind-Value="_x2" Label="@Loc["NavMapPaintToX"]" Variant="Variant.Outlined" />
-            <MudNumericField T="int" @bind-Value="_y2" Label="@Loc["NavMapPaintToY"]" Variant="Variant.Outlined" />
-        </div>
-    }
-    <div class="map-builder-row">
-        <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(true)">@Loc["NavMapSeenMark"]</MudButton>
-        <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(false)">@Loc["NavMapSeenUnmark"]</MudButton>
+<p class="map-note">@Loc["NavMapSeenNote"]</p>
+<MudTextField T="string" Value="_character" ValueChanged="NameAsync" Label="@Loc["NavMapSeenCharacter"]" Variant="Variant.Outlined"
+              HelperText="@Loc["NavMapSeenCharacterHelp"]" Error="@(Trouble is not null)" ErrorText="@Trouble" />
+<MudCheckBox T="bool" Value="_shown" ValueChanged="ShowAsync" Label="@(Character.Length == 0 ? Loc["NavMapSeenShadeAll"] : Loc["NavMapSeenShade", Character])" Dense="true" />
+<MudRadioGroup T="bool" @bind-Value="_part" aria-label="@Loc["NavMapSeenPlaces"]">
+    <MudRadio T="bool" Value="false" Dense="true">@Loc["NavMapSeenWhole"]</MudRadio>
+    <MudRadio T="bool" Value="true" Dense="true">@Loc["NavMapSeenPart"]</MudRadio>
+</MudRadioGroup>
+@if (_part)
+{
+    <div class="map-builder-row map-builder-row--numbers">
+        <MudNumericField T="int" @bind-Value="_x" Label="x" Variant="Variant.Outlined" />
+        <MudNumericField T="int" @bind-Value="_y" Label="y" Variant="Variant.Outlined" />
+        <MudNumericField T="int" @bind-Value="_x2" Label="@Loc["NavMapPaintToX"]" Variant="Variant.Outlined" />
+        <MudNumericField T="int" @bind-Value="_y2" Label="@Loc["NavMapPaintToY"]" Variant="Variant.Outlined" />
     </div>
-    @if (Character.Length > 0 && Trouble is null)
-    {
-        <div class="map-builder-row">
-            <MudTextField T="string" @bind-Value="_from" Label="@Loc["NavMapSeenFrom"]" Variant="Variant.Outlined" Immediate="true"
-                          HelperText="@Loc["NavMapSeenFromHelp", Character]" />
-            <MudButton Variant="Variant.Outlined" Disabled="@(_from.Trim().Length == 0 || !IsName(_from))" OnClick="ShareAsync">@Loc["NavMapSeenCopy"]</MudButton>
-        </div>
-    }
-</section>
+}
+<div class="map-builder-row">
+    <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(true)">@Loc["NavMapSeenMark"]</MudButton>
+    <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(false)">@Loc["NavMapSeenUnmark"]</MudButton>
+</div>
+@if (Character.Length > 0 && Trouble is null)
+{
+    <div class="map-builder-row">
+        <MudTextField T="string" @bind-Value="_from" Label="@Loc["NavMapSeenFrom"]" Variant="Variant.Outlined" Immediate="true"
+                      HelperText="@Loc["NavMapSeenFromHelp", Character]" />
+        <MudButton Variant="Variant.Outlined" Disabled="@(_from.Trim().Length == 0 || !IsName(_from))" OnClick="ShareAsync">@Loc["NavMapSeenCopy"]</MudButton>
+    </div>
+}
 
 @code {
     [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;

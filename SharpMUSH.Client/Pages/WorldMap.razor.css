@@ -346,9 +346,10 @@
 	background: color-mix(in srgb, var(--bg) 92%, var(--text));
 }
 
+/* A colour beside the paler one the map gives it out of view. */
 .map-legend-swatch--remembered {
 	border-color: var(--text-dim);
-	background: color-mix(in srgb, var(--accent) 45%, var(--surface-3));
+	background: linear-gradient(135deg, var(--accent) 50%, color-mix(in srgb, var(--accent) 40%, var(--surface-3)) 50%);
 }
 
 .map-legend-swatch--elsewhere {

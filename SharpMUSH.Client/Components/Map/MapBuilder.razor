@@ -38,8 +38,11 @@
         }
         @if (Layout is { Space: not null, Map.Sight.Explore: not null })
         {
-            <MapSeen Plan="Plan" Level="Level" Place="@(Cell is var (seenX, seenY) ? ((int)seenX, (int)seenY) : null)" Shown="@SeenBy" Problem="@SeenProblem"
-                     OnShow="OnSeen" OnChanged="() => OnChanged.InvokeAsync(null)" />
+            <section class="map-builder-section" aria-labelledby="map-seen-title">
+                <h3 id="map-seen-title" class="map-builder-title">@Loc["NavMapSeen"]</h3>
+                <MapSeen Plan="Plan" Level="Level" Place="@(Cell is var (seenX, seenY) ? ((int)seenX, (int)seenY) : null)" Shown="@SeenBy" Problem="@SeenProblem"
+                         OnShow="OnSeen" OnChanged="() => OnChanged.InvokeAsync(null)" />
+            </section>
         }
         @Tray()
         @LevelEditor()
