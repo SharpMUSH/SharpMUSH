@@ -68,25 +68,34 @@
         return { left: left, top: top };
     }
 
+    // Names the host as what the card is placed beside.
+    function anchor(host, card) {
+        if (!host.__hoverAnchor) {
+            host.__hoverAnchor = '--hover-host-' + (++anchors);
+            host.style.setProperty('anchor-name', host.__hoverAnchor);
+        }
+        card.style.setProperty('position-anchor', host.__hoverAnchor);
+    }
+
+    // Places an open card where the browser has no anchor positioning.
+    function settle(host, card) {
+        if (supportsAnchors()) return;
+        var spot = place(card.getAttribute('data-hover-card'), host.getBoundingClientRect(), card.getBoundingClientRect(),
+            { width: window.innerWidth, height: window.innerHeight });
+        card.style.left = spot.left + 'px';
+        card.style.top = spot.top + 'px';
+    }
+
     function show(host) {
         clearTimeout(host.__hoverHide);
         host.__hoverHide = 0;
         if (host.__hoverDismissed) return;
         var card = cardOf(host);
         if (!card || typeof card.showPopover !== 'function' || isOpen(card)) return;
-        if (!host.__hoverAnchor) {
-            host.__hoverAnchor = '--hover-host-' + (++anchors);
-            host.style.setProperty('anchor-name', host.__hoverAnchor);
-        }
-        card.style.setProperty('position-anchor', host.__hoverAnchor);
+        anchor(host, card);
         try { card.showPopover(); } catch (e) { return; }
         open.push(host);
-        if (!supportsAnchors()) {
-            var spot = place(card.getAttribute('data-hover-card'), host.getBoundingClientRect(), card.getBoundingClientRect(),
-                { width: window.innerWidth, height: window.innerHeight });
-            card.style.left = spot.left + 'px';
-            card.style.top = spot.top + 'px';
-        }
+        settle(host, card);
     }
 
     function hide(host) {
@@ -176,6 +185,18 @@
         var card = cards[cards.length - 1];
         return card && typeof card.closest === 'function' ? card.closest(HOST) : null;
     }
+
+    // A card its own button opens (popovertarget, by a tap) does not go through show(), and is placed here.
+    function placing(when) {
+        return function (e) {
+            if (e.newState !== 'open' || !e.target.matches || !e.target.matches(CARD)) return;
+            var host = hostOf(e.target);
+            if (host) when(host, e.target);
+        };
+    }
+
+    document.addEventListener('beforetoggle', placing(anchor), true);
+    document.addEventListener('toggle', placing(settle), true);
 
     function closePlaced() {
         if (supportsAnchors()) return;

@@ -125,6 +125,9 @@ Two version numbers matter:
   your own marker, and what a type of the legend or a room is drawn as. Edit map also has a list of terrain pictures to
   paint with. Tile sets give both under `category:` and `tags:` (package format 1.34), and uploaded pictures of a map can
   have them too. See `help world tile items` and `help world own pictures`.
+- In Edit map, **Room type** is a list. It has the types in the map's legend, the types of rooms on the map and the types the
+  map's tile set has pictures for, each with its picture. You can still type a type that is not in the list. The (?) beside the
+  field says what a room's type does.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a

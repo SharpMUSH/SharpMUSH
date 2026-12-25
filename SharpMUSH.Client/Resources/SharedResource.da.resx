@@ -11962,7 +11962,7 @@
     <value>gade</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Kortets signatur giver hver rumtype en farve og et ikon.</value>
+    <value>En rumtype siger, hvilken slags sted rummet er, for eksempel en gade eller en kro. Kortets signatur giver hver rumtype en farve og et ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Fortryd</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Forbundne steder</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Feltsættet {0} tegner rummet efter dets type. Vælg noget under “{1}” for at tegne et rum på en anden måde.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Listen har typerne i signaturforklaringen, typerne på rum på dette kort og de typer, {0} har billeder til. Du kan også skrive en, der ikke er på listen.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Listen har typerne i signaturforklaringen og typerne på rum på dette kort. Du kan også skrive en, der ikke er på listen.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Samme billede: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>På dette kort</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Ikke på listen</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hjælp: {0}</value>
   </data>
 </root>

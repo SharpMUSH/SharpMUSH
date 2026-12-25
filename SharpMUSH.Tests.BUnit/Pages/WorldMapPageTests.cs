@@ -1435,6 +1435,59 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`TILE #11=woods");
 	}
 
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditRoadAsync(string? set)
+	{
+		var cut = await EditTownAsync(set);
+		await PressAsync(cut, "NavMapEdit");
+		await cut.FindAll("button.map-room").First(room => room.TextContent.Contains("Road")).ClickAsync();
+		cut.WaitForAssertion(() => cut.FindComponent<MapRoomType>());
+		return cut;
+	}
+
+	[Test]
+	public async Task ATypeThatWasTypedJoinsThePlanWhenTheListCloses()
+	{
+		var cut = await EditRoadAsync("land/overworld");
+		var field = cut.FindComponent<MapRoomType>().FindComponent<MudAutocomplete<string>>();
+
+		await field.Find("input").InputAsync("gr");
+		await field.Find("input").InputAsync("grotto");
+		await Assert.That(cut.Markup).DoesNotContain("&ENVIRONMENT").Because("it is still being typed");
+		await field.InvokeAsync(() => field.Instance.CloseMenuAsync());
+		await field.Find("input").BlurAsync(new());
+
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&ENVIRONMENT #11=grotto");
+	}
+
+	[Test]
+	public async Task ATypeChosenFromTheListJoinsThePlan()
+	{
+		var cut = await EditRoadAsync("land/overworld");
+		var field = cut.FindComponent<MapRoomType>().FindComponent<MudAutocomplete<string>>();
+
+		await Assert.That((await field.Instance.SearchFunc!("", default)!).ToList()).IsEquivalentTo(["forest", "grass"]);
+		await field.InvokeAsync(() => field.Instance.SelectOptionAsync("forest"));
+
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&ENVIRONMENT #11=forest");
+	}
+
+	[Test]
+	[Arguments("land/overworld", true)]
+	[Arguments(null, false)]
+	public async Task TheHelpBesideTheRoomTypeSaysWhatTheTileSetDoesWithIt(string? set, bool drawn)
+	{
+		var cut = await EditRoadAsync(set);
+
+		cut.WaitForAssertion(() =>
+		{
+			if (cut.Find("#map-room-type-help").TextContent.Contains("NavMapRoomTypeDrawn") != drawn) throw new InvalidOperationException("the tile set is not read yet");
+		});
+		await Assert.That(cut.Find("#map-room-type-help").TextContent).Contains(drawn ? "NavMapRoomTypeListSet" : "NavMapRoomTypeList");
+		await Assert.That(cut.Find(".map-room-type input").GetAttribute("aria-describedby")).Contains("map-room-type-help");
+	}
+
 	[Test]
 	public async Task ATileSetThatDrawsNoRoomsIsNotOfferedToAMapOfRooms()
 	{

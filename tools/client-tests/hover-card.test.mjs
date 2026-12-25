@@ -180,6 +180,20 @@ test('Escape closes a card its button opened (a tap on popovertarget), and only 
     assert.equal(esc.prevented, true);
 });
 
+test('a card its button opened is placed beside its host too', () => {
+    const anchored = boot();
+    anchored.fire('beforetoggle:capture', { target: anchored.card, newState: 'open' });
+    assert.equal(anchored.card.style.props['position-anchor'], anchored.host.style.props['anchor-name']);
+    assert.ok(anchored.host.style.props['anchor-name']);
+
+    const placed = boot({ anchors: false });
+    placed.host.rect = { left: 500, right: 540, top: 100, bottom: 130 };
+    placed.card.rect = { width: 200, height: 80 };
+    placed.fire('toggle:capture', { target: placed.card, newState: 'open' });
+    assert.equal(placed.card.style.left, '300px');
+    assert.equal(placed.card.style.top, '100px');
+});
+
 test('Escape closes a hovered card while focus is somewhere else', () => {
     const { document, button, card, outside, fire } = boot();
     document.activeElement = outside;

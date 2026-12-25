@@ -17545,7 +17545,7 @@
     <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>The map's legend gives each room type a colour and an icon.</value>
+    <value>A room's type says what kind of place it is, such as a street or an inn. The map's legend gives each room type a colour and an icon.</value>
   </data>
   <data name="NavMapRoomPlace" xml:space="preserve">
     <value>Position and size</value>
@@ -17798,5 +17798,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Joined places</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>The tile set {0} draws the room by its type. To draw a room another way, choose something under “{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>The list has the types in the legend, the types of rooms on this map and the types {0} has pictures for. You can also type one that is not in the list.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>The list has the types in the legend and the types of rooms on this map. You can also type one that is not in the list.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Same picture: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>On this map</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Not in the list</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Help: {0}</value>
   </data>
 </root>

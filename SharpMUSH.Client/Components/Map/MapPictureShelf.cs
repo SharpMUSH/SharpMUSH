@@ -95,9 +95,7 @@ public sealed class MapPictureShelf(WorldMapService api)
 	public static IReadOnlyList<MapPictureGroup> Terrains(TileMapSummaryDto set, IReadOnlyList<MapLegendDto> legend, IEnumerable<MapPictureGroup> pictures, string legendName, string setName)
 	{
 		var grounds = Grounds(set, setName);
-		var known = legend.Select(entry => (Entry: entry, Picture: entry.Tile is { } tile
-				? grounds.Pictures.FirstOrDefault(ground => string.Equals(ground.Name, tile, StringComparison.OrdinalIgnoreCase)) ?? Find(pictures, tile)?.Picture
-				: grounds.Pictures.FirstOrDefault(ground => ground.Cut!.Types.Contains(entry.Type, StringComparer.OrdinalIgnoreCase))))
+		var known = legend.Select(entry => (Entry: entry, Picture: Drawn(grounds, entry.Type, entry.Tile, pictures)))
 			.Where(found => found.Picture is not null)
 			.Select(found => found.Picture! with { Name = found.Entry.Type, Label = found.Entry.Label == found.Entry.Type ? MapNames.Words(found.Entry.Type) : found.Entry.Label }).ToList();
 		var taken = legend.Select(entry => entry.Type).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -105,6 +103,13 @@ public sealed class MapPictureShelf(WorldMapService api)
 			.Where(found => found.Type is not null).Select(found => found.Ground with { Name = found.Type!, Label = MapNames.Words(found.Type!) });
 		return [.. new[] { new MapPictureGroup("legend", legendName, known), grounds with { Pictures = [.. others] } }.Where(group => group.Pictures.Count > 0)];
 	}
+
+	/// <summary>What <paramref name="type"/> is drawn as: what the legend names for it, else the ground made for it. Null when there is no such picture.</summary>
+	/// <param name="grounds">The grounds of the map's tile set, from <see cref="Grounds"/>.</param>
+	/// <param name="tile">The ground or picture the legend's entry for the type names; null when it names none.</param>
+	public static MapPictureChoice? Drawn(MapPictureGroup grounds, string type, string? tile, IEnumerable<MapPictureGroup> pictures) => tile is not null
+		? grounds.Pictures.FirstOrDefault(ground => string.Equals(ground.Name, tile, StringComparison.OrdinalIgnoreCase)) ?? Find(pictures, tile)?.Picture
+		: grounds.Pictures.FirstOrDefault(ground => ground.Cut!.Types.Contains(type, StringComparer.OrdinalIgnoreCase));
 
 	/// <summary>The picture a place names, and which of its variants, 0 for any; null when there is none of that name.</summary>
 	public static (MapPictureChoice Picture, int Variant)? Find(IEnumerable<MapPictureGroup> groups, string? tile) =>

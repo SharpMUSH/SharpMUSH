@@ -11962,7 +11962,7 @@
     <value>utca</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>A térkép jelmagyarázata minden szobatípusnak színt és ikont ad.</value>
+    <value>A szoba típusa megmondja, milyen hely az, például utca vagy fogadó. A térkép jelmagyarázata minden szobatípusnak színt és ikont ad.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Visszavonás</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Összekötött helyek</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>A(z) {0} csempekészlet a típusa szerint rajzolja meg a szobát. Ha másként szeretné megrajzoltatni, válasszon valamit a(z) „{1}” alatt.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>A listában a jelmagyarázat típusai, a térképen lévő szobák típusai és azok a típusok vannak, amelyekhez a(z) {0} készletnek van képe. Olyan típust is beírhat, amely nincs a listában.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>A listában a jelmagyarázat típusai és a térképen lévő szobák típusai vannak. Olyan típust is beírhat, amely nincs a listában.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Ugyanaz a kép: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Ezen a térképen</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Nincs a listában</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Súgó: {0}</value>
   </data>
 </root>

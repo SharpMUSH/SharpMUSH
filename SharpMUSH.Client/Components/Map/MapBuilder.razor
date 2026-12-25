@@ -646,8 +646,7 @@
                               Error="@(nameProblem is not null)" ErrorText="@(nameProblem == "character" ? Loc["NavMapNameCharacter"] : Loc["NavMapNameMissing"])" />
                 <MudTextField T="string" Value="_roomDescription" ValueChanged="DescribeAsync" Label="@Loc["NavMapRoomDescription"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                               Lines="3" Sizing="InputSizing.Auto" />
-                <MudTextField T="string" Value="_roomType" ValueChanged="SetTypeAsync" Label="@Loc["NavMapRoomType"]" Placeholder="@Loc["NavMapRoomTypeExample"]" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense"
-                              HelperText="@Loc["NavMapRoomTypeHelp"]" />
+                <MapRoomType Value="@_roomType" ValueChanged="SetTypeAsync" Layout="Layout" Tiles="@Layout.Map.Tiles?.At(room.Level)" Shelf="Shelf" />
                 @if (!room.Placed)
                 {
                     <p class="map-note">@Loc["NavMapUnplaced"]</p>

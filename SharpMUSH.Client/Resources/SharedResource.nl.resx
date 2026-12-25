@@ -11962,7 +11962,7 @@
     <value>straat</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>De legenda van de kaart geeft elk kamertype een kleur en een pictogram.</value>
+    <value>Het type van een kamer zegt wat voor plek het is, bijvoorbeeld een straat of een herberg. De legenda van de kaart geeft elk kamertype een kleur en een pictogram.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ongedaan maken</value>
@@ -12107,5 +12107,26 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Verbonden plaatsen</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>De tegelset {0} tekent de kamer op basis van het type. Kies iets onder ‘{1}’ om een kamer anders te tekenen.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>De lijst bevat de types in de legenda, de types van kamers op deze kaart en de types waarvoor {0} afbeeldingen heeft. Je kunt ook een type invullen dat niet in de lijst staat.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>De lijst bevat de types in de legenda en de types van kamers op deze kaart. Je kunt ook een type invullen dat niet in de lijst staat.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Zelfde afbeelding: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Op deze kaart</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Niet in de lijst</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hulp: {0}</value>
   </data>
 </root>
