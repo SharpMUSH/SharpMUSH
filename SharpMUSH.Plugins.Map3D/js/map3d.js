@@ -1324,10 +1324,10 @@ class Map3D {
 			// The name of what is chosen comes first, so no other takes its room.
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
 			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) {
-				const text = room.people ? `${room.name} · ${room.people}` : room.name, at = [room.cx, y + ROOM, room.cz];
+				const text = room.people ? `${room.name} · ${room.people}` : room.name;
 				// The marker stands on the reader's own room, so its name goes below.
-				if (marked && this.byRoom.get(room.id)?.room === pin.room) add(room.id, text, on ? `${look} m3d-label--chosen` : look, this.project(m, ...at), [-0.5, 0.6]);
-				else name(room.id, text, on, { room }, at, -1.25);
+				if (marked && this.byRoom.get(room.id)?.room === pin.room) add(room.id, text, on ? `${look} m3d-label--chosen` : look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, 0.6]);
+				else name(room.id, text, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
 			}
 			for (const [{ x, y: py, text }, on] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {
 				// From far off, only the name of what is chosen.

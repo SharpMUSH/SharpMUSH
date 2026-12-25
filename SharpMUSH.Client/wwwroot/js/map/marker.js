@@ -12,6 +12,14 @@ const LEAST = 48, MOST = 64;
 /** How many places the longer side of an image takes, which is the height of the crystal. A tile set's picture that is larger, such as a castle, is made this size. */
 const LONGEST = CRYSTAL.height;
 
+/** The first frame of an image, on a canvas. Nothing says whether an image of the reader's own moves, and a canvas does not. */
+function firstFrame(image) {
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, { width: image.naturalWidth, height: image.naturalHeight });
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    return canvas;
+}
+
 /**
  * Shows a marker in `element`, which has no size of its own and stands where the marker's foot is. `show` takes what the
  * reader chose, or null for the crystal, and how many pixels a place takes on the screen. An image that cannot be read
@@ -42,13 +50,7 @@ export function marker(element, ready) {
             return;
         }
         if (turn !== asked) return;
-        let picture = image;
-        if (quiet && !look.still) {
-            // Nothing says whether an image of the reader's own moves, so its first frame is drawn on a canvas, which does not.
-            picture = document.createElement('canvas');
-            Object.assign(picture, { width: image.naturalWidth, height: image.naturalHeight });
-            picture.getContext('2d').drawImage(image, 0, 0);
-        }
+        const picture = quiet && !look.still ? firstFrame(image) : image;
         const [w, h] = look.width ? [look.width, look.height] : [image.naturalWidth || 1, image.naturalHeight || 1];
         const longest = LONGEST / Math.max(w, h), fit = look.width ? Math.min(1, longest) : longest;
         shown = { picture, top: 0, look: { ...look, width: w * fit, height: h * fit } };
