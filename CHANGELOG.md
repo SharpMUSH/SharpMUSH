@@ -162,6 +162,8 @@ Two version numbers matter:
   parts that changed. On a map of 14,400 places, choosing a drawing tool takes about a sixth of the time it took.
 - Zooming a large World map takes less than half the time it took. Places with the same look are now drawn as one shape,
   where each place used to be a shape of its own.
+- Editing a map of hundreds of rooms is quicker. Renaming a room or undoing a change draws only the rooms it touches,
+  not the whole map.
 - On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,

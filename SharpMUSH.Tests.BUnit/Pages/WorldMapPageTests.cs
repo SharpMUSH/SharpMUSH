@@ -3250,6 +3250,21 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheListOfRoomsToJoinIsMadeWhenItsFieldIsReached()
+	{
+		var cut = await EditWorksAsync();
+		await cut.FindAll("button.map-room").First(room => room.TextContent.Trim() == "Lighthouse").ClickAsync();
+		var join = cut.FindComponents<MudBlazor.MudSelect<string>>().Single(select => select.Instance.Class?.Contains("map-builder-join") == true);
+		await Assert.That(join.FindComponents<MudBlazor.MudSelectItem<string>>()).IsEmpty();
+
+		await cut.Find(".map-builder-join input").FocusInAsync(new());
+
+		var listed = cut.FindComponents<MudBlazor.MudSelectItem<string>>().Select(item => item.Instance.Value).Distinct().ToList();
+		await Assert.That(listed).Contains("#10");
+		await Assert.That(listed).DoesNotContain("#11").Because("a room is not joined to itself");
+	}
+
+	[Test]
 	public async Task RoomsCanBeAddedOnTheMapTabWhileARoomIsChosen()
 	{
 		var cut = await EditWorksAsync();

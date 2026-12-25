@@ -167,21 +167,26 @@
                 {
                     @Way(link)
                 }
-                @foreach (var edge in _edges)
-                {
-                    @if (edge.Bend is var (bendX, bendY))
-                    {
-                        <path class="map-edge map-edge--stray @(edge.Route ? "map-edge--route" : null)"
-                              d="M @Num(edge.X1) @Num(edge.Y1) Q @Num(bendX) @Num(bendY) @Num(edge.X2) @Num(edge.Y2)"
-                              marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
-                    }
-                    else
-                    {
-                        <line class="map-edge @(edge.Route ? "map-edge--route" : edge.Street ? "map-edge--street" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
-                              marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
-                    }
-                }
             </MapLayer>
+            @foreach (var lines in _lines)
+            {
+                <MapLayer @key="@(("lines", lines.At))" Of="lines">
+                    @foreach (var edge in lines.Of)
+                    {
+                        @if (edge.Bend is var (bendX, bendY))
+                        {
+                            <path class="map-edge map-edge--stray @(edge.Route ? "map-edge--route" : null)"
+                                  d="M @Num(edge.X1) @Num(edge.Y1) Q @Num(bendX) @Num(bendY) @Num(edge.X2) @Num(edge.Y2)"
+                                  marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
+                        }
+                        else
+                        {
+                            <line class="map-edge @(edge.Route ? "map-edge--route" : edge.Street ? "map-edge--street" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
+                                  marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
+                        }
+                    }
+                </MapLayer>
+            }
             @if (Area is { Width: > 0, Height: > 0 } area && AreaBox(area) is var (areaLeft, areaTop, areaWidth, areaHeight))
             {
                 <rect class="map-area-back" x="@Num(areaLeft)" y="@Num(areaTop)" width="@Num(areaWidth)" height="@Num(areaHeight)" />
@@ -205,14 +210,14 @@
             }
             @foreach (var group in _groups)
             {
-                <MapLayer @key="@(("box", group.At))" Of="(_drawing, ChosenOf(group.Rooms))">
-                    @foreach (var room in group.Rooms)
+                <MapLayer @key="@(("box", group.At))" Of="(group, ChosenOf(group.Of))">
+                    @foreach (var (room, vertical, door) in group.Of)
                     {
                         @if (Pin(room))
                         {
                             var (cx, cy) = Centre(room);
                             <circle class="@RoomClass(room) map-box--pin" style="@MapLegendStyle.Style(Kind(room))" cx="@Num(cx)" cy="@Num(cy)" r="9" data-room="@room.Room.Id" />
-                            @if (_doors.Contains(room.Room.Id))
+                            @if (door)
                             {
                                 <circle class="map-door" cx="@Num(cx + 9)" cy="@Num(cy - 9)" r="5" />
                             }
@@ -229,11 +234,11 @@
                             <rect class="@RoomClass(room)" style="@MapLegendStyle.Style(Kind(room))" data-room="@room.Room.Id" x="@Num(room.X + Inset)" y="@Num(room.Y + Inset)"
                                   width="@Num(room.Width - 2 * Inset)" height="@Num(room.Height - 2 * Inset)" rx="8" />
                         }
-                        @if (_vertical.TryGetValue(room.Room.Id, out var vertical))
+                        @if (vertical is (true, _) or (_, true))
                         {
                             @Vertical(room, vertical)
                         }
-                        @if (_doors.Contains(room.Room.Id))
+                        @if (door)
                         {
                             <circle class="map-door" cx="@Num(room.X + room.Width - Inset - 9)" cy="@Num(room.Y + Inset + 9)" r="5" />
                         }
@@ -267,7 +272,7 @@
         }
         <p class="visually-hidden" role="status" aria-live="polite">@_announced</p>
         @* A variable is worked out again for everything inside the element it is set on: set on the figure, each zoom would do so for every place of the drawing. *@
-        <div class="map-rooms" style="--map-zoom: @Num(Zoom);">
+        <div class="map-rooms" style="--map-zoom: @Num(Zoom); --map-unit: @Precise(Zoom)px; --map-left: @Num(_left); --map-top: @Num(_top);">
             @if (Editing && Layout.IsGraph)
             {
                 @* A picture has no cells: choosing a spot is a click on it. The panel beside the map takes the same
@@ -286,8 +291,8 @@
             }
             @foreach (var group in _empties)
             {
-                <MapLayer @key="@(("empty", group.At))" Of="(_drawing, Cell is { } cell && group.Cells.Contains(cell) ? cell : ((double, double)?)null)">
-                    @foreach (var (x, y) in group.Cells)
+                <MapLayer @key="@(("empty", group.At))" Of="(group, Cell is { } cell && group.Of.Contains(cell) ? cell : ((double, double)?)null)">
+                    @foreach (var (x, y) in group.Of)
                     {
                         var chosen = Cell == (x, y);
                         <button type="button" class="map-cell @(chosen ? "map-cell--selected" : null)" style="@CellBox(x, y)"
@@ -298,8 +303,8 @@
             }
             @foreach (var group in _markers)
             {
-                <MapLayer @key="@(("place", group.At))" Of="(_drawing, Placing, LooksOf(group.Places))">
-                    @foreach (var place in group.Places)
+                <MapLayer @key="@(("place", group.At))" Of="(_drawing, Placing, LooksOf(group.Of))">
+                    @foreach (var place in group.Of)
                     {
                         var chosen = Chosen(place);
                         var item = Editing && place.Tile is not null || Joining;
@@ -343,8 +348,8 @@
             @* Of a room on a joined place that is edited, the place is what is chosen and moved. *@
             @foreach (var group in _groups)
             {
-                <MapLayer @key="@(("room", group.At))" Of="(_peopling, ChosenOf(group.Rooms))">
-                    @foreach (var room in group.Rooms.Where(room => !room.Region && !(Joining && room.Room.OnPlace)))
+                <MapLayer @key="@(("room", group.At))" Of="(group, FitOf(group.Of), Presence, PeopleOf(group.Of), ChosenOf(group.Of))">
+                    @foreach (var room in group.Of.Select(each => each.Room).Where(room => !room.Region && !(Joining && room.Room.OnPlace)))
                     {
                         var here = room.Room.Id == Layout.Map.Here;
                         var movable = Movable(room);
@@ -736,7 +741,6 @@
         {
             _peopledFrom = peopled;
             Populate(_rooms.ToDictionary(room => room.Room.Id), _joined);
-            _peopling = new();
         }
         if (!Layout.HasWays) _labelled = [];
         else if ((_drawing, Zoom, string.Join(' ', ChosenPlaces())) is var named && named != _labelledFrom) (_labelledFrom, _labelled) = (named, Labelled());
@@ -745,9 +749,6 @@
     /// <summary>What the people and signs on show were placed from.</summary>
     private (object Drawing, double Zoom, MapPresence? Presence) _peopledFrom;
 
-    /// <summary>Another object each time the people and signs are placed again, for the room layers.</summary>
-    private object _peopling = new();
-
     /// <summary>The rooms that exits join, each way as from and to.</summary>
     private HashSet<(string From, string To)> _joined = [];
 
@@ -755,7 +756,7 @@
     private (object Drawing, double Zoom, string Chosen) _labelledFrom;
 
     /// <summary>What <see cref="Arrange"/> works from.</summary>
-    private sealed record DrawnFrom(MapLayout Layout, int Level, MapCellsDto? Cells, MapPicturesDto? Pictures, MapExploredDto? Explored, IReadOnlySet<(int X, int Y)>? InSight,
+    private sealed record DrawnFrom(MapLayout? Layout, int Level, MapCellsDto? Cells, MapPicturesDto? Pictures, MapExploredDto? Explored, IReadOnlySet<(int X, int Y)>? InSight,
         IReadOnlyList<MapStepDto>? Route, bool Editing, bool Joining, bool Digging);
 
     private DrawnFrom? _drawnFrom;
@@ -768,19 +769,37 @@
 
     private MapIconKinds _iconKinds = MapIconKinds.None;
 
-    /// <summary>The rooms, the places with a button and the empty cells, each a few to a layer, so that choosing one draws only those few again.</summary>
-    private List<(int At, MapPlacement[] Rooms)> _groups = [];
-    private List<(int At, MapCellDto[] Places)> _markers = [];
-    private List<(int At, (double X, double Y)[] Cells)> _empties = [];
+    /// <summary>
+    /// The rooms, the lines between them, the places with a button and the empty cells, each a few to a layer, so that choosing or moving a
+    /// room draws only those few again. A room is with what is drawn on it: arrows to the levels above and below, and a door to another map.
+    /// </summary>
+    private List<MapFew<(MapPlacement Room, (bool Up, bool Down) Vertical, bool Door)>> _groups = [];
+    private List<MapFew<Edge>> _lines = [];
+    private List<MapFew<MapCellDto>> _markers = [];
+    private List<MapFew<(double X, double Y)>> _empties = [];
 
-    /// <summary>How many rooms, places or cells are in a layer.</summary>
-    private const int LayerSize = 40;
+    /// <summary>
+    /// What a room is drawn from besides itself: the parameters but the layout, the legend and the tile set's terrains, the map and where the
+    /// reader is on it, and the picture behind it. Something new that a room's drawing reads belongs here, or a change of it does not show.
+    /// </summary>
+    private sealed record Scene(DrawnFrom From, MapGroundLook Look, string Map, string Kind, string? Here, string? HereRegion, string? Backdrop);
+
+    private Scene? _scene;
 
     /// <summary>The rooms of <paramref name="rooms"/> that are chosen, as text to compare.</summary>
-    private string ChosenOf(MapPlacement[] rooms) => string.Join(' ', rooms.Where(Chosen).Select(room => room.Room.Id));
+    private string ChosenOf(IEnumerable<(MapPlacement Room, (bool Up, bool Down) Vertical, bool Door)> rooms) =>
+        string.Join(' ', rooms.Where(each => Chosen(each.Room)).Select(each => each.Room.Room.Id));
+
+    /// <summary>How much of its name each of <paramref name="rooms"/> has room for at this zoom, as text to compare.</summary>
+    private string FitOf(IEnumerable<(MapPlacement Room, (bool Up, bool Down) Vertical, bool Door)> rooms) => string.Join(' ', rooms.Select(each => Fit(each.Room)));
+
+    /// <summary>How the people in <paramref name="rooms"/> are shown, as text to compare.</summary>
+    private string PeopleOf(IEnumerable<(MapPlacement Room, (bool Up, bool Down) Vertical, bool Door)> rooms) => _counted.Count + _named.Count == 0 ? "" : string.Join(' ', rooms
+        .Select(each => each.Room.Room.Id).Where(id => _counted.ContainsKey(id) || _named.Contains(id))
+        .Select(id => $"{id}:{_counted.GetValueOrDefault(id)}:{_named.Contains(id)}"));
 
     /// <summary>Whether each of <paramref name="places"/> is chosen and has its name on show, as text to compare.</summary>
-    private string LooksOf(MapCellDto[] places) => string.Concat(places.Select(place => (Chosen(place), _labelled.Contains((place.X, place.Y))) switch
+    private string LooksOf(IEnumerable<MapCellDto> places) => string.Concat(places.Select(place => (Chosen(place), _labelled.Contains((place.X, place.Y))) switch
     {
         (true, true) => 'b',
         (true, false) => 'c',
@@ -932,11 +951,13 @@
         // The route is drawn last, so no other line crosses it.
         _edges = [.. _edges.OrderBy(edge => edge.Route)];
         _joined = links;
-        _groups = Layers(_rooms);
-        _markers = Layers(_marked);
-        _empties = Layers(_empty);
-
-        static List<(int At, T[] Of)> Layers<T>(List<T> all) => [.. all.Chunk(LayerSize).Select((few, at) => (at, few))];
+        // Whether new rooms may be drawn moves the drawing's edges alone.
+        var scene = new Scene(_drawnFrom! with { Layout = null, Digging = false }, look, Layout.Map.Map.Id, Layout.Map.Map.Kind, Layout.Map.Here, Layout.Map.HereRegion, _backdrop);
+        _scene = scene == _scene ? _scene : scene;
+        _groups = MapFew<(MapPlacement, (bool, bool), bool)>.Split(_rooms.Select(room => (room, _vertical.GetValueOrDefault(room.Room.Id), _doors.Contains(room.Room.Id))), _scene, _groups);
+        _lines = MapFew<Edge>.Split(_edges, null, _lines);
+        _markers = MapFew<MapCellDto>.Split(_marked, null, _markers);
+        _empties = MapFew<(double X, double Y)>.Split(_empty, null, _empties);
     }
 
     /// <summary>The cells of this level no room covers, within one cell of its rooms (around 0, 0 when it has none).</summary>
@@ -944,11 +965,14 @@
     {
         var boxes = Layout.On(Level).Select(Box).ToList();
         var ring = boxes.Count == 0 ? Ring((0, -1, 1, 1)).Prepend((Column: 0, Row: -1)) : boxes.SelectMany(Ring);
+        // Most rooms are one cell: those are looked up, and only the larger ones are gone through for each cell.
+        var single = boxes.Where(box => box is { Columns: 1, Rows: 1 }).Select(box => (box.Column, box.Row)).ToHashSet();
+        var large = boxes.Where(box => box is not { Columns: 1, Rows: 1 }).ToList();
         // Rows top to bottom and cells left to right, so the buttons read in the order the eye does.
         return
         [
             .. ring.Distinct()
-                .Where(cell => !boxes.Any(box => Covers(box, cell)))
+                .Where(cell => !single.Contains(cell) && !large.Any(box => Covers(box, cell)))
                 .OrderBy(cell => cell.Row).ThenBy(cell => cell.Column)
                 .Select(cell => ((double)cell.Column, (double)(-cell.Row - 1))),
         ];
@@ -978,9 +1002,16 @@
         }
     }
 
-    private string CellBox(double x, double y) =>
-        $"left: {Percent(x * MapLayout.Cell + Inset - _left, _width)}%; top: {Percent(-(y + 1) * MapLayout.Cell + Inset - _top, _height)}%; " +
-        $"width: {Percent(MapLayout.Cell - 2 * Inset, _width)}%; height: {Percent(MapLayout.Cell - 2 * Inset, _height)}%;";
+    private static string CellBox(double x, double y) =>
+        BoxAt(x * MapLayout.Cell + Inset, -(y + 1) * MapLayout.Cell + Inset, MapLayout.Cell - 2 * Inset, MapLayout.Cell - 2 * Inset);
+
+    /// <summary>
+    /// Where a button over a part of the drawing goes, from the corner and scale the element around the buttons holds: a drawing that grows
+    /// or is zoomed changes those, and not each button.
+    /// </summary>
+    private static string BoxAt(double left, double top, double width, double height) =>
+        $"left: calc(({Num(left)} - var(--map-left)) * var(--map-unit)); top: calc(({Num(top)} - var(--map-top)) * var(--map-unit)); " +
+        $"width: calc({Num(width)} * var(--map-unit)); height: calc({Num(height)} * var(--map-unit));";
 
     private bool Chosen(MapPlacement room) => room.Room.Id == Selected || Group.Contains(room.Room.Id);
 
@@ -997,8 +1028,7 @@
         if (!Layout.IsHex) return CellBox(x, y);
         // A hexagon's button keeps clear of its sides, so their walls show.
         var (left, top, width, height) = Layout.HexInside(x, y);
-        return $"left: {Percent(left - _left, _width)}%; top: {Percent(top - _top, _height)}%; " +
-               $"width: {Percent(width, _width)}%; height: {Percent(height, _height)}%;";
+        return BoxAt(left, top, width, height);
     }
 
     /// <summary>A click on a world map: the place under it.</summary>
@@ -1821,9 +1851,7 @@
         return $"left: {Percent(x - _left, _width)}%; top: {Percent(y - _top, _height)}%;";
     }
 
-    private string Box(MapPlacement room) =>
-        $"left: {Percent(room.X + Inset - _left, _width)}%; top: {Percent(room.Y + Inset - _top, _height)}%; " +
-        $"width: {Percent(room.Width - 2 * Inset, _width)}%; height: {Percent(room.Height - 2 * Inset, _height)}%;";
+    private static string Box(MapPlacement room) => BoxAt(room.X + Inset, room.Y + Inset, room.Width - 2 * Inset, room.Height - 2 * Inset);
 
     private static string Percent(double at, double of) => Num(of <= 0 ? 0 : at / of * 100);
 
