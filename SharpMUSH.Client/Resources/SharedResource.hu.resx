@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>A csempekészlet képként rajzolja meg a térkép helyeit. Válassz egyet, hogy alkalmazás előtt lásd a térképen.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>A csempekészlet a térkép szobáit városként vagy épület belsejeként rajzolja meg, minden kijárathoz utcával vagy folyosóval. Válassz egyet, hogy alkalmazás előtt lásd a térképen.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>A játék műfajához</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Tárgy levétele a(z) {0} helyről</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Kép a térképen</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Válaszd ki a szoba mellett álló épületet vagy a talajt, amelyen a szoba van.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>A szoba típusa szerint</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>{0} rajzolása így: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>{0} rajzolása a szoba típusa szerint</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Bemeneti és kimeneti korlátok</value>

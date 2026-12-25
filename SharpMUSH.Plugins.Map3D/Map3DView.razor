@@ -227,10 +227,11 @@
         }
         if (another) (_pictured, _pictures, _backdrop) = (false, null, null);
         await ChooseAsync();
-        if (_window is null) return;
-        var moved = another || others || before != _window;
+        var town = state.Map.Space is null ? MapDrawing.Town(state, state.Level) : null;
+        var moved = another || others || before != _window || town != _town;
+        _town = town;
         // A character sees other places after a move, so on such a map they are read again.
-        if (moved || fresh && _explores) await ReadAsync();
+        if ((moved || fresh && _explores) && _window is not null) await ReadAsync();
         // The level on show has the largest pictures, and the map's tile set or palettes may be others when it was read again.
         if (moved || fresh || _picturesOn != state.Level) await ReadPicturesAsync();
     }
@@ -277,16 +278,33 @@
 
     private int? _picturesOn;
 
+    /// <summary>The tiles read of the level on show of a map of rooms; null on any other map.</summary>
+    private (int Left, int Bottom, int Right, int Top)? _town;
+
+    /// <summary>The levels whose pictures are read, the one on show first, with the window of places or tiles to read of each.</summary>
+    private IEnumerable<(int Level, (int Left, int Bottom, int Right, int Top) Window)> Pictured()
+    {
+        var state = Host.State;
+        foreach (var level in _levels.Select(level => level.Level).OrderBy(level => Math.Abs((long)level - state.Level)))
+        {
+            if (state.Map.Space is not { } space)
+            {
+                if (MapDrawing.Town(state, level) is { } town) yield return (level, town);
+            }
+            else if (space.Levels.Contains(level) && _window is var (left, bottom, right, top, _)) yield return (level, (left, bottom, right, top));
+        }
+    }
+
     /// <summary>
     /// Reads the tile pictures of every level drawn, the one on show first and largest. A map with no tile set gives none,
     /// and is drawn plain.
     /// </summary>
     private async Task ReadPicturesAsync()
     {
-        if (Host is not IMapPicturesHost host || Host.State.Map is not { Tiles.Set: not null, Space: { } space } map || _window is not var (left, bottom, right, top, _)) return;
+        if (Host is not IMapPicturesHost host || Host.State.Map is not { Tiles.Set: not null }) return;
         var (asked, on) = (++_picturesAsked, Host.State.Level);
         _picturesOn = on;
-        foreach (var level in _levels.Select(level => level.Level).Where(space.Levels.Contains).OrderBy(level => Math.Abs((long)level - on)))
+        foreach (var (level, (left, bottom, right, top)) in Pictured().ToList())
         {
             var read = await host.ReadPicturesAsync(level, left, bottom, right, top, MapDrawing.Detail(_detail, right - left + 1, top - bottom + 1, level == on, _levels.Count));
             if (asked != _picturesAsked || _closed) return;

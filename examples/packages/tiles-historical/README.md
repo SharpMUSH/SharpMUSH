@@ -2,9 +2,9 @@
 
 # Historical Tiles
 
-A classical coast, an industrial city and a front line, for painted World maps. It comes with the World map package.
+A classical coast, an industrial city and a front line, for World maps. It comes with the World map package.
 
-To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
 ```
 &MAP`TILES Westmarch=tiles-historical/middle-sea
@@ -18,6 +18,12 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+
+```
+&MAP`TILE here=<ground>
+```
+
 ## Middle Sea
 
 White houses, temples, vineyards, olive trees and harbours on a warm coast.
@@ -29,6 +35,8 @@ Palettes: Night, Dusk, Otherworld.
 For a sky effect: Gulls.
 
 Four places in a square are drawn as one large picture for: `temple`, `arena`.
+
+On a map of rooms: rooms are paved squares joined by roads, with villas, vines and cypresses between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -63,6 +71,8 @@ For a sky effect: Airships.
 
 Four places in a square are drawn as one large picture for: `station`.
 
+On a map of rooms: rooms are paved squares joined by streets, with brick terraces and lamps between them.
+
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
@@ -94,6 +104,8 @@ For a sky effect: Planes.
 
 Four places in a square are drawn as one large picture for: `hangar`.
 
+On a map of rooms: rooms are open places in the mud joined by trenches, with barbed wire between them.
+
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
@@ -110,9 +122,9 @@ Four places in a square are drawn as one large picture for: `hangar`.
 | `gun` | gun, battery, flak, artillery |
 | `camp` | camp, tents, headquarters |
 | `ruins` | ruins, ruin, rubble |
-| `village` | village, town, city, hamlet, settlement |
+| `village` | village, town, city, street, hamlet, settlement |
 | `rock` | mountain, mountains, rock, peak |
-| `airfield` | airfield, runway, plaza, square, paving, street |
+| `airfield` | airfield, runway, plaza, square, paving |
 | `parked` | plane, planes, aircraft |
 | `hangar` | hangar, warehouse, depot |
 | `trench` | trench, trenches, dugout |

@@ -1,0 +1,37 @@
+@using SharpMUSH.Library.API
+@inject WorldMapService Api
+@inject IStringLocalizer<SharedResource> Loc
+
+@* What the map's tile set draws one room as. *@
+@if (_grounds is not null)
+{
+    <h4 class="map-builder-subtitle">@Loc["NavMapRoomTile"]</h4>
+    <p class="map-note">@Loc["NavMapRoomTileHelp"]</p>
+    <MapTileChoice Value="@(Room.Tile ?? "")" ValueChanged="SetAsync" Unset="@Loc["NavMapRoomTileUnset"]" Grounds="_grounds" Shelf="Shelf" Tiles="Tiles" />
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapRoomDto Room { get; set; } = default!;
+    [Parameter, EditorRequired] public MapTilesDto Tiles { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private IReadOnlyList<TileGroundDto>? _grounds;
+    private string? _of;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_of == Tiles.Set) return;
+        _of = Tiles.Set;
+        _grounds = await Api.TileSetsAsync() is TileMapsResponse installed
+            ? installed.Sets.FirstOrDefault(set => string.Equals(set.Key, Tiles.Set, StringComparison.OrdinalIgnoreCase))?.Grounds
+            : null;
+    }
+
+    private Task SetAsync(string tile)
+    {
+        Plan.SetRoomTile(Room.Id, tile);
+        return OnChanged.InvokeAsync();
+    }
+}

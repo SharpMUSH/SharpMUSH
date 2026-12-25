@@ -18,6 +18,9 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 	/// <summary>What may fly or fall over the land, for a sky effect's <c>sprite</c>.</summary>
 	public IReadOnlyList<TilePaletteNameDto> Sky { get; init; } = [];
 
+	/// <summary>Whether it can draw a map of rooms.</summary>
+	public bool Rooms { get; init; }
+
 	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
 	public bool SuitsGame { get; init; }
 }
@@ -75,6 +78,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 {
 	/// <summary>The side of a tile in these pictures, in pixels: the set's own, or a half or a quarter of it for a map seen from far off.</summary>
 	public int Size { get; init; } = 16;
+
+	/// <summary>How many tiles there are to a cell of the map each way: 1 on a painted map, <see cref="TileRoomsSpec.Spacing"/> on a map of rooms.</summary>
+	public int CellTiles { get; init; } = 1;
 
 	/// <summary>Whether the pictures hold colours, for the browser to grade by the palette, instead of palette numbers.</summary>
 	public bool Smooth { get; init; }
@@ -235,6 +241,9 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 	/// <summary>What the plan draws terrain types as, where that changes; empty text for as the set decides, null for no change.</summary>
 	public IReadOnlyDictionary<string, string>? Types { get; init; }
 
+	/// <summary>What the plan draws rooms as, by dbref, where that changes. Empty text lets the room's type decide. Null for no change.</summary>
+	public IReadOnlyDictionary<string, string>? Rooms { get; init; }
+
 	/// <summary>The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>; null when it paints none.</summary>
 	public string? Ground { get; init; }
 }
@@ -263,6 +272,9 @@ public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Rig
 
 	/// <summary>The pictures the plan chooses for terrain types, as a JSON object by type; null when it changes none.</summary>
 	public string? Types { get; init; }
+
+	/// <summary>The pictures the plan chooses for rooms, as a JSON object by dbref; null when it changes none.</summary>
+	public string? Rooms { get; init; }
 
 	/// <summary>The reality to draw; null for the one the viewer chose last.</summary>
 	public string? Reality { get; init; }

@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Um conjunto de blocos desenha os lugares do mapa como imagens. Escolha um para vê-lo no mapa antes de aplicar.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>Um conjunto de blocos desenha as salas deste mapa como uma cidade ou como o interior de um prédio, com uma rua ou um corredor para cada saída. Escolha um para vê-lo no mapa antes de aplicar.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>Para o gênero do jogo</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Tirar o objeto do lugar {0}</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Imagem no mapa</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Escolha o prédio que fica ao lado desta sala ou o terreno em que a sala está.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>Conforme o tipo da sala</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>Desenhar {0} como: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>Desenhar {0} conforme o tipo da sala</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limites de entrada e saída</value>

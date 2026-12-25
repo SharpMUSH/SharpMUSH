@@ -75,6 +75,10 @@ internal sealed record CompassPlaces(IReadOnlyDictionary<string, (int X, int Y, 
 			.FirstOrDefault(step => step is not null);
 	}
 
+	/// <summary>Whether a tile set's picture of a square map of rooms shows <paramref name="exit"/> as a street: it leads the way it is named, to a room on the same level.</summary>
+	/// <param name="stray">Whether it is one of <see cref="Strays"/>.</param>
+	public static bool IsStreet(MapExitDto exit, bool stray) => !stray && exit.Destination is { } to && to != exit.Source && Direction(exit) is { Z: 0 };
+
 	/// <summary>
 	/// Places the rooms of <paramref name="map"/> one cell apart where that gives every exit its direction and every room a
 	/// cell of its own. Where it does not, a square map stretches its exits (<see cref="CompassLayout"/>); a hex map, whose

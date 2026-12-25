@@ -2,9 +2,9 @@
 
 # Fantasy Tiles
 
-Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for painted World maps. It comes with the World map package.
+Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for World maps. It comes with the World map package.
 
-To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
 ```
 &MAP`TILES Westmarch=tiles-fantasy/overworld
@@ -18,6 +18,12 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+
+```
+&MAP`TILE here=<ground>
+```
+
 ## Overworld
 
 Coasts, forests, hills and mountains with towns, castles and roads, in four seasons.
@@ -27,6 +33,8 @@ Coasts, forests, hills and mountains with towns, castles and roads, in four seas
 Palettes: Autumn, Winter, Night.
 
 For a sky effect: Gulls, Crows, Falling leaves, Snow.
+
+On a map of rooms: rooms are street corners in a town, joined by paved streets, with rows of cottages, gardens, lamps and boats between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -38,6 +46,24 @@ For a sky effect: Gulls, Crows, Falling leaves, Snow.
 | `forest` | forest, wood, woods, jungle |
 | `rock` | mountain, mountains, rock, peak |
 | `paving` | city, street, plaza, square, paving |
+| `home` | home, house, cottage, residence |
+| `shop` | shop, shops, store |
+| `bakery` | bakery, kitchen |
+| `apothecary` | apothecary, healer, alchemist |
+| `inn` | inn, tavern, pub |
+| `smithy` | smithy, forge, blacksmith |
+| `mill` | mill, windmill |
+| `temple` | temple, church, chapel, shrine |
+| `hall` | hall, town-hall, guildhall |
+| `market` | market, marketplace, bazaar |
+| `fountain` | fountain |
+| `well` | well |
+| `statue` | statue, monument |
+| `lighthouse` | lighthouse |
+| `boat` | boat, boats |
+| `lamps` | lamp, lamps |
+| `cottages` | cottages, houses |
+| `garden` | garden, gardens, farm |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
@@ -51,6 +77,8 @@ Painted land in full colour that blends from one ground into the next, for a map
 Palettes: Autumn, Winter, Night.
 
 For a sky effect: Gulls, Crows, Dragon, Falling leaves.
+
+On a map of rooms: rooms are street corners joined by roads, with houses and fenced plots between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -74,6 +102,8 @@ Caves with torches, lava, crystals and glowing mushrooms.
 ![Caves with torches, lava, crystals and glowing mushrooms.](shots/cavern.webp)
 
 For a sky effect: Bats, Dripping water.
+
+On a map of rooms: rooms are caves joined by tunnels, with solid rock around them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -100,6 +130,8 @@ Palettes: Torchlight, Frozen halls, Otherworld.
 For a sky effect: Bats, Wisps.
 
 Four places in a square are drawn as one large picture for: `throne`.
+
+On a map of rooms: rooms are stone chambers joined by corridors.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -138,6 +170,8 @@ For a sky effect: Petals, Cranes.
 
 Four places in a square are drawn as one large picture for: `castle`.
 
+On a map of rooms: rooms are street corners joined by paved streets, with houses, blossom trees and lanterns between them.
+
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
@@ -172,6 +206,8 @@ Palettes: Night, Fever, Otherworld.
 For a sky effect: Sky whales, Lanterns.
 
 Four places in a square are drawn as one large picture for: `watcher`, `island`.
+
+On a map of rooms: rooms are street corners joined by roads, with spiral houses between them.
 
 | Drawn as | Terrain types |
 |---|---|

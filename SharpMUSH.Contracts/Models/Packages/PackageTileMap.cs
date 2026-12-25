@@ -47,11 +47,56 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>What may fly or fall over the land (<c>sky:</c>): a map's sky effect names one.</summary>
 	public IReadOnlyList<TileSkySpec> Sky { get; init; } = [];
 
+	/// <summary>How a map of rooms joined by exits is drawn (<c>rooms:</c>, format 1.34); null when the set draws only painted maps.</summary>
+	public TileRoomsSpec? Rooms { get; init; }
+
 	/// <summary>Every picture the set names, each once, with its bytes once they have been read.</summary>
 	public IReadOnlyList<PackageTileFile> Files { get; init; } = [];
 
 	/// <summary>Whether every picture has been read from the package.</summary>
 	public bool Loaded => Files.All(file => file.Content is not null);
+}
+
+/// <summary>
+/// How a set draws a map of rooms joined by exits, a compass or coordinate map. Rooms are <see cref="Spacing"/> tiles apart.
+/// </summary>
+/// <param name="Room">The terrain type of a room that has no type, or one the set does not draw (<c>room:</c>).</param>
+/// <param name="Exit">The terrain type drawn between two rooms that an exit joins (<c>exit:</c>).</param>
+/// <param name="Around">The terrain types where there is no room (<c>around:</c>): the first, with patches of the second.</param>
+public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<string> Around)
+{
+	/// <summary>How many tiles there are from the middle of one room to the middle of the next.</summary>
+	public const int Spacing = 4;
+
+	/// <summary>How many tiles past the outermost rooms are drawn.</summary>
+	public const int Beyond = 4;
+
+	/// <summary>
+	/// Whether each room is a floor three tiles wide with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
+	/// point where streets meet, and buildings stand beside the streets (<c>layout: streets</c>).
+	/// </summary>
+	public bool Indoors { get; init; }
+
+	/// <summary>
+	/// The ids of the grounds whose picture stands beside the room, off the street (<c>buildings:</c>). The picture of any
+	/// other ground stands on the room itself.
+	/// </summary>
+	public IReadOnlyList<string> Buildings { get; init; } = [];
+
+	/// <summary>The ids of the grounds that fill all the land near the room, besides those with tiles of their own (<c>land:</c>).</summary>
+	public IReadOnlyList<string> Land { get; init; } = [];
+
+	/// <summary>The pictures of plain houses that fill the space left along the streets (<c>houses:</c>).</summary>
+	public IReadOnlyList<string> Houses { get; init; } = [];
+
+	/// <summary>The pictures that stand behind houses at the edge of a town (<c>gardens:</c>).</summary>
+	public IReadOnlyList<string> Gardens { get; init; } = [];
+
+	/// <summary>The small pictures at some street corners, such as lamps (<c>corners:</c>).</summary>
+	public IReadOnlyList<string> Corners { get; init; } = [];
+
+	/// <summary>The pictures that float beside a room of water, such as boats (<c>afloat:</c>).</summary>
+	public IReadOnlyList<string> Afloat { get; init; } = [];
 }
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>

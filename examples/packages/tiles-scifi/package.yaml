@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.1.0
+version: 1.2.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A star map, a space station, a frontier world and a neon city, for painted World maps.
+description: A star map, a space station, a frontier world and a neon city, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -47,7 +47,13 @@ tile_maps:
       - { id: hole, types: [black-hole, singularity], on: space, cover: [ { file: tiles/star-map/great-hole.png, frames: 4, landmark: true, light: [[0, -47, 90]], flame: { colour: "#ff9a4a", strength: 50, flicker: 10 } }, { file: tiles/star-map/holes.png, frames: 4, light: [[0, -23, 60]], flame: { colour: "#ff9a4a", strength: 50, flicker: 10 } } ] }
       - { id: fleet, types: [fleet, ship, ships], on: space, cover: [ { file: tiles/star-map/fleet.png, stray: 5 } ] }
     ways:
-      - { id: lane, types: [lane, route, road, path, trail], joins: [planet, giant, station, gate, star, moon], tiles: tiles/star-map/lane.png, rim: tiles/star-map/lane-rim.png, width: 6, turn: true }
+      - { id: lane, types: [lane, route, road, path, trail], joins: [planet, giant, station, gate, star, moon, asteroids, debris, hole, fleet], tiles: tiles/star-map/lane.png, rim: tiles/star-map/lane-rim.png, width: 6, turn: true }
+    # A map of rooms: a star, planet or station for each room, and a lane for each exit.
+    rooms:
+      layout: streets
+      room: space
+      exit: lane
+      around: [space, nebula]
     palettes:
       - { id: chart, name: Star chart, grade: { saturation: -90, shadows: "#0a1a30", highlights: "#8ad8ff", contrast: 15 } }
       - { id: ember, name: Dying stars, grade: { hue: -40, saturation: 10 }, light: { glow: 60, blur: 20 } }
@@ -95,6 +101,12 @@ tile_maps:
       - { id: wall, types: [wall, bulkhead, hull, mountain, rock], tiles: tiles/station/wall.png, texture: true, straight: true, cliff: tiles/station/face.png, bank: tiles/station/face.png, rim: tiles/station/rim-light.png }
     ways:
       - { id: strip, types: [path, road, tube, conduit], joins: [bridge, reactor, airlock, lift], tiles: tiles/station/strip.png, rim: tiles/station/strip-rim.png, width: 12, turn: true }
+    # A map of rooms: a compartment for each room, and a corridor for each exit.
+    rooms:
+      layout: indoors
+      room: corridor
+      exit: corridor
+      around: [wall, space]
     palettes:
       - { id: alert, name: Red alert, grade: { saturation: -45, brightness: -18, contrast: 10, shadows: "#4a0810", highlights: "#ffb0a0" }, light: { glow: 60, blur: 15 } }
       - { id: power-down, name: Power down, night: true, light: { glow: 45, blur: 20 } }
@@ -155,6 +167,16 @@ tile_maps:
     ways:
       - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13 }
       - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, turn: true }
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: paving
+      exit: road
+      around: [sand, scrub]
+      buildings: [wreck, village, city, port, base]
+      land: [hills, mesa, crystals]
+      houses: [domes]
+      gardens: [spires]
     palettes:
       - { id: night, name: Night, colours: tiles/frontier/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: ice, name: Ice world, grade: { hue: 175, saturation: -45, brightness: 14 }, light: { mist: 25, blur: 25 } }
@@ -199,6 +221,15 @@ tile_maps:
       - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, turn: true }
       - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, turn: true }
       - { id: rail, types: [rail, train, tram, metro], tiles: tiles/neon-city/rail.png, rim: tiles/neon-city/rail-rim.png, width: 16, turn: true }
+    # A map of rooms: streets between towers, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [wasteland]
+      buildings: [city, slum, bar, market, corp, pad, works]
+      houses: [towers, slums, bars]
+      corners: [lamp]
     palettes:
       - { id: rain, name: Wet night, grade: { hue: -14, saturation: 15, brightness: -10, contrast: 12 }, light: { glow: 70, mist: 30, blur: 30 } }
       - { id: dawn, name: Dawn, grade: { hue: 30, saturation: -15, brightness: 22 }, light: { mist: 25, blur: 25 } }

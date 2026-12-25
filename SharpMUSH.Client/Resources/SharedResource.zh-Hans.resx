@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>图块集把地图上的地点画成图片。选择一个即可在应用之前先在地图上查看效果。</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>图块集把此地图的房间画成城镇或建筑内部，每个出口画成一条街道或走廊。选择一个，可在应用前先在地图上查看。</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>适合本游戏类型</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>移除地点 {0} 上的物件</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>地图上的图片</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>选择此房间旁边的建筑，或房间所在的地面。</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>由房间类型决定</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>将 {0} 画为：{1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>按房间类型绘制 {0}</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>输入和输出限制</value>

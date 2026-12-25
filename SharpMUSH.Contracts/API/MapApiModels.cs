@@ -145,6 +145,12 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 	public string? Environment { get; init; }
 
 	/// <summary>
+	/// What a tile set draws the room as, whatever its kind: its <c>MAP`TILE</c>, the id of one of the set's grounds or a picture
+	/// as <c>TilePictureName</c> writes it; null when unset, or when the map has no tile set.
+	/// </summary>
+	public string? Tile { get; init; }
+
+	/// <summary>
 	/// The room's picture as the viewer may read it: its <c>IMAGE`BANNER</c>, else its <c>IMAGE</c>, as stored; null when
 	/// it has neither. The portal shows only a site path or an https URL.
 	/// </summary>

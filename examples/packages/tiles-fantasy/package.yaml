@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.1.0
+version: 1.2.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for painted World maps.
+description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -85,6 +85,99 @@ tile_maps:
         bank: tiles/overworld/quay.png
         rim: tiles/overworld/kerb-light.png
         rim_shade: tiles/overworld/kerb-dark.png
+      - id: home
+        types: [home, house, cottage, residence]
+        on: paving
+        cover:
+          - { file: tiles/overworld/home.png, shadow: cast, depth: 0.6, light: [[0, -4, 30]] }
+      - id: shop
+        types: [shop, shops, store]
+        on: paving
+        cover:
+          - { file: tiles/overworld/shop.png, shadow: cast, depth: 0.6, light: [[0, -4, 32]] }
+      - id: bakery
+        types: [bakery, kitchen]
+        on: paving
+        cover:
+          - { file: tiles/overworld/bakery.png, shadow: cast, depth: 0.6, light: [[0, -4, 32]] }
+      - id: apothecary
+        types: [apothecary, healer, alchemist]
+        on: paving
+        cover:
+          - { file: tiles/overworld/apothecary.png, shadow: cast, depth: 0.6, light: [[0, -4, 32]] }
+      - id: inn
+        types: [inn, tavern, pub]
+        on: paving
+        cover:
+          - { file: tiles/overworld/inn.png, shadow: cast, depth: 0.8, light: [[-10, -6, 34], [12, -6, 34]] }
+      - id: smithy
+        types: [smithy, forge, blacksmith]
+        on: paving
+        cover:
+          - { file: tiles/overworld/smithy.png, frames: 4, shadow: cast, depth: 0.6, light: [[13, -4, 34]] }
+      - id: mill
+        types: [mill, windmill]
+        on: grass
+        cover:
+          - { file: tiles/overworld/mill.png, frames: 4, shadow: cast, depth: 0.6, light: [[0, -6, 20]] }
+      - id: temple
+        types: [temple, church, chapel, shrine]
+        on: paving
+        cover:
+          - { file: tiles/overworld/temple.png, shadow: cast, depth: 0.8, light: [[0, -8, 40]] }
+      - id: hall
+        types: [hall, town-hall, guildhall]
+        on: paving
+        cover:
+          - { file: tiles/overworld/hall.png, frames: 4, shadow: cast, depth: 0.8, light: [[0, -8, 40], [0, -44, 20]] }
+      - id: market
+        types: [market, marketplace, bazaar]
+        on: paving
+        cover:
+          - { file: tiles/overworld/market.png, shadow: cast, light: [[-12, -6, 22], [12, -6, 22]] }
+      - id: fountain
+        types: [fountain]
+        on: paving
+        cover:
+          - { file: tiles/overworld/fountain.png, frames: 4, shadow: cast }
+      - id: well
+        types: [well]
+        on: paving
+        cover:
+          - { file: tiles/overworld/well.png, shadow: cast }
+      - id: statue
+        types: [statue, monument]
+        on: paving
+        cover:
+          - { file: tiles/overworld/statue.png, shadow: cast }
+      - id: lighthouse
+        types: [lighthouse]
+        on: sand
+        cover:
+          - { file: tiles/overworld/lighthouse.png, frames: 4, shadow: cast, light: [[0, -56, 44]] }
+      - id: boat
+        types: [boat, boats]
+        on: water
+        cover:
+          - { file: tiles/overworld/boat.png, frames: 4 }
+      - id: lamps
+        types: [lamp, lamps]
+        on: paving
+        cover:
+          - { file: tiles/overworld/lamp.png, chance: 0.5, shadow: cast, light: [[0, -14, 34]] }
+          - { file: tiles/overworld/sign.png, chance: 0.3, shadow: cast }
+          - { file: tiles/overworld/crate.png, shadow: cast }
+      - id: cottages
+        types: [cottages, houses]
+        on: paving
+        cover:
+          - { file: tiles/overworld/cottages.png, variants: 8, shadow: cast, depth: 0.5, light: [[0, -3, 15]] }
+      - id: garden
+        types: [garden, gardens, farm]
+        on: grass
+        cover:
+          - { file: tiles/overworld/vegetables.png, group: true, chance: 0.6 }
+          - { file: tiles/overworld/wheat.png, group: true }
     ways:
       - id: road
         types: [road, path, trail]
@@ -106,6 +199,18 @@ tile_maps:
         rim: tiles/overworld/bridge-rim.png
         width: 8
         turn: true
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: street
+      exit: road
+      around: [grass, forest]
+      buildings: [home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse]
+      land: [hills]
+      houses: [cottages]
+      gardens: [vegetables, wheat]
+      corners: [lamp, sign, crate]
+      afloat: [boat]
     palettes:
       - { id: autumn, name: Autumn, colours: tiles/overworld/autumn.png, light: { clouds: 15, mist: 10, blur: 30 } }
       - { id: winter, name: Winter, colours: tiles/overworld/winter.png, light: { mist: 20, blur: 30 } }
@@ -217,6 +322,15 @@ tile_maps:
         rim: tiles/land/bridge-rim.png
         width: 30
         turn: true
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: street
+      exit: road
+      around: [grass, forest]
+      buildings: [village, town]
+      land: [hills]
+      houses: [houses, plots]
     palettes:
       - { id: autumn, name: Autumn, grade: { hue: -28, saturation: 12, highlights: "#ffc46a", strength: 35 }, light: { clouds: 20, mist: 15, blur: 30 } }
       - { id: winter, name: Winter, grade: { saturation: -55, brightness: 25, highlights: "#e8f2ff", shadows: "#5a74a8", strength: 45 }, light: { mist: 25, blur: 30 } }
@@ -304,6 +418,12 @@ tile_maps:
         tiles: tiles/cavern/planks.png
         width: 9
         turn: true
+    # A map of rooms: a cave for each room, and a tunnel for each exit.
+    rooms:
+      layout: indoors
+      room: cave
+      exit: tunnel
+      around: [rock]
     sky:
       - { id: bat, name: Bats, file: tiles/cavern/bat.png, frames: 4, motion: flutter, speed: 2.4, height: 1.6 }
       - { id: drop, name: Dripping water, file: tiles/cavern/drop.png, motion: fall, speed: 6, height: 5 }
@@ -343,6 +463,12 @@ tile_maps:
     ways:
       - { id: bridge, types: [path, road, trail, bridge], over: [pit, lava, water], tiles: tiles/dungeon/bridge.png, rim: tiles/dungeon/bridge-rim.png, width: 14, turn: true }
       - { id: runner, types: [path, road, trail], joins: [throne, altar, stairs, door, portal], tiles: tiles/dungeon/slab-way.png, rim: tiles/dungeon/way-rim.png, width: 14, turn: true }
+    # A map of rooms: a chamber for each room, and a passage for each exit.
+    rooms:
+      layout: indoors
+      room: floor
+      exit: corridor
+      around: [wall]
     palettes:
       - { id: torchlight, name: Torchlight, night: true, light: { glow: 65, blur: 30 } }
       - { id: frozen, name: Frozen halls, grade: { hue: -30, saturation: -25, brightness: 14, shadows: "#182c48", highlights: "#e8f8ff" }, light: { mist: 20, blur: 25 } }
@@ -413,6 +539,18 @@ tile_maps:
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13 }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, turn: true }
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: street
+      exit: road
+      around: [grass, forest]
+      buildings: [village, shrine, gate, pagoda, castle, city]
+      land: [hills, cherry, maple, bamboo]
+      houses: [houses]
+      gardens: [cherry, maple]
+      corners: [lantern]
+      afloat: [lilies]
     palettes:
       - { id: night, name: Night, colours: tiles/blossom/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
@@ -473,6 +611,15 @@ tile_maps:
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, watcher, door, stairs], tiles: tiles/far-shores/road.png, rim: tiles/far-shores/road-rim.png, width: 13 }
       - { id: bridge, types: [road, path, trail], over: [water, void], joins: [village, paving, city], tiles: tiles/far-shores/bridge.png, rim: tiles/far-shores/bridge-rim.png, width: 13, turn: true }
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: street
+      exit: road
+      around: [grass, mushroom]
+      buildings: [door, stairs, watcher, village, city]
+      land: [hills, mushrooms, spires]
+      houses: [cottages]
     palettes:
       - { id: night, name: Night, colours: tiles/far-shores/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: fever, name: Fever, grade: { hue: 150, saturation: 10 }, light: { glow: 40, blur: 30 } }

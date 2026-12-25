@@ -86,6 +86,23 @@ public sealed partial class MapPictureService(
 	}
 
 	/// <summary>
+	/// Map <paramref name="number"/> as <paramref name="viewer"/> may see it, and the tile set that draws it. A map of rooms has the
+	/// places its set lays out for <paramref name="level"/>. Null when there is nothing to draw.
+	/// </summary>
+	/// <param name="change">Takes the rooms of a map of rooms and returns them as they are to be drawn; null to draw them as they are.</param>
+	private async Task<(TiledMap Map, TileSet Set)?> TiledAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLook look, int level, string? reality, CancellationToken ct,
+		Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? change = null)
+	{
+		if (await reader.TiledAsync(viewer, number, look, ct, reality) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet set) return null;
+		if (map.Land.Source is not RoomMapSource rooms) return (map, set);
+		if (set.Spec.Rooms is null) return null;
+		if (change is not null) rooms = await change(rooms, set);
+		var (laid, space) = rooms.On(level, set, map.Set.ToLowerInvariant(), map.Legend, map.Seed);
+		// The legend has already been applied to the rooms, and does not apply to the streets and houses between them.
+		return (map with { Land = map.Land with { Source = laid, Space = space }, Legend = new Dictionary<string, string>() }, set);
+	}
+
+	/// <summary>
 	/// The pictures that hold any place of <paramref name="window"/> on map <paramref name="number"/>, leaving out those with
 	/// nothing to draw. NotFound when it is no map of places <paramref name="viewer"/> may see, or no installed tile set
 	/// draws it.
@@ -100,9 +117,9 @@ public sealed partial class MapPictureService(
 	public async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
 		MapLook look, bool apart, CancellationToken ct, string? reality = null)
 	{
-		if (await reader.TiledAsync(viewer, number, look, ct, reality) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new NotFound();
+		if (await TiledAsync(reader, viewer, number, look, window.Level, reality, ct) is not var (map, found)) return new NotFound();
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
-		var edge = map.TriedEdge is not { } tried ? MapEdge.Of(effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
+		var edge = map.TriedEdge is not { } tried ? EdgeOf(map, found, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
@@ -133,6 +150,7 @@ public sealed partial class MapPictureService(
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
 		{
 			Size = set.Side,
+			CellTiles = map.Land.Source is RoomMapSource ? TileRoomsSpec.Spacing : 1,
 			Smooth = set.Smooth,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
@@ -150,8 +168,8 @@ public sealed partial class MapPictureService(
 	public async Task<Found<MapEffectsDto>> TryEffectsAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapEffectsRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await reader.TiledAsync(viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level)), ct, tried.Reality) is not TiledMap { Tried: true } map
-			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
+		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms), tried.Level, tried.Reality, ct) is not ({ Tried: true } map, var found)
+			|| Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var lending = new MapLending(map, set, tiles, ct);
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), null, ct);
@@ -276,6 +294,13 @@ public sealed partial class MapPictureService(
 		return await store.ReadAsync(name, ct) is { } bytes ? bytes : new NotFound();
 	}
 
+	/// <summary>The ground past the map's edge: that of its effects, or on a map of rooms with none, what the set puts between the rooms.</summary>
+	private static MapEdge? EdgeOf(TiledMap map, TileSet set, IReadOnlyList<MapEffectSpec> effects) =>
+		MapEdge.Of(effects) ?? (map.Land.Source is RoomMapSource && set.Spec.Rooms is { } rooms ? new(rooms.Indoors ? rooms.Around[^1] : rooms.Around[0], RoomsEdge) : null);
+
+	/// <summary>How many places of ground a map of rooms has past what is laid out.</summary>
+	private const int RoomsEdge = 2;
+
 	/// <summary>The ground past the map's edge, as <paramref name="set"/> draws it; null for none, or when the set does not draw it.</summary>
 	private static Fill? Filled(TiledMap map, TileSet set, TileLattice lattice, MapEdge? edge)
 	{
@@ -399,6 +424,7 @@ public sealed partial class MapPictureService(
 			places.Add(new(place.X, place.Y, place.Type, code));
 			grid[place.X, place.Y] = code;
 			if (await lending.ItemAsync(place) is >= 0 and var item) grid.Items[(place.X, place.Y)] = item;
+			else if (map.Land.Source is RoomMapSource rooms && rooms.Cleared(place.X, place.Y)) grid.Bare.Add((place.X, place.Y));
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();

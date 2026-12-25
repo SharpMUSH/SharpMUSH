@@ -415,13 +415,17 @@ public abstract class TileDrawing
 		private void Lay(int x, int y, int way)
 		{
 			var (cx, cy) = _d._lattice.Centre(x, y);
+			// A road that crosses paving, or goes on across a corner, does not turn off to the paving beside it.
+			var under = _d.BaseLayer(x, y);
+			var slants = _d._lattice.Around.Skip(_d._lattice.Sides).Any(step => _d._set.IsWay(_d._grid[x + step.X, y + step.Y]) && Joins(way, x + step.X, y + step.Y)
+				&& !_d._set.IsWay(_d._grid[x + step.X, y]) && !_d._set.IsWay(_d._grid[x, y + step.Y]));
 			var joined = 0;
 			for (var i = 0; i < _d._lattice.Around.Count; i++)
 			{
 				var (dx, dy) = _d._lattice.Around[i];
-				if (!Joins(way, x + dx, y + dy) || Passes(way, x, y, i)) continue;
+				if (!Leads(dx, dy) || Passes(way, x, y, i)) continue;
 				// Across a corner only where the two are not already joined around it.
-				if (i >= _d._lattice.Sides && (Joins(way, x + dx, y) || Joins(way, x, y + dy))) continue;
+				if (i >= _d._lattice.Sides && (Leads(dx, 0) || Leads(0, dy))) continue;
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
 				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
 				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : 0.8f;
@@ -430,6 +434,9 @@ public abstract class TileDrawing
 			}
 
 			if (joined == 0) Segment(cx, cy, 1, 0, 0, way);
+
+			bool Leads(int dx, int dy) => Joins(way, x + dx, y + dy)
+				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is null && (slants || _d._set.Grounds[code].Layer == under));
 		}
 
 		private void Segment(int cx, int cy, int dx, int dy, float part, int way)

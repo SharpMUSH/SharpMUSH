@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Et flissett tegner stedene på kartet som bilder. Velg et for å se det på kartet før du tar det i bruk.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>Et flissett tegner rommene på kartet som en by eller som en bygning sett innenfra, med en gate eller korridor for hver utgang. Velg et for å se det på kartet før du tar det i bruk.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>For spillets sjanger</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Fjern gjenstanden fra sted {0}</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Bilde på kartet</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Velg bygningen som står ved siden av rommet, eller grunnen rommet ligger på.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>Bestemt av romtypen</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>Tegn {0} som: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>Tegn {0} etter romtypen</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Grenser for inndata og utdata</value>

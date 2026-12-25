@@ -144,7 +144,7 @@
                 }
                 else
                 {
-                    <line class="map-edge @(edge.Route ? "map-edge--route" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
+                    <line class="map-edge @(edge.Route ? "map-edge--route" : edge.Street ? "map-edge--street" : null)" x1="@Num(edge.X1)" y1="@Num(edge.Y1)" x2="@Num(edge.X2)" y2="@Num(edge.Y2)"
                           marker-end="@(edge.OneWay ? $"url(#{ArrowId})" : null)" />
                 }
             }
@@ -281,7 +281,7 @@
             {
                 var here = room.Room.Id == Layout.Map.Here;
                 var movable = Movable(room);
-                <button type="button" class="map-room @(Pin(room) ? "map-room--pin" : null) @Fit(room) @(Editing && !room.Room.Editable ? "map-room--locked" : null) @(movable ? "map-room--movable" : null) @(room.Room.Id == Selected ? "map-room--selected" : null) @(here ? "map-room--here" : null)"
+                <button type="button" class="map-room @(Pin(room) ? "map-room--pin" : null) @(InTown(room) ? "map-room--town" : null) @Fit(room) @(Editing && !room.Room.Editable ? "map-room--locked" : null) @(movable ? "map-room--movable" : null) @(room.Room.Id == Selected ? "map-room--selected" : null) @(here ? "map-room--here" : null)"
                         style="@Box(room) @MapLegendStyle.Style(Kind(room))" aria-pressed="@(room.Room.Id == Selected ? "true" : "false")"
                         aria-label="@Label(room, here)" aria-describedby="@(movable ? HintId : null)"
                         aria-keyshortcuts="@(movable ? MoveKeys : null)"
@@ -444,6 +444,9 @@
     /// <summary>The narrowest a room is drawn, in pixels, with its name inside.</summary>
     private const double NameWidth = 44;
 
+    /// <summary>The narrowest a room in a drawn town is, in pixels, with its name on show: a narrower one shows it when pointed at.</summary>
+    private const double TownNameWidth = 120;
+
     /// <summary>The narrowest a room is drawn, in pixels, with its name on a label below it.</summary>
     private const double LabelWidth = 14;
 
@@ -506,11 +509,14 @@
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
 
+    /// <summary>The pictures that draw rooms and the streets between them, by column and row. A large map has them only around the view.</summary>
+    private HashSet<(int X, int Y)> _town = [];
+
     /// <summary>The places with something to say beyond their terrain, which are buttons; a room the map draws stands for its own.</summary>
     private List<MapCellDto> _marked = [];
 
     /// <param name="Bend">What the line curves toward when the map could not draw the exit the way it leads; null for a straight one.</param>
-    private sealed record Edge(double X1, double Y1, double X2, double Y2, bool OneWay, bool Route, (double X, double Y)? Bend);
+    private sealed record Edge(double X1, double Y1, double X2, double Y2, bool OneWay, bool Route, (double X, double Y)? Bend, bool Street);
 
     /// <summary>A graph map's ways on the level on show, and each as from, to, to know which have a way back.</summary>
     private List<MapLinkDto> _links = [];
@@ -561,7 +567,8 @@
         _rooms = [.. Layout.On(Level), .. Layout.Unplaced(Level)];
         _legend = Layout.Map.Legend.ToDictionary(entry => entry.Type);
         (_places, _walls, _panes) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls, cells.Panes) : ([], [], []);
-        _pictured = _places.Count > 0 && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
+        _town = Layout.Space is null && !Layout.IsGraph && Pictures is { CellTiles: > 1 } drawnRooms && drawnRooms.Level == Level ? [.. drawnRooms.Pictures.Select(picture => (picture.X, picture.Y))] : [];
+        _pictured = (_places.Count > 0 || _town.Count > 0) && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
             .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));
@@ -652,7 +659,7 @@
             // A one-way line stops at the edge of the room it points to, so the arrow shows.
             (double X, double Y)? bend = stray.Contains(pair) ? Bend(from, end) : null;
             if (oneWay) (x2, y2) = Toward(bend?.X ?? x1, bend?.Y ?? y1, end);
-            _edges.Add(new(x1, y1, x2, y2, oneWay, route.Contains(pair), bend));
+            _edges.Add(new(x1, y1, x2, y2, oneWay, route.Contains(pair), bend, !oneWay && straight.Contains(pair) && InTown(from) && InTown(end)));
         }
         // A curve may reach past the outermost rooms.
         foreach (var edge in _edges)
@@ -736,8 +743,16 @@
     /// <summary>What shows behind the map: the level's backdrop, when it has one.</summary>
     private string? Backdrop() => _pictured.Count > 0 && Pictures?.Effects?.Resolved().Css() is { } css ? $"background: {css};" : null;
 
-    /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it.</summary>
-    private bool Pin(MapPlacement room) => _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
+    /// <summary>Whether a tile set's picture shows <paramref name="room"/> and the ground around it.</summary>
+    private bool InTown(MapPlacement room)
+    {
+        if (_town.Count == 0 || !room.Placed || room.Region || Pictures is not { } pictures) return false;
+        var ((x, y), (left, top, across, down)) = (Centre(room), Layout.Pictures(pictures.Size));
+        return _town.Contains(((int)Math.Floor((x - left) / across / pictures.Side), (int)Math.Floor((y - top) / down / pictures.Side)));
+    }
+
+    /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it. So is every room a tile set draws.</summary>
+    private bool Pin(MapPlacement room) => InTown(room) || _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
 
     /// <summary>
     /// A zoom keeps the middle of the view where it was: the frame scrolls by as much as the drawing grew or shrank.
@@ -1017,7 +1032,7 @@
     private double DotSpacing => MapLayout.GraphRoom * Zoom is var room && room < 24 ? room * 2 : room / 2;
 
     /// <summary>Where <paramref name="room"/>'s name goes at this zoom: inside it (null), on a label below, or nowhere.</summary>
-    private string? Fit(MapPlacement room) => Pin(room) ? null : ((room.Width - 2 * Inset) * Zoom) switch
+    private string? Fit(MapPlacement room) => Pin(room) ? InTown(room) && room.Width * Zoom < TownNameWidth ? "map-room--tiny" : null : ((room.Width - 2 * Inset) * Zoom) switch
     {
         < LabelWidth => "map-room--tiny",
         < NameWidth => "map-room--small",

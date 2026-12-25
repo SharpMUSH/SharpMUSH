@@ -104,6 +104,12 @@ Two version numbers matter:
   marker: a picture from any installed tile set, or your own PNG, GIF or WebP image, which may be animated. On the World
   map, open the room you are in and choose Change your marker. Only you see your marker. With reduced motion it stands
   still. The attributes are ``PREF`PORTAL`MAP`MARKER`` and ``PREF`PORTAL`MAP`MARKER_SIZE``. See `help preferences map`.
+- Tile sets draw compass and coordinates maps too. The rooms and exits become a town with streets, houses and gardens, or
+  the inside of a cave, a manor or a space station. A room is drawn as the type in its `ENVIRONMENT`, and in Edit map a
+  builder can choose another building, ground or picture for it, kept in ``MAP`TILE`` on the room. All eighteen sets that
+  come with the World map can draw rooms, and Overworld has new buildings: an inn, a smithy, shops, a temple, a town hall,
+  a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
+  `mapimage()` draws these maps for softcode. See `help world tiles rooms`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a

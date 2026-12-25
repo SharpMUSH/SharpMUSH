@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.1.0
+version: 1.2.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A classical coast, an industrial city and a front line, for painted World maps.
+description: A classical coast, an industrial city and a front line, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -82,6 +82,18 @@ tile_maps:
       - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13 }
       - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15 }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, turn: true }
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [grass, forest]
+      buildings: [ruins, village, city, temple, arena]
+      land: [hills, cypress]
+      houses: [villas]
+      gardens: [vines]
+      corners: [cypress]
+      afloat: [ship]
     palettes:
       - { id: night, name: Night, colours: tiles/middle-sea/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: dusk, name: Dusk, grade: { hue: -10, saturation: 12, brightness: -8 }, light: { glow: 40, blur: 30 } }
@@ -148,6 +160,16 @@ tile_maps:
       - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15 }
       - { id: track, types: [road, path, trail], joins: [village], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12 }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, turn: true }
+    # A map of rooms: streets of terraces, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [grass, forest]
+      buildings: [village, city, works, clock, station]
+      land: [hills]
+      houses: [terraces]
+      corners: [lamp]
     palettes:
       - { id: night, name: Night, colours: tiles/steamworks/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: smog, name: Smog, grade: { saturation: -30, hue: -12, contrast: -10 }, light: { mist: 45, blur: 30 } }
@@ -196,7 +218,7 @@ tile_maps:
       - { id: gun, types: [gun, battery, flak, artillery], on: grass, cover: [ { file: tiles/front-line/gun.png, shadow: cast, depth: tiles/front-line/gun-depth.png } ] }
       - { id: camp, types: [camp, tents, headquarters], on: grass, cover: [ { file: tiles/front-line/camp.png, variants: 2, shadow: cast, depth: tiles/front-line/camp-depth.png } ] }
       - { id: ruins, types: [ruins, ruin, rubble], on: mud, cover: [ { file: tiles/front-line/ruins.png, variants: 6, shadow: cast, depth: tiles/front-line/ruins-depth.png, stray: 2, smoke: { at: [[0, -20], null, null, null, [0, -20], null], colour: "#3c3836", strength: 70, size: 1.3, rise: 3 } } ] }
-      - { id: village, types: [village, town, city, hamlet, settlement], on: grass, cover: [ { file: tiles/front-line/houses.png, variants: 6, shadow: cast, depth: tiles/front-line/houses-depth.png, stray: 2, light: [[0, -4, 40]], smoke: { at: [[8, -48], null, null, [-8, -48], null, null], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: village, types: [village, town, city, street, hamlet, settlement], on: grass, cover: [ { file: tiles/front-line/houses.png, variants: 6, shadow: cast, depth: tiles/front-line/houses-depth.png, stray: 2, light: [[0, -4, 40]], smoke: { at: [[8, -48], null, null, [-8, -48], null, null], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
       - id: rock
         types: [mountain, mountains, rock, peak]
         tiles: tiles/front-line/rock.png
@@ -205,13 +227,22 @@ tile_maps:
         cover:
           - { file: tiles/front-line/peaks.png, variants: 3, shadow: cast, depth: tiles/front-line/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/front-line/crags.png, variants: 3, shadow: cast, depth: tiles/front-line/crags-depth.png, between: true, soft: 25 }
-      - { id: airfield, types: [airfield, runway, plaza, square, paving, street], tiles: tiles/front-line/runway.png, texture: true, straight: true, rim: tiles/front-line/kerb.png }
+      - { id: airfield, types: [airfield, runway, plaza, square, paving], tiles: tiles/front-line/runway.png, texture: true, straight: true, rim: tiles/front-line/kerb.png }
       - { id: parked, types: [plane, planes, aircraft], on: airfield, cover: [ { file: tiles/front-line/parked.png, variants: 2, shadow: cast, depth: tiles/front-line/parked-depth.png } ] }
       - { id: hangar, types: [hangar, warehouse, depot], on: airfield, cover: [ { file: tiles/front-line/hangar.png, landmark: true, shadow: cast, depth: tiles/front-line/hangar-depth.png }, { file: tiles/front-line/bunker.png, shadow: cast, depth: tiles/front-line/bunker-depth.png } ] }
     ways:
       - { id: trench, types: [trench, trenches, dugout], tiles: tiles/front-line/trench.png, rim: tiles/front-line/bags.png, joins: [bunker], width: 14, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, airfield, camp], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14 }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village], tiles: tiles/front-line/bridge.png, rim: tiles/front-line/bridge-rim.png, width: 15, turn: true }
+    # A map of rooms: trenches between the rooms, with guns, tanks and buildings beside the rooms that have them.
+    rooms:
+      layout: streets
+      room: mud
+      exit: trench
+      around: [mud, field]
+      buildings: [tanks, bunker, gun, camp, ruins, village, parked, hangar]
+      land: [hills, crater]
+      corners: [wire]
     palettes:
       - { id: night, name: Night, colours: tiles/front-line/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: newsreel, name: Newsreel, grade: { saturation: -95, contrast: 18, shadows: "#1c1814", highlights: "#f4ead8" } }

@@ -65,6 +65,34 @@ public class TileMapPackageTests
 			.Because(string.Join("\n", Errors(Manifest().Replace(good, bad))));
 
 	[Test]
+	public async Task ASetMaySayHowMapsOfRoomsAreDrawn()
+	{
+		var town = Parse(Manifest(sets: RoomsSet())).Expect<ParsedPackageManifest>();
+		var house = Parse(Manifest(sets: RoomsSet(indoors: true))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single().Rooms!;
+
+		await Assert.That(town.Warnings).IsEmpty();
+		var rooms = town.Manifest.PackagedTileMaps.Single().Rooms!;
+		await Assert.That((rooms.Indoors, rooms.Room, rooms.Exit, string.Join(' ', rooms.Around), rooms.Buildings.Single(), rooms.Houses.Single()))
+			.IsEqualTo((false, "mountain", "road", "grass forest", "village", "house"));
+		await Assert.That(house.Indoors).IsTrue();
+		await Assert.That(Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single().Rooms).IsNull();
+	}
+
+	[Test]
+	[Arguments("{ room", "{ layout: caves, room", "'caves' is not a layout: it is 'streets' or 'indoors'.")]
+	[Arguments("room: mountain", "room: moon", "'room' needs a terrain type this set draws, not 'moon'.")]
+	[Arguments("exit: road", "exit: river", "'exit' needs a terrain type this set draws, not 'river'.")]
+	[Arguments("around: [grass, forest]", "around: []", "'around' needs one or two terrain types.")]
+	[Arguments("buildings: [village]", "buildings: [house]", "'house' is not a ground of this set.")]
+	[Arguments("houses: [house]", "houses: [shed]", "'shed' is not a picture that stands on one of the set's grounds.")]
+	public async Task AMistakeInTheRulesForRoomsIsNamed(string good, string bad, string message)
+	{
+		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
 	public async Task ShadowAndFloatAreNotUsedTogetherAndDepthIsANumberOrAPicture()
 	{
 		TileCoverSpec Trees(string keys) => Parse(Manifest().Replace("shadow: cast", keys)).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()

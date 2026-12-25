@@ -1,4 +1,5 @@
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Portal.Maps;
 
 namespace SharpMUSH.Plugins.Map3D;
@@ -16,7 +17,11 @@ public sealed record Drawing(string Id, string Kind, IReadOnlyList<MapViewLevel>
 /// <param name="Token">The custom property of the tone the map's legend gives its kind, or null.</param>
 /// <param name="Picture">The picture it takes its colour from where the map gives it none; null for a room with a tone.</param>
 public sealed record DrawnRoom(string Id, string Name, double X, double Y, double W, double H, int Level, bool Placed, int People,
-	string? Token, string? Svg, string? Glyph, string? Picture = null);
+	string? Token, string? Svg, string? Glyph, string? Picture = null)
+{
+	/// <summary>Whether it is a map inside this one.</summary>
+	public bool Region { get; init; }
+}
 
 /// <param name="Both">An exit leads back the other way too; otherwise the line carries an arrow.</param>
 public sealed record DrawnExit(string A, string B, bool Both, bool Over = false);
@@ -34,7 +39,11 @@ public sealed record DrawnKind(string Type, string Label, string? Token, string?
 /// <param name="Types">The terrain types they draw.</param>
 /// <param name="Effects">The level's own light, fog, darkness and creatures; null for none.</param>
 public sealed record DrawnPictures(double X, double Y, double Across, double Down, int Side, bool Smooth, MapPaletteDto Palette,
-	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures, MapStandingDto? Standing, MapEffectsDto? Effects, IReadOnlyList<int>? Edge);
+	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures, MapStandingDto? Standing, MapEffectsDto? Effects, IReadOnlyList<int>? Edge)
+{
+	/// <summary>Whether they draw a map of rooms, with a street for each exit.</summary>
+	public bool Rooms { get; init; }
+}
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
 public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IReadOnlyList<int> Cells, IReadOnlyList<DrawnName> Names,
@@ -121,7 +130,10 @@ public static class MapDrawing
 			var (svg, glyph) = Icon(host, kind?.Icon);
 			var token = host.ToneToken(kind?.Tone);
 			return new DrawnRoom(room.Room.Id, room.Room.Name, room.X, room.Y, room.Width, room.Height, room.Level, room.Placed,
-				room.Room.People.Count, token, svg, glyph, token is null ? PictureUrl(room.Room.Picture) : null);
+				room.Room.People.Count, token, svg, glyph, token is null ? PictureUrl(room.Room.Picture) : null)
+			{
+				Region = room.Region,
+			};
 		}).ToList();
 		var picture = map.Map.Kind == MapKinds.Graph && map.Size is [> 0 and var width, > 0 and var height, ..]
 			? new DrawnPicture(PictureUrl(map.Backdrop), width, height)
@@ -202,8 +214,22 @@ public static class MapDrawing
 		double Side(int places) => Math.Ceiling((double)places * wanted / MapPicturesDto.PictureSide);
 	}
 
+	/// <summary>The tiles to read a level's pictures over on a map of rooms, around the room chosen or the reader's own; null when no room is on it.</summary>
+	public static (int Left, int Bottom, int Right, int Top)? Town(MapViewState state, int level)
+	{
+		if (state.Map.Map.Kind == MapKinds.Graph) return null;
+		var rooms = state.Rooms.Where(room => room.Level == level && room.Placed && !room.Region).ToList();
+		var middle = rooms.FirstOrDefault(room => room.Room.Id == state.Room) ?? rooms.FirstOrDefault(room => room.Room.Id == state.Map.Here);
+		return RoomTiles.Window([.. rooms.Select(Cells)], middle is null ? null : Cells(middle) is var (left, bottom, _, _) ? (left, bottom) : null);
+
+		static (int, int, int, int) Cells(MapViewRoom room) => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height);
+	}
+
 	public static DrawnPictures Pictures(MapViewPictures read) => new(read.X, read.Y, read.Across, read.Down, read.Pictures.Side, read.Pictures.Smooth,
-		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing, read.Pictures.Effects, read.Pictures.Edge);
+		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing, read.Pictures.Effects, read.Pictures.Edge)
+	{
+		Rooms = read.Pictures.CellTiles > 1,
+	};
 
 	/// <summary>The palette the map asks for, for this reader.</summary>
 	public static MapPaletteDto Palette(MapPicturesDto pictures) =>

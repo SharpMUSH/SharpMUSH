@@ -792,7 +792,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality, string Ground, MapExploredDto? Explored);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality, string Ground, string RoomTiles, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -951,7 +951,13 @@
     /// <param name="again">Read them even when those here hold the view: they are of another reality.</param>
     private async Task ReadCellsAsync(bool again = false)
     {
-        if (_layout is null || Id is not { } id || _view is not { } view) return;
+        if (_layout is null || Id is not { } id) return;
+        if (_view is not { } view)
+        {
+            // A map of rooms has pictures of its rooms before the frame reports its view.
+            if (Shown.Space is null) FreshenPictures();
+            return;
+        }
         var (asked, level) = (++_cellsAsked, _level);
         if ((again || !Shown.Holds(_cells, level, view)) && Shown.Window(view) is var (left, bottom, right, top)
             && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
@@ -1014,6 +1020,7 @@
             Items = read.Items.Length == 0 ? null : read.Items,
             Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
             Types = read.Types.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Types),
+            Rooms = read.RoomTiles.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.RoomTiles),
         });
         if (asked != _effectsAsked) return;
         // What was there stays when the game does not answer; the next change asks again.
@@ -1072,7 +1079,11 @@
         // Asked first, so that what is read below is the map and the plan of one moment.
         var density = _density ??= await DensityAsync();
         if (_editing) await KindsAsync();
-        if (View is not null || Id is not { } id || _layout is null || _cells is not { } cells || cells.Level != _level) return;
+        if (View is not null || Id is not { } id || _layout is null) return;
+        // A map of rooms has no stored places: its tile set draws the rooms of the level.
+        var cells = _cells;
+        var over = cells is null ? _layout.RoomWindow(_level, _view) : cells.Level == _level ? (cells.Left, cells.Bottom, cells.Right, cells.Top) : null;
+        if (over is not { } window) return;
         if (Tiles?.Set is not { } set)
         {
             // Pictures still on their way are dropped too, or they would come back over the plain map.
@@ -1083,11 +1094,11 @@
             return;
         }
         var stored = _layout.Map.Tiles!;
-        var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(density), set,
-            Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, _kinds ?? MapEffectKinds.BuiltIn) : null,
-            _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
+        var read = new PictureRead(id, _level, window, Detail(density), set,
+            Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, _level, _kinds ?? MapEffectKinds.BuiltIn) : null,
+            _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(_level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
             _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
-            _editing && _plan is not null ? _plan.Ground(cells).Write() : "", cells.Explored);
+            _editing && _plan is not null && cells is not null ? _plan.Ground(cells).Write() : "", _editing && _plan is not null ? _plan.RoomTiles() : "", cells is null ? _layout.Map.Rooms : null, cells?.Explored);
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
@@ -1096,10 +1107,10 @@
         (_picturesOf, var asked) = (read, ++_picturesAsked);
         var changed = set == stored.Set ? null : set;
         var result = read.Ground.Length == 0
-            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, reality: read.Reality)
-            : await Maps.TryPicturesAsync(id, new(read.Level, cells.Left, cells.Bottom, cells.Right, cells.Top, read.Detail, read.Ground)
+            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, reality: read.Reality, rooms: read.RoomTiles)
+            : await Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, read.Ground)
             {
-                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Reality = read.Reality,
+                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Rooms = NullIfEmpty(read.RoomTiles), Reality = read.Reality,
             });
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;

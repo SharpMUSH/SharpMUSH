@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>En rutuppsättning ritar kartans platser som bilder. Välj en för att se den på kartan innan du använder den.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>En rutuppsättning ritar kartans rum som en stad eller som insidan av en byggnad, med en gata eller korridor för varje utgång. Välj en för att se den på kartan innan du använder den.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>För spelets genre</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Ta bort föremålet från plats {0}</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Bild på kartan</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Välj byggnaden som står bredvid rummet, eller marken som rummet ligger på.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>Bestäms av rummets typ</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>Rita {0} som: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>Rita {0} efter rummets typ</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Gränser för in- och utdata</value>

@@ -5,7 +5,7 @@ public static class TestWorldFiles
 {
 	public static void Delete(string world)
 	{
-		foreach (var directory in new[] { world, world + ".backups", world + ".dataprotection-keys", world + ".imports" }.Where(Directory.Exists))
+		foreach (var directory in new[] { world, world + ".backups", world + ".dataprotection-keys", world + ".imports", world + ".map-pictures" }.Where(Directory.Exists))
 			Directory.Delete(directory, recursive: true);
 		File.Delete(world + ".engine.lock");
 	}

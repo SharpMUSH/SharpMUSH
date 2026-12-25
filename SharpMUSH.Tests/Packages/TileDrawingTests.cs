@@ -362,6 +362,34 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoadAcrossPavingDoesNotTurnOffIntoIt()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("joins: [village]", "joins: [village, rock]"));
+
+		// Rock on every side of a road that goes up to the right, one place across and one up at a time.
+		var above = Shown(set, Draw(set, MapSpaces.Square, -2, -12, 4, 3, land: (x, y) => x == y ? "road" : "mountain"), 4, 3).ToList();
+		var ending = Shown(set, Draw(set, MapSpaces.Square, 11, -2, 3, 4, land: (x, y) => (x, y) == (0, 0) ? "road" : x == 1 && y == 0 ? "mountain" : "grass"), 3, 4).ToList();
+
+		await Assert.That(above).DoesNotContain(TileMapFixture.Road);
+		await Assert.That(ending).Contains(TileMapFixture.Road).Because("a road over grass leads up to paving at its end");
+	}
+
+	[Test]
+	public async Task NothingStandsOnAPlaceThatIsCleared()
+	{
+		var set = await TileMapFixture.CompiledAsync();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, -8, -16, 16, 16);
+		grid[0, 0] = set.Code("village");
+		var house = Shown(set, TileDrawing.Draw(set, lattice, grid, 0, -8, -16, 16, 16), 16, 16).ToList();
+		grid.Bare.Add((0, 0));
+		var bare = Shown(set, TileDrawing.Draw(set, lattice, grid, 0, -8, -16, 16, 16), 16, 16).ToList();
+
+		await Assert.That(house).Contains(TileMapFixture.House);
+		await Assert.That(bare).DoesNotContain(TileMapFixture.House);
+	}
+
+	[Test]
 	public async Task ARoadLeadsIntoTheHouseAheadWhenOnlyAPathRunsBesideIt()
 	{
 		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("    palettes:", "      - { id: path, types: [path], tiles: t/bridge.png, width: 8 }\n    palettes:"));

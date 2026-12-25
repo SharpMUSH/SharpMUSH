@@ -34,9 +34,10 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
@@ -168,8 +169,46 @@ public partial class PackageManifestService
 				Palettes = palettes,
 				Light = Light(entry, path),
 				Sky = sky,
+				Rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways),
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
+		}
+
+		/// <summary>How maps of rooms are drawn. Every type, ground and picture it names must be one the set has.</summary>
+		private TileRoomsSpec Rooms(Dictionary<string, object?> entry, string path, IReadOnlyList<TileGroundSpec> grounds, IReadOnlyList<TileWaySpec> ways)
+		{
+			var land = grounds.SelectMany(ground => ground.Types).ToHashSet(StringComparer.Ordinal);
+			var drawn = land.Concat(ways.SelectMany(way => way.Types)).ToHashSet(StringComparer.Ordinal);
+			var ids = grounds.Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
+			var pictures = grounds.SelectMany(ground => ground.Cover).Select(cover => Path.GetFileNameWithoutExtension(cover.File).ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+			var layout = Text(entry, "layout")?.ToLowerInvariant() ?? "streets";
+			if (layout is not ("streets" or "indoors")) Error($"{path}.layout", $"'{layout}' is not a layout: it is 'streets' or 'indoors'.");
+			var around = Named("around", land, "a type of ground this set draws");
+			if (around.Count is 0 or > 2) Error($"{path}.around", "'around' needs one or two terrain types.");
+			return new(One("room", land), One("exit", drawn), around)
+			{
+				Indoors = layout == "indoors",
+				Buildings = Named("buildings", ids, "a ground of this set"),
+				Land = Named("land", ids, "a ground of this set"),
+				Houses = Named("houses", pictures, "a picture that stands on one of the set's grounds"),
+				Gardens = Named("gardens", pictures, "a picture that stands on one of the set's grounds"),
+				Corners = Named("corners", pictures, "a picture that stands on one of the set's grounds"),
+				Afloat = Named("afloat", pictures, "a picture that stands on one of the set's grounds"),
+			};
+
+			string One(string key, HashSet<string> known)
+			{
+				var type = Text(entry, key)?.ToLowerInvariant() ?? "";
+				if (!known.Contains(type)) Error($"{path}.{key}", $"'{key}' needs a terrain type this set draws, not '{type}'.");
+				return type;
+			}
+
+			List<string> Named(string key, HashSet<string> known, string what)
+			{
+				var names = Types(entry, key, path);
+				foreach (var name in names.Where(name => !known.Contains(name))) Error($"{path}.{key}", $"'{name}' is not {what}.");
+				return names;
+			}
 		}
 
 		private IReadOnlyList<string> Genres(Dictionary<string, object?> entry, string path)
