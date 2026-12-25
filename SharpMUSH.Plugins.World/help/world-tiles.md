@@ -155,20 +155,20 @@ A picture whose package is gone is not drawn; the place stays as it was.
 
 ## Your own pictures
 
-A map can bring pictures of its own. In the portal, upload one under Items, This map's own pictures. Each is kept in `` MAP`PICTURES`<name> `` on the map as a JSON object, and an item names it `own/<name>`:
+In the portal, upload one under Items. Each is a JSON object in `` MAP`PICTURES`<name> `` on the map, and an item names it `own/<name>`:
 
 - `picture`: the file in the media library, `/api/wiki-assets/...`
 - `tiles`: how many places wide it is, 0.25 to 6; 1 when left out
 - `name`: what the list calls it
-- `category`: the category the list has it under: `ground`, `water`, `roads`, `plants`, `rocks`, `homes`, `buildings`, `monuments`, `furniture`, `vehicles`, `objects` or `space`. Without one it is under Other
-- `tags`: up to 12 words to find it by, as a list. A tag has at most 24 letters, digits and hyphens
+- `category`: `ground`, `water`, `roads`, `plants`, `rocks`, `homes`, `buildings`, `monuments`, `furniture`, `vehicles`, `objects` or `space`
+- `tags`: a list of up to 12 words to find it by, each at most 24 letters, digits and hyphens
 - `frames`: 2 or 4 when the file has that many pictures under each other, shown in turn
-- `depth`: how many tiles deep it is in the 2.5D and 3D views, from 0 to 3. The default is 0, a flat picture. A picture with a depth has a front wall and a flat roof
-- `depth_picture`: the address of a grey copy of the picture in the media library, for a shape other than a wall and a roof. Black parts are at the front, and white parts are `depth` tiles back, or 1 when `depth` is left out
+- `depth`: how many tiles deep it is in the 2.5D and 3D views, 0 to 3. At 0, the default, it is flat; otherwise it has a front wall and a flat roof
+- `depth_picture`: a grey copy of the picture in the media library, for a shape other than a wall and a roof. Black is at the front, and white is `depth` tiles back, or 1 when `depth` is left out
 - `float`: how many tiles above the ground it is, 0 to 4
 
 ```sharp
-> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","tiles":2,"name":"Balloon","category":"vehicles","tags":["flying"],"float":1.25}
+> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","category":"vehicles","tags":["flying"],"float":1.25}
 > @world/data/merge Isle/6,4={"render":{"tile":"own/balloon"}}
 ```
 
@@ -178,7 +178,7 @@ Isle/MAP`PICTURES`BALLOON - Set.
 Set the data of 6,4,0.
 ```
 
-A PNG, GIF or WebP with a see-through background looks best. A map may have 100.
+Use a PNG, GIF or WebP with a see-through background. A map can have 100.
 
 ## Palettes
 
