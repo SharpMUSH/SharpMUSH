@@ -1285,6 +1285,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find("canvas.map-pictures").GetAttribute("aria-hidden")).IsEqualTo("true");
 		await Assert.That(_api.PicturesAsked).All(asked => !asked.Contains("tiles=") && !asked.Contains("seed="))
 			.Because("the map's own settings are the game's to read");
+		await Assert.That(cut.FindAll(".map-box")).IsNotEmpty().And.All(box => box.ClassList.Contains("map-box--pictured"))
+			.Because("a filled room would hide the picture of its place");
 	}
 
 	[Test]
@@ -3025,11 +3027,13 @@ public class MapLayoutTests
 			[new("#1", "Gate", [5, 5, 0], null), new("#2", "Road", null, null), new("#3", "Loft", null, null)],
 			[Exit(10, "n", "#1", "#2"), Exit(11, "up", "#2", "#3")]));
 		var hall = new MapLayout(Map(MapKinds.Coordinates, [new("#1", "Hall", [2, 3, 0], [2, 3])], []));
+		var yard = new MapLayout(Map(MapKinds.Coordinates, [new("#1", "Yard", [0, 0, 0], [1, 1])], []));
 		var square = new MapLayout(Map(MapKinds.Graph, [new("#1", "Square", [200, 100], null)], []));
 
 		await Assert.That(compass.Spot(compass.Rooms["#2"])).IsEqualTo((5.0, 6.0, 0)).Because("Road has no cell stored; its exit puts it there");
 		await Assert.That(compass.Spot(compass.Rooms["#3"])).IsEqualTo((5.0, 6.0, 1));
 		await Assert.That(hall.Spot(hall.Rooms["#1"])).IsEqualTo((2.0, 3.0, 0)).Because("a room's spot is its south-west cell");
+		await Assert.That(double.IsNegative(yard.Spot(yard.Rooms["#1"]).Y)).IsFalse().Because("the Y field would show -0");
 		await Assert.That(square.Spot(square.Rooms["#1"])).IsEqualTo((200.0, 100.0, 0));
 	}
 

@@ -1284,6 +1284,7 @@
         "map-box",
         room.Placed ? null : "map-box--unplaced",
         room.Region ? "map-box--region" : null,
+        _pictured.Count > 0 && _places.Count > 0 ? "map-box--pictured" : null,
         room.Room.Id == Layout.Map.Here || room.Room.Id == Layout.Map.HereRegion ? "map-box--here" : null,
         room.Room.Id == Selected ? "map-box--selected" : null,
         Route?.Any(step => step.Destination == room.Room.Id) == true ? "map-box--route" : null,

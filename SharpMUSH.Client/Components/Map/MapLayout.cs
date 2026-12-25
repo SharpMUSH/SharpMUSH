@@ -156,7 +156,8 @@ public sealed class MapLayout
 		{ Placed: false } => (0, 0, room.Level),
 		_ when IsGraph => (room.X + room.Width / 2, room.Y + room.Height / 2, room.Level),
 		_ when IsHex => HexSpot(room),
-		_ => (Math.Round(room.X / Cell), Math.Round(-(room.Y + room.Height) / Cell), room.Level),
+		// Adding zero turns the -0 of a room on the axis, which a field would show, into 0.
+		_ => (Math.Round(room.X / Cell) + 0.0, Math.Round(-(room.Y + room.Height) / Cell) + 0.0, room.Level),
 	};
 
 	private (double X, double Y, int Z) HexSpot(MapPlacement room)

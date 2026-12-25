@@ -125,6 +125,7 @@ Two version numbers matter:
   the page scrolls. The controls beside the map are in tabs: Selection, Items, Land, Explored and Map. A name, a position, a
   size or a side joins the plan when you leave its field, without a button for each one. The Map tab has the map's settings
   in sections that open and close: name and size, tile set and colours, light and weather, legend, and sight.
+- On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
   its name is marked and always shown, and what is under the pointer has a thin outline. Walls are lighter than an
