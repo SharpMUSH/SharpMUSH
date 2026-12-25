@@ -7127,7 +7127,7 @@
     <value>Primijeni promjene ({0})</value>
   </data>
   <data name="NavMapApplyNote" xml:space="preserve">
-    <value>Svaka naredba radi kao ti, s tvojim ovlastima, redom kako je prikazano. Korak koji ne uspije zaustavlja ostatak.</value>
+    <value>Svaka se naredba izvršava u vaše ime, s vašim ovlastima, redom kako je prikazano. Korak koji ne uspije zaustavlja ostatak.</value>
   </data>
   <data name="NavMapBackToMap" xml:space="preserve">
     <value>Natrag na kartu</value>
@@ -7172,10 +7172,10 @@
     <value>Uredi kartu</value>
   </data>
   <data name="NavMapEditNote" xml:space="preserve">
-    <value>Igrači ne vide ništa dok ne primijeniš.</value>
+    <value>Igrači ne vide ništa dok ne primijenite promjene.</value>
   </data>
   <data name="NavMapEditing" xml:space="preserve">
-    <value>Uređuješ {0}.</value>
+    <value>Uređujete {0}.</value>
   </data>
   <data name="NavMapExitBack" xml:space="preserve">
     <value>Izlaz natrag</value>
@@ -7184,7 +7184,7 @@
     <value>Naziv izlaza ne smije sadržavati , = [ ] % ni \.</value>
   </data>
   <data name="NavMapExitEmpty" xml:space="preserve">
-    <value>Daj ime svakom izlazu.</value>
+    <value>Dajte ime svakom izlazu.</value>
   </data>
   <data name="NavMapExitHelp" xml:space="preserve">
     <value>Ime i nadimci, odvojeni s ;</value>
@@ -7208,7 +7208,7 @@
     <value>Razina</value>
   </data>
   <data name="NavMapLocked" xml:space="preserve">
-    <value>Ne upravljaš ovom sobom pa je ne možeš mijenjati.</value>
+    <value>Ne upravljate ovom sobom pa je ne možete mijenjati.</value>
   </data>
   <data name="NavMapMakeWayBack" xml:space="preserve">
     <value>Napravi put natrag</value>
@@ -7217,19 +7217,19 @@
     <value>Premjesti {0} ovamo</value>
   </data>
   <data name="NavMapNameMissing" xml:space="preserve">
-    <value>Daj sobi ime.</value>
+    <value>Dajte sobi ime.</value>
   </data>
   <data name="NavMapNameCharacter" xml:space="preserve">
     <value>Naziv sobe ne smije sadržavati = [ ] % ni \.</value>
   </data>
   <data name="NavMapNoChanges" xml:space="preserve">
-    <value>Odaberi sobu da je promijeniš ili prazno polje da iskopaš novu.</value>
+    <value>Odaberite sobu da je promijenite ili prazno polje da iskopate novu.</value>
   </data>
   <data name="NavMapNoChangesPicture" xml:space="preserve">
-    <value>Odaberi sobu da je promijeniš ili mjesto na slici da iskopaš novu.</value>
+    <value>Odaberite sobu da je promijenite ili mjesto na slici da iskopate novu.</value>
   </data>
   <data name="NavMapNoNeighbour" xml:space="preserve">
-    <value>Odaberi mjesto uz sobu, da nova soba ima ulaz.</value>
+    <value>Odaberite mjesto uz sobu, da nova soba ima ulaz.</value>
   </data>
   <data name="NavMapNoWayIn" xml:space="preserve">
     <value>{0} nema ulaz.</value>
@@ -7298,7 +7298,7 @@
     <value>Iskopaj {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Nijedan put koji vidiš ne vodi onamo odavde.</value>
+    <value>Nijedan put koji vidite ne vodi onamo odavde.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>Izlaz na ovom putu ima ime koje walk ne prima, pa se put ne može upisati u jedan redak.</value>
@@ -7322,7 +7322,7 @@
     <value>Ikone: {0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>Nalaziš se u {0}, koja nije ni na jednoj karti.</value>
+    <value>Nalazite se u {0}, koja nije ni na jednoj karti.</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, ni na jednoj karti</value>
@@ -7607,10 +7607,10 @@
     <value>Put</value>
   </data>
   <data name="NavMapWaysNote" xml:space="preserve">
-    <value>Iz ovog mjesta vode putovi. Ukloni jedan ili dodaj novi ispod.</value>
+    <value>Iz ovog mjesta vode putovi. Uklonite jedan ili dodajte novi ispod.</value>
   </data>
   <data name="NavMapNoWays" xml:space="preserve">
-    <value>Iz ovog mjesta još ne vodi nijedan put. Dodaj jedan ispod: kamo vodi i njegova imena.</value>
+    <value>Iz ovog mjesta još ne vodi nijedan put. Dodajte jedan ispod: kamo vodi i njegova imena.</value>
   </data>
   <data name="NavMapWayLeads" xml:space="preserve">
     <value>{0} vodi do {1}</value>
@@ -7766,10 +7766,10 @@
     <value>Ukloni postavljenu sobu s {0}</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
-    <value>Povuci sobu da je pomakneš ili kut odabrane sobe da joj promijeniš veličinu. Tipkovnicom strelice pomiču odabranu sobu (sa Shiftom dalje), a Ctrl+Shift sa strelicama mijenja joj veličinu.</value>
+    <value>Povucite sobu da je pomaknete ili kut odabrane sobe da joj promijenite veličinu. Tipkovnicom strelice pomiču odabranu sobu (sa Shiftom dalje), a Ctrl+Shift sa strelicama mijenja joj veličinu.</value>
   </data>
   <data name="NavMapMoveHintHex" xml:space="preserve">
-    <value>Povuci sobu da je premjestiš na drugi šesterokut. Tipkovnicom strelice pomiču odabranu sobu na sljedeći šesterokut u tom smjeru; gdje u tom smjeru leže dva šesterokuta, Shift uzima drugi.</value>
+    <value>Povucite sobu da je premjestite na drugi šesterokut. Tipkovnicom strelice pomiču odabranu sobu na sljedeći šesterokut u tom smjeru; gdje u tom smjeru leže dva šesterokuta, Shift uzima drugi.</value>
   </data>
   <data name="NavMapMovedTo" xml:space="preserve">
     <value>Soba {0} premještena je na {1}, {2}.</value>
@@ -11251,7 +11251,7 @@
     <value>Vidljivost</value>
   </data>
   <data name="NavMapSettingsSightHelp" xml:space="preserve">
-    <value>Zaustavljaju li zidovi i zaključane strane pogled. Za pojedinu stranu odaberi njezino mjesto na karti.</value>
+    <value>Zaustavljaju li zidovi i zaključane strane pogled. Za pojedinu stranu odaberite njezino mjesto na karti.</value>
   </data>
   <data name="NavMapSettingsGround" xml:space="preserve">
     <value>Visina tla</value>
@@ -11296,28 +11296,28 @@
     <value>Odaberi zidove</value>
   </data>
   <data name="NavMapWallsHintRectangle" xml:space="preserve">
-    <value>{0}: povuci okvir za crtanje po njegovu obrisu. Drži Shift za kvadrat. Klikni mjesto za crtanje na svim njegovim stranama.</value>
+    <value>{0}: povucite okvir za crtanje po njegovu obrisu. Držite Shift za kvadrat. Kliknite mjesto za crtanje na svim njegovim stranama.</value>
   </data>
   <data name="NavMapWallsHintEllipse" xml:space="preserve">
-    <value>{0}: povuci okvir za crtanje elipse koja u njega stane. Drži Shift za krug.</value>
+    <value>{0}: povucite okvir za crtanje elipse koja u njega stane. Držite Shift za krug.</value>
   </data>
   <data name="NavMapWallsHintTerrain" xml:space="preserve">
-    <value>{0}: klikni mjesto za crtanje oko njega i svih mjesta istog terena spojenih s njim.</value>
+    <value>{0}: kliknite mjesto za crtanje oko njega i svih mjesta istog terena spojenih s njim.</value>
   </data>
   <data name="NavMapWallsHintSelect" xml:space="preserve">
-    <value>Klikni zid da ga odabereš ili povuci okvir oko više njih. Drži Shift za dodavanje odabiru. Dvaput klikni zid da odabereš sve zidove spojene s njim.</value>
+    <value>Kliknite zid da ga odaberete ili povucite okvir oko više njih. Držite Shift za dodavanje odabiru. Dvaput kliknite zid da odaberete sve zidove spojene s njim.</value>
   </data>
   <data name="NavMapWallsSelected" xml:space="preserve">
-    <value>Odabrani zidovi: {0}. Odaberi ikonu da ih promijeniš ili pritisni Delete da ih izbrišeš.</value>
+    <value>Odabrani zidovi: {0}. Odaberite ikonu da ih promijenite ili pritisnite Delete da ih izbrišete.</value>
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
-    <value>Ovaj se teren nastavlja izvan učitanog dijela karte i obris ondje staje. Pomakni kartu u tom smjeru i ponovno klikni teren da nacrtaš ostatak.</value>
+    <value>Ovaj se teren nastavlja izvan učitanog dijela karte i obris ondje staje. Pomaknite kartu u tom smjeru i ponovno kliknite teren da nacrtate ostatak.</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
-    <value>Klikni mjesto da ga urediš ili odaberi ikonu za crtanje zidova.</value>
+    <value>Kliknite mjesto da ga uredite ili odaberite ikonu za crtanje zidova.</value>
   </data>
   <data name="NavMapRememberedHere" xml:space="preserve">
-    <value>Tvoj je lik vidio ovo mjesto, ali ga odavde ne vidi. Karta ne prikazuje tko je ondje.</value>
+    <value>Vaš je lik vidio ovo mjesto, ali ga odavde ne vidi. Karta ne prikazuje tko je ondje.</value>
   </data>
   <data name="NavMapUnexplored" xml:space="preserve">
     <value>Nikad viđeno</value>
@@ -11329,13 +11329,13 @@
     <value>Istražena zemlja</value>
   </data>
   <data name="NavMapSeenNote" xml:space="preserve">
-    <value>Ova karta svakom liku prikazuje samo mjesta koja je vidio. Ovdje možeš promijeniti koja su to. Oni koji mogu uređivati kartu uvijek je vide cijelu.</value>
+    <value>Ova karta svakom liku prikazuje samo mjesta koja je vidio. Ovdje možete promijeniti koja su to. Oni koji mogu uređivati kartu uvijek je vide cijelu.</value>
   </data>
   <data name="NavMapSeenCharacter" xml:space="preserve">
     <value>Lik</value>
   </data>
   <data name="NavMapSeenCharacterHelp" xml:space="preserve">
-    <value>Ostavi prazno da promijeniš što se prikazuje svima.</value>
+    <value>Ostavite prazno da promijenite što se prikazuje svima.</value>
   </data>
   <data name="NavMapSeenShade" xml:space="preserve">
     <value>Zasjeni mjesta koja {0} nije vidio</value>
@@ -11362,7 +11362,7 @@
     <value>Kopiraj od</value>
   </data>
   <data name="NavMapSeenFromHelp" xml:space="preserve">
-    <value>Navedi lika. {0} će vidjeti i svako mjesto koje je taj lik vidio.</value>
+    <value>Navedite lika. {0} će vidjeti i svako mjesto koje je taj lik vidio.</value>
   </data>
   <data name="NavMapSeenCopy" xml:space="preserve">
     <value>Kopiraj</value>
@@ -11374,7 +11374,7 @@
     <value>Koliko daleko likovi vide</value>
   </data>
   <data name="NavMapSettingsExploreHelp" xml:space="preserve">
-    <value>Broj mjesta koja lik vidi u svakom smjeru, od 1 do 20. Kad je zadan, karta svakom liku prikazuje samo mjesta koja je vidio. Ostavi prazno da se svima prikazuje cijela karta.</value>
+    <value>Broj mjesta koja lik vidi u svakom smjeru, od 1 do 20. Kad je zadan, karta svakom liku prikazuje samo mjesta koja je vidio. Ostavite prazno da se svima prikazuje cijela karta.</value>
   </data>
   <data name="NavMapPlanReveal" xml:space="preserve">
     <value>Označi da je {0} vidio: {1}</value>
@@ -11392,7 +11392,7 @@
     <value>Kopiraj što je vidio {1} na {0}</value>
   </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
-    <value>{0}: povuci uz crte između mjesta ili klikni jednu crtu.</value>
+    <value>{0}: povucite uz crte između mjesta ili kliknite jednu crtu.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Zaključana vrata</value>
@@ -11416,7 +11416,7 @@
     <value>Nitko ne prolazi, ali se kroz njega vidi.</value>
   </data>
   <data name="NavMapWallsAboutlock" xml:space="preserve">
-    <value>Prolazi samo tko ima ključ. Ključ postavi u igri naredbom @world/lock.</value>
+    <value>Prolazi samo tko ima ključ. Ključ postavite u igri naredbom @world/lock.</value>
   </data>
   <data name="NavMapWallsAboutoneway" xml:space="preserve">
     <value>Prolazi se samo u jednom smjeru, onom koji pokazuje strelica.</value>
@@ -11434,13 +11434,13 @@
     <value>Stvori zemlju</value>
   </data>
   <data name="NavMapLandNote" xml:space="preserve">
-    <value>Slika područje umjesto tebe: more, rijeke, šume, planine, sela i ceste ili špilju. Nova zemlja spaja se s već naslikanom oko područja. Karta se mijenja tek kad primijeniš plan.</value>
+    <value>Slika područje umjesto vas: more, rijeke, šume, planine, sela i ceste ili špilju. Nova zemlja spaja se s već naslikanom oko područja. Karta se mijenja tek kad primijenite plan.</value>
   </data>
   <data name="NavMapLandArea" xml:space="preserve">
     <value>Područje</value>
   </data>
   <data name="NavMapLandChoose" xml:space="preserve">
-    <value>Klikni dva kuta na karti</value>
+    <value>Kliknite dva kuta na karti</value>
   </data>
   <data name="NavMapLandWhole" xml:space="preserve">
     <value>Cijela karta</value>
@@ -11449,7 +11449,7 @@
     <value>Mjesta: {0}</value>
   </data>
   <data name="NavMapLandTooLarge" xml:space="preserve">
-    <value>Područje ima {0} mjesta. Odjednom možeš stvoriti zemlju na najviše {1} mjesta. Odaberi manje područje.</value>
+    <value>Područje ima {0} mjesta. Odjednom možete stvoriti zemlju na najviše {1} mjesta. Odaberite manje područje.</value>
   </data>
   <data name="NavMapLandWhat" xml:space="preserve">
     <value>Postavke</value>
@@ -11536,22 +11536,22 @@
     <value>Stvaranje zemlje…</value>
   </data>
   <data name="NavMapLandMade" xml:space="preserve">
-    <value>Zemlja je u planu. Ako promijeniš postavku, stvara se ponovno.</value>
+    <value>Zemlja je u planu. Ako promijenite postavku, stvara se ponovno.</value>
   </data>
   <data name="NavMapLandSame" xml:space="preserve">
     <value>Zemlja je već takva. Nema se što promijeniti.</value>
   </data>
   <data name="NavMapLandNoTerrain" xml:space="preserve">
-    <value>Skup pločica ove karte nema slike otvorene zemlje. Za vrstu odaberi špilju ili odaberi drugi skup pločica u postavkama karte.</value>
+    <value>Skup pločica ove karte nema slike otvorene zemlje. Za vrstu odaberite špilju ili odaberite drugi skup pločica u postavkama karte.</value>
   </data>
   <data name="NavMapLandNoCave" xml:space="preserve">
-    <value>Skup pločica ove karte nema slike špilja. Za vrstu odaberi otvorenu zemlju ili odaberi drugi skup pločica u postavkama karte.</value>
+    <value>Skup pločica ove karte nema slike špilja. Za vrstu odaberite otvorenu zemlju ili odaberite drugi skup pločica u postavkama karte.</value>
   </data>
   <data name="NavMapLandCorner" xml:space="preserve">
-    <value>Klikni jedan kut područja na karti.</value>
+    <value>Kliknite jedan kut područja na karti.</value>
   </data>
   <data name="NavMapLandCornerOther" xml:space="preserve">
-    <value>Klikni suprotni kut područja.</value>
+    <value>Kliknite suprotni kut područja.</value>
   </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Stvori zemlju (mjesta: {0})</value>
@@ -11566,10 +11566,10 @@
     <value>Promijeni svoju oznaku</value>
   </data>
   <data name="NavMapMarkerTitle" xml:space="preserve">
-    <value>Tvoja oznaka na kartama</value>
+    <value>Vaša oznaka na kartama</value>
   </data>
   <data name="NavMapMarkerNote" xml:space="preserve">
-    <value>Ova slika pokazuje gdje je tvoj lik na svakoj karti. Vidiš je samo ti.</value>
+    <value>Ova slika pokazuje gdje je vaš lik na svakoj karti. Vidite je samo vi.</value>
   </data>
   <data name="NavMapMarkerCrystal" xml:space="preserve">
     <value>Kristal</value>
@@ -11584,16 +11584,16 @@
     <value>PNG, GIF ili WebP. Animirani GIF ili WebP kreće se na karti. Najbolje izgleda slika s prozirnom pozadinom.</value>
   </data>
   <data name="NavMapMarkerPreview" xml:space="preserve">
-    <value>Pregled tvoje oznake</value>
+    <value>Pregled vaše oznake</value>
   </data>
   <data name="NavMapMarkerMissing" xml:space="preserve">
-    <value>Nijedan instalirani skup pločica nema sliku {0}. Dok ne odabereš drugu, prikazuje se kristal.</value>
+    <value>Nijedan instalirani skup pločica nema sliku {0}. Dok ne odaberete drugu, prikazuje se kristal.</value>
   </data>
   <data name="NavMapMarkerAddress" xml:space="preserve">
     <value>Adresa mora počinjati s / ili https:// i imati najviše 400 znakova.</value>
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
-    <value>Tvoja oznaka nije spremljena: {0}</value>
+    <value>Vaša oznaka nije spremljena: {0}</value>
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Slike karte skrivene su dok premještate sobe ili mijenjate izlaze. Primijenite promjene da biste ih vidjeli nacrtane.</value>
@@ -11611,7 +11611,7 @@
     <value>Karta</value>
   </data>
   <data name="NavMapNoChangesWorld" xml:space="preserve">
-    <value>Odaberi mjesto na karti da promijeniš njegovo ime, njegove strane ili sobu koja tamo stoji.</value>
+    <value>Odaberite mjesto na karti da promijenite njegovo ime, njegove strane ili sobu koja tamo stoji.</value>
   </data>
   <data name="NavMapZoom" xml:space="preserve">
     <value>Zumiranje</value>
@@ -11650,7 +11650,7 @@
     <value>Skup pločica i boje</value>
   </data>
   <data name="NavMapMapNameMissing" xml:space="preserve">
-    <value>Daj karti ime.</value>
+    <value>Dajte karti ime.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Kategorija</value>

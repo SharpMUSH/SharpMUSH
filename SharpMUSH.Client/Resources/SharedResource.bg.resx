@@ -7298,7 +7298,7 @@
     <value>Изкопай {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Няма видим за теб път дотам оттук.</value>
+    <value>Няма видим за вас път дотам оттук.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>Изход по този път има име, което walk не приема, затова пътят не може да се напише на един ред.</value>
@@ -7322,7 +7322,7 @@
     <value>Икони от {0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>Ти си в {0}, която не е на никоя карта.</value>
+    <value>Вие сте в {0}, която не е на никоя карта.</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, на никоя карта</value>
@@ -7607,10 +7607,10 @@
     <value>Път</value>
   </data>
   <data name="NavMapWaysNote" xml:space="preserve">
-    <value>От това място излизат пътища. Премахни някой или добави нов по-долу.</value>
+    <value>От това място излизат пътища. Премахнете някой или добавете нов по-долу.</value>
   </data>
   <data name="NavMapNoWays" xml:space="preserve">
-    <value>От това място още не излиза път. Добави един по-долу: къде води и имената му.</value>
+    <value>От това място още не излиза път. Добавете един по-долу: къде води и имената му.</value>
   </data>
   <data name="NavMapWayLeads" xml:space="preserve">
     <value>{0} води до {1}</value>
@@ -11386,7 +11386,7 @@
     <value>Отбележи като невидени от {0}: {1}</value>
   </data>
   <data name="NavMapPlanForgetAll" xml:space="preserve">
-    <value>Спри да показваш на всички: {1}</value>
+    <value>Вече да не се показва на всички: {1}</value>
   </data>
   <data name="NavMapPlanShare" xml:space="preserve">
     <value>Копирай видяното от {1} на {0}</value>

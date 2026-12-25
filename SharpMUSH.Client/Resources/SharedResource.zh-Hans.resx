@@ -7028,10 +7028,10 @@
     <value>本游戏没有世界地图。</value>
   </data>
   <data name="NavMapMissing" xml:space="preserve">
-    <value>这里没有地图，或者你无权查看。</value>
+    <value>这里没有地图，或者您无权查看。</value>
   </data>
   <data name="NavMapEmpty" xml:space="preserve">
-    <value>这张地图上没有你能看到的房间。</value>
+    <value>这张地图上没有您能看到的房间。</value>
   </data>
   <data name="NavMapLevel" xml:space="preserve">
     <value>第 {0} 层</value>
@@ -7058,13 +7058,13 @@
     <value>无法打开此地图视图。平面地图显示相同的地点。</value>
   </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
-    <value>你在这里</value>
+    <value>您在这里</value>
   </data>
   <data name="NavMapExits" xml:space="preserve">
     <value>出口</value>
   </data>
   <data name="NavMapNoExits" xml:space="preserve">
-    <value>没有你能看到的出口。</value>
+    <value>没有您能看到的出口。</value>
   </data>
   <data name="NavMapUnplaced" xml:space="preserve">
     <value>未放置在地图上</value>
@@ -7073,7 +7073,7 @@
     <value>前往地图 {0}</value>
   </data>
   <data name="NavMapUnknown" xml:space="preserve">
-    <value>你看不到的地方</value>
+    <value>您看不到的地方</value>
   </data>
   <data name="NavMapTruncated" xml:space="preserve">
     <value>这张地图太大，无法一次全部显示，部分房间已省略。</value>
@@ -7127,7 +7127,7 @@
     <value>应用 {0} 项更改</value>
   </data>
   <data name="NavMapApplyNote" xml:space="preserve">
-    <value>每条命令都以你的身份、按你的权限、按显示的顺序运行。某一步失败会停止其余步骤。</value>
+    <value>每条命令都以您的身份、按您的权限、按显示的顺序运行。某一步失败会停止其余步骤。</value>
   </data>
   <data name="NavMapBackToMap" xml:space="preserve">
     <value>返回地图</value>
@@ -7172,7 +7172,7 @@
     <value>编辑地图</value>
   </data>
   <data name="NavMapEditNote" xml:space="preserve">
-    <value>在你应用之前，玩家什么也看不到。</value>
+    <value>在您应用之前，玩家什么也看不到。</value>
   </data>
   <data name="NavMapEditing" xml:space="preserve">
     <value>正在编辑 {0}。</value>
@@ -7208,7 +7208,7 @@
     <value>层</value>
   </data>
   <data name="NavMapLocked" xml:space="preserve">
-    <value>你不控制这个房间，所以不能更改它。</value>
+    <value>您不控制这个房间，所以不能更改它。</value>
   </data>
   <data name="NavMapMakeWayBack" xml:space="preserve">
     <value>建立返回的路</value>
@@ -7298,7 +7298,7 @@
     <value>挖 {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>从你所在之处，没有你能看到的路通往那里。</value>
+    <value>从您所在之处，没有您能看到的路通往那里。</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>此路线上有个出口的名称 walk 无法使用，因此路线无法写成一行。</value>
@@ -7313,7 +7313,7 @@
     <value>走过去</value>
   </data>
   <data name="NavMapWalkStopped" xml:space="preserve">
-    <value>你在途中停下了。</value>
+    <value>您在途中停下了。</value>
   </data>
   <data name="NavMapLegend" xml:space="preserve">
     <value>图例</value>
@@ -7322,7 +7322,7 @@
     <value>图标作者：{0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>你在 {0}，它不在任何地图上。</value>
+    <value>您在 {0}，它不在任何地图上。</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}（不在任何地图上）</value>
@@ -7415,10 +7415,10 @@
     <value>层名称</value>
   </data>
   <data name="NavMapQuota" xml:space="preserve">
-    <value>此计划将建造 {0} 个对象；你的配额还允许 {1} 个。</value>
+    <value>此计划将建造 {0} 个对象；您的配额还允许 {1} 个。</value>
   </data>
   <data name="NavMapQuotaShort" xml:space="preserve">
-    <value>此计划将建造 {0} 个对象，但你的配额只允许再建 {1} 个。请先去掉一些更改。</value>
+    <value>此计划将建造 {0} 个对象，但您的配额只允许再建 {1} 个。请先去掉一些更改。</value>
   </data>
   <data name="NavMapPlanDescribe" xml:space="preserve">
     <value>描述 {0}</value>
@@ -7451,7 +7451,7 @@
     <value>布局</value>
   </data>
   <data name="NavMapNewNote" xml:space="preserve">
-    <value>地图是你携带的一个对象。房间被划入它的区域后即归入此地图。</value>
+    <value>地图是您携带的一个对象。房间被划入它的区域后即归入此地图。</value>
   </data>
   <data name="NavMapCreate" xml:space="preserve">
     <value>创建</value>
@@ -7481,7 +7481,7 @@
     <value>通往 {0}，一个不在此地图上的房间。</value>
   </data>
   <data name="NavMapNoSuchRoom" xml:space="preserve">
-    <value>{0} 不是你能看到的房间。</value>
+    <value>{0} 不是您能看到的房间。</value>
   </data>
   <data name="NavMapGoThere" xml:space="preserve">
     <value>前往</value>
@@ -7511,7 +7511,7 @@
     <value>从媒体库选择</value>
   </data>
   <data name="NavMapSettingsLibraryEmpty" xml:space="preserve">
-    <value>媒体库中没有你可以使用的图片。</value>
+    <value>媒体库中没有您可以使用的图片。</value>
   </data>
   <data name="NavMapSettingsWidth" xml:space="preserve">
     <value>宽度（格）</value>
@@ -7730,7 +7730,7 @@
     <value>放在此处的房间（dbref）</value>
   </data>
   <data name="NavMapNotYourRoom" xml:space="preserve">
-    <value>{0} 不是你控制的房间。</value>
+    <value>{0} 不是您控制的房间。</value>
   </data>
   <data name="NavMapPlanCreateWorld" xml:space="preserve">
     <value>将 {0} 设为世界地图</value>
@@ -10837,7 +10837,7 @@
     <value>光照、天气与天空</value>
   </data>
   <data name="NavMapEffectsHelp" xml:space="preserve">
-    <value>效果覆盖在地图图片之上。每个效果可用于所有层，或仅用于你指定的层。</value>
+    <value>效果覆盖在地图图片之上。每个效果可用于所有层，或仅用于您指定的层。</value>
   </data>
   <data name="NavMapEffectLight" xml:space="preserve">
     <value>光源</value>
@@ -11317,7 +11317,7 @@
     <value>点击一个地点进行编辑，或选择一个图标来绘制墙。</value>
   </data>
   <data name="NavMapRememberedHere" xml:space="preserve">
-    <value>你的角色见过这个地点，但从这里看不到。地图不会显示那里有谁。</value>
+    <value>您的角色见过这个地点，但从这里看不到。地图不会显示那里有谁。</value>
   </data>
   <data name="NavMapUnexplored" xml:space="preserve">
     <value>从未见过</value>
@@ -11329,7 +11329,7 @@
     <value>已探索的土地</value>
   </data>
   <data name="NavMapSeenNote" xml:space="preserve">
-    <value>这张地图只向每个角色显示其见过的地点。你可以在这里更改是哪些地点。可以编辑地图的人始终能看到整张地图。</value>
+    <value>这张地图只向每个角色显示其见过的地点。您可以在这里更改是哪些地点。可以编辑地图的人始终能看到整张地图。</value>
   </data>
   <data name="NavMapSeenCharacter" xml:space="preserve">
     <value>角色</value>
@@ -11563,13 +11563,13 @@
     <value>撤销：{0}</value>
   </data>
   <data name="NavMapMarkerChange" xml:space="preserve">
-    <value>更改你的标记</value>
+    <value>更改您的标记</value>
   </data>
   <data name="NavMapMarkerTitle" xml:space="preserve">
-    <value>你在地图上的标记</value>
+    <value>您在地图上的标记</value>
   </data>
   <data name="NavMapMarkerNote" xml:space="preserve">
-    <value>这张图片在每张地图上显示你的角色所在的位置。只有你能看到。</value>
+    <value>这张图片在每张地图上显示您的角色所在的位置。只有您能看到。</value>
   </data>
   <data name="NavMapMarkerCrystal" xml:space="preserve">
     <value>水晶</value>
@@ -11587,13 +11587,13 @@
     <value>标记预览</value>
   </data>
   <data name="NavMapMarkerMissing" xml:space="preserve">
-    <value>已安装的图块集中没有图片 {0}。在你选择其他图片之前显示水晶。</value>
+    <value>已安装的图块集中没有图片 {0}。在您选择其他图片之前显示水晶。</value>
   </data>
   <data name="NavMapMarkerAddress" xml:space="preserve">
     <value>地址必须以 / 或 https:// 开头，且不超过 400 个字符。</value>
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
-    <value>你的标记未保存：{0}</value>
+    <value>您的标记未保存：{0}</value>
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>移动房间或更改出口时，地图的图块图片会隐藏。应用更改后即可看到它们。</value>
@@ -11731,7 +11731,7 @@
     <value>已应用的更改：{0} / {1}</value>
   </data>
   <data name="NavMapAppliedLeft" xml:space="preserve">
-    <value>未执行的更改仍在等待。你可以再次检查并应用它们。</value>
+    <value>未执行的更改仍在等待。您可以再次检查并应用它们。</value>
   </data>
   <data name="NavMapApplyStop" xml:space="preserve">
     <value>停止</value>
@@ -11770,7 +11770,7 @@
     <value>用出口连接房间</value>
   </data>
   <data name="NavMapDrawConnectLocked" xml:space="preserve">
-    <value>其中一个房间你不能更改，所以没有连接任何房间。</value>
+    <value>其中一个房间您不能更改，所以没有连接任何房间。</value>
   </data>
   <data name="NavMapDrawConnectNone" xml:space="preserve">
     <value>这些房间已经相连。</value>
@@ -11821,7 +11821,7 @@
     <value>仅单向</value>
   </data>
   <data name="NavMapDrawOneWayAbout" xml:space="preserve">
-    <value>你创建的出口没有返回的路。</value>
+    <value>您创建的出口没有返回的路。</value>
   </data>
   <data name="NavMapDrawPath" xml:space="preserve">
     <value>沿一条线挖房间</value>
@@ -11854,7 +11854,7 @@
     <value>这些房间都已相连，或者没有彼此相邻的房间。</value>
   </data>
   <data name="NavMapGroupLocked" xml:space="preserve">
-    <value>你不能更改的房间：{0}。它们保持原样。</value>
+    <value>您不能更改的房间：{0}。它们保持原样。</value>
   </data>
   <data name="NavMapGroupMove" xml:space="preserve">
     <value>在地图上拖动其中一个房间，即可移动全部房间。</value>

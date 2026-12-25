@@ -7016,22 +7016,22 @@
     <value>Mapas</value>
   </data>
   <data name="NavMapPick" xml:space="preserve">
-    <value>Elige un mapa.</value>
+    <value>Elija un mapa.</value>
   </data>
   <data name="NavMapNone" xml:space="preserve">
     <value>Este juego aún no tiene mapas.</value>
   </data>
   <data name="NavMapNeedsCharacter" xml:space="preserve">
-    <value>Elige un personaje para ver el mapa.</value>
+    <value>Elija un personaje para ver el mapa.</value>
   </data>
   <data name="NavMapNotEnabled" xml:space="preserve">
     <value>Este juego no tiene mapa del mundo.</value>
   </data>
   <data name="NavMapMissing" xml:space="preserve">
-    <value>Aquí no hay ningún mapa, o no puedes verlo.</value>
+    <value>Aquí no hay ningún mapa, o no puede verlo.</value>
   </data>
   <data name="NavMapEmpty" xml:space="preserve">
-    <value>No puedes ver ninguna sala de este mapa.</value>
+    <value>No puede ver ninguna sala de este mapa.</value>
   </data>
   <data name="NavMapLevel" xml:space="preserve">
     <value>Nivel {0}</value>
@@ -7058,13 +7058,13 @@
     <value>No se pudo abrir esta vista del mapa. El mapa plano muestra los mismos lugares.</value>
   </data>
   <data name="NavMapYouAreHere" xml:space="preserve">
-    <value>Estás aquí</value>
+    <value>Está aquí</value>
   </data>
   <data name="NavMapExits" xml:space="preserve">
     <value>Salidas</value>
   </data>
   <data name="NavMapNoExits" xml:space="preserve">
-    <value>No hay salidas que puedas ver.</value>
+    <value>No hay salidas que pueda ver.</value>
   </data>
   <data name="NavMapUnplaced" xml:space="preserve">
     <value>Sin lugar en el mapa</value>
@@ -7073,7 +7073,7 @@
     <value>Al mapa {0}</value>
   </data>
   <data name="NavMapUnknown" xml:space="preserve">
-    <value>a un lugar que no puedes ver</value>
+    <value>a un lugar que no puede ver</value>
   </data>
   <data name="NavMapTruncated" xml:space="preserve">
     <value>Este mapa es demasiado grande para mostrarlo entero, así que faltan algunas salas.</value>
@@ -7127,7 +7127,7 @@
     <value>Aplicar ({0})</value>
   </data>
   <data name="NavMapApplyNote" xml:space="preserve">
-    <value>Cada comando se ejecuta como tú, con tus permisos, en el orden mostrado. Un paso que falla detiene el resto.</value>
+    <value>Cada comando se ejecuta en su nombre, con sus permisos, en el orden mostrado. Un paso que falla detiene el resto.</value>
   </data>
   <data name="NavMapBackToMap" xml:space="preserve">
     <value>Volver al mapa</value>
@@ -7172,7 +7172,7 @@
     <value>Editar mapa</value>
   </data>
   <data name="NavMapEditNote" xml:space="preserve">
-    <value>Los jugadores no ven nada hasta que apliques.</value>
+    <value>Los jugadores no ven nada hasta que aplique los cambios.</value>
   </data>
   <data name="NavMapEditing" xml:space="preserve">
     <value>Editando {0}.</value>
@@ -7184,7 +7184,7 @@
     <value>Un nombre de salida no puede contener , = [ ] % ni \.</value>
   </data>
   <data name="NavMapExitEmpty" xml:space="preserve">
-    <value>Pon nombre a cada salida.</value>
+    <value>Ponga nombre a cada salida.</value>
   </data>
   <data name="NavMapExitHelp" xml:space="preserve">
     <value>Nombre y alias, separados por ;</value>
@@ -7208,7 +7208,7 @@
     <value>Nivel</value>
   </data>
   <data name="NavMapLocked" xml:space="preserve">
-    <value>No controlas esta sala, así que no puedes cambiarla.</value>
+    <value>No controla esta sala, así que no puede cambiarla.</value>
   </data>
   <data name="NavMapMakeWayBack" xml:space="preserve">
     <value>Crear el camino de vuelta</value>
@@ -7217,19 +7217,19 @@
     <value>Mover {0} aquí</value>
   </data>
   <data name="NavMapNameMissing" xml:space="preserve">
-    <value>Pon nombre a la sala.</value>
+    <value>Ponga nombre a la sala.</value>
   </data>
   <data name="NavMapNameCharacter" xml:space="preserve">
     <value>Un nombre de sala no puede contener = [ ] % ni \.</value>
   </data>
   <data name="NavMapNoChanges" xml:space="preserve">
-    <value>Elige una sala para cambiarla, o una celda vacía para excavar una.</value>
+    <value>Elija una sala para cambiarla, o una celda vacía para excavar una.</value>
   </data>
   <data name="NavMapNoChangesPicture" xml:space="preserve">
-    <value>Elige una sala para cambiarla, o un punto de la imagen para excavar una.</value>
+    <value>Elija una sala para cambiarla, o un punto de la imagen para excavar una.</value>
   </data>
   <data name="NavMapNoNeighbour" xml:space="preserve">
-    <value>Elige un lugar junto a una sala, para que la nueva tenga entrada.</value>
+    <value>Elija un lugar junto a una sala, para que la nueva tenga entrada.</value>
   </data>
   <data name="NavMapNoWayIn" xml:space="preserve">
     <value>{0} no tiene entrada.</value>
@@ -7265,7 +7265,7 @@
     <value>¿Salir sin aplicar?</value>
   </data>
   <data name="NavMapUnappliedBody" xml:space="preserve">
-    <value>Los cambios planeados para {0} no se han aplicado. Si sales ahora, se perderán.</value>
+    <value>Los cambios planeados para {0} no se han aplicado. Si sale ahora, se perderán.</value>
   </data>
   <data name="NavMapRoomName" xml:space="preserve">
     <value>Nombre</value>
@@ -7298,7 +7298,7 @@
     <value>Excavar {0}</value>
   </data>
   <data name="NavMapNoRoute" xml:space="preserve">
-    <value>Ningún camino que puedas ver lleva allí desde donde estás.</value>
+    <value>Ningún camino que pueda ver lleva allí desde donde está.</value>
   </data>
   <data name="NavMapRouteNoCommand" xml:space="preserve">
     <value>Una salida de esta ruta tiene un nombre que walk no acepta, así que la ruta no se puede escribir en una línea.</value>
@@ -7313,7 +7313,7 @@
     <value>Ir allí</value>
   </data>
   <data name="NavMapWalkStopped" xml:space="preserve">
-    <value>Te detuviste por el camino.</value>
+    <value>Se detuvo por el camino.</value>
   </data>
   <data name="NavMapLegend" xml:space="preserve">
     <value>Leyenda</value>
@@ -7322,7 +7322,7 @@
     <value>Iconos de {0}</value>
   </data>
   <data name="NavMapHereOffMap" xml:space="preserve">
-    <value>Estás en {0}, que no está en ningún mapa.</value>
+    <value>Está en {0}, que no está en ningún mapa.</value>
   </data>
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, en ningún mapa</value>
@@ -7343,7 +7343,7 @@
     <value>Solo {0}</value>
   </data>
   <data name="NavMapRealityOnlyNote" xml:space="preserve">
-    <value>Lo que pintas y ajustas es solo para {0}. Las salas, las salidas y el nombre y tamaño del mapa son iguales en todas las realidades.</value>
+    <value>Lo que pinte y ajuste es solo para {0}. Las salas, las salidas y el nombre y tamaño del mapa son iguales en todas las realidades.</value>
   </data>
   <data name="NavMapRealityEveryNote" xml:space="preserve">
     <value>Una realidad que tiene su propio terreno, lado o ajuste lo conserva.</value>
@@ -7352,7 +7352,7 @@
     <value>Ajustado solo para {0}</value>
   </data>
   <data name="NavMapRealityResetNote" xml:space="preserve">
-    <value>El mapa mostrará aquí los ajustes habituales cuando apliques los cambios.</value>
+    <value>El mapa mostrará aquí los ajustes habituales cuando aplique los cambios.</value>
   </data>
   <data name="NavMapRealityReset" xml:space="preserve">
     <value>Como en todas las realidades</value>
@@ -7415,10 +7415,10 @@
     <value>Nombre del nivel</value>
   </data>
   <data name="NavMapQuota" xml:space="preserve">
-    <value>Este plan construye {0} objetos; tu cuota permite {1} más.</value>
+    <value>Este plan construye {0} objetos; su cuota permite {1} más.</value>
   </data>
   <data name="NavMapQuotaShort" xml:space="preserve">
-    <value>Este plan construye {0} objetos, pero tu cuota solo permite {1} más. Quita algunos cambios primero.</value>
+    <value>Este plan construye {0} objetos, pero su cuota solo permite {1} más. Quite algunos cambios primero.</value>
   </data>
   <data name="NavMapPlanDescribe" xml:space="preserve">
     <value>Describir {0}</value>
@@ -7451,7 +7451,7 @@
     <value>Disposición</value>
   </data>
   <data name="NavMapNewNote" xml:space="preserve">
-    <value>El mapa es un objeto que llevas. Las salas se unen a él cuando se asignan a su zona.</value>
+    <value>El mapa es un objeto que usted lleva. Las salas se unen a él cuando se asignan a su zona.</value>
   </data>
   <data name="NavMapCreate" xml:space="preserve">
     <value>Crear</value>
@@ -7463,10 +7463,10 @@
     <value>La sala ya tiene una salida con uno de estos nombres.</value>
   </data>
   <data name="NavMapChooseFrom" xml:space="preserve">
-    <value>Elige la sala desde la que se llega.</value>
+    <value>Elija la sala desde la que se llega.</value>
   </data>
   <data name="NavMapFirstRoom" xml:space="preserve">
-    <value>Es la primera sala del mapa, así que se excava sin entrada. Abre un camino hacia ella desde otra sala cuando exista.</value>
+    <value>Es la primera sala del mapa, así que se excava sin entrada. Abra un camino hacia ella desde otra sala cuando exista.</value>
   </data>
   <data name="NavMapJoinByDbref" xml:space="preserve">
     <value>O el dbref de una sala</value>
@@ -7481,7 +7481,7 @@
     <value>A {0}, una sala fuera de este mapa.</value>
   </data>
   <data name="NavMapNoSuchRoom" xml:space="preserve">
-    <value>{0} no es una sala que puedas ver.</value>
+    <value>{0} no es una sala que pueda ver.</value>
   </data>
   <data name="NavMapGoThere" xml:space="preserve">
     <value>Ir allí</value>
@@ -7511,7 +7511,7 @@
     <value>Elegir de la biblioteca de medios</value>
   </data>
   <data name="NavMapSettingsLibraryEmpty" xml:space="preserve">
-    <value>La biblioteca no tiene imágenes que puedas usar.</value>
+    <value>La biblioteca no tiene imágenes que pueda usar.</value>
   </data>
   <data name="NavMapSettingsWidth" xml:space="preserve">
     <value>Ancho (celdas)</value>
@@ -7559,7 +7559,7 @@
     <value>Sin icono</value>
   </data>
   <data name="NavMapSettingsTypeMissing" xml:space="preserve">
-    <value>Dale un nombre al tipo.</value>
+    <value>Dé un nombre al tipo.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
     <value>Un tipo solo lleva letras, cifras, _ y -, con un máximo de 32 caracteres.</value>
@@ -7589,7 +7589,7 @@
     <value>Mapa del mundo</value>
   </data>
   <data name="NavMapWorldNote" xml:space="preserve">
-    <value>Un mapa del mundo guarda sus lugares por sí mismo: pinta el terreno, pon muros y nombra lugares, sin una sala para cada uno.</value>
+    <value>Un mapa del mundo guarda sus lugares por sí mismo: pinte el terreno, ponga muros y nombre lugares, sin una sala para cada uno.</value>
   </data>
   <data name="NavMapMakeWorld" xml:space="preserve">
     <value>Convertir en mapa del mundo</value>
@@ -7607,10 +7607,10 @@
     <value>Camino</value>
   </data>
   <data name="NavMapWaysNote" xml:space="preserve">
-    <value>De este lugar salen caminos. Quita uno o añade otro abajo.</value>
+    <value>De este lugar salen caminos. Quite uno o añada otro abajo.</value>
   </data>
   <data name="NavMapNoWays" xml:space="preserve">
-    <value>Aún no sale ningún camino de este lugar. Añade uno abajo: adónde lleva y sus nombres.</value>
+    <value>Aún no sale ningún camino de este lugar. Añada uno abajo: adónde lleva y sus nombres.</value>
   </data>
   <data name="NavMapWayLeads" xml:space="preserve">
     <value>{0} lleva a {1}</value>
@@ -7730,7 +7730,7 @@
     <value>Sala aquí, por dbref</value>
   </data>
   <data name="NavMapNotYourRoom" xml:space="preserve">
-    <value>{0} no es una sala que controles.</value>
+    <value>{0} no es una sala que controle.</value>
   </data>
   <data name="NavMapPlanCreateWorld" xml:space="preserve">
     <value>Convertir {0} en mapa del mundo</value>
@@ -7766,10 +7766,10 @@
     <value>Quitar la sala colocada de {0}</value>
   </data>
   <data name="NavMapMoveHint" xml:space="preserve">
-    <value>Arrastra una sala para moverla, o una esquina de la sala elegida para cambiar su tamaño. Con el teclado, las flechas mueven la sala elegida (más lejos con Mayús) y Ctrl+Mayús con las flechas cambia su tamaño.</value>
+    <value>Arrastre una sala para moverla, o una esquina de la sala elegida para cambiar su tamaño. Con el teclado, las flechas mueven la sala elegida (más lejos con Mayús) y Ctrl+Mayús con las flechas cambia su tamaño.</value>
   </data>
   <data name="NavMapMoveHintHex" xml:space="preserve">
-    <value>Arrastra una sala para moverla a otro hexágono. Con el teclado, las flechas mueven la sala elegida al hexágono siguiente en esa dirección; donde hay dos hexágonos en esa dirección, Mayús toma el otro.</value>
+    <value>Arrastre una sala para moverla a otro hexágono. Con el teclado, las flechas mueven la sala elegida al hexágono siguiente en esa dirección; donde hay dos hexágonos en esa dirección, Mayús toma el otro.</value>
   </data>
   <data name="NavMapMovedTo" xml:space="preserve">
     <value>{0} movida a {1}, {2}.</value>
@@ -10687,10 +10687,10 @@
     <value>Juego de teselas</value>
   </data>
   <data name="NavMapTilesHelp" xml:space="preserve">
-    <value>Un juego de teselas dibuja los lugares del mapa como imágenes. Elige uno para verlo en el mapa antes de aplicarlo.</value>
+    <value>Un juego de teselas dibuja los lugares del mapa como imágenes. Elija uno para verlo en el mapa antes de aplicarlo.</value>
   </data>
   <data name="NavMapTilesRoomsHelp" xml:space="preserve">
-    <value>Un juego de teselas dibuja las salas de este mapa como una ciudad o como el interior de un edificio, con una calle o un pasillo por cada salida. Elige uno para verlo en el mapa antes de aplicarlo.</value>
+    <value>Un juego de teselas dibuja las salas de este mapa como una ciudad o como el interior de un edificio, con una calle o un pasillo por cada salida. Elija uno para verlo en el mapa antes de aplicarlo.</value>
   </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>Para el género del juego</value>
@@ -10699,7 +10699,7 @@
     <value>Otros juegos de teselas</value>
   </data>
   <data name="NavMapTilesNone" xml:space="preserve">
-    <value>No hay ningún juego de teselas instalado. Instala un paquete de mapa de teselas para dibujar los lugares de este mapa como imágenes.</value>
+    <value>No hay ningún juego de teselas instalado. Instale un paquete de mapa de teselas para dibujar los lugares de este mapa como imágenes.</value>
   </data>
   <data name="NavMapTilesInherited" xml:space="preserve">
     <value>Igual que el mapa que lo rodea</value>
@@ -10720,7 +10720,7 @@
     <value>Igual que todo el mapa</value>
   </data>
   <data name="NavMapTilesLevelOwn" xml:space="preserve">
-    <value>{0} tiene su propio juego de teselas, así que el que elijas para todos los niveles no se ve en él.</value>
+    <value>{0} tiene su propio juego de teselas, así que el que elija para todos los niveles no se ve en él.</value>
   </data>
   <data name="NavMapPaletteLevels" xml:space="preserve">
     <value>La paleta vale para todos los niveles. Si el juego de teselas de un nivel no tiene una paleta con ese nombre, el nivel muestra los colores del juego.</value>
@@ -10744,7 +10744,7 @@
     <value>Colores propios</value>
   </data>
   <data name="NavMapPalettesHelp" xml:space="preserve">
-    <value>Cambia los colores del juego de casillas y la luz sobre el mapa, y guarda el resultado en este mapa con un nombre.</value>
+    <value>Cambie los colores del juego de casillas y la luz sobre el mapa, y guarde el resultado en este mapa con un nombre.</value>
   </data>
   <data name="NavMapPaletteName" xml:space="preserve">
     <value>Nombre de los colores nuevos</value>
@@ -10810,7 +10810,7 @@
     <value>Cambiar colores sueltos</value>
   </data>
   <data name="NavMapPaletteSwapHelp" xml:space="preserve">
-    <value>Haz clic en un color para elegir otro. Su sombra lo sigue y los controles deslizantes no lo tocan.</value>
+    <value>Haga clic en un color para elegir otro. Su sombra lo sigue y los controles deslizantes no lo tocan.</value>
   </data>
   <data name="NavMapPalettePutBack" xml:space="preserve">
     <value>Restaurar {0}</value>
@@ -10822,7 +10822,7 @@
     <value>Colores, como #0f380f #8bac0f</value>
   </data>
   <data name="NavMapPaletteOnlyHelp" xml:space="preserve">
-    <value>Cada color del mapa pasa a ser el más cercano de la lista. Déjalo vacío para usar cualquier color.</value>
+    <value>Cada color del mapa pasa a ser el más cercano de la lista. Déjelo vacío para usar cualquier color.</value>
   </data>
   <data name="NavMapPaletteOnlyWrong" xml:space="preserve">
     <value>{0} no es un color como #3a5f8c.</value>
@@ -10837,7 +10837,7 @@
     <value>Luz, tiempo y cielo</value>
   </data>
   <data name="NavMapEffectsHelp" xml:space="preserve">
-    <value>Los efectos se extienden sobre las imágenes del mapa. Cada uno está en todos los niveles o solo en los que indiques.</value>
+    <value>Los efectos se extienden sobre las imágenes del mapa. Cada uno está en todos los niveles o solo en los que indique.</value>
   </data>
   <data name="NavMapEffectLight" xml:space="preserve">
     <value>Luz</value>
@@ -10897,7 +10897,7 @@
     <value>En estos lugares</value>
   </data>
   <data name="NavMapEffectChoose" xml:space="preserve">
-    <value>Elige un lugar del mapa para añadirlo.</value>
+    <value>Elija un lugar del mapa para añadirlo.</value>
   </data>
   <data name="NavMapEffectAddPlace" xml:space="preserve">
     <value>Añadir {0}</value>
@@ -10918,7 +10918,7 @@
     <value>Sin tipo, lugar ni zona, está en todas partes.</value>
   </data>
   <data name="NavMapEffectNowhere" xml:space="preserve">
-    <value>Elige un tipo o un lugar de donde venga la luz.</value>
+    <value>Elija un tipo o un lugar de donde venga la luz.</value>
   </data>
   <data name="NavMapEffectWind" xml:space="preserve">
     <value>Viento, de oeste a este</value>
@@ -11068,10 +11068,10 @@
     <value>Ninguna imagen coincide.</value>
   </data>
   <data name="NavMapItemPlacing" xml:space="preserve">
-    <value>Haz clic en el mapa donde debe estar {0}.</value>
+    <value>Haga clic en el mapa donde debe estar {0}.</value>
   </data>
   <data name="NavMapItemMoving" xml:space="preserve">
-    <value>Haz clic en el mapa adonde debe ir {0}.</value>
+    <value>Haga clic en el mapa adonde debe ir {0}.</value>
   </data>
   <data name="NavMapItemPutHere" xml:space="preserve">
     <value>Ponerlo en {0}, {1}</value>
@@ -11098,7 +11098,7 @@
     <value>Quitar el objeto</value>
   </data>
   <data name="NavMapItemNoGround" xml:space="preserve">
-    <value>No hay terreno en {0}, {1}. Píntalo primero.</value>
+    <value>No hay terreno en {0}, {1}. Píntelo primero.</value>
   </data>
   <data name="NavMapItemsHere" xml:space="preserve">
     <value>En esta parte del mapa</value>
@@ -11137,7 +11137,7 @@
     <value>Una copia gris de la imagen, para una forma distinta de una pared y un techo. El negro es la parte delantera y el blanco la trasera.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
-    <value>Elige o sube un archivo de la biblioteca multimedia.</value>
+    <value>Elija o suba un archivo de la biblioteca multimedia.</value>
   </data>
   <data name="NavMapItemOwnSave" xml:space="preserve">
     <value>Usar esta imagen</value>
@@ -11155,7 +11155,7 @@
     <value>Imagen en el mapa</value>
   </data>
   <data name="NavMapRoomTileHelp" xml:space="preserve">
-    <value>Elige el edificio que está junto a esta sala o el terreno en el que está la sala.</value>
+    <value>Elija el edificio que está junto a esta sala o el terreno en el que está la sala.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
     <value>Según el tipo de la sala</value>
@@ -11251,7 +11251,7 @@
     <value>Visión</value>
   </data>
   <data name="NavMapSettingsSightHelp" xml:space="preserve">
-    <value>Si los muros y los lados cerrados con llave detienen la visión. Para un solo lado, elige su lugar en el mapa.</value>
+    <value>Si los muros y los lados cerrados con llave detienen la visión. Para un solo lado, elija su lugar en el mapa.</value>
   </data>
   <data name="NavMapSettingsGround" xml:space="preserve">
     <value>Altura del suelo</value>
@@ -11296,28 +11296,28 @@
     <value>Seleccionar muros</value>
   </data>
   <data name="NavMapWallsHintRectangle" xml:space="preserve">
-    <value>{0}: arrastra un recuadro para dibujar por su contorno. Mantén Mayús para un cuadrado. Haz clic en un lugar para dibujar en todos sus lados.</value>
+    <value>{0}: arrastre un recuadro para dibujar por su contorno. Mantenga pulsada Mayús para un cuadrado. Haga clic en un lugar para dibujar en todos sus lados.</value>
   </data>
   <data name="NavMapWallsHintEllipse" xml:space="preserve">
-    <value>{0}: arrastra un recuadro para dibujar la elipse que cabe en él. Mantén Mayús para un círculo.</value>
+    <value>{0}: arrastre un recuadro para dibujar la elipse que cabe en él. Mantenga pulsada Mayús para un círculo.</value>
   </data>
   <data name="NavMapWallsHintTerrain" xml:space="preserve">
-    <value>{0}: haz clic en un lugar para dibujar alrededor de él y de todos los lugares del mismo terreno unidos a él.</value>
+    <value>{0}: haga clic en un lugar para dibujar alrededor de él y de todos los lugares del mismo terreno unidos a él.</value>
   </data>
   <data name="NavMapWallsHintSelect" xml:space="preserve">
-    <value>Haz clic en un muro para seleccionarlo o arrastra un recuadro alrededor de varios. Mantén Mayús para añadir a la selección. Haz doble clic en un muro para seleccionar todos los muros unidos a él.</value>
+    <value>Haga clic en un muro para seleccionarlo o arrastre un recuadro alrededor de varios. Mantenga pulsada Mayús para añadir a la selección. Haga doble clic en un muro para seleccionar todos los muros unidos a él.</value>
   </data>
   <data name="NavMapWallsSelected" xml:space="preserve">
-    <value>Muros seleccionados: {0}. Elige un icono para cambiarlos o pulsa Supr para borrarlos.</value>
+    <value>Muros seleccionados: {0}. Elija un icono para cambiarlos o pulse Supr para borrarlos.</value>
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
-    <value>Este terreno sigue más allá de la parte cargada del mapa, y el contorno se detiene ahí. Desplaza el mapa hacia allí y vuelve a hacer clic en el terreno para dibujar el resto.</value>
+    <value>Este terreno sigue más allá de la parte cargada del mapa, y el contorno se detiene ahí. Desplace el mapa hacia allí y vuelva a hacer clic en el terreno para dibujar el resto.</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
-    <value>Haz clic en un lugar para editarlo o elige un icono para dibujar muros.</value>
+    <value>Haga clic en un lugar para editarlo o elija un icono para dibujar muros.</value>
   </data>
   <data name="NavMapRememberedHere" xml:space="preserve">
-    <value>Tu personaje ha visto este lugar, pero no lo ve desde aquí. El mapa no muestra quién está allí.</value>
+    <value>Su personaje ha visto este lugar, pero no lo ve desde aquí. El mapa no muestra quién está allí.</value>
   </data>
   <data name="NavMapUnexplored" xml:space="preserve">
     <value>Nunca visto</value>
@@ -11329,13 +11329,13 @@
     <value>Terreno explorado</value>
   </data>
   <data name="NavMapSeenNote" xml:space="preserve">
-    <value>Este mapa muestra a cada personaje solo los lugares que ha visto. Aquí puedes cambiar cuáles son. Quienes pueden editar el mapa siempre lo ven entero.</value>
+    <value>Este mapa muestra a cada personaje solo los lugares que ha visto. Aquí puede cambiar cuáles son. Quienes pueden editar el mapa siempre lo ven entero.</value>
   </data>
   <data name="NavMapSeenCharacter" xml:space="preserve">
     <value>Personaje</value>
   </data>
   <data name="NavMapSeenCharacterHelp" xml:space="preserve">
-    <value>Déjalo vacío para cambiar lo que se muestra a todos.</value>
+    <value>Déjelo vacío para cambiar lo que se muestra a todos.</value>
   </data>
   <data name="NavMapSeenShade" xml:space="preserve">
     <value>Sombrear los lugares que {0} no ha visto</value>
@@ -11362,7 +11362,7 @@
     <value>Copiar de</value>
   </data>
   <data name="NavMapSeenFromHelp" xml:space="preserve">
-    <value>Escribe un personaje. {0} verá también todos los lugares que ese personaje ha visto.</value>
+    <value>Escriba un personaje. {0} verá también todos los lugares que ese personaje ha visto.</value>
   </data>
   <data name="NavMapSeenCopy" xml:space="preserve">
     <value>Copiar</value>
@@ -11374,7 +11374,7 @@
     <value>Hasta dónde ven los personajes</value>
   </data>
   <data name="NavMapSettingsExploreHelp" xml:space="preserve">
-    <value>El número de lugares que un personaje ve en cada dirección, de 1 a 20. Si se indica, el mapa muestra a cada personaje solo los lugares que ha visto. Déjalo vacío para mostrar todo el mapa a todos.</value>
+    <value>El número de lugares que un personaje ve en cada dirección, de 1 a 20. Si se indica, el mapa muestra a cada personaje solo los lugares que ha visto. Déjelo vacío para mostrar todo el mapa a todos.</value>
   </data>
   <data name="NavMapPlanReveal" xml:space="preserve">
     <value>Marcar como vistos por {0}: {1}</value>
@@ -11392,7 +11392,7 @@
     <value>Copiar a {0} lo que ha visto {1}</value>
   </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
-    <value>{0}: arrastra por las líneas entre los lugares o haz clic en una línea.</value>
+    <value>{0}: arrastre por las líneas entre los lugares o haga clic en una línea.</value>
   </data>
   <data name="NavMapWallslock" xml:space="preserve">
     <value>Puerta con llave</value>
@@ -11416,7 +11416,7 @@
     <value>Nadie pasa, pero se ve a través.</value>
   </data>
   <data name="NavMapWallsAboutlock" xml:space="preserve">
-    <value>Solo pasa quien tiene la llave. Define la llave en el juego con @world/lock.</value>
+    <value>Solo pasa quien tiene la llave. Defina la llave en el juego con @world/lock.</value>
   </data>
   <data name="NavMapWallsAboutoneway" xml:space="preserve">
     <value>Solo se pasa en un sentido, el de la flecha.</value>
@@ -11434,13 +11434,13 @@
     <value>Crear terreno</value>
   </data>
   <data name="NavMapLandNote" xml:space="preserve">
-    <value>Pinta una zona por ti: mar, ríos, bosques, montañas, aldeas y caminos, o una cueva. El terreno nuevo se une al que ya está pintado alrededor de la zona. El mapa solo cambia cuando aplicas el plan.</value>
+    <value>Pinta una zona por usted: mar, ríos, bosques, montañas, aldeas y caminos, o una cueva. El terreno nuevo se une al que ya está pintado alrededor de la zona. El mapa solo cambia cuando aplica el plan.</value>
   </data>
   <data name="NavMapLandArea" xml:space="preserve">
     <value>Zona</value>
   </data>
   <data name="NavMapLandChoose" xml:space="preserve">
-    <value>Haz clic en dos esquinas del mapa</value>
+    <value>Haga clic en dos esquinas del mapa</value>
   </data>
   <data name="NavMapLandWhole" xml:space="preserve">
     <value>Todo el mapa</value>
@@ -11449,7 +11449,7 @@
     <value>{0} lugares</value>
   </data>
   <data name="NavMapLandTooLarge" xml:space="preserve">
-    <value>La zona tiene {0} lugares. Puedes crear terreno en {1} lugares como máximo a la vez. Elige una zona más pequeña.</value>
+    <value>La zona tiene {0} lugares. Puede crear terreno en {1} lugares como máximo a la vez. Elija una zona más pequeña.</value>
   </data>
   <data name="NavMapLandWhat" xml:space="preserve">
     <value>Ajustes</value>
@@ -11536,22 +11536,22 @@
     <value>Creando el terreno…</value>
   </data>
   <data name="NavMapLandMade" xml:space="preserve">
-    <value>El terreno está en el plan. Si cambias un ajuste, se crea de nuevo.</value>
+    <value>El terreno está en el plan. Si cambia un ajuste, se crea de nuevo.</value>
   </data>
   <data name="NavMapLandSame" xml:space="preserve">
     <value>El terreno ya es así. No hay nada que cambiar.</value>
   </data>
   <data name="NavMapLandNoTerrain" xml:space="preserve">
-    <value>El juego de teselas de este mapa no tiene imágenes de tierra abierta. Elige una cueva como tipo, u otro juego de teselas en los ajustes del mapa.</value>
+    <value>El juego de teselas de este mapa no tiene imágenes de tierra abierta. Elija una cueva como tipo, u otro juego de teselas en los ajustes del mapa.</value>
   </data>
   <data name="NavMapLandNoCave" xml:space="preserve">
-    <value>El juego de teselas de este mapa no tiene imágenes de cuevas. Elige tierra abierta como tipo, u otro juego de teselas en los ajustes del mapa.</value>
+    <value>El juego de teselas de este mapa no tiene imágenes de cuevas. Elija tierra abierta como tipo, u otro juego de teselas en los ajustes del mapa.</value>
   </data>
   <data name="NavMapLandCorner" xml:space="preserve">
-    <value>Haz clic en una esquina de la zona en el mapa.</value>
+    <value>Haga clic en una esquina de la zona en el mapa.</value>
   </data>
   <data name="NavMapLandCornerOther" xml:space="preserve">
-    <value>Haz clic en la esquina opuesta de la zona.</value>
+    <value>Haga clic en la esquina opuesta de la zona.</value>
   </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Crear terreno en {0} lugares</value>
@@ -11563,13 +11563,13 @@
     <value>Deshacer: {0}</value>
   </data>
   <data name="NavMapMarkerChange" xml:space="preserve">
-    <value>Cambiar tu marcador</value>
+    <value>Cambiar su marcador</value>
   </data>
   <data name="NavMapMarkerTitle" xml:space="preserve">
-    <value>Tu marcador en los mapas</value>
+    <value>Su marcador en los mapas</value>
   </data>
   <data name="NavMapMarkerNote" xml:space="preserve">
-    <value>Esta imagen muestra dónde está tu personaje en todos los mapas. Solo la ves tú.</value>
+    <value>Esta imagen muestra dónde está su personaje en todos los mapas. Solo la ve usted.</value>
   </data>
   <data name="NavMapMarkerCrystal" xml:space="preserve">
     <value>Cristal</value>
@@ -11584,19 +11584,19 @@
     <value>PNG, GIF o WebP. Un GIF o WebP animado se reproduce en el mapa. Queda mejor una imagen con fondo transparente.</value>
   </data>
   <data name="NavMapMarkerPreview" xml:space="preserve">
-    <value>Vista previa de tu marcador</value>
+    <value>Vista previa de su marcador</value>
   </data>
   <data name="NavMapMarkerMissing" xml:space="preserve">
-    <value>Ningún juego de teselas instalado tiene la imagen {0}. Se muestra el cristal hasta que elijas otra.</value>
+    <value>Ningún juego de teselas instalado tiene la imagen {0}. Se muestra el cristal hasta que elija otra.</value>
   </data>
   <data name="NavMapMarkerAddress" xml:space="preserve">
     <value>La dirección debe empezar por / o https:// y tener 400 caracteres como máximo.</value>
   </data>
   <data name="NavMapMarkerFailed" xml:space="preserve">
-    <value>No se guardó tu marcador: {0}</value>
+    <value>No se guardó su marcador: {0}</value>
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
-    <value>Las imágenes del mapa se ocultan mientras mueves salas o cambias salidas. Aplica los cambios para verlas dibujadas.</value>
+    <value>Las imágenes del mapa se ocultan mientras mueve salas o cambia salidas. Aplique los cambios para verlas dibujadas.</value>
   </data>
   <data name="NavMapTabChosen" xml:space="preserve">
     <value>Selección</value>
@@ -11611,7 +11611,7 @@
     <value>Mapa</value>
   </data>
   <data name="NavMapNoChangesWorld" xml:space="preserve">
-    <value>Elige un lugar del mapa para cambiar su nombre, sus lados o la sala que hay allí.</value>
+    <value>Elija un lugar del mapa para cambiar su nombre, sus lados o la sala que hay allí.</value>
   </data>
   <data name="NavMapZoom" xml:space="preserve">
     <value>Zoom</value>
@@ -11650,7 +11650,7 @@
     <value>Juego de teselas y colores</value>
   </data>
   <data name="NavMapMapNameMissing" xml:space="preserve">
-    <value>Pon nombre al mapa.</value>
+    <value>Ponga nombre al mapa.</value>
   </data>
   <data name="NavMapItemCategory" xml:space="preserve">
     <value>Categoría</value>
@@ -11731,7 +11731,7 @@
     <value>Cambios aplicados: {0} de {1}</value>
   </data>
   <data name="NavMapAppliedLeft" xml:space="preserve">
-    <value>Los cambios que no se ejecutaron siguen en espera. Puedes revisarlos y aplicarlos de nuevo.</value>
+    <value>Los cambios que no se ejecutaron siguen en espera. Puede revisarlos y aplicarlos de nuevo.</value>
   </data>
   <data name="NavMapApplyStop" xml:space="preserve">
     <value>Detener</value>
@@ -11752,10 +11752,10 @@
     <value>Excavar {0} salas</value>
   </data>
   <data name="NavMapDigBlockNote" xml:space="preserve">
-    <value>El bloque empieza en esta celda y va hacia el este y el norte. Cada sala se une a las de al lado. Pon # en el nombre donde va el número de cada sala.</value>
+    <value>El bloque empieza en esta celda y va hacia el este y el norte. Cada sala se une a las de al lado. Ponga # en el nombre donde va el número de cada sala.</value>
   </data>
   <data name="NavMapDigTooMany" xml:space="preserve">
-    <value>Puedes excavar como máximo {0} salas a la vez.</value>
+    <value>Puede excavar como máximo {0} salas a la vez.</value>
   </data>
   <data name="NavMapDigUp" xml:space="preserve">
     <value>Salas de sur a norte</value>
@@ -11770,13 +11770,13 @@
     <value>Unir salas con salidas</value>
   </data>
   <data name="NavMapDrawConnectLocked" xml:space="preserve">
-    <value>No puedes cambiar una de esas salas, así que no se unió nada.</value>
+    <value>No puede cambiar una de esas salas, así que no se unió nada.</value>
   </data>
   <data name="NavMapDrawConnectNone" xml:space="preserve">
     <value>Esas salas ya están unidas.</value>
   </data>
   <data name="NavMapDrawConnectTwo" xml:space="preserve">
-    <value>Arrastra de una sala a otra para unirlas.</value>
+    <value>Arrastre de una sala a otra para unirlas.</value>
   </data>
   <data name="NavMapDrawConnected" xml:space="preserve">
     <value>{0} y {1} están unidas.</value>
@@ -11785,25 +11785,25 @@
     <value>Pares de salas unidas: {0}</value>
   </data>
   <data name="NavMapDrawDug" xml:space="preserve">
-    <value>Salas nuevas: {0}. Todas están elegidas, para que puedas nombrarlas y describirlas juntas.</value>
+    <value>Salas nuevas: {0}. Todas están elegidas, para que pueda nombrarlas y describirlas juntas.</value>
   </data>
   <data name="NavMapDrawHintBlock" xml:space="preserve">
-    <value>Arrastra un recuadro sobre celdas vacías. Cada celda recibe una sala, unida con salidas a las salas de al lado.</value>
+    <value>Arrastre un recuadro sobre celdas vacías. Cada celda recibe una sala, unida con salidas a las salas de al lado.</value>
   </data>
   <data name="NavMapDrawHintChoose" xml:space="preserve">
-    <value>Arrastra un recuadro alrededor de las salas que quieras cambiar juntas. Mantén pulsada Mayús para añadirlas a las ya elegidas.</value>
+    <value>Arrastre un recuadro alrededor de las salas que quiera cambiar juntas. Mantenga pulsada Mayús para añadirlas a las ya elegidas.</value>
   </data>
   <data name="NavMapDrawHintConnect" xml:space="preserve">
-    <value>Arrastra de una sala a otra, o a través de varias, para unir cada una con la siguiente.</value>
+    <value>Arrastre de una sala a otra, o a través de varias, para unir cada una con la siguiente.</value>
   </data>
   <data name="NavMapDrawHintNone" xml:space="preserve">
-    <value>Haz clic en una sala para cambiarla, arrástrala para moverla o haz clic en un lugar vacío para excavar allí una sala. Mayús+clic elige varias salas.</value>
+    <value>Haga clic en una sala para cambiarla, arrástrela para moverla o haga clic en un lugar vacío para excavar allí una sala. Mayús+clic elige varias salas.</value>
   </data>
   <data name="NavMapDrawHintPath" xml:space="preserve">
-    <value>Arrastra por celdas vacías. Cada celda recibe una sala, unida con salidas a la anterior. Empieza en una sala para unir a ella las nuevas.</value>
+    <value>Arrastre por celdas vacías. Cada celda recibe una sala, unida con salidas a la anterior. Empiece en una sala para unir a ella las nuevas.</value>
   </data>
   <data name="NavMapDrawHintPathPicture" xml:space="preserve">
-    <value>Haz clic en un lugar libre para excavar una sala unida a la elegida, o arrastra desde cualquier sala hasta un lugar libre.</value>
+    <value>Haga clic en un lugar libre para excavar una sala unida a la elegida, o arrastre desde cualquier sala hasta un lugar libre.</value>
   </data>
   <data name="NavMapDrawName" xml:space="preserve">
     <value>Sala #</value>
@@ -11821,7 +11821,7 @@
     <value>Solo de ida</value>
   </data>
   <data name="NavMapDrawOneWayAbout" xml:space="preserve">
-    <value>Las salidas que creas no tienen vuelta.</value>
+    <value>Las salidas que cree no tienen vuelta.</value>
   </data>
   <data name="NavMapDrawPath" xml:space="preserve">
     <value>Excavar salas a lo largo de una línea</value>
@@ -11842,7 +11842,7 @@
     <value>Descripción para todas estas salas</value>
   </data>
   <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
-    <value>Déjalo vacío para conservar la descripción propia de cada sala.</value>
+    <value>Déjelo vacío para conservar la descripción propia de cada sala.</value>
   </data>
   <data name="NavMapGroupDiffer" xml:space="preserve">
     <value>No es igual en todas</value>
@@ -11854,16 +11854,16 @@
     <value>Estas salas ya están todas unidas, o ninguna está al lado de otra.</value>
   </data>
   <data name="NavMapGroupLocked" xml:space="preserve">
-    <value>Salas que no puedes cambiar: {0}. Se quedan como están.</value>
+    <value>Salas que no puede cambiar: {0}. Se quedan como están.</value>
   </data>
   <data name="NavMapGroupMove" xml:space="preserve">
-    <value>Arrastra una de estas salas en el mapa para moverlas todas.</value>
+    <value>Arrastre una de estas salas en el mapa para moverlas todas.</value>
   </data>
   <data name="NavMapGroupNames" xml:space="preserve">
     <value>Nombres</value>
   </data>
   <data name="NavMapGroupNamesCount" xml:space="preserve">
-    <value>Nombres: {0}, salas: {1}. Escribe un nombre en cada línea.</value>
+    <value>Nombres: {0}, salas: {1}. Escriba un nombre en cada línea.</value>
   </data>
   <data name="NavMapGroupNamesHelp" xml:space="preserve">
     <value>Un nombre en cada línea, en el orden de las salas en el mapa: de arriba abajo y de izquierda a derecha.</value>
@@ -11890,16 +11890,16 @@
     <value>Rellenar</value>
   </data>
   <data name="NavMapPaintHintArea" xml:space="preserve">
-    <value>Arrastra un recuadro en el mapa para pintar todos los lugares que contiene.</value>
+    <value>Arrastre un recuadro en el mapa para pintar todos los lugares que contiene.</value>
   </data>
   <data name="NavMapPaintHintBrush" xml:space="preserve">
-    <value>Arrastra por el mapa para pintar.</value>
+    <value>Arrastre por el mapa para pintar.</value>
   </data>
   <data name="NavMapPaintHintFill" xml:space="preserve">
-    <value>Haz clic en un lugar para pintarlo junto con todos los lugares del mismo terreno unidos a él.</value>
+    <value>Haga clic en un lugar para pintarlo junto con todos los lugares del mismo terreno unidos a él.</value>
   </data>
   <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Elige un tipo de terreno, luego una herramienta de abajo, y arrastra por el mapa. «Borrar» quita el terreno.</value>
+    <value>Elija un tipo de terreno, luego una herramienta de abajo, y arrastre por el mapa. «Borrar» quita el terreno.</value>
   </data>
   <data name="NavMapPaintNumbers" xml:space="preserve">
     <value>Pintar por coordenadas</value>
@@ -11983,22 +11983,22 @@
     <value>Unir lugares con caminos</value>
   </data>
   <data name="NavMapSpotsHintNone" xml:space="preserve">
-    <value>Haz clic en un lugar para cambiarlo, o arrástralo para moverlo. Mayús+clic añade un lugar a los elegidos. Los lugares elegidos juntos se mueven juntos.</value>
+    <value>Haga clic en un lugar para cambiarlo, o arrástrelo para moverlo. Mayús+clic añade un lugar a los elegidos. Los lugares elegidos juntos se mueven juntos.</value>
   </data>
   <data name="NavMapSpotsHintChoose" xml:space="preserve">
-    <value>Arrastra un recuadro alrededor de los lugares que quieras cambiar juntos. Mantén pulsada Mayús para añadirlos a los ya elegidos.</value>
+    <value>Arrastre un recuadro alrededor de los lugares que quiera cambiar juntos. Mantenga pulsada Mayús para añadirlos a los ya elegidos.</value>
   </data>
   <data name="NavMapSpotsHintPath" xml:space="preserve">
-    <value>Haz clic para añadir un lugar, o arrastra para añadir varios, cada uno unido al anterior. El primero se une al lugar elegido; pulsa antes Escape para empezar aparte.</value>
+    <value>Haga clic para añadir un lugar, o arrastre para añadir varios, cada uno unido al anterior. El primero se une al lugar elegido; pulse antes Escape para empezar aparte.</value>
   </data>
   <data name="NavMapSpotsHintBlock" xml:space="preserve">
-    <value>Arrastra un recuadro para llenarlo de lugares, cada uno unido a los de al lado.</value>
+    <value>Arrastre un recuadro para llenarlo de lugares, cada uno unido a los de al lado.</value>
   </data>
   <data name="NavMapSpotsHintConnect" xml:space="preserve">
-    <value>Arrastra de un lugar a otro, o por varios lugares, para unir cada uno con el siguiente.</value>
+    <value>Arrastre de un lugar a otro, o por varios lugares, para unir cada uno con el siguiente.</value>
   </data>
   <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
-    <value>Los caminos que creas no tienen vuelta.</value>
+    <value>Los caminos que cree no tienen vuelta.</value>
   </data>
   <data name="NavMapSpotsApart" xml:space="preserve">
     <value>Separación en casillas</value>
@@ -12019,7 +12019,7 @@
     <value>Un nombre en cada línea, en el orden de los lugares en el mapa: de arriba abajo y de izquierda a derecha. Una línea vacía deja un lugar sin nombre.</value>
   </data>
   <data name="NavMapSpotsNamesCount" xml:space="preserve">
-    <value>{0} nombres para {1} lugares. Quita algunas líneas.</value>
+    <value>{0} nombres para {1} lugares. Quite algunas líneas.</value>
   </data>
   <data name="NavMapSpotsNameCharacter" xml:space="preserve">
     <value>Un nombre de lugar no puede contener = [ ] % ni \.</value>
@@ -12076,10 +12076,10 @@
     <value>Estos lugares ya están unidos.</value>
   </data>
   <data name="NavMapSpotsConnectTwo" xml:space="preserve">
-    <value>Arrastra de un lugar a otro para unirlos.</value>
+    <value>Arrastre de un lugar a otro para unirlos.</value>
   </data>
   <data name="NavMapSpotsTerrainFirst" xml:space="preserve">
-    <value>Elige antes el tipo de terreno de los lugares nuevos.</value>
+    <value>Elija antes el tipo de terreno de los lugares nuevos.</value>
   </data>
   <data name="NavMapSpotsBlocked" xml:space="preserve">
     <value>Ya hay un lugar en {0},{1}, así que no se movió nada.</value>
@@ -12088,10 +12088,10 @@
     <value>Se pueden mover como máximo {0} lugares a la vez, así que no se movió nada.</value>
   </data>
   <data name="NavMapSpotsMoveHint" xml:space="preserve">
-    <value>Arrastra un lugar para moverlo. Con el teclado, las flechas mueven el lugar elegido, y Mayús con una flecha lo mueve cinco casillas.</value>
+    <value>Arrastre un lugar para moverlo. Con el teclado, las flechas mueven el lugar elegido, y Mayús con una flecha lo mueve cinco casillas.</value>
   </data>
   <data name="NavMapSpotsNoChanges" xml:space="preserve">
-    <value>Elige un lugar del mapa para cambiarlo, o usa las herramientas de encima del mapa para añadir lugares y unirlos.</value>
+    <value>Elija un lugar del mapa para cambiarlo, o use las herramientas de encima del mapa para añadir lugares y unirlos.</value>
   </data>
   <data name="NavMapSpotsFree" xml:space="preserve">
     <value>Aquí todavía no hay ningún lugar.</value>
