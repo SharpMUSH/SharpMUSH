@@ -2,6 +2,15 @@
 	position: relative;
 }
 
+/* The card is narrow, and its one button stays beside the title. */
+.map-widget ::deep .kit-card-head {
+	flex-wrap: nowrap;
+}
+
+.map-widget ::deep .kit-card-titles {
+	flex-basis: 0;
+}
+
 .map-widget ::deep .map-frame {
 	height: 260px;
 	min-height: 0;
@@ -53,4 +62,6 @@
 .map-widget-link {
 	display: inline-block;
 	margin-top: var(--space-4);
+	color: var(--accent);
+	text-decoration: underline;
 }

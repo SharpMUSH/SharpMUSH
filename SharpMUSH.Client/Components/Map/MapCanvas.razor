@@ -289,7 +289,7 @@
             {
                 var here = room.Room.Id == Layout.Map.Here;
                 var movable = Movable(room);
-                <button type="button" class="map-room @(Pin(room) ? "map-room--pin" : null) @(InTown(room) ? "map-room--town" : null) @Fit(room) @(Editing && !room.Room.Editable ? "map-room--locked" : null) @(movable ? "map-room--movable" : null) @(Chosen(room) ? "map-room--selected" : null) @(here ? "map-room--here" : null)"
+                <button type="button" class="map-room @(Pin(room) ? "map-room--pin" : null) @(InTown(room) ? "map-room--town" : null) @Fit(room) @(Editing && !room.Room.Editable ? "map-room--locked" : null) @(movable ? "map-room--movable" : null) @(Chosen(room) ? "map-room--selected" : null) @(here ? "map-room--here" : null) @(_named.Contains(room.Room.Id) ? "map-room--peopled" : null)"
                         style="@Box(room) @MapLegendStyle.Style(Kind(room))" aria-pressed="@(Chosen(room) ? "true" : "false")"
                         aria-label="@Label(room, here)" aria-describedby="@(movable ? HintId : null)"
                         aria-keyshortcuts="@(movable ? MoveKeys : null)"
@@ -1446,6 +1446,9 @@
     /// <summary>The people present and faded in the rooms that show them as a number.</summary>
     private readonly Dictionary<string, (int Present, int Faded)> _counted = [];
 
+    /// <summary>The rooms with people's names along their lower edge, where a room's own label would cover them.</summary>
+    private readonly HashSet<string> _named = [];
+
     /// <summary>The drawing itself moved or changed size, so what stands on it goes along at once instead of walking.</summary>
     private bool _still;
     private (string Map, double Zoom, double Left, double Top, double Width, double Height) _stoodOn;
@@ -1478,6 +1481,7 @@
         (_still, _stoodOn) = (_stoodOn != stands, stands);
         (_figures, _more, _signs) = ([], [], []);
         _counted.Clear();
+        _named.Clear();
         var everyone = Layout.Rooms.Values.SelectMany(room => Now.People(room.Room.Id).Select(person => (Person: person, Room: room.Room.Id))).DistinctBy(entry => entry.Person.Id)
             .ToDictionary(entry => entry.Person.Id, entry => _walks.Key(Layout.Map.Map.Id, entry.Person.Id, entry.Room, (a, b) => links.Contains((a, b)) || links.Contains((b, a)), Apart));
         _walks.Keep(everyone.Keys.ToHashSet());
@@ -1531,6 +1535,7 @@
         var named = wide / places >= FigureNameWidth;
         var step = named ? Math.Max(FigureStep, wide / places) : FigureStep;
         var name = named ? FigureNameHeight : 0;
+        if (named) _named.Add(room.Room.Id);
         var (x, y, up) = Pin(room) switch
         {
             true when InTown(room) => (Centre(room).X, room.Y + room.Height - Inset, FigureSize / 2 + name),

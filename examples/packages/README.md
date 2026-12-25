@@ -1173,36 +1173,34 @@ the package with a button that does this.
 ## Signs on a map's rooms
 
 An attribute in the slot `engine/map-mark` puts signs on rooms in the portal's
-maps. A sign says what a room offers. This package puts one on every room
-that has the attribute `SHOP`:
+maps. A sign says what a room offers. This package puts a sign for a travelling
+fair on the room its ``DATA`ROOM`` names:
 
 ```yaml
 format: "1.28"
-package: shop-signs
-title: Shop Signs
+package: travelling-fair
+title: Travelling Fair
 version: 1.0.0
 objects:
-  - ref: signs
+  - ref: fair
     type: thing
-    name: Shop Signs
+    name: Travelling Fair
     attributes:
-      MARKS`SHOPS: |-
-        json_array(iter(filter(%!/FUN`ISSHOP,zfind(%0)),u(%!/FUN`SIGN,##),%b,%r),%r)
-      FUN`ISSHOP: |-
-        hasattr(%0,SHOP)
-      FUN`SIGN: |-
-        json(object,room,json(string,num(%0)),label,json(string,name(%0)),icon,json(string,shop),tone,json(string,green))
+      DATA`ROOM: |-
+        #120
+      MARKS`FAIR: |-
+        json(object,room,json(string,v(DATA`ROOM)),label,json(string,Travelling fair),icon,json(string,flag),tone,json(string,green))
 contributes:
   - slot: engine/map-mark
-    object: signs
-    attribute: MARKS`SHOPS
+    object: fair
+    attribute: MARKS`FAIR
 ```
 
 It is evaluated for each player who has a map open, every 10 seconds, as the
 package's object. `%#` is that player and `%0` the map. It gives one sign as
-JSON, a JSON list of them, or nothing. Give only what that player may know: the
+JSON, a JSON list of them, or nothing. Give only what that player may know. The
 server leaves out signs on rooms the player does not see on the map, and checks
-nothing else about them.
+nothing else.
 
 - `room`: the room's dbref.
 - `label`: the words, up to 80 characters.
