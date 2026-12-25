@@ -664,6 +664,33 @@ public class MapPlanTests
 		await Assert.That(new MapPlan(map).NoWayIn()).IsEmpty().Because("the map's own direction exits lead to a room on a place");
 	}
 
+	[Test]
+	public async Task LandIsOneChangeThatCanBeReplacedAndUndone()
+	{
+		var plan = new MapPlan(Grid() with { Space = new(MapSpaces.Square, 0, 0, 9, 9, [0]) });
+		plan.Paint(0, 0, 1, 0, 0, "sand");
+		var key = plan.MakeLand(new Dictionary<(int X, int Y), string> { [(0, 0)] = "water" }, 0, new(1));
+		plan.Paint(5, 5, 5, 5, 0, "road");
+
+		var again = plan.MakeLand(new Dictionary<(int X, int Y), string> { [(1, 0)] = "grass", [(12, 2)] = "grass" }, 0, new(7), key);
+
+		await Assert.That(again).IsEqualTo(key);
+		await Assert.That(plan.Changes.Count).IsEqualTo(3);
+		var land = plan.Changes[1];
+		await Assert.That(land.Steps[0].Command).StartsWith("@world/paint/rows #50/1,2,0=");
+		await Assert.That(land.Steps[1].Command).StartsWith("&MAP`SEED`LAND #50={").And.Contains("7");
+		await Assert.That(plan.Ground(0, 0, 0, 20, 20).Places).IsEquivalentTo(new Dictionary<(int X, int Y), string?>
+		{
+			[(0, 0)] = "sand", [(1, 0)] = "grass", [(12, 2)] = "grass", [(5, 5)] = "road",
+		});
+		await Assert.That(plan.Ground(0, 0, 0, 20, 20, before: key).Places.Keys).IsEquivalentTo([(0, 0), (1, 0)]).Because("land is made with the terrain painted by earlier changes");
+		await Assert.That(plan.Preview().Space!.Right).IsEqualTo(12);
+
+		await Assert.That(plan.ReadBefore(land)).IsEqualTo("worldrows(#50,1,2,0,12,3)");
+		await Assert.That(plan.Undo(land, "s:sand|s").Select(step => step.Command)).IsEquivalentTo(["@world/paint/rows #50/1,2,0=s:sand|s", "&MAP`SEED`LAND #50="]);
+		await Assert.That(plan.Undo(land, "#-1 NO SUCH MAP")).IsEmpty();
+	}
+
 	/// <summary>A world map read in the umbra, which already calls its forest something else.</summary>
 	private static MapDto Umbra(MapTilesDto? tiles = null) => Grid() with
 	{

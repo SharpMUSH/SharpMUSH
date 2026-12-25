@@ -43,6 +43,30 @@ public class WorldCommandIntegrationTests
 	}
 
 	[Test]
+	public async Task RowsOfPlacesArePaintedAtOnceAndReadBackTheSame()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Rows");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:9,9=forest", "places");
+		const string rows = "g:grass w:water|3g2w/4gw/2-.g-";
+		await Assert.That(await God($"@world/paint/rows {map}/-2,4={rows}", "places")).Contains("Painted 14 places.");
+		await Assert.That(await Eval($"worldrow({map},-3,4,0,8)/[worldrow({map},-2,2,0,6)]")).IsEqualTo("|grass|grass|grass|water|water|forest|forest/||forest|grass||forest");
+		await Assert.That(await Eval($"worldrows({map},-2,4,0,5,3)")).IsEqualTo("f:forest g:grass w:water|3g2w/4gw/2-fg-");
+		await Assert.That(await Eval($"worldmap({map},box)")).IsEqualTo("-2 0 9 9");
+
+		// The result of worldrows() can be painted on another map by using the function in the command.
+		await God($"@world/paint/rows {map}/20,20=[worldrows({map},-2,4,0,5,3)]", "places");
+		await Assert.That(await Eval($"strmatch(worldrows({map},20,20,0,5,3),worldrows({map},-2,4,0,5,3))")).IsEqualTo("1");
+
+		foreach (var (wrong, told) in ((string, string)[])[
+			("3g", "Give the terrain types, a |, and then the rows"), ("g=grass|g", "I don't understand the type 'g=grass'"), ("g:Two|g", "'Two' can't be a terrain type"), ("g:grass g:sand|g", "is used for two types"),
+			("g:grass|3x", "letter x, but no type has that letter"), ("g:grass|999999g", "at most 262144 places at once")])
+			await Assert.That(string.Join("\n", await God($"@world/paint/rows {map}/0,0={wrong}", told))).Contains(told);
+		await Assert.That(await Eval($"worldrows({map},0,0,0,0,5)/[worldrows({map},x,0,0,1,1)]")).IsEqualTo("#-1 BAD WIDTH/#-1 BAD PLACE");
+	}
+
+	[Test]
 	public async Task AWorldMapIsPaintedWalledNamedAndReadBack()
 	{
 		var map = TestIsolationHelpers.GenerateUniqueName("Wilds");

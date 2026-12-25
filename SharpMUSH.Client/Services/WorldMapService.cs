@@ -47,6 +47,10 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 			+ (string.IsNullOrEmpty(types) ? "" : $"&types={Uri.EscapeDataString(types)}")
 			+ (reality is null ? "" : $"&reality={Uri.EscapeDataString(reality)}"), "The server returned no pictures.");
 
+	/// <summary>The pictures of a window with the changes of a builder's plan.</summary>
+	public Task<ApiResult<MapPicturesDto>> TryPicturesAsync(int dbref, MapPicturesRequest tried)
+		=> Client.PostApiAsync<MapPicturesRequest, MapPicturesDto>($"api/maps/{dbref}/pictures", tried, "The server returned no pictures.");
+
 	/// <summary>How effects a builder is trying lie over a window of a map's pictures.</summary>
 	public Task<ApiResult<MapEffectsDto>> TryEffectsAsync(int dbref, MapEffectsRequest tried)
 		=> Client.PostApiAsync<MapEffectsRequest, MapEffectsDto>($"api/maps/{dbref}/effects", tried, "The server returned no effects.");

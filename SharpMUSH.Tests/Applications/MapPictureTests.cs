@@ -450,6 +450,23 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task OnlyABuilderSeesPlannedLand()
+	{
+		var scene = await SceneAsync();
+		var ground = new MapGround(0, new Dictionary<(int X, int Y), string?> { [(60, 60)] = "grass", [(-90, 10)] = "grass" });
+		var read = MapPictureService.Ground(ground.Write(), 0);
+		var look = new MapLook(null, null, Ground: read);
+
+		await Assert.That(read!.Places).IsEquivalentTo(ground.Places);
+		await Assert.That((await StandingAsync(scene, scene.Builder, look)).Count).IsLessThan((await StandingAsync(scene, scene.Builder)).Count).Because("the plan replaces the village");
+		await Assert.That((await DrawnAsync(scene.Builder)).Any(picture => picture.X < -1)).IsTrue().Because("the plan makes the map larger");
+		await Assert.That((await DrawnAsync(scene.Viewer)).Any(picture => picture.X < -1)).IsFalse();
+
+		async Task<IReadOnlyList<MapPictureDto>> DrawnAsync(AnySharpObject viewer) =>
+			(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -100, -20, 0, 80), 0, look, false, default)).Expect<MapPicturesDto>().Pictures;
+	}
+
+	[Test]
 	public async Task ABuilderSeesATerrainTypeDrawnAsAnotherBeforeTheLegendSaysSo()
 	{
 		var scene = await SceneAsync();

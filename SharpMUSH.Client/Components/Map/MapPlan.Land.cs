@@ -1,0 +1,122 @@
+using System.Globalization;
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
+
+namespace SharpMUSH.Client.Components.Map;
+
+/// <summary>The changes in a plan that paint terrain: rectangles of one type, and land from the generator.</summary>
+public sealed partial class MapPlan
+{
+	private const string LandKey = "land:";
+
+	/// <summary>What one change paints on a level: a rectangle of one type, or separate places with a type each.</summary>
+	/// <param name="Type">The type for the rectangle, or null to erase it. Not used when <paramref name="Places"/> is set.</param>
+	/// <param name="Before">The map's stored land settings before this change, to restore on undo; null when the change only paints.</param>
+	private sealed record Paints(string? Reality, string Land, int Level, int Left, int Bottom, int Right, int Top, string? Type, IReadOnlyDictionary<(int X, int Y), string>? Places, string? Before);
+
+	private readonly Dictionary<string, Paints> _paints = new();
+
+	/// <summary>Paints the rectangle from (x, y) to (x2, y2) on level z with <paramref name="type"/>; an empty type erases it.</summary>
+	public void Paint(int x, int y, int x2, int y2, int z, string type)
+	{
+		var id = Map.Map.Id;
+		var (left, right, bottom, top) = (Math.Min(x, x2), Math.Max(x, x2), Math.Min(y, y2), Math.Max(y, y2));
+		var box = left == right && bottom == top ? $"{left},{bottom},{z}" : $"{left},{bottom},{z}:{right},{top}";
+		var key = $"paint:{++_next}";
+		_paints[key] = new(Reality, Land, z, left, bottom, right, top, NullIfEmpty(type.Trim().ToLowerInvariant()), null, null);
+		Upsert(new(key, MapChangeKind.Paint, id, type.Trim(),
+			[Painted($"@world/paint {Land}/{box}={type.Trim()}", $"{left},{bottom},{z}", type.Trim().ToLowerInvariant())])
+		{ Other = box, Reality = Reality });
+	}
+
+	/// <summary>
+	/// Adds land that was made with the settings in <paramref name="recipe"/> to the plan, and stores the settings on the map. Returns the key of
+	/// the change. When <paramref name="again"/> is the key of land in the plan, the new land replaces it.
+	/// </summary>
+	/// <param name="places">The places to paint, each with its terrain type. At least one.</param>
+	public string MakeLand(IReadOnlyDictionary<(int X, int Y), string> places, int z, LandRecipe recipe, string? again = null)
+	{
+		var id = Map.Map.Id;
+		var key = again is not null && _paints.ContainsKey(again) ? again : $"{LandKey}{++_next}";
+		var (x, y, rows) = LandRows.Write(places.ToDictionary(place => place.Key, place => (string?)place.Value));
+		var (sample, type) = places.First();
+		_paints[key] = new(Reality, Land, z, x, places.Keys.Min(place => place.Y), places.Keys.Max(place => place.X), y, null, places, Map.Tiles?.Land ?? "");
+		Upsert(new(key, MapChangeKind.Land, id, Place(x, y, z),
+		[
+			new($"@world/paint/rows {Land}/{Place(x, y, z)}={rows}", $"worldcell({Land},{Place(sample.X, sample.Y, z)})", type),
+			Set(id, MapRealities.Branch(Reality, MapAttributes.Land), recipe.Write()),
+		])
+		{
+			Other = places.Count.ToString(CultureInfo.InvariantCulture),
+			Reality = Reality,
+			Painted = [.. places.Values.CountBy(painted => painted).OrderByDescending(painted => painted.Value).ThenBy(painted => painted.Key, StringComparer.Ordinal).Select(painted => (painted.Key, painted.Value))],
+		});
+		return key;
+	}
+
+	/// <summary>Whether the change with this <paramref name="key"/> is still in the plan.</summary>
+	public bool Has(string? key) => key is not null && _changes.Any(change => change.Key == key);
+
+	/// <summary>
+	/// The terrain the plan paints on level <paramref name="z"/> in the rectangle from (<paramref name="left"/>, <paramref name="bottom"/>) to
+	/// (<paramref name="right"/>, <paramref name="top"/>). Where two changes paint the same place, the later one counts.
+	/// </summary>
+	/// <param name="before">The key of a change. That change and all later ones are left out.</param>
+	public MapGround Ground(int z, int left, int bottom, int right, int top, string? before = null)
+	{
+		var places = new Dictionary<(int X, int Y), string?>();
+		foreach (var change in _changes.TakeWhile(change => change.Key != before))
+		{
+			if (!_paints.TryGetValue(change.Key, out var paints) || paints.Reality != Reality || paints.Level != z) continue;
+			// Erasing a place for one reality shows the terrain it has in all realities. The browser does not know that terrain, so the place is left out.
+			if (paints.Places is null && paints.Type is null && Reality is not null) continue;
+			for (var x = Math.Max(left, paints.Left); x <= Math.Min(right, paints.Right); x++)
+				for (var y = Math.Max(bottom, paints.Bottom); y <= Math.Min(top, paints.Top); y++)
+					if (paints.Places is null) places[(x, y)] = paints.Type;
+					else if (paints.Places.TryGetValue((x, y), out var type)) places[(x, y)] = type;
+		}
+		return new(z, places);
+	}
+
+	/// <summary>The terrain the plan paints in the window of <paramref name="cells"/>, and just outside it, where it affects the picture.</summary>
+	public MapGround Ground(MapCellsDto cells) =>
+		Ground(cells.Level, cells.Left - MapGround.Beside, cells.Bottom - MapGround.Beside, cells.Right + MapGround.Beside, cells.Top + MapGround.Beside);
+
+	/// <summary>The size of the map after the plan is applied.</summary>
+	private MapSpaceDto? PlannedSpace()
+	{
+		if (Map.Space is not { } space) return null;
+		foreach (var paints in _changes.Select(change => _paints.GetValueOrDefault(change.Key)).OfType<Paints>().Where(paints => paints.Reality == Reality))
+		{
+			if (paints.Places is { } places) space = new MapGround(paints.Level, places.ToDictionary(place => place.Key, place => (string?)place.Value)).Over(space);
+			else if (paints.Type is { } type)
+				space = new MapGround(paints.Level, new Dictionary<(int X, int Y), string?>
+				{
+					[(paints.Left, paints.Bottom)] = type,
+					[(paints.Right, paints.Top)] = type,
+					[(paints.Left, paints.Top)] = type,
+					[(paints.Right, paints.Bottom)] = type,
+				}).Over(space);
+		}
+		return space;
+	}
+
+	/// <summary>
+	/// The softcode that reads the terrain <paramref name="change"/> will paint over. Run it before the change, for undo. Null when the change
+	/// paints nothing.
+	/// </summary>
+	public string? ReadBefore(MapChange change) => _paints.TryGetValue(change.Key, out var paints)
+		? $"worldrows({paints.Land},{paints.Left},{paints.Top},{paints.Level},{paints.Right - paints.Left + 1},{paints.Top - paints.Bottom + 1})"
+		: null;
+
+	/// <summary>
+	/// The commands that restore the terrain <paramref name="change"/> painted over, from the result of <see cref="ReadBefore"/>; empty when that
+	/// result is an error.
+	/// </summary>
+	public IReadOnlyList<MapStep> Undo(MapChange change, string? read)
+	{
+		if (read is null || !read.Contains('|') || !_paints.TryGetValue(change.Key, out var paints)) return [];
+		var painted = new MapStep($"@world/paint/rows {paints.Land}/{Place(paints.Left, paints.Top, paints.Level)}={read.Trim()}", ReadBefore(change)!, read.Trim());
+		return paints.Before is { } before ? [painted, Set(Map.Map.Id, MapRealities.Branch(paints.Reality, MapAttributes.Land), before)] : [painted];
+	}
+}

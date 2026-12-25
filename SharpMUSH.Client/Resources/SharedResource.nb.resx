@@ -11355,4 +11355,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Setter en side tilbake slik den er i alle andre virkeligheter.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Lag land</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Maler et område for deg: hav, elver, skog, fjell, landsbyer og veier, eller en hule. Det nye landet henger sammen med det som alt er malt rundt området. Kartet endres først når du tar planen i bruk.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Område</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Klikk på to hjørner på kartet</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Hele kartet</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} steder</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Området har {0} steder. Du kan lage land på høyst {1} steder om gangen. Velg et mindre område.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Innstillinger</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Åpent land</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Hule</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Én øy</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Mange øyer</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Hav på én side</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Ikke hav langs kanten</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Vann</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Dammer</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Åser og fjell</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Fjell</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Skog</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Sopp og krystaller</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Sand</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Elver</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Størrelse på innsjøer, skoger og åser</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Størrelse på dammer og fjell</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Landsbyer</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Veier mellom landsbyer</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Behold navngitte steder, gjenstander og faste rom</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Startverdi</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Samme startverdi og innstillinger gir alltid det samme landet.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>En annen startverdi</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Fjern fra planen</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Lag landet</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Lager landet…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Landet er i planen. Hvis du endrer en innstilling, blir landet laget på nytt.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Landet er allerede slik. Det er ingenting å endre.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>Flissettet til dette kartet har ingen bilder av åpent land. Velg hule som type, eller et annet flissett i kartinnstillingene.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>Flissettet til dette kartet har ingen bilder av huler. Velg åpent land som type, eller et annet flissett i kartinnstillingene.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Klikk på et hjørne av området på kartet.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Klikk på det motsatte hjørnet av området.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Vis kommandoen</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Lag land på {0} steder</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Angre landet</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Angre: {0}</value>
+  </data>
 </root>

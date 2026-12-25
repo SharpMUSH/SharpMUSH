@@ -152,6 +152,12 @@
                                     </li>
                                 }
                             </ol>
+                            @if (_editing && applied.Any(change => change.Undo.Count > 0))
+                            {
+                                <div class="map-applied-undo">
+                                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Undo" Disabled="_undoing" OnClick="() => UndoAsync(applied)">@Loc["NavMapUndoLand"]</MudButton>
+                                </div>
+                            }
                         </KitCard>
                     }
                     @if (_views.Count > 0 && !_editing)
@@ -207,44 +213,51 @@
                     }
                     else
                     {
-                        @if (Placing is { } waiting)
-                        {
-                            <div class="map-placing-top" @ref="_placingTop"></div>
-                            <div class="map-placing" role="status">
-                                <span>@waiting</span>
-                                @if (_builder is { Moving: false } builder)
+                        @* While editing, a wide page shows the controls beside the map, and the map stays in view as they scroll. *@
+                        <div class="map-work @(_editing ? "map-work--editing" : null)">
+                            <div class="map-work-map">
+                                @if (Placing is { } waiting)
                                 {
-                                    <MudCheckBox T="bool" @bind-Value="builder.KeepPlacing" Label="@Loc["NavMapItemKeep"]" Dense="true" />
+                                    <div class="map-placing-top" @ref="_placingTop"></div>
+                                    <div class="map-placing" role="status">
+                                        <span>@waiting</span>
+                                        @if (_builder is { Repeats: true } builder)
+                                        {
+                                            <MudCheckBox T="bool" @bind-Value="builder.KeepPlacing" Label="@Loc["NavMapItemKeep"]" Dense="true" />
+                                        }
+                                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</MudButton>
+                                    </div>
                                 }
-                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="StopPlacing">@Loc[_builder is { KeepPlacing: true } ? "NavMapItemStop" : "NavMapCancel"]</MudButton>
+                                @* The wall tools' shortcuts work while focus is on the map or its tools. *@
+                                <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
+                                    @if (Walling)
+                                    {
+                                        <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
+                                                    OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" OnUndo="UndoWallsAsync" />
+                                    }
+                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
+                                               Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
+                                               Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
+                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                </div>
+                                @Legend()
                             </div>
-                        }
-                        @* The wall tools' shortcuts work while focus is on the map or its tools. *@
-                        <div class="map-sheet" tabindex="-1" @onkeydown="WallKeyAsync">
-                            @if (Walling)
-                            {
-                                <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Level="_level" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
-                                            OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" OnUndo="UndoWallsAsync" />
-                            }
-                            <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
-                                       Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
-                                       Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                       Cells="ShownCells()" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                            <div class="map-work-side">
+                                @if (_editing && _plan is not null)
+                                {
+                                    <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
+                                        <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
+                                                    Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                                    OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                    </KitCard>
+                                }
+                                else
+                                {
+                                    @RoomPanel()
+                                    @PlacePanel()
+                                }
+                            </div>
                         </div>
-                        @Legend()
-                        @if (_editing && _plan is not null)
-                        {
-                            <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
-                                <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
-                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
-                            </KitCard>
-                        }
-                        else
-                        {
-                            @RoomPanel()
-                            @PlacePanel()
-                        }
                     }
                 }
             </div>
@@ -380,8 +393,15 @@
         (_editing, _plan, _cell, _applied) = (true, new MapPlan(_layout.Map), null, null);
         ForgetRoute();
         _preview = new MapLayout(_plan.Preview());
+        FitAgain();
         FreshenPictures();
     }
+
+    /// <summary>The map's frame changes width when editing starts or stops. A map the reader has not zoomed is fitted to the new width.</summary>
+    private void FitAgain() => _fit |= _zoom == _fitted && View is null;
+
+    /// <summary>The zoom that last fitted the map to its frame.</summary>
+    private double? _fitted;
 
     /// <summary>A builder dragged a room or its corner, or moved it by keys: the plan takes its new place, and size if that changed.</summary>
     private async Task ReshapeAsync((string Room, MapReshape To) change)
@@ -400,6 +420,7 @@
         (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects, _sight) = (false, null, null, null, null, null, null, null);
         // An answer still on its way is for the plan that is gone.
         _effectsAsked++;
+        FitAgain();
         FreshenPictures();
     }
 
@@ -553,7 +574,10 @@
     private Task PlanChangedAsync(string? room)
     {
         if (_plan is null) return Task.CompletedTask;
+        var bare = Shown.Space is { Levels.Count: 0 };
         _preview = new MapLayout(_plan.Preview());
+        // On an empty map, zoom to show all of the new land.
+        if (bare && _preview.Space is { Levels.Count: > 0 }) (_fit, _view) = (true, FirstView(_preview));
         // A world map's place stays chosen, for the next change to it; elsewhere the cell is dug or left.
         if (_preview.Space is null) _cell = null;
         if (room is not null && _preview.Rooms.TryGetValue(room, out var placed))
@@ -561,8 +585,8 @@
             (_selected, _level) = (room, placed.Placed ? placed.Level : _level);
         }
         if (!_preview.Levels.Contains(_level) && _preview.Rooms.Count > 0) _level = _preview.Levels[0];
-        FreshenPictures();
-        return Task.CompletedTask;
+        // New land can make the map larger, so read the places again up to the new edges.
+        return ReadCellsAsync();
     }
 
     /// <summary>The plan ran, all of it or up to a failed step: read the map again and keep editing it from there.</summary>
@@ -577,6 +601,47 @@
         StartEditing();
         if (_layout.Space is not null) _cell = cell;
         _applied = applied;
+    }
+
+    private bool _undoing;
+
+    /// <summary>Undoes the painting of <paramref name="applied"/>, last change first. Stops at the first step the game refuses.</summary>
+    private async Task UndoAsync(IReadOnlyList<MapApplied> applied)
+    {
+        if (Unapplied && !await ConfirmDiscardAsync()) return;
+        _undoing = true;
+        var undone = new List<MapApplied>();
+        foreach (var change in applied.Where(change => change.Undo.Count > 0).Reverse())
+        {
+            var title = Loc["NavMapUndone", change.Title].Value;
+            if (undone.LastOrDefault() is { State: not MapAppliedState.Done })
+            {
+                undone.Add(new(title, MapAppliedState.NotRun, null));
+                continue;
+            }
+
+            var error = await PutBackAsync(change.Undo);
+            undone.Add(new(title, error is null ? MapAppliedState.Done : MapAppliedState.Failed, error));
+        }
+
+        _undoing = false;
+        await AppliedAsync(undone);
+    }
+
+    /// <summary>Runs <paramref name="steps"/> as the character. Null when every step worked, otherwise the game's message.</summary>
+    private async Task<string?> PutBackAsync(IReadOnlyList<MapStep> steps)
+    {
+        foreach (var step in steps)
+        {
+            switch (await Commands.RunAsync(step.Command, step.Check, CharacterId))
+            {
+                case PortalCommandResponse answer when MapPlan.Worked(step, answer.Result): break;
+                case PortalCommandResponse answer: return answer.Output.LastOrDefault() ?? step.Command;
+                case ApiFailure failure: return failure.Message;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The views plugins add beside the flat map, and the key of the one this browser last chose; none is the flat map.</summary>
@@ -679,7 +744,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality, string Ground);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -896,6 +961,7 @@
         var (left, bottom, right, top) = read.Window;
         var result = await Maps.TryEffectsAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, effects, read.Seed, read.Reality)
         {
+            Ground = read.Ground.Length == 0 ? null : read.Ground,
             Items = read.Items.Length == 0 ? null : read.Items,
             Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
             Types = read.Types.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Types),
@@ -971,20 +1037,29 @@
         var read = new PictureRead(id, cells.Level, (cells.Left, cells.Bottom, cells.Right, cells.Top), Detail(density), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, _kinds ?? MapEffectKinds.BuiltIn) : null,
             _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
-            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", Reality);
+            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
+            _editing && _plan is not null ? _plan.Ground(cells).Write() : "");
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
             return;
         }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
-        var result = await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, set == stored.Set ? null : set, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, reality: read.Reality);
+        var changed = set == stored.Set ? null : set;
+        var result = read.Ground.Length == 0
+            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, reality: read.Reality)
+            : await Maps.TryPicturesAsync(id, new(read.Level, cells.Left, cells.Bottom, cells.Right, cells.Top, read.Detail, read.Ground)
+            {
+                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Reality = read.Reality,
+            });
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
         if (_untouched && _pictures is not null) (_untouched, _fit) = (false, true);
         await ReadEffectsAsync();
         StateHasChanged();
     }
+
+    private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
 
     /// <summary>The pixels of the screen to each of the page's; the canvas draws at most two.</summary>
     private double? _density;
@@ -1144,6 +1219,7 @@
         if (_canvas is not null && await _canvas.FitAsync() is { } fit) 
         {
             _zoom = Math.Clamp(fit, MinZoom, MaxFit);
+            _fitted = _zoom;
             FreshenPictures();
         }
     }
