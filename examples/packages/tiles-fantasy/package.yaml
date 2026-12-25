@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.3.0
+version: 1.4.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for World maps.
+description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -721,6 +721,69 @@ tile_maps:
     sky:
       - { id: whale, name: Sky whales, file: tiles/far-shores/whale.png, frames: 2, speed: 0.4, height: 5 }
       - { id: lantern, name: Lanterns, file: tiles/far-shores/lantern.png, motion: flutter, speed: 0.4, height: 2.5 }
+
+  - id: skylands
+    name: Skylands
+    genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Mythology, Anime, Magical Realism]
+    sample:
+      - sky sky sky plains plains forest forest sky sky sky
+      - sky plains plains village plains plains plains sky cloud cloud
+      - sky plains village plains road road sky cloud cloud cloud
+      - sky sky plains plains sky road sky sky sky sky
+      - sky sky sky sky sky plaza plaza plaza plaza sky
+      - sky sky islet sky sky plaza plaza plaza plaza sky
+    size: 32
+    light: { clouds: 18, blur: 30 }
+    ground:
+      - { id: sky, types: [sky, air, void, water, sea, ocean], category: ground, tags: [air, danger], tiles: tiles/skylands/sky.png, texture: true, frames: 4, liquid: true }
+      - id: cloud
+        types: [cloud, clouds, fog, mist]
+        category: ground
+        tags: [air]
+        tiles: tiles/skylands/cloud.png
+        texture: true
+        bank: tiles/skylands/cloud-under.png
+        rim: tiles/skylands/cloud-rim.png
+        cover:
+          - { file: tiles/skylands/puffs.png, depth: tiles/skylands/puffs-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.14, stray: 8, soft: 20 }
+          - { file: tiles/skylands/wisps.png, depth: tiles/skylands/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
+      - { id: water, types: [lake, river, pond, stream, pool, waterfall], category: water, tiles: tiles/skylands/water.png, texture: true, frames: 4, bank: tiles/skylands/fall.png }
+      - { id: sand, types: [sand, beach, shore, desert], category: ground, tiles: tiles/skylands/sand.png, texture: true, bank: tiles/skylands/hang-sand.png, cliff: tiles/skylands/lip-sand.png }
+      - { id: grass, types: [grass, plains, plain, field, grassland, meadow], category: ground, tiles: tiles/skylands/grass.png, texture: true, bank: tiles/skylands/hang.png, cliff: tiles/skylands/lip.png, rim: tiles/skylands/rim-grass.png, cover: [ { file: tiles/skylands/bush.png, depth: tiles/skylands/bush-depth.png, category: plants, chance: 0.05, stray: 8 }, { file: tiles/skylands/trees.png, depth: tiles/skylands/trees-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.06, shadow: cast, stray: 6 }, { file: tiles/skylands/boulders.png, depth: tiles/skylands/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 6 } ] }
+      - { id: hills, types: [hill, hills, highland], category: rocks, on: grass, cover: [ { file: tiles/skylands/hills.png, depth: tiles/skylands/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/skylands/forest.png, texture: true, bank: tiles/skylands/hang.png, cliff: tiles/skylands/lip.png, rim: tiles/skylands/rim-forest.png, cover: [ { file: tiles/skylands/trees.png, depth: tiles/skylands/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
+      - { id: village, types: [village, hamlet, settlement, farm], category: homes, tags: [village], on: grass, cover: [ { file: tiles/skylands/homes.png, depth: tiles/skylands/homes-depth.png, variants: 8, shadow: cast, stray: 2, light: [[0, -6, 44]] } ] }
+      - { id: mill, types: [mill, windmill], category: buildings, tags: [farm, food], on: grass, cover: [ { file: tiles/skylands/mill.png, depth: tiles/skylands/mill-depth.png, frames: 4, shadow: cast, light: [[0, -16, 30]] } ] }
+      - { id: nest, types: [nest, lair, den, eyrie], category: objects, tags: [danger], on: grass, cover: [ { file: tiles/skylands/nest.png, depth: tiles/skylands/nest-depth.png, shadow: cast } ] }
+      - { id: rock, types: [mountain, mountains, rock, peak], category: rocks, tags: [stone], tiles: tiles/skylands/rock.png, texture: true, bank: tiles/skylands/hang-stone.png, cliff: tiles/skylands/cliff.png, cover: [ { file: tiles/skylands/peaks.png, depth: tiles/skylands/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/skylands/crags.png, depth: tiles/skylands/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: paving, types: [paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/skylands/paving.png, texture: true, straight: true, bank: tiles/skylands/hang-marble.png, cliff: tiles/skylands/kerb.png, rim: tiles/skylands/kerb.png }
+      - { id: city, types: [city, town, home, house, shop, inn, tavern], category: homes, tags: [city], on: paving, cover: [ { file: tiles/skylands/homes.png, depth: tiles/skylands/homes-depth.png, variants: 8, shadow: cast, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire, wizard, library], category: buildings, tags: [magic, stone], on: paving, cover: [ { file: tiles/skylands/spire.png, depth: tiles/skylands/spire-depth.png, shadow: cast, light: [[0, -28, 60]] } ] }
+      - { id: temple, types: [temple, shrine, church, oracle], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/skylands/great-temple.png, depth: tiles/skylands/great-temple-depth.png, landmark: true, shadow: cast, light: [[0, -14, 80]] }, { file: tiles/skylands/temple.png, depth: tiles/skylands/temple-depth.png, shadow: cast, light: [[0, -8, 50]] } ] }
+      - { id: castle, types: [castle, palace, fort, keep, hall], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/skylands/castle.png, depth: tiles/skylands/castle-depth.png, landmark: true, shadow: cast, light: [[0, -12, 80], [-30, -16, 50], [30, -16, 50]] }, { file: tiles/skylands/keep.png, depth: tiles/skylands/keep-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
+      - { id: gate, types: [gate, portal, door, rift], category: objects, tags: [entrance, magic], on: paving, cover: [ { file: tiles/skylands/ring.png, depth: tiles/skylands/ring-depth.png, frames: 4, shadow: cast, light: [[0, -20, 60]], flame: { colour: "#8ad8ff", strength: 60, flicker: 10 } } ] }
+      - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air, magic], on: sky, cover: [ { file: tiles/skylands/island.png, depth: tiles/skylands/island-depth.png, landmark: true }, { file: tiles/skylands/islet.png, depth: tiles/skylands/islet-depth.png, variants: 2 } ] }
+      - { id: ship, types: [ship, ships, airship, boat, harbour, port, dock], category: vehicles, tags: [air, wooden], on: sky, cover: [ { file: tiles/skylands/ship.png, depth: tiles/skylands/ship-depth.png, frames: 2, landmark: true, light: [[-24, -34, 40]] }, { file: tiles/skylands/sloop.png, depth: tiles/skylands/sloop-depth.png } ] }
+    ways:
+      - { id: rainbow, types: [rainbow], joins: [paving, city, temple, castle, gate, village, tower], tiles: tiles/skylands/rainbow.png, rim: tiles/skylands/rainbow-rim.png, width: 18, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, temple, castle, gate, tower, mill, nest], tiles: tiles/skylands/road.png, rim: tiles/skylands/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, turn: true }
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [sky, cloud]
+      buildings: [village, mill, nest, tower, city, temple, castle, gate]
+      land: [hills]
+      houses: [homes]
+      afloat: [sloop]
+    palettes:
+      - { id: night, name: Night, colours: tiles/skylands/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: sunset, name: Sunset, grade: { hue: -6, saturation: 10, brightness: -6, shadows: "#5a3a8a", highlights: "#ffb080", strength: 55 }, light: { glow: 40, clouds: 18, blur: 30 } }
+      - { id: storm, name: Storm, grade: { saturation: -45, brightness: -32, contrast: 10, shadows: "#28304a" }, light: { mist: 35, clouds: 40, blur: 30 } }
+    sky:
+      - { id: gull, name: Gulls, file: tiles/skylands/gull.png, frames: 2, speed: 1.6, height: 1.5 }
+      - { id: dragon, name: Dragons, file: tiles/skylands/dragon.png, frames: 4, speed: 1.2, height: 4 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:

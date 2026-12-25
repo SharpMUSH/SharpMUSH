@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.3.0
+version: 1.4.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A star map, a space station, a frontier world and a neon city, for World maps.
+description: A star map, a space station, a frontier world, a neon city and a colony in the clouds, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -245,6 +245,70 @@ tile_maps:
       - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
     sky:
       - { id: flyer, name: Flying cars, file: tiles/neon-city/flyers.png, variants: 3, frames: 2, speed: 2.8, height: 3 }
+
+  - id: cloud-colony
+    name: Cloud Colony
+    genres: [Science Fiction, Military Science Fiction, Star Wars, Exploration, Cyberpunk]
+    sample:
+      - sky sky sky sky sky sky sky sky sky sky
+      - sky park park forest forest sky plaza plaza plaza plaza
+      - sky park village park plaza sky plaza city village plaza
+      - sky plaza plaza road road bridge plaza road plaza plaza
+      - cloud cloud sky sky sky sky plaza plaza plaza plaza
+      - cloud cloud cloud sky ship sky sky sky sky sky
+    size: 32
+    light: { clouds: 14, blur: 30, glow: 15 }
+    ground:
+      - { id: sky, types: [sky, air, void, water, sea, ocean], category: ground, tags: [air, danger], tiles: tiles/cloud-colony/sky.png, texture: true, frames: 4, liquid: true }
+      - id: cloud
+        types: [cloud, clouds, fog, mist]
+        category: ground
+        tags: [air]
+        tiles: tiles/cloud-colony/cloud.png
+        texture: true
+        bank: tiles/cloud-colony/cloud-under.png
+        rim: tiles/cloud-colony/cloud-rim.png
+        cover:
+          - { file: tiles/cloud-colony/puffs.png, depth: tiles/cloud-colony/puffs-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.14, stray: 8, soft: 20 }
+          - { file: tiles/cloud-colony/wisps.png, depth: tiles/cloud-colony/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
+      - { id: water, types: [lake, river, pond, stream, pool], category: water, tiles: tiles/cloud-colony/water.png, texture: true, frames: 4, bank: tiles/cloud-colony/fall.png }
+      - { id: sand, types: [sand, beach, shore, desert], category: ground, tiles: tiles/cloud-colony/sand.png, texture: true, bank: tiles/cloud-colony/under-sand.png, cliff: tiles/cloud-colony/lip.png }
+      - { id: grass, types: [grass, plains, plain, field, grassland, meadow, park, garden], category: ground, tiles: tiles/cloud-colony/grass.png, texture: true, bank: tiles/cloud-colony/under-green.png, cliff: tiles/cloud-colony/lip.png, rim: tiles/cloud-colony/rim-grass.png, cover: [ { file: tiles/cloud-colony/bush.png, depth: tiles/cloud-colony/bush-depth.png, category: plants, chance: 0.08, stray: 8 }, { file: tiles/cloud-colony/trees.png, depth: tiles/cloud-colony/trees-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.08, shadow: cast, stray: 6 } ] }
+      - { id: hills, types: [hill, hills, highland], category: rocks, on: grass, cover: [ { file: tiles/cloud-colony/hills.png, depth: tiles/cloud-colony/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/cloud-colony/forest.png, texture: true, bank: tiles/cloud-colony/under-green.png, cliff: tiles/cloud-colony/lip.png, rim: tiles/cloud-colony/rim-forest.png, cover: [ { file: tiles/cloud-colony/trees.png, depth: tiles/cloud-colony/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
+      - { id: thunderhead, types: [thunderhead, column], category: ground, tags: [air, clouds], on: cloud, cover: [ { file: tiles/cloud-colony/columns.png, depth: tiles/cloud-colony/columns-depth.png, category: objects, variants: 3, soft: 20 } ] }
+      - { id: rock, types: [mountain, mountains, rock, peak, asteroid], category: rocks, tags: [stone], tiles: tiles/cloud-colony/rock.png, texture: true, bank: tiles/cloud-colony/hang.png, cliff: tiles/cloud-colony/cliff.png, cover: [ { file: tiles/cloud-colony/peaks.png, depth: tiles/cloud-colony/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/cloud-colony/crags.png, depth: tiles/cloud-colony/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: grating, types: [grating, factory, works, refinery, mine], category: buildings, tags: [industry], tiles: tiles/cloud-colony/grating.png, texture: true, straight: true, bank: tiles/cloud-colony/under.png, cliff: tiles/cloud-colony/kerb.png, rim: tiles/cloud-colony/kerb.png, cover: [ { file: tiles/cloud-colony/refinery.png, depth: tiles/cloud-colony/refinery-depth.png, frames: 4, landmark: true, shadow: cast, light: [[36, -76, 60]], flame: { colour: "#ffa040", strength: 60, flicker: 25 } }, { file: tiles/cloud-colony/tank.png, depth: tiles/cloud-colony/tank-depth.png, shadow: cast, light: [[0, -4, 40]] } ] }
+      - { id: deck, types: [deck, platform, paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/cloud-colony/deck.png, texture: true, straight: true, bank: tiles/cloud-colony/under.png, cliff: tiles/cloud-colony/kerb.png, rim: tiles/cloud-colony/kerb.png }
+      - { id: homes, types: [village, hamlet, settlement, home, house, colony, habitat], category: homes, tags: [future], on: deck, cover: [ { file: tiles/cloud-colony/pods.png, depth: tiles/cloud-colony/pods-depth.png, variants: 8, shadow: cast, light: [[0, -6, 44]] } ] }
+      - { id: city, types: [city, town, office, shop, inn, tavern], category: buildings, tags: [city, future], on: deck, cover: [ { file: tiles/cloud-colony/towers.png, depth: tiles/cloud-colony/towers-depth.png, variants: 3, shadow: cast, light: [[0, -30, 60]] } ] }
+      - { id: capital, types: [capital, palace, temple, castle, tower, headquarters, hall], category: buildings, tags: [city, future], on: deck, cover: [ { file: tiles/cloud-colony/spire.png, depth: tiles/cloud-colony/spire-depth.png, landmark: true, shadow: cast, light: [[0, -46, 90]] }, { file: tiles/cloud-colony/towers.png, depth: tiles/cloud-colony/towers-depth.png, variants: 3, shadow: cast, light: [[0, -30, 60]] } ] }
+      - { id: biodome, types: [biodome, dome, farm, greenhouse, hydroponics], category: buildings, tags: [food, future], on: deck, cover: [ { file: tiles/cloud-colony/biodome.png, depth: tiles/cloud-colony/biodome-depth.png, landmark: true, shadow: cast, light: [[0, -26, 90]] }, { file: tiles/cloud-colony/greenhouse.png, depth: tiles/cloud-colony/greenhouse-depth.png, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: pad, types: [pad, landing, spaceport, port, harbour, dock, airport], category: vehicles, tags: [air, transport], on: deck, cover: [ { file: tiles/cloud-colony/pad.png, depth: tiles/cloud-colony/pad-depth.png, landmark: true, light: [[0, -20, 70]] }, { file: tiles/cloud-colony/shuttle.png, depth: tiles/cloud-colony/shuttle-depth.png, shadow: cast } ] }
+      - { id: dish, types: [dish, antenna, radio, sensor, observatory], category: objects, tags: [machines], on: deck, cover: [ { file: tiles/cloud-colony/dish.png, depth: tiles/cloud-colony/dish-depth.png, shadow: cast } ] }
+      - { id: reactor, types: [reactor, generator, power, portal, gate], category: objects, tags: [machines, magic], on: deck, cover: [ { file: tiles/cloud-colony/reactor.png, depth: tiles/cloud-colony/reactor-depth.png, frames: 4, shadow: cast, light: [[0, -28, 60]], flame: { colour: "#8ae8f0", strength: 60, flicker: 10 } } ] }
+      - { id: aerostat, types: [aerostat, balloon, island, islands, islet, station], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/aerostat.png, depth: tiles/cloud-colony/aerostat-depth.png, landmark: true, light: [[0, -20, 80]] }, { file: tiles/cloud-colony/aerostat-small.png, depth: tiles/cloud-colony/aerostat-small-depth.png, light: [[0, -10, 44]] } ] }
+      - { id: ship, types: [ship, ships, shuttle, skiff, airship], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/flyer.png, depth: tiles/cloud-colony/flyer-depth.png, frames: 2, light: [[-26, -10, 30]] } ] }
+    ways:
+      - { id: tube, types: [tube, rail, railway, train, tram], joins: [deck, city, homes, capital, pad], tiles: tiles/cloud-colony/tube.png, rim: tiles/cloud-colony/tube-rim.png, width: 12 }
+      - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [homes, deck, city, capital, biodome, pad, grating], tiles: tiles/cloud-colony/bridge.png, rim: tiles/cloud-colony/bridge-rim.png, width: 14, turn: true }
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [sky, cloud]
+      buildings: [homes, city, capital, biodome, pad, dish, reactor]
+      land: [hills]
+      houses: [pods]
+      afloat: [aerostat-small]
+    palettes:
+      - { id: night, name: Night, colours: tiles/cloud-colony/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: ice, name: Ice giant, grade: { hue: 165, saturation: -18, brightness: -4 }, light: { clouds: 14, blur: 30 } }
+      - { id: storm, name: Storm, grade: { saturation: -20, brightness: -30, contrast: 12, shadows: "#3a2040" }, light: { mist: 30, clouds: 35, blur: 30 } }
+    sky:
+      - { id: skiff, name: Skiffs, file: tiles/cloud-colony/skiff.png, frames: 2, speed: 3, height: 2 }
+      - { id: ray, name: Gas rays, file: tiles/cloud-colony/ray.png, frames: 4, speed: 0.7, height: 3 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:

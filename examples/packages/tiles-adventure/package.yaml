@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.3.0
+version: 1.4.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A lost jungle and a wasteland, for World maps.
+description: A lost jungle, a wasteland and jungle islands in the air, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -182,6 +182,69 @@ tile_maps:
     sky:
       - { id: vulture, name: Vultures, file: tiles/wasteland/vulture.png, frames: 2, speed: 1, height: 3.5 }
       - { id: tumbleweed, name: Tumbleweed, file: tiles/wasteland/tumbleweed.png, frames: 4, motion: fly, speed: 1.4, height: 0.1 }
+
+  - id: sky-isles
+    name: Sky Isles
+    genres: [Pulp, Exploration, Mystery, Anime, Weird Fiction, Fantasy]
+    sample:
+      - sky sky sky sky sky sky sky sky sky sky
+      - sky beach plains jungle jungle sky dock dock dock dock
+      - sky beach plains village plains sky dock town town dock
+      - sky sky plains road road road dock dock town dock
+      - cloud cloud sky plains plains sky dock dock dock dock
+      - cloud cloud cloud cloud sky islet sky sky sky sky
+    size: 32
+    light: { clouds: 14, blur: 30, glow: 10 }
+    ground:
+      - { id: sky, types: [sky, air, void, water, sea, ocean], category: ground, tags: [air, danger], tiles: tiles/sky-isles/sky.png, texture: true, frames: 4, liquid: true }
+      - id: cloud
+        types: [cloud, clouds, fog, mist]
+        category: ground
+        tags: [air]
+        tiles: tiles/sky-isles/cloud.png
+        texture: true
+        bank: tiles/sky-isles/cloud-under.png
+        rim: tiles/sky-isles/cloud-rim.png
+        cover:
+          - { file: tiles/sky-isles/puffs.png, depth: tiles/sky-isles/puffs-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.14, stray: 8, soft: 20 }
+          - { file: tiles/sky-isles/wisps.png, depth: tiles/sky-isles/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
+      - { id: water, types: [lake, river, pond, stream, pool, waterfall, lagoon], category: water, tiles: tiles/sky-isles/water.png, texture: true, frames: 4, bank: tiles/sky-isles/fall.png }
+      - { id: sand, types: [sand, beach, shore, desert], category: ground, tiles: tiles/sky-isles/sand.png, texture: true, bank: tiles/sky-isles/hang-sand.png, cliff: tiles/sky-isles/lip-sand.png, cover: [ { file: tiles/sky-isles/palms.png, depth: tiles/sky-isles/palms-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.15, shadow: cast, stray: 6 } ] }
+      - { id: grass, types: [grass, plains, plain, field, grassland, meadow, clearing, farm], category: ground, tiles: tiles/sky-isles/grass.png, texture: true, bank: tiles/sky-isles/hang.png, cliff: tiles/sky-isles/lip.png, rim: tiles/sky-isles/rim-grass.png, cover: [ { file: tiles/sky-isles/ferns.png, depth: tiles/sky-isles/ferns-depth.png, category: plants, variants: 2, chance: 0.12, stray: 8 }, { file: tiles/sky-isles/palms.png, depth: tiles/sky-isles/palms-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.06, shadow: cast, stray: 6 }, { file: tiles/sky-isles/boulders.png, depth: tiles/sky-isles/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 6 } ] }
+      - { id: hills, types: [hill, hills, highland], category: rocks, on: grass, cover: [ { file: tiles/sky-isles/hills.png, depth: tiles/sky-isles/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: village, types: [village, hamlet, settlement, camp], category: homes, tags: [village], on: grass, cover: [ { file: tiles/sky-isles/huts.png, depth: tiles/sky-isles/huts-depth.png, variants: 3, shadow: cast, stray: 2 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/sky-isles/forest.png, texture: true, bank: tiles/sky-isles/hang.png, cliff: tiles/sky-isles/lip.png, rim: tiles/sky-isles/rim-forest.png, cover: [ { file: tiles/sky-isles/giants.png, depth: tiles/sky-isles/giants-depth.png, variants: 2, frames: 4, shadow: cast, chance: 0.4, stray: 3 }, { file: tiles/sky-isles/palms.png, depth: tiles/sky-isles/palms-depth.png, variants: 3, frames: 4, shadow: cast, chance: 0.4, stray: 4 }, { file: tiles/sky-isles/trees.png, depth: tiles/sky-isles/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
+      - { id: wreck, types: [wreck, shipwreck, crash], category: vehicles, tags: [old, wooden], on: grass, cover: [ { file: tiles/sky-isles/wreck.png, depth: tiles/sky-isles/wreck-depth.png, landmark: true, shadow: cast }, { file: tiles/sky-isles/ferns.png, depth: tiles/sky-isles/ferns-depth.png, variants: 2 } ] }
+      - { id: treasure, types: [treasure, hoard, cache], category: objects, tags: [trade], on: sand, cover: [ { file: tiles/sky-isles/treasure.png, depth: tiles/sky-isles/treasure-depth.png, shadow: cast } ] }
+      - { id: lighthouse, types: [lighthouse, tower, beacon], category: buildings, tags: [light], on: grass, cover: [ { file: tiles/sky-isles/lighthouse.png, depth: tiles/sky-isles/lighthouse-depth.png, shadow: cast, light: [[0, -60, 90]] } ] }
+      - { id: rock, types: [mountain, mountains, rock, peak], category: rocks, tags: [stone], tiles: tiles/sky-isles/rock.png, texture: true, bank: tiles/sky-isles/hang-stone.png, cliff: tiles/sky-isles/cliff.png, cover: [ { file: tiles/sky-isles/peaks.png, depth: tiles/sky-isles/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/sky-isles/crags.png, depth: tiles/sky-isles/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: volcano, types: [volcano, crater, lava], category: rocks, tags: [fire, danger], on: rock, cover: [ { file: tiles/sky-isles/volcano.png, depth: tiles/sky-isles/volcano-depth.png, landmark: true, shadow: cast, light: [[0, -76, 70]], smoke: { at: [[0, -80]], colour: "#4c4240", strength: 80, size: 2.4, rise: 4 } }, { file: tiles/sky-isles/cone.png, depth: tiles/sky-isles/cone-depth.png, shadow: cast, light: [[0, -42, 40]], smoke: { at: [[0, -44]], colour: "#4c4240", strength: 70, size: 1.3, rise: 2.4 } } ] }
+      - { id: paving, types: [paving, plaza, square, floor], category: ground, tags: [paved], tiles: tiles/sky-isles/paving.png, texture: true, straight: true, bank: tiles/sky-isles/hang-temple.png, cliff: tiles/sky-isles/kerb.png, rim: tiles/sky-isles/kerb.png }
+      - { id: temple, types: [temple, ruins, ruin, pyramid, dungeon, castle], category: monuments, tags: [sacred, old, stone], on: paving, cover: [ { file: tiles/sky-isles/temple.png, depth: tiles/sky-isles/temple-depth.png, landmark: true, shadow: cast }, { file: tiles/sky-isles/shrine.png, depth: tiles/sky-isles/shrine-depth.png, shadow: cast } ] }
+      - { id: idol, types: [idol, statue, shrine, altar], category: monuments, tags: [sacred, stone], on: paving, cover: [ { file: tiles/sky-isles/idol.png, depth: tiles/sky-isles/idol-depth.png, shadow: cast, light: [[0, -26, 30]] } ] }
+      - { id: boards, types: [boardwalk, dock, port, harbour, pier, market, street], category: ground, tags: [wooden], tiles: tiles/sky-isles/planks.png, texture: true, straight: true, bank: tiles/sky-isles/stilts.png, cliff: tiles/sky-isles/plank-rim.png, rim: tiles/sky-isles/plank-rim.png }
+      - { id: shanty, types: [city, town, home, house, shop, inn, tavern, shanty], category: homes, tags: [city, wooden], on: boards, cover: [ { file: tiles/sky-isles/shacks.png, depth: tiles/sky-isles/shacks-depth.png, variants: 8, shadow: cast, light: [[4, -14, 44]] } ] }
+      - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air], on: sky, cover: [ { file: tiles/sky-isles/island.png, depth: tiles/sky-isles/island-depth.png, landmark: true }, { file: tiles/sky-isles/islet.png, depth: tiles/sky-isles/islet-depth.png, variants: 3 } ] }
+      - { id: ship, types: [ship, ships, airship, boat, pirate, pirates], category: vehicles, tags: [air, wooden], on: sky, cover: [ { file: tiles/sky-isles/pirate-ship.png, depth: tiles/sky-isles/pirate-ship-depth.png, frames: 2, landmark: true, light: [[-24, -24, 44]] }, { file: tiles/sky-isles/sloop.png, depth: tiles/sky-isles/sloop-depth.png } ] }
+    ways:
+      - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, turn: true }
+    rooms:
+      layout: streets
+      room: market
+      exit: road
+      around: [sky, cloud]
+      buildings: [village, wreck, treasure, lighthouse, volcano, temple, idol, shanty]
+      land: [hills]
+      houses: [shacks]
+      afloat: [sloop, islet]
+    palettes:
+      - { id: night, name: Night, colours: tiles/sky-isles/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: sunset, name: Sunset, grade: { hue: 0, saturation: 6, brightness: -4, shadows: "#5a2a6a", highlights: "#ff9a68", strength: 85 }, light: { glow: 40, clouds: 14, blur: 30 } }
+      - { id: monsoon, name: Monsoon, grade: { saturation: -40, brightness: -28, shadows: "#203840" }, light: { mist: 40, clouds: 30, blur: 30 } }
+    sky:
+      - { id: macaw, name: Macaws, file: tiles/sky-isles/macaw.png, frames: 2, speed: 2, height: 2 }
+      - { id: whale, name: Sky whales, file: tiles/sky-isles/whale.png, frames: 4, speed: 0.4, height: 5 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:
