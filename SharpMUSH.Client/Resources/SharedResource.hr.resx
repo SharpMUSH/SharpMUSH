@@ -1864,7 +1864,7 @@
     <comment>MT — imperative button form</comment>
   </data>
   <data name="NavCharacterOwnPassword" xml:space="preserve">
-    <value>Daj ovom liku i vlastitu lozinku, za prijavu iz MU* klijenta</value>
+    <value>Dajte ovom liku i vlastitu lozinku, za prijavu iz MU* klijenta</value>
     <comment>MT</comment>
   </data>
   <data name="NavCharacterNameRequired" xml:space="preserve">
@@ -3660,7 +3660,7 @@
     <comment>MT</comment>
   </data>
   <data name="TermEvalTooltipAsYou" xml:space="preserve">
-    <value>Pokreni međuspremnik kao ti, uključujući nespremljene izmjene</value>
+    <value>Pokreće međuspremnik u vaše ime, uključujući nespremljene izmjene</value>
   </data>
   <data name="TermConsole" xml:space="preserve">
     <value>Konzola</value>
@@ -4819,7 +4819,7 @@
     <value>Pošalji prijavu</value>
   </data>
   <data name="NavGalleryReported" xml:space="preserve">
-    <value>Tvoja prijava poslana je osoblju.</value>
+    <value>Vaša prijava poslana je osoblju.</value>
   </data>
   <data name="NavGalleryShowImage" xml:space="preserve">
     <value>Prikaži sliku</value>
@@ -4831,7 +4831,7 @@
     <value>Oznake</value>
   </data>
   <data name="NavGalleryTagsHelp" xml:space="preserve">
-    <value>Odvoji oznake zarezima.</value>
+    <value>Odvojite oznake zarezima.</value>
   </data>
   <data name="NavGalleryWarning" xml:space="preserve">
     <value>Upozorenje o sadržaju</value>
@@ -4867,7 +4867,7 @@
     <value>Učitaj novu sliku</value>
   </data>
   <data name="NavPickerFromGallery" xml:space="preserve">
-    <value>Ili odaberi iz galerije</value>
+    <value>Ili odaberite iz galerije</value>
   </data>
   <data name="NavPickerGalleryEmpty" xml:space="preserve">
     <value>U galeriji još nema slika.</value>
@@ -5315,7 +5315,7 @@
     <value>Kanali</value>
   </data>
   <data name="NavPlayGroupNoChannels" xml:space="preserve">
-    <value>Najprije se pridruži kanalu da bi ga stavio u grupu.</value>
+    <value>Najprije se pridružite kanalu da biste ga stavili u grupu.</value>
   </data>
   <data name="NavPlayGroupNotOn" xml:space="preserve">
     <value>nisi član</value>
@@ -5324,25 +5324,25 @@
     <value>Ukloni grupu</value>
   </data>
   <data name="NavPlayGroupNameMissing" xml:space="preserve">
-    <value>Daj grupi naziv.</value>
+    <value>Dajte grupi naziv.</value>
   </data>
   <data name="NavPlayGroupNameTooLong" xml:space="preserve">
     <value>Naziv grupe može imati najviše {0} znakova.</value>
   </data>
   <data name="NavPlayGroupNameTaken" xml:space="preserve">
-    <value>Već imaš grupu s tim nazivom.</value>
+    <value>Već imate grupu s tim nazivom.</value>
   </data>
   <data name="NavPlayGroupTooFewChannels" xml:space="preserve">
-    <value>Odaberi najmanje {1} kanala.</value>
+    <value>Odaberite najmanje {1} kanala.</value>
   </data>
   <data name="NavPlayGroupTooManyChannels" xml:space="preserve">
     <value>Grupa može imati najviše {3} kanala.</value>
   </data>
   <data name="NavPlayGroupTooMany" xml:space="preserve">
-    <value>Možeš imati najviše {2} grupa.</value>
+    <value>Možete imati najviše {2} grupa.</value>
   </data>
   <data name="NavPlayGroupNotSaved" xml:space="preserve">
-    <value>Grupu nije moguće spremiti. Pokušaj ponovno.</value>
+    <value>Grupu nije moguće spremiti. Pokušajte ponovno.</value>
   </data>
   <data name="NavPlayGroupSendTo" xml:space="preserve">
     <value>Kanal za slanje</value>
@@ -5372,7 +5372,7 @@
     <value>Utišano: ostajete u kanalu, ali ništa ne čujete. Odaberite da ga opet čujete.</value>
   </data>
   <data name="NavPlayChannelsGagHint" xml:space="preserve">
-    <value>Utišaj: ostani u kanalu, ali ništa ne čuj.</value>
+    <value>Utišavanje: ostajete u kanalu, ali ništa ne čujete.</value>
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Igra nije napravila tu promjenu.</value>
@@ -5483,13 +5483,13 @@
     <value>Svaki neprazan redak šalje se zasebno. Kliknite za slanje prijeloma retka kao %r.</value>
   </data>
   <data name="NavPlayComposerRawOn" xml:space="preserve">
-    <value>Ono što upišeš šalje se kao softcode.</value>
+    <value>Ono što upišete šalje se kao softcode.</value>
   </data>
   <data name="NavPlayComposerRawOff" xml:space="preserve">
-    <value>Ono što upišeš šalje se kao tekst koji vidiš.</value>
+    <value>Ono što upišete šalje se kao tekst koji vidite.</value>
   </data>
   <data name="NavPlayComposerRawLookalike" xml:space="preserve">
-    <value>Ovo izgleda kao softcode ({0}). Odaberi Softcode da to pošalješ kao softcode.</value>
+    <value>Ovo izgleda kao softcode ({0}). Odaberite Softcode da to pošaljete kao softcode.</value>
   </data>
   <data name="NavPlayComposerRawCommand" xml:space="preserve">
     <value>Naredbe se uvijek šalju kao softcode.</value>
@@ -5981,11 +5981,11 @@
     <value>Ova scena nije u tijeku pa ne prima poze.</value>
   </data>
   <data name="RolComposeNoPermission" xml:space="preserve">
-    <value>Ovu scenu možeš gledati, ali tvoj lik u njoj ne može objavljivati: za to su potrebna dopuštenja scene.join i scene.pose.</value>
+    <value>Ovu scenu možete gledati, ali vaš lik u njoj ne može objavljivati: za to su potrebna dopuštenja scene.join i scene.pose.</value>
     <comment>MT</comment>
   </data>
   <data name="RolComposeRefused" xml:space="preserve">
-    <value>Igra nije zabilježila tvoju pozu.</value>
+    <value>Igra nije zabilježila vašu pozu.</value>
     <comment>MT</comment>
   </data>
   <data name="RolModeIc" xml:space="preserve">
@@ -6121,7 +6121,7 @@
     <value>Vlastita boja</value>
   </data>
   <data name="NavThemeAccentAdjusted" xml:space="preserve">
-    <value>Tvoja naglasna boja ovdje je prikazana malo svjetlije ili tamnije kako bi ostala čitljiva na ovoj temi.</value>
+    <value>Vaša naglasna boja ovdje je prikazana malo svjetlije ili tamnije kako bi ostala čitljiva na ovoj temi.</value>
   </data>
   <data name="NavThemeSaveFailed" xml:space="preserve">
     <value>Spremanje nije uspjelo: {0}</value>
@@ -6169,16 +6169,16 @@
     <value>Bez boja</value>
   </data>
   <data name="NavThemeVisionNote" xml:space="preserve">
-    <value>Preglednici ne javljaju sljepoću za boje, pa svoju odaberi ovdje. Bez odabrane teme dobivaš odgovarajuću koja prati svijetlu ili tamnu postavku uređaja.</value>
+    <value>Preglednici ne javljaju sljepoću za boje, pa svoju odaberite ovdje. Bez odabrane teme dobivate odgovarajuću koja prati svijetlu ili tamnu postavku uređaja.</value>
   </data>
   <data name="NavThemeVisionFollows" xml:space="preserve">
-    <value>Tvoja tema prati svijetlu ili tamnu postavku uređaja, u bojama odabranima za ovaj vid.</value>
+    <value>Vaša tema prati svijetlu ili tamnu postavku uređaja, u bojama odabranima za ovaj vid.</value>
   </data>
   <data name="NavThemeVisionKept" xml:space="preserve">
-    <value>Odabrana tema ostaje, a njezine boje stanja i koda zamijenjene su onima koje razlikuješ. Odaberi odgovarajuću temu za ostalo.</value>
+    <value>Odabrana tema ostaje, a njezine boje stanja i koda zamijenjene su onima koje razlikujete. Odaberite odgovarajuću temu za ostalo.</value>
   </data>
   <data name="NavThemeVisionDefault" xml:space="preserve">
-    <value>Prema tvom vidu ({0})</value>
+    <value>Prema vašem vidu ({0})</value>
   </data>
   <data name="RolScheduleScene" xml:space="preserve">
     <value>Zakaži scenu</value>
@@ -6255,7 +6255,7 @@
     <value>{0} na {1}</value>
   </data>
   <data name="RolPoseTypeNotChanged" xml:space="preserve">
-    <value>To se nije moglo promijeniti. Pokušaj ponovno za trenutak.</value>
+    <value>To se nije moglo promijeniti. Pokušajte ponovno za trenutak.</value>
   </data>
   <data name="RolPoseActionRefused" xml:space="preserve">
     <value>Igra to nije dopustila.</value>
@@ -6288,13 +6288,13 @@
     <value>Prelamaj na ovoj širini</value>
   </data>
   <data name="NavWrapAtWidthTooltip" xml:space="preserve">
-    <value>Retci se prelamaju na tvojoj širini koliko god prozor bio širok, a igra dobiva tu širinu. Isključeno: prozor širi od onoga što najveći font ispunjava prikazuje više stupaca.</value>
+    <value>Retci se prelamaju na vašoj širini koliko god prozor bio širok, a igra dobiva tu širinu. Isključeno: prozor širi od onoga što najveći font ispunjava prikazuje više stupaca.</value>
   </data>
   <data name="NavInputMaxLines" xml:space="preserve">
     <value>Retci unosa</value>
   </data>
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
-    <value>Do koliko redaka polje za unos raste dok pišeš prije nego što se počne pomicati. Shift+Enter započinje novi redak; svaki redak šalje se kao zasebna naredba. Sprema se u ovom pregledniku.</value>
+    <value>Do koliko redaka polje za unos raste dok pišete prije nego što se počne pomicati. Shift+Enter započinje novi redak; svaki redak šalje se kao zasebna naredba. Sprema se u ovom pregledniku.</value>
   </data>
   <data name="NavPictureSize" xml:space="preserve">
     <value>Najveća veličina slika</value>
@@ -6327,7 +6327,7 @@
     <value>Spremaj zapisnik u ovom pregledniku</value>
   </data>
   <data name="NavKeepLongerLogsTooltip" xml:space="preserve">
-    <value>Sprema izlaz igre ovog lika u ovom pregledniku, do {0} redaka tijekom {1} dana, da možeš listati dalje unatrag i izvesti ga, čak i nakon što zatvoriš karticu. Svatko tko koristi ovaj profil preglednika može ga pročitati. Isključivanje ga briše.</value>
+    <value>Sprema izlaz igre ovog lika u ovom pregledniku, do {0} redaka tijekom {1} dana, da možete listati dalje unatrag i izvesti ga, čak i nakon što zatvorite karticu. Svatko tko koristi ovaj profil preglednika može ga pročitati. Isključivanje ga briše.</value>
   </data>
   <data name="PlayLogExportOpen" xml:space="preserve">
     <value>Izvezi zapisnik…</value>
@@ -6354,7 +6354,7 @@
     <value>Sve na zaslonu</value>
   </data>
   <data name="PlayLogExportScreenOnly" xml:space="preserve">
-    <value>Spremanje zapisnika je isključeno, pa se izvozi samo ono što terminal sada sadrži, do {0} redaka iz ovog posjeta. Uključi „Spremaj zapisnik u ovom pregledniku” u postavkama Playa da bi čuvao {1} dana.</value>
+    <value>Spremanje zapisnika je isključeno, pa se izvozi samo ono što terminal sada sadrži, do {0} redaka iz ovog posjeta. Uključite „Spremaj zapisnik u ovom pregledniku” u postavkama Playa da biste čuvali {1} dana.</value>
   </data>
   <data name="PlayLogExportOffHint" xml:space="preserve">
     <value>Spremanje zapisnika je isključeno: može se izvesti samo ono što terminal sada sadrži.</value>
@@ -6375,7 +6375,7 @@
     <value>Do</value>
   </data>
   <data name="PlayLogExportPickBoth" xml:space="preserve">
-    <value>Odaberi i početak i kraj.</value>
+    <value>Odaberite i početak i kraj.</value>
   </data>
   <data name="PlayLogExportOrder" xml:space="preserve">
     <value>Početak mora biti prije kraja.</value>
@@ -6646,7 +6646,7 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphEmpty" xml:space="preserve">
-    <value>Još nema koraka. Dodaj prvi iznad.</value>
+    <value>Još nema koraka. Dodajte prvi iznad.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphGuidance" xml:space="preserve">
@@ -6658,11 +6658,11 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphSelectHint" xml:space="preserve">
-    <value>Odaberi korak za uređivanje.</value>
+    <value>Odaberite korak za uređivanje.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyInvalid" xml:space="preserve">
-    <value>Koristi mala slova, znamenke, - i _, počevši slovom ili znamenkom.</value>
+    <value>Koristite mala slova, znamenke, - i _, počevši slovom ili znamenkom.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyTaken" xml:space="preserve">
@@ -6944,7 +6944,7 @@
     <value>Opozovi</value>
   </data>
   <data name="AuthNativeDisconnectOthers" xml:space="preserve">
-    <value>Nakon promjene lozinke odspoji postojeće klijente koji igraju ovog lika.</value>
+    <value>Nakon promjene lozinke odspojite postojeće klijente koji igraju ovog lika.</value>
   </data>
   <data name="AdmDiscordAccessRestricted" xml:space="preserve">
     <value>Samo povezani računi</value>
@@ -9803,7 +9803,7 @@
     <value>Napiši stranicu ovdje</value>
   </data>
   <data name="WidStatsQuiet" xml:space="preserve">
-    <value>Trenutno nitko ne igra. Budi prvi.</value>
+    <value>Trenutno nitko ne igra. Budite prvi.</value>
   </data>
   <data name="WidStatsQuietPlay" xml:space="preserve">
     <value>Igraj</value>
@@ -9851,7 +9851,7 @@
     <value>Isprobaj {0} na portalu</value>
   </data>
   <data name="NavThemeTrying" xml:space="preserve">
-    <value>Isprobavaš {0} za {1}. Ništa se ne sprema dok to ne zadržiš.</value>
+    <value>Isprobavate {0} za {1}. Ništa se ne sprema dok to ne zadržite.</value>
   </data>
   <data name="NavThemeTryKeep" xml:space="preserve">
     <value>Zadrži</value>
@@ -9869,7 +9869,7 @@
     <value>Isključeni</value>
   </data>
   <data name="NavThemeImageFiltersNote" xml:space="preserve">
-    <value>Slike (avatari, sobe, galerije, wiki) poprimaju ton teme. Isključi ih da ih vidiš u njihovim vlastitim bojama.</value>
+    <value>Slike (avatari, sobe, galerije, wiki) poprimaju ton teme. Isključite ih da ih vidite u njihovim vlastitim bojama.</value>
   </data>
   <data name="NavThemeReduceMotion" xml:space="preserve">
     <value>Smanji pokrete</value>
@@ -10496,7 +10496,7 @@
     <comment>MT</comment>
   </data>
   <data name="PkgDebugCopyFailed" xml:space="preserve">
-    <value>Izlaz nije bilo moguće kopirati. Označi ga i kopiraj sam.</value>
+    <value>Izlaz nije bilo moguće kopirati. Označite ga i kopirajte sami.</value>
     <comment>MT</comment>
   </data>
   <data name="NavBackgroundTerminal" xml:space="preserve">
@@ -10532,7 +10532,7 @@
     <value>Vrati u Poruke</value>
   </data>
   <data name="RolMoveSceneHere" xml:space="preserve">
-    <value>Premjesti scenu gdje se nalaziš</value>
+    <value>Premjesti scenu gdje se nalazite</value>
   </data>
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Scena nije premještena.</value>
@@ -10574,7 +10574,7 @@
     <value>Prijavi se kao {0}</value>
   </data>
   <data name="AuthSignInStarNote" xml:space="preserve">
-    <value>Nova kartica prijavljuje se likom označenim zvjezdicom; bez zvjezdice tvojim prvim. Kartica koja već igra lik zadržava ga.</value>
+    <value>Nova kartica prijavljuje se likom označenim zvjezdicom; bez zvjezdice vašim prvim. Kartica koja već igra lik zadržava ga.</value>
   </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Alfa</value>

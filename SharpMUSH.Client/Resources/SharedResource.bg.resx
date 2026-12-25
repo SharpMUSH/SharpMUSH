@@ -3063,7 +3063,7 @@
     <value>Отиди в {0}</value>
   </data>
   <data name="RolSceneGoFailed" xml:space="preserve">
-    <value>Не можа да отидеш на сцената.</value>
+    <value>Не успяхте да отидете на сцената.</value>
   </data>
   <data name="RolSceneLiveUnavailable" xml:space="preserve">
     <value>Актуализациите на живо не са достъпни — за присъединяване към сцена е необходим герой, който може да я вижда. Позите по-долу няма да се обновяват.</value>
@@ -3660,7 +3660,7 @@
     <comment>MT</comment>
   </data>
   <data name="TermEvalTooltipAsYou" xml:space="preserve">
-    <value>Изпълни буфера като теб, включително незапазените промени</value>
+    <value>Изпълнява буфера от ваше име, включително незапазените промени</value>
   </data>
   <data name="TermConsole" xml:space="preserve">
     <value>Конзола</value>
@@ -4867,7 +4867,7 @@
     <value>Качи ново изображение</value>
   </data>
   <data name="NavPickerFromGallery" xml:space="preserve">
-    <value>Или избери от галерията</value>
+    <value>Или изберете от галерията</value>
   </data>
   <data name="NavPickerGalleryEmpty" xml:space="preserve">
     <value>В галерията още няма изображения.</value>
@@ -5372,7 +5372,7 @@
     <value>Заглушен: оставате в канала, но не чувате нищо. Изберете, за да го чувате отново.</value>
   </data>
   <data name="NavPlayChannelsGagHint" xml:space="preserve">
-    <value>Заглуши: остани в канала, без да чуваш нищо.</value>
+    <value>Заглушаване: оставате в канала, без да чувате нищо.</value>
   </data>
   <data name="NavPlayChannelsUnchanged" xml:space="preserve">
     <value>Играта не направи тази промяна.</value>
@@ -5981,11 +5981,11 @@
     <value>Тази сцена не е активна, затова не приема пози.</value>
   </data>
   <data name="RolComposeNoPermission" xml:space="preserve">
-    <value>Можеш да гледаш тази сцена, но героят ти не може да пише в нея: за това са нужни правата scene.join и scene.pose.</value>
+    <value>Можете да гледате тази сцена, но героят ви не може да пише в нея: за това са нужни правата scene.join и scene.pose.</value>
     <comment>MT</comment>
   </data>
   <data name="RolComposeRefused" xml:space="preserve">
-    <value>Играта не записа позата ти.</value>
+    <value>Играта не записа позата ви.</value>
     <comment>MT</comment>
   </data>
   <data name="RolModeIc" xml:space="preserve">
@@ -6121,7 +6121,7 @@
     <value>Собствен цвят</value>
   </data>
   <data name="NavThemeAccentAdjusted" xml:space="preserve">
-    <value>Акцентът ти е показан малко по-светъл или по-тъмен, за да остане четим в тази тема.</value>
+    <value>Акцентът ви е показан малко по-светъл или по-тъмен, за да остане четим в тази тема.</value>
   </data>
   <data name="NavThemeSaveFailed" xml:space="preserve">
     <value>Не можа да се запази: {0}</value>
@@ -6255,7 +6255,7 @@
     <value>{0} на {1}</value>
   </data>
   <data name="RolPoseTypeNotChanged" xml:space="preserve">
-    <value>Това не можа да бъде променено. Опитай отново след малко.</value>
+    <value>Това не можа да бъде променено. Опитайте отново след малко.</value>
   </data>
   <data name="RolPoseActionRefused" xml:space="preserve">
     <value>Играта не позволи това.</value>
@@ -6294,7 +6294,7 @@
     <value>Редове за въвеждане</value>
   </data>
   <data name="NavInputMaxLinesTooltip" xml:space="preserve">
-    <value>До колко реда расте полето за въвеждане, докато пишеш, преди да започне да превърта. Shift+Enter започва нов ред; всеки ред се изпраща като отделна команда. Запазва се в този браузър.</value>
+    <value>До колко реда расте полето за въвеждане, докато пишете, преди да започне да превърта. Shift+Enter започва нов ред; всеки ред се изпраща като отделна команда. Запазва се в този браузър.</value>
   </data>
   <data name="NavPictureSize" xml:space="preserve">
     <value>Макс. размер на изображенията</value>
@@ -6327,7 +6327,7 @@
     <value>Запазване на дневника в този браузър</value>
   </data>
   <data name="NavKeepLongerLogsTooltip" xml:space="preserve">
-    <value>Запазва изхода на играта за този герой в този браузър, до {0} реда за {1} дни, за да превърташ по-назад и да го изнасяш, дори след като затвориш раздела. Всеки, който ползва този профил на браузъра, може да го прочете. Изключването го изтрива.</value>
+    <value>Запазва изхода на играта за този герой в този браузър, до {0} реда за {1} дни, за да превъртате по-назад и да го изнасяте, дори след като затворите раздела. Всеки, който ползва този профил на браузъра, може да го прочете. Изключването го изтрива.</value>
   </data>
   <data name="PlayLogExportOpen" xml:space="preserve">
     <value>Изнасяне на дневника…</value>
@@ -6354,7 +6354,7 @@
     <value>Всичко на екрана</value>
   </data>
   <data name="PlayLogExportScreenOnly" xml:space="preserve">
-    <value>Запазването на дневника е изключено, затова се изнася само това, което терминалът държи сега, до {0} реда от това посещение. Включи „Запазване на дневника в този браузър“ в настройките на Play, за да пазиш {1} дни.</value>
+    <value>Запазването на дневника е изключено, затова се изнася само това, което терминалът държи сега, до {0} реда от това посещение. Включете „Запазване на дневника в този браузър“ в настройките на Play, за да пазите {1} дни.</value>
   </data>
   <data name="PlayLogExportOffHint" xml:space="preserve">
     <value>Запазването на дневника е изключено: може да се изнесе само това, което терминалът държи сега.</value>
@@ -6375,7 +6375,7 @@
     <value>До</value>
   </data>
   <data name="PlayLogExportPickBoth" xml:space="preserve">
-    <value>Избери и начало, и край.</value>
+    <value>Изберете и начало, и край.</value>
   </data>
   <data name="PlayLogExportOrder" xml:space="preserve">
     <value>Началото трябва да е преди края.</value>
@@ -6646,7 +6646,7 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphEmpty" xml:space="preserve">
-    <value>Все още няма стъпки. Добави първата отгоре.</value>
+    <value>Все още няма стъпки. Добавете първата отгоре.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphGuidance" xml:space="preserve">
@@ -6658,11 +6658,11 @@
     <comment>MT</comment>
   </data>
   <data name="WidGraphSelectHint" xml:space="preserve">
-    <value>Избери стъпка, за да я редактираш.</value>
+    <value>Изберете стъпка, за да я редактирате.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyInvalid" xml:space="preserve">
-    <value>Използвай малки букви, цифри, - и _, като започваш с буква или цифра.</value>
+    <value>Използвайте малки букви, цифри, - и _, като започвате с буква или цифра.</value>
     <comment>MT</comment>
   </data>
   <data name="WidGraphKeyTaken" xml:space="preserve">
@@ -9803,7 +9803,7 @@
     <value>Напиши страница тук</value>
   </data>
   <data name="WidStatsQuiet" xml:space="preserve">
-    <value>В момента никой не играе. Бъди първият.</value>
+    <value>В момента никой не играе. Бъдете първият.</value>
   </data>
   <data name="WidStatsQuietPlay" xml:space="preserve">
     <value>Играй</value>
@@ -9851,7 +9851,7 @@
     <value>Пробвай {0} в портала</value>
   </data>
   <data name="NavThemeTrying" xml:space="preserve">
-    <value>Пробваш {0} за {1}. Нищо не се запазва, докато не го задържиш.</value>
+    <value>Пробвате {0} за {1}. Нищо не се запазва, докато не го задържите.</value>
   </data>
   <data name="NavThemeTryKeep" xml:space="preserve">
     <value>Задръж го</value>
@@ -10532,7 +10532,7 @@
     <value>Върни в Съобщения</value>
   </data>
   <data name="RolMoveSceneHere" xml:space="preserve">
-    <value>Премести сцената там, където си</value>
+    <value>Премести сцената там, където сте</value>
   </data>
   <data name="RolSceneNotMoved" xml:space="preserve">
     <value>Сцената не беше преместена.</value>
@@ -10574,7 +10574,7 @@
     <value>Влез като {0}</value>
   </data>
   <data name="AuthSignInStarNote" xml:space="preserve">
-    <value>Нов раздел влиза с героя със звезда; без звезда – с първия ти. Раздел, който вече играе герой, го запазва.</value>
+    <value>Нов раздел влиза с героя със звезда; без звезда – с първия ви. Раздел, който вече играе герой, го запазва.</value>
   </data>
   <data name="MudColorPicker_Alpha" xml:space="preserve">
     <value>Алфа</value>
