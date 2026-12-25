@@ -299,8 +299,8 @@
 | [ETIMEFMT()]    | [EXPTIME()]     | [ISDAYLIGHT()]  | [MOON()]        |
 | [MTIME()]       | [RESTARTSECS()] | [RESTARTTIME()] | [SECS()]        |
 | [SINGLETIME()]  | [STARTTIME()]   | [STRINGSECS()]  | [TIME()]        |
-| [TIMECALC()]    | [TIMEFMT()]     | [TIMESTRING()]  | [TIMEZONE()]    |
-| [UPTIME()]      | [UTCTIME()]     | [WRITETIME()]   |                 |
+| [TIMECALC()]    | [TIMEFMT()]     | [TIMEOFDAY()]   | [TIMESTRING()]  |
+| [TIMEZONE()]    | [UPTIME()]      | [UTCTIME()]     | [WRITETIME()]   |
 
 ::: seealso
 - [timezones]

@@ -19083,6 +19083,18 @@
     "since": "1.1.6"
   },
   {
+    "id": "timeofday-function",
+    "lookup": "timeofday()",
+    "title": "timeofday()",
+    "aliases": [
+      "timeofday",
+      "ICTIME"
+    ],
+    "sections": [],
+    "file": "timeofday-function.md",
+    "since": "unreleased"
+  },
+  {
     "id": "timezones",
     "lookup": "timezones",
     "title": "Timezones",
@@ -21199,6 +21211,23 @@
         "heading": "Light and darkness",
         "aliases": [
           "world darkness"
+        ]
+      },
+      {
+        "id": "night-effects",
+        "lookup": "world tile night",
+        "heading": "Night",
+        "aliases": [
+          "world night",
+          "world daylight"
+        ]
+      },
+      {
+        "id": "time-light",
+        "lookup": "world tile time",
+        "heading": "Light by the time of day",
+        "aliases": [
+          "world time"
         ]
       },
       {
