@@ -158,6 +158,8 @@ Two version numbers matter:
 - **Review and apply** in Edit map lists changes by kind, with the commands of each in a section that opens. It sends
   many commands in one request, shows how far it is, and can be stopped. When a command fails, the changes that did not run
   stay in the plan.
+- Edit map answers a press sooner on large maps. It drew the whole map again after every press, and now draws only the
+  parts that changed. On a map of 14,400 places, choosing a drawing tool takes about a sixth of the time it took.
 - On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,
