@@ -55,12 +55,14 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 
 ## Sets that come with the map
 
-- `tiles-fantasy`: `overworld`, `land` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`
-- `tiles-modern`: `city`, `manor-house`
-- `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`
-- `tiles-horror`: `gothic`
-- `tiles-historical`: `middle-sea`, `steamworks`, `front-line`
-- `tiles-adventure`: `lost-jungle`, `wasteland`
+- `tiles-fantasy`: `overworld`, `land` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`
+- `tiles-modern`: `city`, `manor-house`, `skyline`
+- `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`, `cloud-colony`
+- `tiles-horror`: `gothic`, `storm-sky`
+- `tiles-historical`: `middle-sea`, `steamworks`, `front-line`, `air-age`
+- `tiles-adventure`: `lost-jungle`, `wasteland`, `sky-isles`
+
+The last set of each package is for a map in the sky. In those sets `sky` is open air and `cloud` is a bank of cloud. Any land you paint over them hangs in the air, and a `road` across the air is a bridge.
 
 The Map tab lists the sets that suit the game's `GENRE` and `SUBGENRE` first. Both are MSSP settings.
 

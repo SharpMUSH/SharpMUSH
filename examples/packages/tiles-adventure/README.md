@@ -2,7 +2,7 @@
 
 # Adventure Tiles
 
-A lost jungle and a wasteland, for World maps. It comes with the World map package.
+A lost jungle, a wasteland and jungle islands in the air, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -95,6 +95,45 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `road` | road, highway, street |
 | `trail` | path, trail |
 | `bridge` | road, highway, street, path, trail |
+
+## Sky Isles
+
+Jungle islands in the air, with lost temples, a volcano, a shanty town on stilts, wrecks and pirate airships.
+
+![Jungle islands in the air, with lost temples, a volcano, a shanty town on stilts, wrecks and pirate airships.](shots/sky-isles.webp)
+
+Palettes: Night, Sunset, Monsoon.
+
+For a sky effect: Macaws, Sky whales.
+
+Four places in a square are drawn as one large picture for: `wreck`, `volcano`, `temple`, `island`, `ship`.
+
+On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them.
+
+| Drawn as | Terrain types |
+|---|---|
+| `sky` | sky, air, void, water, sea, ocean |
+| `cloud` | cloud, clouds, fog, mist |
+| `water` | lake, river, pond, stream, pool, waterfall, lagoon |
+| `sand` | sand, beach, shore, desert |
+| `grass` | grass, plains, plain, field, grassland, meadow, clearing, farm |
+| `hills` | hill, hills, highland |
+| `village` | village, hamlet, settlement, camp |
+| `forest` | forest, wood, woods, jungle |
+| `wreck` | wreck, shipwreck, crash |
+| `treasure` | treasure, hoard, cache |
+| `lighthouse` | lighthouse, tower, beacon |
+| `rock` | mountain, mountains, rock, peak |
+| `volcano` | volcano, crater, lava |
+| `paving` | paving, plaza, square, floor |
+| `temple` | temple, ruins, ruin, pyramid, dungeon, castle |
+| `idol` | idol, statue, shrine, altar |
+| `boards` | boardwalk, dock, port, harbour, pier, market, street |
+| `shanty` | city, town, home, house, shop, inn, tavern, shanty |
+| `island` | island, islands, floating, islet |
+| `ship` | ship, ships, airship, boat, pirate, pirates |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

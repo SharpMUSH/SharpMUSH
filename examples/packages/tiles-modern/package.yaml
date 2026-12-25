@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.3.0
+version: 1.4.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A present-day city and the rooms of a great house, for World maps.
+description: A present-day city, the rooms of a great house and skyscraper roofs above the clouds, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -174,6 +174,73 @@ tile_maps:
     sky:
       - { id: moth, name: Moths, file: tiles/manor-house/moth.png, frames: 2, motion: flutter, speed: 0.7, height: 0.8 }
       - { id: dust, name: Dust in the light, file: tiles/manor-house/dust.png, motion: flutter, speed: 0.15, height: 0.6 }
+
+  - id: skyline
+    name: Skyline
+    genres: [Modern, Crime, Romance, Suspense, Detective, Urban Fantasy, Adult]
+    sample:
+      - sky sky sky sky sky sky sky sky sky sky
+      - sky park park park forest sky plaza plaza plaza plaza
+      - sky park home park forest sky plaza city bar plaza
+      - sky park road road road bridge plaza plaza city plaza
+      - cloud cloud park park sky sky plaza plaza plaza plaza
+      - cloud cloud cloud cloud sky sky sky sky balloon sky
+    size: 32
+    light: { clouds: 14, blur: 25 }
+    ground:
+      - { id: sky, types: [sky, air, void, water, sea, ocean], category: ground, tags: [air, danger], tiles: tiles/skyline/sky.png, texture: true, frames: 4, liquid: true }
+      - id: cloud
+        types: [cloud, clouds, fog, mist]
+        category: ground
+        tags: [air]
+        tiles: tiles/skyline/cloud.png
+        texture: true
+        bank: tiles/skyline/cloud-under.png
+        rim: tiles/skyline/cloud-rim.png
+        cover:
+          - { file: tiles/skyline/puffs.png, depth: tiles/skyline/puffs-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.14, stray: 8, soft: 20 }
+          - { file: tiles/skyline/wisps.png, depth: tiles/skyline/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
+      - { id: water, types: [lake, river, pond, stream, pool, waterfall], category: water, tiles: tiles/skyline/water.png, texture: true, frames: 4, bank: tiles/skyline/fall.png }
+      - { id: sand, types: [sand, beach, shore, desert], category: ground, tiles: tiles/skyline/sand.png, texture: true, bank: tiles/skyline/front-sand.png, cliff: tiles/skyline/lip.png }
+      - { id: grass, types: [grass, plains, plain, field, grassland, meadow, park, garden, farm], category: ground, tiles: tiles/skyline/grass.png, texture: true, bank: tiles/skyline/front-green.png, cliff: tiles/skyline/lip.png, rim: tiles/skyline/rim-grass.png, cover: [ { file: tiles/skyline/bush.png, depth: tiles/skyline/bush-depth.png, category: plants, chance: 0.1, stray: 8 }, { file: tiles/skyline/trees.png, depth: tiles/skyline/trees-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.14, shadow: cast, stray: 6 } ] }
+      - { id: hills, types: [hill, hills, highland], category: rocks, on: grass, cover: [ { file: tiles/skyline/hills.png, depth: tiles/skyline/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/skyline/forest.png, texture: true, bank: tiles/skyline/front-green.png, cliff: tiles/skyline/lip.png, rim: tiles/skyline/rim-forest.png, cover: [ { file: tiles/skyline/trees.png, depth: tiles/skyline/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
+      - { id: rock, types: [mountain, mountains, rock, peak], category: rocks, tags: [stone, snow], tiles: tiles/skyline/rock.png, texture: true, bank: tiles/skyline/slope.png, cliff: tiles/skyline/cliff.png, cover: [ { file: tiles/skyline/peaks.png, depth: tiles/skyline/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/skyline/crags.png, depth: tiles/skyline/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: roof, types: [roof, rooftop, paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/skyline/roof.png, texture: true, straight: true, bank: tiles/skyline/front.png, cliff: tiles/skyline/kerb.png, rim: tiles/skyline/kerb.png, cover: [ { file: tiles/skyline/plant.png, depth: tiles/skyline/plant-depth.png, variants: 3, chance: 0.12, shadow: cast, category: objects, tags: [machines] } ] }
+      - { id: deck, types: [deck, terrace, balcony], category: ground, tags: [wooden], tiles: tiles/skyline/deck.png, texture: true, straight: true, bank: tiles/skyline/front.png, cliff: tiles/skyline/kerb.png, rim: tiles/skyline/kerb.png }
+      - { id: homes, types: [village, hamlet, suburb, home, house, apartment, penthouse], category: homes, tags: [modern], on: grass, cover: [ { file: tiles/skyline/penthouses.png, depth: tiles/skyline/penthouses-depth.png, variants: 8, shadow: cast, stray: 2, light: [[0, -2, 44]] } ] }
+      - { id: city, types: [city, town, office, block], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
+      - { id: downtown, types: [downtown, skyscraper, tower, hotel, headquarters], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/highrise.png, depth: tiles/skyline/highrise-depth.png, variants: 4, landmark: true, shadow: cast, light: [[0, -16, 90]] }, { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
+      - { id: bar, types: [bar, cafe, restaurant, club, shop, tavern, inn], category: buildings, tags: [food, trade], on: deck, cover: [ { file: tiles/skyline/bars.png, depth: tiles/skyline/bars-depth.png, variants: 3, shadow: cast, light: [[0, -6, 50]] } ] }
+      - { id: signs, types: [billboard, sign, cinema, theatre], category: objects, tags: [sign], on: roof, cover: [ { file: tiles/skyline/signs.png, depth: tiles/skyline/signs-depth.png, variants: 3, shadow: cast, light: [[0, -4, 60]] } ] }
+      - { id: helipad, types: [helipad, landing, heliport, pad], category: vehicles, tags: [air], on: roof, cover: [ { file: tiles/skyline/pad.png, depth: tiles/skyline/pad-depth.png, landmark: true, light: [[0, -20, 60]] }, { file: tiles/skyline/heli.png, depth: tiles/skyline/heli-depth.png, frames: 4, shadow: cast } ] }
+      - { id: airport, types: [airport, terminal, port, harbour, dock], category: buildings, tags: [air, transport], on: roof, cover: [ { file: tiles/skyline/terminal.png, depth: tiles/skyline/terminal-depth.png, landmark: true, shadow: cast, light: [[0, -8, 80], [-30, -8, 50], [30, -8, 50]] }, { file: tiles/skyline/stop.png, depth: tiles/skyline/stop-depth.png, shadow: cast } ] }
+      - { id: station, types: [station, stop, platform], category: buildings, tags: [transport], on: roof, cover: [ { file: tiles/skyline/stop.png, depth: tiles/skyline/stop-depth.png, shadow: cast, light: [[0, -4, 50]] } ] }
+      - { id: mast, types: [mast, antenna, radio, studio], category: objects, tags: [machines], on: roof, cover: [ { file: tiles/skyline/mast.png, depth: tiles/skyline/mast-depth.png, shadow: cast, light: [[0, -92, 24]] } ] }
+      - { id: works, types: [construction, site, crane, works, factory], category: buildings, tags: [industry], on: roof, cover: [ { file: tiles/skyline/crane.png, depth: tiles/skyline/crane-depth.png, frames: 2, landmark: true, shadow: cast }, { file: tiles/skyline/plant.png, depth: tiles/skyline/plant-depth.png, variants: 3, shadow: cast } ] }
+      - { id: lone, types: [island, islands, islet, spire], category: buildings, tags: [city], on: sky, cover: [ { file: tiles/skyline/lone.png, depth: tiles/skyline/lone-depth.png, variants: 2, landmark: true, light: [[0, -60, 60]] }, { file: tiles/skyline/lone-small.png, depth: tiles/skyline/lone-small-depth.png, variants: 3, light: [[0, -40, 40]] } ] }
+      - { id: plane, types: [plane, planes, airliner, aircraft, airship, ship], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/airliner.png, depth: tiles/skyline/airliner-depth.png, landmark: true }, { file: tiles/skyline/balloons.png, depth: tiles/skyline/balloons-depth.png, variants: 3 } ] }
+      - { id: balloon, types: [balloon, balloons], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/balloons.png, depth: tiles/skyline/balloons-depth.png, variants: 3, stray: 4 } ] }
+    ways:
+      - { id: rail, types: [rail, railway, train, monorail, tram], joins: [station, airport, downtown], tiles: tiles/skyline/rail.png, rim: tiles/skyline/rail-rim.png, width: 14 }
+      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13 }
+      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, turn: true }
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [sky, cloud]
+      buildings: [homes, city, downtown, bar, signs, helipad, airport, station, mast, works]
+      land: [hills]
+      houses: [towers]
+      afloat: [balloons]
+    palettes:
+      - { id: night, name: Night, colours: tiles/skyline/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
+      - { id: sunset, name: Sunset, grade: { hue: -4, saturation: 12, brightness: -8, shadows: "#4a3a7a", highlights: "#ffb488", strength: 60 }, light: { glow: 40, clouds: 14, blur: 30 } }
+      - { id: smog, name: Smog, grade: { saturation: -35, brightness: -10, shadows: "#5a5240", highlights: "#e8d8a8", strength: 50 }, light: { mist: 40, blur: 30 } }
+    sky:
+      - { id: jet, name: Airliners, file: tiles/skyline/jet.png, speed: 3, height: 5 }
+      - { id: balloon, name: Balloons, file: tiles/skyline/float-balloon.png, speed: 0.4, height: 3 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:
