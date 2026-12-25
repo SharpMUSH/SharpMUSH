@@ -21,8 +21,7 @@
     .m3d-probe { position: absolute; width: 0; height: 0; }
     .m3d-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; }
     .m3d-label { position: absolute; left: 0; top: 0; max-width: 14rem; padding: 1px 7px; border-radius: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); line-height: 1.5; color: var(--text); background: color-mix(in srgb, var(--surface) 82%, transparent); }
-    .m3d-label--level { color: var(--text-dim); background: none; font-weight: 600; }
-    .m3d-stage--backdrop .m3d-label--level { background: color-mix(in srgb, var(--surface) 82%, transparent); }
+    .m3d-label--level { color: var(--text-dim); font-weight: 600; }
     .m3d-label--on { color: var(--accent); }
     .m3d-label--back { color: var(--text-dim); }
     .m3d-label--chosen { color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -74,7 +73,7 @@
                 <button type="button" class="m3d-button" @onclick="@(() => CallAsync("reset"))">@Text("reset")</button>
             </div>
         </div>
-        <div class="m3d-stage @(_backdrop is null ? null : "m3d-stage--backdrop")" style="@(_backdrop is null ? null : $"background: {_backdrop};")">
+        <div class="m3d-stage" style="@(_backdrop is null ? null : $"background: {_backdrop};")">
             <canvas class="m3d-canvas" tabindex="0" role="application" aria-label="@string.Format(CultureInfo.CurrentCulture, Text("canvas"), Host.State.Map.Map.Name)"
                     aria-describedby="m3d-hint" @ref="_canvas"></canvas>
             <div class="m3d-overlay" aria-hidden="true" @ref="_overlay"></div>
