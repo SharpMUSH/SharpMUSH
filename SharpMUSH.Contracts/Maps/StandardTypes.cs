@@ -61,7 +61,7 @@ public static class StandardTypes
 		Town("castle", "fort fortress keep stronghold base", "hall"),
 		Town("barracks", "guard garrison", "castle"),
 		Town("tower", "spire lighthouse", "castle"),
-		Town("stable", "stables", "farmland home"),
+		Town("stable", "stables", "home"),
 		Town("harbour", "harbor port dock docks pier", "water"),
 
 		Indoors("inside", "indoors room floor metal", "city"),
