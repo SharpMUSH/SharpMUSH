@@ -1,0 +1,32 @@
+.map-tile-choice {
+	display: flex;
+	flex: 1 1 100%;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-3);
+	min-width: 0;
+	padding: var(--space-3);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+}
+
+.map-tile-choice-name {
+	display: grid;
+	flex: 1 1 8rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.map-tile-choice-name > span {
+	color: var(--text-dim);
+	font-size: var(--text-xs);
+}
+
+.map-tile-choice-name > strong {
+	font-weight: 600;
+}
+
+.map-tile-choice-pictures {
+	flex: 1 0 100%;
+	min-width: 0;
+}

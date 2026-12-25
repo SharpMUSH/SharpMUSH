@@ -23,6 +23,15 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 
 	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
 	public bool SuitsGame { get; init; }
+
+	/// <summary>
+	/// Where the game serves the pictures of <see cref="Grounds"/>: squares of <see cref="TileGroundDto.PictureSide"/> pixels side
+	/// by side, one for each ground in the same order.
+	/// </summary>
+	public string GroundPictures { get; init; } = "";
+
+	/// <summary>Whether the set is painted: its pictures blur when enlarged instead of keeping hard pixels.</summary>
+	public bool Smooth { get; init; }
 }
 
 /// <param name="Id">The ground's id in its set.</param>
@@ -31,6 +40,14 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 {
 	/// <summary>The numbers of the colours it and what stands on it are drawn with, most used first, leaving out those an earlier one has.</summary>
 	public IReadOnlyList<int> Colours { get; init; } = [];
+
+	/// <summary>What kind of thing it is: one of <see cref="TileCategories.All"/>.</summary>
+	public string Category { get; init; } = TileCategories.Other;
+
+	public IReadOnlyList<string> Tags { get; init; } = [];
+
+	/// <summary>The side of its picture in <see cref="TileMapSummaryDto.GroundPictures"/>, in pixels.</summary>
+	public const int PictureSide = 48;
 }
 
 public sealed record TilePaletteNameDto(string Id, string Name);
@@ -57,7 +74,13 @@ public sealed record TilePicturesDto(string Address, int Width, int Height, IRea
 /// <param name="Id">Its name in the set, as a <c>TilePictureName</c> ends.</param>
 /// <param name="Across">How many places wide it is on a map.</param>
 /// <param name="Types">The terrain types its own set draws with it.</param>
-public sealed record TilePictureDto(string Id, int Left, int Top, int Width, int Height, int Variants, double Across, IReadOnlyList<string> Types);
+public sealed record TilePictureDto(string Id, int Left, int Top, int Width, int Height, int Variants, double Across, IReadOnlyList<string> Types)
+{
+	/// <summary>What kind of thing it is: one of <see cref="TileCategories.All"/>.</summary>
+	public string Category { get; init; } = TileCategories.Other;
+
+	public IReadOnlyList<string> Tags { get; init; } = [];
+}
 
 /// <summary>
 /// The pictures that cover a window of a painted map, as the viewer may see it (<c>GET api/maps/{dbref}/pictures</c>).

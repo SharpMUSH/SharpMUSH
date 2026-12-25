@@ -23,6 +23,38 @@ public static class TileSample
 		return (grid, left, top, width, height);
 	}
 
+	/// <summary>
+	/// Places for a square picture of one ground or way, at least <paramref name="side"/> pixels wide. Land and fields fill the
+	/// picture, a way crosses it, and a building stands alone in its middle; houses of several kinds, and a picture for a group
+	/// of places, take four places. The picture is twice as wide for a building that would not fit.
+	/// </summary>
+	public static (TileGrid Grid, int Left, int Top, int Side) Ground(TileSet set, int code, int side)
+	{
+		var way = set.IsWay(code);
+		var spec = way ? null : set.Spec.Grounds[code];
+		var fills = spec is not null && (spec.On is null || spec.Cover.Any(cover => cover.Group && !cover.Landmark));
+		var several = !way && !fills && spec!.Cover.Any(cover => cover.Variants > 1 || cover.Landmark);
+		var (across, up) = several ? (2, 2) : (1, 1);
+		// Several houses may go on past the picture's top, but none of them is taller than it.
+		var tallest = several && !spec!.Cover.Any(cover => cover.Landmark) ? side : side * 3 / 4;
+		if (!way && !fills && set.Grounds[code].Cover.Any(cover => cover.Width > side || cover.Height > tallest)) side *= 2;
+		// A picture stands on the middle of its place and reaches upwards, so there is more room above that than below.
+		var raised = way || fills ? side / 2 : side * 3 / 4;
+		var (left, top) = ((across - 1) * set.Side / 2 - side / 2, -raised);
+		var grid = TileGrid.Around(set, TileLattice.Square(set.Side), left, top, side, side);
+		var around = way ? set.Grounds.TakeWhile(ground => ground.Layer != set.Open).Count() : Bare(set, code);
+		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++)
+		{
+			for (var x = grid.Left; x < grid.Left + grid.Width; x++)
+			{
+				var there = way ? y == 0 : fills || x >= 0 && x < across && y >= 0 && y < up;
+				grid[x, y] = there ? code : around;
+			}
+		}
+
+		return (grid, left, top, side);
+	}
+
 	/// <summary>The ground <paramref name="code"/> stands on, when it stands on another.</summary>
 	private static int Bare(TileSet set, int code) =>
 		code < 0 || code >= set.Grounds.Count ? code : set.Grounds.TakeWhile(ground => ground.Layer != set.Grounds[code].Layer).Count();

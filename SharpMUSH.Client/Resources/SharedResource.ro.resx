@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Șterge imaginea</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Imagine din alt set</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Pune {1} pe locul {0}</value>
   </data>
@@ -11633,5 +11630,77 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Imaginile hărții sunt ascunse cât timp mutați camere sau modificați ieșiri. Aplicați modificările pentru a le vedea desenate.</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Categorie</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Toate</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Etichete</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Imagini: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Șterge filtrele</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Cuvinte după care se găsește imaginea, separate prin virgule</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Cel mult {0} etichete. Fiecare are cel mult {1} caractere: litere de la a la z, cifre și cratime.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Terenuri din setul de dale al acestei hărți</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Alege o imagine</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Alege terenul după imagine</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Sol</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Apă</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Drumuri</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Plante</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Stânci</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Locuințe</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Clădiri</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Monumente</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Mobilier</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Vehicule</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Obiecte</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Spațiu</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Altele</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Elimină</value>
   </data>
 </root>

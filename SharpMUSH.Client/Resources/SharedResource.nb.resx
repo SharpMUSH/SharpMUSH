@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Slett bildet</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Bilde fra et annet sett</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Sett {1} på sted {0}</value>
   </data>
@@ -11633,5 +11630,77 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Kartets flisbilder er skjult mens du flytter rom eller endrer utganger. Bruk endringene for å se dem tegnet.</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Alle</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Etiketter</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Bilder: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Fjern filtre</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Ord bildet kan finnes med, atskilt med komma</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Høyst {0} etiketter. Hver har høyst {1} tegn: bokstavene a til z, sifre og bindestreker.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Underlag i dette kartets flissett</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Velg et bilde</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Velg terreng etter bilde</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Bakke</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Vann</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Veier</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Planter</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Steiner</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Boliger</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Bygninger</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Monumenter</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Møbler</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Transportmidler</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Gjenstander</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Verdensrommet</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Annet</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Fjern</value>
   </data>
 </root>

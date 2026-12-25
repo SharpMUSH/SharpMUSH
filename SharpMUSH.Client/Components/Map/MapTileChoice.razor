@@ -1,24 +1,25 @@
 @using SharpMUSH.Library.API
 @inject IStringLocalizer<SharedResource> Loc
 
-@* What a tile set draws something as: one of the set's own grounds, or a picture of any set. *@
-<MudSelect T="string" Value="Value" ValueChanged="ValueChanged" Label="@Loc["NavMapSettingsTile"]" Variant="Variant.Outlined" Dense="true">
-    <MudSelectItem T="string" Value="@("")">@Unset</MudSelectItem>
-    @foreach (var ground in Grounds)
+@* What something is drawn as: a ground of the map's tile set, one of the map's own pictures, or a picture of any set. *@
+<div class="map-tile-choice" role="group" aria-label="@Loc["NavMapSettingsTile"]">
+    @if (Shown is { } shown)
     {
-        <MudSelectItem T="string" Value="@ground.Id">@MapNames.Words(ground.Id)</MudSelectItem>
+        <MapPictureThumb Picture="shown.Picture" Variant="shown.Variant" />
     }
-    @if (Value.Length > 0 && Grounds.All(ground => ground.Id != Value))
+    <div class="map-tile-choice-name">
+        <span>@Loc["NavMapSettingsTile"]</span>
+        <strong>@(Value.Length == 0 ? Unset : Shown?.Picture.Label ?? MapNames.Picture(Value, Tiles))</strong>
+    </div>
+    <MudButton Variant="Variant.Outlined" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">@Loc[_open ? "NavMapItemClose" : "NavMapTileChoose"]</MudButton>
+    @if (Value.Length > 0)
     {
-        <MudSelectItem T="string" Value="@Value">@MapNames.Picture(Value, Tiles)</MudSelectItem>
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => ChooseAsync(""))">@Loc["NavMapTileRemove"]</MudButton>
     }
-</MudSelect>
-<div class="map-builder-row">
-    <MudButton Variant="Variant.Outlined" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">@Loc["NavMapSettingsTileOther"]</MudButton>
     @if (_open)
     {
-        <div class="map-settings-borrow">
-            <MapPicturePicker Shelf="Shelf" Own="@(Tiles is null ? null : MapPictureShelf.Own(Tiles, Loc["NavMapItemOwn"]))" Chosen="@Value" OnChoose="ChooseAsync" />
+        <div class="map-tile-choice-pictures">
+            <MapPicturePicker Shelf="Shelf" First="First" Chosen="@(Shown?.Picture.Name)" OnChoose="picture => ChooseAsync(picture.Name)" />
         </div>
     }
 </div>
@@ -28,17 +29,32 @@
     [Parameter, EditorRequired] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
 
-    /// <summary>The label of the option that chooses neither.</summary>
+    /// <summary>What it says when neither is chosen.</summary>
     [Parameter, EditorRequired] public string Unset { get; set; } = "";
-    [Parameter, EditorRequired] public IReadOnlyList<TileGroundDto> Grounds { get; set; } = [];
+
+    /// <summary>The map's tile set.</summary>
+    [Parameter, EditorRequired] public TileMapSummaryDto Set { get; set; } = default!;
     [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
     [Parameter] public MapTilesDto? Tiles { get; set; }
 
     private bool _open;
 
-    private Task ChooseAsync(MapPictureChoice picture)
+    private IReadOnlyList<MapPictureGroup> First => Tiles is null ? [Grounds] : [Grounds, MapPictureShelf.Own(Tiles, Loc["NavMapItemOwn"])];
+
+    private MapPictureGroup Grounds => MapPictureShelf.Grounds(Set, Loc["NavMapItemGrounds"]);
+
+    private (MapPictureChoice Picture, int Variant)? Shown =>
+        Grounds.Pictures.FirstOrDefault(ground => string.Equals(ground.Name, Value, StringComparison.OrdinalIgnoreCase)) is { } ground ? (ground, 0)
+        : MapPictureShelf.Find(First.Concat(Shelf.Groups), Value);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Value.Length > 0 && Shown is null && Shelf.Groups.Count == 0) await Shelf.LoadAsync();
+    }
+
+    private Task ChooseAsync(string value)
     {
         _open = false;
-        return ValueChanged.InvokeAsync(picture.Name);
+        return ValueChanged.InvokeAsync(value);
     }
 }

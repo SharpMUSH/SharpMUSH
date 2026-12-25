@@ -35,11 +35,11 @@ public partial class PackageManifestService
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
-	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
+	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "patch", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -271,6 +271,8 @@ public partial class PackageManifestService
 			var patch = entry.GetValueOrDefault("patch") is null ? null : Patch(Map(entry, "patch", $"{path}.patch", KnownTilePatchKeys), $"{path}.patch");
 			return new TileGroundSpec(Id(entry, path), Types(entry, "types", path))
 			{
+				Category = Category(entry, path),
+				Tags = Tags(entry, path),
 				On = on,
 				Tiles = tiles,
 				Texture = texture,
@@ -321,6 +323,8 @@ public partial class PackageManifestService
 
 		private TileCoverSpec Cover(Dictionary<string, object?> entry, string path) => new(Required(Picture(entry, "file", path), $"{path}.file"))
 		{
+			Category = Category(entry, path),
+			Tags = Tags(entry, path),
 			Variants = Number(entry, "variants", path, 1, 1, 32),
 			Frames = Frames(entry, path),
 			Chance = Share(entry, path, 1),
@@ -337,6 +341,23 @@ public partial class PackageManifestService
 			Flame = Flame(entry, path),
 			Smoke = Smoke(entry, path),
 		};
+
+		private string? Category(Dictionary<string, object?> entry, string path)
+		{
+			var category = Text(entry, "category")?.ToLowerInvariant();
+			if (category is not null && !TileCategories.Named.Contains(category))
+				Error($"{path}.category", $"'{category}' is not a category: it is one of {string.Join(", ", TileCategories.Named)}.");
+			return category;
+		}
+
+		private IReadOnlyList<string> Tags(Dictionary<string, object?> entry, string path)
+		{
+			var tags = Strings(entry, "tags").Select(tag => tag.ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToList();
+			foreach (var tag in tags.Where(tag => !TileCategories.IsTag(tag)))
+				Error($"{path}.tags", $"'{tag}' is not a tag: letters, digits and hyphens, at most {TileCategories.TagLength} long.");
+			if (tags.Count > TileCategories.MostTags) Error($"{path}.tags", $"At most {TileCategories.MostTags} tags.");
+			return tags;
+		}
 
 		private bool Casts(Dictionary<string, object?> entry, string path)
 		{

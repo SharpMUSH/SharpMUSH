@@ -1,24 +1,51 @@
 @using SharpMUSH.Library.Maps
 @inject IStringLocalizer<SharedResource> Loc
 
-@* Every picture of every tile set, to choose one: searched by what it is called, by its set or by the terrain it is made for. *@
+@* Pictures to choose one of: those the host gives, then every picture of every tile set. The builder narrows them down by words,
+   tile set, category and tags. *@
 <div class="map-picker">
     <div class="map-picker-find">
         <MudTextField T="string" Value="_search" ValueChanged="@(text => _search = text ?? "")" Label="@Loc["NavMapItemSearch"]" Variant="Variant.Outlined" Immediate="true"
                       Clearable="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
-        <MudSelect T="string" @bind-Value="_set" Label="@Loc["NavMapItemFrom"]" Variant="Variant.Outlined" Dense="true">
-            <MudSelectItem T="string" Value="@("")">@Loc["NavMapItemAllSets"]</MudSelectItem>
-            @foreach (var group in Groups)
-            {
-                <MudSelectItem T="string" Value="@group.Key">@group.Name</MudSelectItem>
-            }
-        </MudSelect>
+        @if (Groups.Skip(1).Any())
+        {
+            <MudSelect T="string" @bind-Value="_set" Label="@Loc["NavMapItemFrom"]" Variant="Variant.Outlined" Dense="true">
+                <MudSelectItem T="string" Value="@("")">@Loc["NavMapItemAllSets"]</MudSelectItem>
+                @foreach (var group in Groups)
+                {
+                    <MudSelectItem T="string" Value="@group.Key">@group.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
     </div>
+    @if (!_loading)
+    {
+        @if (Categories is { Count: > 2 } categories)
+        {
+            <TypeChips Items="categories" Selected="@_category" SelectedChanged="@(category => _category = category)" AriaLabel="@Loc["NavMapItemCategory"]" />
+        }
+        @if (Tags is { Count: > 0 } tags)
+        {
+            <div class="map-picker-tags" role="group" aria-label="@Loc["NavMapItemTags"]">
+                @foreach (var tag in tags)
+                {
+                    <button type="button" aria-pressed="@(_tags.Contains(tag) ? "true" : "false")" @key="tag" @onclick="() => Turn(tag)">@tag</button>
+                }
+            </div>
+        }
+        <div class="map-picker-found">
+            <span role="status">@Loc["NavMapItemFound", Found.Sum(group => group.Pictures.Count)]</span>
+            @if (Narrowed)
+            {
+                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="Clear">@Loc["NavMapItemClear"]</MudButton>
+            }
+        </div>
+    }
     @if (_loading)
     {
         <MudProgressLinear Indeterminate="true" />
     }
-    else if (Found is { Count: 0 })
+    else if (Found.Count == 0)
     {
         <p class="map-picker-none">@Loc["NavMapItemNone"]</p>
     }
@@ -46,36 +73,88 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    /// <summary>The tile sets' pictures; null to offer only <see cref="First"/>.</summary>
+    [Parameter] public MapPictureShelf? Shelf { get; set; }
 
-    /// <summary>The map's own pictures, listed before the tile sets'.</summary>
-    [Parameter] public MapPictureGroup? Own { get; set; }
+    /// <summary>What is listed before the tile sets' pictures, such as the map's own.</summary>
+    [Parameter] public IReadOnlyList<MapPictureGroup> First { get; set; } = [];
 
     /// <summary>The picture chosen, without a variant.</summary>
     [Parameter] public string? Chosen { get; set; }
 
     [Parameter] public EventCallback<MapPictureChoice> OnChoose { get; set; }
 
-    private string _search = "", _set = "";
+    /// <summary>How many tags are offered at once, besides those chosen.</summary>
+    private const int MostTags = 12;
+
+    private readonly HashSet<string> _tags = new(StringComparer.Ordinal);
+    private string _search = "", _set = "", _category = "";
     private bool _loading;
 
-    private IEnumerable<MapPictureGroup> Groups => Own is { Pictures.Count: > 0 } own ? Shelf.Groups.Prepend(own) : Shelf.Groups;
+    private IEnumerable<MapPictureGroup> Groups => First.Concat(Shelf?.Groups ?? []).Where(group => group.Pictures.Count > 0);
 
-    private List<MapPictureGroup> Found
+    private bool Narrowed => _search.Length > 0 || _set.Length > 0 || _category.Length > 0 || _tags.Count > 0;
+
+    private List<MapPictureGroup> Found => [.. Matching.Select(group => group with { Pictures = [.. group.Pictures.Where(InCategory)] }).Where(group => group.Pictures.Count > 0)];
+
+    /// <summary>What the words, the tile set and the tags leave, in every category.</summary>
+    private IEnumerable<MapPictureGroup> Matching
     {
         get
         {
             var words = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return [.. Groups.Where(group => _set.Length == 0 || group.Key == _set)
-                .Select(group => group with { Pictures = [.. group.Pictures.Where(picture => picture.Matches(group.Name, words))] })
-                .Where(group => group.Pictures.Count > 0)];
+            return Groups.Where(group => _set.Length == 0 || group.Key == _set)
+                .Select(group => group with { Pictures = [.. group.Pictures.Where(picture => _tags.All(tag => picture.Tags.Contains(tag)) && picture.Matches(group.Name, Name(picture.Category), words))] });
+        }
+    }
+
+    /// <summary>Every category there are pictures of, with how many of them match; a category stays listed when none does.</summary>
+    private List<(string Key, string Label)> Categories
+    {
+        get
+        {
+            var matching = Matching.SelectMany(group => group.Pictures).ToList();
+            var there = Groups.SelectMany(group => group.Pictures).Select(picture => picture.Category).ToHashSet();
+            return [("", $"{Loc["NavMapItemCategoryAll"]} {matching.Count}"),
+                .. TileCategories.All.Where(there.Contains).Select(category => (category, $"{Name(category)} {matching.Count(picture => picture.Category == category)}"))];
+        }
+    }
+
+    /// <summary>
+    /// The tags chosen, and those most of the pictures found have, in alphabetical order. A tag that every picture found has would
+    /// leave the list as it is, so it is not offered.
+    /// </summary>
+    private IReadOnlyList<string> Tags
+    {
+        get
+        {
+            var found = Found.SelectMany(group => group.Pictures).ToList();
+            var offered = found.SelectMany(picture => picture.Tags).CountBy(tag => tag).Where(tag => tag.Value < found.Count && !_tags.Contains(tag.Key))
+                .OrderByDescending(tag => tag.Value).ThenBy(tag => tag.Key, StringComparer.Ordinal).Take(MostTags).Select(tag => tag.Key);
+            return [.. _tags.Concat(offered).Order(StringComparer.Ordinal)];
         }
     }
 
     protected override async Task OnInitializedAsync()
     {
+        if (Shelf is null) return;
         _loading = Shelf.Groups.Count == 0;
         await Shelf.LoadAsync();
         _loading = false;
+    }
+
+    private bool InCategory(MapPictureChoice picture) => _category.Length == 0 || picture.Category == _category;
+
+    private string Name(string category) => Loc[$"NavMapCategory{category}"];
+
+    private void Turn(string tag)
+    {
+        if (!_tags.Remove(tag)) _tags.Add(tag);
+    }
+
+    private void Clear()
+    {
+        (_search, _set, _category) = ("", "", "");
+        _tags.Clear();
     }
 }

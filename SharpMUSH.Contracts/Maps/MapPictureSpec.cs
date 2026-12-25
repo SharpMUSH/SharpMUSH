@@ -20,6 +20,15 @@ namespace SharpMUSH.Library.Maps;
 /// <param name="Float">How many tiles above the ground it is.</param>
 public sealed record MapPictureSpec(string Asset, double Tiles = 1, string? Name = null, int Frames = 1, double Depth = 0, string? DepthAsset = null, double Float = 0)
 {
+	/// <summary>What kind of thing it is, one of <see cref="TileCategories.Named"/>; null when nobody said.</summary>
+	public string? Category { get; init; }
+
+	/// <summary>Words a builder may find it by, besides its name.</summary>
+	public IReadOnlyList<string> Tags { get; init; } = [];
+
+	/// <summary>The picture without its category and tags, which change nothing on the map: two pictures that are drawn alike are then equal.</summary>
+	public MapPictureSpec Drawn => this with { Category = null, Tags = [] };
+
 	/// <summary>The most a map may have.</summary>
 	public const int Most = 100;
 
@@ -52,14 +61,23 @@ public sealed record MapPictureSpec(string Asset, double Tiles = 1, string? Name
 
 	private static Result<MapPictureSpec> Read(JsonObject read)
 	{
-		if (read.Select(entry => entry.Key).FirstOrDefault(key => key is not ("picture" or "tiles" or "name" or "frames" or "depth" or "depth_picture" or "float")) is { } unknown)
-			return new Error<string>($"A picture has no '{unknown}': it takes picture, tiles, name, frames, depth, depth_picture and float.");
+		if (read.Select(entry => entry.Key).FirstOrDefault(key => key is not ("picture" or "tiles" or "name" or "frames" or "depth" or "depth_picture" or "float" or "category" or "tags")) is { } unknown)
+			return new Error<string>($"A picture has no '{unknown}': it takes picture, tiles, name, category, tags, frames, depth, depth_picture and float.");
 		var back = Text("depth_picture");
+		if (Words() is not { } tags) return new Error<string>("'tags' is a list of words, such as [\"boat\",\"wooden\"].");
 		return Number("tiles", 1) is not { } tiles || Number("frames", 1) is not { } frames || Number("depth", back is null ? 0 : 1) is not { } depth || Number("float", 0) is not { } above
 			? new Error<string>("'tiles', 'frames', 'depth' and 'float' are numbers.")
-			: Checked(new(Text("picture") ?? "", tiles, Text("name"), frames is 1 or 2 or 4 ? (int)frames : 0, depth, back, above));
+			: Checked(new(Text("picture") ?? "", tiles, Text("name"), frames is 1 or 2 or 4 ? (int)frames : 0, depth, back, above) { Category = Text("category")?.ToLowerInvariant(), Tags = tags });
 
 		string? Text(string key) => read[key] is JsonValue value && value.TryGetValue<string>(out var text) && text.Trim().Length > 0 ? text.Trim() : null;
+
+		List<string>? Words() => read["tags"] switch
+		{
+			null => [],
+			JsonArray list when list.All(tag => tag is JsonValue value && value.TryGetValue<string>(out _)) =>
+				[.. list.Select(tag => tag!.GetValue<string>().Trim().ToLowerInvariant()).Distinct(StringComparer.Ordinal)],
+			_ => null,
+		};
 
 		double? Number(string key, double otherwise) => read[key] is not { } node ? otherwise : node is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;
 	}
@@ -70,6 +88,8 @@ public sealed record MapPictureSpec(string Asset, double Tiles = 1, string? Name
 		var written = new JsonObject { ["picture"] = Asset };
 		if (Tiles != 1) written["tiles"] = Tiles;
 		if (!string.IsNullOrWhiteSpace(Name)) written["name"] = Name.Trim();
+		if (Category is not null) written["category"] = Category;
+		if (Tags.Count > 0) written["tags"] = new JsonArray([.. Tags.Select(tag => JsonValue.Create(tag))]);
 		if (Frames != 1) written["frames"] = Frames;
 		if (Depth != 0 && (Depth != 1 || DepthAsset is null)) written["depth"] = Depth;
 		if (Depth != 0 && DepthAsset is not null) written["depth_picture"] = DepthAsset;
@@ -83,6 +103,9 @@ public sealed record MapPictureSpec(string Asset, double Tiles = 1, string? Name
 		: spec.Frames is not (1 or 2 or 4) ? new Error<string>("'frames' is 1, 2 or 4.")
 		: spec.Depth is not (>= 0 and <= MostDepth) ? new Error<string>($"'depth' is from 0 to {MostDepth} tiles.")
 		: spec.DepthAsset is { } depth && !InLibrary(depth) ? new Error<string>($"'depth_picture' is a file of the media library, {Library}...")
+		: spec.Category is { } category && !TileCategories.Named.Contains(category) ? new Error<string>($"'category' is one of {string.Join(", ", TileCategories.Named)}.")
+		: spec.Tags.FirstOrDefault(tag => !TileCategories.IsTag(tag)) is { } bad ? new Error<string>($"'{bad}' is not a tag: letters, digits and hyphens, at most {TileCategories.TagLength} long.")
+		: spec.Tags.Count > TileCategories.MostTags ? new Error<string>($"'tags' has at most {TileCategories.MostTags} tags.")
 		: spec.Float is not (>= 0 and <= MostFloat) ? new Error<string>($"'float' is from 0 to {MostFloat} tiles.")
 		: spec;
 }
