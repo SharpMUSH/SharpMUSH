@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Schlicht</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Kachelsatz für</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Alle Ebenen</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Diese Ebene: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Wie die ganze Karte</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} hat einen eigenen Kachelsatz. Der Satz für alle Ebenen ist dort nicht zu sehen.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Die Palette gilt für alle Ebenen. Hat der Kachelsatz einer Ebene keine Palette mit diesem Namen, zeigt die Ebene die eigenen Farben des Satzes.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Farben</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Liefert für jeden Betrachter die ID einer Palette, etwa night. %# ist der Betrachter.</value>
+    <value>Liefert für jeden Betrachter die ID einer Palette, etwa night. %# ist der Betrachter. %0 ist die Ebene.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Eigene Farben</value>

@@ -606,7 +606,7 @@
                 {
                     <p class="map-note">@Loc["NavMapPictureUnits", MapLayout.GraphRoom]</p>
                 }
-                @if (Layout.Space is null && Plan.Map.Rooms.Any(stored => stored.Id == room.Room.Id) && Layout.Map.Tiles is { Set: not null } tiles)
+                @if (Layout.Space is null && Plan.Map.Rooms.Any(stored => stored.Id == room.Room.Id) && Layout.Map.Tiles?.At(room.Level) is { Set: not null } tiles)
                 {
                     <MapRoomTile Plan="Plan" Room="room.Room" Tiles="tiles" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
                 }
@@ -915,8 +915,8 @@
 
     /// <summary>What the page says over the map while <see cref="Placing"/>.</summary>
     public string PlacingText => Land.Picking ? Loc[Land.HasCorner ? "NavMapLandCornerOther" : "NavMapLandCorner"].Value : _tool.Problem ?? (_tool.From is { } from
-        ? Loc["NavMapItemMoving", from.Name ?? MapNames.Picture(from.Tile!, Layout.Map.Tiles)].Value
-        : Loc["NavMapItemPlacing", MapNames.Picture(_tool.Tile ?? "", Layout.Map.Tiles)].Value);
+        ? Loc["NavMapItemMoving", from.Name ?? MapNames.Picture(from.Tile!, LevelTiles)].Value
+        : Loc["NavMapItemPlacing", MapNames.Picture(_tool.Tile ?? "", LevelTiles)].Value);
 
     public void StopPlacing()
     {
@@ -949,12 +949,15 @@
         await OnChoosePlace.InvokeAsync((x, y));
     }
 
-    private bool HasItems => Layout is { Space: not null, HasWays: false, Map.Tiles.Set: not null };
+    /// <summary>The tile settings of the level on show.</summary>
+    private MapTilesDto? LevelTiles => Layout.Map.Tiles?.At(Level);
+
+    private bool HasItems => Layout is { Space: not null, HasWays: false } && LevelTiles?.Set is not null;
 
     /// <summary>What stands on single places, on a map that a tile set draws.</summary>
     private RenderFragment Items() => __builder =>
     {
-        if (!HasItems || Layout.Map.Tiles is not { } tiles) return;
+        if (!HasItems || LevelTiles is not { } tiles) return;
         <MapItems Plan="Plan" Tool="_tool" Shelf="Shelf" Level="Level" Tiles="tiles" Cells="Cells" Place="@(Cell is var (x, y) ? ((int)x, (int)y) : null)"
                   OnPlace="at => PlaceAsync(at.X, at.Y)" OnChoosePlace="OnChoosePlace" OnPlacing="PlacingItemAsync" OnChanged="() => OnChanged.InvokeAsync(null)" />
     };
@@ -1012,7 +1015,7 @@
     private RenderFragment Settings() => __builder =>
     {
         <div class="map-builder-section map-builder-section--folds">
-            <MapSettings @key="@(Plan.Reality ?? "")" Plan="Plan" Shelf="Shelf" Folds="_folds" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryEffect="OnTryEffect"
+            <MapSettings @key="@(Plan.Reality ?? "")" Plan="Plan" Level="Level" Levels="Layout.Levels" Shelf="Shelf" Folds="_folds" Maps="Maps" Palettes="Palettes" OnTry="OnTry" OnTryEffect="OnTryEffect"
                          Place="@(Layout.Space is not null && Cell is var (x, y) ? ((int)x, (int)y) : null)" Types="PlaceTypes()" OnChanged="() => OnChanged.InvokeAsync(null)" />
             @if (!Layout.IsGraph)
             {
@@ -1202,7 +1205,7 @@
             }
             <MudTextField T="string" @bind-Value="_paintType" Label="@Loc["NavMapTerrain"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                           HelperText="@Loc["NavMapTerrainNote"]" Error="@(!PaintTypeValid)" />
-            <MapTerrainPicker @bind-Value="_paintType" Shelf="Shelf" Tiles="Layout.Map.Tiles" Legend="Layout.Map.Legend" />
+            <MapTerrainPicker @bind-Value="_paintType" Shelf="Shelf" Tiles="LevelTiles" Legend="Layout.Map.Legend" />
             <div class="map-builder-row map-builder-row--numbers">
                 <MudNumericField T="int" @bind-Value="_paintX" Label="@Loc["NavMapPaintFromX"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 <MudNumericField T="int" @bind-Value="_paintY" Label="@Loc["NavMapPaintFromY"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -1598,9 +1601,9 @@
         { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
-        { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Layout.Map.Tiles)],
+        { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, LevelTiles)],
         { Kind: MapChangeKind.RoomTile, Other.Length: 0 } => Loc["NavMapPlanClearRoomTile", change.Name],
-        { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, Layout.Map.Tiles))],
+        { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, LevelTiles))],
         { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],
         { Kind: MapChangeKind.PlaceRoom, Other.Length: 0 } => Loc["NavMapPlanUnplaceRoom", change.Name],
         { Kind: MapChangeKind.Link } => Loc["NavMapPlanLink", change.Other ?? "", change.Name],

@@ -66,7 +66,7 @@ public sealed partial class MapPictureService
 		if (land is null || Part(land, set, lending.Set, lattice, area) is not var (with, grid) || !Shows(grid, lattice, set.Side, area, unseen)) return new Error<string>(NothingThere);
 
 		var palettes = Palettes(map, set, lending.Pages);
-		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer);
+		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
 		if (palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) is not { } colours) return new Error<string>(NoPalette);
 
 		var seed = map.Seed;

@@ -90,6 +90,10 @@ class Map3D {
 		this.pen = null;
 		this.scene = null;
 		this.levels = [];
+		/** The palette of each level's pictures, by level, the number the next one gets, and which one each dyer holds. */
+		this.shades = new Map();
+		this.numbered = 1;
+		this.holding = new WeakMap();
 		this.spread_ = 0.55;
 		this.clear = 0.5;
 		this.camera = { x: 0, z: 0, at: 0, ...FRONT, far: 10 };
@@ -183,7 +187,7 @@ class Map3D {
 	async pictures(level, given) {
 		if (!this.tools || this.off.signal.aborted) return;
 		this.asked = new Map(this.asked).set(level, given);
-		this.palette(given.palette, given.smooth);
+		this.palette(level, given.palette, given.smooth);
 		const target = () => this.asked.get(level) === given && !this.off.signal.aborted ? this.levels.find(entry => entry.level === level) : null;
 		const waiting = [...given.pictures], sheets = [];
 		const read = async () => {
@@ -267,22 +271,50 @@ class Map3D {
 		}
 	}
 
-	/** Shows the pictures in a palette, coming over from the last one. */
-	palette(palette, smoothed) {
+	/** Shows a level plain, when no tile set draws it. */
+	plain(level) {
+		this.asked = new Map(this.asked);
+		this.asked.delete(level);
+		this.shades.delete(level);
+		const onto = this.levels.find(entry => entry.level === level);
+		if (!onto?.tiles) return;
+		onto.flock = null;
+		this.forgetTiles(onto);
+		this.measure();
+		this.remake(onto);
+	}
+
+	/** Shows a level's pictures in a palette, coming over from its last one. */
+	palette(level, palette, smoothed) {
 		if (!this.tools) return;
 		const { paletteRows, between, lightOf, lightBetween, unlit } = this.tools, now = performance.now();
-		const rows = paletteRows(palette, smoothed), light = lightOf(unlit() ? { ...palette, light: null } : palette), was = this.shade;
-		if (was?.smoothed === smoothed && was.key === JSON.stringify(palette)) return;
-		const part = was?.smoothed === smoothed && !this.quiet ? this.faded(now) : null;
-		this.shade = {
-			key: JSON.stringify(palette), smoothed, lamps: Boolean(palette.lit), number: (was?.number ?? 0) + 1, since: part === null ? -FADE_MS : now, after: rows, light,
+		const rows = paletteRows(palette, smoothed), light = lightOf(unlit() ? { ...palette, light: null } : palette), was = this.shades.get(level), key = JSON.stringify(palette);
+		if (was?.smoothed === smoothed && was.key === key) return;
+		// Levels in the same colours share them, so that the dyer is not changed over between them.
+		const twin = [...this.shades.values()].find(other => other.smoothed === smoothed && other.key === key && (!was || other.from === was.number));
+		if (twin) {
+			this.shades.set(level, twin);
+			this.draw();
+			return;
+		}
+		const part = was?.smoothed === smoothed && !this.quiet ? this.faded(was, now) : null;
+		this.shades.set(level, {
+			key, from: was?.number, smoothed, lamps: Boolean(palette.lit), number: this.numbered++, since: part === null ? -FADE_MS : now, after: rows, light,
 			before: part === null ? rows : between(was.before, was.after, part), lightBefore: part === null ? light : lightBetween(was.lightBefore, was.light, part),
-		};
-		this.dyer(smoothed)?.palette(this.shade.before, rows);
+		});
 		this.draw();
 	}
 
-	faded(now) { return this.quiet ? 1 : clamp((now - this.shade.since) / FADE_MS, 0, 1); }
+	faded(shade, now) { return this.quiet ? 1 : clamp((now - shade.since) / FADE_MS, 0, 1); }
+
+	/** Puts a level's palette in the dyer. The levels share one, so it is changed over when another level had it last. */
+	colourBy(shade) {
+		const dyer = this.dyer(shade.smoothed);
+		if (dyer && this.holding.get(dyer) !== shade.number) {
+			dyer.palette(shade.before, shade.after);
+			this.holding.set(dyer, shade.number);
+		}
+	}
 
 	/** What puts pictures into their colours, and the shaders that draw them; null when the browser cannot. */
 	dyer(smoothed) {
@@ -292,7 +324,6 @@ class Map3D {
 			this.dyers[name] = this.tools.dyer(gl, smoothed);
 			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + EFFECTS));
 			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + EFFECTS));
-			if (this.shade?.smoothed === smoothed) this.dyers[name]?.palette(this.shade.before, this.shade.after);
 		}
 		return this.dyers[name];
 	}
@@ -310,7 +341,7 @@ class Map3D {
 	forgetPictures() {
 		for (const level of this.levels) this.forgetTiles(level);
 		this.asked = new Map();
-		this.shade = null;
+		this.shades = new Map();
 	}
 
 	/** Whether a level shows its tile pictures. */
@@ -1043,17 +1074,22 @@ class Map3D {
 		return tiles.pictures.reduce((most, one) => one.cloth && land(one) > (most ? land(most) : 0) ? one : most, null)?.cloth;
 	}
 
-	/** Colours the tile pictures in view for the frame and the palette they are at. Gives the light to draw them in, or null when none are shown. */
+	/** Colours the tile pictures in view for the frame and the palette they are at, and gives each level the light to draw it in. Gives the light of the level chosen, or of another when that is plain; null when none are shown. */
 	dyeSeen(m) {
-		const shown = this.shade ? this.levels.filter(level => this.laid(level) && this.alpha(level) > 0) : [];
+		// Pictures wait for those of their palette's kind when a level gets another set.
+		const shown = this.levels.filter(level => this.laid(level) && this.alpha(level) > 0 && this.shades.get(level.level)?.smoothed === level.tiles.smooth);
 		if (shown.length === 0) return null;
-		const { gl, tools, shade } = this, now = performance.now(), part = this.faded(now), dyer = this.dyer(shade.smoothed);
-		const step = this.quiet ? 0 : shade.smoothed ? Math.floor(now / tools.MELT_MS * 6) / 6 : Math.floor(now / tools.FRAME_MS), first = Math.floor(step), melt = step - first;
-		const fade = Math.round(part * 12) / 12, colours = `${shade.number}:${fade}`;
-		this.step = { first, melt };
-		let moves = false, airs = false, bolt = Infinity;
-		for (const { index, tiles } of shown) {
-			if (tiles.smooth !== shade.smoothed) continue;
+		const { gl, tools } = this, now = performance.now();
+		let airs = false, bolt = Infinity, next = Infinity, fading = false;
+		for (const { level, index, tiles } of shown) {
+			const shade = this.shades.get(level), part = this.faded(shade, now), dyer = this.dyer(shade.smoothed);
+			const step = this.quiet ? 0 : shade.smoothed ? Math.floor(now / tools.MELT_MS * 6) / 6 : Math.floor(now / tools.FRAME_MS), first = Math.floor(step), melt = step - first;
+			const fade = Math.round(part * 12) / 12, colours = `${shade.number}:${fade}`;
+			let moves = false;
+			fading ||= part < 1;
+			tiles.step = { first, melt };
+			tiles.light = tools.lightBetween(shade.lightBefore, shade.light, part);
+			airs ||= tools.drifts(tiles.light);
 			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
 			for (const picture of tiles.pictures) {
 				picture.seen = this.inView(m, y, picture.box);
@@ -1062,6 +1098,7 @@ class Map3D {
 				const stamp = picture.frames > 1 ? `${colours}:${step}` : colours;
 				if (picture.stamp === stamp) continue;
 				picture.stamp = stamp;
+				this.colourBy(shade);
 				picture.cloth ??= dyer.cloth(tiles.side, tiles.side);
 				const at = { from: corner(first % picture.frames), next: corner((first + 1) % picture.frames), melt, fade };
 				dyer.dye(picture.cloth, picture.sheet, at);
@@ -1083,25 +1120,28 @@ class Map3D {
 			}
 			if (tiles.air && tiles.air.stamp !== colours) {
 				tiles.air.stamp = colours;
+				this.colourBy(shade);
 				tiles.air.cloth ??= dyer.cut(tiles.air.sheet);
 				dyer.dye(tiles.air.cloth, tiles.air.sheet, { fade });
 			}
 			const { standing } = tiles;
 			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1);
+			if (moves) next = Math.min(next, shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS);
 			if (!standing || standing.stamp === colours) continue;
 			standing.stamp = colours;
+			this.colourBy(shade);
 			standing.cloths ??= [0, 1].map(() => dyer.cut(standing.sheet));
 			standing.cloths.forEach((cloth, lamps) => dyer.dye(cloth, standing.sheet, { fade, lamps }));
 		}
-		const light = tools.lightBetween(shade.lightBefore, shade.light, part), air = !this.quiet && (airs || tools.drifts(light)), flies = Math.min(bolt, this.fly(shown, now));
-		if (part < 1) this.draw();
-		else if (!this.quiet && (moves || air || flies < Infinity)) {
+		const at = this.indexOf(this.chosen.level), { light } = (shown.find(level => level.index === at) ?? shown[0]).tiles, flies = Math.min(bolt, this.fly(shown, now));
+		if (airs) next = Math.min(next, 90);
+		if (fading) this.draw();
+		else if (!this.quiet && (next < Infinity || flies < Infinity)) {
 			clearTimeout(this.timer);
-			const wait = air ? 90 : shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS;
 			this.timer = setTimeout(() => {
 				this.timer = 0;
 				this.draw();
-			}, Math.min(wait - now % wait, flies));
+			}, Math.min(next - now % next, flies));
 		}
 		return this.light = { ...light, blur: this.slanted ? light.blur : 0 };
 	}
@@ -1136,7 +1176,7 @@ class Map3D {
 			// A view wider than the land needs drops over the land alone.
 			...(seen < land ? { middle: [camera.x, camera.z], reach: seen } : { middle: [(b.left + b.right) / 2, (b.top + b.bottom) / 2], reach: land }),
 			room: above ? 0.75 * (this.height(above.index) - base) : Infinity,
-			bounds: [b.left, b.top, b.right, b.bottom], round: 1, alpha, smooth: tiles.smooth, light: this.light, field: tiles.field, now: performance.now(),
+			bounds: [b.left, b.top, b.right, b.bottom], round: 1, alpha, smooth: tiles.smooth, light: tiles.light, field: tiles.field, now: performance.now(),
 		});
 		gl.depthMask(true);
 	}
@@ -1194,7 +1234,7 @@ class Map3D {
 
 	/** The palette's light, and the level's own, for a shader that draws its pictures. */
 	airOf(p, tiles) {
-		const { gl, tools, light } = this;
+		const { gl, tools } = this, { light } = tiles;
 		tools.setAir(gl, p, light, this.quiet ? 0 : performance.now());
 		if (tiles.field) tiles.field.set(p, light.haze[2]);
 		else tools.bare(gl, p);
@@ -1219,8 +1259,8 @@ class Map3D {
 		gl.uniform1f(p.y, this.height(index));
 		gl.uniform1f(p.alpha, alpha);
 		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
-		gl.uniform1f(p.frame, this.step.first % 4);
-		gl.uniform1f(p.melt, this.step.melt);
+		gl.uniform1f(p.frame, tiles.step.first % 4);
+		gl.uniform1f(p.melt, tiles.step.melt);
 		gl.uniform3fv(p.right, right);
 		gl.uniform3fv(p.up, this.lean());
 		gl.uniform3fv(p.back, this.away());

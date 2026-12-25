@@ -461,9 +461,36 @@ public sealed record MapWallDto(int X, int Y, string Side, string Kind, string? 
 public sealed record MapViewDto(string Key, string Label, string AssemblyUrl, string ComponentType);
 
 /// <summary>A map's tile set settings.</summary>
-/// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain.</param>
+/// <param name="Set">The set its places are drawn with, <c>package/set</c>, from the map or the nearest one around it; null when they are drawn plain. A level may have another: <see cref="At"/>.</param>
 public sealed record MapTilesDto(string? Set)
 {
+	/// <summary>The sets of the levels that have one of their own, <c>MAP`LEVEL`&lt;level&gt;`TILES</c>, or <see cref="Plain"/> for a level drawn plain. <see cref="Set"/> draws every other level.</summary>
+	public IReadOnlyList<MapLevelSetDto> LevelSets { get; init; } = [];
+
+	/// <summary>What a tile set setting holds for a map or level that is drawn plain.</summary>
+	public const string Plain = "none";
+
+	/// <summary>Whether a tile set draws any level.</summary>
+	public bool Draws => Set is not null || LevelSets.Any(level => !IsPlain(level.Set));
+
+	/// <summary>These settings with <see cref="Set"/> as the set that draws <paramref name="level"/>.</summary>
+	public MapTilesDto At(int level) => LevelSets.FirstOrDefault(own => own.Level == level) is { Set: var set } ? this with { Set = IsPlain(set) ? null : set } : this;
+
+	public static bool IsPlain(string set) => string.Equals(set, Plain, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>For a viewer who may edit the map: the level sets as written, for the reality on show alone when there is a choice of them.</summary>
+	public IReadOnlyList<MapLevelSetDto> OwnLevelSets { get; init; } = [];
+
+	/// <summary>For a viewer who may edit the map in one of its realities: the level sets of the map in every reality, which count where that reality has no set of its own.</summary>
+	public IReadOnlyList<MapLevelSetDto> InheritedLevelSets { get; init; } = [];
+
+	/// <summary>
+	/// <see cref="LevelSets"/> from what is written: a reality's own come first. A set the reality has for the whole map also comes before
+	/// what a level has in every reality.
+	/// </summary>
+	public static IReadOnlyList<MapLevelSetDto> Levels(IReadOnlyList<MapLevelSetDto> own, string? ownSet, IReadOnlyList<MapLevelSetDto> inherited) =>
+		ownSet is not null || inherited.Count == 0 ? own : [.. own.Concat(inherited).DistinctBy(level => level.Level).OrderBy(level => level.Level)];
+
 	/// <summary>For a viewer who may edit the map: its own <c>MAP`TILES</c>; null when unset.</summary>
 	public string? OwnSet { get; init; }
 
@@ -497,6 +524,9 @@ public sealed record MapTilesDto(string? Set)
 	/// <summary>For a viewer who may edit the map: the settings its land was last made with, as stored in <c>MAP`SEED`LAND</c>; null when unset.</summary>
 	public string? Land { get; init; }
 }
+
+/// <summary>The tile set of one level of a map, <c>package/set</c>, or <see cref="MapTilesDto.Plain"/>.</summary>
+public sealed record MapLevelSetDto(int Level, string Set);
 
 /// <summary>A palette a map defines, as written on it: the JSON <c>MapPaletteSpec</c> reads, or something it cannot.</summary>
 public sealed record MapOwnPaletteDto(string Id, string Text);

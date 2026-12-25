@@ -215,6 +215,21 @@ public class MapFunctionTests
 		await God($"&ENVIRONMENT {shop}=village");
 		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo(built).Because("a room's type draws the same house");
 
+		// A level can have a set of its own, under its name. Taking the name away leaves the set.
+		await God($"&ENVIRONMENT {shop}");
+		var below = await Eval($"mapimage(,{cellar})");
+		await God($"&MAP`LEVEL`-1 {map}=Cellar");
+		await God($"&MAP`LEVEL`-1`TILES {map}=none");
+		await God($"&MAP`LEVEL`-1 {map}=");
+		await Assert.That(await Eval($"mapimage(,{cellar})")).IsEqualTo("#-1 NO TILE SET");
+		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo(plain).Because("the other levels keep the map's set");
+		await God($"&MAP`TILES {map}");
+		await God($"&MAP`LEVEL`-1`TILES {map}={package}/land");
+		await Assert.That(await Eval($"mapimage(,{cellar})")).IsEqualTo(below);
+		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo("#-1 NO TILE SET");
+		await God($"&MAP`TILES {map}={package}/land");
+		await God($"&MAP`LEVEL`-1`TILES {map}");
+
 		// The attribute runs once for each room, and the map keeps what it had.
 		await God($"&ENVIRONMENT {shop}");
 		await God($"&FN`DRAWN {map}=if(strmatch(%0, %3), %4)");

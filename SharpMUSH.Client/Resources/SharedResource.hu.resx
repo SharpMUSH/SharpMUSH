@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Egyszerű</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Csempekészlet ehhez</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Minden szint</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Ez a szint: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Mint az egész térkép</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>A(z) {0} saját csempekészlettel rendelkezik, ezért a minden szinthez választott készlet ott nem látszik.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>A paletta minden szintre érvényes. Ha egy szint csempekészletében nincs ilyen nevű paletta, a szint a készlet saját színeivel jelenik meg.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Színek</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Egy paletta azonosítóját adja minden nézőnek, például night. A %# a néző.</value>
+    <value>Egy paletta azonosítóját adja minden nézőnek, például night. A %# a néző. A %0 a szint.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Saját színek</value>

@@ -138,7 +138,9 @@
     private bool _pictured;
     private int _detail = 32;
     private int _picturesAsked;
-    private MapPicturesDto? _pictures;
+
+    /// <summary>The pictures read last for each level. Levels can have different tile sets, and so different palettes.</summary>
+    private readonly Dictionary<int, MapPicturesDto> _pictures = [];
     private readonly CancellationTokenSource _gone = new();
 
     private bool _missing;
@@ -225,7 +227,11 @@
             var left = await _drawing!.InvokeAsync<double[]>("show", MapDrawing.Of(state, Host, levels, _window?.Clipped == true));
             (_spread, _clear, _slanted, _tiled) = (left[0], left[1], left[2] > 0, left[3] > 0);
         }
-        if (another) (_pictured, _pictures, _backdrop) = (false, null, null);
+        if (another)
+        {
+            (_pictured, _backdrop) = (false, null);
+            _pictures.Clear();
+        }
         await ChooseAsync();
         var town = state.Map.Space is null ? MapDrawing.Town(state, state.Level) : null;
         var moved = another || others || before != _window || town != _town;
@@ -296,16 +302,23 @@
     }
 
     /// <summary>
-    /// Reads the tile pictures of every level drawn, the one on show first and largest. A map with no tile set gives none,
+    /// Reads the tile pictures of every level drawn, the one on show first and largest. A level with no tile set gives none,
     /// and is drawn plain.
     /// </summary>
     private async Task ReadPicturesAsync()
     {
-        if (Host is not IMapPicturesHost host || Host.State.Map is not { Tiles.Set: not null }) return;
+        if (Host is not IMapPicturesHost host || Host.State.Map.Tiles is not { } tiles || !tiles.Draws && _pictures.Count == 0) return;
         var (asked, on) = (++_picturesAsked, Host.State.Level);
         _picturesOn = on;
         foreach (var (level, (left, bottom, right, top)) in Pictured().ToList())
         {
+            if (tiles.At(level).Set is null)
+            {
+                if (_pictures.Remove(level)) await _drawing!.InvokeVoidAsync("plain", level);
+                if (asked != _picturesAsked || _closed) return;
+                if (level == on) (_layered, _backdrop) = (null, null);
+                continue;
+            }
             var read = await host.ReadPicturesAsync(level, left, bottom, right, top, MapDrawing.Detail(_detail, right - left + 1, top - bottom + 1, level == on, _levels.Count));
             if (asked != _picturesAsked || _closed) return;
             if (read is null) continue;
@@ -313,7 +326,7 @@
             {
                 (_pictured, _) = (true, FollowPaletteAsync());
             }
-            _pictures = read.Pictures;
+            _pictures[level] = read.Pictures;
             if (level == on) (_layered, _backdrop) = (read.Pictures.Stamp, SharpMUSH.Library.Maps.MapBackdrop.Css(read.Pictures.Effects));
             StateHasChanged();
             await _drawing!.InvokeVoidAsync("pictures", level, MapDrawing.Pictures(read));
@@ -339,16 +352,22 @@
         {
             while (await timer.WaitForNextTickAsync(_gone.Token))
             {
-                if (_pictures is not { } shown || Host is not IMapPicturesHost host) continue;
-                if (await host.ReadPicturesAsync(Host.State.Level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } read } || _pictures != shown) continue;
+                var on = Host.State.Level;
+                if (!_pictures.TryGetValue(on, out var shown) || Host is not IMapPicturesHost host) continue;
+                if (await host.ReadPicturesAsync(on, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } read } || _pictures.GetValueOrDefault(on) != shown) continue;
                 if (read.Level == Host.State.Level && layered != _layered)
                 {
                     await ReadPicturesAsync();
                     continue;
                 }
                 if (asked == shown.Palette) continue;
-                _pictures = shown with { Palette = asked };
-                await CallAsync("palette", MapDrawing.Palette(_pictures), shown.Smooth);
+                await RecolourAsync(on, shown, asked);
+                // When the palette of one level changes, that of the others usually does too.
+                foreach (var (level, other) in _pictures.Where(others => others.Key != on).ToList())
+                {
+                    if (await host.ReadPicturesAsync(level, 0, 0, 0, 0, 0) is { Pictures.Palette: var its } && its != other.Palette && _pictures.GetValueOrDefault(level) == other)
+                        await RecolourAsync(level, other, its);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -359,6 +378,12 @@
         {
             // The page is gone.
         }
+    }
+
+    private Task RecolourAsync(int level, MapPicturesDto shown, string palette)
+    {
+        var recoloured = _pictures[level] = shown with { Palette = palette };
+        return CallAsync("palette", level, MapDrawing.Palette(recoloured), recoloured.Smooth);
     }
 
     /// <summary>The rooms and named places of the level on show, as the list below the drawing gives them.</summary>

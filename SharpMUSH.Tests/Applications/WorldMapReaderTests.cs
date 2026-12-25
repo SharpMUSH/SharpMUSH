@@ -309,6 +309,30 @@ public class WorldMapReaderTests
 	}
 
 	[Test]
+	public async Task ALevelIsDrawnWithATileSetOfItsOwn()
+	{
+		var world = Map(50, "World", MapKinds.Coordinates);
+		var wilds = Map(51, "Wilds", MapKinds.Coordinates);
+		Zone(wilds, world);
+		_permissions.Controls(_viewer, wilds).Returns(true);
+		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
+		_values[(50, WorldMapReader.LevelTiles(2))] = "small-land/isles";
+		(int Level, string Set)[] levels = [(-1, "small-land/cave"), (1, "None")];
+		foreach (var (level, set) in levels) _values[(51, WorldMapReader.LevelTiles(level))] = set;
+		_attributes.GetAttributePatternAsync(wilds, wilds, "MAP`LEVEL`*`TILES", false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(ValueTask.FromResult<SharpAttributesOrError>(levels.Select(level => Attribute(WorldMapReader.LevelTiles(level.Level), level.Set)).ToArray()));
+
+		var settings = (await Stored(51).ReadAsync(_viewer, 51, default)).Expect<MapDto>().Tiles!;
+
+		await Assert.That(new[] { -1, 0, 1, 2 }.Select(level => settings.At(level).Set)).IsEquivalentTo(["small-land/cave", "small-land/land", null, "small-land/land"])
+			.Because("the levels of the map around this one are not its levels");
+		await Assert.That(settings.OwnLevelSets).IsEquivalentTo([new MapLevelSetDto(-1, "small-land/cave"), new MapLevelSetDto(1, "None")]);
+		await Assert.That((await DrawnAsync(-1), await DrawnAsync(0), await DrawnAsync(1), await DrawnAsync(2))).IsEqualTo(("small-land/cave", "small-land/land", null, "small-land/land"));
+
+		async Task<string?> DrawnAsync(int level) => await Stored(51).TiledAsync(_viewer, 51, default, default, level: level) is TiledMap map ? map.Set : null;
+	}
+
+	[Test]
 	public async Task AMapWithoutAGridHasNoTiles()
 	{
 		Map(50, "Isle", MapKinds.Graph);

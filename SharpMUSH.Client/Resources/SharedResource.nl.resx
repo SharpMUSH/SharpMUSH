@@ -10710,6 +10710,24 @@
   <data name="NavMapTilesPlain" xml:space="preserve">
     <value>Eenvoudig</value>
   </data>
+  <data name="NavMapTilesFor" xml:space="preserve">
+    <value>Tegelset voor</value>
+  </data>
+  <data name="NavMapTilesWhole" xml:space="preserve">
+    <value>Alle niveaus</value>
+  </data>
+  <data name="NavMapTilesLevel" xml:space="preserve">
+    <value>Dit niveau: {0}</value>
+  </data>
+  <data name="NavMapTilesAsMap" xml:space="preserve">
+    <value>Zoals de hele kaart</value>
+  </data>
+  <data name="NavMapTilesLevelOwn" xml:space="preserve">
+    <value>{0} heeft een eigen tegelset. De set die je voor alle niveaus kiest, is daar niet te zien.</value>
+  </data>
+  <data name="NavMapPaletteLevels" xml:space="preserve">
+    <value>Het palet geldt voor alle niveaus. Heeft de tegelset van een niveau geen palet met die naam, dan toont het niveau de eigen kleuren van de set.</value>
+  </data>
   <data name="NavMapPalette" xml:space="preserve">
     <value>Kleuren</value>
   </data>
@@ -10723,7 +10741,7 @@
     <value>Softcode</value>
   </data>
   <data name="NavMapPaletteCodeHelp" xml:space="preserve">
-    <value>Geeft voor elke kijker het id van een palet, zoals night. %# is de kijker.</value>
+    <value>Geeft voor elke kijker het id van een palet, zoals night. %# is de kijker. %0 is het niveau.</value>
   </data>
   <data name="NavMapPalettes" xml:space="preserve">
     <value>Eigen kleuren</value>

@@ -93,7 +93,7 @@ public sealed partial class MapPictureService(
 	private async Task<(TiledMap Map, TileSet Set)?> TiledAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLook look, int level, string? reality, CancellationToken ct,
 		Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? change = null)
 	{
-		if (await reader.TiledAsync(viewer, number, look, ct, reality) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet set) return null;
+		if (await reader.TiledAsync(viewer, number, look, ct, reality, level) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet set) return null;
 		if (map.Land.Source is not RoomMapSource rooms) return (map, set);
 		if (set.Spec.Rooms is null) return null;
 		if (change is not null) rooms = await change(rooms, set);
@@ -146,7 +146,7 @@ public sealed partial class MapPictureService(
 		var over = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 		Forget();
 		var palettes = Palettes(map, set, lending.Pages);
-		return new MapPicturesDto(map.Set, window.Level, Side, composed.Frames, palettes, await PaletteAsync(map, palettes, viewer),
+		return new MapPicturesDto(map.Set, window.Level, Side, composed.Frames, palettes, await PaletteAsync(map, palettes, viewer, window.Level),
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
 		{
 			Size = set.Side,
@@ -524,12 +524,12 @@ public sealed partial class MapPictureService(
 
 	/// <summary>
 	/// The palette the map asks for: what its <c>MAP`PALETTE</c> gives, run as the map that sets it with the viewer as the
-	/// enactor. The set's own when it names none there is, fails, or runs out of time.
+	/// enactor and <paramref name="level"/> as <c>%0</c>. The set's own when it names none there is, fails, or runs out of time.
 	/// </summary>
-	private async Task<string> PaletteAsync(TiledMap map, List<MapPaletteDto> palettes, AnySharpObject viewer)
+	private async Task<string> PaletteAsync(TiledMap map, List<MapPaletteDto> palettes, AnySharpObject viewer, int level)
 	{
 		if (map.PaletteFrom is not { } holder) return palettes[0].Id;
-		var asked = await EvaluateAsync(holder, viewer, map.PaletteAttribute);
+		var asked = await EvaluateAsync(holder, viewer, map.PaletteAttribute, level.ToString(CultureInfo.InvariantCulture));
 		return palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase))?.Id ?? palettes[0].Id;
 	}
 
