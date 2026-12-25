@@ -782,9 +782,9 @@
     /// What a room is drawn from besides itself: the parameters but the layout, the legend and the tile set's terrains, the map and where the
     /// reader is on it, and the picture behind it. Something new that a room's drawing reads belongs here, or a change of it does not show.
     /// </summary>
-    private sealed record Scene(DrawnFrom From, MapGroundLook Look, string Map, string Kind, string? Here, string? HereRegion, string? Backdrop);
+    private sealed record Surroundings(DrawnFrom From, MapGroundLook Look, string Map, string Kind, string? Here, string? HereRegion, string? Backdrop);
 
-    private Scene? _scene;
+    private Surroundings? _surroundings;
 
     /// <summary>The rooms of <paramref name="rooms"/> that are chosen, as text to compare.</summary>
     private string ChosenOf(IEnumerable<(MapPlacement Room, (bool Up, bool Down) Vertical, bool Door)> rooms) =>
@@ -952,9 +952,9 @@
         _edges = [.. _edges.OrderBy(edge => edge.Route)];
         _joined = links;
         // Whether new rooms may be drawn moves the drawing's edges alone.
-        var scene = new Scene(_drawnFrom! with { Layout = null, Digging = false }, look, Layout.Map.Map.Id, Layout.Map.Map.Kind, Layout.Map.Here, Layout.Map.HereRegion, _backdrop);
-        _scene = scene == _scene ? _scene : scene;
-        _groups = MapFew<(MapPlacement, (bool, bool), bool)>.Split(_rooms.Select(room => (room, _vertical.GetValueOrDefault(room.Room.Id), _doors.Contains(room.Room.Id))), _scene, _groups);
+        var surroundings = new Surroundings(_drawnFrom! with { Layout = null, Digging = false }, look, Layout.Map.Map.Id, Layout.Map.Map.Kind, Layout.Map.Here, Layout.Map.HereRegion, _backdrop);
+        _surroundings = surroundings == _surroundings ? _surroundings : surroundings;
+        _groups = MapFew<(MapPlacement, (bool, bool), bool)>.Split(_rooms.Select(room => (room, _vertical.GetValueOrDefault(room.Room.Id), _doors.Contains(room.Room.Id))), _surroundings, _groups);
         _lines = MapFew<Edge>.Split(_edges, null, _lines);
         _markers = MapFew<MapCellDto>.Split(_marked, null, _markers);
         _empties = MapFew<(double X, double Y)>.Split(_empty, null, _empties);
