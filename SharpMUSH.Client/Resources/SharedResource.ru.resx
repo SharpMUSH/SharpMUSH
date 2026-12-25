@@ -11331,6 +11331,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Щёлкните место, чтобы изменить его, или нажмите на значок, чтобы рисовать стены.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Ваш персонаж видел это место, но отсюда его не видит. Карта не показывает, кто там находится.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Никогда не видели</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Видели раньше, сейчас вне обзора</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Исследованная земля</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Эта карта показывает каждому персонажу только те места, которые он видел. Здесь можно изменить, какие это места. Те, кто может редактировать карту, всегда видят её целиком.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Персонаж</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Оставьте пустым, чтобы изменить то, что показывается всем.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Затенить места, которых не видел персонаж {0}</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Затенить места, которые показываются не всем</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Места</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Вся карта</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Прямоугольник мест на этом уровне</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Отметить как увиденные</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Отметить как неувиденные</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Скопировать у</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Укажите персонажа. {0} увидит и все места, которые видел этот персонаж.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Скопировать</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Нет персонажа с именем {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Как далеко видят персонажи</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Сколько мест персонаж видит в каждом направлении, от 1 до 20. Если задано, карта показывает каждому персонажу только те места, которые он видел. Оставьте пустым, чтобы показывать всем всю карту.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Отметить как увиденные ({0}): {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Показывать всем: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Отметить как неувиденные ({0}): {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Больше не показывать всем: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Скопировать увиденное: {1} → {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: проведите вдоль линий между местами или щёлкните одну линию.</value>
   </data>

@@ -58,8 +58,8 @@ public sealed partial class MapPictureService
 		var whole = fill is { } past ? (past.Left, past.Top, past.Right, past.Bottom)
 			: await ReachAsync(map, set, lattice, lending, viewer, level, ct) ?? lattice.Bounds(map.Space, 0);
 		var area = Around(lattice.Centre(spec.Centre.X, spec.Centre.Y), spec, whole);
-		var (land, _) = await LandAsync(map, set, lattice, lending, viewer, level, area, fill, ct, Changed);
-		if (land is null || Part(land, set, lending.Set, lattice, area) is not var (with, grid) || !Shows(grid, lattice, set.Side, area)) return new Error<string>(NothingThere);
+		var (land, _, unseen) = await LandAsync(map, set, lattice, lending, viewer, level, area, fill, ct, Changed);
+		if (land is null || Part(land, set, lending.Set, lattice, area) is not var (with, grid) || !Shows(grid, lattice, set.Side, area, unseen)) return new Error<string>(NothingThere);
 
 		var palettes = Palettes(map, set, lending.Pages);
 		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer);
@@ -68,8 +68,9 @@ public sealed partial class MapPictureService
 		var seed = map.Seed;
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
 			$"|image|{area}|{spec.Moving}|{colours.Colours}|{colours.Lit}|{string.Join('|', colours.Pages.Select(page => $"{page.Page}:{page.Colours}:{page.Lit}"))}"));
+		if (unseen.Count > 0) contents = [.. contents, .. Encoding.UTF8.GetBytes($"|unseen|{string.Join(' ', unseen.Order().Select(place => $"{place.X},{place.Y}"))}")];
 		var address = List([.. Contents(new(with, lattice, grid, seed, 0, 0, false, null)), .. contents],
-			() => Coloured(TileDrawing.Draw(with, lattice, grid, seed, area.Left, area.Top, area.Width, area.Height), area, with, colours, spec.Moving));
+			() => Coloured(TileDrawing.Draw(with, lattice, grid, seed, area.Left, area.Top, area.Width, area.Height), area, with, colours, spec.Moving, lattice, unseen));
 		Forget();
 		return address;
 
@@ -83,15 +84,15 @@ public sealed partial class MapPictureService
 		}
 	}
 
-	/// <summary>Whether any drawn place is in the picture itself. The grid also has places beside the picture.</summary>
-	private static bool Shows(TileGrid grid, TileLattice lattice, int side, Area area)
+	/// <summary>Whether any drawn place that is not <paramref name="unseen"/> is in the picture itself. The grid also has places beside the picture.</summary>
+	private static bool Shows(TileGrid grid, TileLattice lattice, int side, Area area, IReadOnlySet<(int X, int Y)> unseen)
 	{
 		var half = side / 2;
 		for (var placeY = grid.Bottom; placeY < grid.Bottom + grid.Height; placeY++)
 			for (var placeX = grid.Left; placeX < grid.Left + grid.Width; placeX++)
 			{
 				var (x, y) = lattice.Centre(placeX, placeY);
-				if (x > area.Left - half && x < area.Left + area.Width + half && y > area.Top - half && y < area.Top + area.Height + half && grid[placeX, placeY] >= 0) return true;
+				if (x > area.Left - half && x < area.Left + area.Width + half && y > area.Top - half && y < area.Top + area.Height + half && grid[placeX, placeY] >= 0 && !unseen.Contains((placeX, placeY))) return true;
 			}
 
 		return false;
@@ -104,12 +105,19 @@ public sealed partial class MapPictureService
 		return new(Math.Clamp(centre.X - width / 2, whole.Left, whole.Right - width), Math.Clamp(centre.Y - height / 2, whole.Top, whole.Bottom - height), width, height);
 	}
 
-	/// <summary>A drawn rectangle in its colours as WebP: its first frame, or every one.</summary>
-	private byte[] Coloured(TilePicture drawn, Area area, TileSet set, MapPaletteDto palette, bool moving)
+	/// <summary>A drawn rectangle in its colours as WebP: its first frame, or every one. The <paramref name="unseen"/> places are left empty.</summary>
+	private byte[] Coloured(TilePicture drawn, Area area, TileSet set, MapPaletteDto palette, bool moving, TileLattice lattice, IReadOnlySet<(int X, int Y)> unseen)
 	{
 		var pages = palette.Pages.Select(page => (page.Page, page.Colours, page.Lit)).Append((Page: 0, palette.Colours, palette.Lit))
 			.ToDictionary(page => page.Page, page => (TileColours.Split(page.Colours), page.Lit is null ? null : TileColours.Split(page.Lit)));
-		TilePicture Frame(int frame) => TileDrawing.Colour(drawn, area.Width, area.Height, frame, set.Smooth, page => pages[page]);
+		var empty = unseen.Count == 0 ? [] : Enumerable.Range(0, area.Width * area.Height)
+			.Where(pixel => unseen.Contains(lattice.At(area.Left + pixel % area.Width, area.Top + pixel / area.Width))).ToArray();
+		TilePicture Frame(int frame)
+		{
+			var picture = TileDrawing.Colour(drawn, area.Width, area.Height, frame, set.Smooth, page => pages[page]);
+			foreach (var pixel in empty) picture.Pixels.AsSpan(pixel * 4, 4).Clear();
+			return picture;
+		}
 
 		var frames = moving ? Math.Min(set.Frames, drawn.Width / area.Width * (drawn.Height / area.Height)) : 1;
 		return frames > 1

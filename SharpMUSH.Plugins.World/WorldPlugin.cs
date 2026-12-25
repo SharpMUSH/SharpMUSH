@@ -26,7 +26,11 @@ public sealed class WorldPlugin : PluginBase, IServiceRegistrar
 		services.AddSingleton(sp => new WorldStore(sp.GetRequiredService<ILightningStorageAccessor>()));
 		services.AddSingleton<IWorldMaps>(sp => sp.GetRequiredService<WorldStore>());
 		services.AddSingleton<IWorldMapSource>(sp => new WorldMapSource(sp.GetRequiredService<WorldStore>(),
-			sp.GetRequiredService<IAttributeService>(), sp.GetRequiredService<IPermissionService>()));
+			sp.GetRequiredService<IAttributeService>(), sp.GetRequiredService<IPermissionService>(),
+			sp.GetRequiredService<WorldExplored>()));
+		services.AddSingleton<WorldExplored>();
+		services.AddSingleton<IObjectMoveListener>(sp => sp.GetRequiredService<WorldExplored>());
+		services.AddSingleton<IFreedObjectCleanup>(sp => sp.GetRequiredService<WorldExplored>());
 		services.AddSingleton<IFreedObjectCleanup>(sp => sp.GetRequiredService<WorldStore>());
 		services.AddSingleton<WorldRooms>();
 		services.AddHostedService<WorldRoomSweep>();

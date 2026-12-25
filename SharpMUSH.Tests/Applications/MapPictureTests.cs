@@ -140,11 +140,29 @@ public sealed class MapPictureTests : IDisposable
 
 		public ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) => ValueTask.FromResult(false);
 
-		public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct) =>
-			ValueTask.FromResult(new MapCellsDto(window.Level, window.Left, window.Bottom, window.Right, window.Top,
+		/// <summary>The last column #3 has seen; null when they are shown everything.</summary>
+		public int? SeenTo { get; set; }
+
+		/// <summary>What lies past what #3 has seen.</summary>
+		public string Beyond { get; set; } = "grass";
+
+		public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct)
+		{
+			var whole = Whole(viewer, window);
+			if (viewer.Object().DBRef.Number != 3 || SeenTo is not { } last) return ValueTask.FromResult(whole);
+			return ValueTask.FromResult(whole with
+			{
+				Cells = [.. whole.Cells.Where(cell => cell.X <= last)],
+				Explored = new([.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
+									 where last < window.Right
+									 select new MapRunDto(y, Math.Max(last + 1, window.Left), window.Right)], []),
+			});
+		}
+
+		private MapCellsDto Whole(AnySharpObject viewer, MapWindow window) => new(window.Level, window.Left, window.Bottom, window.Right, window.Top,
 				[.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
 					from x in Enumerable.Range(window.Left, (int)window.Width)
-					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "swamp" : "grass") { Tile = (x, y) == (3, 3) ? Item : null }], [], false));
+					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "swamp" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null }], [], false);
 	}
 
 	private sealed class Scene
@@ -342,6 +360,24 @@ public sealed class MapPictureTests : IDisposable
 		var (viewer, builder) = ((await ImageAsync(scene, spec)).Expect<string>(), (await ImageAsync(scene, spec, scene.Builder)).Expect<string>());
 
 		await Assert.That(builder).IsNotEqualTo(viewer).Because("only the builder is told that this place is a village");
+	}
+
+	[Test]
+	public async Task AnImageLeavesUnseenPlacesEmpty()
+	{
+		var scene = await SceneAsync();
+		scene.Land.SeenTo = 20;
+		var spec = new MapImageSpec((20, 20, 0), 96, 96);
+
+		var address = (await ImageAsync(scene, spec)).Expect<string>();
+		var image = new TilePictureCodec().Read(await DrawnAsync(scene, address)).Expect<TilePicture>();
+
+		await Assert.That((int)At(image, 48, 48).Item4).IsEqualTo(255);
+		await Assert.That(Enumerable.Range(0, 96).SelectMany(y => Enumerable.Range(64, 32).Select(x => (int)At(image, x, y).Item4)).Max()).IsEqualTo(0)
+			.Because("the ground drawn past the edge of what was seen is not land the viewer knows");
+		await Assert.That((await ImageAsync(scene, new((40, 40, 0), 96, 96))).Expect<Error<string>>().Value).IsEqualTo("#-1 NOTHING TO DRAW");
+		scene.Land.SeenTo = 21;
+		await Assert.That((await ImageAsync(scene, spec)).Expect<string>()).IsNotEqualTo(address);
 	}
 
 	[Test]
@@ -783,6 +819,27 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(Drawn(told, MapDrawing.Glow).Count).IsEqualTo(2).Because("the effect's lamp and the flame of the house");
 		await Assert.That(Drawn(told, MapDrawing.Haze).Single().Effect.Places!).IsEquivalentTo([60, 60, 1]);
 		await Assert.That(viewer).IsNull();
+	}
+
+	[Test]
+	public async Task WhereExploringStoppedNoShoreIsDrawnAndNothingIsGivenAway()
+	{
+		var scene = await SceneAsync();
+		scene.Land.SeenTo = 20;
+		static string Picture(MapPicturesDto listed) => listed.Pictures.Single(picture => (picture.X, picture.Y) == (0, -1)).Address;
+		var whole = await ListAsync(scene, scene.Builder);
+
+		var limited = await ListAsync(scene, scene.Viewer);
+		scene.Land.Beyond = "village";
+		await Assert.That(Picture(await ListAsync(scene, scene.Viewer))).IsEqualTo(Picture(limited)).Because("the picture says nothing of what is past the land they know");
+
+		async Task<TilePicture> Drawn(MapPicturesDto listed) => new TilePictureCodec()
+			.Read((await scene.Pictures.PictureAsync(Name(listed.Pictures.Single(picture => (picture.X, picture.Y) == (0, -1))), default)).Expect<byte[]>()).Expect<TilePicture>();
+		var (stopped, all) = (await Drawn(limited), await Drawn(whole));
+		var edge = 20 * limited.Size + limited.Size / 2;
+		await Assert.That(Enumerable.Range(0, stopped.Height).All(y =>
+			stopped.Pixels.AsSpan(y * stopped.Width * 4, edge * 4).SequenceEqual(all.Pixels.AsSpan(y * all.Width * 4, edge * 4)))).IsTrue()
+			.Because("the last land they know is drawn as if it went on, not as a shore");
 	}
 
 	[Test]

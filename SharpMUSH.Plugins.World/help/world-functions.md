@@ -45,7 +45,8 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [drawing maps]: seen from above, from the side, as blocks and in first person
 - [worldroom()]: the room on a place, lending one if it has none
 - [worldplace()]: the place a room stands on
-- [worldsight()] and [worldline()]: which places can be seen from a place (see [world sight])
+- [worldsight()] and [worldline()]: what can be seen from a place
+- [worldexplored()]: which places a character has seen
 
 ## worldmap()
 
@@ -181,7 +182,7 @@ OOO
 
 Returns the terrain of a rectangle of places, in the form that [@world paint rows] takes. Use it to copy land to another map, or to save land before you change it.
 
-`<x>`, `<y>` is the northwest corner. The rectangle goes `<width>` places east and `<height>` places south, with at most 262144 places. An empty place is `-`.
+`<x>`, `<y>` is the northwest corner. The rectangle goes `<width>` places east and `<height>` places south, with at most 262144 places. An empty place is `-`, and so is a place you have not seen (see [world explored]).
 
 The result has the terrain only, not names, walls or data. With `<map>/<reality>`, it has only the terrain painted for that reality, and `-` for all other places.
 

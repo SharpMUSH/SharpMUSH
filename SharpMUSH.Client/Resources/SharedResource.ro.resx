@@ -11331,6 +11331,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Apasă pe un loc ca să-l editezi sau alege o pictogramă ca să desenezi ziduri.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Personajul tău a văzut acest loc, dar nu îl vede de aici. Harta nu arată cine se află acolo.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Niciodată văzut</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Văzut înainte, acum în afara vederii</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Teren explorat</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Această hartă arată fiecărui personaj doar locurile pe care le-a văzut. Aici poți schimba care sunt acestea. Cei care pot edita harta o văd mereu întreagă.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Personaj</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Lasă gol pentru a schimba ce li se arată tuturor.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Umbrește locurile pe care {0} nu le-a văzut</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Umbrește locurile care nu li se arată tuturor</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Locuri</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Toată harta</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Un dreptunghi de locuri la acest nivel</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Marchează ca văzute</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Marchează ca nevăzute</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Copiază de la</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Numește un personaj. {0} va vedea și toate locurile văzute de acel personaj.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Copiază</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Nu există niciun personaj numit {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Cât de departe văd personajele</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Numărul de locuri pe care un personaj le vede în fiecare direcție, de la 1 la 20. Când este setat, harta arată fiecărui personaj doar locurile pe care le-a văzut. Lasă gol pentru a arăta tuturor toată harta.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Marchează ca văzute de {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Arată tuturor: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Marchează ca nevăzute de {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Nu mai arăta tuturor: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Copiază la {0} ce a văzut {1}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: trage de-a lungul liniilor dintre locuri sau apasă pe o linie.</value>
   </data>

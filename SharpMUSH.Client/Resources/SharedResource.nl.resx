@@ -11331,6 +11331,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klik op een plaats om die te bewerken of kies een pictogram om muren te tekenen.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Je personage heeft deze plaats gezien, maar ziet haar niet vanaf hier. De kaart toont niet wie er is.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Nooit gezien</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Eerder gezien, nu uit het zicht</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Verkend land</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Deze kaart toont elk personage alleen de plaatsen die het heeft gezien. Hier kun je wijzigen welke dat zijn. Wie de kaart mag bewerken, ziet altijd alles.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Personage</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Laat leeg om te wijzigen wat iedereen te zien krijgt.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Plaatsen die {0} niet heeft gezien donkerder maken</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Plaatsen die niet aan iedereen worden getoond donkerder maken</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Plaatsen</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>De hele kaart</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Een rechthoek van plaatsen op dit niveau</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Markeren als gezien</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Markeren als niet gezien</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Kopiëren van</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Noem een personage. {0} ziet dan ook elke plaats die dat personage heeft gezien.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Kopiëren</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Er is geen personage met de naam {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Hoe ver personages zien</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Het aantal plaatsen dat een personage in elke richting ziet, van 1 tot 20. Als dit is ingesteld, toont de kaart elk personage alleen de plaatsen die het heeft gezien. Laat leeg om iedereen de hele kaart te tonen.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Markeren als gezien door {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Aan iedereen tonen: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Markeren als niet gezien door {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Niet meer aan iedereen tonen: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Wat {1} heeft gezien kopiëren naar {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: sleep langs de lijnen tussen de plaatsen of klik op één lijn.</value>
   </data>

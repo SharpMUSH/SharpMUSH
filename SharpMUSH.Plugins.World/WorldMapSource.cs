@@ -9,9 +9,10 @@ namespace SharpMUSH.Plugins.World;
 /// <summary>
 /// The World map's view of the stored maps: the space a map's places are in, and a window of them as a viewer may see
 /// them. Reads only. A place whose data hides it (<c>render.hidden</c>) is drawn as its bare terrain, with none of its
-/// walls, for a viewer who may not examine the map.
+/// walls, for a viewer who may not examine the map. On a map its characters explore (<see cref="WorldExplored"/>), the
+/// places such a viewer has not seen are left out, and named as unexplored whether anything is there or not.
 /// </summary>
-public sealed class WorldMapSource(WorldStore store, IAttributeService attributes, IPermissionService permissions) : IWorldMapRealitySource
+public sealed class WorldMapSource(WorldStore store, IAttributeService attributes, IPermissionService permissions, WorldExplored explored) : IWorldMapRealitySource
 {
 	public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) => SpaceAsync(map, null, ct);
 
@@ -32,9 +33,36 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		HiddenAsync(viewer, map, x, y, level, null, ct);
 
 	public async ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct) =>
-		store.Window(new WorldLand(map.Object().DBRef, reality), level, x, y, x, y) is { } read
-		&& WorldPlaceData.Hidden(WorldPlaceData.Parse(read.Places.GetValueOrDefault((x, y))?.Data))
+		WorldPlaceData.Hidden(WorldPlaceData.Parse(store.Place(new WorldLand(map.Object().DBRef, reality), x, y, level)?.Data))
 		&& !await permissions.CanExamine(viewer, map);
+
+	public async ValueTask<Found<IReadOnlySet<(int X, int Y, int Level)>>> SeenAsync(AnySharpObject viewer, AnySharpObject map, string? reality,
+		IReadOnlyCollection<(int X, int Y, int Level)> places, CancellationToken ct)
+	{
+		if (await permissions.CanExamine(viewer, map)) return new NotFound();
+		return await explored.KnownOfAsync(viewer, map, reality, places, ct) is { } known ? new(known) : new(new NotFound());
+	}
+
+	public async ValueTask<Found<IReadOnlySet<(int X, int Y, int Level)>>> InSightAsync(AnySharpObject viewer, AnySharpObject map,
+		IReadOnlyList<string> realities, CancellationToken ct)
+	{
+		if (await permissions.CanExamine(viewer, map)) return new NotFound();
+		var dbref = map.Object().DBRef;
+		var at = await explored.StandsAsync(viewer, dbref);
+		var seen = new HashSet<(int X, int Y, int Level)>();
+		foreach (var reality in realities.Count == 0 ? [null] : realities.Cast<string?>())
+		{
+			if (await explored.RadiusAsync(map, reality) is not { } radius) return new NotFound();
+			if (at is { } from) seen.UnionWith((await explored.SightAsync(map, new(dbref, reality), from, radius)).Select(place => (place.X, place.Y, from.Z)));
+		}
+		return seen;
+	}
+
+	public async ValueTask<MapMarksDto> MarksAsync(AnySharpObject map, AnySharpObject? character, string? reality, MapWindow window, CancellationToken ct)
+	{
+		var land = new WorldLand(map.Object().DBRef, reality);
+		return new(WorldExplored.Runs(await explored.MarkedAsync((character ?? map).Object().DBRef, land, window, ct)));
+	}
 
 	public async ValueTask<Found<string>> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct)
 	{
@@ -52,7 +80,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		IReadOnlyList<string> others, CancellationToken ct)
 	{
 		var examine = await permissions.CanExamine(viewer, map);
-		var shown = await ReadAsync(map, window, reality, examine);
+		var shown = await ReadAsync(viewer, map, window, reality, examine, ct);
 		if (shown.Truncated || store.Map(map.Object().DBRef)?.Realities is not { Count: > 0 } painted) return shown;
 
 		// Two realities with nothing painted for either alone have the same land.
@@ -60,7 +88,9 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		var elsewhere = new Dictionary<(int X, int Y), List<string>>();
 		foreach (var other in others.Where(layer => layer != reality && (Own(layer) || Own(reality))))
 		{
-			foreach (var place in Differing(shown, await ReadAsync(map, window, other, examine)))
+			var there = await ReadAsync(viewer, map, window, other, examine, ct);
+			var unknown = Unexplored(shown).Union(Unexplored(there)).ToHashSet();
+			foreach (var place in Differing(shown, there).Where(place => !unknown.Contains(place)))
 			{
 				if (!elsewhere.TryGetValue(place, out var layers)) elsewhere[place] = layers = [];
 				layers.Add(other);
@@ -76,6 +106,9 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 			],
 		};
 	}
+
+	private static IEnumerable<(int X, int Y)> Unexplored(MapCellsDto cells) =>
+		(cells.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (x, run.Y)));
 
 	/// <summary>
 	/// The places one drawing of a window has otherwise than another. What a legend says of a type differs wherever the type
@@ -105,7 +138,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		return changed;
 	}
 
-	private async ValueTask<MapCellsDto> ReadAsync(AnySharpObject map, MapWindow window, string? reality, bool examine)
+	private async ValueTask<MapCellsDto> ReadAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, string? reality, bool examine, CancellationToken ct)
 	{
 		var (level, left, bottom, right, top) = (window.Level, window.Left, window.Bottom, window.Right, window.Top);
 		var empty = new MapCellsDto(level, left, bottom, right, top, [], [], false);
@@ -118,11 +151,14 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 
 		var legend = new WorldLegend(attributes, map, reality);
 		bool Inside(int x, int y) => x >= left && x <= right && y >= bottom && y <= top;
+		// One place more on every side, for the walls between the window and the places beside it.
+		var knowledge = examine ? null : await explored.KnownAsync(viewer, map, reality, level, left - 1, bottom - 1, right + 1, top + 1, ct);
+		bool Known(int x, int y) => knowledge?.Holds(x, y) ?? true;
 
 		var cells = new List<MapCellDto>();
 		foreach (var ((x, y), cell) in read.Cells.OrderByDescending(entry => entry.Key.Y).ThenBy(entry => entry.Key.X))
 		{
-			if (!Inside(x, y) || read.Map.Type(cell.Terrain) is not { } type) continue;
+			if (!Inside(x, y) || !Known(x, y) || read.Map.Type(cell.Terrain) is not { } type) continue;
 			var place = read.Places.GetValueOrDefault((x, y));
 			var data = WorldPlaceData.Parse(place?.Data);
 			// A hidden place reads as bare terrain: nothing of the place itself shows.
@@ -165,6 +201,8 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				var reason = reasons?.GetValueOrDefault(WorldGrid.Letter(owned));
 				var (dx, dy, _) = WorldGrid.Step(owned);
 				if (owned != WorldSide.Up && HiddenAt(x + dx, y + dy)) return;
+				// A wall between two places is sent when either has been seen.
+				if (!Known(x, y) && (owned == WorldSide.Up || !Known(x + dx, y + dy))) return;
 				switch (edge)
 				{
 					case WorldEdge.Wall:
@@ -189,7 +227,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 		{
 			foreach (var ((x, y), cell) in below.Cells)
 			{
-				if (!Inside(x, y) || cell.Edges == 0) continue;
+				if (!Inside(x, y) || !Known(x, y) || cell.Edges == 0) continue;
 				if (!examine && WorldPlaceData.Hidden(WorldPlaceData.Parse(below.Places.GetValueOrDefault((x, y))?.Data))) continue;
 				var reason = below.Places.GetValueOrDefault((x, y))?.Reasons?.GetValueOrDefault(WorldGrid.Letter(WorldSide.Up));
 				var kind = WorldGrid.Edge(cell.Edges, WorldSide.Up) switch
@@ -212,6 +250,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				var at = new WorldPosition(cell.X, cell.Y, level);
 				foreach (var link in store.Links(land, cell.X, cell.Y, level).Where(link => WorldWays.Visible(store, land, examine, at, link)))
 				{
+					if (knowledge is not null && !await LeadsToKnownAsync(link)) continue;
 					var kind = link.Edge switch
 					{
 						WorldEdge.Wall => MapWallKinds.Wall,
@@ -228,6 +267,17 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 			? read.Places.Where(entry => entry.Value.Sight is not null).OrderByDescending(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
 				.SelectMany(entry => entry.Value.Sight!.Select(side => new MapPaneDto(entry.Key.X, entry.Key.Y, side.Key, side.Value)))
 			: [];
-		return empty with { Cells = cells, Walls = walls, Links = links, Panes = [.. panes] };
+		return empty with { Cells = cells, Walls = walls, Links = links, Panes = [.. panes], Explored = knowledge is null ? null : Told(knowledge) };
+
+		async ValueTask<bool> LeadsToKnownAsync(WorldLinkRecord link) => link.Z == level && Inside(link.X, link.Y)
+			? Known(link.X, link.Y)
+			: await explored.KnownAsync(viewer, map, reality, link.Z, link.X, link.Y, link.X, link.Y, ct) is { } end && end.Holds(link.X, link.Y);
+
+		MapExploredDto Told(WorldKnown known)
+		{
+			var window = Enumerable.Range(bottom, top - bottom + 1).SelectMany(y => Enumerable.Range(left, right - left + 1).Select(x => (X: x, Y: y))).ToList();
+			return new(WorldExplored.Runs(window.Where(place => !known.Holds(place.X, place.Y))),
+				WorldExplored.Runs(window.Where(place => known.Explored.Contains(place) && !known.InSight.Contains(place))));
+		}
 	}
 }

@@ -11331,6 +11331,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>点击一个地点进行编辑，或选择一个图标来绘制墙。</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>你的角色见过这个地点，但从这里看不到。地图不会显示那里有谁。</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>从未见过</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>以前见过，现在看不到</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>已探索的土地</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>这张地图只向每个角色显示其见过的地点。你可以在这里更改是哪些地点。可以编辑地图的人始终能看到整张地图。</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>角色</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>留空则更改向所有人显示的内容。</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>给 {0} 没见过的地点加阴影</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>给未向所有人显示的地点加阴影</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>地点</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>整张地图</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>本层的一个矩形区域</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>标记为见过</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>标记为没见过</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>复制自</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>输入一个角色。{0} 也会看到该角色见过的所有地点。</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>没有名为 {0} 的角色。</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>角色能看多远</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>角色在每个方向能看到的地点数，1 到 20。设置后，地图只向每个角色显示其见过的地点。留空则向所有人显示整张地图。</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>标记为 {0} 见过：{1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>向所有人显示：{1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>标记为 {0} 没见过：{1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>不再向所有人显示：{1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>将 {1} 见过的地点复制给 {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}：沿着地点之间的线拖动，或点击一条线。</value>
   </data>

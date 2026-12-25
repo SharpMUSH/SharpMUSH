@@ -98,6 +98,9 @@ public sealed class WorldLegend
 	public async ValueTask<(string? Wall, string? Lock)> SightRulesAsync() =>
 		(await _read(MapSight.WallAttribute), await _read(MapSight.LockAttribute));
 
+	/// <summary>How far characters see on a map that shows them only what they have seen; null when it shows all its land.</summary>
+	public async ValueTask<int?> ExploreAsync() => MapSight.Explore(await _read(MapSight.ExploreAttribute));
+
 	private ValueTask<string?> ValueAsync(string type, string field) => _read($"MAP`LEGEND`{type.ToUpperInvariant()}`{field}");
 }
 

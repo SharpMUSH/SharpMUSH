@@ -128,6 +128,9 @@
     private double _clear;
     private bool _clipped;
     private bool _slanted;
+
+    /// <summary>The map shows the character only the places they have seen.</summary>
+    private bool _explores;
     private bool _tiled = true;
 
     /// <summary>The map has tile pictures, how large they were asked for, and the read that is newest.</summary>
@@ -224,7 +227,8 @@
         await ChooseAsync();
         if (_window is null) return;
         var moved = another || others || before != _window;
-        if (moved) await ReadAsync();
+        // A character sees other places after a move, so on such a map they are read again.
+        if (moved || fresh && _explores) await ReadAsync();
         // The level on show has the largest pictures, and the map's tile set or palettes may be others when it was read again.
         if (moved || fresh || _picturesOn != state.Level) await ReadPicturesAsync();
     }
@@ -262,6 +266,7 @@
                 if (cells is null) continue;
                 var places = MapDrawing.Places(map, cells, Host);
                 _names[level] = places.Names;
+                _explores = cells.Explored is not null;
                 await _drawing!.InvokeVoidAsync("places", places);
                 if (level == Host.State.Level) StateHasChanged();
             }

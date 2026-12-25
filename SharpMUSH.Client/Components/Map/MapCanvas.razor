@@ -95,6 +95,15 @@
                     @SvgText("map-place-badge", px + pw - (Layout.IsHex ? MapLayout.HexSide / 2 : 0) - Inset, py + Inset, badge)
                 }
             }
+            @if (_remembered.Length > 0)
+            {
+                <path class="map-remembered" d="@_remembered" />
+            }
+            @if (_unexplored.Length > 0)
+            {
+                <path class="map-outside @(Editing ? "map-unexplored--shaded" : null)" d="@_outside" />
+                <path class="map-unexplored @(Editing ? "map-unexplored--shaded" : null)" d="@_unexplored" />
+            }
             @if (_unseen.Length > 0)
             {
                 <path class="map-unseen" d="@_unseen" />
@@ -391,6 +400,9 @@
     /// <summary>The places that can be seen from the builder's chosen place; the others are shaded. Null shades none.</summary>
     [Parameter] public IReadOnlySet<(int X, int Y)>? InSight { get; set; }
 
+    /// <summary>The places a character has not seen, for a builder who asked; null shows those of <see cref="Cells"/>.</summary>
+    [Parameter] public MapExploredDto? Explored { get; set; }
+
     /// <summary>The place chosen for its panel, by position.</summary>
     [Parameter] public (int X, int Y)? SelectedPlace { get; set; }
 
@@ -484,6 +496,9 @@
     /// <summary>The ground of the places out of sight, as one shape.</summary>
     private string _unseen = "";
 
+    /// <summary>On a map that shows a character only the land they have seen: the land they have not seen, and what they have seen but do not see now, each as one shape.</summary>
+    private string _unexplored = "", _remembered = "", _outside = "";
+
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
 
@@ -506,13 +521,35 @@
     /// <summary>The places on show by where they are, to name a way's ends.</summary>
     private Dictionary<(int X, int Y), MapCellDto> _placeAt = [];
 
-    /// <summary>A place's ground as a path.</summary>
-    private string Ground(MapCellDto place)
+    /// <summary>The ground of a place as a path; on a square map, of <paramref name="across"/> places side by side.</summary>
+    private string Ground(int x, int y, int across = 1)
     {
         if (Layout.IsHex)
-            return $"M{string.Join('L', Layout.HexCorners(place.X, place.Y).Select(corner => $"{Num(corner.X)} {Num(corner.Y)}"))}z";
-        var (left, top, width, height) = Layout.PlaceBox(place.X, place.Y);
-        return $"M{Num(left)} {Num(top)}h{Num(width)}v{Num(height)}h{Num(-width)}z";
+            return $"M{string.Join('L', Layout.HexCorners(x, y).Select(corner => $"{Num(corner.X)} {Num(corner.Y)}"))}z";
+        var (left, top, width, height) = Layout.PlaceBox(x, y);
+        return $"M{Num(left)} {Num(top)}h{Num(across * width)}v{Num(height)}h{Num(-across * width)}z";
+    }
+
+    /// <summary>The ground of places in rows as a path. A graph map has none between its places.</summary>
+    private string Ground(IReadOnlyList<MapRunDto> runs) => Layout.HasWays
+        ? ""
+        : string.Concat(Layout.IsHex
+            ? runs.SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => Ground(x, run.Y)))
+            : runs.Select(run => Ground(run.From, run.Y, run.To - run.From + 1)));
+
+    /// <summary>
+    /// The ground just outside the map beside the places given, as a path. A tree or roof on the map's edge reaches over it,
+    /// and so do the square pixels along a hexagon's slanted side, so what covers the place covers them there.
+    /// </summary>
+    private string Outside(IReadOnlyList<MapRunDto> runs)
+    {
+        if (Layout.HasWays || Layout.Space is not { } space) return "";
+        bool Inside((int X, int Y) place) => place.X >= space.Left && place.X <= space.Right && place.Y >= space.Bottom && place.Y <= space.Top
+            && (!Layout.IsHex || MapSpaceDto.Lean(space.Kind, place.X, place.Y) is var lean && !(lean < space.LeanLeast) && !(lean > space.LeanMost));
+        (int X, int Y)[] beside = Layout.IsHex ? [(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)] : [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        return string.Concat(runs
+            .SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).SelectMany(x => beside.Select(step => (X: x + step.X, Y: run.Y + step.Y))))
+            .Where(place => !Inside(place)).Distinct().Select(place => Ground(place.X, place.Y)));
     }
 
     protected override void OnParametersSet()
@@ -524,7 +561,10 @@
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
             .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));
-        _unseen = InSight is { } seen ? string.Concat(_places.Where(place => !seen.Contains((place.X, place.Y))).Select(Ground)) : "";
+        _unseen = InSight is { } seen ? string.Concat(_places.Where(place => !seen.Contains((place.X, place.Y))).Select(place => Ground(place.X, place.Y))) : "";
+        var explored = Layout.Space is not null && Cells is { } told && told.Level == Level ? Explored ?? told.Explored : null;
+        (_unexplored, _remembered) = explored is null ? ("", "") : (Ground(explored.Unexplored), Ground(explored.Remembered) + Outside(explored.Remembered));
+        _outside = explored is null ? "" : Outside(explored.Unexplored);
         var ways = Layout.HasWays && Cells is { } read && read.Level == Level ? read.Links : [];
         _links = [.. ways.Where(link => link.ToZ == Level)];
         _climbs = [.. ways.Where(link => link.ToZ != Level)];

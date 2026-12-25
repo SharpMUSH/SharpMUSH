@@ -17,6 +17,9 @@ const SLAB = 0.28;
 
 /** How tall a room stands on its level, and a wall on its edge. */
 const ROOM = 0.2;
+
+/** The height of the cover over unexplored land: enough to hide the ground under it from any slant. */
+const COVER = 0.03;
 const WALL = 0.26;
 
 /** How wide a place of a graph map is drawn: they stand apart, joined only by its ways. */
@@ -631,7 +634,7 @@ class Map3D {
 	}
 
 	buildLevel(level) {
-		const [places, boxes, decals, sheet, shadows, rooms, decks] = [[], [], [], [], [], [], []];
+		const [places, boxes, decals, sheet, shadows, rooms, decks, covers] = [[], [], [], [], [], [], [], []];
 		const kind = this.kind, cells = level.cells;
 		if (cells) {
 			const size = kind === 'graph' ? GRAPH : 1;
@@ -645,6 +648,14 @@ class Map3D {
 				if (icon && !(flags & 2)) decals.push(x, 0.006, z, 0.46 * size, ...icon, ...mark, 0.8);
 			}
 			for (const wall of cells.walls) this.wall(boxes, kind, wall);
+			// Pictures reach a few places past the land the character has seen; the cover hides that part.
+			if (drawn && cells.unexplored && kind !== 'graph') {
+				const cover = this.colour('color-mix(in srgb, var(--bg) 92%, var(--text))');
+				for (let i = 0; i < cells.unexplored.length; i += 2) {
+					const [x, z] = placeCentre(kind, cells.unexplored[i], cells.unexplored[i + 1]);
+					covers.push(x, 0, z, 0, 1, COVER, 1, PLAIN, ...cover, 1);
+				}
+			}
 		}
 		const edge = this.laid(level) && level.tiles.edge;
 		if (edge) decks.push(edge.x, -0.006, edge.z, 0, edge.w, -1, edge.d, PLAIN, ...this.ground(null), 1);
@@ -669,6 +680,7 @@ class Map3D {
 		}
 		const gl = this.gl;
 		level.places = instances(gl, this.shapes[kind === 'graph' ? 'room' : kind] ?? this.shapes.box, places, level.places);
+		level.covers = instances(gl, this.shapes[kind] ?? this.shapes.box, covers, level.covers);
 		level.deck = instances(gl, this.shapes.box, decks, level.deck);
 		level.boxes = instances(gl, this.shapes.box, boxes, level.boxes);
 		level.sheet = instances(gl, this.shapes.box, sheet, level.sheet);
@@ -1198,7 +1210,7 @@ class Map3D {
 		if (alpha < 1) {
 			// Its nearest faces first, by depth alone, so the faces behind them do not show through as well.
 			gl.colorMask(false, false, false, false);
-			for (const part of [level.places, level.deck, level.stands, level.boxes]) this.paint(part);
+			for (const part of [level.places, level.deck, level.covers, level.stands, level.boxes]) this.paint(part);
 			gl.colorMask(true, true, true, true);
 		}
 		// Under tile pictures the plain ground is further by a hair, most of all the sides seen edge-on, which would show as slivers.
@@ -1214,7 +1226,7 @@ class Map3D {
 		this.paint(level.deck);
 		gl.disable(gl.POLYGON_OFFSET_FILL);
 		gl.uniform1f(p.laid, 0);
-		for (const part of [level.stands, level.boxes]) this.paint(part);
+		for (const part of [level.covers, level.stands, level.boxes]) this.paint(part);
 		gl.depthMask(false);
 		const k = this.use('mark', m);
 		gl.uniform1f(k.y, y);
@@ -1474,7 +1486,7 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.deck = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tiles = null;
+			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tiles = null;
 			this.detail = 0;
 			if (!this.scene) return;
 			this.loadPicture();
