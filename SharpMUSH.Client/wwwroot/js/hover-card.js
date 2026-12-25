@@ -94,7 +94,7 @@
         if (!card || typeof card.showPopover !== 'function' || isOpen(card)) return;
         anchor(host, card);
         try { card.showPopover(); } catch (e) { return; }
-        open.push(host);
+        if (open.indexOf(host) < 0) open.push(host);
         settle(host, card);
     }
 
@@ -189,14 +189,21 @@
     // A card its own button opens (popovertarget, by a tap) does not go through show(), and is placed here.
     function placing(when) {
         return function (e) {
-            if (e.newState !== 'open' || !e.target.matches || !e.target.matches(CARD)) return;
+            if (!e.target.matches || !e.target.matches(CARD)) return;
             var host = hostOf(e.target);
-            if (host) when(host, e.target);
+            if (!host) return;
+            if (e.newState === 'open') when(host, e.target);
+            else if (!isOpen(e.target) && open.indexOf(host) >= 0) open.splice(open.indexOf(host), 1);
         };
     }
 
     document.addEventListener('beforetoggle', placing(anchor), true);
-    document.addEventListener('toggle', placing(settle), true);
+    document.addEventListener('toggle', placing(function (host, card) {
+        // It may have closed again before the browser told of its opening.
+        if (!isOpen(card)) return;
+        if (open.indexOf(host) < 0) open.push(host);
+        settle(host, card);
+    }), true);
 
     function closePlaced() {
         if (supportsAnchors()) return;

@@ -189,9 +189,23 @@ test('a card its button opened is placed beside its host too', () => {
     const placed = boot({ anchors: false });
     placed.host.rect = { left: 500, right: 540, top: 100, bottom: 130 };
     placed.card.rect = { width: 200, height: 80 };
+    placed.card.showPopover();
     placed.fire('toggle:capture', { target: placed.card, newState: 'open' });
     assert.equal(placed.card.style.left, '300px');
     assert.equal(placed.card.style.top, '100px');
+});
+
+test('without anchor positioning a scroll closes a card its button opened, each time it is opened', () => {
+    const { card, fire, windowListeners } = boot({ anchors: false });
+    card.parent.rect = { left: 500, right: 540, top: 100, bottom: 130 };
+    card.rect = { width: 200, height: 80 };
+    for (let i = 0; i < 2; i++) {
+        card.showPopover();
+        fire('toggle:capture', { target: card, newState: 'open' });
+        windowListeners.scroll();
+        assert.equal(card.open, false);
+        fire('toggle:capture', { target: card, newState: 'closed' });
+    }
 });
 
 test('Escape closes a hovered card while focus is somewhere else', () => {

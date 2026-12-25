@@ -1452,9 +1452,28 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await field.Find("input").InputAsync("gr");
 		await field.Find("input").InputAsync("grotto");
-		await Assert.That(cut.Markup).DoesNotContain("&ENVIRONMENT").Because("it is still being typed");
+		await Assert.That(cut.FindComponent<MapBuilder>().Instance.Plan.Changes.Count).IsEqualTo(0).Because("it is still being typed");
 		await field.InvokeAsync(() => field.Instance.CloseMenuAsync());
 		await field.Find("input").BlurAsync(new());
+
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&ENVIRONMENT #11=grotto");
+	}
+
+	[Test]
+	public async Task EnterRightAfterTypingTakesTheWholeText()
+	{
+		var cut = await EditRoadAsync("land/overworld");
+		var field = cut.FindComponent<MapRoomType>().FindComponent<MudAutocomplete<string>>();
+
+		await field.Find("input").FocusAsync(new());
+		await field.Find("input").InputAsync("grot");
+		await field.InvokeAsync(() => field.Instance.OpenMenuAsync());
+		await Assert.That(field.Instance.Open).IsTrue();
+		// Enter comes before any timer the field starts from here on has run out.
+		((SkippedTime)Services.GetRequiredService<TimeProvider>()).Stopped = true;
+		await field.Find("input").InputAsync("grotto");
+		await field.Find("input").KeyUpAsync(Key.Enter);
 
 		await PressAsync(cut, "NavMapReview");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&ENVIRONMENT #11=grotto");
@@ -1984,10 +2003,13 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-unseen")).IsEmpty();
 	}
 
-	/// <summary>Waits are over at once.</summary>
+	/// <summary>Waits are over at once, or never while it is stopped.</summary>
 	private sealed class SkippedTime : TimeProvider
 	{
-		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) => base.CreateTimer(callback, state, TimeSpan.Zero, period);
+		public bool Stopped { get; set; }
+
+		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+			base.CreateTimer(callback, state, Stopped ? Timeout.InfiniteTimeSpan : TimeSpan.Zero, period);
 	}
 
 	/// <summary>Drags on the sheet over the map from the middle of one cell to that of another.</summary>

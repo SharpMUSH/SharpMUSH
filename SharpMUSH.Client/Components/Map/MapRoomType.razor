@@ -4,7 +4,7 @@
 @* A room's type: chosen from those the map and its tile set know, each with its picture, or typed. A (?) beside it says what a type does. *@
 <div class="map-builder-row map-room-type">
     <MudAutocomplete T="string" Value="_value" ValueChanged="Pick" Text="@_text" TextChanged="@(text => _text = text ?? "")" ToStringFunc="@(type => type ?? "")"
-                     SearchFunc="Search" Strict="false" CoerceText="false" MaxItems="null" ShowProgressIndicator="false" OpenChanged="OpenedAsync" OnBlur="LeftAsync"
+                     SearchFunc="Search" Strict="false" CoerceText="false" MaxItems="null" DebounceInterval="0" ShowProgressIndicator="false" OpenChanged="OpenedAsync" OnBlur="LeftAsync"
                      Label="@Loc["NavMapRoomType"]" Placeholder="@(Placeholder ?? Loc["NavMapRoomTypeExample"])" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                      aria-describedby="map-room-type-help">
         <ItemTemplate Context="type">
