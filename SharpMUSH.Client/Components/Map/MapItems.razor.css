@@ -46,6 +46,11 @@
 	flex-wrap: nowrap;
 }
 
+/* The text under one field does not move the field beside it. */
+.map-items-row--top {
+	align-items: flex-start;
+}
+
 .map-items-row ::deep .mud-input-control {
 	flex: 1 1 8rem;
 }

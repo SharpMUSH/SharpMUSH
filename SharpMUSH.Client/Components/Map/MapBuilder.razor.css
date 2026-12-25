@@ -39,10 +39,6 @@
 	flex: 1 1 6rem;
 }
 
-.map-builder-section ::deep .map-settings-borrow {
-	flex: 1 0 100%;
-}
-
 .map-builder-list,
 .map-builder-section ::deep .map-builder-list {
 	margin: 0;

@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Usuń obrazek</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Obrazek z innego zestawu</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Postaw {1} na miejscu {0}</value>
   </data>
@@ -11633,5 +11630,77 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Obrazki mapy są ukryte, gdy przenosisz pokoje lub zmieniasz wyjścia. Zastosuj zmiany, aby je zobaczyć.</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Kategoria</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Wszystkie</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Tagi</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Obrazki: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Wyczyść filtry</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Słowa, po których można znaleźć obrazek, oddzielone przecinkami</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Najwyżej {0} tagów. Każdy ma najwyżej {1} znaków: litery od a do z, cyfry i łączniki.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Podłoża z zestawu kafelków tej mapy</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Wybierz obrazek</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Wybierz teren po obrazku</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Podłoże</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Woda</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Drogi</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Rośliny</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Skały</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Domy</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Budynki</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Pomniki</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Meble</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Pojazdy</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Przedmioty</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Kosmos</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Inne</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Usuń</value>
   </data>
 </root>

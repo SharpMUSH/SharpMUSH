@@ -129,7 +129,9 @@ The Forge/MAP`TILE - Set.
 
 ## Items
 
-An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has Items: search the pictures of every set, click the map to place one, then name, size, move or remove it.
+An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has Items: choose a picture from any set, click the map to place it, then name, size, move or remove it.
+
+Every picture has a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or `snow`. The portal's list of pictures can be narrowed by category, tags, tile set and words. The game itself adds the tags `moving`, `lit` and `large`. The same list is used to choose terrain for painting, what a type of the legend or a room is drawn as, and the picture of your own marker.
 
 It is kept in the place's data under `render`, see [@world data]. The place needs a terrain.
 
@@ -158,13 +160,15 @@ A map can bring pictures of its own. In the portal, upload one under Items, This
 - `picture`: the file in the media library, `/api/wiki-assets/...`
 - `tiles`: how many places wide it is, 0.25 to 6; 1 when left out
 - `name`: what the list calls it
+- `category`: the category the list has it under: `ground`, `water`, `roads`, `plants`, `rocks`, `homes`, `buildings`, `monuments`, `furniture`, `vehicles`, `objects` or `space`. Without one it is under Other
+- `tags`: up to 12 words to find it by, as a list. A tag has at most 24 letters, digits and hyphens
 - `frames`: 2 or 4 when the file has that many pictures under each other, shown in turn
 - `depth`: how many tiles deep it is in the 2.5D and 3D views, from 0 to 3. The default is 0, a flat picture. A picture with a depth has a front wall and a flat roof
 - `depth_picture`: the address of a grey copy of the picture in the media library, for a shape other than a wall and a roof. Black parts are at the front, and white parts are `depth` tiles back, or 1 when `depth` is left out
 - `float`: how many tiles above the ground it is, 0 to 4
 
 ```sharp
-> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","tiles":2,"name":"Balloon","float":1.25}
+> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","tiles":2,"name":"Balloon","category":"vehicles","tags":["flying"],"float":1.25}
 > @world/data/merge Isle/6,4={"render":{"tile":"own/balloon"}}
 ```
 
@@ -465,4 +469,4 @@ There is nothing to set on the map. The buttons are each viewer's own.
 
 A pixel set has small tiles and few colours, with hard edges. A smooth set has full-colour painted pictures, and its grounds blend into each other. Both draw square and hex maps, and are chosen the same way. A tile is 16 to 128 pixels wide, as the set says; larger ones are for maps seen close up. The portal loads smaller pictures when the map is zoomed out.
 
-A set is a package of `kind: tile_map`: PNG or WebP pictures, and a `package.yaml` that says which terrain types each one draws. The package format reference in the SharpMUSH docs lists every key.
+A set is a package of `kind: tile_map`: PNG or WebP pictures, and a `package.yaml` that says which terrain types each one draws, and the category and tags of each. The package format reference in the SharpMUSH docs lists every key.

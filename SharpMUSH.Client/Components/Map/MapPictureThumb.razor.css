@@ -1,5 +1,6 @@
 .map-thumb {
 	display: grid;
+	grid-template: 100% / 100%;
 	place-items: center;
 	flex: none;
 	width: 64px;

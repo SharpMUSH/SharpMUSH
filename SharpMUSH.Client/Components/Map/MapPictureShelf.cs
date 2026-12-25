@@ -14,19 +14,32 @@ public sealed record MapPictureChoice(string Name, string Label, string Sheet, T
 	/// <summary>How many pictures it may turn out as, one of which a place may name.</summary>
 	public int Variants => Cut?.Variants ?? 1;
 
-	/// <summary>Whether <paramref name="words"/> are all in its label, its set's name or the terrain it is made for.</summary>
-	public bool Matches(string setName, IReadOnlyList<string> words) => words.All(word =>
+	/// <summary>What kind of thing it is: one of <see cref="TileCategories.All"/>.</summary>
+	public string Category { get; init; } = Cut?.Category ?? TileCategories.Other;
+
+	public IReadOnlyList<string> Tags { get; init; } = Cut?.Tags ?? [];
+
+	/// <summary>
+	/// Whether each of <paramref name="words"/> is in its label, its set's name or its category's name, or starts one of its tags
+	/// or a terrain type it is made for.
+	/// </summary>
+	public bool Matches(string setName, string categoryName, IReadOnlyList<string> words) => words.All(word =>
 		Label.Contains(word, StringComparison.OrdinalIgnoreCase) || setName.Contains(word, StringComparison.OrdinalIgnoreCase)
-		|| (Cut?.Types.Any(type => type.StartsWith(word, StringComparison.OrdinalIgnoreCase)) ?? false));
+		|| categoryName.Contains(word, StringComparison.CurrentCultureIgnoreCase)
+		|| Tags.Concat(Cut?.Types ?? []).Any(name => name.StartsWith(word, StringComparison.OrdinalIgnoreCase)));
 }
 
-/// <summary>The pictures of one tile set, or the map's own.</summary>
-/// <param name="Key"><c>package/set</c>, or <see cref="TilePictureName.Own"/>.</param>
+/// <summary>The pictures of one tile set, the map's own, or the grounds of the map's tile set.</summary>
+/// <param name="Key"><c>package/set</c>, <see cref="TilePictureName.Own"/> or <see cref="MapPictureShelf.GroundsKey"/>.</param>
 public sealed record MapPictureGroup(string Key, string Name, IReadOnlyList<MapPictureChoice> Pictures);
 
 /// <summary>Every picture of every tile set the game has, read once when a builder first looks for one.</summary>
 public sealed class MapPictureShelf(WorldMapService api)
 {
+	/// <summary>The key of the group <see cref="Grounds"/> makes.</summary>
+	public const string GroundsKey = "grounds";
+
+	private Task<IReadOnlyList<TileMapSummaryDto>>? _installed;
 	private Task<IReadOnlyList<MapPictureGroup>>? _reading;
 
 	/// <summary>The tile sets' pictures, those that suit the game's genre first; empty until they are read.</summary>
@@ -34,10 +47,15 @@ public sealed class MapPictureShelf(WorldMapService api)
 
 	public async Task<IReadOnlyList<MapPictureGroup>> LoadAsync() => Groups = await (_reading ??= ReadAsync());
 
+	/// <summary>The installed tile set called <paramref name="key"/>; null when there is none.</summary>
+	public async Task<TileMapSummaryDto?> SetAsync(string? key) =>
+		(await (_installed ??= InstalledAsync())).FirstOrDefault(set => string.Equals(set.Key, key, StringComparison.OrdinalIgnoreCase));
+
+	private async Task<IReadOnlyList<TileMapSummaryDto>> InstalledAsync() => await api.TileSetsAsync() is TileMapsResponse installed ? installed.Sets : [];
+
 	private async Task<IReadOnlyList<MapPictureGroup>> ReadAsync()
 	{
-		if (await api.TileSetsAsync() is not TileMapsResponse installed) return [];
-		var read = await Task.WhenAll(installed.Sets.Select(async set => (Set: set, Pictures: await api.TilePicturesAsync(set.Key))));
+		var read = await Task.WhenAll((await (_installed ??= InstalledAsync())).Select(async set => (Set: set, Pictures: await api.TilePicturesAsync(set.Key))));
 		return [.. read.Where(entry => entry.Pictures is TilePicturesDto).Select(entry => Group(entry.Set, entry.Pictures))];
 	}
 
@@ -49,7 +67,33 @@ public sealed class MapPictureShelf(WorldMapService api)
 	public static MapPictureGroup Own(MapTilesDto tiles, string name) => new(TilePictureName.Own, name,
 		[.. tiles.OwnPictures.Concat(tiles.InheritedPictures.Where(above => tiles.OwnPictures.All(own => own.Id != above.Id)))
 			.Select(own => MapPictureSpec.Read(own.Text) is MapPictureSpec spec
-				? new MapPictureChoice($"{TilePictureName.Own}/{own.Id}", spec.Name ?? MapNames.Words(own.Id), spec.Asset, null, 0, 0, true) : null).OfType<MapPictureChoice>()]);
+				? new MapPictureChoice($"{TilePictureName.Own}/{own.Id}", spec.Name ?? MapNames.Words(own.Id), spec.Asset, null, 0, 0, true)
+				{ Category = spec.Category ?? TileCategories.Other, Tags = spec.Tags } : null).OfType<MapPictureChoice>()]);
+
+	/// <summary>The grounds and ways of <paramref name="set"/>, each named by its id alone.</summary>
+	public static MapPictureGroup Grounds(TileMapSummaryDto set, string name) => new(GroundsKey, name, [.. set.Grounds.Select((ground, index) =>
+		new MapPictureChoice(ground.Id, MapNames.Words(ground.Id), set.GroundPictures,
+			new(ground.Id, index * TileGroundDto.PictureSide, 0, TileGroundDto.PictureSide, TileGroundDto.PictureSide, 1, 1, ground.Types) { Category = ground.Category, Tags = ground.Tags },
+			set.Grounds.Count * TileGroundDto.PictureSide, TileGroundDto.PictureSide, set.Smooth))]);
+
+	/// <summary>
+	/// The terrain types a map can be painted with, each named by its type and shown as the map draws it: first those of the map's
+	/// <paramref name="legend"/>, then one for each other ground of its set.
+	/// </summary>
+	/// <param name="pictures">Where to find the pictures the legend names.</param>
+	public static IReadOnlyList<MapPictureGroup> Terrains(TileMapSummaryDto set, IReadOnlyList<MapLegendDto> legend, IEnumerable<MapPictureGroup> pictures, string legendName, string setName)
+	{
+		var grounds = Grounds(set, setName);
+		var known = legend.Select(entry => (Entry: entry, Picture: entry.Tile is { } tile
+				? grounds.Pictures.FirstOrDefault(ground => string.Equals(ground.Name, tile, StringComparison.OrdinalIgnoreCase)) ?? Find(pictures, tile)?.Picture
+				: grounds.Pictures.FirstOrDefault(ground => ground.Cut!.Types.Contains(entry.Type, StringComparer.OrdinalIgnoreCase))))
+			.Where(found => found.Picture is not null)
+			.Select(found => found.Picture! with { Name = found.Entry.Type, Label = found.Entry.Label == found.Entry.Type ? MapNames.Words(found.Entry.Type) : found.Entry.Label }).ToList();
+		var taken = legend.Select(entry => entry.Type).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		var others = grounds.Pictures.Select(ground => (Ground: ground, Type: ground.Cut!.Types.FirstOrDefault(type => !taken.Contains(type))))
+			.Where(found => found.Type is not null).Select(found => found.Ground with { Name = found.Type!, Label = MapNames.Words(found.Type!) });
+		return [.. new[] { new MapPictureGroup("legend", legendName, known), grounds with { Pictures = [.. others] } }.Where(group => group.Pictures.Count > 0)];
+	}
 
 	/// <summary>The picture a place names, and which of its variants, 0 for any; null when there is none of that name.</summary>
 	public static (MapPictureChoice Picture, int Variant)? Find(IEnumerable<MapPictureGroup> groups, string? tile) =>

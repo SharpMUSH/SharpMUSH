@@ -11166,9 +11166,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Удалить картинку</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Картинка из другого набора</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Поставить «{1}» на место {0}</value>
   </data>
@@ -11633,5 +11630,77 @@
   </data>
   <data name="NavMapTownLater" xml:space="preserve">
     <value>Изображения карты скрыты, пока вы перемещаете комнаты или меняете выходы. Примените изменения, чтобы увидеть их.</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Категория</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Метки</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Картинок: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Сбросить фильтры</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Слова для поиска картинки, через запятую</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Не больше {0} меток. В каждой не больше {1} знаков: буквы от a до z, цифры и дефисы.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Покрытия набора тайлов этой карты</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Выбрать картинку</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Выбрать местность по картинке</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Земля</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Вода</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Дороги</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Растения</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Скалы</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Жильё</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Здания</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Памятники</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Мебель</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Транспорт</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Предметы</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Космос</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Прочее</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Убрать</value>
   </data>
 </root>
