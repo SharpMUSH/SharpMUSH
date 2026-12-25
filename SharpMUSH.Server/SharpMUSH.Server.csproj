@@ -887,10 +887,6 @@
       <Link>BundledPackages\gmcp-mudforge-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudforge-config.package.yaml</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\examples\packages\gmcp-mudforge-time\package.yaml">
-      <Link>BundledPackages\gmcp-mudforge-time.package.yaml</Link>
-      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudforge-time.package.yaml</LogicalName>
-    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\alts\package.yaml">
       <Link>BundledPackages\alts.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.alts.package.yaml</LogicalName>

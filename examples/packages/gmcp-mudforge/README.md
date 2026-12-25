@@ -17,8 +17,10 @@ happens in them:
 - A connection is sent nothing until it asks, and nothing more once it closes the map.
 - **Who is shown.** In the player's own room, everyone they can see. In other rooms, those `loc()` finds for them and
   who have not hidden from `WHO`, as on the portal's World map.
-- **Rooms** are those the player's exits lead to, up to `range` exits away and 200 in all.
-- **Doors** are drawn in the room the player is in: an exit whose lock refuses them is locked.
+- **Rooms** are those the player's exits lead to, up to `range` exits away and 200 in all. In them, at most 150 people and
+  creatures, the nearest first, are shown.
+- **Doors** are drawn in the room the player is in: an exit whose lock refuses them is locked. When several exits lead
+  the same way, the door shown is the one easiest to pass.
 
 ## Drawing objects
 
@@ -43,9 +45,8 @@ happens in them:
 
 ## Time of day
 
-The slot `hour` (exclusive) says which hour a room is drawn in; without a contribution it is noon. The bridge
-[`gmcp-mudforge-time`](../gmcp-mudforge-time/) fills it from the `time` package's in-character clock. A package of your
-own can fill it instead, and calls ``API`MUDFORGE`ENV`` on the event handler, with the room, when a room's hour changes.
+The hour is `timeofday()` of the player's room: the room's own `ICTIME` if it has one, else the in-character time when the
+[`time`](../time/) package is installed, else the real time by the server's clock.
 
 ## Objects
 

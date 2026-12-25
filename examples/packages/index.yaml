@@ -679,11 +679,6 @@ packages:
     package: gmcp-mudforge-config
     version: 1.0.0
     description: Registers the gmcp-mudforge settings with +config (requires gmcp-mudforge and plus-config)
-  - path: gmcp-mudforge-time/
-    name: GMCP for MudForge in-character time
-    package: gmcp-mudforge-time
-    version: 1.0.0
-    description: Lights MudForge's map by the in-character clock, a scene's own time of day included (requires gmcp-mudforge and time)
   - path: alts/
     name: Alts
     package: alts

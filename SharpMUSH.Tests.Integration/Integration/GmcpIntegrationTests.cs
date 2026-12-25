@@ -1073,6 +1073,8 @@ public class GmcpIntegrationTests
 			await God($"&MUDFORGE`DRAW {smithy}=smithy");
 			await God($"&ENVIRONMENT {square}=docks");
 			await God($"&WEATHER {smithy}=storm 4");
+			await God($"&ICTIME {square}=12:00");
+			await God($"&ICTIME {smithy}=12:00");
 			await God("+config gmcp-mudforge/terrains=docks=water|Old Road=field");
 			var smith = (await Think($"create({TestIsolationHelpers.GenerateUniqueName("MfSmith")})")).Split(':')[0];
 			await God($"&MUDFORGE`DRAW {smith}=humanoid");
@@ -1140,13 +1142,11 @@ public class GmcpIntegrationTests
 			await Assert.That(Single(step[looker.Handle], "MudForge.Map.Update").ToJsonString())
 				.IsEqualTo($$"""{"add":[[{{id}},{{smithy.Number}},32,0,"{{other.Name}}"]],"doors":[[{{smithy.Number}},0]]}""");
 
-			// What fills the slot gives the hour, and says when it changed.
-			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
-			await God($"&HOURS {client}=if(strmatch(num(%0),#{smithy.Number}),21)");
-			await God($"&SLOT`HOUR {client}={client}/HOURS");
-			var night = await watch.SentWhile(() => Think($"u(#9/API`MUDFORGE`ENV,{smithy})"), looker.Handle);
+			// A room's own time lights it, and changes the map at once.
+			var night = await watch.SentWhile(() => God($"&ICTIME {smithy}=21:30"), looker.Handle);
 			await Assert.That(Single(night[looker.Handle], "MudForge.Map.Env")["hour"]!.GetValue<int>()).IsEqualTo(21);
 
+			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
 			// The minute's look over the feeds sends what no event told.
 			await God($"&MUDFORGE`DRAW {smithy}");
 			await God($"&MUDFORGE`DRAW {square}=hall");
@@ -1186,40 +1186,39 @@ public class GmcpIntegrationTests
 	}
 
 	/// <summary>
-	/// gmcp-mudforge-time: a room is lit by the Clock's hour for it, and a room given a time of its own is lit again
-	/// at once.
+	/// Each side of a room has space for one door, so two locked exits north are one locked door there and none east;
+	/// staff turning the doors setting off takes the doors off a map that is open.
 	/// </summary>
 	[Test]
-	public async Task MudForgeClient_IsLitByTheInCharacterClock()
+	public async Task MudForgeClient_ASideHasOneDoor_AndTurningDoorsOffClearsIt()
 	{
 		try
 		{
 			await ApplyAsync("gmcp");
 			await ApplyAsync("gmcp-mudforge");
-			await ApplyAsync("time");
-			await ApplyAsync("gmcp-mudforge-time");
-			var clock = (await PackageObject("time", "clock")).Split(':')[0];
-			var room = await Dig("MtRoom");
-			var looker = await ClientAsync("MtLooker", room, "Char 1 Room 1");
-			await God($"&FUN`IC`HOUR {clock}=if(hasattrval(%0,ICTIME),add(0,first(get(%0/ICTIME),:)),9)");
+			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
+			var room = await Dig("MgRoom");
+			var beyond = await Dig("MgBeyond");
+			await God($"@tel me=#{room.Number}");
+			await God($"@open Gate;n={beyond}");
+			await God($"@open Shop;n={beyond}");
+			await God("@lock Gate=#1");
+			await God("@lock Shop=#1");
+			await God("@tel me=#0");
+			var looker = await ClientAsync("MgLooker", room, "Char 1 Room 1");
+			var number = room.Number;
 
 			await using var watch = await GmcpWatch.OpenAsync(this);
 			var asked = await watch.SentWhile(() => RangeAsync(looker, """{"x":3,"y":3}"""), looker.Handle);
-			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.Env")["hour"]!.GetValue<int>()).IsEqualTo(9);
+			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.View")["doors"]!.ToJsonString()).IsEqualTo($"[[{number},3]]");
 
-			await God($"&ICTIME {room}=21:30");
-			await God($"@set {room}/ICTIME=visual");
-			var night = await watch.SentWhile(() => God($"@trigger #9/WATCH`ICTIME`GMCPMUDFORGE={room},ICTIME"), looker.Handle);
-			await Assert.That(Single(night[looker.Handle], "MudForge.Map.Env")["hour"]!.GetValue<int>()).IsEqualTo(21);
-
-			await God($"&FUN`IC`HOUR {clock}");
-			var none = await watch.SentWhile(() => RangeAsync(looker, """{"x":3,"y":3}"""), looker.Handle);
-			await Assert.That(Single(none[looker.Handle], "MudForge.Map.Env")["hour"]!.GetValue<int>()).IsEqualTo(12)
-				.Because("a Clock that cannot tell the hour leaves the map at noon");
+			await God($"&DATA`CONFIG`DOORS {client}=0");
+			var off = await watch.SentWhile(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}"), looker.Handle);
+			await Assert.That(Single(off[looker.Handle], "MudForge.Map.Update")["doors"]!.ToJsonString()).IsEqualTo($"[[{number},0]]");
 		}
 		finally
 		{
-			await UninstallAsync("gmcp-mudforge-time", "gmcp-mudforge");
+			await UninstallAsync("gmcp-mudforge");
 			await UninstallGmcpAsync();
 		}
 	}

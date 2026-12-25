@@ -29,7 +29,8 @@ Two version numbers matter:
 - MudForge's graphical map shows the game around a player: the people and creatures in the rooms near them, walking as
   they walk, doors that are locked to them, kinds of building, and the hour and weather where they are. It is the new
   bundled package `gmcp-mudforge`, which staff install and set up with `+config gmcp-mudforge`. Someone in another room
-  is shown only to those who could find them. With the `time` package day and night follow the in-character clock.
+  is shown only to those who could find them. Day and night follow the server's clock, or
+  the in-character time when the `time` package is installed.
   See `+help mudforge`.
 - `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
   inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
