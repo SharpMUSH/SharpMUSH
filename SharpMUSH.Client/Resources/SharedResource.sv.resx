@@ -11355,4 +11355,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Återställer en sida till hur den är i alla andra verkligheter.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Skapa land</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Målar ett område åt dig: hav, floder, skog, berg, byar och vägar, eller en grotta. Det nya landet hänger ihop med det som redan är målat runt området. Kartan ändras först när du tillämpar planen.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Område</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Klicka på två hörn på kartan</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Hela kartan</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} platser</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Området har {0} platser. Du kan skapa land på högst {1} platser åt gången. Välj ett mindre område.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Inställningar</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Öppet land</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Grotta</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Form</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>En ö</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Många öar</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Hav på ena sidan</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Inget hav i kanterna</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Vatten</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Dammar</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Kullar och berg</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Sten</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Skog</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Svampar och kristaller</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Sand</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Floder</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Storlek på sjöar, skogar och kullar</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Storlek på dammar och berg</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Byar</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Vägar mellan byar</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Behåll namngivna platser, föremål och fasta rum</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Startvärde</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Samma startvärde och inställningar ger alltid samma land.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Ett annat startvärde</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Ta bort ur planen</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Skapa landet</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Skapar landet…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Landet finns i planen. Om du ändrar en inställning skapas landet igen.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Landet är redan så. Det finns inget att ändra.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>Kartans rutuppsättning har inga bilder av öppet land. Välj grotta som sort, eller en annan rutuppsättning i kartinställningarna.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>Kartans rutuppsättning har inga bilder av grottor. Välj öppet land som sort, eller en annan rutuppsättning i kartinställningarna.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Klicka på ett hörn av området på kartan.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Klicka på det motsatta hörnet av området.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Visa kommandot</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Skapa land på {0} platser</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Ångra landet</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Ångra: {0}</value>
+  </data>
 </root>

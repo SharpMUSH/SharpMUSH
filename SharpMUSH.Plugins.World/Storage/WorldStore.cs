@@ -31,7 +31,7 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
 	/// <summary>The most places one paint may cover.</summary>
-	public const long MaxPaint = 512 * 512;
+	public const int MaxPaint = 512 * 512;
 
 	/// <summary>The most places whose side one change sets.</summary>
 	public const long MaxSides = 4096;
@@ -133,6 +133,71 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		var reach = type is null ? ReachIn(tx, plane) : WorldReach.Of(record, map.Reality).With(new WorldReach(left, bottom, right, top, [level]));
 		Put(tx, map.Map.Number, WorldReach.Set(record, map.Reality, reach));
 		return ((long)right - left + 1) * ((long)top - bottom + 1);
+	});
+
+	/// <summary>
+	/// Paints <paramref name="places"/> on a level, each with its own terrain type, in one write. A null type erases the place. Returns the number
+	/// of places, or null when the map can't hold another terrain type.
+	/// </summary>
+	public ValueTask<int?> PaintAsync(WorldLand map, int level, IReadOnlyList<(int X, int Y, string? Type)> places) => _store.WriteAsync(tx =>
+	{
+		if (places.Count == 0 || (places.All(place => place.Type is null) && !KnownIn(tx, map))) return places.Count;
+		if (StoreIn(tx, map) is not var (record, plane)) return (int?)null;
+		var palette = record.Palette.ToList();
+		var terrains = new Dictionary<string, ushort>(StringComparer.Ordinal);
+		foreach (var type in places.Select(place => place.Type).OfType<string>().Distinct(StringComparer.Ordinal))
+		{
+			var index = palette.IndexOf(type);
+			if (index < 0)
+			{
+				if (palette.Count >= ushort.MaxValue) return null;
+				palette.Add(type);
+				index = palette.Count - 1;
+			}
+			terrains[type] = (ushort)(index + 1);
+		}
+
+		WorldReach? painted = null;
+		foreach (var tiled in places.GroupBy(place => (X: WorldGrid.Split(place.X).Tile, Y: WorldGrid.Split(place.Y).Tile)))
+		{
+			var key = WorldGrid.TileKey(plane.Key, level, tiled.Key.X, tiled.Key.Y);
+			var tile = tx.TryGet(plane.Tiles, key, out var stored) ? stored : new byte[WorldGrid.TileBytes];
+			foreach (var (x, y, type) in tiled)
+			{
+				WorldGrid.SetTerrain(tile, WorldGrid.Split(x).Offset, WorldGrid.Split(y).Offset, type is null ? (ushort)0 : terrains[type]);
+				if (type is not null)
+					painted = painted is null ? new(x, y, x, y, [level]) : new(Math.Min(painted.Left, x), Math.Min(painted.Bottom, y), Math.Max(painted.Right, x), Math.Max(painted.Top, y), painted.Levels);
+			}
+			PutTile(tx, plane, key, tile);
+		}
+
+		record = record with { Palette = palette };
+		var reach = places.Any(place => place.Type is null) ? ReachIn(tx, plane) : WorldReach.Of(record, map.Reality).With(painted);
+		Put(tx, map.Map.Number, WorldReach.Set(record, map.Reality, reach));
+		return places.Count;
+	});
+
+	/// <summary>
+	/// The terrain painted on a level of <paramref name="map"/> in the rectangle from (left, bottom) to (right, top). For a reality, only the
+	/// terrain painted for that reality. Empty places are left out.
+	/// </summary>
+	public IReadOnlyDictionary<(int X, int Y), string> Painted(WorldLand map, int level, int left, int bottom, int right, int top) => _store.Read(tx =>
+	{
+		var places = new Dictionary<(int X, int Y), string>();
+		if (MapIn(tx, map.Map) is not { } record || !KnownIn(tx, map)) return places;
+		var plane = PlanesIn(tx, map)[^1];
+		for (var tileX = WorldGrid.Split(left).Tile; tileX <= WorldGrid.Split(right).Tile; tileX++)
+			for (var tileY = WorldGrid.Split(bottom).Tile; tileY <= WorldGrid.Split(top).Tile; tileY++)
+			{
+				if (!tx.TryGet(plane.Tiles, WorldGrid.TileKey(plane.Key, level, tileX, tileY), out var tile)) continue;
+				for (var column = 0; column < WorldGrid.TileSide; column++)
+					for (var row = 0; row < WorldGrid.TileSide; row++)
+					{
+						var (x, y) = (tileX * WorldGrid.TileSide + column, tileY * WorldGrid.TileSide + row);
+						if (x >= left && x <= right && y >= bottom && y <= top && record.Type(WorldGrid.Terrain(tile, column, row)) is { } type) places[(x, y)] = type;
+					}
+			}
+		return places;
 	});
 
 	/// <summary>

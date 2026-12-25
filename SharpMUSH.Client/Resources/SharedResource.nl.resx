@@ -11355,4 +11355,139 @@
   <data name="NavMapWallsAboutordinary" xml:space="preserve">
     <value>Zet een zijde terug zoals die in elke andere realiteit is.</value>
   </data>
+  <data name="NavMapLand" xml:space="preserve">
+    <value>Land maken</value>
+  </data>
+  <data name="NavMapLandNote" xml:space="preserve">
+    <value>Schildert een gebied voor je: zee, rivieren, bossen, bergen, dorpen en wegen, of een grot. Het nieuwe land sluit aan op het land dat al om het gebied heen is geschilderd. De kaart verandert pas als je het plan toepast.</value>
+  </data>
+  <data name="NavMapLandArea" xml:space="preserve">
+    <value>Gebied</value>
+  </data>
+  <data name="NavMapLandChoose" xml:space="preserve">
+    <value>Klik op twee hoeken op de kaart</value>
+  </data>
+  <data name="NavMapLandWhole" xml:space="preserve">
+    <value>Hele kaart</value>
+  </data>
+  <data name="NavMapLandCount" xml:space="preserve">
+    <value>{0} plekken</value>
+  </data>
+  <data name="NavMapLandTooLarge" xml:space="preserve">
+    <value>Het gebied heeft {0} plekken. Je kunt op hoogstens {1} plekken tegelijk land maken. Kies een kleiner gebied.</value>
+  </data>
+  <data name="NavMapLandWhat" xml:space="preserve">
+    <value>Instellingen</value>
+  </data>
+  <data name="NavMapLandKind" xml:space="preserve">
+    <value>Soort</value>
+  </data>
+  <data name="NavMapLandKindland" xml:space="preserve">
+    <value>Open land</value>
+  </data>
+  <data name="NavMapLandKindcave" xml:space="preserve">
+    <value>Grot</value>
+  </data>
+  <data name="NavMapLandShape" xml:space="preserve">
+    <value>Vorm</value>
+  </data>
+  <data name="NavMapLandShapeisland" xml:space="preserve">
+    <value>Eén eiland</value>
+  </data>
+  <data name="NavMapLandShapeislands" xml:space="preserve">
+    <value>Veel eilanden</value>
+  </data>
+  <data name="NavMapLandShapecoast" xml:space="preserve">
+    <value>Zee aan één kant</value>
+  </data>
+  <data name="NavMapLandShapeinland" xml:space="preserve">
+    <value>Geen zee aan de randen</value>
+  </data>
+  <data name="NavMapLandWater" xml:space="preserve">
+    <value>Water</value>
+  </data>
+  <data name="NavMapLandPools" xml:space="preserve">
+    <value>Poelen</value>
+  </data>
+  <data name="NavMapLandHigh" xml:space="preserve">
+    <value>Heuvels en bergen</value>
+  </data>
+  <data name="NavMapLandRock" xml:space="preserve">
+    <value>Rots</value>
+  </data>
+  <data name="NavMapLandWoods" xml:space="preserve">
+    <value>Bossen</value>
+  </data>
+  <data name="NavMapLandGrowth" xml:space="preserve">
+    <value>Paddenstoelen en kristallen</value>
+  </data>
+  <data name="NavMapLandDry" xml:space="preserve">
+    <value>Zand</value>
+  </data>
+  <data name="NavMapLandRivers" xml:space="preserve">
+    <value>Rivieren</value>
+  </data>
+  <data name="NavMapLandScale" xml:space="preserve">
+    <value>Grootte van meren, bossen en heuvels</value>
+  </data>
+  <data name="NavMapLandCaveScale" xml:space="preserve">
+    <value>Grootte van poelen en rots</value>
+  </data>
+  <data name="NavMapLandTowns" xml:space="preserve">
+    <value>Dorpen</value>
+  </data>
+  <data name="NavMapLandRoads" xml:space="preserve">
+    <value>Wegen tussen dorpen</value>
+  </data>
+  <data name="NavMapLandKeep" xml:space="preserve">
+    <value>Benoemde plekken, items en vaste kamers behouden</value>
+  </data>
+  <data name="NavMapLandSeed" xml:space="preserve">
+    <value>Startgetal</value>
+  </data>
+  <data name="NavMapLandSeedNote" xml:space="preserve">
+    <value>Hetzelfde startgetal en dezelfde instellingen geven altijd hetzelfde land.</value>
+  </data>
+  <data name="NavMapLandAnother" xml:space="preserve">
+    <value>Ander startgetal</value>
+  </data>
+  <data name="NavMapLandTakeOut" xml:space="preserve">
+    <value>Uit het plan verwijderen</value>
+  </data>
+  <data name="NavMapLandMake" xml:space="preserve">
+    <value>Land maken</value>
+  </data>
+  <data name="NavMapLandMaking" xml:space="preserve">
+    <value>Land wordt gemaakt…</value>
+  </data>
+  <data name="NavMapLandMade" xml:space="preserve">
+    <value>Het land staat in het plan. Als je een instelling wijzigt, wordt het opnieuw gemaakt.</value>
+  </data>
+  <data name="NavMapLandSame" xml:space="preserve">
+    <value>Het land is al zo. Er valt niets te wijzigen.</value>
+  </data>
+  <data name="NavMapLandNoTerrain" xml:space="preserve">
+    <value>De tegelset van deze kaart heeft geen plaatjes van open land. Kies een grot als soort, of een andere tegelset in de kaartinstellingen.</value>
+  </data>
+  <data name="NavMapLandNoCave" xml:space="preserve">
+    <value>De tegelset van deze kaart heeft geen plaatjes van grotten. Kies open land als soort, of een andere tegelset in de kaartinstellingen.</value>
+  </data>
+  <data name="NavMapLandCorner" xml:space="preserve">
+    <value>Klik op een hoek van het gebied op de kaart.</value>
+  </data>
+  <data name="NavMapLandCornerOther" xml:space="preserve">
+    <value>Klik op de tegenoverliggende hoek van het gebied.</value>
+  </data>
+  <data name="NavMapShowCommand" xml:space="preserve">
+    <value>Opdracht tonen</value>
+  </data>
+  <data name="NavMapPlanLand" xml:space="preserve">
+    <value>Land maken op {0} plekken</value>
+  </data>
+  <data name="NavMapUndoLand" xml:space="preserve">
+    <value>Land ongedaan maken</value>
+  </data>
+  <data name="NavMapUndone" xml:space="preserve">
+    <value>Ongedaan maken: {0}</value>
+  </data>
 </root>

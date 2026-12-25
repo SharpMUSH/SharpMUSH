@@ -24,6 +24,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   GET api/maps/{dbref}  — one map's rooms and exits
 ///   GET api/maps/{dbref}/cells?level=&amp;left=&amp;bottom=&amp;right=&amp;top= — a window of a stored map's places (<see cref="IWorldMapSource"/>)
 ///   GET api/maps/{dbref}/pictures?level=&amp;left=&amp;top=&amp;right=&amp;bottom= — the pictures a tile set draws a window of them with
+///   POST api/maps/{dbref}/pictures — the same pictures with a builder's plan applied
 ///   POST api/maps/{dbref}/effects — how the effects a builder is trying lie over those pictures
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
 ///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
@@ -147,11 +148,29 @@ public class MapsController(
 		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, [FromQuery] string? edge = null,
 		[FromQuery] string? items = null, [FromQuery] string? own = null, [FromQuery] string? types = null, [FromQuery] string? reality = null, CancellationToken ct = default)
 	{
+		return await PicturesAsync(dbref, new(level, left, bottom, right, top), detail, Look(tiles, seed, edge, items, own, types), apart, reality, ct);
+	}
+
+	/// <summary>The same pictures with a builder's plan applied. For a viewer who may not edit the map, the plan is ignored.</summary>
+	[HttpPost("{dbref:int}/pictures")]
+	[RequestSizeLimit(MaxEffectsBytes)]
+	public async Task<IActionResult> TryPictures(int dbref, [FromBody] MapPicturesRequest tried, CancellationToken ct = default) =>
+		MapGround.Read(tried.Ground, tried.Level) switch
+		{
+			MapGround ground => await PicturesAsync(dbref, new(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top), tried.Detail,
+				Look(tried.Tiles, tried.Seed, tried.Edge, tried.Items, tried.Own, tried.Types) with { Ground = ground }, false, tried.Reality, ct),
+			Error<string> error => BadRequest(new ApiErrorDto(error.Value)),
+		};
+
+	private static MapLook Look(string? tiles, int? seed, string? edge, string? items, string? own, string? types) =>
+		new(tiles, seed, Edge: edge, Items: items is null ? null : MapItemSpot.Read(items), Pictures: Given(own), Types: Given(types));
+
+	private async Task<IActionResult> PicturesAsync(int dbref, MapWindow window, int detail, MapLook look, bool apart, string? reality, CancellationToken ct)
+	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
-		var window = new MapWindow(level, left, bottom, right, top);
 		if (!Drawn(window)) return BadRequest(WindowError);
 		Response.Headers.CacheControl = "no-store";
-		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, new(tiles, seed, Edge: edge, Items: items is null ? null : MapItemSpot.Read(items), Pictures: Given(own), Types: Given(types)), apart, ct, reality) switch
+		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, look, apart, ct, reality) switch
 		{
 			MapPicturesDto found => Ok(found),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))

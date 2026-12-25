@@ -83,6 +83,13 @@ Two version numbers matter:
   sometimes compiling it again on the next.
 - A character in a reality of their own can talk and use the game's `+` commands: an object perceives whoever set off its
   code. A command object that did not transmit their reality answered them with nothing.
+- Edit map has a form that makes land. It paints the whole map, or an area you choose, with sea, rivers, woods, mountains,
+  villages and roads, or with a cave. You set how much there is of each and see the result on the map before you apply
+  it. Another seed gives different land. New land connects to the land around the area, and named places, items and
+  permanent rooms are kept. After you apply it, you can undo it. The map stores the settings in ``MAP`SEED`LAND``.
+- On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
+- `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
+  of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
