@@ -239,6 +239,21 @@
     private string _backNames = "";
     private string? _joinTo;
 
+    /// <summary>The list of rooms to join was reached since the room was chosen.</summary>
+    private bool _joinReached;
+
+    private (MapLayout Layout, List<MapPlacement> Rooms)? _others;
+
+    /// <summary>The map's rooms by name, kept until the map changes.</summary>
+    private List<MapPlacement> Others()
+    {
+        if (_others is not { } known || known.Layout != Layout)
+        {
+            _others = known = (Layout, [.. Layout.Rooms.Values.Where(other => !other.Region).OrderBy(other => other.Room.Name, StringComparer.OrdinalIgnoreCase)]);
+        }
+        return known.Rooms;
+    }
+
     /// <summary>The name of the room a way leads to when it is not on this map; null for one on it.</summary>
     private string? _joinElsewhere;
     private string _joinNames = "";
@@ -304,7 +319,7 @@
         {
             var chosen = id != _editing;
             if (chosen) _placeNote = null;
-            if (chosen) (_vertical, _exitEditing, _backFor, _joinTo, _joinNames, _joinBack, _joinWayBack, _joinId, _joinIdProblem) = (0, null, null, null, "", "", true, "", null);
+            if (chosen) (_vertical, _exitEditing, _backFor, _joinTo, _joinNames, _joinBack, _joinWayBack, _joinId, _joinIdProblem, _joinReached) = (0, null, null, null, "", "", true, "", null, false);
             (_editing, _shown) = (id, room);
             _roomName = room.Room.Name;
             _roomType = room.Room.Environment ?? "";
@@ -901,25 +916,29 @@
     /// </summary>
     private RenderFragment Join(MapPlacement room) => __builder =>
     {
-        var others = Layout.Rooms.Values.Where(other => !other.Region)
-            .OrderBy(other => other.Room.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var others = Others();
         var problem = JoinProblem(room.Room.Id);
         <h4 class="map-builder-subtitle">@Loc["NavMapJoin"]</h4>
         @if (others.Count > 1)
         {
-            <MudSelect T="string" Value="@(_joinElsewhere is null ? _joinTo : null)" ValueChanged="to => ChooseJoin(room, to)" Label="@Loc["NavMapJoinTo"]"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Class="map-builder-join">
-                <MapLayer Of="(Layout, room.Room.Id, _joinTo)">
-                    @* The chosen room keeps its line, hidden, so that choosing another room draws two lines again and not the whole list. *@
-                    @foreach (var other in others)
+            @* A map can have hundreds of rooms, and most looks at a room join nothing: the list is made once the field is reached. *@
+            <div @onfocusin="() => _joinReached = true">
+                <MudSelect T="string" Value="@(_joinElsewhere is null ? _joinTo : null)" ValueChanged="to => ChooseJoin(room, to)" Label="@Loc["NavMapJoinTo"]"
+                           ToStringFunc="@(id => id is not null && Layout.Rooms.TryGetValue(id, out var named) ? named.Room.Name : id)"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Class="map-builder-join">
+                    @if (_joinReached)
                     {
-                        var itself = other.Room.Id == room.Room.Id;
-                        <MapLayer Of="(other.Room.Id, other.Room.Name, other.Room.Id == _joinTo, itself)">
-                            <MudSelectItem Value="@other.Room.Id" Disabled="itself" Style="@(itself ? "display: none" : null)">@other.Room.Name</MudSelectItem>
+                        <MapLayer Of="(Layout, room.Room.Id, _joinTo)">
+                            @foreach (var other in others.Where(other => other.Room.Id != room.Room.Id))
+                            {
+                                <MapLayer @key="other.Room.Id" Of="(other.Room.Id, other.Room.Name, other.Room.Id == _joinTo)">
+                                    <MudSelectItem Value="@other.Room.Id">@other.Room.Name</MudSelectItem>
+                                </MapLayer>
+                            }
                         </MapLayer>
                     }
-                </MapLayer>
-            </MudSelect>
+                </MudSelect>
+            </div>
         }
         <div class="map-builder-row">
             <MudTextField T="string" @bind-Value="_joinId" Label="@Loc["NavMapJoinByDbref"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"

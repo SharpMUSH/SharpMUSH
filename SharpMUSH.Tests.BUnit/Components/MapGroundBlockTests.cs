@@ -28,4 +28,27 @@ public class MapGroundBlockTests
 		await Assert.That(Blocks(Land(), new MapLegendDto("grass", "Grass", "green", null)).Except(before)).IsEmpty();
 		await Assert.That(Blocks(Land(), new MapLegendDto("grass", "Grass", "gold", null)).Except(before).Count()).IsEqualTo(before.Count);
 	}
+
+	[Test]
+	public async Task ABlockThatLooksTheSameIsKeptWithItsIcons()
+	{
+		var before = Blocks(Land());
+		var after = MapGroundBlock.Of([.. Land().Select(place => (place.X, place.Y) == (-1, 17) ? place with { Type = "sand" } : place)], new HashSet<MapCellDto>(),
+			new("square", new Dictionary<string, MapLegendDto>(), new HashSet<string>()), before);
+
+		await Assert.That(after.Where(block => !before.Any(there => ReferenceEquals(there, block))).Select(block => (block.Column, block.Row))).IsEquivalentTo([(-1, 1)]);
+	}
+
+	[Test]
+	public async Task IconsAreNumberedTheSameWhicheverPlaceComesFirst()
+	{
+		MapIconKind forest = new("<path d='M0,0'/>", "--room-tone: green;", false, false), hill = new("<path d='M1,1'/>", null, false, false);
+
+		var icons = MapIconKinds.Of([forest, hill, forest], "square");
+
+		await Assert.That(icons.Numbers.Count).IsEqualTo(2);
+		await Assert.That(MapIconKinds.Of([hill, forest], "square")).IsEqualTo(icons);
+		await Assert.That(MapIconKinds.Of([hill, forest with { Odd = true }], "square")).IsNotEqualTo(icons);
+		await Assert.That(MapIconKinds.Of([hill, forest], "hex")).IsNotEqualTo(icons).Because("a hex map's icons stand further apart");
+	}
 }
