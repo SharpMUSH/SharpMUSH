@@ -39,4 +39,7 @@ public interface ITilePictureCodec
 	/// alpha exactly and the colours as near as the eye needs, which takes a fraction of the room.
 	/// </summary>
 	byte[] Write(TilePicture picture, bool painted = false);
+
+	/// <summary>The <paramref name="frames"/>, all of one size, as one WebP file that shows each frame for the time <paramref name="each"/> and then repeats.</summary>
+	byte[] Write(IReadOnlyList<TilePicture> frames, TimeSpan each, bool painted);
 }

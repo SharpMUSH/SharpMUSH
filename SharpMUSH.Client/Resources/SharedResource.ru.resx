@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Ширина в местах</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Глубина в клетках</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Клеток над землёй</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Глубина нужна для видов 2,5D и 3D. У изображения появляются передняя стена и плоская крыша.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Изображение глубины (необязательно)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Серая копия изображения для другой формы, чем стена и крыша. Чёрное спереди, белое сзади.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Выберите или загрузите файл медиатеки.</value>
   </data>

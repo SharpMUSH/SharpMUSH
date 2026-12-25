@@ -357,7 +357,7 @@ public class AdminPackagesPageTests : BunitContext, IAsyncDisposable
 
 		// The row's own Check spins on that row, not on the page's button.
 		var again = api.HeldUpdates["who-where"] = new(TaskCreationOptions.RunContinuationsAsynchronously);
-		var pressed = host.Find(".pkg-row-check").ClickAsync();
+		var pressed = host.InvokeAsync(() => host.Find(".pkg-row-check").ClickAsync());
 		WaitForBusyRows(1);
 		await Assert.That(CheckAllIsBusy()).IsFalse();
 		again.SetResult();

@@ -112,18 +112,28 @@ public abstract class TileDrawing
 		.DefaultIfEmpty((byte)0).Max();
 
 	/// <summary>The first frame of a picture <see cref="Draw"/> made, <paramref name="width"/> by <paramref name="height"/>, in the colours of a palette.</summary>
-	public static TilePicture Colour(TilePicture sheet, int width, int height, TileSet set, TilePalette palette)
+	public static TilePicture Colour(TilePicture sheet, int width, int height, TileSet set, TilePalette palette) =>
+		Colour(sheet, width, height, 0, set.Smooth, _ => (palette.Colours, palette.Lit));
+
+	/// <summary>One frame of a picture <see cref="Draw"/> made, <paramref name="width"/> by <paramref name="height"/>, in the colours of a palette.</summary>
+	/// <param name="frame">The frame's number, from 0.</param>
+	/// <param name="smooth">Whether a smooth set drew it.</param>
+	/// <param name="page">The colours of a page (<see cref="TileSet.PageSize"/>) by number: first the ordinary colours, then the colours beside a lamp. The second is null when lamps change nothing.</param>
+	public static TilePicture Colour(TilePicture sheet, int width, int height, int frame, bool smooth, Func<int, (int[] Colours, int[]? Lit)> page)
 	{
 		var pixels = new byte[width * height * 4];
+		var across = sheet.Width / width;
+		var (left, top) = (frame % across * width, frame / across * height);
+		var ((colours, lit), on) = (page(0), 0);
 		for (var i = 0; i < width * height; i++)
 		{
-			var from = (i / width * sheet.Width + i % width) * 4;
-			var given = sheet.Pixels.AsSpan(from, 4);
-			if (set.Smooth ? given[3] == 0 : given[0] == 0) continue;
-			var light = palette.Lit is null ? 0 : set.Smooth ? (SmoothDrawing.Unlit - given[3]) / (float)SmoothDrawing.LightSteps : given[1] / 4f;
-			var dark = set.Smooth ? SmoothDrawing.Graded(palette.Colours, given) : SmoothDrawing.Channels(palette.Colours[given[0]]);
+			var given = sheet.Pixels.AsSpan(((top + i / width) * sheet.Width + left + i % width) * 4, 4);
+			if (smooth ? given[3] == 0 : given[0] == 0) continue;
+			if (!smooth && given[2] != on) ((colours, lit), on) = (page(given[2]), given[2]);
+			var light = lit is null ? 0 : smooth ? (SmoothDrawing.Unlit - given[3]) / (float)SmoothDrawing.LightSteps : given[1] / 4f;
+			var dark = smooth ? SmoothDrawing.Graded(colours, given) : SmoothDrawing.Channels(colours[given[0]]);
 			var shown = light <= 0 ? dark
-				: System.Numerics.Vector3.Lerp(dark, set.Smooth ? SmoothDrawing.Graded(palette.Lit!, given) : SmoothDrawing.Channels(palette.Lit![given[0]]), light);
+				: System.Numerics.Vector3.Lerp(dark, smooth ? SmoothDrawing.Graded(lit!, given) : SmoothDrawing.Channels(lit![given[0]]), light);
 			for (var channel = 0; channel < 3; channel++) pixels[i * 4 + channel] = (byte)shown[channel];
 			pixels[i * 4 + 3] = 255;
 		}
@@ -509,6 +519,7 @@ public abstract class TileDrawing
 			if (!slanted)
 			{
 				var (first, last) = cover.Columns(variant);
+				if (last < first) return;
 				var (across, middle) = ((last - first + 1) / 2, footX - cover.Width / 2 + (first + last) / 2);
 				var deep = Math.Max(1, across * 2 / 5);
 				for (var dy = -deep; dy <= deep; dy++)

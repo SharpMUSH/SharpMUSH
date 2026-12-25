@@ -16756,7 +16756,7 @@
     <value>Items</value>
   </data>
   <data name="NavMapItemsNote" xml:space="preserve">
-    <value>One-off things on the map: a castle, a wreck, a portal. Any tile set's pictures go with any other's.</value>
+    <value>Items are single pictures on the map, such as a castle, a wreck or a portal. You can use pictures from every installed tile set.</value>
   </data>
   <data name="NavMapItemAdd" xml:space="preserve">
     <value>Add an item</value>
@@ -16829,6 +16829,21 @@
   </data>
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Places wide</value>
+  </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Depth in tiles</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Tiles above the ground</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Depth is for the 2.5D and 3D views. The picture gets a front wall and a flat roof.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Depth picture (optional)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>A grey copy of the picture, for a shape other than a wall and a roof. Black is the front, and white is the back.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Choose or upload a file of the media library.</value>

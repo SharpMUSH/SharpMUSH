@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Lățime în locuri</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Adâncime în pătrate</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Pătrate deasupra solului</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Adâncimea este pentru vederile 2,5D și 3D. Imaginea primește un perete în față și un acoperiș plat.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Imagine de adâncime (opțional)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>O copie gri a imaginii, pentru altă formă decât un perete și un acoperiș. Negrul este în față, iar albul în spate.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Alege sau încarcă un fișier din biblioteca media.</value>
   </data>

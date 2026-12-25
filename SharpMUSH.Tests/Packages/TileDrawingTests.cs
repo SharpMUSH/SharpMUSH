@@ -523,6 +523,18 @@ public class TileDrawingTests
 		await Assert.That(cover.Columns(1)).IsEqualTo((4, 6));
 	}
 
+	[Test]
+	public async Task AFloatingObjectWithAnEmptyPictureHasNoShadow()
+	{
+		// The first variant is empty. The second one is filled.
+		var set = await WithHouseAsync("variants: 2, float: 1", house: TileMapFixture.Png(14, 14, (x, _) => x < 7 ? null : TileMapFixture.House));
+
+		var cover = set.Covers.Single(one => one.Spec.File == "t/house.png");
+		var (first, last) = cover.Columns(0);
+
+		await Assert.That(last).IsLessThan(first).Because("an empty picture has no first and last column to draw a shadow between");
+	}
+
 	/// <summary>The number of empty pixels on each side of a slice.</summary>
 	private const int Around = 2;
 

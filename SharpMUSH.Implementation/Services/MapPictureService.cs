@@ -24,7 +24,7 @@ namespace SharpMUSH.Implementation.Services;
 /// picture is made only from the places as that viewer may see them, so two viewers who see the same land share one, and
 /// one who sees less is sent another.
 /// </summary>
-public sealed class MapPictureService(
+public sealed partial class MapPictureService(
 	TileMapService tiles,
 	MapPictureStore store,
 	IAttributeService attributes,
@@ -109,13 +109,13 @@ public sealed class MapPictureService(
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
 		var given = new Given();
-		var (land, places) = await LandAsync(map, set, lattice, lending, viewer, window.Level, box, fill, ct);
+		var (land, places) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct);
 		var composed = lending.Set;
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (fill?.Touches(x, y) == false || Part(land, set, composed, lattice, x, y) is not var (with, grid)) continue;
+				if (fill?.Touches(x, y) == false || Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is not var (with, grid)) continue;
 				var recipe = new Recipe(with, lattice, grid, map.Seed, x, y, apart, fill);
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
 				if (apart) things.AddRange(TileDrawing.Things(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
@@ -124,7 +124,7 @@ public sealed class MapPictureService(
 		}
 
 		var over = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
-		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
+		Forget();
 		var palettes = Palettes(map, set, lending.Pages);
 		return new MapPicturesDto(map.Set, window.Level, Side, composed.Frames, palettes, await PaletteAsync(map, palettes, viewer),
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
@@ -151,13 +151,13 @@ public sealed class MapPictureService(
 			|| await tiles.FindAsync(map.Set) is not TileSet found || Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var lending = new MapLending(map, set, tiles, ct);
-		var (land, places) = await LandAsync(map, set, lattice, lending, viewer, window.Level, box, null, ct);
+		var (land, places) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), null, ct);
 		var composed = lending.Set;
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (Part(land, set, composed, lattice, x, y) is var (with, grid)) given.Add(new(with, lattice, grid, map.Seed, x, y, false, null));
+				if (Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is var (with, grid)) given.Add(new(with, lattice, grid, map.Seed, x, y, false, null));
 			}
 		}
 
@@ -196,6 +196,12 @@ public sealed class MapPictureService(
 		}
 
 		return effects;
+	}
+
+	/// <summary>Forgets how to draw the oldest pictures when there are more than <see cref="MaxRecipes"/>.</summary>
+	private void Forget()
+	{
+		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
 	}
 
 	/// <summary>Remembers how the picture with these <paramref name="contents"/> is drawn, and gives the address it is served at.</summary>
@@ -344,9 +350,18 @@ public sealed class MapPictureService(
 		static int At(int pixels) => (int)Math.Floor((double)pixels / Side);
 	}
 
-	/// <summary>Each place in and near a box of pictures, as <paramref name="viewer"/> may see it, and what they are drawn as; no grid when the map has none there.</summary>
+	/// <summary>A rectangle of a map's picture, in pixels from the middle of place 0, 0.</summary>
+	private readonly record struct Area(int Left, int Top, int Width, int Height)
+	{
+		/// <summary>The rectangle that a box of pictures covers.</summary>
+		public static Area Of((int Left, int Top, int Right, int Bottom) pictures) =>
+			new(pictures.Left * Side, pictures.Top * Side, (pictures.Right - pictures.Left + 1) * Side, (pictures.Bottom - pictures.Top + 1) * Side);
+	}
+
+	/// <summary>Each place in and near a rectangle, as <paramref name="viewer"/> may see it, and the picture of each. There is no grid when the map has no places there.</summary>
+	/// <param name="change">Takes a place as it is on the map and returns the place to draw, or null to leave it empty.</param>
 	private static async Task<(TileGrid? Land, IReadOnlyList<EffectPlace> Places)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, MapLending lending, AnySharpObject viewer, int level,
-		(int Left, int Top, int Right, int Bottom) box, Fill? fill, CancellationToken ct)
+		Area area, Fill? fill, CancellationToken ct, Func<MapCellDto, ValueTask<MapCellDto?>>? change = null)
 	{
 		var space = map.Space;
 		var (left, bottom, right, top) = Near(Math.Max(set.Reach, TileSet.LentReach * set.Side));
@@ -363,8 +378,15 @@ public sealed class MapPictureService(
 		var grid = fill is null ? TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top) : TileGrid.Empty(left, bottom, right, top);
 		if (fill is { } filled) Array.Fill(grid.Codes, (short)filled.Code);
 		var places = new List<EffectPlace>();
-		foreach (var place in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
+		foreach (var stored in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
 		{
+			if ((change is null ? stored : await change(stored)) is not { } place)
+			{
+				// The grid may hold the ground of the edge here.
+				grid[stored.X, stored.Y] = -1;
+				continue;
+			}
+
 			var code = await lending.CodeAsync(place.Type);
 			places.Add(new(place.X, place.Y, place.Type, code));
 			grid[place.X, place.Y] = code;
@@ -374,26 +396,26 @@ public sealed class MapPictureService(
 		return (grid, places);
 
 		(int Left, int Bottom, int Right, int Top) Near(int reach) =>
-			lattice.Near(reach, box.Left * Side, box.Top * Side, (box.Right - box.Left + 1) * Side, (box.Bottom - box.Top + 1) * Side);
+			lattice.Near(reach, area.Left, area.Top, area.Width, area.Height);
 		MapWindow Inside() => new(level, Math.Max(left, space.Left), Math.Max(bottom, space.Bottom), Math.Min(right, space.Right), Math.Min(top, space.Top));
 	}
 
 	/// <summary>
-	/// The part of <paramref name="land"/> in and near one picture, and the set to draw it with: <paramref name="composed"/>
+	/// The part of <paramref name="land"/> in and near a rectangle, and the set to draw it with: <paramref name="composed"/>
 	/// where something of another set's is near, else <paramref name="set"/>, so that the picture stays the same whatever is
 	/// borrowed elsewhere. Null when nothing reaches into it.
 	/// </summary>
-	private static (TileSet Set, TileGrid Grid)? Part(TileGrid land, TileSet set, TileSet composed, TileLattice lattice, int pictureX, int pictureY)
+	private static (TileSet Set, TileGrid Grid)? Part(TileGrid land, TileSet set, TileSet composed, TileLattice lattice, Area area)
 	{
-		if (composed != set && Part(land, composed, lattice, pictureX, pictureY) is { } near && (near.Items.Count > 0 || near.Codes.Any(code => code >= set.FirstLoan)))
+		if (composed != set && Part(land, composed, lattice, area) is { } near && (near.Items.Count > 0 || near.Codes.Any(code => code >= set.FirstLoan)))
 			return (composed, near);
-		return Part(land, set, lattice, pictureX, pictureY) is { } grid ? (set, grid) : null;
+		return Part(land, set, lattice, area) is { } grid ? (set, grid) : null;
 	}
 
-	private static TileGrid? Part(TileGrid land, TileSet set, TileLattice lattice, int pictureX, int pictureY)
+	private static TileGrid? Part(TileGrid land, TileSet set, TileLattice lattice, Area area)
 	{
-		var (left, top) = (pictureX * Side, pictureY * Side);
-		var grid = TileGrid.Around(set, lattice, left, top, Side, Side);
+		var (left, top, width, height) = area;
+		var grid = TileGrid.Around(set, lattice, left, top, width, height);
 		var any = false;
 		for (var placeY = Math.Max(grid.Bottom, land.Bottom); placeY < Math.Min(grid.Bottom + grid.Height, land.Bottom + land.Height); placeY++)
 		{
@@ -404,7 +426,7 @@ public sealed class MapPictureService(
 				grid[placeX, placeY] = code;
 				if (land.Items.TryGetValue((placeX, placeY), out var item)) grid.Items[(placeX, placeY)] = item;
 				var (x, y) = lattice.Centre(placeX, placeY);
-				any |= x > left - set.Reach && x < left + Side + set.Reach && y > top - set.Reach && y < top + Side + set.Reach;
+				any |= x > left - set.Reach && x < left + width + set.Reach && y > top - set.Reach && y < top + height + set.Reach;
 			}
 		}
 
@@ -446,16 +468,24 @@ public sealed class MapPictureService(
 		return palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase))?.Id ?? palettes[0].Id;
 	}
 
+	/// <summary>Set while an attribute of a map runs. One that asks for a picture of the map, with <c>mapimage()</c>, gets it without that map's attributes.</summary>
+	private static readonly AsyncLocal<bool> Evaluating = new();
+
 	/// <summary>What an attribute of a map gives, run as that map with the viewer as the enactor and <paramref name="arguments"/> as <c>%0</c> on; null when it fails or runs out of time.</summary>
 	private async Task<string?> EvaluateAsync(AnySharpObject holder, AnySharpObject viewer, string attribute, params string[] arguments)
 	{
+		if (Evaluating.Value) return null;
+		Evaluating.Value = true;
 		var executor = holder.Object().DBRef;
-		using var budget = ExecutionBudget.FromMilliseconds(options.CurrentValue.Limit.QueueEntryCpuTime,
-			ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None);
+		// When softcode asks for a picture, the attributes that run for it get only the time that softcode has left.
+		var left = ExecutionBudget.Current?.Remaining ?? TimeSpan.MaxValue;
+		var limit = options.CurrentValue.Limit.QueueEntryCpuTime is var most and > 0 ? TimeSpan.FromMilliseconds(most) : TimeSpan.MaxValue;
+		var given = left < limit ? left : limit;
+		using var budget = new ExecutionBudget(given == TimeSpan.MaxValue ? Timeout.InfiniteTimeSpan : given, ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None);
 		using var scope = budget.Enter();
 		try
 		{
-			var given = arguments.Select((value, at) => (value, at))
+			var passed = arguments.Select((value, at) => (value, at))
 				.ToDictionary(argument => argument.at.ToString(CultureInfo.InvariantCulture), argument => new CallState(argument.value));
 			var context = parser.Value.FromState(ParserState.RootFor(executor) with
 			{
@@ -463,7 +493,7 @@ public sealed class MapPictureService(
 				Caller = executor,
 				ExecutionBudget = budget,
 			});
-			var value = await attributes.EvaluateAttributeFunctionAsync(context, holder, holder, attribute, given);
+			var value = await attributes.EvaluateAttributeFunctionAsync(context, holder, holder, attribute, passed);
 			budget.ThrowIfExceeded();
 			return value.ToPlainText().Trim();
 		}
@@ -474,6 +504,10 @@ public sealed class MapPictureService(
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			logger.LogWarning(exception, "{Attribute} on {Map} failed", attribute, executor);
+		}
+		finally
+		{
+			Evaluating.Value = false;
 		}
 
 		return null;

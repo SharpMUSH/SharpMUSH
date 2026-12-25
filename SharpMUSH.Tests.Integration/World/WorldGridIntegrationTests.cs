@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Commands.Database;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -156,6 +157,59 @@ public class WorldGridIntegrationTests
 		finally
 		{
 			if (_installedWorldMap) await WebAppFactoryArg.Services.UninstallWithBridgesAsync("world-map");
+		}
+	}
+
+	[Test]
+	public async Task MapimageGivesTheAddressOfAPictureOfAWorldMap()
+	{
+		try
+		{
+			var controller = await InstallWorldMapAsync();
+			var tiles = await controller.Apply(new ApplyRequest(BundledPackages.RemoteName, "tiles-fantasy", null, null, null), CancellationToken.None);
+			await Assert.That(tiles.Result).IsTypeOf<OkObjectResult>();
+			var map = TestIsolationHelpers.GenerateUniqueName("Vale");
+			await God($"@create {map}");
+			await God($"@world/create {map}");
+			var mapRef = await Eval($"num(search(name={map}))");
+			await God($"@world/paint {mapRef}/0,0:39,39=grass");
+			await God($"@world/paint {mapRef}/20,20:21,21=water");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20)")).IsEqualTo("#-1 NO TILE SET");
+			await God($"&MAP`TILES {mapRef}=tiles-fantasy/overworld");
+
+			var plain = await Eval($"mapimage(,{mapRef}/20 20)");
+			await Assert.That(plain).StartsWith("/api/map-pictures/").And.EndsWith(".webp");
+			await Assert.That(await SizeAsync(plain)).IsEqualTo((480, 320, 0));
+			await Assert.That(await SizeAsync(await Eval($"mapimage(,{mapRef}/20 20,200,100,json(object,moving,json(boolean,1)))"))).IsEqualTo((200, 100, 4)).Because("water moves in four frames");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,json(object,palette,json(string,winter)))")).StartsWith("/api/map-pictures/").And.IsNotEqualTo(plain);
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,json(object,mark,json(string,tiles-fantasy/overworld/houses)))")).StartsWith("/api/map-pictures/").And.IsNotEqualTo(plain);
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,json(object,mark,json(string,tiles-fantasy/overworld/dragon)))")).IsEqualTo("#-1 NO SUCH PICTURE");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,json(object,mark,json(string,castle)))")).IsEqualTo("#-1 BAD MARK");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,json(object,palette,json(string,none)))")).IsEqualTo("#-1 NO SUCH PALETTE");
+
+			// The attribute is told the place, its terrain and what stands on it, and says what to draw.
+			await God($"&FUN`PLACE {mapRef}=[if(strmatch(%1,water),%3)]");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,,{mapRef}/FUN`PLACE,grass)")).StartsWith("/api/map-pictures/").And.IsNotEqualTo(plain);
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,,{mapRef}/FUN`PLACE,water)")).IsEqualTo(plain).Because("water drawn as water is the same picture");
+			await God($"&FUN`NONE {mapRef}=none");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20,,,,{mapRef}/FUN`NONE)")).IsEqualTo("#-1 NOTHING TO DRAW");
+
+			// The map's own palette attribute may not ask for a picture of the map: that would never end.
+			await God($"&MAP`PALETTE {mapRef}=[mapimage(,{mapRef}/20 20)]");
+			await Assert.That(await Eval($"mapimage(,{mapRef}/20 20)")).IsEqualTo(plain);
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("tiles-fantasy");
+			if (_installedWorldMap) await WebAppFactoryArg.Services.UninstallWithBridgesAsync("world-map");
+		}
+
+		// The width and height of a drawn picture, and how many frames it has when it moves.
+		async Task<(int Width, int Height, int Frames)> SizeAsync(string address)
+		{
+			var pictures = WebAppFactoryArg.Services.GetRequiredService<MapPictureService>();
+			using var codec = SkiaSharp.SKCodec.Create(new MemoryStream((await pictures.PictureAsync(Path.GetFileNameWithoutExtension(address), default)).Expect<byte[]>()));
+			return (codec.Info.Width, codec.Info.Height, codec.FrameCount);
 		}
 	}
 

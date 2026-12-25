@@ -111,7 +111,7 @@ public sealed class TileSheet
 						else if (over != 0 && In(back.At(left + x, y - 1) - 1))
 						{
 							// Takes the colour from two pixels further in, because the pixel at the edge is usually a dark outline.
-							var inside = left + x + 2 * Math.Sign(cover.Width / 2 - x);
+							var inside = left + Math.Clamp(x + 2 * Math.Sign(cover.Width / 2 - x), 0, cover.Width - 1);
 							over = shade(In(back.At(inside, y - 1) - 1) ? cover.Picture.At(inside, y - 1) : over);
 						}
 

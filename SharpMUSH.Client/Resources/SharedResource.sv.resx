@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Bredd i platser</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Djup i rutor</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Rutor över marken</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Djupet används i 2,5D- och 3D-vyn. Bilden får en framvägg och ett platt tak.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Djupbild (valfritt)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>En grå kopia av bilden, för en annan form än en vägg och ett tak. Svart är framsidan och vitt är baksidan.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Välj eller ladda upp en fil i mediebiblioteket.</value>
   </data>

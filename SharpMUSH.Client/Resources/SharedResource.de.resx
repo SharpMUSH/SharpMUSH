@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Breite in Orten</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Tiefe in Kacheln</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Kacheln über dem Boden</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Die Tiefe gilt für die 2,5D- und die 3D-Ansicht. Das Bild bekommt eine Vorderwand und ein flaches Dach.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Tiefenbild (optional)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Eine graue Kopie des Bildes für eine andere Form als Wand und Dach. Schwarz ist vorn, Weiß ist hinten.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Wähle eine Datei der Medienbibliothek oder lade eine hoch.</value>
   </data>

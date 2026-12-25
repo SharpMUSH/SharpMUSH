@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Ancho en lugares</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Profundidad en casillas</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Casillas sobre el suelo</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>La profundidad es para las vistas 2,5D y 3D. La imagen recibe una pared frontal y un techo plano.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Imagen de profundidad (opcional)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Una copia gris de la imagen, para una forma distinta de una pared y un techo. El negro es la parte delantera y el blanco la trasera.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Elige o sube un archivo de la biblioteca multimedia.</value>
   </data>
