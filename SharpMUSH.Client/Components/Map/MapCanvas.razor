@@ -1610,9 +1610,10 @@
         for (var y = bounds.Top; y <= bounds.Bottom + 0.5; y += MapLayout.Cell) yield return (bounds.Left, y, bounds.Right, y);
     }
 
-    /// <summary>The legend entry for <paramref name="room"/>'s kind, when it has one and the legend names it.</summary>
-    private MapLegendDto? Kind(MapPlacement room) =>
-        room.Room.Environment is { } environment && _legend.TryGetValue(environment, out var entry) ? entry : null;
+    /// <summary>The legend entry for <paramref name="room"/>'s landmark, else for its terrain; null when the legend names neither.</summary>
+    private MapLegendDto? Kind(MapPlacement room) => Named(room.Room.Landmark) ?? Named(room.Room.Environment);
+
+    private MapLegendDto? Named(string? type) => type is not null && _legend.TryGetValue(type, out var entry) ? entry : null;
 
     /// <summary>The room's name, then its kind and whether the reader is in it, as a screen reader hears it.</summary>
     private string Label(MapPlacement room, bool here) => string.Join(", ", ((IEnumerable<string?>)

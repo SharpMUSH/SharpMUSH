@@ -11228,7 +11228,7 @@
     <value>Peindre en faisant glisser sur la carte</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Effacer le type de {0}</value>
+    <value>Effacer le terrain de {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Effacer {0} lieux</value>
@@ -11237,7 +11237,7 @@
     <value>Peindre {1} lieux en {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Définir le type de {0} : {1}</value>
+    <value>Définir le terrain de {0} : {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Rétablir</value>
@@ -11273,13 +11273,13 @@
     <value>Position et taille</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Type de salle</value>
+    <value>Terrain</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>rue</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Le type d'une salle indique de quel genre de lieu il s'agit, par exemple une rue ou une auberge. La légende de la carte donne à chaque type de salle une couleur et une icône.</value>
+    <value>Le terrain d'une salle est le sol à cet endroit, par exemple une rue ou une forêt. La légende de la carte donne à chaque terrain une couleur et une icône.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Annuler</value>
@@ -11462,7 +11462,7 @@
     <value>Ouvrir la carte du monde</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Le jeu de tuiles {0} dessine la salle selon son type. Pour dessiner une salle autrement, choisissez quelque chose sous « {1} ».</value>
+    <value>Le jeu de tuiles {0} dessine la salle selon son terrain et son point de repère. Pour dessiner une salle autrement, choisissez quelque chose sous « {1} ».</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>La liste contient les types de la légende, les types des salles de cette carte et les types pour lesquels {0} a des images. Vous pouvez aussi saisir un type qui n'est pas dans la liste.</value>
@@ -11492,7 +11492,25 @@
     <value>Pas d’image dans {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>Elle contient aussi les types standard, marqués « {0} », « {1} » ou « {2} ». Tous les jeux de tuiles peuvent les dessiner.</value>
+    <value>Elle contient aussi les terrains standard, marqués « {0} », « {1} » ou « {2} ». Un jeu de tuiles sans image pour l'un d'eux utilise la plus proche qu'il possède.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Point de repère</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>auberge</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Un point de repère est ce qui se trouve dans la salle, par exemple une auberge ou un temple. Il est dessiné sur le terrain de la salle. Laissez le champ vide s'il n'y en a pas.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Elle contient aussi les points de repère standard, marqués « {0} » ou « {1} ». Un jeu de tuiles sans image pour l'un d'eux utilise la plus proche qu'il possède.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Définir le point de repère de {0} : {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Effacer le point de repère de {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Sur cette carte</value>

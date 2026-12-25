@@ -12,6 +12,7 @@
     <MudTextField T="string" Value="_names" ValueChanged="RenameAsync" Label="@Loc["NavMapGroupNames"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="@Math.Min(_rooms.Count, 12)"
                   HelperText="@Loc["NavMapGroupNamesHelp"]" Error="@(_namesProblem is not null)" ErrorText="@_namesProblem" />
     <MapRoomType Value="@_type" ValueChanged="SetTypeAsync" Layout="Layout" Tiles="Tiles" Shelf="Shelf" Placeholder="@(_typesDiffer ? Loc["NavMapGroupDiffer"].Value : null)" />
+    <MapRoomType Landmark="true" Value="@_landmark" ValueChanged="SetLandmarkAsync" Layout="Layout" Tiles="Tiles" Shelf="Shelf" Placeholder="@(_landmarksDiffer ? Loc["NavMapGroupDiffer"].Value : null)" />
     <MudTextField T="string" Value="_description" ValueChanged="DescribeAsync" Label="@Loc["NavMapGroupDescription"]" Placeholder="@Loc["NavMapGroupDescriptionKeep"]" ShrinkLabel="true"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" Sizing="InputSizing.Auto" />
     @if (Layout.Space is null && Tiles is { Set: not null } tiles && Stored is { Count: > 0 } stored)
@@ -65,6 +66,8 @@
     private string? _namesProblem;
     private string _type = "";
     private bool _typesDiffer;
+    private string _landmark = "";
+    private bool _landmarksDiffer;
     private string _description = "";
     private int? _level;
     private string? _note;
@@ -84,10 +87,18 @@
         _rooms = [.. Rooms.Where(Layout.Rooms.ContainsKey).Select(id => Layout.Rooms[id]).Where(room => room is { Region: false, Room.Editable: true })
             .OrderBy(room => room.Level).ThenBy(room => room.Y).ThenBy(room => room.X)];
         (_names, _namesProblem) = (string.Join('\n', _rooms.Select(room => room.Room.Name)), null);
-        var types = _rooms.Select(room => room.Room.Environment ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        (_type, _typesDiffer) = (types is [var same] ? same : "", types.Count > 1);
+        (_type, _typesDiffer) = Shared(room => room.Environment);
+        (_landmark, _landmarksDiffer) = Shared(room => room.Landmark);
         _level = _rooms.Select(room => room.Level).Distinct().ToList() is [var level] ? level : null;
     }
+
+    /// <summary>What all the rooms have, empty when they have different ones.</summary>
+    private (string Value, bool Differ) Shared(Func<MapRoomDto, string?> of) =>
+        _rooms.Select(room => of(room.Room) ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList() switch
+        {
+            [var same] => (same, false),
+            var several => ("", several.Count > 1),
+        };
 
     private Task RenameAsync(string names)
     {
@@ -99,6 +110,12 @@
             : null;
         if (_namesProblem is not null) return Task.CompletedTask;
         foreach (var (room, name) in _rooms.Zip(lines).Where(pair => pair.First.Room.Name != pair.Second)) Plan.Rename(room.Room.Id, name);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetLandmarkAsync(string landmark)
+    {
+        foreach (var room in _rooms) Plan.SetRoomLandmark(room.Room.Id, landmark ?? "");
         return OnChanged.InvokeAsync();
     }
 

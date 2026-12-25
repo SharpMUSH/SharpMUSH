@@ -393,7 +393,7 @@ objects:
         Harbour/MAP`LEVEL - Set.
         ```
       HELP`MAP`LEGEND: |-
-        A room's ``ENVIRONMENT`` says what kind of place it is: `street`, `water`, `ooc`. The map's legend says how each kind is drawn, with one attribute for each part:
+        A room's ``ENVIRONMENT`` is its terrain: `street`, `water`, `ooc`. Its ``MAP`LANDMARK`` is what stands there: `inn`, `temple`. The map's legend says how each kind is drawn, a landmark before its terrain, with one attribute for each part:
 
         - ``MAP`LEGEND`<kind>`LABEL``: the name the legend shows. Without one, the kind itself.
         - ``MAP`LEGEND`<kind>`TONE``: the room's colour, one of the colours `tone()` takes (`muted`, `info`, `green`). Each reader sees it in their own theme.

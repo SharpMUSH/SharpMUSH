@@ -111,6 +111,26 @@ public class RoomPlanTests
 		await Assert.That(plan.At(Cell, 0).Type).IsEqualTo("road");
 	}
 
+	[Test]
+	public async Task EveryHouseOfATownStandsOnItsPaving()
+	{
+		var rooms = (from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 4) select (x, y, 0, x == 3 && y == 3 ? "grass" : (string?)null)).ToArray();
+		var map = Map(rooms, [.. Enumerable.Range(0, 15).Where(at => at % 4 < 3).Select(at => (at, at + 1)), .. Enumerable.Range(0, 12).Select(at => (at, at + 4))]);
+		var set = await SetAsync();
+		for (var seed = 1; seed <= 6; seed++)
+		{
+			var plan = Plan(set, map, seed: seed);
+			var houses = Places(plan).Where(place => place.Tile?.Contains("house") is true).ToList();
+			var astray = houses.Where(house => Enumerable.Range(0, 9).Any(at => !Paved(plan, house.X + at % 3 - 1, house.Y + at / 3 - 1))).Select(house => (house.X, house.Y)).ToList();
+			await Assert.That(houses.Any(house => house.X < 0 || house.Y < 0 || house.X > 3 * Cell || house.Y > 3 * Cell)).IsTrue().Because("some houses stand outside the outer streets");
+			await Assert.That(astray).IsEmpty();
+			var west = Places(plan).Where(place => Paved(plan, place.X, place.Y)).GroupBy(place => place.Y).Select(row => row.Min(place => place.X)).Distinct().Count();
+			await Assert.That(west).IsGreaterThan(2).Because("the town is not one rectangle");
+		}
+
+		static bool Paved(RoomPlan plan, int x, int y) => plan.At(x, y).Type is "mountain" or "road";
+	}
+
 	/// <summary>The land around the rooms goes by one of its ground's types, which need not be the first the set lists.</summary>
 	[Test]
 	public async Task TheOrderOfAGroundsTypesChangesNothing()
@@ -141,6 +161,34 @@ public class RoomPlanTests
 		await Assert.That(Places(Plan(set, map, seed: 3)).SequenceEqual(Places(Plan(set, map, seed: 4)))).IsFalse();
 		// In whatever order the rooms are listed.
 		await Assert.That(Places(Plan(set, map with { Rooms = [.. map.Rooms.Reverse()], Exits = [.. map.Exits.Reverse()] }, seed: 3))).IsEquivalentTo(Places(Plan(set, map, seed: 3)));
+	}
+
+	[Test]
+	public async Task ALandmarkStandsOnTheRoomsTerrain()
+	{
+		MapDto Town(string? terrain, string? landmark) => Map([(0, 0, 0, null), (1, 0, 0, terrain), (2, 0, 0, null)], (0, 1), (1, 2)) is var map
+			? map with { Rooms = [map.Rooms[0], map.Rooms[1] with { Landmark = landmark }, map.Rooms[2]] } : null!;
+		var set = await SetAsync();
+		List<MapCellDto> Drawn(string? terrain, string? landmark) => Places(Plan(set, Town(terrain, landmark)));
+
+		await Assert.That(Drawn(null, "village")).IsEquivalentTo(Drawn("village", null)).Because("without a terrain a landmark stands on the ground of its own picture");
+		var (building, plain) = (Drawn("forest", "village"), Drawn("forest", null));
+		await Assert.That(building.Count(place => place.Type == "forest")).IsEqualTo(plain.Count(place => place.Type == "forest")).Because("the trees stay");
+		await Assert.That(building.SequenceEqual(plain)).IsFalse().Because("the building is there too");
+		await Assert.That(Drawn("water", "village").Any(place => place.Tile is not null && place.Type != "water")).IsTrue().Because("a building in the water keeps some land");
+		await Assert.That(Drawn("forest", "moonbase")).IsEquivalentTo(plain).Because("a landmark the set has nothing for leaves the terrain as it is");
+		await Assert.That(Drawn("ooc", "village")).IsEquivalentTo(Drawn(null, "village"));
+	}
+
+	[Test]
+	public async Task ALandmarkIndoorsIsDrawnByItsFloor()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, kitchen]"));
+		MapDto Room(string? landmark) => Map([(0, 0, 0, "grass")]) is var map ? map with { Rooms = [map.Rooms[0] with { Landmark = landmark }] } : null!;
+
+		await Assert.That(Plan(set, Room(null)).At(0, 0).Type).IsEqualTo("grass");
+		await Assert.That(Plan(set, Room("kitchen")).At(0, 0).Type).IsEqualTo("mountain").Because("the set has a floor for a kitchen");
+		await Assert.That(Plan(set, Room("moonbase")).At(0, 0).Type).IsEqualTo("grass").Because("the set has nothing for a moonbase");
 	}
 
 	[Test]

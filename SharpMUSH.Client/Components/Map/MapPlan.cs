@@ -80,6 +80,7 @@ public enum MapChangeKind
 	Rename,
 	RoomTile,
 	RoomType,
+	RoomLandmark,
 	RoomSign,
 	Join,
 	RenameExit,
@@ -291,7 +292,7 @@ public sealed partial class MapPlan(MapDto map)
 
 	private const string TypeAttribute = "ENVIRONMENT";
 
-	/// <summary>Makes <paramref name="room"/>, or a room the plan digs, a place of kind <paramref name="type"/>, which the map's legend may draw its own way. Empty text clears it.</summary>
+	/// <summary>Gives <paramref name="room"/>, or a room the plan digs, the terrain <paramref name="type"/>, which the map's legend may draw its own way. Empty text clears it.</summary>
 	public void SetRoomType(string room, string type)
 	{
 		type = type.Trim();
@@ -303,6 +304,20 @@ public sealed partial class MapPlan(MapDto map)
 		_changes.RemoveAll(change => change.Key == $"type:{room}");
 		if (string.Equals(Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Environment ?? "", type, StringComparison.OrdinalIgnoreCase)) return;
 		Upsert(new($"type:{room}", MapChangeKind.RoomType, room, Name(room), [Set(room, TypeAttribute, type)]) { Other = type });
+	}
+
+	/// <summary>Stands <paramref name="landmark"/>, such as an inn, in <paramref name="room"/> or in a room the plan digs. Empty text clears it.</summary>
+	public void SetRoomLandmark(string room, string landmark)
+	{
+		landmark = landmark.Trim();
+		if (_dug.TryGetValue(room, out var dug))
+		{
+			Redig(room, dug with { Landmark = NullIfEmpty(landmark) });
+			return;
+		}
+		_changes.RemoveAll(change => change.Key == $"landmark:{room}");
+		if (string.Equals(Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Landmark ?? "", landmark, StringComparison.OrdinalIgnoreCase)) return;
+		Upsert(new($"landmark:{room}", MapChangeKind.RoomLandmark, room, Name(room), [Set(room, MapAttributes.Landmark, landmark)]) { Other = landmark });
 	}
 
 	/// <summary>
@@ -1179,7 +1194,7 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		var removed = _changes.Where(change => change.Kind == MapChangeKind.Remove).Select(change => change.Room).ToHashSet();
 		var rooms = Map.Rooms.Concat(_added.Values).Where(room => !removed.Contains(room.Id)).Select(Planned)
-			.Concat(_dug.Values.Select(room => room with { Environment = room.Environment?.ToLowerInvariant() })).ToList();
+			.Concat(_dug.Values.Select(room => room with { Environment = room.Environment?.ToLowerInvariant(), Landmark = room.Landmark?.ToLowerInvariant() })).ToList();
 		var gone = _changes.Where(change => change.Kind == MapChangeKind.RemoveExit).Select(change => change.Room).ToHashSet();
 		var renamed = _changes.Where(change => change.Kind == MapChangeKind.RenameExit)
 			.ToDictionary(change => change.Room, change => change.Steps[0].Command[(change.Steps[0].Command.IndexOf('=') + 1)..]);
@@ -1381,6 +1396,7 @@ public sealed partial class MapPlan(MapDto map)
 			steps.Add(Set(self, "MAP`SIZE`H", Num(height)));
 		}
 		if (room.Environment is { } type) steps.Add(Set(self, TypeAttribute, type));
+		if (room.Landmark is { } landmark) steps.Add(Set(self, MapAttributes.Landmark, landmark));
 		if (from is not null)
 		{
 			var source = _dug.ContainsKey(from) ? Token(from) : from;
@@ -1447,6 +1463,7 @@ public sealed partial class MapPlan(MapDto map)
 				MapChangeKind.Place => room with { Position = Values(change, IsGraph ? ["MAP`POS`X", "MAP`POS`Y"] : ["MAP`COORDS`X", "MAP`COORDS`Y", "MAP`COORDS`Z"]) },
 				MapChangeKind.Unplace => room with { Position = null },
 				MapChangeKind.RoomType => room with { Environment = NullIfEmpty(change.Other!.ToLowerInvariant()) },
+				MapChangeKind.RoomLandmark => room with { Landmark = NullIfEmpty(change.Other!.ToLowerInvariant()) },
 				MapChangeKind.RoomTile => room with { Tile = NullIfEmpty(change.Other!) },
 				MapChangeKind.RoomSign => room with { Marks = [.. change.Sign is { } sign ? [sign] : Array.Empty<MapMarkDto>(), .. room.Marks.Where(mark => mark.Package is not null)] },
 				MapChangeKind.Size => room with { Size = Values(change, ["MAP`SIZE`W", "MAP`SIZE`H"]) is [> 0, > 0, ..] size ? size : null },
@@ -1574,6 +1591,9 @@ public static class MapAttributes
 
 	/// <summary>What a room is drawn as, on the room.</summary>
 	public const string Tile = "MAP`TILE";
+
+	/// <summary>What stands on a room's terrain, on the room.</summary>
+	public const string Landmark = "MAP`LANDMARK";
 
 	/// <summary>What a room offers, on the room.</summary>
 	public const string Mark = "MAP`MARK";

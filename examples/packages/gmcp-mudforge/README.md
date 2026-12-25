@@ -22,18 +22,24 @@ happens in them:
 - **Doors** are drawn in the room the player is in: an exit whose lock refuses them is locked. When several exits lead
   the same way, the door shown is the one easiest to pass.
 
-## Types of room
+## Terrain and landmark
 
-A room's type is the attribute named by `+config gmcp/environment`, `ENVIRONMENT` by default. The same word picks its picture
-on a World map. MudForge draws every type in `help world standard types`: `grass` is sent as a field, and a room of type
-`smithy` as a building of the kind `smithy`.
+MudForge draws a room from the two attributes that also pick its picture on a World map:
+
+| Attribute | Value |
+|---|---|
+| `ENVIRONMENT`, or the one `+config gmcp/environment` names | The terrain, such as `forest`, `city` or `snow` |
+| ``MAP`LANDMARK`` | What stands there, such as `inn` or `smithy`. Unset for none |
+
+`help world standard types` lists the words. MudForge has no picture for the landmarks `building`, `harbour`, `prison` and
+`tower`, and draws only the terrain there.
 
 ## Drawing objects
 
 | Attribute | On | Value |
 |---|---|---|
 | ``MUDFORGE`DRAW`` | a thing | A creature MudForge draws, such as `wolf`, or a kind such as `humanoid`. A thing without it is not on the map |
-| | a room | Its kind indoors, such as `smithy` or `inn`, when its type does not say it |
+| | a room | Its kind indoors, such as `smithy` or `inn`, in place of its landmark |
 | | an exit | `open`, `closed`, `locked` or `none`, in place of what its lock says |
 | | a player | Their figure, `race/class`, in place of the race and class settings |
 | ``MUDFORGE`MARKS`` | a thing | `aggressive`, `shop`, `miniboss`, `boss`, `superboss` |

@@ -23,7 +23,7 @@ public enum MapRoomTypeSource
 }
 
 /// <summary>A type the builder may give a room.</summary>
-/// <param name="Type">What the room's <c>ENVIRONMENT</c> is set to.</param>
+/// <param name="Type">What the room's <c>ENVIRONMENT</c>, or its <c>MAP`LANDMARK</c>, is set to.</param>
 /// <param name="Entry">Its entry in the map's legend; null when it has none.</param>
 /// <param name="Picture">What the map's tile set draws it as; null when the set does not draw it.</param>
 public sealed record MapRoomTypeChoice(string Type, MapRoomTypeSource Source, MapLegendDto? Entry, MapPictureChoice? Picture)
@@ -37,15 +37,16 @@ public sealed record MapRoomTypeChoice(string Type, MapRoomTypeSource Source, Ma
 	/// <summary>The other standard type a room of this type is drawn as, since the tile set has no picture for this one; null when it has.</summary>
 	public string? DrawnAs { get; init; }
 
-	/// <summary>Whether the tile set draws a room of this type as a plain one.</summary>
+	/// <summary>Whether the tile set has no picture for this type, nor one near it.</summary>
 	public bool Plain { get; init; }
 }
 
 /// <summary>The types a map knows for its rooms.</summary>
 /// <param name="set">The map's tile set; null when it has none.</param>
 /// <param name="pictures">Where to find the pictures the legend names.</param>
+/// <param name="landmarks">Whether to offer the landmarks, such as an inn, rather than the terrains.</param>
 /// <param name="drawsRooms">Whether the set draws the map's rooms by their types. It does not on a painted map.</param>
-public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable<string?> onMap, TileMapSummaryDto? set, IEnumerable<MapPictureGroup> pictures, bool drawsRooms)
+public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable<string?> onMap, TileMapSummaryDto? set, IEnumerable<MapPictureGroup> pictures, bool landmarks, bool drawsRooms)
 {
 	private readonly MapPictureGroup? _grounds = set is null ? null : MapPictureShelf.Grounds(set, set.Name);
 
@@ -53,7 +54,8 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	private readonly IReadOnlyList<(string Type, MapRoomTypeSource Source)> _known =
 		[.. legend.Select(entry => (entry.Type, Source: MapRoomTypeSource.Legend))
 			.Concat(onMap.OfType<string>().Where(type => type.Length > 0).Order(StringComparer.Ordinal).Select(type => (Type: type, Source: MapRoomTypeSource.Map)))
-			.DistinctBy(type => type.Type, StringComparer.OrdinalIgnoreCase)];
+			.DistinctBy(type => type.Type, StringComparer.OrdinalIgnoreCase)
+			.Where(type => IsLandmark(type.Type, set) is not { } landmark || landmark == landmarks)];
 
 	/// <summary>
 	/// The types to offer for what the builder has typed. With nothing typed: the legend's, those of the map's rooms, the standard
@@ -64,7 +66,7 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	{
 		var text = (typed ?? "").Trim();
 		if (text.Length == 0) return [.. _known.Select(known => Choice(known.Type, known.Source)), .. Standard(), .. Grounds()];
-		var found = _known.Concat(Unknown(StandardTypes.All.SelectMany(type => type.Words)).Select(type => (Type: type, Source: MapRoomTypeSource.Standard)))
+		var found = _known.Concat(Unknown(Listed.SelectMany(type => type.Words)).Select(type => (Type: type, Source: MapRoomTypeSource.Standard)))
 			.Concat(OfSet().Select(type => (Type: type, Source: MapRoomTypeSource.Set)))
 			.Select(type => Choice(type.Type, type.Source))
 			.Where(choice => Has(choice.Type) || choice.Entry is { } entry && Has(entry.Label)).ToList();
@@ -74,21 +76,29 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 		bool Has(string name) => name.Contains(text, StringComparison.OrdinalIgnoreCase);
 	}
 
+	private IEnumerable<StandardType> Listed => StandardTypes.All.Where(type => type.Landmark == landmarks);
+
+	/// <summary>Whether <paramref name="type"/> is a landmark, as the standard types or the category of its ground say; null when neither knows it, and then it may be either.</summary>
+	private static bool? IsLandmark(string type, TileMapSummaryDto? set) => StandardTypes.Of(type)?.Landmark
+		?? (set?.Grounds.FirstOrDefault(ground => ground.Types.Contains(type, StringComparer.OrdinalIgnoreCase)) is { } drawn ? !TileCategories.IsTerrain(drawn.Category) : null);
+
 	/// <summary>The types the tile set draws that neither the legend nor a room of the map has, and that are not standard ones.</summary>
-	private IEnumerable<string> OfSet() => (set?.Grounds ?? []).SelectMany(Others).Where(type => StandardTypes.Of(type) is null).Distinct(StringComparer.OrdinalIgnoreCase);
+	private IEnumerable<string> OfSet() => OwnGrounds.SelectMany(Others).Where(type => StandardTypes.Of(type) is null).Distinct(StringComparer.OrdinalIgnoreCase);
 
 	private IEnumerable<MapRoomTypeChoice> Standard()
 	{
-		foreach (var type in StandardTypes.All)
+		foreach (var type in Listed)
 			if (Unknown([type.Name]).Any()) yield return Choice(type.Name, MapRoomTypeSource.Standard) with { Alike = [.. Unknown(type.Others)] };
 	}
 
 	private IEnumerable<MapRoomTypeChoice> Grounds()
 	{
 		var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		foreach (var ground in set?.Grounds ?? [])
+		foreach (var ground in OwnGrounds)
 			if (Others(ground).Where(type => StandardTypes.Of(type) is null).Where(listed.Add).ToList() is [var first, .. var alike]) yield return Choice(first, MapRoomTypeSource.Set) with { Alike = alike };
 	}
+
+	private IEnumerable<TileGroundDto> OwnGrounds => (set?.Grounds ?? []).Where(ground => TileCategories.IsTerrain(ground.Category) != landmarks);
 
 	private IEnumerable<string> Others(TileGroundDto ground) => Unknown(ground.Types);
 
@@ -107,7 +117,10 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	{
 		if (MapPictureShelf.DrawnAs(grounds, choice.Type) is not { } word) return choice with { Plain = true };
 		if (Same(word, choice.Type) || StandardTypes.Of(word) is not { } near || near == StandardTypes.Of(choice.Type)) return choice;
-		return set?.Grounds.FirstOrDefault(ground => ground.Id == choice.Picture?.Name) is { AroundRooms: true }
+		var ground = set?.Grounds.FirstOrDefault(ground => ground.Id == choice.Picture?.Name);
+		// Only the terrain is drawn for a landmark that the set has no landmark near.
+		var terrain = landmarks && !near.Landmark && ground is not null && TileCategories.IsTerrain(ground.Category);
+		return terrain || ground is { AroundRooms: true }
 			? choice with { Picture = null, Plain = true }
 			: choice with { DrawnAs = near.Name };
 	}

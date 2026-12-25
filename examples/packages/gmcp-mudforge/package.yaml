@@ -37,7 +37,7 @@ requires_server: ">=1.3"
 #
 #   MUDFORGE`DRAW    a thing: its drawing, such as wolf; it puts the thing on the map
 #                    a player: their figure, race/class, in place of the race and class settings
-#                    a room: the kind of building, such as smithy, when its type does not say it
+#                    a room: the kind of building, such as smithy, in place of its landmark
 #                    an exit: open, closed, locked or none, in place of what its lock says
 #   MUDFORGE`MARKS   a thing: any of aggressive, shop, miniboss, boss and superboss
 #
@@ -146,15 +146,15 @@ objects:
       # ── Rooms' kinds and doors ───────────────────────────────────────────
       DATA`MUDFORGE`KINDS: |-
         home inn shop smithy temple library barracks stable kitchen bedroom bath cellar hall generic empty
-      # The words for a room's type that name a building or a room indoors, each as type:kind.
+      # The words for a room's type that name a building or a room indoors, each as word:kind.
       DATA`MUDFORGE`KIND`WORDS: |-
         home:home house:home houses:home cottage:home residential:home apartments:home shop:shop store:shop market:shop shops:shop inn:inn tavern:inn bar:inn pub:inn hotel:inn smithy:smithy forge:smithy blacksmith:smithy workshop:smithy temple:temple church:temple shrine:temple chapel:temple library:library archive:library study:library hall:hall palace:hall manor:hall government:hall castle:hall fort:hall fortress:hall keep:hall stronghold:hall base:hall barracks:barracks guard:barracks garrison:barracks stable:stable stables:stable kitchen:kitchen scullery:kitchen bedroom:bedroom quarters:bedroom bath:bath bathroom:bath cellar:cellar vault:cellar
       # %0 rooms: a line for each that has a kind. The attribute with a room's type is read once, for all of them.
       FUN`MUDFORGE`KINDS: |-
         [setq(mudforge_ground,u(me/FUN`GMCP`SETTING,ENVIRONMENT))][squish(iter(%0,if(strlen(setr(mudforge_kind,u(me/FUN`MUDFORGE`KIND,%i0))),u(me/FUN`MUDFORGE`NUMBER,%i0)%,"%q<mudforge_kind>"),,%r),%r)]
-      # %0 a room: its kind, from MUDFORGE`DRAW if it has one, else from its type; empty for none.
+      # %0 a room: its kind, from MUDFORGE`DRAW if it has one, else from its landmark, else from its terrain; empty for none.
       FUN`MUDFORGE`KIND: |-
-        if(hasattrval(%0,MUDFORGE`DRAW),grab(v(DATA`MUDFORGE`KINDS),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)),after(grab(v(DATA`MUDFORGE`KIND`WORDS),[lcstr(squish(stripansi(get(%0/%q<mudforge_ground>))))]:*),:))
+        if(hasattrval(%0,MUDFORGE`DRAW),grab(v(DATA`MUDFORGE`KINDS),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)),after(grab(v(DATA`MUDFORGE`KIND`WORDS),[lcstr(squish(stripansi(get(%0/[if(hasattrval(%0,MAP`LANDMARK),MAP`LANDMARK,%q<mudforge_ground>)]))))]:*),:))
       # %0 a player: a line with the doors of the room they are in, 0 when there are none or the doors setting is
       # off, which clears those the connection was sent before. Of several exits on one side the easiest to pass counts, since each side has room for one state.
       FUN`MUDFORGE`DOORS: |-
@@ -442,7 +442,23 @@ objects:
 
         Staff choose what is shown: `+config gmcp-mudforge`.
       HELP`MUDFORGE`SETUP: |-
-        A room's type, such as `forest`, `city`, `water` or `smithy`, comes from an attribute on the room, `ENVIRONMENT` unless `+config gmcp/environment` names another. Write it in small letters. MudForge draws every type listed in `help world standard types`, buildings and rooms indoors too. For words of your own, see `+help mudforge terrains`.
+        MudForge draws a room from two attributes, the ones the World map uses:
+
+        - `ENVIRONMENT` is the terrain, such as `forest`, `city` or `snow`. `+config gmcp/environment` can name another attribute.
+        - ``MAP`LANDMARK`` is what stands there, such as `inn`, `smithy` or `kitchen`. Leave it unset for none.
+
+        ```sharp
+        > &ENVIRONMENT here=snow
+        > &MAP`LANDMARK here=inn
+        ```
+
+        Output:
+        ```
+        Frost Gate/ENVIRONMENT - Set.
+        Frost Gate/MAP`LANDMARK - Set.
+        ```
+
+        Write them in small letters. `help world standard types` lists the words. MudForge has no picture for the landmarks `building`, `harbour`, `prison` and `tower`, and draws only the terrain there. For words of your own, see `+help mudforge terrains`.
 
         Creatures and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge draw`.
 
@@ -460,7 +476,7 @@ objects:
       LOCK`MUDFORGE`TERRAINS: |-
         perm^config.admin
       HELP`MUDFORGE`TERRAINS: |-
-        MudForge knows every type in `help world standard types`. For a word of your own, it guesses the ground from the word, and if it cannot guess it draws the room indoors. To choose the ground yourself, write `word=terrain`, with `|` between entries:
+        MudForge knows every terrain in `help world standard types`. For a word of your own, it guesses the ground from the word, and if it cannot guess it draws the room indoors. To choose the ground yourself, write `word=terrain`, with `|` between entries:
 
         ```sharp
         > +config gmcp-mudforge/terrains=canal=water|old road=field
@@ -482,7 +498,7 @@ objects:
         ``MUDFORGE`DRAW`` says how an object is drawn:
 
         - **A thing**: `wolf`, `goblin` or another creature MudForge has a drawing for, or a kind: `humanoid`, `animal`, `beast`, `insect`, `reptile`, `undead`, `fungoid` or `elf`. Also `trainer`, `healer` and `questgiver`. A thing without the attribute is not on the map.
-        - **A room**: `home`, `inn`, `shop`, `smithy`, `temple`, `library`, `barracks`, `stable`, `kitchen`, `bedroom`, `bath`, `cellar`, `hall`, `generic` or `empty`, for a room drawn indoors. Only needed when the room's type does not say it, such as a kitchen whose type is `inside`.
+        - **A room**: `home`, `inn`, `shop`, `smithy`, `temple`, `library`, `barracks`, `stable`, `kitchen`, `bedroom`, `bath`, `cellar`, `hall`, `generic` or `empty`, in place of the room's landmark.
         - **An exit** north, east, south, west, up or down: `open`, `closed`, `locked` or `none`. Without it, an exit is a locked door when its lock refuses the player.
         - **A player**: their figure, such as `elf/mage`, in place of the race and class on their sheet.
 

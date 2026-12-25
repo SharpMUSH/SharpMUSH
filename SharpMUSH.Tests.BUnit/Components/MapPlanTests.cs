@@ -1445,8 +1445,15 @@ public class MapPlanTests
 
 		plan.SetRoomType("#10", "street");
 		plan.SetRoomType(pier, "dock");
+		plan.SetRoomLandmark("#10", "Inn");
+		plan.SetRoomLandmark(pier, "tower");
 
 		await Assert.That(Commands(plan.Changes.Single(change => change.Kind == MapChangeKind.RoomType))).IsEquivalentTo(["&ENVIRONMENT #10=street"]);
-		await Assert.That(plan.Changes[0].Steps.Select(step => step.Command)).Contains($"&ENVIRONMENT {{{pier}}}=dock");
+		await Assert.That(Commands(plan.Changes.Single(change => change.Kind == MapChangeKind.RoomLandmark))).IsEquivalentTo(["&MAP`LANDMARK #10=Inn"]);
+		await Assert.That(plan.Preview().Rooms.Select(room => (room.Environment, room.Landmark))).IsEquivalentTo([("street", "inn"), ("dock", (string?)"tower")]);
+		await Assert.That(plan.Changes[0].Steps.Select(step => step.Command)).Contains($"&ENVIRONMENT {{{pier}}}=dock").And.Contains($"&MAP`LANDMARK {{{pier}}}=tower");
+
+		plan.SetRoomLandmark("#10", "");
+		await Assert.That(plan.Changes.Any(change => change.Kind == MapChangeKind.RoomLandmark)).IsFalse().Because("the room had none to begin with");
 	}
 }

@@ -11914,7 +11914,7 @@
     <value>Malowanie przez przeciąganie po mapie</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Wyczyść typ {0}</value>
+    <value>Wyczyść teren {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Wymaż miejsca: {0}</value>
@@ -11923,7 +11923,7 @@
     <value>Pomaluj miejsca jako {0}: {1}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Ustaw typ {0} na {1}</value>
+    <value>Ustaw teren {0} na {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Ponów</value>
@@ -11959,13 +11959,13 @@
     <value>Położenie i rozmiar</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Typ pokoju</value>
+    <value>Teren</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>ulica</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Typ pokoju mówi, jakie to miejsce, na przykład ulica lub karczma. Legenda mapy nadaje każdemu typowi pokoju kolor i ikonę.</value>
+    <value>Teren pokoju to podłoże w tym miejscu, na przykład ulica lub las. Legenda mapy nadaje każdemu terenowi kolor i ikonę.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Cofnij</value>
@@ -12148,7 +12148,7 @@
     <value>Otwórz mapę świata</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Zestaw kafelków {0} rysuje pokój według jego typu. Aby narysować pokój inaczej, wybierz coś w sekcji „{1}”.</value>
+    <value>Zestaw kafelków {0} rysuje pokój według jego terenu i punktu orientacyjnego. Aby narysować pokój inaczej, wybierz coś w sekcji „{1}”.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Lista zawiera typy z legendy, typy pokojów na tej mapie i typy, dla których {0} ma obrazki. Możesz też wpisać typ, którego nie ma na liście.</value>
@@ -12178,7 +12178,25 @@
     <value>Brak obrazka w zestawie {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>Zawiera też typy standardowe, oznaczone „{0}”, „{1}” lub „{2}”. Każdy zestaw kafelków potrafi je narysować.</value>
+    <value>Zawiera też tereny standardowe, oznaczone „{0}”, „{1}” lub „{2}”. Zestaw kafelków bez obrazka dla któregoś z nich używa najbliższego, jaki ma.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Punkt orientacyjny</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>karczma</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Punkt orientacyjny to coś, co stoi w pokoju, na przykład karczma lub świątynia. Jest rysowany na terenie pokoju. Zostaw pole puste, jeśli go nie ma.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Zawiera też standardowe punkty orientacyjne, oznaczone „{0}” lub „{1}”. Zestaw kafelków bez obrazka dla któregoś z nich używa najbliższego, jaki ma.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Ustaw punkt orientacyjny {0} na {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Wyczyść punkt orientacyjny {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Na tej mapie</value>

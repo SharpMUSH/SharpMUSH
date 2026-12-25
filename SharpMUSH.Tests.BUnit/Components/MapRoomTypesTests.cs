@@ -12,9 +12,11 @@ public class MapRoomTypesTests
 
 	private static readonly IReadOnlyList<MapLegendDto> Legend = [new("ooc", "Out of character", null, null), new("dock", "Dock", "blue", null) { Tile = "road" }];
 
-	private static MapRoomTypes Types(TileMapSummaryDto? set, bool drawsRooms = true) => new(Legend, ["tavern", "ooc", null, "tavern"], set, [], drawsRooms);
+	private static MapRoomTypes Types(TileMapSummaryDto? set, bool landmarks = false, bool drawsRooms = true) => new(Legend, ["tavern", "ooc", null, "tavern"], set, [], landmarks, drawsRooms);
 
-	private static readonly string Standard = string.Join(' ', StandardTypes.All.Select(type => type.Name));
+	private static readonly string Standard = string.Join(' ', StandardTypes.All.Where(type => !type.Landmark).Select(type => type.Name));
+
+	private static readonly string Landmarks = string.Join(' ', StandardTypes.All.Where(type => type.Landmark).Select(type => type.Name));
 
 	private static string Names(IEnumerable<MapRoomTypeChoice> choices) => string.Join(' ', choices.Select(choice => choice.Type));
 
@@ -23,25 +25,38 @@ public class MapRoomTypesTests
 	{
 		var offered = Types(Set).Matching("");
 
-		await Assert.That(Names(offered)).IsEqualTo($"ooc dock tavern {Standard} road");
-		await Assert.That(offered.Take(4).Select(choice => choice.Source)).IsEquivalentTo(
-			[MapRoomTypeSource.Legend, MapRoomTypeSource.Legend, MapRoomTypeSource.Map, MapRoomTypeSource.Standard]);
+		await Assert.That(Names(offered)).IsEqualTo($"ooc {Standard} road");
+		await Assert.That(offered.Take(2).Select(choice => choice.Source)).IsEquivalentTo(
+			[MapRoomTypeSource.Legend, MapRoomTypeSource.Standard]);
 		await Assert.That(offered[^1].Source).IsEqualTo(MapRoomTypeSource.Set);
 		await Assert.That(offered[^1].Alike).IsEquivalentTo(["path"]);
-		var inn = offered.Single(choice => choice.Type == "inn");
-		await Assert.That(inn.Alike).IsEquivalentTo(["bar", "pub", "hotel"]).Because("the map has a tavern already");
-		await Assert.That(inn.Group).IsEqualTo(StandardTypeGroup.Town);
+		var city = offered.Single(choice => choice.Type == "city");
+		await Assert.That(city.Alike).IsEquivalentTo(["street", "square", "plaza", "paving"]);
+		await Assert.That(city.Group).IsEqualTo(StandardTypeGroup.Town);
+	}
+
+	[Test]
+	public async Task LandmarksAreOfferedApartFromTerrains()
+	{
+		var withOwn = Set with { Grounds = [.. Set.Grounds, new("statue", ["statue", "idol"]) { Category = "monuments" }] };
+		var offered = Types(withOwn, landmarks: true).Matching("");
+
+		await Assert.That(Names(offered)).IsEqualTo($"ooc dock tavern {Landmarks} statue").Because("ooc may be either");
+		await Assert.That(offered.Single(choice => choice.Type == "inn").Alike).IsEquivalentTo(["bar", "pub", "hotel"]).Because("the map has a tavern already");
+		await Assert.That(Names(Types(withOwn).Matching(""))).DoesNotContain("statue").And.DoesNotContain("tavern");
+		await Assert.That(Names(Types(withOwn, landmarks: true).Matching("forest"))).IsEqualTo("forest").Because("any word may be typed");
 	}
 
 	[Test]
 	public async Task EachIsShownAsTheMapDrawsIt()
 	{
-		var pictures = Types(Set).Matching("").ToDictionary(choice => choice.Type, choice => choice.Picture?.Name);
+		var pictures = Types(Set, landmarks: true).Matching("").ToDictionary(choice => choice.Type, choice => choice.Picture?.Name);
 
 		await Assert.That(pictures["dock"]).IsEqualTo("road").Because("the legend names that ground");
 		await Assert.That(pictures["tavern"]).IsEqualTo("inn");
 		await Assert.That(pictures["ooc"]).IsNull();
-		await Assert.That(pictures["smithy"]).IsEqualTo("street").Because("the set has no smithy, shop or building, and a city is the nearest to those");
+		await Assert.That(pictures["smithy"]).IsNull().Because("the set has no smithy, shop or building, and a city is no landmark");
+		await Assert.That(Types(Set).Matching("town")[0].Picture?.Name).IsEqualTo("street");
 	}
 
 	[Test]
@@ -49,9 +64,12 @@ public class MapRoomTypesTests
 	{
 		var types = Types(Set).Matching("").ToDictionary(choice => choice.Type);
 
-		await Assert.That(types["smithy"].DrawnAs).IsEqualTo("city");
-		foreach (var own in new[] { "inn", "city", "tavern", "dock", "road" })
-			await Assert.That((types[own].DrawnAs, types[own].Plain)).IsEqualTo((null, false)).Because($"{own} has a picture");
+		await Assert.That(types["town"].DrawnAs).IsEqualTo("city");
+		await Assert.That((types["city"].DrawnAs, types["city"].Plain, types["road"].DrawnAs, types["road"].Plain)).IsEqualTo((null, false, null, false)).Because("both have a picture");
+		var landmarks = Types(Set, landmarks: true).Matching("").ToDictionary(choice => choice.Type);
+		await Assert.That((landmarks["inn"].Plain, landmarks["tavern"].Plain, landmarks["smithy"].Plain)).IsEqualTo((false, false, true));
+		var village = Set with { Grounds = [new("village", ["village"]) { Category = "homes" }] };
+		await Assert.That(Types(village, landmarks: true).Matching("smithy")[0].DrawnAs).IsEqualTo("town").Because("a house stands for it");
 		await Assert.That(types["ooc"].Plain).IsTrue();
 		await Assert.That(Types(Set).Matching("moonbase")[0].Plain).IsTrue();
 		await Assert.That(Types(Set, drawsRooms: false).Matching("").Any(choice => choice.Plain || choice.DrawnAs is not null)).IsFalse()
@@ -67,19 +85,19 @@ public class MapRoomTypesTests
 
 		await Assert.That((types["hills"].Picture, types["hills"].Plain)).IsEqualTo((null, true));
 		await Assert.That((types["field"].Picture?.Name, types["field"].Plain)).IsEqualTo(("garden", false)).Because("grass is another word for a field");
-		await Assert.That(types["kitchen"].DrawnAs).IsEqualTo("inside");
+		await Assert.That(types["corridor"].DrawnAs).IsEqualTo("inside");
 	}
 
 	[Test]
 	public async Task WithoutATileSetTheMapsOwnTypesAreOffered() =>
-		await Assert.That(Names(Types(null).Matching(null))).IsEqualTo($"ooc dock tavern {Standard}");
+		await Assert.That(Names(Types(null).Matching(null))).IsEqualTo($"ooc {Standard}");
 
 	[Test]
 	public async Task WhatIsTypedComesFirstSoThatEnterKeepsIt()
 	{
-		await Assert.That(Names(Types(Set).Matching("pu"))).IsEqualTo("pu pub");
+		await Assert.That(Names(Types(Set, landmarks: true).Matching("pu"))).IsEqualTo("pu pub");
 		await Assert.That(Types(Set).Matching("pu")[0].Source).IsEqualTo(MapRoomTypeSource.Typed);
-		await Assert.That(Names(Types(Set).Matching("INN"))).IsEqualTo("inn");
+		await Assert.That(Names(Types(Set, landmarks: true).Matching("INN"))).IsEqualTo("inn");
 		await Assert.That(Names(Types(Set).Matching("character"))).IsEqualTo("character ooc").Because("the legend calls it that");
 	}
 }

@@ -70,8 +70,11 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>What <see cref="TilesAttribute"/> holds for a map that is drawn plain, whatever the map it is inside uses.</summary>
 	public const string NoTiles = MapTilesDto.Plain;
 
-	/// <summary>The kind of place a room is: the attribute gmcp sends a MUD client's mapper by default.</summary>
+	/// <summary>A room's terrain: the attribute gmcp sends a MUD client's mapper by default.</summary>
 	public const string EnvironmentAttribute = "ENVIRONMENT";
+
+	/// <summary>What stands on a room's terrain, such as an inn.</summary>
+	public const string LandmarkAttribute = "MAP`LANDMARK";
 
 	/// <summary>The attributes a room's picture is read from, the first that is set, as the Play page's banner is.</summary>
 	public static readonly IReadOnlyList<string> PictureAttributes = ["IMAGE`BANNER", "IMAGE"];
@@ -203,6 +206,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				Environment = await OwnValueAsync(room, room, EnvironmentAttribute) is { Length: > 0 } environment
 					? environment.ToLowerInvariant()
 					: null,
+				Landmark = await OwnValueAsync(room, room, LandmarkAttribute) is { Length: > 0 } landmark ? landmark.Trim().ToLowerInvariant() : null,
 				Tile = land is null && await OwnValueAsync(room, room, TileAttribute) is { Length: > 0 } tile ? tile.Trim().ToLowerInvariant() : null,
 				Picture = placesOnly ? null : await PictureAsync(viewer, room),
 				Marks = !placesOnly && await MarkAsync(room) is { } mark ? [mark] : [],

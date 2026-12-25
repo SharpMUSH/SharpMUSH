@@ -1156,10 +1156,15 @@ public class GmcpIntegrationTests
 			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
 				.IsEqualTo($$"""{"kinds":[[{{square.Number}},"hall"],[{{smithy.Number}},""]]}""");
 
-			await God($"&ENVIRONMENT {smithy}=smithy");
+			// A landmark is the building, whatever the terrain.
+			await God($"&ENVIRONMENT {smithy}=snow");
+			await God($"&MAP`LANDMARK {smithy}=Forge");
+			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
+				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},"smithy"]]}""");
+
 			await God($"&MUDFORGE`DRAW {smithy}=inn");
 			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
-				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},"inn"]]}""").Because("what staff say a room is drawn as wins over its type");
+				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},"inn"]]}""").Because("what staff say a room is drawn as wins over its landmark");
 
 			var stopped = await watch.SentWhile(async () =>
 			{

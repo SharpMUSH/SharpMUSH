@@ -11914,7 +11914,7 @@
     <value>Schilderen door over de kaart te slepen</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Type van {0} wissen</value>
+    <value>Terrein van {0} wissen</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>{0} plaatsen gummen</value>
@@ -11923,7 +11923,7 @@
     <value>{1} plaatsen schilderen als {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Type van {0} instellen op {1}</value>
+    <value>Terrein van {0} instellen op {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Opnieuw</value>
@@ -11959,13 +11959,13 @@
     <value>Positie en grootte</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Kamertype</value>
+    <value>Terrein</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>straat</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Het type van een kamer zegt wat voor plek het is, bijvoorbeeld een straat of een herberg. De legenda van de kaart geeft elk kamertype een kleur en een pictogram.</value>
+    <value>Het terrein van een kamer is de grond daar, bijvoorbeeld een straat of een bos. De legenda van de kaart geeft elk terrein een kleur en een pictogram.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ongedaan maken</value>
@@ -12148,7 +12148,7 @@
     <value>Wereldkaart openen</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>De tegelset {0} tekent de kamer op basis van het type. Kies iets onder ‘{1}’ om een kamer anders te tekenen.</value>
+    <value>De tegelset {0} tekent de kamer op basis van het terrein en het herkenningspunt. Kies iets onder ‘{1}’ om een kamer anders te tekenen.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>De lijst bevat de types in de legenda, de types van kamers op deze kaart en de types waarvoor {0} afbeeldingen heeft. Je kunt ook een type invullen dat niet in de lijst staat.</value>
@@ -12178,7 +12178,25 @@
     <value>Geen afbeelding in {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>De lijst bevat ook de standaardtypes, gemarkeerd met ‘{0}’, ‘{1}’ of ‘{2}’. Elke tegelset kan ze tekenen.</value>
+    <value>De lijst bevat ook de standaardterreinen, gemarkeerd met ‘{0}’, ‘{1}’ of ‘{2}’. Een tegelset zonder afbeelding voor een ervan gebruikt de afbeelding die er het meest op lijkt.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Herkenningspunt</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>herberg</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Een herkenningspunt is wat er in de kamer staat, bijvoorbeeld een herberg of een tempel. Het wordt op het terrein van de kamer getekend. Laat het veld leeg als er geen is.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>De lijst bevat ook de standaardherkenningspunten, gemarkeerd met ‘{0}’ of ‘{1}’. Een tegelset zonder afbeelding voor een ervan gebruikt de afbeelding die er het meest op lijkt.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Herkenningspunt van {0} instellen op {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Herkenningspunt van {0} wissen</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Op deze kaart</value>

@@ -11914,7 +11914,7 @@
     <value>Раскрашивание по карте мышью</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Убрать тип у {0}</value>
+    <value>Убрать местность у {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Стереть места: {0}</value>
@@ -11923,7 +11923,7 @@
     <value>Раскрасить места как {0}: {1}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Задать тип для {0}: {1}</value>
+    <value>Задать местность для {0}: {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Повторить</value>
@@ -11959,13 +11959,13 @@
     <value>Положение и размер</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Тип комнаты</value>
+    <value>Местность</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>улица</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Тип комнаты говорит, что это за место, например улица или трактир. Легенда карты задаёт каждому типу комнаты цвет и значок.</value>
+    <value>Местность комнаты — это то, какая там земля, например улица или лес. Легенда карты задаёт каждой местности цвет и значок.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отменить</value>
@@ -12148,7 +12148,7 @@
     <value>Открыть карту мира</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Набор тайлов {0} рисует комнату по её типу. Чтобы нарисовать комнату иначе, выберите что-нибудь в разделе «{1}».</value>
+    <value>Набор тайлов {0} рисует комнату по её местности и ориентиру. Чтобы нарисовать комнату иначе, выберите что-нибудь в разделе «{1}».</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>В списке есть типы из легенды, типы комнат этой карты и типы, для которых в наборе {0} есть картинки. Можно ввести и тип, которого нет в списке.</value>
@@ -12178,7 +12178,25 @@
     <value>Нет картинки в наборе {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>В нём есть и стандартные типы с пометкой «{0}», «{1}» или «{2}». Их может нарисовать любой набор тайлов.</value>
+    <value>В нём есть и стандартные виды местности с пометкой «{0}», «{1}» или «{2}». Если в наборе тайлов нет подходящей картинки, берётся самая близкая.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Ориентир</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>трактир</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Ориентир — это то, что стоит в комнате, например трактир или храм. Он рисуется на местности комнаты. Оставьте поле пустым, если его нет.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>В нём есть и стандартные ориентиры с пометкой «{0}» или «{1}». Если в наборе тайлов нет подходящей картинки, берётся самая близкая.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Задать ориентир для {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Убрать ориентир у {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>На этой карте</value>

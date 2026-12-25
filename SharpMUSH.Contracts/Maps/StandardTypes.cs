@@ -16,6 +16,9 @@ public sealed record StandardType(string Name, StandardTypeGroup Group, IReadOnl
 {
 	/// <summary>Its name and the other words for it.</summary>
 	public IEnumerable<string> Words => Others.Prepend(Name);
+
+	/// <summary>Whether it is something that stands on a room's terrain, such as an inn, or what a room indoors is for, such as a kitchen. Otherwise it is a terrain.</summary>
+	public bool Landmark => Group != StandardTypeGroup.Ground && Name is not ("city" or "town" or "inside" or "corridor");
 }
 
 /// <summary>
@@ -79,6 +82,9 @@ public static class StandardTypes
 
 	/// <summary>The standard type <paramref name="word"/> is the name of, or another word for; null for a word of the game's own.</summary>
 	public static StandardType? Of(string word) => ByWord.GetValueOrDefault(word);
+
+	/// <summary>Whether <paramref name="word"/> is a word for a standard type that is a landmark.</summary>
+	public static bool IsLandmark(string word) => Of(word) is { Landmark: true };
 
 	/// <summary>
 	/// The word to draw <paramref name="type"/> as in a tile set that has pictures for the words <paramref name="has"/> says yes to:

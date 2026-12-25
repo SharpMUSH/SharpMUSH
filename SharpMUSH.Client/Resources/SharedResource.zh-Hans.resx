@@ -11914,7 +11914,7 @@
     <value>在地图上拖动绘制</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>清除 {0} 的类型</value>
+    <value>清除 {0} 的地形</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>擦除 {0} 个地点</value>
@@ -11923,7 +11923,7 @@
     <value>将 {1} 个地点绘制为 {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>将 {0} 的类型设为 {1}</value>
+    <value>将 {0} 的地形设为 {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>重做</value>
@@ -11959,13 +11959,13 @@
     <value>位置和大小</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>房间类型</value>
+    <value>地形</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>街道</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>房间类型说明这是什么样的地方，例如街道或旅店。地图的图例为每种房间类型指定颜色和图标。</value>
+    <value>房间的地形是那里的地面，例如街道或森林。地图的图例为每种地形指定颜色和图标。</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>撤销</value>
@@ -12148,7 +12148,7 @@
     <value>打开世界地图</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>图块集“{0}”按房间类型绘制房间。要以其他方式绘制房间，请在“{1}”下选择。</value>
+    <value>图块集“{0}”按房间的地形和地标绘制房间。要以其他方式绘制房间，请在“{1}”下选择。</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>列表包含图例中的类型、此地图上房间的类型，以及“{0}”有图片的类型。您也可以输入列表中没有的类型。</value>
@@ -12178,7 +12178,25 @@
     <value>{0} 中没有图片</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>列表还包含标有“{0}”、“{1}”或“{2}”的标准类型。每个图块集都能绘制它们。</value>
+    <value>列表还包含标有“{0}”、“{1}”或“{2}”的标准地形。没有对应图片的图块集会使用最接近的图片。</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>地标</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>旅店</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>地标是房间里的事物，例如旅店或神庙。它绘制在房间的地形上。没有地标时请留空。</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>列表还包含标有“{0}”或“{1}”的标准地标。没有对应图片的图块集会使用最接近的图片。</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>将 {0} 的地标设为 {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>清除 {0} 的地标</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>在此地图上</value>

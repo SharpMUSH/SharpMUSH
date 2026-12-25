@@ -200,6 +200,7 @@ public class MapFunctionTests
 		var set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.RoomsSet()))).PackagedTileMaps.Single();
 		await tiles.ReplacePackageSetsAsync(package, [new StoredTileMap { Package = package, Set = set }]);
 		await God($"&MAP`TILES {map}={package}/land");
+		await God($"&ENVIRONMENT {shop}");
 
 		var plain = await Eval($"mapimage(,{gate})");
 		await Assert.That(plain).StartsWith("/api/map-pictures/");

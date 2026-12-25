@@ -112,40 +112,49 @@ Isle/MAP`LEGEND`ORCHARD`TILE - Set.
 
 ## Standard types
 
-Every tile set can draw the standard types. A set with no picture for one uses the nearest it has: a `smithy` is drawn as a `shop`, and `tundra` as `rock`. They are the words the MUD client MudForge draws, and a few more:
-
-- Ground: `field farmland forest jungle swamp hills mountain rock beach desert wasteland tundra ice lava water cave underground crystal ruins air`
-- Town: `city town home building shop inn smithy temple library hall castle barracks tower stable harbour`
-- Indoors: `inside corridor kitchen bedroom bath cellar prison`
-
-Other words for these work too, such as `grass` for `field`, `tavern` for `inn` and `street` for `city`. Edit map lists the other words beside each type.
+A room has a terrain and may have a landmark. The terrain is the ground there, in the attribute `` ENVIRONMENT ``. The landmark is what stands on it, or what a room indoors is for, in `` MAP`LANDMARK ``. This is an inn in the snow:
 
 ```sharp
-> &ENVIRONMENT here=smithy
+> &ENVIRONMENT here=snow
+> &MAP`LANDMARK here=inn
 ```
 
-Output: `The Forge/ENVIRONMENT - Set.`
+Output:
+```
+Frost Gate/ENVIRONMENT - Set.
+Frost Gate/MAP`LANDMARK - Set.
+```
+
+These are the standard words, those the MUD client MudForge draws and a few more. All tile sets know them:
+
+- Terrain: `field farmland forest jungle swamp hills mountain rock beach desert wasteland tundra ice lava water cave underground crystal ruins air city town inside corridor`
+- Landmark: `home building shop inn smithy temple library hall castle barracks tower stable harbour kitchen bedroom bath cellar prison`
+
+Other words for these work too, such as `grass` for `field`, `snow` for `tundra` and `tavern` for `inn`. Edit map lists them beside each type.
+
+A set with no picture for a word uses the nearest it has: a `smithy` is drawn as a `shop`, and `tundra` as `rock`. When it has nothing near a landmark, it draws the terrain alone. Edit map says so in the list, as `Drawn as shop` or `No picture in Overworld`.
 
 ## Maps of rooms
 
 On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set draws a town, a cave or a building around the rooms:
 
 - An exit named for its direction, such as `North` or `East;e`, is drawn as a street or a corridor. Other exits stay lines over the picture.
-- A room is drawn as the terrain type in its `` ENVIRONMENT `` attribute, such as `inn` or `temple`. A room without one, or with a type that is not a standard one and that the set does not list, is a plain street corner or an empty room.
+- A room is drawn as its terrain with its landmark on it: see [world standard types]. A building stands beside the street. A landmark in `` ENVIRONMENT `` is drawn too, on the ground the set has for it.
+- A room with neither, or with words that are not standard ones and that the set does not list, is a plain street corner or an empty room.
 - The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
 
 `` MAP`TILE `` on a room chooses what it is drawn as. It holds one of the set's grounds, or the name of a picture of any set, as in [world tile items]. In the portal, select the room in Edit map and choose under Picture on the map.
 
 ```sharp
 > &MAP`TILES Bellhaven=tiles-fantasy/overworld
-> &ENVIRONMENT here=smithy
+> &MAP`LANDMARK here=smithy
 > &MAP`TILE here=tiles-fantasy/overworld/statue
 ```
 
 Output:
 ```
 Bellhaven/MAP`TILES - Set.
-The Forge/ENVIRONMENT - Set.
+The Forge/MAP`LANDMARK - Set.
 The Forge/MAP`TILE - Set.
 ```
 

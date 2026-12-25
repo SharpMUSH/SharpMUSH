@@ -11914,7 +11914,7 @@
     <value>Mal ved at trække på kortet</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Fjern typen af {0}</value>
+    <value>Fjern terrænet for {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Visk {0} steder ud</value>
@@ -11923,7 +11923,7 @@
     <value>Mal {1} steder som {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Sæt typen af {0} til {1}</value>
+    <value>Sæt terrænet for {0} til {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Gentag</value>
@@ -11959,13 +11959,13 @@
     <value>Position og størrelse</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Rumtype</value>
+    <value>Terræn</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>gade</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>En rumtype siger, hvilken slags sted rummet er, for eksempel en gade eller en kro. Kortets signatur giver hver rumtype en farve og et ikon.</value>
+    <value>Et rums terræn er underlaget der, for eksempel en gade eller en skov. Kortets signatur giver hvert terræn en farve og et ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Fortryd</value>
@@ -12148,7 +12148,7 @@
     <value>Åbn verdenskortet</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Feltsættet {0} tegner rummet efter dets type. Vælg noget under “{1}” for at tegne et rum på en anden måde.</value>
+    <value>Feltsættet {0} tegner rummet efter dets terræn og kendemærke. Vælg noget under “{1}” for at tegne et rum på en anden måde.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Listen har typerne i signaturforklaringen, typerne på rum på dette kort og de typer, {0} har billeder til. Du kan også skrive en, der ikke er på listen.</value>
@@ -12178,7 +12178,25 @@
     <value>Intet billede i {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>Den har også standardtyperne, mærket “{0}”, “{1}” eller “{2}”. Alle feltsæt kan tegne dem.</value>
+    <value>Den har også standardterrænerne, mærket “{0}”, “{1}” eller “{2}”. Et feltsæt uden et billede til et af dem bruger det nærmeste, det har.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Kendemærke</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>kro</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Et kendemærke er det, der står i rummet, for eksempel en kro eller et tempel. Det tegnes oven på rummets terræn. Lad feltet være tomt, hvis der ikke er noget.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Den har også standardkendemærkerne, mærket “{0}” eller “{1}”. Et feltsæt uden et billede til et af dem bruger det nærmeste, det har.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Sæt kendemærket for {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Fjern kendemærket for {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>På dette kort</value>

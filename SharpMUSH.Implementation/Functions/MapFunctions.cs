@@ -196,7 +196,8 @@ public partial class Functions
 				"" => room,
 				MapDrawnAsNothing => null,
 				var given when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, _) ? room with { Tile = tile } : room,
-				var given => room with { Environment = given, Tile = null },
+				var given when StandardTypes.IsLandmark(given) => room with { Landmark = given, Tile = null },
+				var given => room with { Environment = given, Landmark = null, Tile = null },
 			};
 		}
 

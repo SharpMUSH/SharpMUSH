@@ -11914,7 +11914,7 @@
     <value>Pintar arrastrando por el mapa</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Borrar el tipo de {0}</value>
+    <value>Borrar el terreno de {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Borrar {0} lugares</value>
@@ -11923,7 +11923,7 @@
     <value>Pintar {1} lugares como {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Cambiar el tipo de {0} a {1}</value>
+    <value>Cambiar el terreno de {0} a {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Rehacer</value>
@@ -11959,13 +11959,13 @@
     <value>Posición y tamaño</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Tipo de sala</value>
+    <value>Terreno</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>calle</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>El tipo de una sala dice qué clase de lugar es, por ejemplo una calle o una posada. La leyenda del mapa da a cada tipo de sala un color y un icono.</value>
+    <value>El terreno de una sala es el suelo que hay allí, por ejemplo una calle o un bosque. La leyenda del mapa da a cada terreno un color y un icono.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Deshacer</value>
@@ -12148,7 +12148,7 @@
     <value>Abrir el mapa del mundo</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>El juego de teselas {0} dibuja la sala según su tipo. Para dibujar una sala de otra manera, elija algo en «{1}».</value>
+    <value>El juego de teselas {0} dibuja la sala según su terreno y su punto de referencia. Para dibujar una sala de otra manera, elija algo en «{1}».</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>La lista tiene los tipos de la leyenda, los tipos de las salas de este mapa y los tipos para los que {0} tiene imágenes. También puede escribir uno que no esté en la lista.</value>
@@ -12178,7 +12178,25 @@
     <value>Sin imagen en {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>También tiene los tipos estándar, marcados como «{0}», «{1}» o «{2}». Todos los juegos de teselas pueden dibujarlos.</value>
+    <value>También tiene los terrenos estándar, marcados como «{0}», «{1}» o «{2}». Un juego de teselas sin imagen para uno usa la más parecida que tenga.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Punto de referencia</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>posada</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Un punto de referencia es lo que hay en la sala, por ejemplo una posada o un templo. Se dibuja sobre el terreno de la sala. Déjelo vacío si no hay ninguno.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>También tiene los puntos de referencia estándar, marcados como «{0}» o «{1}». Un juego de teselas sin imagen para uno usa la más parecida que tenga.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Cambiar el punto de referencia de {0} a {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Borrar el punto de referencia de {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>En este mapa</value>

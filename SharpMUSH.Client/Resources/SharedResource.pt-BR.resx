@@ -11914,7 +11914,7 @@
     <value>Pintar arrastando no mapa</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Limpar o tipo de {0}</value>
+    <value>Limpar o terreno de {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Apagar {0} lugares</value>
@@ -11923,7 +11923,7 @@
     <value>Pintar {1} lugares como {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Mudar o tipo de {0} para {1}</value>
+    <value>Mudar o terreno de {0} para {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Refazer</value>
@@ -11959,13 +11959,13 @@
     <value>Posição e tamanho</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Tipo de sala</value>
+    <value>Terreno</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>rua</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>O tipo de uma sala diz que espécie de lugar ela é, por exemplo uma rua ou uma estalagem. A legenda do mapa dá a cada tipo de sala uma cor e um ícone.</value>
+    <value>O terreno de uma sala é o chão que há ali, por exemplo uma rua ou uma floresta. A legenda do mapa dá a cada terreno uma cor e um ícone.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Desfazer</value>
@@ -12148,7 +12148,7 @@
     <value>Abrir o mapa do mundo</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>O conjunto de blocos {0} desenha a sala conforme o tipo. Para desenhar uma sala de outra forma, escolha algo em “{1}”.</value>
+    <value>O conjunto de blocos {0} desenha a sala conforme o terreno e o ponto de referência. Para desenhar uma sala de outra forma, escolha algo em “{1}”.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>A lista tem os tipos da legenda, os tipos das salas deste mapa e os tipos para os quais {0} tem imagens. Você também pode digitar um tipo que não está na lista.</value>
@@ -12178,7 +12178,25 @@
     <value>Sem imagem em {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>Ela também tem os tipos padrão, marcados como “{0}”, “{1}” ou “{2}”. Todos os conjuntos de blocos podem desenhá-los.</value>
+    <value>Ela também tem os terrenos padrão, marcados como “{0}”, “{1}” ou “{2}”. Um conjunto de blocos sem imagem para um deles usa a mais parecida que tiver.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Ponto de referência</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>estalagem</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Um ponto de referência é o que há na sala, por exemplo uma estalagem ou um templo. Ele é desenhado sobre o terreno da sala. Deixe vazio se não houver nenhum.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Ela também tem os pontos de referência padrão, marcados como “{0}” ou “{1}”. Um conjunto de blocos sem imagem para um deles usa a mais parecida que tiver.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Mudar o ponto de referência de {0} para {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Limpar o ponto de referência de {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Neste mapa</value>

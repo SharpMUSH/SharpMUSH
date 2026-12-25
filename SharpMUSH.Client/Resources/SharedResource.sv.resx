@@ -11914,7 +11914,7 @@
     <value>Måla genom att dra på kartan</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Rensa typen för {0}</value>
+    <value>Rensa terrängen för {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Sudda {0} platser</value>
@@ -11923,7 +11923,7 @@
     <value>Måla {1} platser som {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Sätt typen för {0} till {1}</value>
+    <value>Sätt terrängen för {0} till {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Gör om</value>
@@ -11959,13 +11959,13 @@
     <value>Position och storlek</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Rumstyp</value>
+    <value>Terräng</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>gata</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Rummets typ säger vad det är för slags plats, till exempel en gata eller ett värdshus. Kartans teckenförklaring ger varje rumstyp en färg och en ikon.</value>
+    <value>Rummets terräng är marken där, till exempel en gata eller en skog. Kartans teckenförklaring ger varje terräng en färg och en ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ångra</value>
@@ -12148,7 +12148,7 @@
     <value>Öppna världskartan</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Rutuppsättningen {0} ritar rummet efter dess typ. Välj något under ”{1}” för att rita ett rum på ett annat sätt.</value>
+    <value>Rutuppsättningen {0} ritar rummet efter dess terräng och landmärke. Välj något under ”{1}” för att rita ett rum på ett annat sätt.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Listan har typerna i teckenförklaringen, typerna för rum på den här kartan och de typer som {0} har bilder för. Du kan också skriva en som inte finns i listan.</value>
@@ -12178,7 +12178,25 @@
     <value>Ingen bild i {0}</value>
   </data>
   <data name="NavMapRoomTypeStandard" xml:space="preserve">
-    <value>Den har också standardtyperna, märkta ”{0}”, ”{1}” eller ”{2}”. Alla rutuppsättningar kan rita dem.</value>
+    <value>Den har också standardterrängerna, märkta ”{0}”, ”{1}” eller ”{2}”. En rutuppsättning utan bild för en av dem använder den närmaste den har.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Landmärke</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>värdshus</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Ett landmärke är det som står i rummet, till exempel ett värdshus eller ett tempel. Det ritas ovanpå rummets terräng. Lämna fältet tomt om det inte finns något.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Den har också standardlandmärkena, märkta ”{0}” eller ”{1}”. En rutuppsättning utan bild för ett av dem använder den närmaste den har.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Sätt landmärket för {0} till {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Rensa landmärket för {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>På den här kartan</value>
