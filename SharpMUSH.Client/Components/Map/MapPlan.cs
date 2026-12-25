@@ -510,7 +510,8 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	public MapExploredDto Unseen(MapCellsDto cells, string character, MapMarksDto own, MapMarksDto common)
 	{
-		var (theirs, all) = (Places(own), Places(common));
+		var all = Places(common);
+		var theirs = character.Length == 0 ? all : Places(own);
 		foreach (var change in _changes.Where(change => change.Kind is MapChangeKind.Reveal or MapChangeKind.Forget && (change.Reality is null || change.Reality == Reality)))
 		{
 			var marks = change.Name.Length == 0 ? all : string.Equals(change.Name, character, StringComparison.OrdinalIgnoreCase) ? theirs : null;

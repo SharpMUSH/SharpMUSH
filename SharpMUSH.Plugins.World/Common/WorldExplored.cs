@@ -227,8 +227,9 @@ public sealed class WorldExplored(IMediator mediator, WorldStore store, IAttribu
 			if (await RadiusAsync(map, reality) is not { } radius) continue;
 			var land = new WorldLand(map.Object().DBRef, reality);
 			var seen = await SightAsync(map, land, at, radius);
-			var known = await ExploredAsync(character, land, at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius, ct);
-			var found = seen.Where(place => !known.Contains(place)).ToList();
+			// Only their own marks count here: places shown to everyone are marked for them too, and stay seen when staff stop showing those.
+			var marked = await MarkedAsync(character, land, new(at.Z, at.X - radius, at.Y - radius, at.X + radius, at.Y + radius), ct);
+			var found = seen.Where(place => !marked.Contains(place)).ToList();
 			if (found.Count > 0) await ChangeAsync(character, land, IdSelection.Of(Boxes(found, at.Z)), IdSetChange.Add, ct);
 		}
 	}

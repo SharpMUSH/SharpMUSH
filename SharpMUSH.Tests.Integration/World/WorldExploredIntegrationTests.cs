@@ -191,6 +191,19 @@ public class WorldExploredIntegrationTests
 	}
 
 	[Test]
+	public async Task PlacesWalkedWhileShownToEveryoneStaySeenAfterwards()
+	{
+		var (map, number) = await WildsAsync();
+		var walker = await PlayerAsync();
+		await God($"@world/reveal {map}");
+		await GoAsync(walker, number, 4, 4);
+		await God($"@tel #{walker.Number}=#0");
+		await God($"@world/forget {map}");
+
+		await Assert.That(await Eval($"worldexplored(#{number},#{walker.Number},4 4)/[worldexplored(#{number},#{walker.Number},0 0)]")).IsEqualTo("1/0");
+	}
+
+	[Test]
 	public async Task APlayerInAThingSeesFromWhereItGoes()
 	{
 		var (_, number) = await WildsAsync();

@@ -936,6 +936,18 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task WhatIsNoLongerShownToEveryoneIsUnseenInThePlan()
+	{
+		var plan = new MapPlan(Vale());
+		var cells = new MapCellsDto(0, 0, 0, 4, 0, [], [], false);
+		var common = new MapMarksDto([new(0, 0, 4)]);
+
+		plan.Mark("", new(0, 1, 0, 2, 0), seen: false);
+		await Assert.That(plan.Unseen(cells, "", common, common).Unexplored).IsEquivalentTo([new MapRunDto(0, 1, 2)]);
+		await Assert.That(plan.Unseen(cells, "Ash", new([new(0, 1, 1)]), common).Unexplored).IsEquivalentTo([new MapRunDto(0, 2, 2)]);
+	}
+
+	[Test]
 	public async Task ASideGoesBackToTheMapsRulesOrToWhatEveryRealityHas()
 	{
 		var plan = new MapPlan(Vale());
