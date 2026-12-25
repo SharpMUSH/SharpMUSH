@@ -298,6 +298,12 @@ public static class BundledPackages
 		new("gmcp-beip", BundledPackageHandler.Event, InstallAtFirstBoot: false),
 		new("gmcp-beip-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("gmcp-beip-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// Available, not installed: gmcp-mudforge adds what MudForge's graphical map draws on top of gmcp's rooms:
+		// people, creatures, doors, buildings, the hour and the weather.
+		new("gmcp-mudforge", BundledPackageHandler.Event, InstallAtFirstBoot: false),
+		new("gmcp-mudforge-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("gmcp-mudforge-config", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		new("gmcp-mudforge-time", BundledPackageHandler.Event, InstallAtFirstBoot: false, Bridge: true),
 		// Available, not installed: +alts is a name a game may already use for its own code. It hears PLAYER`UNLINK
 		// on the event handler, so an account forgets a hidden character that leaves it.
 		new("alts", BundledPackageHandler.Event, InstallAtFirstBoot: false),

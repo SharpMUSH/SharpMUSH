@@ -26,6 +26,11 @@ Two version numbers matter:
   allows. Whoever controls the owner uses the set on anyone, so a board marks what players have read without being a
   wizard, and players see nothing of it. `@ids` and `@ids/list` show owners with their dbref and flags. World
   format 5: an older server refuses a world this one has opened.
+- MudForge's graphical map shows the game around a player: the people and creatures in the rooms near them, walking as
+  they walk, doors that are locked to them, kinds of building, and the hour and weather where they are. It is the new
+  bundled package `gmcp-mudforge`, which staff install and set up with `+config gmcp-mudforge`. Someone in another room
+  is shown only to those who could find them. With the `time` package day and night follow the in-character clock.
+  See `+help mudforge`.
 - `mapdraw()` draws a map as text for a player, with what they may see and as large as their screen, to use alone or
   inside `card()`, `areas()` and the other layout functions. Clients with UTF-8 get joined lines, others `-` and `|`.
   Rooms have the colours of the map's legend, show their names on the portal when pointed at, and are links where the
@@ -198,6 +203,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`
+  package now sends 2147483647, as a room and as the room an exit leads to.
 - The portal addresses the reader formally in German, Spanish, Romanian, Croatian, Hungarian, Chinese, Bulgarian, Russian
   and French. Some texts, many of them on the World map page and Edit map, used the informal form. The Polish map texts
   capitalise Ty and Twój, as most of the portal does.
