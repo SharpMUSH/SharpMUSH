@@ -41,18 +41,18 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
 | `marsh` | swamp, marsh, bog, fen |
 | `dead-wood` | dead-forest, haunted, blight |
 | `graveyard` | graveyard, cemetery, graves, barrow |
 | `crypt` | crypt, tomb, mausoleum |
-| `village` | village, town, hamlet, settlement |
+| `village` | town, village, hamlet, settlement |
 | `manor` | manor, castle, estate, asylum |
 | `church` | church, chapel, cathedral, abbey |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | city, street, plaza, square, paving |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
@@ -73,26 +73,26 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 
 | Drawn as | Terrain types |
 |---|---|
-| `sky` | sky, air, void, water, sea, ocean |
+| `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
-| `water` | lake, river, pond, stream, pool, swamp, marsh |
+| `water` | lake, river, pond, stream, swamp, marsh, pool |
 | `storm` | storm, lightning, thunder, thunderhead, danger |
 | `eye` | eye, horror, watcher |
-| `sand` | sand, beach, shore, desert, waste |
-| `grass` | grass, plains, plain, field, grassland, meadow, farm |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert, waste |
+| `grass` | field, grass, plains, plain, grassland, meadow, farm |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
-| `graves` | graveyard, graves, cemetery, tomb |
+| `graves` | tomb, graveyard, graves, cemetery |
 | `village` | village, hamlet, settlement |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | paving, plaza, square, street, market, floor |
 | `city` | city, town, home, house, shop, inn, tavern |
-| `church` | church, temple, shrine, chapel |
-| `castle` | castle, palace, manor, keep, fort, hall, haunted |
+| `church` | temple, church, shrine, chapel |
+| `castle` | castle, keep, fort, palace, manor, hall, haunted |
 | `ruins` | ruins, ruin, spire, tower, dungeon |
 | `altar` | altar, ritual, portal, gate, door |
 | `island` | island, islands, floating, islet |
-| `ship` | ship, ships, airship, boat, harbour, port, dock, wreck |
+| `ship` | harbour, port, dock, ship, ships, airship, boat, wreck |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
 

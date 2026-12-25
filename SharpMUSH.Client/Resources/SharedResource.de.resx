@@ -12159,6 +12159,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Gleiches Bild: {0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Gelände</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Stadt</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Innenräume</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Auch: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Sie enthält auch die Standardtypen mit der Angabe „{0}“, „{1}“ oder „{2}“. Jeder Kachelsatz kann sie zeichnen.</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Auf dieser Karte</value>
   </data>

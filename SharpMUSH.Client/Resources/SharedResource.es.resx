@@ -12159,6 +12159,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Misma imagen: {0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Terreno</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Ciudad</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Interior</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>También: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>También tiene los tipos estándar, marcados como «{0}», «{1}» o «{2}». Todos los juegos de teselas pueden dibujarlos.</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>En este mapa</value>
   </data>

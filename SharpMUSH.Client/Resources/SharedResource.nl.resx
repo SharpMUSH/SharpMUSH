@@ -12159,6 +12159,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Zelfde afbeelding: {0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Terrein</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Stad</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Binnen</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Ook: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>De lijst bevat ook de standaardtypes, gemarkeerd met ‘{0}’, ‘{1}’ of ‘{2}’. Elke tegelset kan ze tekenen.</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Op deze kaart</value>
   </data>

@@ -141,7 +141,10 @@ public class RoomPlanTests
 		await Assert.That(Plan(set, Drawn("grass")).At(0, 1).Type).IsEqualTo("grass");
 		await Assert.That(Places(Plan(set, Drawn("other-set/ruins/arch"))).Count(place => place.Tile == "other-set/ruins/arch")).IsEqualTo(1);
 		await Assert.That(new RoomPlan(map, 0, set, "small-land/land", new Dictionary<string, string> { ["water"] = "rock" }, 0).At(0, 1).Type).IsEqualTo("mountain");
-		await Assert.That(Plan(set, Map([(0, 0, 0, "swamp")])).At(0, 1).Type).IsEqualTo("mountain").Because("a type the set does not draw is drawn as an ordinary room");
+		await Assert.That(Plan(set, Map([(0, 0, 0, "ooc")])).At(0, 1).Type).IsEqualTo("mountain").Because("a type the set does not draw is drawn as an ordinary room");
+		await Assert.That(Plan(set, Map([(0, 0, 0, "swamp")])).At(0, 1).Type).IsEqualTo("water").Because("water is the nearest the set has to a swamp");
+		await Assert.That(Plan(await SetAsync(indoors: true), Map([(0, 0, 0, "swamp")])).At(0, 0).Type).IsEqualTo("mountain")
+			.Because("water is what this set has for walls, and a room is not drawn as wall");
 	}
 
 	[Test]

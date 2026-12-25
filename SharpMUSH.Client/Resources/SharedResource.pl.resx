@@ -12159,6 +12159,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Ten sam obrazek: {0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Miasto</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Wnętrza</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Także: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Zawiera też typy standardowe, oznaczone „{0}”, „{1}” lub „{2}”. Każdy zestaw kafelków potrafi je narysować.</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Na tej mapie</value>
   </data>

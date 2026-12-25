@@ -17850,6 +17850,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Same picture: {0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Ground</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Town</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Indoors</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Also: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>It also has the standard types, marked “{0}”, “{1}” or “{2}”. Every tile set can draw them.</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>On this map</value>
   </data>

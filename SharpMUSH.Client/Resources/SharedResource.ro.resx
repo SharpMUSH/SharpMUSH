@@ -12159,6 +12159,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Aceeași imagine: {0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Oraș</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Interior</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>De asemenea: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Conține și tipurile standard, marcate cu „{0}”, „{1}” sau „{2}”. Orice set de dale le poate desena.</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Pe această hartă</value>
   </data>

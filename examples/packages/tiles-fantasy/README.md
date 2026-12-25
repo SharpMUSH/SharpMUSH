@@ -39,16 +39,16 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
-| `village` | village, town, hamlet, settlement |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
+| `village` | town, village, hamlet, settlement |
 | `forest` | forest, wood, woods, jungle |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | city, street, plaza, square, paving |
 | `home` | home, house, cottage, residence |
 | `shop` | shop, shops, store |
-| `bakery` | bakery, kitchen |
+| `bakery` | kitchen, bakery |
 | `apothecary` | apothecary, healer, alchemist |
 | `inn` | inn, tavern, pub |
 | `smithy` | smithy, forge, blacksmith |
@@ -62,8 +62,8 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `lighthouse` | lighthouse |
 | `boat` | boat, boats |
 | `lamps` | lamp, lamps |
-| `cottages` | cottages, houses |
-| `garden` | garden, gardens, farm |
+| `cottages` | houses, cottages |
+| `garden` | farm, garden, gardens |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
@@ -83,13 +83,13 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `village` | village, hamlet, settlement |
 | `town` | town |
 | `forest` | forest, wood, woods, jungle |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `cliffs` | cliff, cliffs, plateau, mesa |
 | `paving` | city, street, plaza, square, paving |
 | `road` | road, path, trail |
@@ -107,15 +107,15 @@ On a map of rooms: rooms are caves joined by tunnels, with solid rock around the
 
 | Drawn as | Terrain types |
 |---|---|
-| `chasm` | chasm, pit, abyss, void |
+| `chasm` | void, chasm, pit, abyss |
 | `lava` | lava, magma |
-| `pool` | water, pool, lake, river, stream |
-| `floor` | cave, floor, cavern, tunnel, ground |
+| `pool` | water, lake, river, stream, pool |
+| `floor` | cave, cavern, tunnel, floor, ground |
 | `torch` | torch, camp, campfire |
 | `mushrooms` | mushroom, mushrooms, fungus |
 | `crystals` | crystal, crystals, gem, gems |
-| `stalagmites` | stalagmite, stalagmites, rubble |
-| `rock` | rock, wall, stone |
+| `stalagmites` | rubble, stalagmite, stalagmites |
+| `rock` | rock, stone, wall |
 | `path` | path, road, trail |
 | `planks` | path, road, trail |
 
@@ -135,26 +135,26 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 
 | Drawn as | Terrain types |
 |---|---|
-| `pit` | pit, chasm, abyss, void |
-| `lava` | lava, fire, magma |
+| `pit` | void, pit, chasm, abyss |
+| `lava` | lava, magma, fire |
 | `water` | water, river, lake, sewer, pool |
 | `cave` | cave, cavern, tunnel, mine |
-| `floor` | floor, corridor, passage, room, dungeon, ruins |
-| `moss` | garden, moss, overgrown, swamp |
-| `hall` | hall, great-hall, plaza |
+| `floor` | floor, room, corridor, passage, dungeon, ruins |
+| `moss` | swamp, garden, moss, overgrown |
+| `hall` | hall, plaza, great-hall |
 | `fungus` | forest, mushrooms, fungus |
-| `treasury` | treasure, treasury, vault, hoard |
-| `crypt` | crypt, tomb, grave, catacomb |
-| `cells` | cell, prison, jail, gaol |
+| `treasury` | vault, treasure, treasury, hoard |
+| `crypt` | crypt, tomb, catacomb, grave |
+| `cells` | prison, cell, jail, gaol |
 | `throne` | throne, court, boss |
-| `altar` | altar, shrine, temple, chapel |
-| `armoury` | armoury, armory, barracks, guard |
+| `altar` | temple, shrine, chapel, altar |
+| `armoury` | barracks, guard, armoury, armory |
 | `library` | library, study, archive, laboratory |
 | `trap` | trap, spikes |
 | `stairs` | stairs, entrance, exit |
 | `door` | door, gate |
 | `portal` | portal, teleporter, rift |
-| `wall` | wall, rock, mountain, stone |
+| `wall` | rock, stone, mountain, wall |
 | `bridge` | path, road, trail, bridge |
 | `runner` | path, road, trail |
 
@@ -175,21 +175,21 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
-| `rice` | rice, paddy, farm, farmland, field-wet |
+| `rice` | farmland, farm, rice, paddy, field-wet |
 | `cherry` | cherry, blossom, orchard, grove |
 | `maple` | maple, autumn |
-| `bamboo` | bamboo, jungle |
+| `bamboo` | jungle, bamboo |
 | `pond` | pond, lilies, garden |
 | `village` | village, hamlet, settlement |
-| `shrine` | shrine, temple, church |
+| `shrine` | temple, shrine, church |
 | `gate` | gate, torii |
-| `pagoda` | pagoda, tower, monastery |
-| `castle` | castle, palace, fortress |
-| `rock` | mountain, mountains, rock, peak |
+| `pagoda` | tower, pagoda, monastery |
+| `castle` | castle, fortress, palace |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, street |
 | `city` | city, town, market |
 | `road` | road, path, trail |
@@ -213,17 +213,17 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 |---|---|
 | `void` | void, sky, abyss, nothing, astral, dream |
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
-| `mushrooms` | mushroom, mushrooms, fungus, swamp, marsh |
-| `spires` | crystal, crystals, spire, spires, ice |
+| `mushrooms` | swamp, marsh, mushroom, mushrooms, fungus |
+| `spires` | crystal, crystals, spire, ice, spires |
 | `door` | door, gate, portal, rift |
-| `stairs` | stairs, ruins, ruin, tower |
-| `watcher` | watcher, temple, shrine, oracle, castle, palace |
+| `stairs` | ruins, ruin, tower, stairs |
+| `watcher` | temple, shrine, castle, palace, watcher, oracle |
 | `village` | village, hamlet, settlement |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | paving, plaza, square, street |
 | `city` | city, town, market |
 | `island` | island, islands, floating |
@@ -246,25 +246,25 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 
 | Drawn as | Terrain types |
 |---|---|
-| `sky` | sky, air, void, water, sea, ocean |
+| `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
 | `village` | village, hamlet, settlement, farm |
 | `mill` | mill, windmill |
 | `nest` | nest, lair, den, eyrie |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | paving, plaza, square, street, market, floor |
 | `city` | city, town, home, house, shop, inn, tavern |
-| `tower` | tower, spire, wizard, library |
+| `tower` | tower, spire, library, wizard |
 | `temple` | temple, shrine, church, oracle |
-| `castle` | castle, palace, fort, keep, hall |
+| `castle` | castle, fort, keep, palace, hall |
 | `gate` | gate, portal, door, rift |
 | `island` | island, islands, floating, islet |
-| `ship` | ship, ships, airship, boat, harbour, port, dock |
+| `ship` | harbour, port, dock, ship, ships, airship, boat |
 | `rainbow` | rainbow |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |

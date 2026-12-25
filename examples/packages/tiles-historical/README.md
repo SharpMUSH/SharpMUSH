@@ -41,17 +41,17 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
-| `vineyard` | vineyard, farm, farmland, orchard |
+| `vineyard` | farmland, farm, vineyard, orchard |
 | `cypress` | cypress, grove, sacred |
 | `ruins` | ruins, ruin |
 | `village` | village, hamlet, settlement |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, forum, agora |
-| `city` | city, town, street, market |
+| `city` | city, street, town, market |
 | `temple` | temple, shrine, church, oracle |
 | `arena` | arena, theatre, stadium |
 | `harbour` | harbour, port, ship |
@@ -76,16 +76,16 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
 | `village` | village, hamlet, settlement |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, street, market |
 | `city` | city, town, houses, slum |
 | `works` | factory, works, industry, foundry, mill, gasworks |
-| `clock` | clock, tower, hall, palace |
+| `clock` | tower, hall, palace, clock |
 | `station` | station, terminus, depot |
 | `rail` | rail, railway, tracks, train |
 | `road` | road, path, trail |
@@ -109,22 +109,22 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
-| `field` | farm, farmland, wheat, crops |
-| `mud` | mud, no-mans-land, battlefield, wasteland |
+| `field` | farmland, farm, wheat, crops |
+| `mud` | wasteland, mud, no-mans-land, battlefield |
 | `wire` | wire, barricade |
 | `crater` | crater, craters |
 | `tanks` | tank, tanks, armour |
-| `bunker` | bunker, pillbox, fort, base |
+| `bunker` | fort, base, bunker, pillbox |
 | `gun` | gun, battery, flak, artillery |
 | `camp` | camp, tents, headquarters |
 | `ruins` | ruins, ruin, rubble |
-| `village` | village, town, city, street, hamlet, settlement |
-| `rock` | mountain, mountains, rock, peak |
-| `airfield` | airfield, runway, plaza, square, paving |
+| `village` | town, village, hamlet, settlement, city, street |
+| `rock` | mountain, mountains, peak, rock |
+| `airfield` | plaza, square, paving, airfield, runway |
 | `parked` | plane, planes, aircraft |
 | `hangar` | hangar, warehouse, depot |
 | `trench` | trench, trenches, dugout |
@@ -147,25 +147,25 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 
 | Drawn as | Terrain types |
 |---|---|
-| `sky` | sky, air, void, water, sea, ocean |
+| `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, grassland, meadow, farm, pasture |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | grass, plains, plain, grassland, meadow, pasture, farm |
+| `hills` | hills, hill, highland |
 | `mill` | mill, windmill |
 | `village` | village, hamlet, settlement |
 | `forest` | forest, wood, woods, jungle |
-| `field` | airfield, field, runway, landing, aerodrome |
-| `hangar` | hangar, airport, workshop, works, factory |
-| `rock` | mountain, mountains, rock, peak |
-| `monastery` | monastery, abbey, temple, castle |
-| `observatory` | observatory, dome, laboratory, library |
+| `field` | field, airfield, runway, landing, aerodrome |
+| `hangar` | workshop, hangar, airport, works, factory |
+| `rock` | mountain, mountains, peak, rock |
+| `monastery` | temple, castle, monastery, abbey |
+| `observatory` | library, observatory, dome, laboratory |
 | `paving` | paving, plaza, square, street, market, floor |
 | `city` | city, town, home, house, shop, inn, tavern, hotel |
 | `chapel` | chapel, church, shrine |
-| `tower` | tower, monument, landmark, spire |
-| `dock` | dock, port, harbour, station, mast, pier |
+| `tower` | tower, spire, monument, landmark |
+| `dock` | harbour, dock, port, pier, station, mast |
 | `ship` | ship, ships, airship, zeppelin |
 | `balloon` | balloon, balloons, island, islands, islet |
 | `plane` | plane, planes, biplane, aircraft |

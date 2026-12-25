@@ -39,24 +39,24 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, harbour, canal |
-| `sand` | sand, beach, shore |
+| `sand` | beach, sand, shore |
 | `grass` | grass, plains, plain, meadow, park, garden |
 | `field` | field, farm, farmland |
-| `hills` | hill, hills, highland |
-| `suburb` | village, suburb, suburbs, residential, houses |
+| `hills` | hills, hill, highland |
+| `suburb` | village, residential, houses, suburb, suburbs |
 | `forest` | forest, wood, woods |
-| `rock` | mountain, mountains, rock, peak |
+| `rock` | mountain, mountains, peak, rock |
 | `lot` | parking, lot, garage |
 | `paving` | plaza, square, paving, street-market |
-| `city` | city, town, downtown, offices, apartments |
-| `shops` | shop, shops, mall, market, bar, club, restaurant, diner |
-| `works` | factory, warehouse, industry, industrial, docks, dock, plant |
-| `church` | church, chapel, cathedral, temple |
+| `city` | city, town, apartments, downtown, offices |
+| `shops` | shop, shops, market, bar, mall, club, restaurant, diner |
+| `works` | docks, dock, factory, warehouse, industry, industrial, plant |
+| `church` | temple, church, chapel, cathedral |
 | `hospital` | hospital, clinic |
-| `school` | school, university, library, museum |
-| `hall` | hall, courthouse, government, bank, police |
-| `road` | road, street, highway, avenue, path |
-| `road-bridge` | road, street, highway, avenue, path |
+| `school` | library, school, university, museum |
+| `hall` | hall, government, courthouse, bank, police |
+| `road` | street, road, highway, avenue, path |
+| `road-bridge` | street, road, highway, avenue, path |
 | `rail` | rail, railway, tracks, train, tram |
 
 ## Manor House
@@ -75,22 +75,22 @@ On a map of rooms: rooms are the rooms of the house, joined by hallways, with th
 
 | Drawn as | Terrain types |
 |---|---|
-| `lawn` | garden, grass, park, plains, outside |
-| `maze` | hedge, maze, forest |
-| `fountain` | fountain, water, pond |
+| `lawn` | grass, plains, garden, park, outside |
+| `maze` | forest, hedge, maze |
+| `fountain` | water, pond, fountain |
 | `rosebed` | flowers, conservatory, greenhouse |
 | `floor` | hall, hallway, corridor, passage, room, foyer, gallery |
 | `rug` | parlour, parlor, lounge, drawing-room, sitting-room |
 | `green` | library, archive |
-| `tiled` | kitchen, pantry, scullery |
-| `stone` | cellar, basement, vault, crypt |
+| `tiled` | kitchen, scullery, pantry |
+| `stone` | cellar, vault, crypt, basement |
 | `study` | study, office |
 | `bedroom` | bedroom, bedchamber, guest-room, nursery |
-| `bathroom` | bathroom, bath, washroom |
+| `bathroom` | bath, bathroom, washroom |
 | `hearth` | hearth, fireplace, smoking-room |
 | `dining` | dining, dining-room, ballroom, banquet |
 | `stairs` | stairs, staircase, stairway |
-| `wall` | wall, rock, mountain |
+| `wall` | rock, mountain, wall |
 | `gravel` | path, drive, road, trail |
 | `runner` | path, drive, road, trail |
 
@@ -110,27 +110,27 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 
 | Drawn as | Terrain types |
 |---|---|
-| `sky` | sky, air, void, water, sea, ocean |
+| `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow, park, garden, farm |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow, farm, park, garden |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
-| `rock` | mountain, mountains, rock, peak |
-| `roof` | roof, rooftop, paving, plaza, square, street, market, floor |
+| `rock` | mountain, mountains, peak, rock |
+| `roof` | paving, plaza, square, street, market, floor, roof, rooftop |
 | `deck` | deck, terrace, balcony |
-| `homes` | village, hamlet, suburb, home, house, apartment, penthouse |
+| `homes` | village, hamlet, home, house, suburb, apartment, penthouse |
 | `city` | city, town, office, block |
-| `downtown` | downtown, skyscraper, tower, hotel, headquarters |
-| `bar` | bar, cafe, restaurant, club, shop, tavern, inn |
+| `downtown` | tower, hotel, downtown, skyscraper, headquarters |
+| `bar` | inn, bar, tavern, shop, cafe, restaurant, club |
 | `signs` | billboard, sign, cinema, theatre |
 | `helipad` | helipad, landing, heliport, pad |
-| `airport` | airport, terminal, port, harbour, dock |
+| `airport` | harbour, port, dock, airport, terminal |
 | `station` | station, stop, platform |
 | `mast` | mast, antenna, radio, studio |
 | `works` | construction, site, crane, works, factory |
-| `lone` | island, islands, islet, spire |
+| `lone` | spire, island, islands, islet |
 | `plane` | plane, planes, airliner, aircraft, airship, ship |
 | `balloon` | balloon, balloons |
 | `rail` | rail, railway, train, monorail, tram |

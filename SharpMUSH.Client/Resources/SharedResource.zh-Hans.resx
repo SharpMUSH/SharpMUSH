@@ -12159,6 +12159,21 @@
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>图片相同：{0}</value>
   </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>地形</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>城镇</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>室内</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>也可写作：{0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>列表还包含标有“{0}”、“{1}”或“{2}”的标准类型。每个图块集都能绘制它们。</value>
+  </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>在此地图上</value>
   </data>

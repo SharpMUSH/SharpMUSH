@@ -9,6 +9,7 @@
     {"id": "list", "heading": "Sets that come with the map", "lookup": "world tile list", "aliases": ["tile set list"]},
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
+    {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
@@ -49,6 +50,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
 - [world tile types]: which picture a terrain type gets
+- [world standard types]: the types every tile set can draw
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
@@ -95,7 +97,7 @@ Paint the lowest ground first and the rest over it. The set draws the coast, the
 
 ## Terrain types
 
-Each set lists the terrain types it draws, such as `water`, `sea` and `river` for its water. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
+Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `reactor` or `torii`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
 
 ```sharp
 > @world/paint Isle/16,4:18,6=orchard
@@ -108,12 +110,28 @@ Painted 9 places as orchard.
 Isle/MAP`LEGEND`ORCHARD`TILE - Set.
 ```
 
+## Standard types
+
+Every tile set can draw the standard types. A set with no picture for one uses the nearest it has: a `smithy` is drawn as a `shop`, and `tundra` as `rock`. They are the words the MUD client MudForge draws, and a few more:
+
+- Ground: `field farmland forest jungle swamp hills mountain rock beach desert wasteland tundra ice lava water cave underground crystal ruins air`
+- Town: `city town home building shop inn smithy temple library hall castle barracks tower stable harbour`
+- Indoors: `inside corridor kitchen bedroom bath cellar prison`
+
+Other words for these work too, such as `grass` for `field`, `tavern` for `inn` and `street` for `city`. Edit map lists the other words beside each type.
+
+```sharp
+> &ENVIRONMENT here=smithy
+```
+
+Output: `The Forge/ENVIRONMENT - Set.`
+
 ## Maps of rooms
 
 On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set draws a town, a cave or a building around the rooms:
 
 - An exit named for its direction, such as `North` or `East;e`, is drawn as a street or a corridor. Other exits stay lines over the picture.
-- A room is drawn as the terrain type in its `` ENVIRONMENT `` attribute, such as `inn` or `temple`. A room without one, or with a type the set does not draw, is a plain street corner or an empty room.
+- A room is drawn as the terrain type in its `` ENVIRONMENT `` attribute, such as `inn` or `temple`. A room without one, or with a type that is not a standard one and that the set does not list, is a plain street corner or an empty room.
 - The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
 
 `` MAP`TILE `` on a room chooses what it is drawn as. It holds one of the set's grounds, or the name of a picture of any set, as in [world tile items]. In the portal, select the room in Edit map and choose under Picture on the map.

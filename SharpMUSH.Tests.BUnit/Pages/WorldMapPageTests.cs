@@ -1568,7 +1568,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = await EditRoadAsync("land/overworld");
 		var field = cut.FindComponent<MapRoomType>().FindComponent<MudAutocomplete<string>>();
 
-		await Assert.That((await field.Instance.SearchFunc!("", default)!).ToList()).IsEquivalentTo(["forest", "grass"]);
+		await Assert.That((await field.Instance.SearchFunc!("", default)!).ToList()).IsEquivalentTo(StandardTypes.All.Select(type => type.Name));
 		await field.InvokeAsync(() => field.Instance.SelectOptionAsync("forest"));
 
 		await PressAsync(cut, "NavMapReview");

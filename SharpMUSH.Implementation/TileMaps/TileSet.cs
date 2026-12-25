@@ -81,7 +81,7 @@ public sealed partial class TileSet
 
 	/// <summary>
 	/// What a place of terrain <paramref name="type"/> is drawn as: a ground's number, or past the last of them a kind of
-	/// way; -1 when the set does not draw it. <paramref name="id"/>, when the map's legend names a ground or way, decides it instead.
+	/// way; -1 when the set does not draw it. A standard type the set does not list is drawn as the nearest one it does (<see cref="StandardTypes"/>). <paramref name="id"/>, when the map's legend names a ground or way, decides it instead.
 	/// </summary>
 	public int Code(string type, string? id = null) =>
 		id is not null && _ids.TryGetValue(id, out var named) ? named : _codes.GetValueOrDefault(type, -1);
@@ -285,6 +285,11 @@ public sealed partial class TileSet
 			}
 
 			set.WayKinds = kinds;
+
+			// The standard types this set does not list are drawn as the nearest one it does.
+			var own = set._codes.Keys.ToHashSet(StringComparer.Ordinal);
+			foreach (var word in StandardTypes.All.SelectMany(type => type.Words).Where(word => !own.Contains(word)))
+				if (StandardTypes.DrawnAs(word, own.Contains) is { } drawn) set._codes[word] = set._codes[drawn];
 		}
 
 		private Cover Cover(TileCoverSpec cover)

@@ -1,4 +1,5 @@
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
 @inject IStringLocalizer<SharedResource> Loc
 
 @* A room's type: chosen from those the map and its tile set know, each with its picture, or typed. A (?) beside it says what a type does. *@
@@ -45,6 +46,7 @@
         Loc["NavMapRoomTypeHelp"],
         .. DrawsRooms ? [Loc["NavMapRoomTypeDrawn", _set!.Name, Loc["NavMapRoomTile"]].Value] : Array.Empty<string>(),
         _set is null ? Loc["NavMapRoomTypeList"] : Loc["NavMapRoomTypeListSet", _set.Name],
+        Loc["NavMapRoomTypeStandard", Loc["NavMapRoomTypeGround"], Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"]],
     ];
 
     protected override async Task OnParametersSetAsync()
@@ -116,19 +118,25 @@
                 <span>@choice.Type</span>
                 @if (choice.Alike.Count > 0)
                 {
-                    <small>@Loc["NavMapRoomTypeAlike", string.Join(", ", choice.Alike)]</small>
+                    <small>@Loc[choice.Group is null ? "NavMapRoomTypeAlike" : "NavMapRoomTypeWords", string.Join(", ", choice.Alike)]</small>
                 }
                 else if (choice.Entry is { } entry && !string.Equals(entry.Label, choice.Type, StringComparison.OrdinalIgnoreCase))
                 {
                     <small>@entry.Label</small>
                 }
             </span>
-            <small>@From(choice.Source)</small>
+            <small>@From(choice)</small>
         </span>
     };
 
-    private string From(MapRoomTypeSource source) => source switch
+    private string From(MapRoomTypeChoice choice) => choice.Source switch
     {
+        MapRoomTypeSource.Standard => Loc[choice.Group switch
+        {
+            StandardTypeGroup.Town => "NavMapRoomTypeTown",
+            StandardTypeGroup.Indoors => "NavMapRoomTypeIndoors",
+            _ => "NavMapRoomTypeGround",
+        }],
         MapRoomTypeSource.Legend => Loc["NavMapLegend"],
         MapRoomTypeSource.Map => Loc["NavMapRoomTypeOnMap"],
         MapRoomTypeSource.Set => _set?.Name ?? "",

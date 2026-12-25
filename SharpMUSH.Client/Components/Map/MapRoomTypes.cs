@@ -1,4 +1,5 @@
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Client.Components.Map;
 
@@ -10,6 +11,9 @@ public enum MapRoomTypeSource
 
 	/// <summary>A room on the map that has it.</summary>
 	Map,
+
+	/// <summary>The types every tile set can draw (<see cref="StandardTypes"/>).</summary>
+	Standard,
 
 	/// <summary>The map's tile set.</summary>
 	Set,
@@ -24,8 +28,11 @@ public enum MapRoomTypeSource
 /// <param name="Picture">What the map's tile set draws it as; null when the set does not draw it.</param>
 public sealed record MapRoomTypeChoice(string Type, MapRoomTypeSource Source, MapLegendDto? Entry, MapPictureChoice? Picture)
 {
-	/// <summary>The other types the tile set draws with the same picture.</summary>
+	/// <summary>The other words for a standard type, or the other types the tile set draws with the same picture.</summary>
 	public IReadOnlyList<string> Alike { get; init; } = [];
+
+	/// <summary>What a standard type is for; null for any other type.</summary>
+	public StandardTypeGroup? Group { get; init; }
 }
 
 /// <summary>The types a map knows for its rooms.</summary>
@@ -42,15 +49,16 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 			.DistinctBy(type => type.Type, StringComparer.OrdinalIgnoreCase)];
 
 	/// <summary>
-	/// The types to offer for what the builder has typed. With nothing typed: the legend's, those of the map's rooms, then the
-	/// first type of each ground of the tile set. Otherwise every type or legend name with that text in it, and first the text
+	/// The types to offer for what the builder has typed. With nothing typed: the legend's, those of the map's rooms, the standard
+	/// types, then the types of the tile set's own, one for each ground. Otherwise every type or legend name with that text in it, and first the text
 	/// itself: Enter chooses the first, so it never swaps what was typed for a longer type.
 	/// </summary>
 	public IReadOnlyList<MapRoomTypeChoice> Matching(string? typed)
 	{
 		var text = (typed ?? "").Trim();
-		if (text.Length == 0) return [.. _known.Select(known => Choice(known.Type, known.Source)), .. Grounds()];
-		var found = _known.Concat(OfSet().Select(type => (Type: type, Source: MapRoomTypeSource.Set)))
+		if (text.Length == 0) return [.. _known.Select(known => Choice(known.Type, known.Source)), .. Standard(), .. Grounds()];
+		var found = _known.Concat(Unknown(StandardTypes.All.SelectMany(type => type.Words)).Select(type => (Type: type, Source: MapRoomTypeSource.Standard)))
+			.Concat(OfSet().Select(type => (Type: type, Source: MapRoomTypeSource.Set)))
 			.Select(type => Choice(type.Type, type.Source))
 			.Where(choice => Has(choice.Type) || choice.Entry is { } entry && Has(entry.Label)).ToList();
 		var exact = found.FirstOrDefault(choice => Same(choice.Type, text)) ?? Choice(text, MapRoomTypeSource.Typed);
@@ -59,22 +67,31 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 		bool Has(string name) => name.Contains(text, StringComparison.OrdinalIgnoreCase);
 	}
 
-	/// <summary>The types the tile set draws that neither the legend nor a room of the map has.</summary>
-	private IEnumerable<string> OfSet() => (set?.Grounds ?? []).SelectMany(Others).Distinct(StringComparer.OrdinalIgnoreCase);
+	/// <summary>The types the tile set draws that neither the legend nor a room of the map has, and that are not standard ones.</summary>
+	private IEnumerable<string> OfSet() => (set?.Grounds ?? []).SelectMany(Others).Where(type => StandardTypes.Of(type) is null).Distinct(StringComparer.OrdinalIgnoreCase);
+
+	private IEnumerable<MapRoomTypeChoice> Standard()
+	{
+		foreach (var type in StandardTypes.All)
+			if (Unknown([type.Name]).Any()) yield return Choice(type.Name, MapRoomTypeSource.Standard) with { Alike = [.. Unknown(type.Others)] };
+	}
 
 	private IEnumerable<MapRoomTypeChoice> Grounds()
 	{
 		var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (var ground in set?.Grounds ?? [])
-			if (Others(ground).Where(listed.Add).ToList() is [var first, .. var alike]) yield return Choice(first, MapRoomTypeSource.Set) with { Alike = alike };
+			if (Others(ground).Where(type => StandardTypes.Of(type) is null).Where(listed.Add).ToList() is [var first, .. var alike]) yield return Choice(first, MapRoomTypeSource.Set) with { Alike = alike };
 	}
 
-	private IEnumerable<string> Others(TileGroundDto ground) => ground.Types.Where(type => !_known.Any(known => Same(known.Type, type)));
+	private IEnumerable<string> Others(TileGroundDto ground) => Unknown(ground.Types);
+
+	private IEnumerable<string> Unknown(IEnumerable<string> types) => types.Where(type => !_known.Any(known => Same(known.Type, type)));
 
 	private MapRoomTypeChoice Choice(string type, MapRoomTypeSource source)
 	{
 		var entry = legend.FirstOrDefault(entry => Same(entry.Type, type));
-		return new(type, source, entry, _grounds is null ? null : MapPictureShelf.Drawn(_grounds, type, entry?.Tile, pictures));
+		return new(type, source, entry, _grounds is null ? null : MapPictureShelf.Drawn(_grounds, type, entry?.Tile, pictures))
+		{ Group = source == MapRoomTypeSource.Standard ? StandardTypes.Of(type)?.Group : null };
 	}
 
 	private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);

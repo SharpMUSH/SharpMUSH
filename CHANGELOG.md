@@ -158,6 +158,10 @@ Two version numbers matter:
   room copy the scene's owner sets it with `+scene/room/time 10:30pm`. A package gives the game a time of day in place of the
   real one by filling the new slot `engine/time-of-day`, as `time` does with its IC time. `+config time/ic-hours` sets how far
   the IC time is ahead of or behind UTC.
+- World maps have 42 standard room and terrain types, such as `field`, `city`, `smithy` and `kitchen`, that every tile set can
+  draw. A set without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. They
+  are the words the MUD client MudForge draws, and six more. Edit map lists them first, marked Ground, Town or Indoors, then
+  the words of the map's own tile set. See `help world standard types`.
 
 ### Changed
 

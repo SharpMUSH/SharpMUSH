@@ -63,6 +63,7 @@ public sealed class RoomPlan
 	private readonly HashSet<(int X, int Y)> _taken = [];
 	private readonly HashSet<string> _liquids;
 	private readonly HashSet<string> _outdoors;
+	private readonly IReadOnlyDictionary<string, string> _legend;
 	private readonly string _built;
 
 	/// <summary>The box of places the level takes.</summary>
@@ -74,10 +75,10 @@ public sealed class RoomPlan
 	/// <param name="without">Rooms to leave out of the picture; the others stay where they are.</param>
 	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null)
 	{
-		(_set, _key, _spec, _seed) = (set, key, set.Spec.Rooms!, seed);
+		(_set, _key, _spec, _seed, _legend) = (set, key, set.Spec.Rooms!, seed, legend);
 		_liquids = [.. set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
-		_built = set.Code(_spec.Room, null) is >= 0 and var code && code < set.Grounds.Count ? set.Spec.Grounds[code].Types[0] : _spec.Room;
+		_built = set.Code(_spec.Room, null) is >= 0 and var code && code < set.Grounds.Count ? Word(set.Spec.Grounds[code]) : _spec.Room;
 
 		var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 		foreach (var room in map.Rooms.DistinctBy(room => room.Id).OrderBy(room => CompassPlaces.Number(room.Id)))
@@ -138,6 +139,10 @@ public sealed class RoomPlan
 
 	// ---- what each room is
 
+	/// <summary>The type that gives a place the ground <paramref name="ground"/>: its first, but not one the map's legend draws as something else.</summary>
+	private string Word(TileGroundSpec ground) =>
+		ground.Types.FirstOrDefault(type => !_legend.ContainsKey(type)) ?? ground.Types[0];
+
 	private Room Drawn(MapRoomDto room, IReadOnlyDictionary<string, string> legend, int x, int y)
 	{
 		var (width, height) = (CompassPlaces.CellsOf(room, 0), CompassPlaces.CellsOf(room, 1));
@@ -153,9 +158,11 @@ public sealed class RoomPlan
 		if (_set.Code(type, asked) is not (>= 0 and var code) || code >= _set.Grounds.Count) return Of(_built, null, null);
 		var ground = _set.Spec.Grounds[code];
 		if (ground.Types.Count == 0) return Of(_built, null, null);
-		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(ground.Types[0], null, null);
+		// Indoors, the nearest a set has to a field may be the rock or wall its rooms are cut out of. Such a room is drawn as a plain one.
+		if (_spec.Indoors && asked is null && ground.Types.Contains(_spec.Around[0]) && !ground.Types.Contains(type)) return Of(_built, null, null);
+		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null);
 		var under = Ground(other => other.Id == ground.On) ?? _built;
-		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, ground.Types[0], null);
+		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null);
 		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look)));
 
 		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building);
@@ -182,7 +189,7 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>The first terrain type of the ground that <paramref name="which"/> picks; null when it has none.</summary>
-	private string? Ground(Func<TileGroundSpec, bool> which) => _set.Spec.Grounds.FirstOrDefault(which) is { Types: [var type, ..] } ? type : null;
+	private string? Ground(Func<TileGroundSpec, bool> which) => _set.Spec.Grounds.FirstOrDefault(which) is { Types.Count: > 0 } ground ? Word(ground) : null;
 
 	private Standing Named(TileSet.Cover cover, int chance) => new(new(_key, TileSet.PictureOf(cover), chance % cover.Spec.Variants + 1),
 		(double)cover.Width / _set.Side, (double)cover.Height / _set.Side);
