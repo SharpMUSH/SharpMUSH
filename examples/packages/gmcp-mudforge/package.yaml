@@ -434,8 +434,6 @@ objects:
         Your figure is drawn in your race and class. Another player sees them only if they may read those attributes on you; otherwise your figure is a human warrior.
 
         Staff choose what is shown: `+config gmcp-mudforge`.
-      LOCK`MUDFORGE`SETUP: |-
-        perm^config.admin
       HELP`MUDFORGE`SETUP: |-
         A room's ground, such as `forest`, `city` or `water`, comes from an attribute on the room. `+config gmcp/environment` says which attribute. If your game uses words MudForge does not know, see `+help mudforge terrains`.
 
@@ -473,8 +471,6 @@ objects:
         - Rock: `mountain rock lava`
         - Below ground: `cave underground catacomb sewer shadow crystal`
         - Sky: `air cloud`
-      LOCK`MUDFORGE`DRAW: |-
-        perm^config.admin
       HELP`MUDFORGE`DRAW: |-
         ``MUDFORGE`DRAW`` says how an object is drawn:
 
