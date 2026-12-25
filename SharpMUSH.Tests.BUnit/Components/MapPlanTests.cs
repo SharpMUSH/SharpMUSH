@@ -41,6 +41,24 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ThePreviewIsKeptUntilThePlanOrTheMapChanges()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		plan.Place("#10", 1, 1);
+		var first = plan.Preview();
+		await Assert.That(plan.Preview()).IsSameReferenceAs(first);
+
+		plan.Place("#10", 2, 3);
+		await Assert.That(plan.Preview().Rooms.Single().Position).IsEquivalentTo([2.0, 3.0, 0.0]);
+
+		plan.Drop(plan.Changes[0].Key);
+		await Assert.That(plan.Preview().Rooms.Single().Position).IsEquivalentTo([0.0, 0.0, 0.0]);
+
+		plan.Turn(Grid(Room("#11", "Pier", [4, 4, 0])));
+		await Assert.That(plan.Preview().Rooms.Single().Id).IsEqualTo("#11");
+	}
+
+	[Test]
 	public async Task ARoomOnAPictureIsPlacedByItsPoint()
 	{
 		var map = Grid(Room("#10", "Ford", [10, 10])) with { Map = new("#53", "Isle", MapKinds.Graph, null) };

@@ -81,7 +81,7 @@
 }
 
 /* On a map of joined places each stands alone on the sheet, with no neighbours to mark its edge. */
-.map-figure[data-ways] .map-place:not(.map-place--selected) {
+.map-figure[data-ways] .map-place {
 	stroke: color-mix(in srgb, var(--room-tone, var(--text-dim)) 70%, var(--surface));
 }
 
@@ -103,8 +103,8 @@
 	stroke: none;
 }
 
-.map-place--selected,
-.map-frame .map-figure[data-pictured] .map-place--selected {
+.map-place--selected {
+	fill: none;
 	stroke: var(--text);
 	stroke-width: 2.5;
 }
