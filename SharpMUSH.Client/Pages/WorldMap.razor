@@ -98,6 +98,16 @@
                 else if (_layout is null)
                 {
                     <EmptyState Failed="@(!_missing)" Icon="@(_missing ? Icons.Material.Outlined.WrongLocation : null)">@(_missing ? Loc["NavMapMissing"] : Loc["WidUnavailable"])</EmptyState>
+                    @if (_unread is { } unread)
+                    {
+                        <div class="map-unread">
+                            @if (Unapplied)
+                            {
+                                <p class="map-applied-note">@Loc["NavMapAppliedLeft"]</p>
+                            }
+                            <CapsuleButton Icon="@Icons.Material.Outlined.Refresh" OnClick="() => CarryOnAsync(unread)">@Loc["Retry"]</CapsuleButton>
+                        </div>
+                    }
                 }
                 else
                 {
@@ -415,7 +425,13 @@
     private MapBuilder? _builder;
 
     /// <summary>Changes planned and not yet applied, which nothing but this page holds.</summary>
-    private bool Unapplied => _editing && _plan?.Changes.Count > 0;
+    private bool Unapplied => _editing && _plan?.Changes.Count > 0 || _unread is { Plan: not null, Run.Left.Count: > 0 };
+
+    /// <summary>A plan that ran, and what was chosen on the map then.</summary>
+    private sealed record Ran(MapRun Run, MapPlan? Plan, int Level, string? Selected, IReadOnlyList<string> Group, (double X, double Y)? Cell);
+
+    /// <summary>The plan that ran last, while the map could not be read again since.</summary>
+    private Ran? _unread;
 
     private Task ReviewPlan() => _builder?.OpenReviewAsync() ?? Task.CompletedTask;
 
@@ -434,7 +450,7 @@
     }
 
     private Task<bool> ConfirmDiscardAsync() =>
-        Dialogs.ConfirmAsync(Loc, Loc["NavMapUnappliedTitle"], Loc["NavMapUnappliedBody", _plan!.Map.Map.Name],
+        Dialogs.ConfirmAsync(Loc, Loc["NavMapUnappliedTitle"], Loc["NavMapUnappliedBody", (_plan ?? _unread?.Plan)?.Map.Map.Name ?? ""],
             Loc["NavMapDiscard"]);
 
     /// <summary>What the builder is to do on the map while an item is being placed; null when none is.</summary>
@@ -596,6 +612,8 @@
         // The walls drawn or changed last may have been selected.
         _walls.Selected.Clear();
         _drawNote = null;
+        // Colours or an effect being tried were for the plan as it was.
+        (_tried, _triedEffect) = (null, null);
         return PlanChangedAsync(null);
     }
 
@@ -775,13 +793,20 @@
     }
 
     /// <summary>The plan ran, all of it or a part: read the map again and keep editing it from there, with the changes that did not run.</summary>
-    private async Task AppliedAsync(MapRun run)
+    private Task AppliedAsync(MapRun run) => CarryOnAsync(new(run, _plan, _level, _selected, [.. _group], _cell));
+
+    private async Task CarryOnAsync(Ran ran)
     {
-        var (applied, plan) = (run.Applied, _plan);
-        var (level, selected, group, cell) = (_level, _selected, _group.ToList(), _cell);
+        var (run, plan, level, selected, group, cell) = ran;
+        var applied = run.Applied;
         await LoadMapAsync();
         (_applied, _fit, _untouched) = (applied, false, false);
-        if (_layout is null) return;
+        if (_layout is null)
+        {
+            // The plan waits until the map can be read, unless the map is gone.
+            if (!_missing) _unread = ran;
+            return;
+        }
         if (_layout.Levels.Contains(level)) _level = level;
         StartEditing();
         if (plan is not null && run.Left.Count > 0)
@@ -1012,7 +1037,7 @@
 
     private async Task LoadMapAsync()
     {
-        (_layout, _selected, _missing, _applied) = (null, null, false, null);
+        (_layout, _selected, _missing, _applied, _unread) = (null, null, false, null, null);
         (_cells, _view, _place) = (null, null, null);
         (_pictures, _picturesOf) = (null, null);
         _viewTypes.Clear();

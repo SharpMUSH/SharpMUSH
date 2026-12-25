@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>De weg {0} verwijderen</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Schilder een plaats, of elke plaats in een vak, met een terreintype. Klik op de kaart om een plaats te kiezen.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Tot x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Toegepaste wijzigingen: {0} van {1}. Het spel beperkt hoe snel opdrachten verstuurd kunnen worden. De rest gaat over een paar seconden verder.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Wijzigingen toegepast: {0} van {1}. Het spel antwoordt niet. Opnieuw proberen gaat daar verder, en geen opdracht wordt twee keer uitgevoerd.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Wijzigingen toepassen: {0} van {1}</value>

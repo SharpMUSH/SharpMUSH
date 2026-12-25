@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Weg {0} entfernen</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Einen Ort oder jeden Ort in einem Rechteck mit einem Geländetyp malen. Auf die Karte klicken, um einen Ort zu wählen.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Bis x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Angewendete Änderungen: {0} von {1}. Das Spiel begrenzt, wie schnell Befehle gesendet werden können. Der Rest folgt in ein paar Sekunden.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Änderungen angewendet: {0} von {1}. Das Spiel antwortet nicht. Ein neuer Versuch macht dort weiter, und kein Befehl läuft zweimal.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Änderungen werden angewendet: {0} von {1}</value>

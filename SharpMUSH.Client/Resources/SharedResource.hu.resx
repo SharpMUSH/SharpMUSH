@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>A(z) {0} út eltávolítása</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Fess egy helyet, vagy egy téglalap minden helyét, egy tereptípussal. Kattints a térképre egy hely kiválasztásához.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>x-ig</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Alkalmazott módosítások: {0} / {1}. A játék korlátozza, milyen gyorsan küldhetők parancsok. A többi néhány másodperc múlva folytatódik.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Alkalmazott módosítások: {0} / {1}. A játék nem válaszol. Az újrapróbálás onnan folytatja, és egyik parancs sem fut le kétszer.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Módosítások alkalmazása: {0} / {1}</value>

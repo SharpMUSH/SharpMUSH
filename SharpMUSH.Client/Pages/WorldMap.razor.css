@@ -384,6 +384,13 @@
 	padding: 0 var(--space-5) var(--space-4);
 }
 
+.map-unread {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-3);
+}
+
 .map-applied-note:first-child {
 	padding-top: var(--space-4);
 }

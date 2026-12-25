@@ -6947,9 +6947,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Retirer le chemin {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Peignez un lieu, ou chaque lieu d’un rectangle, avec un type de terrain. Cliquez sur la carte pour choisir un lieu.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Jusqu’à x</value>
   </data>
@@ -11055,6 +11052,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Modifications appliquées : {0} sur {1}. Le jeu limite la vitesse d’envoi des commandes. Le reste continue dans quelques secondes.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Modifications appliquées : {0} sur {1}. Le jeu ne répond pas. Un nouvel essai reprend à cet endroit, et aucune commande n’est exécutée deux fois.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Application des modifications : {0} sur {1}</value>

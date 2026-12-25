@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>移除道路 {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>用地形类型绘制一个地点或方框内的所有地点。点击地图选择地点。</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>到 x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>已应用的更改：{0} / {1}。游戏限制发送命令的速度，其余的将在几秒后继续。</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>已应用更改：{0}/{1}。游戏没有响应。重试会从此处继续，任何命令都不会运行两次。</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>正在应用更改：{0} / {1}</value>

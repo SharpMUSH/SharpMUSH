@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Удалить путь {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Раскрасьте место или все места в прямоугольнике типом местности. Щёлкните по карте, чтобы выбрать место.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>До x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Применено изменений: {0} из {1}. Игра ограничивает скорость отправки команд. Остальные продолжатся через несколько секунд.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Применено изменений: {0} из {1}. Игра не отвечает. Новая попытка продолжит с этого места, и ни одна команда не выполнится дважды.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Применение изменений: {0} из {1}</value>

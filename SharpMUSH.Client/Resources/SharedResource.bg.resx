@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Премахни пътя {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Оцветете място или всички места в правоъгълник с тип терен. Щракнете върху картата, за да изберете място.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>До x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Приложени промени: {0} от {1}. Играта ограничава колко бързо се изпращат команди. Останалите продължават след няколко секунди.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Приложени промени: {0} от {1}. Играта не отговаря. „Опитай отново“ продължава оттам и никоя команда не се изпълнява два пъти.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Прилагане на промените: {0} от {1}</value>

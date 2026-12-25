@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Usuń drogę {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Pomaluj miejsce lub każde miejsce w prostokącie typem terenu. Kliknij mapę, aby wybrać miejsce.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Do x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Zastosowane zmiany: {0} z {1}. Gra ogranicza szybkość wysyłania poleceń. Reszta ruszy za kilka sekund.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Zastosowane zmiany: {0} z {1}. Gra nie odpowiada. Ponowna próba zaczyna od tego miejsca i żadne polecenie nie wykona się dwa razy.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Stosowanie zmian: {0} z {1}</value>

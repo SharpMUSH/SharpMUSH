@@ -1102,7 +1102,8 @@ public sealed partial class MapPlan(MapDto map)
 	public MapDto Preview()
 	{
 		var removed = _changes.Where(change => change.Kind == MapChangeKind.Remove).Select(change => change.Room).ToHashSet();
-		var rooms = Map.Rooms.Concat(_added.Values).Where(room => !removed.Contains(room.Id)).Select(Planned).Concat(_dug.Values).ToList();
+		var rooms = Map.Rooms.Concat(_added.Values).Where(room => !removed.Contains(room.Id)).Select(Planned)
+			.Concat(_dug.Values.Select(room => room with { Environment = room.Environment?.ToLowerInvariant() })).ToList();
 		var gone = _changes.Where(change => change.Kind == MapChangeKind.RemoveExit).Select(change => change.Room).ToHashSet();
 		var renamed = _changes.Where(change => change.Kind == MapChangeKind.RenameExit)
 			.ToDictionary(change => change.Room, change => change.Steps[0].Command[(change.Steps[0].Command.IndexOf('=') + 1)..]);
@@ -1467,7 +1468,7 @@ public sealed record MapApplied(string Title, MapAppliedState State, string? Err
 /// <summary>How applying a plan went.</summary>
 /// <param name="Applied">The result of each change, in the order they run.</param>
 /// <param name="Made">The objid of each room that was dug, by its key in the plan.</param>
-/// <param name="Left">The keys of the changes that did not run, which stay planned.</param>
+/// <param name="Left">The keys of the changes that did not run, or not to their end, which stay planned.</param>
 public sealed record MapRun(IReadOnlyList<MapApplied> Applied, IReadOnlyDictionary<string, string> Made, IReadOnlySet<string> Left);
 
 public enum MapAppliedState

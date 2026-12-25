@@ -378,6 +378,7 @@ internal static class EngineRegistration
 		services.AddSingleton<DebugTraces>();
 		services.Configure<PortalCommandOptions>(configuration.GetSection(PortalCommandOptions.Section));
 		services.AddSingleton<IPortalCommandService, PortalCommandService>();
+		services.AddSingleton<PortalBatchRuns>();
 		services.AddSingleton<IWarningService, WarningService>();
 		services.AddSingleton<IChannelMessageIdSource, ChannelMessageIdSource>();
 		services.AddSingleton<IPageLogService, PageLogService>();

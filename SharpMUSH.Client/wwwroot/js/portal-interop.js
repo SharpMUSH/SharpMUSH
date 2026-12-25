@@ -308,16 +308,30 @@
                 picture: figure.getAttribute("data-picture") ? numbers(figure.getAttribute("data-picture")) : null,
                 // A room's button is drawn in from its box by data-inset pixels: the box, not the button, meets the edge.
                 inset: Number(figure.getAttribute("data-inset")) || 0,
-                // The other rooms chosen with this one go along.
-                along: !handle && el.getAttribute("aria-pressed") === "true"
-                    ? Array.prototype.filter.call(frame.querySelectorAll('.map-room--selected[data-map-drag]'), function (other) { return other !== el; }) : [],
+                // The other rooms chosen with this one go along, but for those with no place on the map yet.
+                along: !handle && el.getAttribute("aria-pressed") === "true" && !el.hasAttribute("data-map-unplaced")
+                    ? Array.prototype.filter.call(frame.querySelectorAll('.map-room--selected[data-map-drag]'), function (other) { return other !== el && !other.hasAttribute("data-map-unplaced"); }) : [],
                 origin: numbers(figure.getAttribute("data-origin"))
             };
+            drag.reach = reach([el].concat(drag.along), drag.inset);
             if (handle) e.preventDefault();
             window.addEventListener("pointermove", onPointerMove);
             window.addEventListener("pointerup", onPointerUp);
             window.addEventListener("pointercancel", cancel);
             window.addEventListener("keydown", onEscape, true);
+        }
+
+        // The box around the rooms that move, whose sides stop at the picture's edge: a room with a size counts whole, a point
+        // (a room with none) by its middle.
+        function reach(rooms, inset) {
+            var box = [Infinity, Infinity, -Infinity, -Infinity];
+            rooms.forEach(function (room) {
+                var point = room.getAttribute("data-map-drag") === "point";
+                var inX = point ? room.offsetWidth / 2 : -inset, inY = point ? room.offsetHeight / 2 : -inset;
+                box = [Math.min(box[0], room.offsetLeft + inX), Math.min(box[1], room.offsetTop + inY),
+                    Math.max(box[2], room.offsetLeft + room.offsetWidth - inX), Math.max(box[3], room.offsetTop + room.offsetHeight - inY)];
+            });
+            return box;
         }
 
         function snap(value) {
@@ -328,17 +342,16 @@
         function shaped(dx, dy) {
             var b = drag.box, left = b.left, top = b.top, right = b.left + b.width, bottom = b.top + b.height;
             var p = drag.picture, i = drag.point ? 0 : drag.inset;
-            if (p) p = [p[0] + i, p[1] + i, p[2] - 2 * i, p[3] - 2 * i];
             if (!drag.corner) {
                 dx = snap(dx); dy = snap(dy);
                 if (p) {
-                    // A box stays inside the picture; a point (a room with no size) keeps its middle inside.
-                    var halfW = drag.point ? b.width / 2 : 0, halfH = drag.point ? b.height / 2 : 0;
-                    dx = Math.min(Math.max(dx, p[0] - halfW - left), p[0] + p[2] + halfW - right);
-                    dy = Math.min(Math.max(dy, p[1] - halfH - top), p[1] + p[3] + halfH - bottom);
+                    // Rooms that move together stop together at the picture's edge.
+                    dx = Math.min(Math.max(dx, p[0] - drag.reach[0]), p[0] + p[2] - drag.reach[2]);
+                    dy = Math.min(Math.max(dy, p[1] - drag.reach[1]), p[1] + p[3] - drag.reach[3]);
                 }
                 return { left: left + dx, top: top + dy, width: b.width, height: b.height, dx: dx, dy: dy };
             }
+            if (p) p = [p[0] + i, p[1] + i, p[2] - 2 * i, p[3] - 2 * i];
             var c = drag.corner, min = Math.max(8, drag.snap);
             if (c.indexOf("w") >= 0) left = Math.min(left + snap(dx), right - min);
             else right = Math.max(right + snap(dx), left + min);

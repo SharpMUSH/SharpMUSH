@@ -110,7 +110,14 @@
         Show(_stroke);
     }
 
-    private Task UpAsync(PointerEventArgs e) => _stroke is null || e.PointerId != _pointer ? Task.CompletedTask : FinishAsync(e);
+    private Task UpAsync(PointerEventArgs e)
+    {
+        if (_stroke is null || e.PointerId != _pointer) return Task.CompletedTask;
+        // The button can come up a little past the last move.
+        var (x, y) = At(e);
+        _stroke.To(x, y);
+        return FinishAsync(e);
+    }
 
     private async Task FinishAsync(PointerEventArgs e)
     {
@@ -131,7 +138,9 @@
             if (_stroke is not null) _label = stroke.Extent is var (across, up) ? $"{across} × {up}" : places.Count > 1 ? places.Count.ToString("N0", CultureInfo.CurrentCulture) : null;
             return;
         }
-        var rooms = stroke.Rooms().Select(id => Layout.Rooms[id]).ToList();
+        // A room with no place is where the strip below the level draws it.
+        var drawn = Layout.On(Level).Concat(Layout.Unplaced(Level)).ToDictionary(room => room.Room.Id);
+        var rooms = stroke.Rooms().Where(drawn.ContainsKey).Select(id => drawn[id]).ToList();
         if (Tool.Shape is MapDrawShape.Choose or MapDrawShape.Connect || Layout.IsGraph)
         {
             _boxes = [.. rooms.Select(room => (room.X, room.Y, room.Width, room.Height))];

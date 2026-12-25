@@ -51,6 +51,21 @@ public class DeclaredLocaleCoverageTests
 			.Because("staff strings are the bulk of the resx; if this flips, the split has been mis-derived");
 	}
 
+	/// <summary>Of two texts under one key the build keeps the first, and keys are compared without case.</summary>
+	[Test]
+	public async Task No_resource_file_holds_a_key_twice()
+	{
+		var twice = Directory.EnumerateFiles(ClientSource.ResourcesRoot, "SharedResource*.resx")
+			.SelectMany(file => System.Xml.Linq.XDocument.Load(file).Root!.Elements("data")
+				.GroupBy(data => (string)data.Attribute("name")!, StringComparer.OrdinalIgnoreCase)
+				.Where(key => key.Count() > 1)
+				.Select(key => $"{Path.GetFileName(file)}: {key.Key}"))
+			.ToList();
+
+		await Assert.That(Directory.EnumerateFiles(ClientSource.ResourcesRoot, "SharedResource*.resx").Count()).IsEqualTo(PortalLocales.Codes.Count);
+		await Assert.That(twice).IsEmpty();
+	}
+
 	[Test]
 	[MethodDataSource(nameof(TranslatedLocales))]
 	public async Task A_declared_locale_ships_a_satellite_assembly(string tag)

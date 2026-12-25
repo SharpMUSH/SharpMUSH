@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Remover o caminho {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Pinte um lugar, ou cada lugar de uma caixa, com um tipo de terreno. Clique no mapa para escolher um lugar.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Até x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Alterações aplicadas: {0} de {1}. O jogo limita a velocidade de envio de comandos. O restante continua em alguns segundos.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Alterações aplicadas: {0} de {1}. O jogo não responde. Uma nova tentativa continua daí, e nenhum comando é executado duas vezes.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Aplicando alterações: {0} de {1}</value>

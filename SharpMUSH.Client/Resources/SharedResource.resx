@@ -17631,6 +17631,9 @@
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Changes applied: {0} of {1}. The game limits how fast commands can be sent. The rest continue in a few seconds.</value>
   </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Changes applied: {0} of {1}. The game does not answer. Try again carries on from there, and no command runs twice.</value>
+  </data>
   <data name="NavMapApplyStop" xml:space="preserve">
     <value>Stop</value>
   </data>

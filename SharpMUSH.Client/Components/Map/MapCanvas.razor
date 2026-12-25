@@ -285,7 +285,7 @@
                         style="@Box(room) @MapLegendStyle.Style(Kind(room))" aria-pressed="@(Chosen(room) ? "true" : "false")"
                         aria-label="@Label(room, here)" aria-describedby="@(movable ? HintId : null)"
                         aria-keyshortcuts="@(movable ? MoveKeys : null)"
-                        data-room-id="@room.Room.Id" data-map-drag="@(movable ? (Layout.IsGraph && room.Room.Size is null ? "point" : "box") : null)"
+                        data-room-id="@room.Room.Id" data-map-drag="@(movable ? (Layout.IsGraph && room.Room.Size is null ? "point" : "box") : null)" data-map-unplaced="@(movable && !room.Placed ? "true" : null)"
                         title="@room.Room.Name" @onclick="e => ClickAsync(room, e)"
                         @key="room.Room.Id" @ref="_buttons[room.Room.Id]">
                     @if (Kind(room) is { } kind)
@@ -914,7 +914,7 @@
             var (toX, toY) = Layout.PlaceAt(centreX + x / Zoom, centreY + y / Zoom);
             return await MoveItemAsync(item, toX, toY);
         }
-        if (Group.Contains(id)) await OnMoveGroup.InvokeAsync(Layout.IsGraph ? (x / Zoom, y / Zoom) : (Math.Round(x / Zoom / MapLayout.Cell), -Math.Round(y / Zoom / MapLayout.Cell)));
+        if (Together(id)) await OnMoveGroup.InvokeAsync(Layout.IsGraph ? (x / Zoom, y / Zoom) : (Math.Round(x / Zoom / MapLayout.Cell), -Math.Round(y / Zoom / MapLayout.Cell)));
         else if (Room(id) is { } room) await ReshapeAsync(room, Layout.Moved(room, x / Zoom, y / Zoom));
         return null;
     }
@@ -942,7 +942,7 @@
             var (stepX, stepY) = Layout.Step(dx, dy, big);
             return resize ? null : await MoveItemAsync(item, item.X + stepX, item.Y + stepY);
         }
-        if (Group.Contains(id))
+        if (Together(id))
         {
             var step = Layout.IsGraph ? MapLayout.PictureStep * (big ? 5 : 1) : 1;
             if (!resize) await OnMoveGroup.InvokeAsync((dx * step, Layout.IsGraph ? dy * step : -dy * step));
@@ -986,6 +986,9 @@
         StateHasChanged();
         return Task.CompletedTask;
     }
+
+    /// <summary>Moving the room <paramref name="id"/> moves the rooms chosen with it. One with no place yet is placed by itself.</summary>
+    private bool Together(string id) => Group.Contains(id) && Layout.Rooms.TryGetValue(id, out var room) && room.Placed;
 
     /// <summary>Whether a builder may move <paramref name="room"/> on the map: theirs, a room, and not standing on a place.</summary>
     private bool Movable(MapPlacement room) => Editing && room.Room.Editable && !room.Region && !room.Room.OnPlace;

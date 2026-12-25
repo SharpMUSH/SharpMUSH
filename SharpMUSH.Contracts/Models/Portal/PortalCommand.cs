@@ -95,8 +95,15 @@ public sealed partial record PortalCommandStep(string Command, string Result, st
 /// does not wait for the network between any two. Each is a queue entry of its own.
 /// </summary>
 /// <param name="Character">Optional. The objid of the character the caller means to act as; see <see cref="PortalCommandRequest.Character"/>.</param>
-public sealed record PortalCommandBatchRequest(IReadOnlyList<PortalCommandStep> Steps, string? Character = null)
+/// <param name="Id">
+/// Optional. A name of the caller's own for this batch, such as a GUID. Sending the same batch again under it, after an answer that never
+/// arrived, runs only the commands that have not run, and answers for all of them. The server remembers it for ten minutes, until it restarts.
+/// </param>
+public sealed record PortalCommandBatchRequest(IReadOnlyList<PortalCommandStep> Steps, string? Character = null, string? Id = null)
 {
+	/// <summary>The longest <see cref="Id"/>.</summary>
+	public const int MaxIdLength = 64;
+
 	/// <summary>The most commands one request may hold.</summary>
 	public const int MaxSteps = 100;
 }

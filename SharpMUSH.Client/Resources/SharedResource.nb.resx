@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Fjern veien {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Mal et sted, eller hvert sted i en boks, med en terrengtype. Klikk på kartet for å velge et sted.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Til x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Endringer som er brukt: {0} av {1}. Spillet begrenser hvor raskt kommandoer kan sendes. Resten fortsetter om noen sekunder.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Endringer tatt i bruk: {0} av {1}. Spillet svarer ikke. Et nytt forsøk fortsetter derfra, og ingen kommando kjøres to ganger.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Bruker endringer: {0} av {1}</value>

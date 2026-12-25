@@ -22,7 +22,7 @@ namespace SharpMUSH.Server.Controllers;
 ///
 /// Routes:
 ///   POST /api/commands        — { command, result?, character? } → { output, result, truncated }
-///   POST /api/commands/batch  — { steps: [{ command, result, expect, keep? }], character? } → { answers, refused, busy }
+///   POST /api/commands/batch  — { steps: [{ command, result, expect, keep? }], character?, id? } → { answers, refused, busy }
 ///   POST /api/commands/eval   — { expression, arguments?, object?, character? } → { output, result, truncated }
 ///
 /// It acts as the character the session is bound to, whatever character a terminal in the same tab
@@ -45,6 +45,7 @@ namespace SharpMUSH.Server.Controllers;
 [Authorize(Policy = DelegatedPolicies.Commands)]
 public class CommandsController(
 	IPortalCommandService commands,
+	PortalBatchRuns batches,
 	IVisibleWorldProjection projection,
 	IMediator mediator,
 	IPermissionService permissions,
@@ -93,6 +94,7 @@ public class CommandsController(
 	/// <summary>
 	/// Runs commands one after another and stops after the first whose result is not as expected. The first refusal is answered as
 	/// <see cref="Run"/> answers it; a later one is reported beside the answers of the commands that ran.
+	/// A batch sent again under its id goes on after the last command that ran.
 	/// </summary>
 	[HttpPost("batch")]
 	public async Task<ActionResult<PortalCommandBatchResponse>> RunBatch([FromBody] PortalCommandBatchRequest request, CancellationToken ct)
@@ -102,23 +104,37 @@ public class CommandsController(
 		if (steps.Any(step => step is null || string.IsNullOrWhiteSpace(step.Command) || string.IsNullOrWhiteSpace(step.Result)))
 			return BadRequest("Each command of a batch needs a result expression.");
 
-		var answers = new List<PortalCommandResponse>();
-		var kept = new Dictionary<string, string>(StringComparer.Ordinal);
-		foreach (var step in steps)
+		if (request.Id?.Length > PortalCommandBatchRequest.MaxIdLength)
+			return BadRequest($"The id of a batch may be at most {PortalCommandBatchRequest.MaxIdLength} characters.");
+
+		var run = batches.Of(User.GetCapabilityActor()?.AccountId, request);
+		if (!run.Steps.SequenceEqual(steps)) return BadRequest("Another batch was sent under this id.");
+		await run.Gate.WaitAsync(ct);
+		try
 		{
-			var answered = await Run(new PortalCommandRequest(PortalCommandStep.Resolve(step.Command, kept), PortalCommandStep.Resolve(step.Result, kept), request.Character), ct);
-			if (answered.Value is not { } answer)
+			while (!run.Ended)
 			{
-				if (answers.Count == 0) return answered.Result!;
-				var refusal = answered.Result as ObjectResult;
-				return new PortalCommandBatchResponse(answers, (refusal?.Value as ProblemDetails)?.Detail ?? refusal?.Value as string ?? "The command was not run.",
-					refusal?.StatusCode == StatusCodes.Status429TooManyRequests);
+				ct.ThrowIfCancellationRequested();
+				var step = steps[run.Answers.Count];
+				// A command that has started is waited for even when the caller is gone: whether it ran must be known if the batch is sent again.
+				var answered = await Run(new PortalCommandRequest(PortalCommandStep.Resolve(step.Command, run.Kept), PortalCommandStep.Resolve(step.Result, run.Kept), request.Character),
+					CancellationToken.None);
+				if (answered.Value is not { } answer)
+				{
+					if (run.Answers.Count == 0) return answered.Result!;
+					var refusal = answered.Result as ObjectResult;
+					return new PortalCommandBatchResponse([.. run.Answers], (refusal?.Value as ProblemDetails)?.Detail ?? refusal?.Value as string ?? "The command was not run.",
+						refusal?.StatusCode == StatusCodes.Status429TooManyRequests);
+				}
+				run.Answers.Add(answer);
+				if (step.Keep is { } name && step.Worked(answer.Result)) run.Kept[name] = answer.Result!.Trim();
 			}
-			answers.Add(answer);
-			if (!step.Worked(answer.Result)) break;
-			if (step.Keep is { } name) kept[name] = answer.Result!.Trim();
+			return new PortalCommandBatchResponse([.. run.Answers]);
 		}
-		return new PortalCommandBatchResponse(answers);
+		finally
+		{
+			run.Gate.Release();
+		}
 	}
 
 	[HttpPost("eval")]

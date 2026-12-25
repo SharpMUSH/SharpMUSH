@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Ukloni put {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Obojite mjesto, ili svako mjesto u pravokutniku, vrstom terena. Kliknite kartu za odabir mjesta.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Do x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Primijenjene promjene: {0} od {1}. Igra ograničava brzinu slanja naredbi. Ostatak se nastavlja za nekoliko sekundi.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Primijenjene promjene: {0} od {1}. Igra ne odgovara. Ponovni pokušaj nastavlja odande i nijedna se naredba ne izvršava dvaput.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Primjena promjena: {0} od {1}</value>

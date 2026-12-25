@@ -125,6 +125,15 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>How many commands of the next batch run before the game refuses more for coming too fast; null for all.</summary>
 	public int? BusyAfter { get; set; }
 
+	/// <summary>How many times from now a batch runs, or has run, and its answer is lost on the way.</summary>
+	public int AnswersLost { get; set; }
+
+	/// <summary>The answers of the batches that ran, by the id they were sent under.</summary>
+	private readonly Dictionary<string, PortalCommandBatchResponse> _ran = [];
+
+	/// <summary>Whether <c>api/maps/55</c> answers 500.</summary>
+	public bool WorksFail { get; set; }
+
 	/// <summary>What <c>api/maps/here</c> answers; null answers 404.</summary>
 	public MapHereDto? Here { get; set; }
 
@@ -308,6 +317,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		{
 			var sent = (await request.Content.ReadFromJsonAsync<PortalCommandBatchRequest>(cancellationToken))!;
 			Batches.Add(sent.Steps.Count);
+			if (_ran.TryGetValue(sent.Id!, out var known)) return Answered(known);
 			var answers = new List<PortalCommandResponse>();
 			var kept = new Dictionary<string, string>();
 			foreach (var step in sent.Steps)
@@ -324,8 +334,11 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 				if (!step.Worked(read)) break;
 				if (step.Keep is { } name) kept[name] = read!;
 			}
-			return Json(new PortalCommandBatchResponse(answers));
+			return Answered(_ran[sent.Id!] = new(answers));
+
+			HttpResponseMessage Answered(PortalCommandBatchResponse response) => AnswersLost-- > 0 ? throw new HttpRequestException("The connection was closed.") : Json(response);
 		}
+		if (path == "api/maps/55" && WorksFail) return new(HttpStatusCode.InternalServerError);
 		if (path == "api/maps/62/cells")
 		{
 			var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
@@ -1554,6 +1567,31 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task UndoingAPaletteEditPutsTheColoursBackOnTheMap()
+	{
+		Arrange();
+		(_api.WildsEditable, _api.WildsTiles) = (true, Tiles("land/overworld"));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		await Press(cut, "NavMapEdit");
+		var before = cut.FindComponent<MapCanvas>().Instance.Palette;
+		await TabAsync(cut, "Map");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+		var name = cut.FindAll(".map-settings label").First(label => label.TextContent.Contains("NavMapPaletteName")).GetAttribute("for");
+		await cut.Find($"#{name}").InputAsync("Blood Moon!");
+		await Press(cut, "NavMapPaletteNew");
+		cut.WaitForAssertion(() => cut.Find(".map-palette"));
+		await cut.FindAll(".map-palette input[type=range]")[0].ChangeAsync("-30");
+		await Assert.That(cut.FindComponent<MapCanvas>().Instance.Palette).IsNotEqualTo(before);
+
+		for (var undo = Undo(); !undo.HasAttribute("disabled"); undo = Undo()) await undo.ClickAsync();
+
+		await Assert.That(cut.FindComponent<MapCanvas>().Instance.Palette).IsEqualTo(before);
+
+		AngleSharp.Dom.IElement Undo() => cut.Find("[aria-label=NavMapUndo]");
+	}
+
+	[Test]
 	public async Task APaletteThatCannotBeReadSaysWhy()
 	{
 		Arrange();
@@ -1908,7 +1946,8 @@ public class WorldMapPageTests : TrackingBunitContext
 			ShiftKey = shift,
 		};
 		await cut.Find(".map-draw").TriggerEventAsync("onpointerdown", At(from, 1));
-		await cut.Find(".map-draw").TriggerEventAsync("onpointermove", At(to, 1));
+		// The last move the page hears of can be short of where the button comes up.
+		await cut.Find(".map-draw").TriggerEventAsync("onpointermove", At((from.X + Math.Sign(to.X - from.X), from.Y + Math.Sign(to.Y - from.Y)), 1));
 		await cut.Find(".map-draw").TriggerEventAsync("onpointerup", At(to, 0));
 	}
 
@@ -1978,7 +2017,71 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.Find(".map-applied--failed"));
 
 		await Assert.That(cut.FindAll(".map-applied--failed").Count).IsEqualTo(1);
-		await Assert.That(cut.Find(".map-editbar-count").TextContent).IsEqualTo("NavMapChangesWaiting(2)").Because("the first room was dug, though its exit failed, and is not dug again");
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).IsNotEqualTo("NavMapChangesWaiting(0)");
+		var left = cut.FindComponent<MapCanvas>().Instance.Layout.Map;
+		await Assert.That(left.Rooms.Where(room => room.Id.StartsWith("new:", StringComparison.Ordinal)).Count()).IsEqualTo(2).Because("the first room was dug, though its exit failed, and is not dug again");
+		await Assert.That(left.Exits.Any(exit => exit.Id.StartsWith("join:", StringComparison.Ordinal) && exit.Source == "#10")).IsTrue().Because("its exit is still to be opened");
+	}
+
+	private async Task<(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> Cut, int Steps)> ApplyThreeAsync()
+	{
+		var cut = await EditWorksAsync();
+		await Tool(cut, "NavMapDrawPath");
+		await DrawAsync(cut, (1, 0), (3, 0));
+		await Press(cut, "NavMapReview");
+		var plan = cut.FindComponent<MapReview>().Instance.Plan;
+		var steps = plan.Changes.Sum(change => change.Steps.Count);
+		await Click(cut, $"NavMapApply({plan.Changes.Count})");
+		return (cut, steps);
+	}
+
+	[Test]
+	public async Task ALostAnswerIsAskedForAgainAndNothingRunsTwice()
+	{
+		_api.AnswersLost = 2;
+
+		var (cut, steps) = await ApplyThreeAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-applied"));
+
+		await Assert.That(_api.Batches).IsEquivalentTo([steps, steps, steps]);
+		await Assert.That(_api.Commands.Count).IsEqualTo(steps);
+		await Assert.That(cut.FindAll(".map-applied--done").Count).IsEqualTo(3);
+	}
+
+	[Test]
+	public async Task WhenTheGameStaysSilentTheBuilderTriesAgainFromThere()
+	{
+		_api.AnswersLost = 6;
+
+		var (cut, steps) = await ApplyThreeAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-review-progress [role=status]").TextContent.Contains("NavMapApplyLost"));
+		cut.WaitForState(() => cut.Find(".map-review-progress [role=status]").TextContent.Contains("NavMapApplyLost"));
+		await cut.FindAll(".map-review-progress button").Single(button => button.TextContent.Trim() == "Retry").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-applied"));
+
+		await Assert.That(_api.Commands.Count).IsEqualTo(steps);
+		await Assert.That(cut.FindAll(".map-applied--done").Count).IsEqualTo(3);
+	}
+
+	[Test]
+	public async Task ThePlanWaitsWhileTheMapCannotBeReadAgain()
+	{
+		(_api.OpenReads, _api.WorksFail) = ("0", false);
+		var cut = await EditWorksAsync();
+		await Tool(cut, "NavMapDrawPath");
+		await DrawAsync(cut, (1, 0), (3, 0));
+		await Press(cut, "NavMapReview");
+		_api.WorksFail = true;
+		await Click(cut, $"NavMapApply({cut.FindComponent<MapReview>().Instance.Plan.Changes.Count})");
+		cut.WaitForAssertion(() => cut.Find(".map-unread"));
+		await Assert.That(cut.Find(".map-unread").TextContent).Contains("NavMapAppliedLeft");
+
+		_api.WorksFail = false;
+		await cut.Find(".map-unread button").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-editbar-count"));
+		await Assert.That(RoomNames(cut).Length).IsEqualTo(WorldMapApiHandler.WorksMap.Rooms.Count + 3);
+		await Assert.That(_api.Commands.Count(command => command.StartsWith("@dig ", StringComparison.Ordinal))).IsEqualTo(1);
 	}
 
 	[Test]

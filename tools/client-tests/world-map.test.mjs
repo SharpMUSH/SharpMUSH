@@ -451,6 +451,26 @@ test('the other chosen rooms go along with a chosen room that is dragged', () =>
     assert.deepEqual(dotNet.calls, [['Dragged', '#1', 0, 96]]);
 });
 
+test('rooms dragged together stop together at the edge of the picture', () => {
+    const map = load();
+    const dotNet = asyncRecorder();
+    const { el, els } = editFrame([
+        { id: '#1', left: 100, top: 100, width: 80, height: 60, chosen: true, attrs: { 'data-map-drag': 'box' } },
+        { id: '#2', left: 400, top: 100, width: 80, height: 60, chosen: true, attrs: { 'data-map-drag': 'box' } },
+        { id: '#3', left: 0, top: 600, width: 80, height: 60, chosen: true, attrs: { 'data-map-drag': 'box', 'data-map-unplaced': 'true' } },
+    ], { 'data-snap': '0', 'data-picture': '0,0,500,300' });
+    map.mapEdit(el, dotNet);
+
+    el.fire('pointerdown', event({ button: 0, pointerId: 1, clientX: 120, clientY: 120, target: els[0] }));
+    map.window.fire('pointermove', event({ pointerId: 1, clientX: 220, clientY: 90 }));
+    assert.equal(els[0].style.left, '120px', 'the second room has 20 pixels left');
+    assert.equal(els[1].style.transform, 'translate(20px,-30px)');
+    assert.equal(els[2].style.transform, undefined, 'a room with no place does not move');
+    map.window.fire('pointerup', event({ pointerId: 1 }));
+
+    assert.deepEqual(dotNet.calls, [['Dragged', '#1', 20, -30]]);
+});
+
 test('a second finger during a drag is a pinch: the room goes back and nothing is planned', () => {
     const map = load();
     const dotNet = asyncRecorder();

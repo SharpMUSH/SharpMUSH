@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Elimină drumul {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Pictează un loc, sau fiecare loc dintr-un dreptunghi, cu un tip de teren. Fă clic pe hartă pentru a alege un loc.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Până la x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Modificări aplicate: {0} din {1}. Jocul limitează viteza cu care se trimit comenzi. Restul continuă în câteva secunde.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Modificări aplicate: {0} din {1}. Jocul nu răspunde. O nouă încercare continuă de acolo și nicio comandă nu rulează de două ori.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Se aplică modificările: {0} din {1}</value>

@@ -1352,6 +1352,52 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ARoomThatWasDugInPartIsFinishedAndNotDugAgain()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var dug = plan.DigCells(Drawn(plan), 0, [(1, 0), (2, 0)], false, "Pier #");
+		plan.SetRoomType(dug[0], "dock");
+		plan.Describe(dug[0], "Tarred planks.");
+		var all = plan.Changes.Select(change => change.Key).ToHashSet();
+		var made = new Dictionary<string, string> { [dug[0]] = "#90:17" };
+
+		var bare = plan.Left(Grid(Room("#10", "Quay", [0, 0, 0])), made, all);
+		var placed = plan.Left(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#90", "Pier 1", [1, 0, 0])), made, all);
+
+		await Assert.That(bare.Changes.Select(change => change.Kind)).IsEquivalentTo(
+			[MapChangeKind.Add, MapChangeKind.Place, MapChangeKind.RoomType, MapChangeKind.Join, MapChangeKind.Describe, MapChangeKind.Dig]);
+		await Assert.That(placed.Changes.Select(change => change.Kind)).IsEquivalentTo(
+			[MapChangeKind.RoomType, MapChangeKind.Join, MapChangeKind.Describe, MapChangeKind.Dig]).Because("it is on the map, in its place");
+		await Assert.That(placed.Changes[1].Steps[0].Command).IsEqualTo("@open East;e=#90,West;w,#10");
+		await Assert.That(bare.Preview().Rooms.Single(room => room.Id == "#90").Position).IsEquivalentTo([1.0, 0, 0]);
+	}
+
+	[Test]
+	public async Task ATypeIsDrawnTheSameOnARoomThePlanDigs()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var pier = plan.Dig("Pier", 1, 0, 0, "#10", "East;e", null);
+
+		plan.SetRoomType(pier, "Forest");
+
+		await Assert.That(plan.Preview().Rooms.Single(room => room.Id == pier).Environment).IsEqualTo("forest");
+	}
+
+	[Test]
+	public async Task ARoomWithNoPlaceDoesNotHoldTheOthersBackOnAPicture()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Ford", [100, 100]), Room("#11", "Shed", null)) with
+		{
+			Map = new("#53", "Isle", MapKinds.Graph, null),
+			Backdrop = "/isle.png",
+			Size = [500, 300],
+		});
+
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, -40, -20)).IsTrue();
+		await Assert.That(plan.Preview().Rooms[0].Position).IsEquivalentTo([60.0, 80]);
+	}
+
+	[Test]
 	public async Task ARoomTypeIsSetOnTheRoomAndOnARoomThePlanDigs()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));

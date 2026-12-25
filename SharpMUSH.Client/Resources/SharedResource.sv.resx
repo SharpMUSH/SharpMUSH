@@ -7633,9 +7633,6 @@
   <data name="NavMapPlanUnlink" xml:space="preserve">
     <value>Ta bort vägen {0}</value>
   </data>
-  <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Måla en plats, eller varje plats i en ruta, med en terrängtyp. Klicka på kartan för att välja en plats.</value>
-  </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>Till x</value>
   </data>
@@ -11741,6 +11738,9 @@
   </data>
   <data name="NavMapApplyWaiting" xml:space="preserve">
     <value>Tillämpade ändringar: {0} av {1}. Spelet begränsar hur snabbt kommandon kan skickas. Resten fortsätter om några sekunder.</value>
+  </data>
+  <data name="NavMapApplyLost" xml:space="preserve">
+    <value>Ändringar tillämpade: {0} av {1}. Spelet svarar inte. Ett nytt försök fortsätter därifrån, och inget kommando körs två gånger.</value>
   </data>
   <data name="NavMapApplying" xml:space="preserve">
     <value>Tillämpar ändringar: {0} av {1}</value>

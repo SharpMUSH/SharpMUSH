@@ -86,16 +86,17 @@ public sealed partial class MapPlan
 
 	/// <summary>
 	/// The changes that are left when the plan ran only in part, as a plan on <paramref name="map"/>, the map read again since. A room that was
-	/// dug is that room from here on.
+	/// dug is that room from here on, and what its digging did not get to is planned for it.
 	/// </summary>
 	/// <param name="made">The objid of each room that was dug, by its key in this plan.</param>
-	/// <param name="left">The keys of the changes that did not run.</param>
+	/// <param name="left">The keys of the changes that did not run, or not to their end.</param>
 	public MapPlan Left(MapDto map, IReadOnlyDictionary<string, string> made, IReadOnlySet<string> left)
 	{
 		var plan = new MapPlan(map) { _next = _next };
 		plan.Restore(Now());
-		plan._changes.RemoveAll(change => !left.Contains(change.Key));
-		foreach (var key in _dug.Keys.Where(key => !left.Contains(key)))
+		var begun = _dug.Keys.Where(key => left.Contains(key) && made.ContainsKey(key)).ToList();
+		plan._changes.RemoveAll(change => !left.Contains(change.Key) || begun.Contains(change.Key));
+		foreach (var key in _dug.Keys.Where(key => !left.Contains(key) || begun.Contains(key)))
 		{
 			plan._dug.Remove(key);
 			plan._dugExits.Remove(key);
@@ -115,8 +116,31 @@ public sealed partial class MapPlan
 				var other => other,
 			};
 		}
+		var after = plan._changes.ToList();
+		plan._changes.Clear();
+		foreach (var key in begun) Finish(key, Real(key));
+		plan._changes.AddRange(after);
 		plan._kept = plan.Now();
 		return plan;
+
+		// Plans what the room that key became still lacks, going by the map as it is.
+		void Finish(string key, string room)
+		{
+			var (dug, (from, to, back)) = (_dug[key], _dugExits[key]);
+			var stored = map.Rooms.FirstOrDefault(there => there.Id == room);
+			if (stored is null) plan.Add(new(room, dug.Name, null, null) { Editable = true });
+			if (dug.Position is { } position && stored?.Position?.SequenceEqual(position) != true) plan.Place(room, position[0], position[1], IsGraph ? 0 : (int)position[2]);
+			if (dug.Size is [var width, var height, ..] && stored?.Size?.SequenceEqual([width, height]) != true) plan.Size(room, width, height);
+			if (dug.Environment is { } type) plan.SetRoomType(room, type);
+			if (from is not null)
+			{
+				var (source, ways) = (Real(from), map.Exits);
+				if (!ways.Any(exit => exit.Source == source && exit.Destination == room)) plan.Join(source, room, to, back);
+				else if (back is not null && !ways.Any(exit => exit.Source == room && exit.Destination == source)) plan.Join(room, source, back, null);
+			}
+			if (_dugDescriptions.TryGetValue(key, out var description))
+				plan.Upsert(new($"describe:{room}", MapChangeKind.Describe, room, dug.Name, [Set(room, "DESCRIBE", description)]));
+		}
 
 		string Real(string room) => made.TryGetValue(room, out var id) ? id.Split(':')[0] : room;
 	}

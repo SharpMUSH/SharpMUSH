@@ -245,11 +245,11 @@ public sealed partial class MapPlan
 
 	/// <summary>
 	/// Moves <paramref name="rooms"/> together, by cells and levels, or by pixels on a picture, where they stop together at its edge. False
-	/// when another room is where one of them would go: then none moves.
+	/// when another room is where one of them would go: then none moves. A room with no place yet is not moved.
 	/// </summary>
 	public bool MoveTogether(MapLayout drawn, IReadOnlySet<string> rooms, double dx, double dy, int dz = 0)
 	{
-		var moving = rooms.Where(drawn.Rooms.ContainsKey).Select(id => drawn.Rooms[id]).Where(room => room.Room.Editable && !room.Region).ToList();
+		var moving = rooms.Where(drawn.Rooms.ContainsKey).Select(id => drawn.Rooms[id]).Where(room => room.Room.Editable && !room.Region && room.Placed).ToList();
 		if (moving.Count == 0) return false;
 		if (IsGraph)
 		{
@@ -268,7 +268,7 @@ public sealed partial class MapPlan
 			foreach (var level in moving.GroupBy(room => room.Level))
 			{
 				var others = RoomCells(drawn, level.Key + dz).Where(cell => !ids.Contains(cell.Value.Room.Id)).Select(cell => cell.Key).ToHashSet();
-				if (level.Where(room => room.Placed).SelectMany(Cells).Any(cell => others.Contains((cell.X + (int)dx, cell.Y + (int)dy)))) return false;
+				if (level.SelectMany(Cells).Any(cell => others.Contains((cell.X + (int)dx, cell.Y + (int)dy)))) return false;
 			}
 		}
 		if ((dx, dy, dz) == (0, 0, 0)) return false;
@@ -282,7 +282,7 @@ public sealed partial class MapPlan
 				Place(anchor.Room.Id, keptX, keptY, keptZ);
 			}
 		}
-		foreach (var room in moving.Where(room => room.Placed))
+		foreach (var room in moving)
 		{
 			var (x, y, z) = drawn.Spot(room);
 			Place(room.Room.Id, x + dx, y + dy, z + dz);
