@@ -11,8 +11,7 @@
 {
     <MudTextField T="string" Value="_names" ValueChanged="RenameAsync" Label="@Loc["NavMapGroupNames"]" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="@Math.Min(_rooms.Count, 12)"
                   HelperText="@Loc["NavMapGroupNamesHelp"]" Error="@(_namesProblem is not null)" ErrorText="@_namesProblem" />
-    <MudTextField T="string" Value="_type" ValueChanged="SetTypeAsync" Label="@Loc["NavMapRoomType"]" Placeholder="@(_typesDiffer ? Loc["NavMapGroupDiffer"] : Loc["NavMapRoomTypeExample"])" ShrinkLabel="true"
-                  Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="@Loc["NavMapRoomTypeHelp"]" />
+    <MapRoomType Value="@_type" ValueChanged="SetTypeAsync" Layout="Layout" Tiles="Tiles" Shelf="Shelf" Placeholder="@(_typesDiffer ? Loc["NavMapGroupDiffer"].Value : null)" />
     <MudTextField T="string" Value="_description" ValueChanged="DescribeAsync" Label="@Loc["NavMapGroupDescription"]" Placeholder="@Loc["NavMapGroupDescriptionKeep"]" ShrinkLabel="true"
                   Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" Sizing="InputSizing.Auto" />
     @if (Layout.Space is null && Tiles is { Set: not null } tiles && Stored is { Count: > 0 } stored)

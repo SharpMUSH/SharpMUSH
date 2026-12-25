@@ -5,7 +5,7 @@
 
 @* The marker over the reader's own room: the turning crystal, or the picture they chose (js/map/marker.js). It stands with
    its foot on the point Style places it at, and takes no clicks. The room's own button says in words that they are there. *@
-<span class="map-marker" style="@Style" aria-hidden="true" @ref="_element"></span>
+<span class="map-marker @(Walks ? "map-marker--walks" : null)" style="@Style" aria-hidden="true" @ref="_element"></span>
 
 @code {
     /// <summary>What the reader chose; null for the crystal.</summary>
@@ -15,6 +15,9 @@
     [Parameter] public double Place { get; set; } = 32;
 
     [Parameter] public string? Style { get; set; }
+
+    /// <summary>It moves to a new place rather than being there at once.</summary>
+    [Parameter] public bool Walks { get; set; }
 
     private ElementReference _element;
     private IJSObjectReference? _module;

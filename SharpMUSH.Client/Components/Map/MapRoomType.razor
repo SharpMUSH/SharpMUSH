@@ -1,0 +1,137 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* A room's type: chosen from those the map and its tile set know, each with its picture, or typed. A (?) beside it says what a type does. *@
+<div class="map-builder-row map-room-type">
+    <MudAutocomplete T="string" Value="_value" ValueChanged="Pick" Text="@_text" TextChanged="@(text => _text = text ?? "")" ToStringFunc="@(type => type ?? "")"
+                     SearchFunc="Search" Strict="false" CoerceText="false" MaxItems="null" DebounceInterval="0" ShowProgressIndicator="false" OpenChanged="OpenedAsync" OnBlur="LeftAsync"
+                     Label="@Loc["NavMapRoomType"]" Placeholder="@(Placeholder ?? Loc["NavMapRoomTypeExample"])" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                     aria-describedby="map-room-type-help">
+        <ItemTemplate Context="type">
+            @Row(type)
+        </ItemTemplate>
+    </MudAutocomplete>
+    <FieldHelp Id="map-room-type-help" Field="@Loc["NavMapRoomType"]" Text="Help" />
+</div>
+
+@code {
+    /// <summary>The room's type; empty when it has none.</summary>
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+
+    /// <summary>Told the type once it is chosen, or once the builder has finished typing it.</summary>
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The map as the plan will leave it.</summary>
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+
+    /// <summary>The tile settings of the room's level.</summary>
+    [Parameter] public MapTilesDto? Tiles { get; set; }
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+
+    /// <summary>Shown while the field is empty, in place of an example.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    private string _value = "", _text = "";
+    private bool _open;
+    private string? _of;
+    private TileMapSummaryDto? _set;
+    private Dictionary<string, MapRoomTypeChoice> _found = [];
+
+    /// <summary>The tile set draws the rooms themselves. On a map whose places are painted it draws those, whatever a room's type is.</summary>
+    private bool DrawsRooms => _set is not null && Layout.Space is null;
+
+    private IReadOnlyList<string> Help =>
+    [
+        Loc["NavMapRoomTypeHelp"],
+        .. DrawsRooms ? [Loc["NavMapRoomTypeDrawn", _set!.Name, Loc["NavMapRoomTile"]].Value] : Array.Empty<string>(),
+        _set is null ? Loc["NavMapRoomTypeList"] : Loc["NavMapRoomTypeListSet", _set.Name],
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_value != Value) (_value, _text) = (Value, Value);
+        if (_of != Tiles?.Set || _set is null)
+        {
+            var key = _of = Tiles?.Set;
+            var set = key is null ? null : await Shelf.SetAsync(key);
+            // The room chosen may be on a level with another set by now.
+            if (_of != key) return;
+            _set = set;
+        }
+
+        // A type of the legend may have a picture of any set.
+        if (_set is not null && Shelf.Groups.Count == 0 && Layout.Map.Legend.Any(entry => entry.Tile?.Contains('/') ?? false)) await Shelf.LoadAsync();
+    }
+
+    private Task<IEnumerable<string>> Search(string? text, CancellationToken _)
+    {
+        var pictures = Tiles is null ? Shelf.Groups : Shelf.Groups.Prepend(MapPictureShelf.Own(Tiles, ""));
+        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => room.Environment), _set, pictures).Matching(text);
+        _found = found.ToDictionary(choice => choice.Type);
+        return Task.FromResult<IEnumerable<string>>([.. found.Select(choice => choice.Type)]);
+    }
+
+    private void Pick(string? type) => _text = type ?? "";
+
+    /// <summary>The list closes once a type is chosen from it, and when the builder leaves the field.</summary>
+    private Task OpenedAsync(bool open)
+    {
+        _open = open;
+        return open ? Task.CompletedTask : SetAsync();
+    }
+
+    /// <summary>With the list open, the field also loses focus to a click on one of its types, which closes the list next.</summary>
+    private Task LeftAsync() => _open ? Task.CompletedTask : SetAsync();
+
+    private Task SetAsync()
+    {
+        var type = _text.Trim();
+        if (type == _value) return Task.CompletedTask;
+        _value = type;
+        return ValueChanged.InvokeAsync(type);
+    }
+
+    private RenderFragment Row(string type) => __builder =>
+    {
+        if (!_found.TryGetValue(type, out var choice)) return;
+        <span class="map-room-type-row">
+            @if (choice.Picture is { } picture)
+            {
+                <MapPictureThumb Picture="picture" Side="32" />
+            }
+            else
+            {
+                <span class="map-room-type-swatch" style="@MapLegendStyle.Style(choice.Entry)" aria-hidden="true">
+                    @if (MapLegendStyle.Svg(choice.Entry?.Icon) is { } svg)
+                    {
+                        <MudIcon Icon="@svg" Size="Size.Small" />
+                    }
+                    else
+                    {
+                        @MapLegendStyle.Glyph(choice.Entry?.Icon)
+                    }
+                </span>
+            }
+            <span class="map-room-type-name">
+                <span>@choice.Type</span>
+                @if (choice.Alike.Count > 0)
+                {
+                    <small>@Loc["NavMapRoomTypeAlike", string.Join(", ", choice.Alike)]</small>
+                }
+                else if (choice.Entry is { } entry && !string.Equals(entry.Label, choice.Type, StringComparison.OrdinalIgnoreCase))
+                {
+                    <small>@entry.Label</small>
+                }
+            </span>
+            <small>@From(choice.Source)</small>
+        </span>
+    };
+
+    private string From(MapRoomTypeSource source) => source switch
+    {
+        MapRoomTypeSource.Legend => Loc["NavMapLegend"],
+        MapRoomTypeSource.Map => Loc["NavMapRoomTypeOnMap"],
+        MapRoomTypeSource.Set => _set?.Name ?? "",
+        _ => Loc["NavMapRoomTypeNew"],
+    };
+}

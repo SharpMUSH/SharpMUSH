@@ -35,6 +35,9 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 	/// <summary>For a legend entry of one reality, how it is drawn there.</summary>
 	public MapLegendDto? Legend { get; init; }
 
+	/// <summary>For a room's sign, how it will be; null when the change takes it away.</summary>
+	public MapMarkDto? Sign { get; init; }
+
 	/// <summary>What it does to the sides of places.</summary>
 	public IReadOnlyList<MapSideChange> Sides { get; init; } = [];
 
@@ -77,6 +80,7 @@ public enum MapChangeKind
 	Rename,
 	RoomTile,
 	RoomType,
+	RoomSign,
 	Join,
 	RenameExit,
 	RemoveExit,
@@ -300,6 +304,28 @@ public sealed partial class MapPlan(MapDto map)
 		if (string.Equals(Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Environment ?? "", type, StringComparison.OrdinalIgnoreCase)) return;
 		Upsert(new($"type:{room}", MapChangeKind.RoomType, room, Name(room), [Set(room, TypeAttribute, type)]) { Other = type });
 	}
+
+	/// <summary>
+	/// Hangs a sign on <paramref name="room"/> that says what it offers, with an icon and a <c>tone()</c> colour, each empty for none.
+	/// With neither <paramref name="label"/> nor <paramref name="icon"/> the sign is taken away.
+	/// </summary>
+	public void SetRoomSign(string room, string label, string icon, string tone)
+	{
+		(label, icon, tone) = (label.Trim(), icon.Trim(), tone.Trim());
+		if (label.Length + icon.Length == 0) tone = "";
+		_changes.RemoveAll(change => change.Key == $"sign:{room}");
+		var stored = Map.Rooms.FirstOrDefault(there => there.Id == room)?.Sign;
+		var steps = new List<MapStep>();
+		if (label != Words(stored)) steps.Add(Set(room, MapAttributes.Mark, label));
+		if (icon != (stored?.Icon ?? "")) steps.Add(Set(room, $"{MapAttributes.Mark}`ICON", icon));
+		if (tone != (stored?.Tone ?? "")) steps.Add(Set(room, $"{MapAttributes.Mark}`TONE", tone));
+		if (steps.Count == 0) return;
+		var sign = label.Length + icon.Length == 0 ? null : new MapMarkDto(label.Length > 0 ? label : icon) { Icon = NullIfEmpty(icon), Tone = NullIfEmpty(tone) };
+		Upsert(new($"sign:{room}", MapChangeKind.RoomSign, room, Name(room), steps) { Other = sign?.Label ?? "", Sign = sign });
+	}
+
+	/// <summary>The words written on <paramref name="sign"/>. One with none of its own is called by its icon's name, which is not written on it.</summary>
+	public static string Words(MapMarkDto? sign) => sign is null || sign.Label == sign.Icon ? "" : sign.Label;
 
 	/// <summary>The planned ground or picture of each changed room, as a JSON object by dbref. Empty text lets the room's type decide. An empty string when no room changes.</summary>
 	public string RoomTiles() => _changes.Where(change => change.Kind == MapChangeKind.RoomTile).ToDictionary(change => change.Room, change => change.Other!) is { Count: > 0 } changed
@@ -1382,6 +1408,7 @@ public sealed partial class MapPlan(MapDto map)
 				MapChangeKind.Unplace => room with { Position = null },
 				MapChangeKind.RoomType => room with { Environment = NullIfEmpty(change.Other!.ToLowerInvariant()) },
 				MapChangeKind.RoomTile => room with { Tile = NullIfEmpty(change.Other!) },
+				MapChangeKind.RoomSign => room with { Marks = [.. change.Sign is { } sign ? [sign] : Array.Empty<MapMarkDto>(), .. room.Marks.Where(mark => mark.Package is not null)] },
 				MapChangeKind.Size => room with { Size = Values(change, ["MAP`SIZE`W", "MAP`SIZE`H"]) is [> 0, > 0, ..] size ? size : null },
 				_ => room,
 			};
@@ -1507,6 +1534,9 @@ public static class MapAttributes
 
 	/// <summary>What a room is drawn as, on the room.</summary>
 	public const string Tile = "MAP`TILE";
+
+	/// <summary>What a room offers, on the room.</summary>
+	public const string Mark = "MAP`MARK";
 	public const string Palette = "MAP`PALETTE";
 	public const string Palettes = "MAP`PALETTE";
 	public const string Effects = "MAP`EFFECT";

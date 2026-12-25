@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, ни на одной карте</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Сейчас здесь: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Реальность</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>улица</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Легенда карты задаёт каждому типу комнаты цвет и значок.</value>
+    <value>Тип комнаты говорит, что это за место, например улица или трактир. Легенда карты задаёт каждому типу комнаты цвет и значок.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отменить</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Соединённые места</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Вывеска</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Вывеска на карте показывает игрокам, что есть в этой комнате, например лавка или трактир.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Текст на вывеске</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Пекарня</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Повесить вывеску «{1}» на {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Снять вывеску с {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Что есть в этой комнате</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Сейчас здесь</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>В другой реальности</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Карта</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Вы не находитесь ни на одной карте.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Открыть карту мира</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Набор тайлов {0} рисует комнату по её типу. Чтобы нарисовать комнату иначе, выберите что-нибудь в разделе «{1}».</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>В списке есть типы из легенды, типы комнат этой карты и типы, для которых в наборе {0} есть картинки. Можно ввести и тип, которого нет в списке.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>В списке есть типы из легенды и типы комнат этой карты. Можно ввести и тип, которого нет в списке.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Та же картинка: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>На этой карте</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Нет в списке</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Справка: {0}</value>
   </data>
 </root>

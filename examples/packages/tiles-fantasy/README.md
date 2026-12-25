@@ -2,7 +2,7 @@
 
 # Fantasy Tiles
 
-Pixel art lands, caverns and dungeons, a painted land, a blossom valley and islands in the void, for World maps. It comes with the World map package.
+Pixel art lands, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -229,6 +229,45 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `island` | island, islands, floating |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+
+## Skylands
+
+Green islands and marble cities in a blue sky, with banks of cloud, waterfalls, rainbow bridges and flying ships.
+
+![Green islands and marble cities in a blue sky, with banks of cloud, waterfalls, rainbow bridges and flying ships.](shots/skylands.webp)
+
+Palettes: Night, Sunset, Storm.
+
+For a sky effect: Gulls, Dragons.
+
+Four places in a square are drawn as one large picture for: `temple`, `castle`, `island`, `ship`.
+
+On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them.
+
+| Drawn as | Terrain types |
+|---|---|
+| `sky` | sky, air, void, water, sea, ocean |
+| `cloud` | cloud, clouds, fog, mist |
+| `water` | lake, river, pond, stream, pool, waterfall |
+| `sand` | sand, beach, shore, desert |
+| `grass` | grass, plains, plain, field, grassland, meadow |
+| `hills` | hill, hills, highland |
+| `forest` | forest, wood, woods, jungle |
+| `village` | village, hamlet, settlement, farm |
+| `mill` | mill, windmill |
+| `nest` | nest, lair, den, eyrie |
+| `rock` | mountain, mountains, rock, peak |
+| `paving` | paving, plaza, square, street, market, floor |
+| `city` | city, town, home, house, shop, inn, tavern |
+| `tower` | tower, spire, wizard, library |
+| `temple` | temple, shrine, church, oracle |
+| `castle` | castle, palace, fort, keep, hall |
+| `gate` | gate, portal, door, rift |
+| `island` | island, islands, floating, islet |
+| `ship` | ship, ships, airship, boat, harbour, port, dock |
+| `rainbow` | rainbow |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

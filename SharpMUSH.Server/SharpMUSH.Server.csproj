@@ -887,6 +887,10 @@
       <Link>BundledPackages\world-map.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.world-map.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\scene-map\package.yaml">
+      <Link>BundledPackages\scene-map.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.scene-map.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\world-map-help\package.yaml">
       <Link>BundledPackages\world-map-help.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.world-map-help.package.yaml</LogicalName>

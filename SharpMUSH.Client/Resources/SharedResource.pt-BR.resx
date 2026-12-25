@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, em nenhum mapa</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Aqui agora: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Realidade</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>rua</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>A legenda do mapa dá a cada tipo de sala uma cor e um ícone.</value>
+    <value>O tipo de uma sala diz que espécie de lugar ela é, por exemplo uma rua ou uma estalagem. A legenda do mapa dá a cada tipo de sala uma cor e um ícone.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Desfazer</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Lugares ligados</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Placa</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Uma placa no mapa mostra aos jogadores o que esta sala oferece, por exemplo uma loja ou uma estalagem.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Texto da placa</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Padaria</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Colocar a placa {1} em {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Remover a placa de {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>O que esta sala oferece</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Aqui agora</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>Em outra realidade</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Mapa</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Você não está em nenhum mapa.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Abrir o mapa do mundo</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>O conjunto de blocos {0} desenha a sala conforme o tipo. Para desenhar uma sala de outra forma, escolha algo em “{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>A lista tem os tipos da legenda, os tipos das salas deste mapa e os tipos para os quais {0} tem imagens. Você também pode digitar um tipo que não está na lista.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>A lista tem os tipos da legenda e os tipos das salas deste mapa. Você também pode digitar um tipo que não está na lista.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Mesma imagem: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Neste mapa</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Não está na lista</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Ajuda: {0}</value>
   </data>
 </root>

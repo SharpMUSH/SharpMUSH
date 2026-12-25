@@ -82,6 +82,28 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ASignIsPutOnARoomChangedAndTakenAway()
+	{
+		var scene = new MapMarkDto("Regatta") { Package = "scene-map" };
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]) with { Marks = [new("shop") { Icon = "shop", Tone = "green" }, scene] }, Room("#11", "Yard", [1, 0, 0])));
+
+		plan.SetRoomSign("#11", " Bakery ", "food", "");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`MARK #11=Bakery", "&MAP`MARK`ICON #11=food"]);
+		await Assert.That(plan.Preview().Rooms[1].Sign).IsEqualTo(new MapMarkDto("Bakery") { Icon = "food" });
+		plan.SetRoomSign("#11", "", "", "green");
+		await Assert.That(plan.Changes).IsEmpty().Because("a colour alone is no sign");
+
+		await Assert.That(MapPlan.Words(plan.Map.Rooms[0].Sign)).IsEqualTo("").Because("nothing is written on it: it is called by its icon's name");
+		plan.SetRoomSign("#10", "", "anchor", "green");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`MARK`ICON #10=anchor"]);
+		plan.SetRoomSign("#10", "", "", "green");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`MARK`ICON #10=", "&MAP`MARK`TONE #10="]);
+		await Assert.That(plan.Preview().Rooms[0].Marks).IsEquivalentTo([scene]).Because("a package's sign is not the room's to change");
+		plan.SetRoomSign("#10", "", "shop", "green");
+		await Assert.That(plan.Changes).IsEmpty();
+	}
+
+	[Test]
 	public async Task ADigMakesTheRoomZonesPlacesAndJoinsIt()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));

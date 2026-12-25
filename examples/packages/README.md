@@ -34,6 +34,7 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`scene-here/`](scene-here/) | Pushes `scene_here` onto a player's context stack as they enter a room with a scene running, so the command palette offers that scene's commands with its number filled in (requires scene and the event handler) |
 | [`typing/`](typing/) | Who in the room is typing. Each `Client.Typing` a client sends over GMCP (or the portal's WebSocket) is passed straight on to the room as `Client.Typing.Local`, from ``SOCKET`GMCP`TYPING`` on the event handler, so another package hears the same message one level below the event; nothing is stored. Two account preferences, share and show. Bridges `typing-help`, `typing-config` and `typing-scene` (to the members focused on the typer's scene, as `Client.Typing.CurrentScene`) |
 | [`scene-safety/`](scene-safety/) | Extends another package's output without editing it: a scene detail on the Scene Logger, and contributions to scene's slots that `+scene` runs with `chain()` over what it shows (requires scene) |
+| [`scene-map/`](scene-map/) | Fills the engine's slot `engine/map-mark`: a sign on each room of a World map where a scene is running, for each player as they may read scenes (requires scene and world-map) |
 | [`scene-rooms/`](scene-rooms/) | Reuses another package's verbs by including them (``INC`CREATE``, ``INC`START`ID`` on the Scene Logger), copies a room by an include and an exclude list of attribute patterns, and removes what it made from a ``SCENE`STATUS`` event and an hourly sweep (requires scene and the event handler) |
 | [`highlights/`](highlights/) + [`highlights-app/`](highlights-app/) | A package that keeps its own data beside another's: favourite poses in a store of its own, commands attached to the Scene Logger, a contribution to the slot `scene/pose-rule`, settings on `+config`, and a portal page whose routes check what the viewer may read, since a route runs as a wizard (requires scene) |
 | [`bboards/`](bboards/) | Nested bulletin boards kept entirely in attributes: positional post numbers with a guard against a number that moved, comments and replies under a post, board locks for reading, posting and moderating, an `@input` reader, and the boards created by its `AINSTALL` rather than declared as objects |
@@ -1028,8 +1029,10 @@ The engine declares slots of its own. Plugins fill these:
 
 A softcode package fills `engine/map-effect` (list) with an attribute that puts
 effects on maps; see [Map effects](#map-effects-format-134). It fills
-`engine/time-of-day` (exclusive) with an attribute that gives the game a time of
-day in place of the real one; see [The time of day](#the-time-of-day).
+`engine/map-mark` (list) with an attribute that puts signs on rooms; see
+[Signs on a map's rooms](#signs-on-a-maps-rooms). It fills `engine/time-of-day`
+(exclusive) with an attribute that gives the game a time of day in place of the
+real one; see [The time of day](#the-time-of-day).
 
 ```yaml
 format: "1.28"
@@ -1169,6 +1172,48 @@ map's own. Anything else it gives is passed over.
 A map leaves a package's effects out with an effect of its own that has the
 package's name: ``&MAP`EFFECT`MAP-WEATHER <map>=none``. The map settings list
 the package with a button that does this.
+
+## Signs on a map's rooms
+
+An attribute in the slot `engine/map-mark` puts signs on rooms in the portal's
+maps. A sign says what a room offers. This package puts a sign for a travelling
+fair on the room its ``DATA`ROOM`` names:
+
+```yaml
+format: "1.28"
+package: travelling-fair
+title: Travelling Fair
+version: 1.0.0
+objects:
+  - ref: fair
+    type: thing
+    name: Travelling Fair
+    attributes:
+      DATA`ROOM: |-
+        #120
+      MARKS`FAIR: |-
+        json(object,room,json(string,v(DATA`ROOM)),label,json(string,Travelling fair),icon,json(string,flag),tone,json(string,green))
+contributes:
+  - slot: engine/map-mark
+    object: fair
+    attribute: MARKS`FAIR
+```
+
+It is evaluated for each player who has a map open, every 10 seconds, as the
+package's object. `%#` is that player and `%0` the map. It gives one sign as
+JSON, a JSON list of them, or nothing. Give only what that player may know. The
+server leaves out signs on rooms the player does not see on the map, and checks
+nothing else.
+
+- `room`: the room's dbref.
+- `label`: the words, up to 80 characters.
+- `icon`: a map icon's name, or a character or two. Optional.
+- `tone`: a colour `tone()` takes. Optional.
+- `link`: the portal page the sign opens, as a path such as `/scenes/4`. Optional.
+
+A sign without a room and a label is left out. So are signs after a package's
+first 500, and after the first four on one room. A room's own sign, from its
+``MAP`MARK``, is shown as well.
 
 ## The time of day
 

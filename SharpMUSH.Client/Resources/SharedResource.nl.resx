@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, op geen kaart</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Nu hier: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Realiteit</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>straat</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>De legenda van de kaart geeft elk kamertype een kleur en een pictogram.</value>
+    <value>Het type van een kamer zegt wat voor plek het is, bijvoorbeeld een straat of een herberg. De legenda van de kaart geeft elk kamertype een kleur en een pictogram.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Ongedaan maken</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Verbonden plaatsen</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Bord</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Een bord op de kaart laat spelers zien wat deze kamer biedt, bijvoorbeeld een winkel of een herberg.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Tekst op het bord</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Bakkerij</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Bord {1} op {0} zetten</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Bord van {0} verwijderen</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Wat deze kamer biedt</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Nu hier</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>In een andere realiteit</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Kaart</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Je bent niet op een kaart.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Wereldkaart openen</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>De tegelset {0} tekent de kamer op basis van het type. Kies iets onder ‘{1}’ om een kamer anders te tekenen.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>De lijst bevat de types in de legenda, de types van kamers op deze kaart en de types waarvoor {0} afbeeldingen heeft. Je kunt ook een type invullen dat niet in de lijst staat.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>De lijst bevat de types in de legenda en de types van kamers op deze kaart. Je kunt ook een type invullen dat niet in de lijst staat.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Zelfde afbeelding: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Op deze kaart</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Niet in de lijst</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hulp: {0}</value>
   </data>
 </root>

@@ -54,10 +54,12 @@ Two version numbers matter:
   slot `engine/map-effect` puts effects on every map, for each player. A plugin draws with a script of its own through
   `engine/map-effect-kind`. Map settings offers all of them, and a map can leave a package's effects out. See
   `help world tile effects packages`.
-- Eighteen tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon, Blossom,
-  Far Shores), Modern (City, Manor House), Science Fiction (Star Map, Station, Frontier, Neon City), Horror (Gothic),
-  Historical (Middle Sea, Steamworks, Front Line) and Adventure (Lost Jungle, Wasteland). Together they cover every MSSP
-  genre and subgenre, and a map's settings list the sets for the game's own genre first. The packages also bring fifteen
+- Twenty-four tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon,
+  Blossom, Far Shores, Skylands), Modern (City, Manor House, Skyline), Science Fiction (Star Map, Station, Frontier, Neon
+  City, Cloud Colony), Horror (Gothic, Storm Sky), Historical (Middle Sea, Steamworks, Front Line, Air Age) and Adventure
+  (Lost Jungle, Wasteland, Sky Isles). The last set of each package is for maps in the sky: the types `sky` and `cloud`
+  are open air and cloud, land painted over them hangs in the air, and roads across the air are bridges. Together they
+  cover every MSSP genre and subgenre, and a map's settings list the sets for the game's own genre first. The packages also bring fifteen
   kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
@@ -72,6 +74,12 @@ Two version numbers matter:
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
   there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
   `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
+- The portal's maps show the connected players you may locate as their character's picture, and a picture walks when its
+  character moves to another room. Rooms can have a sign that says what they offer: ``MAP`MARK``, with ``MAP`MARK`ICON``
+  and ``MAP`MARK`TONE``, set in Edit map or by command. Packages put up signs through the slot `engine/map-mark`, and the
+  new `scene-map` package puts one on each room with a running scene, linked to it. A Map card on the Play page draws the
+  rooms around the character. A game that saved a Play layout of its own adds the card in the layout editor. See
+  `+help map people` and `+help map signs`.
 - Explored land on World maps. With ``MAP`EXPLORE`` set on it, a map shows each character only the places they have seen, in
   the portal and in the world functions. Places are marked as seen as characters walk. `@world/reveal`, `@world/forget` and
   `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit
@@ -112,7 +120,7 @@ Two version numbers matter:
   still. The attributes are ``PREF`PORTAL`MAP`MARKER`` and ``PREF`PORTAL`MAP`MARKER_SIZE``. See `help preferences map`.
 - Tile sets draw compass and coordinates maps too. The rooms and exits become a town with streets, houses and gardens, or
   the inside of a cave, a manor or a space station. A room is drawn as the type in its `ENVIRONMENT`, and in Edit map a
-  builder can choose another building, ground or picture for it, kept in ``MAP`TILE`` on the room. All eighteen sets that
+  builder can choose another building, ground or picture for it, kept in ``MAP`TILE`` on the room. All the sets that
   come with the World map can draw rooms, and Overworld has new buildings: an inn, a smithy, shops, a temple, a town hall,
   a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
@@ -125,6 +133,9 @@ Two version numbers matter:
   your own marker, and what a type of the legend or a room is drawn as. Edit map also has a list of terrain pictures to
   paint with. Tile sets give both under `category:` and `tags:` (package format 1.34), and uploaded pictures of a map can
   have them too. See `help world tile items` and `help world own pictures`.
+- In Edit map, **Room type** is a list. It has the types in the map's legend, the types of rooms on the map and the types the
+  map's tile set has pictures for, each with its picture. You can still type a type that is not in the list. The (?) beside the
+  field says what a room's type does.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a

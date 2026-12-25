@@ -16,7 +16,7 @@ requires_server: ">=0.1"
 # This package is the one leaf that tells the +config registry where they are.
 depends:
   - package: world-map
-    version: ">=1.6"
+    version: ">=1.7"
     source:
       repo: https://github.com/SharpMUSH/SharpMUSH
       path: examples/packages/world-map/

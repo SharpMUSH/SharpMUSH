@@ -243,7 +243,7 @@ public sealed class MapPictureTests : IDisposable
 			Tiles = tiles,
 			Assets = assets,
 			Land = land,
-			Pictures = new(tiles, Store(), attributes, brought ?? Catalog([]), new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapPictureService>.Instance),
+			Pictures = new(tiles, Store(), attributes, brought ?? Catalog([]), new(attributes, new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapSoftcode>.Instance), NullLogger<MapPictureService>.Instance),
 			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>(), [land]),
 			Attributes = attributes,
 			Builder = builder,

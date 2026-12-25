@@ -9,6 +9,7 @@ using SharpMUSH.Client.Models;
 using SharpMUSH.Client.Models.Widgets;
 using SharpMUSH.Client.Services;
 using SharpMUSH.Client.Widgets;
+using SharpMUSH.Library.Models.Portal.Setup;
 using SharpMUSH.Library.Models.Portal.Widgets;
 
 namespace SharpMUSH.Tests.BUnit.Components.Play;
@@ -40,18 +41,20 @@ public class PlayScopeTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task TheDefaultAside_IsHereThenExits()
+	public async Task TheDefaultAside_IsHereThenExitsThenTheMap()
 	{
 		var layout = new LayoutService(Substitute.For<IHttpClientFactory>(), NullLogger<LayoutService>.Instance).GetDefaultLayout(LayoutScopes.Play);
 		await Assert.That(layout.Zones[WidgetZone.RightSidebar].OrderBy(p => p.Order).Select(p => p.WidgetName).ToList())
-			.IsEquivalentTo(new[] { "Here", "Exits" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+			.IsEquivalentTo(new[] { "Here", "Exits", "Map" }, TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
 
 	[Test]
-	public async Task HereAndExits_AreRegistered_ForTheRightSidebarOnly()
+	public async Task TheAsidesWidgets_AreRegistered_ForTheRightSidebarOnly()
 	{
 		await Assert.That(BuiltInWidgets.Named("Here").AllowedZones).IsEquivalentTo(new[] { WidgetZone.RightSidebar });
 		await Assert.That(BuiltInWidgets.Named("Exits").AllowedZones).IsEquivalentTo(new[] { WidgetZone.RightSidebar });
+		await Assert.That(BuiltInWidgets.Named("Map").AllowedZones).IsEquivalentTo(new[] { WidgetZone.RightSidebar });
+		await Assert.That(BuiltInWidgets.Named("Map").Feature).IsEqualTo(GameFeatures.WorldMap);
 	}
 
 	private void PushRoom()

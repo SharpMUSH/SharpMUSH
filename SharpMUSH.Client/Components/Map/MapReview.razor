@@ -152,7 +152,7 @@ else
     /// <summary>What a kind of change is about, by which the review sorts them.</summary>
     private static string About(MapChangeKind kind) => kind switch
     {
-        MapChangeKind.Dig or MapChangeKind.Add or MapChangeKind.Remove or MapChangeKind.Rename or MapChangeKind.Describe or MapChangeKind.RoomTile or MapChangeKind.RoomType => "Rooms",
+        MapChangeKind.Dig or MapChangeKind.Add or MapChangeKind.Remove or MapChangeKind.Rename or MapChangeKind.Describe or MapChangeKind.RoomTile or MapChangeKind.RoomType or MapChangeKind.RoomSign => "Rooms",
         MapChangeKind.Place or MapChangeKind.Unplace or MapChangeKind.Size => "Places",
         MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
         MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
@@ -181,6 +181,7 @@ else
         { Kind: MapChangeKind.Paint, Name.Length: 0 } when int.TryParse(change.Other, CultureInfo.InvariantCulture, out var erased) => Loc["NavMapPlanErasePlaces", erased.ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.Paint } when int.TryParse(change.Other, CultureInfo.InvariantCulture, out var painted) => Loc["NavMapPlanPaintPlaces", change.Name, painted.ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.RoomType, Other.Length: 0 } => Loc["NavMapPlanClearRoomType", change.Name],
+        { Kind: MapChangeKind.RoomSign, Other.Length: 0 } => Loc["NavMapPlanClearRoomSign", change.Name],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
         { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],

@@ -6641,9 +6641,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, sur aucune carte</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Ici en ce moment : {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Réalité</value>
   </data>
@@ -11282,7 +11279,7 @@
     <value>rue</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>La légende de la carte donne à chaque type de salle une couleur et une icône.</value>
+    <value>Le type d'une salle indique de quel genre de lieu il s'agit, par exemple une rue ou une auberge. La légende de la carte donne à chaque type de salle une couleur et une icône.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Annuler</value>
@@ -11427,5 +11424,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Lieux reliés</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Enseigne</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Une enseigne sur la carte indique aux joueurs ce que propose cette salle, par exemple une boutique ou une auberge.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Texte de l’enseigne</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Boulangerie</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Mettre l’enseigne {1} sur {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Retirer l’enseigne de {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Ce que propose cette salle</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Ici en ce moment</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>Dans une autre réalité</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Carte</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Vous n’êtes sur aucune carte.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Ouvrir la carte du monde</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Le jeu de tuiles {0} dessine la salle selon son type. Pour dessiner une salle autrement, choisissez quelque chose sous « {1} ».</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>La liste contient les types de la légende, les types des salles de cette carte et les types pour lesquels {0} a des images. Vous pouvez aussi saisir un type qui n'est pas dans la liste.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>La liste contient les types de la légende et les types des salles de cette carte. Vous pouvez aussi saisir un type qui n'est pas dans la liste.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Même image : {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Sur cette carte</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Pas dans la liste</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Aide : {0}</value>
   </data>
 </root>

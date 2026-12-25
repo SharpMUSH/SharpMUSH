@@ -636,6 +636,13 @@ else from the server's clock.
 passes the install-time hash check on every request. **Failure.** An effect whose kind is gone, whose picture cannot be read
 or whose script throws is left out, and the rest of the map is drawn.
 
+## Signs on a map's rooms (`engine/map-mark`)
+
+`MapMarkService` runs each package's attribute for the player reading a map and reads its JSON into `MapMarkDto`s.
+`WorldMapReader` keeps those on rooms the player sees. `GET api/maps/{dbref}/now` answers with who is where and these signs
+alone; `MapPresenceFeed` asks for it every 10 seconds while the tab is in view. The bundled `scene-map` package fills the
+slot with running scenes. Plugins have no interface for it.
+
 ## See also
 
 - `docs/guides/writing-a-plugin.md` — the worked author guide (the `SamplePlugin` fixture).

@@ -1,0 +1,86 @@
+.map-people {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* The point it is placed at is its middle. */
+.map-person,
+.map-sign {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	translate: -50% -50%;
+}
+
+.map-person {
+	width: var(--figure-size);
+	height: var(--figure-size);
+	/* Three times a panel's arrival, so a walk can be followed by eye; reduced motion makes both zero. */
+	transition: left calc(var(--duration-enter) * 3) var(--ease-standard), top calc(var(--duration-enter) * 3) var(--ease-standard);
+	animation: map-person-appears var(--duration-effect) var(--ease-standard);
+}
+
+.map-people--still .map-person {
+	transition: none;
+}
+
+@keyframes map-person-appears {
+	from {
+		opacity: 0;
+	}
+}
+
+.map-person ::deep .map-person-picture {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	font-size: calc(var(--figure-size) * 0.4);
+	/* A ring in the page's own colour sets a face off from any picture, and one in the accent from its neighbours. */
+	box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
+}
+
+.map-person--faded {
+	opacity: 0.55;
+	filter: grayscale(0.8);
+}
+
+.map-person--more {
+	border-radius: 50%;
+	background: var(--surface);
+	box-shadow: 0 0 0 1px var(--border);
+	color: var(--text);
+	font: 600 calc(var(--figure-size) * 0.42)/1 var(--font-ui);
+}
+
+.map-person-name {
+	position: absolute;
+	top: calc(100% + 3px);
+	left: 50%;
+	translate: -50% 0;
+	padding: 0 var(--space-2);
+	overflow: hidden;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--surface) 88%, transparent);
+	color: var(--text);
+	font: 600 var(--text-xs)/14px var(--font-ui);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.map-sign {
+	width: var(--sign-size);
+	height: var(--sign-size);
+	border: 1.5px solid var(--room-tone, var(--text-dim));
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--room-tone, var(--surface)) 18%, var(--surface));
+	color: color-mix(in srgb, var(--room-tone, var(--text)) 65%, var(--text));
+	font: 700 calc(var(--sign-size) * 0.55)/1 var(--font-ui);
+}
+
+.map-sign svg {
+	width: 78%;
+	height: 78%;
+	fill: currentColor;
+}

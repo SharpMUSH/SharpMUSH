@@ -2,7 +2,7 @@
 
 # Historical Tiles
 
-A classical coast, an industrial city and a front line, for World maps. It comes with the World map package.
+A classical coast, an industrial city, a front line and the first years of flight, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -130,6 +130,48 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `trench` | trench, trenches, dugout |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+
+## Air Age
+
+The first years of flight: airships at their towers, biplanes, balloons and mountain villages high over farmland.
+
+![The first years of flight: airships at their towers, biplanes, balloons and mountain villages high over farmland.](shots/air-age.webp)
+
+Palettes: Night, Postcard, Evening.
+
+For a sky effect: Biplanes, Eagles.
+
+Four places in a square are drawn as one large picture for: `hangar`, `monastery`, `tower`, `dock`, `ship`.
+
+On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them.
+
+| Drawn as | Terrain types |
+|---|---|
+| `sky` | sky, air, void, water, sea, ocean |
+| `cloud` | cloud, clouds, fog, mist |
+| `water` | lake, river, pond, stream, pool, waterfall |
+| `sand` | sand, beach, shore, desert |
+| `grass` | grass, plains, plain, grassland, meadow, farm, pasture |
+| `hills` | hill, hills, highland |
+| `mill` | mill, windmill |
+| `village` | village, hamlet, settlement |
+| `forest` | forest, wood, woods, jungle |
+| `field` | airfield, field, runway, landing, aerodrome |
+| `hangar` | hangar, airport, workshop, works, factory |
+| `rock` | mountain, mountains, rock, peak |
+| `monastery` | monastery, abbey, temple, castle |
+| `observatory` | observatory, dome, laboratory, library |
+| `paving` | paving, plaza, square, street, market, floor |
+| `city` | city, town, home, house, shop, inn, tavern, hotel |
+| `chapel` | chapel, church, shrine |
+| `tower` | tower, monument, landmark, spire |
+| `dock` | dock, port, harbour, station, mast, pier |
+| `ship` | ship, ships, airship, zeppelin |
+| `balloon` | balloon, balloons, island, islands, islet |
+| `plane` | plane, planes, biplane, aircraft |
+| `cable` | cable, rail, railway, train, tram |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

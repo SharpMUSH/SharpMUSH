@@ -1,7 +1,7 @@
 format: "1.28"
 package: world-map
 title: "World map"
-version: 1.6.0
+version: 1.7.0
 authors: [SharpMUSH]
 description: "The World map: every map in the game, drawn from its rooms and exits, in the portal and in the game with +map. A map is an object whose MAP`KIND says how it is drawn (coordinates, compass or graph); a room is on the map that is its zone."
 license: MIT
@@ -285,6 +285,8 @@ objects:
         On a map of places, such as the wilds, `+map` draws a character for each place instead.
 
         On the World map, the arrows beside a level's name step up and down; you start on your own level. Choosing a room shows the way there from where you stand. See `+help map routes`.
+
+        The World map also shows who is where and what rooms offer. See `+help map people`.
       HELP`MAP`MAKING: |-
         A map is an object, usually a thing, whose ``MAP`KIND`` attribute says how it is drawn. A room is on the map that is its zone.
 
@@ -332,6 +334,8 @@ objects:
 
         A graph map can be drawn on a picture. See `+help map pictures`.
 
+        A room can have a sign that says what it offers. See `+help map signs`.
+
         Someone who controls a map can change it in the portal. See `+help map building`.
       # Making and changing maps is for builders and staff; the rest is for everyone.
       LOCK`MAP`MAKING: |-
@@ -341,6 +345,8 @@ objects:
       LOCK`MAP`LEVELS: |-
         power^builder|flag^wizard|flag^royalty
       LOCK`MAP`LEGEND: |-
+        power^builder|flag^wizard|flag^royalty
+      LOCK`MAP`SIGNS: |-
         power^builder|flag^wizard|flag^royalty
       LOCK`MAP`PICTURES: |-
         power^builder|flag^wizard|flag^royalty
@@ -465,6 +471,39 @@ objects:
         - `daylight`: `no` draws every map by day.
 
         `` &MAP`EFFECT`WORLD-MAP <map>=none `` keeps one map in daylight. In the portal, choose Edit map, then the Map tab, then Leave out here beside `world-map`.
+      HELP`MAP`PEOPLE: |-
+        The portal's maps show the connected players you may locate, each as their character's picture in the room they are in. When someone moves to another room on the map, their picture walks there. Maps check who is where every 10 seconds.
+
+        Pointing at a room names everyone in it. A room too small for pictures shows how many people are there.
+
+        A sign on a room says what it offers, such as a shop or a running scene. Pointing at the room gives the sign's words. Choosing the room lists its signs and who is there; the sign of a scene opens the scene.
+
+        The **Map** card on the Play page draws the rooms around you and moves with you. Choose a room on it to see what the room offers and to walk there. **Open the World map** shows the whole map.
+      HELP`MAP`SIGNS: |-
+        A sign on a room says on the World map what the room offers. It is three attributes on the room:
+
+        - ``MAP`MARK``: the words, up to 80 characters.
+        - ``MAP`MARK`ICON``: a map icon's name, such as `shop`, or a character or two of your own. Without one, the picture of a signpost.
+        - ``MAP`MARK`TONE``: the sign's colour, one of the colours `tone()` takes (`info`, `green`).
+
+        ```
+        &MAP`MARK here=Bakery
+        &MAP`MARK`ICON here=shop
+        &MAP`MARK`TONE here=green
+        ```
+
+        Output:
+        ```
+        Quay/MAP`MARK - Set.
+        Quay/MAP`MARK`ICON - Set.
+        Quay/MAP`MARK`TONE - Set.
+        ```
+
+        A sign needs words or an icon. Clearing both takes it down.
+
+        In the portal, choose the room in **Edit map** and open **Sign**.
+
+        Packages can put up signs too, up to four on a room. The Scene System puts one on each room where a scene is running, for the players who may see that scene.
       HELP`MAP`ROUTES: |-
         Choosing a room on the World map shows the way there from where you stand: the exits to take in turn, over the exits you can see, on this map or across others. The way is drawn on the map, and under it is one line you can paste into any client, such as:
 
@@ -480,7 +519,7 @@ objects:
       HELP`MAP`BUILDING: |-
         If you control a map, the World map shows **Edit map**. While you edit, nothing reaches the game; the map shows what it will look like once your changes run.
 
-        - Choose a room you control to rename or describe it, set its place or size, dig a room above or below it, or take it off the map.
+        - Choose a room you control to rename or describe it, set its place or size, give it a sign, dig a room above or below it, or take it off the map.
         - Its exits are listed with it: rename or destroy one you control, or open a way to another room on the map.
         - Choose an empty cell next to a room (a spot on a picture map) to dig a room there, joined to the room straight beside it by an exit and, if you like, an exit back. The exit names follow the direction: `East;e` there and `West;w` back.
         - Add a room that this map's exits lead to and that is on no map, or a room by its dbref.

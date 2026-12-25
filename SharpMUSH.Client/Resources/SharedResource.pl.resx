@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, na żadnej mapie</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Teraz tutaj: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Rzeczywistość</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>ulica</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Legenda mapy nadaje każdemu typowi pokoju kolor i ikonę.</value>
+    <value>Typ pokoju mówi, jakie to miejsce, na przykład ulica lub karczma. Legenda mapy nadaje każdemu typowi pokoju kolor i ikonę.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Cofnij</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Połączone miejsca</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Szyld</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Szyld na mapie pokazuje graczom, co oferuje ten pokój, na przykład sklep lub karczmę.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Tekst na szyldzie</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Piekarnia</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Umieść szyld {1} na {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Usuń szyld z {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Co oferuje ten pokój</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Teraz tutaj</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>W innej rzeczywistości</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Mapa</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Nie jesteś na żadnej mapie.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Otwórz mapę świata</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Zestaw kafelków {0} rysuje pokój według jego typu. Aby narysować pokój inaczej, wybierz coś w sekcji „{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Lista zawiera typy z legendy, typy pokojów na tej mapie i typy, dla których {0} ma obrazki. Możesz też wpisać typ, którego nie ma na liście.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Lista zawiera typy z legendy i typy pokojów na tej mapie. Możesz też wpisać typ, którego nie ma na liście.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Ten sam obrazek: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Na tej mapie</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Nie ma na liście</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Pomoc: {0}</value>
   </data>
 </root>

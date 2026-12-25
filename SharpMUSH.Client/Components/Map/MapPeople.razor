@@ -1,0 +1,56 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+
+@* The people on a map as their pictures, and the signs on its rooms. They are drawn over the rooms and take no clicks: a
+   room's own button, and the panel it opens, say in words who is there and what it offers. A figure's place is a style, so a
+   change of room is a walk there (MapWalks), and Still puts everything in place at once when the drawing itself changed. *@
+<div class="map-people @(Still ? "map-people--still" : null)" style="--figure-size: @(Px(Size)); --sign-size: @(Px(SignSize));" aria-hidden="true">
+    @foreach (var sign in Signs)
+    {
+        <span class="map-sign @(sign.Mark is null ? "map-sign--more" : null)" style="@sign.Style @MapLegendStyle.Style(sign.Mark?.Tone)" @key="sign.Key">
+            @if (sign.Mark is null)
+            {
+                @($"+{sign.More}")
+            }
+            else if (MapLegendStyle.Glyph(sign.Mark.Icon) is { } glyph)
+            {
+                @glyph
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" focusable="false">@((MarkupString)(MapLegendStyle.Svg(sign.Mark.Icon) ?? MapLegendStyle.Svg(MapLegendStyle.PlainSign)!))</svg>
+            }
+        </span>
+    }
+    @foreach (var figure in Figures)
+    {
+        <span class="map-person @(figure.Person.Faded ? "map-person--faded" : null)" style="@figure.Style" @key="figure.Key">
+            <CharacterAvatar Name="@figure.Person.Name" Character="@figure.Person.Id" Class="map-person-picture" />
+            @if (figure.Name is { } width)
+            {
+                <span class="map-person-name" style="max-width: @Px(width);">@figure.Person.Name</span>
+            }
+        </span>
+    }
+    @foreach (var more in More)
+    {
+        <span class="map-person map-person--more" style="@more.Style" @key="more.Room">+@more.Count</span>
+    }
+</div>
+
+@code {
+    /// <summary>In an order that never changes while someone stays: moving an element in the page would cut its walk short.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MapFigure> Figures { get; set; } = [];
+
+    [Parameter] public IReadOnlyList<MapMore> More { get; set; } = [];
+    [Parameter] public IReadOnlyList<MapSign> Signs { get; set; } = [];
+
+    /// <summary>A figure's width, in pixels.</summary>
+    [Parameter] public double Size { get; set; } = 28;
+
+    [Parameter] public double SignSize { get; set; } = 24;
+
+    [Parameter] public bool Still { get; set; }
+
+    private static string Px(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + "px";
+}

@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}（不在任何地图上）</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>此刻在这里：{0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>现实</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>街道</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>地图的图例为每种房间类型指定颜色和图标。</value>
+    <value>房间类型说明这是什么样的地方，例如街道或旅店。地图的图例为每种房间类型指定颜色和图标。</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>撤销</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>相连的地点</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>招牌</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>地图上的招牌告诉玩家这个房间提供什么，例如商店或旅店。</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>招牌文字</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>面包店</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>在 {0} 挂上招牌“{1}”</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>移除 {0} 的招牌</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>这个房间提供什么</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>此刻在这里</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>在另一个现实中</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>地图</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>您不在任何地图上。</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>打开世界地图</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>图块集“{0}”按房间类型绘制房间。要以其他方式绘制房间，请在“{1}”下选择。</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>列表包含图例中的类型、此地图上房间的类型，以及“{0}”有图片的类型。您也可以输入列表中没有的类型。</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>列表包含图例中的类型和此地图上房间的类型。您也可以输入列表中没有的类型。</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>图片相同：{0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>在此地图上</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>不在列表中</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>帮助：{0}</value>
   </data>
 </root>

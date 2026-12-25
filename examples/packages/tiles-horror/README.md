@@ -2,7 +2,7 @@
 
 # Horror Tiles
 
-A moor with bare woods, graveyards and a manor, for World maps. It comes with the World map package.
+A moor with bare woods, graveyards and a manor, and dead land in a stormy sky, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -56,6 +56,45 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `paving` | city, street, plaza, square, paving |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+
+## Storm Sky
+
+Islands of dead land among thunderclouds, with lightning, graveyards, broken towers, a castle and a ghost ship.
+
+![Islands of dead land among thunderclouds, with lightning, graveyards, broken towers, a castle and a ghost ship.](shots/storm-sky.webp)
+
+Palettes: Night, Blood storm, Otherworld.
+
+For a sky effect: Ravens, Ghosts.
+
+Four places in a square are drawn as one large picture for: `castle`, `island`, `ship`.
+
+On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them.
+
+| Drawn as | Terrain types |
+|---|---|
+| `sky` | sky, air, void, water, sea, ocean |
+| `cloud` | cloud, clouds, fog, mist |
+| `water` | lake, river, pond, stream, pool, swamp, marsh |
+| `storm` | storm, lightning, thunder, thunderhead, danger |
+| `eye` | eye, horror, watcher |
+| `sand` | sand, beach, shore, desert, waste |
+| `grass` | grass, plains, plain, field, grassland, meadow, farm |
+| `hills` | hill, hills, highland |
+| `forest` | forest, wood, woods, jungle |
+| `graves` | graveyard, graves, cemetery, tomb |
+| `village` | village, hamlet, settlement |
+| `rock` | mountain, mountains, rock, peak |
+| `paving` | paving, plaza, square, street, market, floor |
+| `city` | city, town, home, house, shop, inn, tavern |
+| `church` | church, temple, shrine, chapel |
+| `castle` | castle, palace, manor, keep, fort, hall, haunted |
+| `ruins` | ruins, ruin, spire, tower, dungeon |
+| `altar` | altar, ritual, portal, gate, door |
+| `island` | island, islands, floating, islet |
+| `ship` | ship, ships, airship, boat, harbour, port, dock, wreck |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

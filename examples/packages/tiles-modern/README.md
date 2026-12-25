@@ -2,7 +2,7 @@
 
 # Modern Tiles
 
-A present-day city and the rooms of a great house, for World maps. It comes with the World map package.
+A present-day city, the rooms of a great house and skyscraper roofs above the clouds, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -93,6 +93,49 @@ On a map of rooms: rooms are the rooms of the house, joined by hallways, with th
 | `wall` | wall, rock, mountain |
 | `gravel` | path, drive, road, trail |
 | `runner` | path, drive, road, trail |
+
+## Skyline
+
+Skyscraper roofs above the clouds, joined by glass bridges, with roof gardens, helipads, an airport and balloons.
+
+![Skyscraper roofs above the clouds, joined by glass bridges, with roof gardens, helipads, an airport and balloons.](shots/skyline.webp)
+
+Palettes: Night, Sunset, Smog.
+
+For a sky effect: Airliners, Balloons.
+
+Four places in a square are drawn as one large picture for: `downtown`, `helipad`, `airport`, `works`, `lone`, `plane`.
+
+On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, with office towers, clouds and balloons between them.
+
+| Drawn as | Terrain types |
+|---|---|
+| `sky` | sky, air, void, water, sea, ocean |
+| `cloud` | cloud, clouds, fog, mist |
+| `water` | lake, river, pond, stream, pool, waterfall |
+| `sand` | sand, beach, shore, desert |
+| `grass` | grass, plains, plain, field, grassland, meadow, park, garden, farm |
+| `hills` | hill, hills, highland |
+| `forest` | forest, wood, woods, jungle |
+| `rock` | mountain, mountains, rock, peak |
+| `roof` | roof, rooftop, paving, plaza, square, street, market, floor |
+| `deck` | deck, terrace, balcony |
+| `homes` | village, hamlet, suburb, home, house, apartment, penthouse |
+| `city` | city, town, office, block |
+| `downtown` | downtown, skyscraper, tower, hotel, headquarters |
+| `bar` | bar, cafe, restaurant, club, shop, tavern, inn |
+| `signs` | billboard, sign, cinema, theatre |
+| `helipad` | helipad, landing, heliport, pad |
+| `airport` | airport, terminal, port, harbour, dock |
+| `station` | station, stop, platform |
+| `mast` | mast, antenna, radio, studio |
+| `works` | construction, site, crane, works, factory |
+| `lone` | island, islands, islet, spire |
+| `plane` | plane, planes, airliner, aircraft, airship, ship |
+| `balloon` | balloon, balloons |
+| `rail` | rail, railway, train, monorail, tram |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge, skybridge |
 
 ## Light, weather and air
 

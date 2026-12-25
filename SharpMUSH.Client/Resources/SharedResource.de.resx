@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, auf keiner Karte</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Gerade hier: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Realität</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>straße</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Die Legende der Karte gibt jedem Raumtyp eine Farbe und ein Symbol.</value>
+    <value>Der Typ eines Raums sagt, was für ein Ort er ist, zum Beispiel eine Straße oder ein Gasthaus. Die Legende der Karte gibt jedem Raumtyp eine Farbe und ein Symbol.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Rückgängig</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Verbundene Orte</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Schild</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Ein Schild auf der Karte zeigt den Spielern, was dieser Raum bietet, zum Beispiel einen Laden oder ein Gasthaus.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Text auf dem Schild</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Bäckerei</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Schild {1} an {0} anbringen</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Schild von {0} entfernen</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Was dieser Raum bietet</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Gerade hier</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>In einer anderen Realität</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Karte</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Sie befinden sich auf keiner Karte.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Weltkarte öffnen</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Der Kachelsatz {0} zeichnet den Raum nach seinem Typ. Um einen Raum anders zu zeichnen, wählen Sie etwas unter „{1}“ aus.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Die Liste enthält die Typen der Legende, die Typen der Räume auf dieser Karte und die Typen, für die {0} Bilder hat. Sie können auch einen Typ eingeben, der nicht in der Liste steht.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Die Liste enthält die Typen der Legende und die Typen der Räume auf dieser Karte. Sie können auch einen Typ eingeben, der nicht in der Liste steht.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Gleiches Bild: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>Auf dieser Karte</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Nicht in der Liste</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hilfe: {0}</value>
   </data>
 </root>

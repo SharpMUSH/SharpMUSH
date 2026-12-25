@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, på intet kort</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Her nu: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Virkelighed</value>
   </data>
@@ -11968,7 +11965,7 @@
     <value>gade</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Kortets signatur giver hver rumtype en farve og et ikon.</value>
+    <value>En rumtype siger, hvilken slags sted rummet er, for eksempel en gade eller en kro. Kortets signatur giver hver rumtype en farve og et ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Fortryd</value>
@@ -12113,5 +12110,62 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Forbundne steder</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Skilt</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Et skilt på kortet viser spillerne, hvad rummet tilbyder, for eksempel en butik eller en kro.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Tekst på skiltet</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Bageri</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Sæt skiltet {1} på {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Fjern skiltet fra {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Hvad rummet tilbyder</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Her nu</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>I en anden virkelighed</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Kort</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Du er ikke på et kort.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Åbn verdenskortet</value>
+  </data>
+  <data name="NavMapRoomTypeDrawn" xml:space="preserve">
+    <value>Feltsættet {0} tegner rummet efter dets type. Vælg noget under “{1}” for at tegne et rum på en anden måde.</value>
+  </data>
+  <data name="NavMapRoomTypeListSet" xml:space="preserve">
+    <value>Listen har typerne i signaturforklaringen, typerne på rum på dette kort og de typer, {0} har billeder til. Du kan også skrive en, der ikke er på listen.</value>
+  </data>
+  <data name="NavMapRoomTypeList" xml:space="preserve">
+    <value>Listen har typerne i signaturforklaringen og typerne på rum på dette kort. Du kan også skrive en, der ikke er på listen.</value>
+  </data>
+  <data name="NavMapRoomTypeAlike" xml:space="preserve">
+    <value>Samme billede: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeOnMap" xml:space="preserve">
+    <value>På dette kort</value>
+  </data>
+  <data name="NavMapRoomTypeNew" xml:space="preserve">
+    <value>Ikke på listen</value>
+  </data>
+  <data name="KitFieldHelp" xml:space="preserve">
+    <value>Hjælp: {0}</value>
   </data>
 </root>

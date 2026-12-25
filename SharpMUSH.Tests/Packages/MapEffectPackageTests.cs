@@ -179,7 +179,8 @@ public class MapEffectPackageTests
 	[Test]
 	[Arguments("engine/map-effect-kind", "engine/map-effect-kind takes a plugin's types.")]
 	[Arguments("engine/map-effect", null)]
-	public async Task SoftcodeFillsTheSlotForEffectsAndNotTheOneForScripts(string slot, string? problem)
+	[Arguments("engine/map-mark", null)]
+	public async Task SoftcodeFillsTheMapSlotsAndNotTheOneForScripts(string slot, string? problem)
 	{
 		var errors = Errors($"""
 			format: "1.34"

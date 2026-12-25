@@ -635,6 +635,62 @@ public class WorldMapReaderTests
 
 		await Assert.That(map.Rooms.Single().People).IsEquivalentTo(["Sailor"])
 			.Because("the spy is unfindable to the viewer, Asleep is not connected, and Ashore is on no room of this map");
+		await Assert.That(map.Rooms.Single().Figures).IsEquivalentTo([new MapPersonDto(sailor.Object().DBRef.ToString(), "Sailor")]);
+
+		var here = _objects.CreatePlayer(8, "Reader", quay);
+		_connected.Add(new(5, new DBRef(8), IConnectionService.ConnectionState.LoggedIn, _ => ValueTask.CompletedTask, _ => ValueTask.CompletedTask, () => System.Text.Encoding.UTF8, new()));
+		_permissions.CanLocate(here, Arg.Any<AnySharpObject>()).Returns(true);
+		_permissions.CanSee(here, Arg.Any<AnySharpObject>()).Returns(true);
+		await Assert.That((await Reader.ReadAsync(here, 50, default)).Expect<MapDto>().Rooms.Single().Figures.Where(person => person.You).Select(person => person.Name))
+			.IsEquivalentTo(["Reader"]);
+	}
+
+	[Test]
+	public async Task ARoomsSignIsReadWithItsIconAndColour()
+	{
+		var harbour = Map(50, "Harbour", MapKinds.Coordinates);
+		foreach (var (number, name) in new[] { (10, "Quay"), (11, "Lane"), (12, "Cellar"), (13, "Yard") }) Room(number, name, harbour);
+		(_values[(10, "MAP`MARK")], _values[(10, "MAP`MARK`ICON")], _values[(10, "MAP`MARK`TONE")]) = ("Chandlery", "shop", "green");
+		_values[(11, "MAP`MARK`ICON")] = "bed";
+		_values[(12, "MAP`MARK`TONE")] = "green";
+		_values[(13, "MAP`MARK")] = new string('x', 200);
+
+		var signs = (await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Rooms.ToDictionary(room => room.Id, room => room.Marks.SingleOrDefault());
+
+		await Assert.That(signs["#10"]).IsEqualTo(new MapMarkDto("Chandlery") { Icon = "shop", Tone = "green" });
+		await Assert.That(signs["#11"]).IsEqualTo(new MapMarkDto("bed") { Icon = "bed" }).Because("a sign with no words is called by its icon");
+		await Assert.That(signs["#12"]).IsNull().Because("a colour alone is no sign");
+		await Assert.That(signs["#13"]!.Label.Length).IsEqualTo(MapMarkDto.MaxLabel);
+	}
+
+	[Test]
+	public async Task WhoIsWhereIsReadWithoutTheRestOfTheMap()
+	{
+		var harbour = Map(50, "Harbour", MapKinds.Coordinates);
+		var quay = Room(10, "Quay", harbour);
+		var vault = Room(11, "Vault", harbour);
+		Dark(vault);
+		var elsewhere = Room(20, "Square", Map(51, "City", MapKinds.Coordinates));
+		var players = new[] { _objects.CreatePlayer(4, "Sailor", quay), _objects.CreatePlayer(5, "Guard", vault), _objects.CreatePlayer(6, "Mayor", elsewhere) };
+		foreach (var player in players)
+			_connected.Add(new(player.Object().DBRef.Number, player.Object().DBRef, IConnectionService.ConnectionState.LoggedIn, _ => ValueTask.CompletedTask,
+				_ => ValueTask.CompletedTask, () => System.Text.Encoding.UTF8, new()));
+		foreach (var reader in new[] { _viewer, players[0] })
+		{
+			_permissions.CanLocate(reader, Arg.Any<AnySharpObject>()).Returns(true);
+			_permissions.CanSee(reader, Arg.Any<AnySharpObject>()).Returns(true);
+		}
+		var regatta = new MapMarkDto("Regatta") { Package = "scene-map" };
+		var marks = new[] { 10, 11, 20, 99 }.ToDictionary(room => room, _ => (IReadOnlyList<MapMarkDto>)[regatta]);
+
+		var now = (await Reader.NowAsync(_viewer, 50, marks, default)).Expect<MapNowDto>();
+
+		await Assert.That(now.Here).IsNull();
+		await Assert.That(now.Rooms.Select(room => room.Id)).IsEquivalentTo(["#10"]).Because("the vault is dark to the viewer, and the other rooms are not on this map");
+		await Assert.That(now.Rooms[0].People.Select(person => person.Name)).IsEquivalentTo(["Sailor"]);
+		await Assert.That(now.Rooms[0].Marks).IsEquivalentTo([regatta]);
+		await Assert.That((await Reader.NowAsync(players[0], 50, marks, default)).Expect<MapNowDto>().Here).IsEqualTo("#10");
+		await Assert.That(await Reader.NowAsync(_viewer, 10, marks, default) is Library.DiscriminatedUnions.NotFound).IsTrue();
 	}
 
 	[Test]

@@ -2,7 +2,7 @@
 
 # Science Fiction Tiles
 
-A star map, a space station, a frontier world and a neon city, for World maps. It comes with the World map package.
+A star map, a space station, a frontier world, a neon city and a colony in the clouds, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -155,6 +155,46 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `road` | road, street, highway, avenue, path, trail |
 | `bridge` | road, street, highway, avenue, path, trail |
 | `rail` | rail, train, tram, metro |
+
+## Cloud Colony
+
+A colony that floats over a giant planet: platforms, domes, landing pads and refineries in a pink and amber sky.
+
+![A colony that floats over a giant planet: platforms, domes, landing pads and refineries in a pink and amber sky.](shots/cloud-colony.webp)
+
+Palettes: Night, Ice giant, Storm.
+
+For a sky effect: Skiffs, Gas rays.
+
+Four places in a square are drawn as one large picture for: `grating`, `capital`, `biodome`, `pad`, `aerostat`.
+
+On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them.
+
+| Drawn as | Terrain types |
+|---|---|
+| `sky` | sky, air, void, water, sea, ocean |
+| `cloud` | cloud, clouds, fog, mist |
+| `water` | lake, river, pond, stream, pool |
+| `sand` | sand, beach, shore, desert |
+| `grass` | grass, plains, plain, field, grassland, meadow, park, garden |
+| `hills` | hill, hills, highland |
+| `forest` | forest, wood, woods, jungle |
+| `thunderhead` | thunderhead, column |
+| `rock` | mountain, mountains, rock, peak, asteroid |
+| `grating` | grating, factory, works, refinery, mine |
+| `deck` | deck, platform, paving, plaza, square, street, market, floor |
+| `homes` | village, hamlet, settlement, home, house, colony, habitat |
+| `city` | city, town, office, shop, inn, tavern |
+| `capital` | capital, palace, temple, castle, tower, headquarters, hall |
+| `biodome` | biodome, dome, farm, greenhouse, hydroponics |
+| `pad` | pad, landing, spaceport, port, harbour, dock, airport |
+| `dish` | dish, antenna, radio, sensor, observatory |
+| `reactor` | reactor, generator, power, portal, gate |
+| `aerostat` | aerostat, balloon, island, islands, islet, station |
+| `ship` | ship, ships, shuttle, skiff, airship |
+| `tube` | tube, rail, railway, train, tram |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 
