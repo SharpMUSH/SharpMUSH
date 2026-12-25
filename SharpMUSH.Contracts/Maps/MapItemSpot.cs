@@ -39,14 +39,21 @@ public sealed record MapItemSpot(int X, int Y, string? Tile, double Size = 1)
 			if (written.IndexOf('=') is not (> 0 and var equals) || written[..equals].Split(',') is not [var across, var up]
 				|| !int.TryParse(across, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var x)
 				|| !int.TryParse(up, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var y)) return null;
-			var (name, size) = (written[(equals + 1)..], 1d);
-			if (name.IndexOf('*') is >= 0 and var star)
-			{
-				if (!double.TryParse(name.AsSpan(star + 1), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out size) || size is not (>= LeastSize and <= MostSize)) return null;
-				name = name[..star];
-			}
-
-			return name.Length == 0 ? new(x, y, null) : TilePictureName.Read(name) is { } picture ? new(x, y, picture.ToString(), size) : null;
+			var name = written[(equals + 1)..];
+			return name.Length == 0 ? new(x, y, null) : ReadPicture(name) is var (tile, size) ? new(x, y, tile, size) : null;
 		}
+	}
+
+	/// <summary>Reads a picture's name with an optional size after a <c>*</c>, such as <c>tiles-scifi/frontier/wreck*2</c>. Null when <paramref name="text"/> is not a picture's name.</summary>
+	public static (string Tile, double Size)? ReadPicture(string text)
+	{
+		var (name, size) = (text, 1d);
+		if (name.IndexOf('*') is >= 0 and var star)
+		{
+			if (!double.TryParse(name.AsSpan(star + 1), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out size) || size is not (>= LeastSize and <= MostSize)) return null;
+			name = name[..star];
+		}
+
+		return TilePictureName.Read(name) is { } picture ? (picture.ToString(), size) : null;
 	}
 }

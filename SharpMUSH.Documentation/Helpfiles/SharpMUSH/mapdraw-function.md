@@ -62,6 +62,7 @@ mapdraw() draws a map as text, north up, with what `<target>` may see. `mapdraw(
 
 ::: seealso
 - [mapinfo()]
+- [mapimage()]
 - [mapdraw() drawing]
 - [mapdraw() clients]
 - [mapdraw() layouts]

@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Breedte in plaatsen</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Diepte in tegels</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Tegels boven de grond</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>De diepte is voor de 2,5D- en 3D-weergave. De afbeelding krijgt een voorgevel en een plat dak.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Diepteafbeelding (optioneel)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Een grijze kopie van de afbeelding, voor een andere vorm dan een muur en een dak. Zwart is de voorkant en wit de achterkant.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Kies of upload een bestand uit de mediabibliotheek.</value>
   </data>

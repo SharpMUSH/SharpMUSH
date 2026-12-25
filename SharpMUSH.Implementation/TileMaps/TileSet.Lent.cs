@@ -102,9 +102,10 @@ public sealed partial class TileSet
 		return new TileLoan(key, [whole with { Spec = whole.Spec with { Group = true, Landmark = true } }, Taken(one, to, page, size * Wide * to.Side / whole.Width)], page) { On = on, Shade = ShadeOnPage };
 	}
 
-	/// <summary>A picture that belongs to no set, as a set of that one picture, for maps to take over.</summary>
-	/// <param name="id">What it is called there.</param>
-	internal static TileSet Of(string id, TilePicture picture, MapPictureSpec spec)
+	/// <summary>Makes a set with one picture in it, for a picture that a map uploaded, so that the map can use it like a picture of another set.</summary>
+	/// <param name="id">The name of the picture in the new set.</param>
+	/// <param name="depth">Its depth picture; null for none.</param>
+	internal static TileSet Of(string id, TilePicture picture, MapPictureSpec spec, TilePicture? depth = null)
 	{
 		var frames = picture.Height % spec.Frames == 0 ? spec.Frames : 1;
 		var side = Math.Max(1, (int)Math.Round(picture.Width / spec.Tiles));
@@ -115,12 +116,34 @@ public sealed partial class TileSet
 			if (pixel[3] > 0) pixels[at] = pixel[3] << 24 | pixel[0] << 16 | pixel[1] << 8 | pixel[2];
 		}
 
-		var cover = new Cover(new(id) { Frames = frames, Casts = true }, new(picture.Width, picture.Height, pixels));
+		var art = new Art(picture.Width, picture.Height, pixels);
+		var deep = (int)Math.Round(spec.Depth * side);
+		var cover = Raised(new(new(id) { Frames = frames, Casts = spec.Float <= 0, Float = spec.Float }, art)
+		{
+			Back = deep == 0 ? null : depth is null ? Walls(art, art.Width, art.Height / frames, deep) : Behind(art, depth, deep),
+		}, side);
 		return new(new(id, id, []) { Smooth = true }, spec.Write(), side)
 		{
 			Grounds = [new(0, [cover])],
 			Palettes = [new(TilePaletteIds.Own, "", Grid(colour => colour), null)],
 		};
+	}
+
+	/// <summary>The depth of each pixel, taken from a depth picture of any size: black is the front, and white is <paramref name="deep"/> pixels behind it.</summary>
+	private static Art Behind(Art art, TilePicture depth, int deep)
+	{
+		var back = new Art(art.Width, art.Height, new int[art.Pixels.Length]);
+		for (var y = 0; y < art.Height; y++)
+		{
+			for (var x = 0; x < art.Width; x++)
+			{
+				if (art.At(x, y) == 0) continue;
+				var grey = depth.Pixels[(y * depth.Height / art.Height * depth.Width + x * depth.Width / art.Width) * 4];
+				back.Pixels[y * art.Width + x] = (int)Math.Round(grey / 255d * deep) + 1;
+			}
+		}
+
+		return back;
 	}
 
 	/// <summary>What a picture is called: its file's name without the folder and ending.</summary>

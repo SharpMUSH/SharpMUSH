@@ -133,9 +133,12 @@ A map can bring pictures of its own. In the portal, upload one under Items, This
 - `tiles`: how many places wide it is, 0.25 to 6; 1 when left out
 - `name`: what the list calls it
 - `frames`: 2 or 4 when the file has that many pictures under each other, shown in turn
+- `depth`: how many tiles deep it is in the 2.5D and 3D views, from 0 to 3. The default is 0, a flat picture. A picture with a depth has a front wall and a flat roof
+- `depth_picture`: the address of a grey copy of the picture in the media library, for a shape other than a wall and a roof. Black parts are at the front, and white parts are `depth` tiles back, or 1 when `depth` is left out
+- `float`: how many tiles above the ground it is, 0 to 4
 
 ```sharp
-> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","tiles":2,"name":"Balloon"}
+> &MAP`PICTURES`BALLOON Isle={"picture":"/api/wiki-assets/<id>/balloon.png","tiles":2,"name":"Balloon","float":1.25}
 > @world/data/merge Isle/6,4={"render":{"tile":"own/balloon"}}
 ```
 

@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Szerokość w miejscach</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Głębokość w polach</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Pola nad ziemią</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Głębokość działa w widokach 2,5D i 3D. Obraz dostaje przednią ścianę i płaski dach.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Obraz głębi (opcjonalnie)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Szara kopia obrazu, gdy kształt ma być inny niż ściana i dach. Czarny to przód, a biały to tył.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Wybierz lub prześlij plik z biblioteki mediów.</value>
   </data>

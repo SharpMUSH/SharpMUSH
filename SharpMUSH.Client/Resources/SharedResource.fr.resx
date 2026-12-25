@@ -10453,6 +10453,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Largeur en lieux</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Profondeur en cases</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Cases au-dessus du sol</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>La profondeur sert aux vues 2,5D et 3D. L’image reçoit un mur de face et un toit plat.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Image de profondeur (facultatif)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>Une copie grise de l’image, pour une autre forme qu’un mur et un toit. Le noir est devant et le blanc derrière.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Choisissez ou envoyez un fichier de la médiathèque.</value>
   </data>

@@ -1827,6 +1827,24 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderGivesAPictureOfTheMapsOwnADepthAndAHeightAboveTheGround()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("balloon", """{"picture":"/api/wiki-assets/abc/balloon.png"}""")] });
+		await cut.Find(".map-items-own button").ClickAsync();
+		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnDepthFileNote").Because("a flat picture needs no depth picture");
+
+		await Field("NavMapItemOwnDepth").InputAsync("0.75");
+		await Field("NavMapItemOwnFloat").InputAsync("1.5");
+		await Assert.That(cut.Markup).Contains("NavMapItemOwnDepthFileNote");
+		await Press(cut, "NavMapItemOwnSave");
+
+		var command = (await CommandsAsync(cut)).Single();
+		await Assert.That(command).Contains("""{"picture":"/api/wiki-assets/abc/balloon.png","name":"balloon","depth":0.75,"float":1.5}""");
+
+		AngleSharp.Dom.IElement Field(string label) => cut.Find($"#{cut.FindAll(".map-items-card label").Single(found => found.TextContent.Trim() == label).GetAttribute("for")}");
+	}
+
+	[Test]
 	public async Task ABuilderFindsAPictureAndPutsItOnAPlace()
 	{
 		var cut = await ItemsAsync();

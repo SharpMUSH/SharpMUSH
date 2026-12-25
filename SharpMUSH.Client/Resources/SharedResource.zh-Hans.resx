@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>宽度（地点数）</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>深度（格）</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>离地高度（格）</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>深度用于 2.5D 和 3D 视图。图片会有正面墙和平屋顶。</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>深度图（可选）</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>图片的灰色副本，用于墙和屋顶以外的形状。黑色在前，白色在后。</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>请选择或上传媒体库中的文件。</value>
   </data>

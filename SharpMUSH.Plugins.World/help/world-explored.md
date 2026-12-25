@@ -18,7 +18,7 @@
 -->
 # World Explored
 
-A world map can show each character only the places they have seen. The rest of the map stays blank for them, in the portal and in the [world functions].
+A world map can show each character only the places they have seen. The rest of the map stays blank for them, in the portal, in the [world functions] and in the pictures of [mapimage()].
 
 - [world explored setting]: turn this on for a map
 - [world explored hidden]: what a character is not told, and what everyone can still see

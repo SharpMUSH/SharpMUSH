@@ -168,11 +168,11 @@ public sealed partial class TileSet
 				.OrderByDescending(point => point.Row).ThenBy(point => point.Far).Select(point => point.Far).FirstOrDefault()
 			: 0;
 
-		/// <summary>The first and last column that are not empty in the first frame of a variant, counted from that variant's left side.</summary>
+		/// <summary>The first and last column that are not empty in the first frame of a variant, counted from that variant's left side. (0, -1) when all of it is empty.</summary>
 		public (int First, int Last) Columns(int variant)
 		{
 			int[] columns = [.. Enumerable.Range(0, Width).Where(x => Enumerable.Range(0, Height).Any(y => Picture.At(variant * Width + x, y) != 0))];
-			return columns.Length > 0 ? (columns[0], columns[^1]) : (0, Width - 1);
+			return columns.Length > 0 ? (columns[0], columns[^1]) : (0, -1);
 		}
 
 		public int Width { get; } = Picture.Width / Spec.Variants;
@@ -295,37 +295,12 @@ public sealed partial class TileSet
 			else if (art.Width / cover.Variants > 3 * _side || art.Height / cover.Frames > 4 * _side)
 				Problems.Add($"{cover.File}: each picture may be at most {3 * _side} by {4 * _side} pixels.");
 			if (Problems.Count > 0) return new(cover, art);
-			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) });
-		}
-
-		/// <summary>Adds empty rows below a floating object, as many as it is high above the ground, and moves its lamps and smoke up with it.</summary>
-		private Cover Raised(Cover cover)
-		{
-			if (cover.Spec.Float <= 0) return cover;
-			var lowest = Enumerable.Range(0, cover.Picture.Pixels.Length).Where(at => cover.Picture.Pixels[at] != 0)
-				.Select(at => at / cover.Picture.Width % cover.Height).DefaultIfEmpty(cover.Height - 1).Max();
-			var height = lowest + 1 + (int)Math.Round(cover.Spec.Float * _side);
-			var up = height - cover.Height;
-			var spec = cover.Spec with
-			{
-				Light = [.. cover.Spec.Light.Select(light => light with { Y = light.Y - up })],
-				Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [.. smoke.At.Select(at => at is null ? null : at with { Y = at.Y - up })] } : null,
-			};
-			return new(spec, Over(cover.Picture)) { Back = cover.Back is { } back ? Over(back) : null };
-
-			Art Over(Art art)
-			{
-				var pixels = new int[art.Width * height * spec.Frames];
-				for (var frame = 0; frame < spec.Frames; frame++)
-					Array.Copy(art.Pixels, frame * cover.Height * art.Width, pixels, frame * height * art.Width, (lowest + 1) * art.Width);
-				return new(art.Width, height * spec.Frames, pixels);
-			}
+			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) }, _side);
 		}
 
 		/// <summary>The depth of each pixel, taken from the depth picture, or worked out from the depth in tiles as a front wall with a flat roof.</summary>
 		private Art? Back(Art art, TileCoverSpec cover)
 		{
-			var back = new Art(art.Width, art.Height, new int[art.Pixels.Length]);
 			if (cover.DepthFile is { } file)
 			{
 				if (!_pictures.TryGetValue(file, out var picture)) return null;
@@ -335,25 +310,12 @@ public sealed partial class TileSet
 					return null;
 				}
 
+				var back = new Art(art.Width, art.Height, new int[art.Pixels.Length]);
 				for (var at = 0; at < art.Pixels.Length; at++) back.Pixels[at] = art.Pixels[at] == 0 ? 0 : picture.Pixels[at * 4] + 1;
 				return back;
 			}
 
-			if (cover.Depth <= 0) return null;
-			var (width, height) = (art.Width / cover.Variants, art.Height / cover.Frames);
-			var deep = (int)Math.Round(cover.Depth * _side);
-			for (var top = 0; top < art.Height; top += height)
-			{
-				for (var left = 0; left < art.Width; left += width)
-				{
-					var peak = Enumerable.Range(0, height).FirstOrDefault(y => Enumerable.Range(0, width).Any(x => art.At(left + x, top + y) != 0));
-					for (var y = peak; y < height; y++)
-						for (var x = 0; x < width; x++)
-							if (art.At(left + x, top + y) != 0) back.Pixels[(top + y) * art.Width + left + x] = Math.Max(0, Math.Min(deep, height - 1 - peak) - (y - peak)) + 1;
-				}
-			}
-
-			return back;
+			return cover.Depth <= 0 ? null : Walls(art, art.Width / cover.Variants, art.Height / cover.Frames, (int)Math.Round(cover.Depth * _side));
 		}
 
 		/// <summary>

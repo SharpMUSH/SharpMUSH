@@ -97,7 +97,7 @@ public class PngPicturesTests
 	{
 		var environment = Substitute.For<IWebHostEnvironment>();
 		environment.WebRootFileProvider.Returns(webRoot);
-		return new PngPictureService(environment, Substitute.For<IWikiAssetService>());
+		return new PngPictureService(environment, Substitute.For<IWikiAssetService>(), null!);
 	}
 
 	private static byte[] Encoded(SKEncodedImageFormat format, int width, int height)

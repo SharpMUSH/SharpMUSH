@@ -11139,6 +11139,21 @@
   <data name="NavMapItemOwnWidth" xml:space="preserve">
     <value>Bredde i steder</value>
   </data>
+  <data name="NavMapItemOwnDepth" xml:space="preserve">
+    <value>Dybde i felter</value>
+  </data>
+  <data name="NavMapItemOwnFloat" xml:space="preserve">
+    <value>Felter over jorden</value>
+  </data>
+  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+    <value>Dybden bruges i 2,5D- og 3D-visningen. Billedet får en forvæg og et fladt tag.</value>
+  </data>
+  <data name="NavMapItemOwnDepthFile" xml:space="preserve">
+    <value>Dybdebillede (valgfrit)</value>
+  </data>
+  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+    <value>En grå kopi af billedet til en anden form end en væg og et tag. Sort er forrest, og hvidt er bagest.</value>
+  </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
     <value>Vælg eller upload en fil i mediebiblioteket.</value>
   </data>

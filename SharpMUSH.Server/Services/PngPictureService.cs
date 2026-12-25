@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Caching.Memory;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.Models.Wiki;
 using SharpMUSH.Library.Services.Interfaces;
 using SkiaSharp;
@@ -8,9 +9,9 @@ namespace SharpMUSH.Server.Services;
 
 /// <summary>
 /// The game's own pictures converted to PNG (<see cref="SharpMUSH.Library.Markup.PngPictures"/>): a file under
-/// the web root, or a wiki asset. Each conversion is kept, up to <see cref="MaxCacheBytes"/> of PNG.
+/// the web root, a wiki asset, or a drawn picture of a map. Each conversion is kept, up to <see cref="MaxCacheBytes"/> of PNG.
 /// </summary>
-public sealed class PngPictureService(IWebHostEnvironment environment, IWikiAssetService assets) : IDisposable
+public sealed class PngPictureService(IWebHostEnvironment environment, IWikiAssetService assets, MapPictureService maps) : IDisposable
 {
 	/// <summary>The largest picture read; a wiki asset is at most 10 MB.</summary>
 	public const int MaxSourceBytes = 16 * 1024 * 1024;
@@ -27,7 +28,7 @@ public sealed class PngPictureService(IWebHostEnvironment environment, IWikiAsse
 	/// <summary>How many bytes of PNG are kept.</summary>
 	public const long MaxCacheBytes = 32L * 1024 * 1024;
 
-	private const string WikiAssetPrefix = "/api/wiki-assets/";
+	private const string WikiAssetPrefix = "/api/wiki-assets/", MapPicturePrefix = "/api/map-pictures/", MapPictureEnding = ".webp";
 
 	private readonly MemoryCache _converted = new(new MemoryCacheOptions { SizeLimit = MaxCacheBytes });
 
@@ -52,6 +53,9 @@ public sealed class PngPictureService(IWebHostEnvironment environment, IWikiAsse
 			if (id.Length == 0 || await assets.OpenAsync(id, ct) is not OpenedWikiAsset(_, var content)) return null;
 			await using (content) return await ReadBoundedAsync(content, ct);
 		}
+
+		if (path.StartsWith(MapPicturePrefix, StringComparison.OrdinalIgnoreCase) && path.EndsWith(MapPictureEnding, StringComparison.OrdinalIgnoreCase))
+			return await maps.PictureAsync(path[MapPicturePrefix.Length..^MapPictureEnding.Length], ct) is byte[] drawn ? drawn : null;
 
 		var file = environment.WebRootFileProvider.GetFileInfo(path);
 		if (!file.Exists || file.IsDirectory || file.Length > MaxSourceBytes) return null;

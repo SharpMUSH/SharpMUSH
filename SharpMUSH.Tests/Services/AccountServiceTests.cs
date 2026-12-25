@@ -150,7 +150,10 @@ public class AccountServiceTests
 	}
 
 	[Test]
-	public async ValueTask CreateAccount_NullEmail_SkipsEmailCheck()
+	[Arguments(null)]
+	[Arguments("")]
+	[Arguments("   ")]
+	public async ValueTask CreateAccount_NoEmail_SkipsEmailCheck(string? email)
 	{
 		var (svc, db, pw, _) = Build();
 
@@ -162,7 +165,7 @@ public class AccountServiceTests
 			.Returns(created);
 		pw.HashPassword(Arg.Any<string>()).Returns("hash");
 
-		var result = await svc.CreateAccountAsync("Bob", null, "password");
+		var result = await svc.CreateAccountAsync("Bob", email, "password");
 
 		await Assert.That(result.Value).IsTypeOf<SharpAccount>();
 		await db.DidNotReceive().GetAccountByEmailAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
@@ -308,7 +311,10 @@ public class AccountServiceTests
 	}
 
 	[Test]
-	public async ValueTask ChangeEmail_NullEmail_ClearsEmail()
+	[Arguments(null)]
+	[Arguments("")]
+	[Arguments("   ")]
+	public async ValueTask ChangeEmail_NoEmail_ClearsEmail(string? newEmail)
 	{
 		var (svc, db, pw, _) = Build();
 
@@ -316,7 +322,7 @@ public class AccountServiceTests
 		db.GetAccountByIdAsync("accounts/1", Arg.Any<CancellationToken>()).Returns(account);
 		pw.PasswordIsValid("pass", "hash").Returns(true);
 
-		var result = await svc.ChangeEmailAsync("accounts/1", null, "pass");
+		var result = await svc.ChangeEmailAsync("accounts/1", newEmail, "pass");
 
 		await Assert.That(result.Value).IsTypeOf<Success>();
 		await db.Received(1).UpdateAccountEmailAsync("accounts/1", null, Arg.Any<CancellationToken>());

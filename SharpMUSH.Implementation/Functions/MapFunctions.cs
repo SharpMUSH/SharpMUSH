@@ -32,6 +32,15 @@ public partial class Functions
 	private const string MapNoReality = "#-1 NO SUCH REALITY";
 	private const string MapNoWorld = "#-1 NOT A WORLD MAP";
 
+	private const string MapBadMark = "#-1 BAD MARK";
+
+	/// <summary>What <c>mapimage()</c>'s attribute returns to leave a place out of the picture.</summary>
+	private const string MapDrawnAsNothing = "none";
+
+	/// <summary>The size of a picture in pixels when the caller gives none.</summary>
+	private const int MapImageWidth = 480;
+	private const int MapImageHeight = 320;
+
 	/// <summary>The screen of a target nobody has told the server of, as <c>width()</c> and <c>height()</c> have it.</summary>
 	private const int MapWidth = 78;
 	private const int MapHeight = 24;
@@ -91,6 +100,93 @@ public partial class Functions
 			return errors.Complete(new CallState(MarkupText.Join(osep, fields.Count > 1
 				? fields.Select(field => MarkupText.Plain(string.Join(' ', MapList(view, field))))
 				: MapList(view, fields[0]).Select(item => MarkupText.Plain(item)))));
+		}
+	}
+
+	/// <summary>The options of <c>mapimage()</c>, read from JSON.</summary>
+	private sealed record MapImageOptions(int Tile, string? Palette, string? Mark, bool Moving);
+
+	private static readonly OptionSchema<MapImageOptions> MapImageSchema = OptionSchema<MapImageOptions>.Empty
+		.Int("tile", 8, 128, (options, pixels) => options with { Tile = pixels })
+		.NonEmptyText("palette", (options, name) => options with { Palette = name.ToPlainText().Trim() })
+		.Custom("mark", (options, name) => TilePictureName.Read(name.ToPlainText()) is { } picture ? options with { Mark = picture.ToString() } : new Error<string>(MapBadMark))
+		.Flag("moving", (options, moving) => options with { Moving = moving });
+
+	/// <summary>
+	/// <c>mapimage([&lt;target&gt;[, &lt;where&gt;[, &lt;width&gt;[, &lt;height&gt;[, &lt;options&gt;[, &lt;place-attr&gt;[, &lt;arg&gt;...]]]]]]])</c>: the
+	/// address of a picture of a World map, for <c>image()</c>, <c>figure()</c> and other functions that take a picture. It shows only what the
+	/// target may see. <c>place-attr</c> says what each place is drawn as, run as the executor.
+	/// </summary>
+	[SharpFunction(Name = "mapimage", MinArgs = 0, MaxArgs = 31, Flags = FunctionFlags.Regular,
+		ParameterNames = ["target", "where", "width", "height", "options", "place-attr", "arg..."])]
+	public async ValueTask<CallState> MapImage(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	{
+		if (Pixels(2, MapImageWidth) is not { } width) return new CallState(MapBadWidth);
+		if (Pixels(3, MapImageHeight) is not { } height) return new CallState(MapBadHeight);
+		return MapImageSchema.Apply(GraphArgumentMarkup(parser, 4), new(0, null, null, false)) switch
+		{
+			Error<string> error => new CallState(error.Value),
+			MapImageOptions options => await MapNamedAsync(parser) switch
+			{
+				CallState refusal => refusal,
+				MapNamed named => await MapImageAsync(parser, named, options, width, height),
+				_ => new CallState(MapNone),
+			},
+			_ => new CallState(ErrorMessages.Returns.InvalidArgument),
+		};
+
+		int? Pixels(int argument, int otherwise) => GraphArgument(parser, argument) is not { Length: > 0 } text ? otherwise
+			: int.TryParse(text, out var size) && size is >= MapImageSpec.Least and <= MapImageSpec.Most ? size : null;
+	}
+
+	private async ValueTask<CallState> MapImageAsync(IMUSHCodeParser parser, MapNamed named, MapImageOptions options, int width, int height)
+	{
+		var ct = ExecutionBudget.CurrentToken;
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		GraphCall? drawnAs = null;
+		if (GraphArgument(parser, 5).Length > 0)
+		{
+			switch (await GraphCallAsync(parser, executor, GraphArgumentMarkup(parser, 5)))
+			{
+				case CallState refusal: return refusal;
+				case GraphCall call: drawnAs = call; break;
+			}
+		}
+
+		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(parser.ServiceProvider);
+		var number = named.Map.Object().DBRef.Number;
+		if (await reader.ReadAsync(named.Target, number, ct, placesOnly: true, asked: named.Reality) is not MapDto read) return new CallState(MapNone);
+		if (read.Space is null) return new CallState(MapNoWorld);
+		if (PlaceDrawing.Centre(read, named.Centre) is not { } centre) return new CallState(MapNoPlace);
+
+		var (errors, extra) = (new ListEvaluationErrors(), GraphExtraArguments(parser, 6));
+		var spec = new MapImageSpec(centre, width, height)
+		{
+			Tile = options.Tile,
+			Palette = options.Palette,
+			Mark = options.Mark,
+			Moving = options.Moving,
+			Change = drawnAs is null ? null : ChangedAsync,
+		};
+		return await parser.ServiceProvider.GetRequiredService<MapPictureService>()
+			.ImageAsync(reader, named.Target, number, spec, read.Reality ?? named.Reality, ct) switch
+		{
+			string address => errors.Complete(new CallState(address)),
+			Error<string> error => new CallState(error.Value),
+			_ => new CallState(MapNone),
+		};
+
+		async ValueTask<MapCellDto?> ChangedAsync(MapCellDto place)
+		{
+			var given = errors.Record(await drawnAs!(GraphArguments(extra, new CallState(place.Id ?? ""), new CallState(place.Type), new CallState(place.Tile ?? ""))))
+				.ToPlainText().Trim().ToLowerInvariant();
+			return given switch
+			{
+				"" => place,
+				MapDrawnAsNothing => null,
+				_ when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, size) ? place with { Tile = tile, TileSize = size } : place,
+				_ => place with { Type = given },
+			};
 		}
 	}
 
@@ -161,15 +257,20 @@ public partial class Functions
 	/// <summary>A drawing, the map it is of by its dbref, whose view it is, the exits they see on the map, and the reality it is drawn in when there are several.</summary>
 	private sealed record MapView(string Map, IMapDrawing Drawing, AnySharpObject Target, IReadOnlyList<MapExitDto> Exits, string? Reality);
 
-	/// <summary>A map as asked for, or what the function answers instead.</summary>
+	/// <summary>The map that the arguments describe, or the error that the function returns.</summary>
 	private union ReadMap(MapView, CallState);
 
+	/// <summary>The first two arguments of a map function: whose view it is, the map, the room or position on it, and the reality if one is given.</summary>
+	private sealed record MapNamed(AnySharpObject Target, AnySharpObject Map, MapCentre Centre, string? Reality);
+
+	/// <summary>The arguments read, or the error that the function returns.</summary>
+	private union ReadNamed(MapNamed, CallState);
+
 	/// <summary>
-	/// The map the first five arguments name, with <paramref name="mark"/> at its centre: <c>target</c>, whose view it is,
-	/// the executor when left out; <c>where</c>, a room or <c>&lt;map&gt;[/&lt;reality&gt;]/&lt;x&gt; &lt;y&gt; &lt;z&gt;</c>, else the room the
-	/// target is in, a room taking <c>/&lt;reality&gt;</c> too; <c>width</c> and <c>height</c>, else the target's screen; and <c>kind</c>, else what the map says.
+	/// Reads the first two arguments. <c>target</c> is whose view it is; the default is the executor. <c>where</c> is a room,
+	/// <c>&lt;room&gt;/&lt;reality&gt;</c> or <c>&lt;map&gt;[/&lt;reality&gt;]/&lt;x&gt; &lt;y&gt; &lt;z&gt;</c>; the default is the room the target is in.
 	/// </summary>
-	private async ValueTask<ReadMap> MapViewAsync(IMUSHCodeParser parser, string mark)
+	private async ValueTask<ReadNamed> MapNamedAsync(IMUSHCodeParser parser)
 	{
 		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
 		var target = executor;
@@ -180,7 +281,7 @@ public partial class Functions
 				case Error<CallState> error: return error.Value;
 				case AnySharpObject found: target = found; break;
 			}
-			// What another may see is told to who controls them, or sees everything.
+			// Only someone who controls the target or has See_All may ask what the target can see.
 			if (!await PermissionService.Controls(executor, target) && !await executor.IsSee_All())
 			{
 				return new CallState(PermissionRefusal.NotControlled(target, SeeAllScopes).ReturnText);
@@ -219,33 +320,54 @@ public partial class Functions
 			(map, centre) = position is { } at ? (found, at) : (await ZoneAsync(found), MapCentre.OfRoom($"#{found.Object().DBRef.Number}"));
 		}
 
-		if (await SizeAsync(2, "WIDTH", MapWidth) is not { } width) return new CallState(MapBadWidth);
-		if (await SizeAsync(3, "HEIGHT", MapHeight) is not { } height) return new CallState(MapBadHeight);
-		var asked = GraphArgument(parser, 4);
-		var told = asked.Equals(PlaceDrawing.Places, StringComparison.OrdinalIgnoreCase) ? PlaceDrawing.Places : MapKinds.Parse(asked);
-		if (asked.Length > 0 && told is null) return new CallState(MapBadKind);
 		if (map is null) return new CallState(MapNone);
-		// One the target does not perceive the map in is told of as one there is not.
+		// A reality that the target cannot see the map in gives the same error as one that does not exist, so that it stays secret.
 		if (reality is not null && !(await layers.PerceivedAsync(target.Object().DBRef, map.Object().DBRef, ct)).Contains(reality)) return new CallState(MapNoReality);
 
-		return await DrawMapAsync(parser, target, map, centre, new(width, height, mark), told, reality, ct) switch
-		{
-			MapView view => view,
-			Error<string> refusal => new CallState(refusal.Value),
-			_ => new CallState(MapNone),
-		};
+		return new MapNamed(target, map, centre, reality);
 
 		// A room is on the map it is zoned to; a position names its map.
 		async ValueTask<AnySharpObject?> ZoneAsync(AnySharpObject room) =>
 			await room.Object().Zone.WithCancellation(ct) is AnySharpObject zone ? zone : null;
+	}
 
-		async ValueTask<int?> SizeAsync(int argument, string dimension, int unknown)
+	/// <summary>
+	/// The map the first five arguments name, with <paramref name="mark"/> at its centre: the first two as
+	/// <see cref="MapNamedAsync"/> reads them; <c>width</c> and <c>height</c>, else the target's screen; and <c>kind</c>, else what the map says.
+	/// </summary>
+	private async ValueTask<ReadMap> MapViewAsync(IMUSHCodeParser parser, string mark)
+	{
+		var executor = await parser.CurrentState.KnownExecutorObject(Mediator);
+		return await MapNamedAsync(parser) switch
 		{
-			if (GraphArgument(parser, argument) is { Length: > 0 } text) return int.TryParse(text, out var size) && size is >= MapLeast and <= MapMost ? size : null;
-			var connection = await ArgHelpers.VisibleConnectionAsync(ConnectionService, executor, target.Object().DBRef);
-			return int.TryParse(connection?.Metadata.GetValueOrDefault(dimension), out var screen) && screen > 0
-				? Math.Clamp(screen, MapLeast, MapMost)
-				: unknown;
+			CallState refusal => refusal,
+			MapNamed named => await ViewAsync(named),
+			_ => new CallState(MapNone),
+		};
+
+		async ValueTask<ReadMap> ViewAsync(MapNamed named)
+		{
+			var (target, map, centre, reality) = named;
+			if (await SizeAsync(2, "WIDTH", MapWidth) is not { } width) return new CallState(MapBadWidth);
+			if (await SizeAsync(3, "HEIGHT", MapHeight) is not { } height) return new CallState(MapBadHeight);
+			var asked = GraphArgument(parser, 4);
+			var told = asked.Equals(PlaceDrawing.Places, StringComparison.OrdinalIgnoreCase) ? PlaceDrawing.Places : MapKinds.Parse(asked);
+			if (asked.Length > 0 && told is null) return new CallState(MapBadKind);
+			return await DrawMapAsync(parser, target, map, centre, new(width, height, mark), told, reality, ExecutionBudget.CurrentToken) switch
+			{
+				MapView view => view,
+				Error<string> refusal => new CallState(refusal.Value),
+				_ => new CallState(MapNone),
+			};
+
+			async ValueTask<int?> SizeAsync(int argument, string dimension, int unknown)
+			{
+				if (GraphArgument(parser, argument) is { Length: > 0 } text) return int.TryParse(text, out var size) && size is >= MapLeast and <= MapMost ? size : null;
+				var connection = await ArgHelpers.VisibleConnectionAsync(ConnectionService, executor, target.Object().DBRef);
+				return int.TryParse(connection?.Metadata.GetValueOrDefault(dimension), out var screen) && screen > 0
+					? Math.Clamp(screen, MapLeast, MapMost)
+					: unknown;
+			}
 		}
 	}
 
