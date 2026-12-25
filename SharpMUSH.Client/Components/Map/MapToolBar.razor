@@ -1,0 +1,10 @@
+@* The bar of drawing tools over the map while it is edited, with one line below that says what the tool in use does. *@
+<div class="map-tools">
+    <div class="map-tools-icons">@ChildContent</div>
+    <p class="map-tools-hint" role="status">@Hint</p>
+</div>
+
+@code {
+    [Parameter] public string Hint { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

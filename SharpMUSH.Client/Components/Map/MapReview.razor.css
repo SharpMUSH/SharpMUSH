@@ -1,0 +1,149 @@
+.map-review-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+}
+
+.map-review-group {
+	border-top: 1px solid var(--border-soft);
+	padding-top: var(--space-2);
+}
+
+.map-review-head {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--space-2);
+	width: 100%;
+	min-height: 36px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--text);
+	font: 600 var(--text-sm)/1.3 var(--font-ui);
+	text-align: start;
+	cursor: pointer;
+}
+
+.map-review-head:focus-visible,
+.map-review-more > summary:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+	border-radius: var(--radius-sm, 4px);
+}
+
+.map-review-head ::deep .map-review-chevron,
+.map-review-more > summary ::deep .map-review-chevron {
+	flex: none;
+	color: var(--text-dim);
+	transition: transform var(--motion-move);
+}
+
+.map-review-head[aria-expanded="true"] ::deep .map-review-chevron,
+.map-review-more[open] > summary ::deep .map-review-chevron {
+	transform: rotate(90deg);
+}
+
+.map-review-count {
+	padding: 0 var(--space-2);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-pill, 999px);
+	color: var(--text-dim);
+	font-weight: 500;
+}
+
+.map-review {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A change, with its remove button at the end of its first line and the commands under both. */
+.map-review > li {
+	position: relative;
+	padding-inline-start: var(--space-4);
+}
+
+.map-review > li > ::deep .mud-icon-button {
+	position: absolute;
+	top: 2px;
+	inset-inline-end: 0;
+}
+
+.map-review-more > summary {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-height: 32px;
+	/* Room for the remove button. */
+	padding-inline-end: var(--space-7);
+	list-style: none;
+	cursor: pointer;
+}
+
+.map-review-more > summary::-webkit-details-marker {
+	display: none;
+}
+
+.map-review-more > summary > strong {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.map-review-steps {
+	flex: none;
+	color: var(--text-dim);
+	font-size: var(--text-sm);
+}
+
+.map-review-more > summary:hover .map-review-steps {
+	text-decoration: underline;
+}
+
+.map-review-commands {
+	margin: 0 0 var(--space-3);
+	padding: var(--space-3) var(--space-4);
+	border-radius: var(--radius);
+	background: var(--code-bg);
+	color: var(--code-text);
+	font: var(--text-sm)/1.5 var(--font-mono);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.map-review-painted {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-5);
+	margin: 0 0 var(--space-3);
+	padding: 0 0 0 calc(var(--space-5) + var(--space-2));
+	list-style: none;
+}
+
+/* What applies the plan stays in view under a long list. */
+.map-review-actions,
+.map-review-progress {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin: 0 calc(-1 * var(--space-5));
+	padding: var(--space-3) var(--space-5);
+	border-top: 1px solid var(--border-soft);
+	background: var(--surface);
+}
+
+.map-review-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+}
+
+.map-review-progress {
+	display: grid;
+	gap: var(--space-3);
+	justify-items: start;
+}

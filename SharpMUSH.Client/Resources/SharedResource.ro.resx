@@ -11259,9 +11259,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Întoarce ușile cu sens unic</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Anulează {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Oprește desenarea</value>
   </data>
@@ -11300,9 +11297,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Terenul continuă dincolo de partea încărcată a hărții, iar conturul se oprește acolo. Derulează harta în direcția aceea și apasă din nou pe teren ca să desenezi restul.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Nimic de anulat</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Apasă pe un loc ca să-l editezi sau alege o pictogramă ca să desenezi ziduri.</value>
@@ -11544,9 +11538,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Dă clic pe colțul opus al zonei.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Arată comanda</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Creează teren (locuri: {0})</value>
   </data>
@@ -11717,5 +11708,245 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Elimină</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Fiecare modificare</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Modificări aplicate: {0} din {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>Modificările care nu au rulat încă așteaptă. Le poți verifica și aplica din nou.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Oprește</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Modificări aplicate: {0} din {1}. Jocul limitează viteza cu care se trimit comenzi. Restul continuă în câteva secunde.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Se aplică modificările: {0} din {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Camere de la vest la est</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Sapă camere: {0}</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Blocul începe de la această celulă și merge spre est și nord. Fiecare cameră este legată de cele de lângă ea. Pune # în nume acolo unde vine numărul fiecărei camere.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Numărul maxim de camere pe care le poți săpa odată: {0}</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Camere de la sud la nord</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Sapă un bloc de camere</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Alege mai multe camere</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Leagă camere prin ieșiri</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Nu poți modifica una dintre aceste camere, așa că nu s-a legat nimic.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Aceste camere sunt deja legate.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Trage de la o cameră la alta ca să le legi.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} și {1} sunt legate.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Perechi de camere legate: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Camere noi: {0}. Sunt toate alese, ca să le poți numi și descrie împreună.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Trage un dreptunghi peste celule goale. Fiecare celulă primește o cameră, legată prin ieșiri de camerele de lângă ea.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Trage un dreptunghi în jurul camerelor pe care vrei să le modifici împreună. Ține apăsat Shift ca să le adaugi la cele deja alese.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Trage de la o cameră la alta sau peste mai multe camere, ca să legi fiecare de următoarea.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Apasă pe o cameră ca s-o modifici, trage-o ca s-o muți sau apasă pe un loc gol ca să sapi acolo o cameră. Shift+clic alege mai multe camere.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Trage peste celule goale. Fiecare celulă primește o cameră, legată prin ieșiri de cea dinainte. Începe de pe o cameră ca să legi de ea camerele noi.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Apasă pe un loc liber ca să sapi o cameră legată de cea aleasă sau trage de la orice cameră la un loc liber.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Camera #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Numele camerelor noi (# este un număr)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Strada Pieței #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Alege și mută camere</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Doar într-un sens</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>Ieșirile pe care le faci nu au cale de întoarcere.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Sapă camere de-a lungul unei linii</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Sapă o cameră</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Ce face un clic sau o tragere pe hartă</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Renunță la această modificare: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>O altă cameră stă în cale, așa că nu s-a mutat nimic.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Descriere pentru toate aceste camere</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Lasă gol ca să păstrezi descrierea proprie a fiecărei camere.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Nu e la fel la toate</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Leagă fiecare cameră de cele de lângă ea</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Aceste camere sunt deja toate legate sau niciuna nu e lângă alta.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Camere pe care nu le poți modifica: {0}. Rămân cum sunt.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Trage una dintre aceste camere pe hartă ca să le muți pe toate.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Nume</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Nume: {0}, camere: {1}. Scrie câte un nume pe fiecare rând.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Câte un nume pe fiecare rând, în ordinea camerelor de pe hartă: de sus în jos și de la stânga la dreapta.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Scoate aceste camere de pe această hartă</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Camere scoase de pe hartă: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Camere alese: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Aceste camere nu au intrare: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Dreptunghi</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Pensulă</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Umple</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Trage un dreptunghi pe hartă ca să pictezi fiecare loc din el.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Trage pe hartă ca să pictezi.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Apasă pe un loc ca să-l pictezi împreună cu toate locurile cu același teren legate de el.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Alege un tip de teren, apoi o unealtă de mai jos și trage pe hartă. „Șterge” elimină terenul.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Pictează după coordonate</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Lățimea pensulei</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Pictează trăgând pe hartă</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Șterge tipul pentru {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Șterge locuri: {0}</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Pictează locuri ca {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Schimbă tipul pentru {0} în {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Refă</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Comenzi: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Ieșiri</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Ascunde toate comenzile</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Setările hărții</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Poziție și mărime</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Camere</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Arată toate comenzile</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Ziduri</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Poziție și mărime</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Tipul camerei</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>stradă</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>Legenda hărții dă fiecărui tip de cameră o culoare și o pictogramă.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Anulează</value>
   </data>
 </root>

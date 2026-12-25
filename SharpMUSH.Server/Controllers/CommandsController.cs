@@ -22,6 +22,7 @@ namespace SharpMUSH.Server.Controllers;
 ///
 /// Routes:
 ///   POST /api/commands        — { command, result?, character? } → { output, result, truncated }
+///   POST /api/commands/batch  — { steps: [{ command, result, expect, keep? }], character? } → { answers, refused, busy }
 ///   POST /api/commands/eval   — { expression, arguments?, object?, character? } → { output, result, truncated }
 ///
 /// It acts as the character the session is bound to, whatever character a terminal in the same tab
@@ -87,6 +88,37 @@ public class CommandsController(
 			return Problem(MayNotConnect, statusCode: StatusCodes.Status403Forbidden);
 
 		return Answer(await commands.RunAsync(actor.AccountId, character, OAuthBearerAuthenticationHandler.App(User), request, ct));
+	}
+
+	/// <summary>
+	/// Runs commands one after another and stops after the first whose result is not as expected. The first refusal is answered as
+	/// <see cref="Run"/> answers it; a later one is reported beside the answers of the commands that ran.
+	/// </summary>
+	[HttpPost("batch")]
+	public async Task<ActionResult<PortalCommandBatchResponse>> RunBatch([FromBody] PortalCommandBatchRequest request, CancellationToken ct)
+	{
+		if (request.Steps is not { Count: > 0 and <= PortalCommandBatchRequest.MaxSteps } steps)
+			return BadRequest($"A batch has 1 to {PortalCommandBatchRequest.MaxSteps} commands.");
+		if (steps.Any(step => step is null || string.IsNullOrWhiteSpace(step.Command) || string.IsNullOrWhiteSpace(step.Result)))
+			return BadRequest("Each command of a batch needs a result expression.");
+
+		var answers = new List<PortalCommandResponse>();
+		var kept = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (var step in steps)
+		{
+			var answered = await Run(new PortalCommandRequest(PortalCommandStep.Resolve(step.Command, kept), PortalCommandStep.Resolve(step.Result, kept), request.Character), ct);
+			if (answered.Value is not { } answer)
+			{
+				if (answers.Count == 0) return answered.Result!;
+				var refusal = answered.Result as ObjectResult;
+				return new PortalCommandBatchResponse(answers, (refusal?.Value as ProblemDetails)?.Detail ?? refusal?.Value as string ?? "The command was not run.",
+					refusal?.StatusCode == StatusCodes.Status429TooManyRequests);
+			}
+			answers.Add(answer);
+			if (!step.Worked(answer.Result)) break;
+			if (step.Keep is { } name) kept[name] = answer.Result!.Trim();
+		}
+		return new PortalCommandBatchResponse(answers);
 	}
 
 	[HttpPost("eval")]

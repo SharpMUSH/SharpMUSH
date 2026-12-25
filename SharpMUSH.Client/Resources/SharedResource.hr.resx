@@ -11259,9 +11259,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Okreni jednosmjerna vrata</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Poništi: {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Prestani crtati</value>
   </data>
@@ -11300,9 +11297,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>Ovaj se teren nastavlja izvan učitanog dijela karte i obris ondje staje. Pomakni kartu u tom smjeru i ponovno klikni teren da nacrtaš ostatak.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Nema što poništiti</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klikni mjesto da ga urediš ili odaberi ikonu za crtanje zidova.</value>
@@ -11544,9 +11538,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Klikni suprotni kut područja.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Prikaži naredbu</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Stvori zemlju (mjesta: {0})</value>
   </data>
@@ -11717,5 +11708,245 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Ukloni</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Svaka promjena</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Primijenjene promjene: {0} od {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>Promjene koje se nisu izvršile još čekaju. Možete ih ponovno pregledati i primijeniti.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Zaustavi</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Primijenjene promjene: {0} od {1}. Igra ograničava brzinu slanja naredbi. Ostatak se nastavlja za nekoliko sekundi.</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Primjena promjena: {0} od {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Sobe od zapada prema istoku</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Iskopaj sobe: {0}</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>Blok počinje na ovom polju i ide prema istoku i sjeveru. Svaka se soba povezuje sa susjednima. Stavite # u ime ondje gdje dolazi broj sobe.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>Najveći broj soba koje možete iskopati odjednom: {0}</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Sobe od juga prema sjeveru</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Kopanje bloka soba</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Odabir više soba</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Povezivanje soba izlazima</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>Jednu od tih soba ne možete mijenjati, pa ništa nije povezano.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Te su sobe već povezane.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Povucite od jedne sobe do druge da ih povežete.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} i {1} su povezane.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Povezani parovi soba: {0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>Nove sobe: {0}. Sve su odabrane, pa ih možete zajedno imenovati i opisati.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Povucite pravokutnik preko praznih polja. Svako polje dobiva sobu povezanu izlazima sa susjednim sobama.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Povucite pravokutnik oko soba koje želite promijeniti zajedno. Držite Shift da ih dodate već odabranima.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Povucite od jedne sobe do druge ili preko više soba da svaku povežete sa sljedećom.</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Kliknite sobu da je promijenite, povucite je da je premjestite ili kliknite prazno mjesto da ondje iskopate sobu. Shift+klik odabire više soba.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Povucite preko praznih polja. Svako polje dobiva sobu povezanu izlazima s prethodnom. Počnite na sobi da nove sobe povežete s njom.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Kliknite slobodno mjesto da iskopate sobu povezanu s odabranom ili povucite od bilo koje sobe do slobodnog mjesta.</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Soba #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Ime novih soba (# je broj)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Tržna ulica #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Odabir i premještanje soba</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>Samo u jednom smjeru</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>Izlazi koje napravite nemaju put natrag.</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Kopanje soba duž crte</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Kopanje sobe</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>Što radi klik ili povlačenje po karti</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Odbaci ovu promjenu: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Druga soba je na putu, pa ništa nije premješteno.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Opis za sve ove sobe</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Ostavite prazno da svaka soba zadrži svoj opis.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Nije isto za sve</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Poveži svaku sobu sa susjednima</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>Sve su ove sobe već povezane ili nijedna nije pokraj druge.</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Sobe koje ne možete mijenjati: {0}. Ostaju kakve jesu.</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Povucite jednu od ovih soba po karti da ih sve premjestite.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Imena</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Imena: {0}, sobe: {1}. Napišite jedno ime u svaki redak.</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>Jedno ime u svakom retku, redom kojim sobe stoje na karti: odozgo prema dolje i slijeva nadesno.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Makni ove sobe s ove karte</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Sobe maknute s karte: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Odabrane sobe: {0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>Ove sobe nemaju ulaz: {0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Pravokutnik</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Kist</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Ispuna</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Povucite pravokutnik po karti da obojite svako mjesto u njemu.</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Povucite po karti da bojite.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Kliknite mjesto da obojite njega i sva s njim povezana mjesta istog terena.</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>Odaberite vrstu terena, zatim alat ispod i povucite po karti. „Brisanje” uklanja teren.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Bojenje po koordinatama</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Širina kista</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Bojenje povlačenjem po karti</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Ukloni vrstu za {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Obriši mjesta: {0}</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Oboji mjesta kao {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Postavi vrstu za {0}: {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Vrati</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Naredbe: {0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Izlazi</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Sakrij sve naredbe</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Postavke karte</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Položaj i veličina</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Sobe</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Prikaži sve naredbe</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Zidovi</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Položaj i veličina</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Vrsta sobe</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>ulica</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>Legenda karte svakoj vrsti sobe daje boju i ikonu.</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Poništi</value>
   </data>
 </root>

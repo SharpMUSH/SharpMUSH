@@ -1,23 +1,31 @@
 @using SharpMUSH.Library.API
 @inject IStringLocalizer<SharedResource> Loc
 
-@* What the map's tile set draws one room as. *@
+@* What the map's tile set draws a room, or each of several, as. *@
 @if (_set is { } set)
 {
     <h4 class="map-builder-subtitle">@Loc["NavMapRoomTile"]</h4>
-    <p class="map-note">@Loc["NavMapRoomTileHelp"]</p>
-    <MapTileChoice Value="@(Room.Tile ?? "")" ValueChanged="SetAsync" Unset="@Loc["NavMapRoomTileUnset"]" Set="set" Shelf="Shelf" Tiles="Tiles" />
+    @if (Rooms.Count == 1)
+    {
+        <p class="map-note">@Loc["NavMapRoomTileHelp"]</p>
+    }
+    <MapTileChoice Value="@Value" ValueChanged="SetAsync" Unset="@Loc[Differ ? "NavMapGroupDiffer" : "NavMapRoomTileUnset"]" Set="set" Shelf="Shelf" Tiles="Tiles" />
 }
 
 @code {
     [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
-    [Parameter, EditorRequired] public MapRoomDto Room { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<MapRoomDto> Rooms { get; set; } = [];
     [Parameter, EditorRequired] public MapTilesDto Tiles { get; set; } = default!;
     [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private TileMapSummaryDto? _set;
     private string? _of;
+
+    /// <summary>The rooms are drawn as different things.</summary>
+    private bool Differ => Rooms.Select(room => room.Tile ?? "").Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
+
+    private string Value => Differ ? "" : Rooms.FirstOrDefault()?.Tile ?? "";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -30,7 +38,7 @@
 
     private Task SetAsync(string tile)
     {
-        Plan.SetRoomTile(Room.Id, tile);
+        foreach (var room in Rooms) Plan.SetRoomTile(room.Id, tile);
         return OnChanged.InvokeAsync();
     }
 }

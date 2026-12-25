@@ -12,7 +12,7 @@ public sealed partial class MapPlan
 	/// <summary>What one change paints on a level: a rectangle of one type, or separate places with a type each.</summary>
 	/// <param name="Type">The type for the rectangle, or null to erase it. Not used when <paramref name="Places"/> is set.</param>
 	/// <param name="Before">The map's stored land settings before this change, to restore on undo; null when the change only paints.</param>
-	private sealed record Paints(string? Reality, string Land, int Level, int Left, int Bottom, int Right, int Top, string? Type, IReadOnlyDictionary<(int X, int Y), string>? Places, string? Before);
+	private sealed record Paints(string? Reality, string Land, int Level, int Left, int Bottom, int Right, int Top, string? Type, IReadOnlyDictionary<(int X, int Y), string?>? Places, string? Before);
 
 	private readonly Dictionary<string, Paints> _paints = new();
 
@@ -40,7 +40,7 @@ public sealed partial class MapPlan
 		var key = again is not null && _paints.ContainsKey(again) ? again : $"{LandKey}{++_next}";
 		var (x, y, rows) = LandRows.Write(places.ToDictionary(place => place.Key, place => (string?)place.Value));
 		var (sample, type) = places.First();
-		_paints[key] = new(Reality, Land, z, x, places.Keys.Min(place => place.Y), places.Keys.Max(place => place.X), y, null, places, Map.Tiles?.Land ?? "");
+		_paints[key] = new(Reality, Land, z, x, places.Keys.Min(place => place.Y), places.Keys.Max(place => place.X), y, null, places.ToDictionary(place => place.Key, place => (string?)place.Value), Map.Tiles?.Land ?? "");
 		Upsert(new(key, MapChangeKind.Land, id, Place(x, y, z),
 		[
 			new($"@world/paint/rows {Land}/{Place(x, y, z)}={rows}", $"worldcell({Land},{Place(sample.X, sample.Y, z)})", type),
@@ -52,6 +52,32 @@ public sealed partial class MapPlan
 			Painted = [.. places.Values.CountBy(painted => painted).OrderByDescending(painted => painted.Value).ThenBy(painted => painted.Key, StringComparer.Ordinal).Select(painted => (painted.Key, painted.Value))],
 		});
 		return key;
+	}
+
+	/// <summary>
+	/// Paints each of <paramref name="places"/> on level <paramref name="z"/> with <paramref name="type"/>, as one change; an empty type erases them.
+	/// </summary>
+	public void PaintPlaces(IReadOnlyCollection<(int X, int Y)> places, int z, string type)
+	{
+		if (places.Count == 0) return;
+		var kind = NullIfEmpty(type.Trim().ToLowerInvariant());
+		var (left, right, bottom, top) = (places.Min(place => place.X), places.Max(place => place.X), places.Min(place => place.Y), places.Max(place => place.Y));
+		if ((right - left + 1) * (top - bottom + 1) == places.Count)
+		{
+			Paint(left, bottom, right, top, z, type);
+			return;
+		}
+		var key = $"paint:{++_next}";
+		var painted = places.ToDictionary(place => place, _ => kind);
+		var (x, y, rows) = LandRows.Write(painted);
+		var first = places.First();
+		_paints[key] = new(Reality, Land, z, left, bottom, right, top, kind, painted, null);
+		Upsert(new(key, MapChangeKind.Paint, Map.Map.Id, type.Trim(),
+			[Painted($"@world/paint/rows {Land}/{Place(x, y, z)}={rows}", Place(first.X, first.Y, z), kind ?? "")])
+		{
+			Other = places.Count.ToString(CultureInfo.InvariantCulture),
+			Reality = Reality,
+		});
 	}
 
 	/// <summary>Whether the change with this <paramref name="key"/> is still in the plan.</summary>
@@ -71,7 +97,8 @@ public sealed partial class MapPlan
 			if (paints.Places is { } painted)
 			{
 				foreach (var (place, type) in painted.Where(place => place.Key.X >= left && place.Key.X <= right && place.Key.Y >= bottom && place.Key.Y <= top))
-					places[place] = type;
+					if (type is null && Reality is not null) places.Remove(place);
+					else places[place] = type;
 				continue;
 			}
 
@@ -96,7 +123,7 @@ public sealed partial class MapPlan
 		if (Map.Space is not { } space) return null;
 		foreach (var paints in _changes.Select(change => _paints.GetValueOrDefault(change.Key)).OfType<Paints>().Where(paints => paints.Reality == Reality))
 		{
-			if (paints.Places is { } places) space = new MapGround(paints.Level, places.ToDictionary(place => place.Key, place => (string?)place.Value)).Over(space);
+			if (paints.Places is { } places) space = new MapGround(paints.Level, places).Over(space);
 			else if (paints.Type is { } type)
 				space = new MapGround(paints.Level, new Dictionary<(int X, int Y), string?>
 				{

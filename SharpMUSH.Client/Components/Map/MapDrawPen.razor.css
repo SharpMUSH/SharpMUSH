@@ -1,0 +1,71 @@
+.map-draw {
+	position: absolute;
+	/* It reaches over the empty part of the frame around a small drawing, so a drag can start there. The border keeps the drawing's
+	   corner where a press is measured from (portal-interop.js, mapViewport). */
+	inset: calc(-1 * var(--map-free-top, 0px)) auto auto calc(-1 * var(--map-free-left, 0px));
+	box-sizing: border-box;
+	width: calc(100% + var(--map-free-left, 0px) + var(--map-free-right, 0px));
+	height: calc(100% + var(--map-free-top, 0px) + var(--map-free-bottom, 0px));
+	border: 0 solid transparent;
+	border-width: var(--map-free-top, 0px) var(--map-free-right, 0px) var(--map-free-bottom, 0px) var(--map-free-left, 0px);
+	overflow: visible;
+	cursor: crosshair;
+	/* One finger draws; two still zoom and move the map. */
+	touch-action: none;
+	user-select: none;
+}
+
+/* The sheet itself takes the pointer, so where a press lands is always measured from its corner. */
+.map-draw > * {
+	pointer-events: none;
+	vector-effect: non-scaling-stroke;
+}
+
+.map-draw-room,
+.map-draw-ground {
+	fill: var(--accent);
+	fill-opacity: 0.22;
+	stroke: var(--accent);
+	stroke-width: 2;
+}
+
+.map-draw-ground {
+	stroke-width: 1;
+}
+
+.map-draw--next {
+	opacity: 0.6;
+}
+
+.map-draw-box {
+	fill: var(--accent);
+	fill-opacity: 0.08;
+	stroke: var(--accent);
+	stroke-width: 1.5;
+	stroke-dasharray: 6 5;
+}
+
+.map-draw-line,
+.map-draw-under {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.map-draw-under {
+	stroke: var(--surface);
+	stroke-width: 6;
+}
+
+.map-draw-label {
+	fill: var(--text);
+	stroke: var(--surface);
+	stroke-linejoin: round;
+	paint-order: stroke;
+	font-family: var(--font-ui);
+	font-weight: 600;
+	/* The outline is measured in the drawing's units, as the text is. */
+	vector-effect: none;
+}

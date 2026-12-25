@@ -177,6 +177,7 @@ The portal is a Blazor WASM app served by `SharpMUSH.Server` (SPA fallback: all 
   (`$`-commands in place), answered with the output that character was told while it ran (copied by
   `ICommandOutputCapture`; still delivered to its connections) and, when the request names one, a
   `Result` expression evaluated right after in the same queue entry
+- `POST api/commands/batch` runs up to 100 such commands in order and stops at the first whose result is not the expected one
 
 ### Widget System
 

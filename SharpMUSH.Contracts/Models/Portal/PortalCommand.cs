@@ -50,3 +50,59 @@ public record PortalCommandResponse(IReadOnlyList<string> Output, string? Result
 /// </param>
 /// <param name="Character">Optional. The objid of the character the caller means to act as; see <see cref="PortalCommandRequest.Character"/>.</param>
 public record PortalEvalRequest(string Expression, IReadOnlyList<string>? Arguments = null, int? Object = null, string? Character = null);
+
+/// <summary>One command of a <see cref="PortalCommandBatchRequest"/>.</summary>
+/// <param name="Command">One line, as in <see cref="PortalCommandRequest.Command"/>.</param>
+/// <param name="Result">An expression evaluated right after it, as in <see cref="PortalCommandRequest.Result"/>.</param>
+/// <param name="Expect">
+/// The value <paramref name="Result"/> must have; the batch stops after the first command where it does not. An objid counts as its
+/// dbref, and <c>#-1</c> is any error. Null means that it must be a dbref or objid.
+/// </param>
+/// <param name="Keep">
+/// Optional. A name, such as <c>new:1</c>: later commands and expressions of the batch that hold <c>{new:1}</c> get this command's result there.
+/// </param>
+public sealed partial record PortalCommandStep(string Command, string Result, string? Expect, string? Keep = null)
+{
+	/// <summary>Whether <paramref name="read"/>, the value of <see cref="Result"/>, is as expected.</summary>
+	public bool Worked(string? read)
+	{
+		var value = read?.Trim() ?? "";
+		return Expect switch
+		{
+			null => IsDbref(value),
+			"#-1" => value.StartsWith("#-1", StringComparison.Ordinal),
+			{ } expect => (IsDbref(value) ? value.Split(':')[0] : value) == expect,
+		};
+	}
+
+	/// <summary>Whether <paramref name="value"/> is a dbref or an objid (<c>#84:1793148715366</c>).</summary>
+	public static bool IsDbref(string? value) => value is not null && Dbref().IsMatch(value.Trim());
+
+	/// <summary><paramref name="text"/> with the results in <paramref name="kept"/> in place of their names in braces.</summary>
+	public static string Resolve(string text, IReadOnlyDictionary<string, string> kept) => kept.Count == 0
+		? text
+		: Name().Replace(text, match => kept.GetValueOrDefault(match.Groups[1].Value) ?? match.Value);
+
+	[System.Text.RegularExpressions.GeneratedRegex(@"^#\d+(:\d+)?$")]
+	private static partial System.Text.RegularExpressions.Regex Dbref();
+
+	[System.Text.RegularExpressions.GeneratedRegex(@"\{([a-z]+:\d+)\}")]
+	private static partial System.Text.RegularExpressions.Regex Name();
+}
+
+/// <summary>
+/// Commands the web portal runs one after another as the account session's character (<c>POST api/commands/batch</c>), so that a long plan
+/// does not wait for the network between any two. Each is a queue entry of its own.
+/// </summary>
+/// <param name="Character">Optional. The objid of the character the caller means to act as; see <see cref="PortalCommandRequest.Character"/>.</param>
+public sealed record PortalCommandBatchRequest(IReadOnlyList<PortalCommandStep> Steps, string? Character = null)
+{
+	/// <summary>The most commands one request may hold.</summary>
+	public const int MaxSteps = 100;
+}
+
+/// <summary>What the commands of a batch answered.</summary>
+/// <param name="Answers">The answer of each command that ran, in order. The last one may not be as expected; no command after it ran.</param>
+/// <param name="Refused">Why the next command was not run, when the game refused it before it ran; null otherwise.</param>
+/// <param name="Busy">The refusal is for sending too much too fast: the same command may be sent again a little later.</param>
+public sealed record PortalCommandBatchResponse(IReadOnlyList<PortalCommandResponse> Answers, string? Refused = null, bool Busy = false);

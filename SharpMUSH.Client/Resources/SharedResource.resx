@@ -11762,7 +11762,7 @@
     <value>Remove the way {0}</value>
   </data>
   <data name="NavMapPaintNote" xml:space="preserve">
-    <value>Paint a place, or every place in a box, with a terrain type. Click the map to choose a place.</value>
+    <value>Choose a terrain type, then a tool below, and drag on the map. Erase takes terrain away.</value>
   </data>
   <data name="NavMapPaintToX" xml:space="preserve">
     <value>To x</value>
@@ -16950,9 +16950,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>Turn one-way doors around</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>Undo {0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>Stop drawing</value>
   </data>
@@ -16991,9 +16988,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>This terrain goes on past the loaded part of the map, and the outline stops there. Scroll the map that way and click the terrain again to draw the rest.</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>Nothing to undo</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Click a place to edit it, or choose an icon to draw walls.</value>
@@ -17235,9 +17229,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>Click the opposite corner of the area.</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>Show the command</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>Make land on {0} places</value>
   </data>
@@ -17408,5 +17399,242 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>Remove</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>What a click or drag on the map does</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>Choose and move rooms</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>Choose several rooms</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>Dig rooms along a line</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>Dig a room</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>Dig a block of rooms</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>Join rooms with exits</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>Click a room to change it, drag it to move it, or click an empty spot to dig a room there. Shift+click chooses several rooms.</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>Drag a box around the rooms you want to change together. Hold Shift to add to the rooms already chosen.</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>Drag over empty cells. Each cell gets a room, joined by exits to the one before it. Start on a room to join the new rooms to it.</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>Click a free spot to dig a room joined to the chosen one, or drag from any room to a free spot.</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>Drag a box over empty cells. Each cell gets a room, joined by exits to the rooms beside it.</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>Drag from one room to another, or across several rooms, to join each to the next.</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>One way only</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>The exits you make have no way back.</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>Name of new rooms (# is a number)</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>Market Street #</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>Room #</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>New rooms: {0}. They are all chosen, so you can name and describe them together.</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>Drag from one room to another to join them.</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>You can't change one of those rooms, so nothing was joined.</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>Those rooms are joined already.</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} and {1} are joined.</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>Pairs of rooms joined: {0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>Another room is in the way, so nothing moved.</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>Rooms taken off the map: {0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>Rooms chosen: {0}</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>Rooms you can't change: {0}. They stay as they are.</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>Names</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>One name on each line, in the order the rooms stand on the map: from top to bottom, and from left to right.</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>Names: {0}, rooms: {1}. Write one name on each line.</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>Description for all of these rooms</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>Leave this empty to keep each room's own description.</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>Not the same for all</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>Drag one of these rooms on the map to move them all.</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>Join each room to those beside it</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>These rooms are all joined already, or none of them are side by side.</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>Take these rooms off this map</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>Room type</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>street</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>The map's legend gives each room type a colour and an icon.</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>Position and size</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>Rooms west to east</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>Rooms south to north</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>Dig {0} rooms</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>The block starts at this cell and goes east and north. Each room is joined to those beside it. Put # in the name where each room's number goes.</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>You can dig at most {0} rooms at once.</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>Paint by dragging on the map</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>Brush</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>Box</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>Fill</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>Brush width</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>Drag on the map to paint.</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>Drag a box on the map to paint every place in it.</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>Click a place to paint it and all the places of the same terrain joined to it.</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>Paint by coordinates</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>Map settings</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>Rooms</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>Position and size</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>Exits</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>Walls</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>Commands: {0}</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>Show all commands</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>Hide all commands</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>These rooms have no way in: {0}</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>Drop this change: {0}</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>Applying changes: {0} of {1}</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>Changes applied: {0} of {1}. The game limits how fast commands can be sent. The rest continue in a few seconds.</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>Every change</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>Changes applied: {0} of {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>The changes that did not run are still waiting. You can review and apply them again.</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>Set the type of {0} to {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>Clear the type of {0}</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>Paint {1} places as {0}</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>Erase {0} places</value>
   </data>
 </root>

@@ -1,0 +1,65 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The room tools, over a map of rooms while it is edited: what a press or a drag on the map does. The drawing itself is done on the
+   map (MapDrawPen), and each drag joins the plan as one step. *@
+<MapToolBar Hint="@Hint">
+    <div class="map-tools-group" role="group" aria-label="@Loc["NavMapDrawTools"]">
+        @foreach (var shape in Shapes)
+        {
+            <MapToolButton @key="@(shape?.ToString() ?? "None")" Icon="@MapDrawIcons.Shape(shape)" Label="@Loc[Label(shape)]" Pressed="@(Tool.Shape == shape)" OnClick="() => UseAsync(shape)" />
+        }
+    </div>
+    @if (Tool.Digs || Tool.Shape == MapDrawShape.Connect)
+    {
+        <div class="map-tools-group">
+            <MapToolButton Icon="@Icons.Material.Outlined.ArrowRightAlt" Label="@Loc["NavMapDrawOneWay"]" About="@Loc["NavMapDrawOneWayAbout"]" Pressed="Tool.OneWay" OnClick="TurnAsync" />
+        </div>
+    }
+    @if (Tool.Digs)
+    {
+        @* What is typed here is not a shortcut. *@
+        <div class="map-tools-reason" @onkeydown:stopPropagation="true">
+            <MudTextField T="string" @bind-Value="Tool.Pattern" Label="@Loc["NavMapDrawNames"]" Placeholder="@Loc["NavMapDrawNamesExample"]" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+                          Error="@(!NameValid)" ErrorText="@Loc["NavMapNameCharacter"]" />
+        </div>
+    }
+    @if (Tool.Shape is not null)
+    {
+        <CapsuleButton Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</CapsuleButton>
+    }
+</MapToolBar>
+
+@code {
+    [Parameter, EditorRequired] public MapDrawTool Tool { get; set; } = default!;
+
+    /// <summary>The map is a picture, which has no cells to dig a block on.</summary>
+    [Parameter] public bool Picture { get; set; }
+
+    /// <summary>What the last drag did, or why it did nothing; shown in place of what the tool does.</summary>
+    [Parameter] public string? Note { get; set; }
+
+    /// <summary>A tool was chosen, or drawing was stopped.</summary>
+    [Parameter] public EventCallback OnTool { get; set; }
+
+    private IReadOnlyList<MapDrawShape?> Shapes => Picture
+        ? [null, MapDrawShape.Choose, MapDrawShape.Path, MapDrawShape.Connect]
+        : [null, MapDrawShape.Choose, MapDrawShape.Path, MapDrawShape.Block, MapDrawShape.Connect];
+
+    private bool NameValid => MapPlan.RoomNameProblem(Tool.Pattern) != "character";
+
+    private string Hint => Note ?? Loc[$"NavMapDrawHint{Tool.Shape?.ToString() ?? "None"}{(Picture && Tool.Shape == MapDrawShape.Path ? "Picture" : "")}"].Value;
+
+    private string Label(MapDrawShape? shape) => $"NavMapDraw{shape?.ToString() ?? "None"}{(Picture && shape == MapDrawShape.Path ? "Picture" : "")}";
+
+    private Task UseAsync(MapDrawShape? shape)
+    {
+        Tool.Use(shape);
+        return OnTool.InvokeAsync();
+    }
+
+    private Task TurnAsync()
+    {
+        Tool.OneWay = !Tool.OneWay;
+        return OnTool.InvokeAsync();
+    }
+}

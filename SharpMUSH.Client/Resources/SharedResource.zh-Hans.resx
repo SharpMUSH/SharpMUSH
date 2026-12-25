@@ -11259,9 +11259,6 @@
   <data name="NavMapWallsReverse" xml:space="preserve">
     <value>调转单向门</value>
   </data>
-  <data name="NavMapWallsUndo" xml:space="preserve">
-    <value>撤销{0}</value>
-  </data>
   <data name="NavMapWallsStop" xml:space="preserve">
     <value>停止绘制</value>
   </data>
@@ -11300,9 +11297,6 @@
   </data>
   <data name="NavMapWallsCut" xml:space="preserve">
     <value>这片地形延伸到地图已加载部分之外，轮廓在那里中断。请将地图滚动到那边，再次点击该地形以绘制其余部分。</value>
-  </data>
-  <data name="NavMapWallsUndoNone" xml:space="preserve">
-    <value>没有可撤销的操作</value>
   </data>
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>点击一个地点进行编辑，或选择一个图标来绘制墙。</value>
@@ -11544,9 +11538,6 @@
   <data name="NavMapLandCornerOther" xml:space="preserve">
     <value>点击区域的对角。</value>
   </data>
-  <data name="NavMapShowCommand" xml:space="preserve">
-    <value>显示命令</value>
-  </data>
   <data name="NavMapPlanLand" xml:space="preserve">
     <value>在 {0} 个地点生成地形</value>
   </data>
@@ -11717,5 +11708,245 @@
   </data>
   <data name="NavMapTileRemove" xml:space="preserve">
     <value>移除</value>
+  </data>
+  <data name="NavMapAppliedAll" xml:space="preserve">
+    <value>每项更改</value>
+  </data>
+  <data name="NavMapAppliedCount" xml:space="preserve">
+    <value>已应用的更改：{0} / {1}</value>
+  </data>
+  <data name="NavMapAppliedLeft" xml:space="preserve">
+    <value>未执行的更改仍在等待。你可以再次检查并应用它们。</value>
+  </data>
+  <data name="NavMapApplyStop" xml:space="preserve">
+    <value>停止</value>
+  </data>
+  <data name="NavMapApplyWaiting" xml:space="preserve">
+    <value>已应用的更改：{0} / {1}。游戏限制发送命令的速度，其余的将在几秒后继续。</value>
+  </data>
+  <data name="NavMapApplying" xml:space="preserve">
+    <value>正在应用更改：{0} / {1}</value>
+  </data>
+  <data name="NavMapDigAcross" xml:space="preserve">
+    <value>由西到东的房间数</value>
+  </data>
+  <data name="NavMapDigBlock" xml:space="preserve">
+    <value>挖 {0} 个房间</value>
+  </data>
+  <data name="NavMapDigBlockNote" xml:space="preserve">
+    <value>这片房间从此格子开始，向东和向北延伸。每个房间与旁边的房间相连。在名称中用 # 标出房间编号的位置。</value>
+  </data>
+  <data name="NavMapDigTooMany" xml:space="preserve">
+    <value>一次最多可挖 {0} 个房间。</value>
+  </data>
+  <data name="NavMapDigUp" xml:space="preserve">
+    <value>由南到北的房间数</value>
+  </data>
+  <data name="NavMapDrawBlock" xml:space="preserve">
+    <value>挖一片房间</value>
+  </data>
+  <data name="NavMapDrawChoose" xml:space="preserve">
+    <value>选择多个房间</value>
+  </data>
+  <data name="NavMapDrawConnect" xml:space="preserve">
+    <value>用出口连接房间</value>
+  </data>
+  <data name="NavMapDrawConnectLocked" xml:space="preserve">
+    <value>其中一个房间你不能更改，所以没有连接任何房间。</value>
+  </data>
+  <data name="NavMapDrawConnectNone" xml:space="preserve">
+    <value>这些房间已经相连。</value>
+  </data>
+  <data name="NavMapDrawConnectTwo" xml:space="preserve">
+    <value>从一个房间拖到另一个房间即可连接它们。</value>
+  </data>
+  <data name="NavMapDrawConnected" xml:space="preserve">
+    <value>{0} 和 {1} 已相连。</value>
+  </data>
+  <data name="NavMapDrawConnectedMany" xml:space="preserve">
+    <value>已连接的房间对数：{0}</value>
+  </data>
+  <data name="NavMapDrawDug" xml:space="preserve">
+    <value>新房间：{0}。它们都已选中，可以一起命名和描述。</value>
+  </data>
+  <data name="NavMapDrawHintBlock" xml:space="preserve">
+    <value>在空格子上拖出方框。每个格子得到一个房间，并用出口与旁边的房间相连。</value>
+  </data>
+  <data name="NavMapDrawHintChoose" xml:space="preserve">
+    <value>拖出方框圈住要一起更改的房间。按住 Shift 可把它们加到已选的房间中。</value>
+  </data>
+  <data name="NavMapDrawHintConnect" xml:space="preserve">
+    <value>从一个房间拖到另一个房间，或拖过多个房间，把每个房间与下一个相连。</value>
+  </data>
+  <data name="NavMapDrawHintNone" xml:space="preserve">
+    <value>点击房间可更改它，拖动可移动它，点击空位可在那里挖一个房间。Shift+点击可选择多个房间。</value>
+  </data>
+  <data name="NavMapDrawHintPath" xml:space="preserve">
+    <value>在空格子上拖动。每个格子得到一个房间，并用出口与前一个相连。从一个房间开始拖动，新房间就会与它相连。</value>
+  </data>
+  <data name="NavMapDrawHintPathPicture" xml:space="preserve">
+    <value>点击空位可挖一个与所选房间相连的房间，也可以从任一房间拖到空位。</value>
+  </data>
+  <data name="NavMapDrawName" xml:space="preserve">
+    <value>房间 #</value>
+  </data>
+  <data name="NavMapDrawNames" xml:space="preserve">
+    <value>新房间的名称（# 是编号）</value>
+  </data>
+  <data name="NavMapDrawNamesExample" xml:space="preserve">
+    <value>集市街 #</value>
+  </data>
+  <data name="NavMapDrawNone" xml:space="preserve">
+    <value>选择和移动房间</value>
+  </data>
+  <data name="NavMapDrawOneWay" xml:space="preserve">
+    <value>仅单向</value>
+  </data>
+  <data name="NavMapDrawOneWayAbout" xml:space="preserve">
+    <value>你创建的出口没有返回的路。</value>
+  </data>
+  <data name="NavMapDrawPath" xml:space="preserve">
+    <value>沿一条线挖房间</value>
+  </data>
+  <data name="NavMapDrawPathPicture" xml:space="preserve">
+    <value>挖一个房间</value>
+  </data>
+  <data name="NavMapDrawTools" xml:space="preserve">
+    <value>在地图上点击或拖动的作用</value>
+  </data>
+  <data name="NavMapDropOne" xml:space="preserve">
+    <value>放弃此更改：{0}</value>
+  </data>
+  <data name="NavMapGroupBlocked" xml:space="preserve">
+    <value>有另一个房间挡着，所以没有移动任何房间。</value>
+  </data>
+  <data name="NavMapGroupDescription" xml:space="preserve">
+    <value>所有这些房间的描述</value>
+  </data>
+  <data name="NavMapGroupDescriptionKeep" xml:space="preserve">
+    <value>留空可保留每个房间自己的描述。</value>
+  </data>
+  <data name="NavMapGroupDiffer" xml:space="preserve">
+    <value>各房间不相同</value>
+  </data>
+  <data name="NavMapGroupJoin" xml:space="preserve">
+    <value>把每个房间与旁边的房间相连</value>
+  </data>
+  <data name="NavMapGroupJoinedNone" xml:space="preserve">
+    <value>这些房间都已相连，或者没有彼此相邻的房间。</value>
+  </data>
+  <data name="NavMapGroupLocked" xml:space="preserve">
+    <value>你不能更改的房间：{0}。它们保持原样。</value>
+  </data>
+  <data name="NavMapGroupMove" xml:space="preserve">
+    <value>在地图上拖动其中一个房间，即可移动全部房间。</value>
+  </data>
+  <data name="NavMapGroupNames" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="NavMapGroupNamesCount" xml:space="preserve">
+    <value>名称：{0}，房间：{1}。每行写一个名称。</value>
+  </data>
+  <data name="NavMapGroupNamesHelp" xml:space="preserve">
+    <value>每行一个名称，按房间在地图上的顺序：从上到下，从左到右。</value>
+  </data>
+  <data name="NavMapGroupTakeOff" xml:space="preserve">
+    <value>从这张地图移除这些房间</value>
+  </data>
+  <data name="NavMapGroupTakenOff" xml:space="preserve">
+    <value>从地图移除的房间：{0}</value>
+  </data>
+  <data name="NavMapGroupTitle" xml:space="preserve">
+    <value>已选房间：{0}</value>
+  </data>
+  <data name="NavMapNoWayInMany" xml:space="preserve">
+    <value>这些房间没有入口：{0}</value>
+  </data>
+  <data name="NavMapPaintArea" xml:space="preserve">
+    <value>方框</value>
+  </data>
+  <data name="NavMapPaintBrush" xml:space="preserve">
+    <value>画笔</value>
+  </data>
+  <data name="NavMapPaintFill" xml:space="preserve">
+    <value>填充</value>
+  </data>
+  <data name="NavMapPaintHintArea" xml:space="preserve">
+    <value>在地图上拖出方框，绘制其中的每个地点。</value>
+  </data>
+  <data name="NavMapPaintHintBrush" xml:space="preserve">
+    <value>在地图上拖动即可绘制。</value>
+  </data>
+  <data name="NavMapPaintHintFill" xml:space="preserve">
+    <value>点击一个地点，绘制它以及与它相连的所有相同地形的地点。</value>
+  </data>
+  <data name="NavMapPaintNote" xml:space="preserve">
+    <value>选择地形类型，再选下面的工具，然后在地图上拖动。“擦除”会去掉地形。</value>
+  </data>
+  <data name="NavMapPaintNumbers" xml:space="preserve">
+    <value>按坐标绘制</value>
+  </data>
+  <data name="NavMapPaintSize" xml:space="preserve">
+    <value>画笔宽度</value>
+  </data>
+  <data name="NavMapPaintTools" xml:space="preserve">
+    <value>在地图上拖动绘制</value>
+  </data>
+  <data name="NavMapPlanClearRoomType" xml:space="preserve">
+    <value>清除 {0} 的类型</value>
+  </data>
+  <data name="NavMapPlanErasePlaces" xml:space="preserve">
+    <value>擦除 {0} 个地点</value>
+  </data>
+  <data name="NavMapPlanPaintPlaces" xml:space="preserve">
+    <value>将 {1} 个地点绘制为 {0}</value>
+  </data>
+  <data name="NavMapPlanRoomType" xml:space="preserve">
+    <value>将 {0} 的类型设为 {1}</value>
+  </data>
+  <data name="NavMapRedo" xml:space="preserve">
+    <value>重做</value>
+  </data>
+  <data name="NavMapReviewCommands" xml:space="preserve">
+    <value>命令：{0}</value>
+  </data>
+  <data name="NavMapReviewExits" xml:space="preserve">
+    <value>出口</value>
+  </data>
+  <data name="NavMapReviewHide" xml:space="preserve">
+    <value>隐藏所有命令</value>
+  </data>
+  <data name="NavMapReviewLand" xml:space="preserve">
+    <value>地形</value>
+  </data>
+  <data name="NavMapReviewMap" xml:space="preserve">
+    <value>地图设置</value>
+  </data>
+  <data name="NavMapReviewPlaces" xml:space="preserve">
+    <value>位置和大小</value>
+  </data>
+  <data name="NavMapReviewRooms" xml:space="preserve">
+    <value>房间</value>
+  </data>
+  <data name="NavMapReviewShow" xml:space="preserve">
+    <value>显示所有命令</value>
+  </data>
+  <data name="NavMapReviewWalls" xml:space="preserve">
+    <value>墙</value>
+  </data>
+  <data name="NavMapRoomPlace" xml:space="preserve">
+    <value>位置和大小</value>
+  </data>
+  <data name="NavMapRoomType" xml:space="preserve">
+    <value>房间类型</value>
+  </data>
+  <data name="NavMapRoomTypeExample" xml:space="preserve">
+    <value>街道</value>
+  </data>
+  <data name="NavMapRoomTypeHelp" xml:space="preserve">
+    <value>地图的图例为每种房间类型指定颜色和图标。</value>
+  </data>
+  <data name="NavMapUndo" xml:space="preserve">
+    <value>撤销</value>
   </data>
 </root>

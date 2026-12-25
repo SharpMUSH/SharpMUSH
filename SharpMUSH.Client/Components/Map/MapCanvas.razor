@@ -281,12 +281,12 @@
             {
                 var here = room.Room.Id == Layout.Map.Here;
                 var movable = Movable(room);
-                <button type="button" class="map-room @(Pin(room) ? "map-room--pin" : null) @(InTown(room) ? "map-room--town" : null) @Fit(room) @(Editing && !room.Room.Editable ? "map-room--locked" : null) @(movable ? "map-room--movable" : null) @(room.Room.Id == Selected ? "map-room--selected" : null) @(here ? "map-room--here" : null)"
-                        style="@Box(room) @MapLegendStyle.Style(Kind(room))" aria-pressed="@(room.Room.Id == Selected ? "true" : "false")"
+                <button type="button" class="map-room @(Pin(room) ? "map-room--pin" : null) @(InTown(room) ? "map-room--town" : null) @Fit(room) @(Editing && !room.Room.Editable ? "map-room--locked" : null) @(movable ? "map-room--movable" : null) @(Chosen(room) ? "map-room--selected" : null) @(here ? "map-room--here" : null)"
+                        style="@Box(room) @MapLegendStyle.Style(Kind(room))" aria-pressed="@(Chosen(room) ? "true" : "false")"
                         aria-label="@Label(room, here)" aria-describedby="@(movable ? HintId : null)"
                         aria-keyshortcuts="@(movable ? MoveKeys : null)"
                         data-room-id="@room.Room.Id" data-map-drag="@(movable ? (Layout.IsGraph && room.Room.Size is null ? "point" : "box") : null)"
-                        title="@room.Room.Name" @onclick="() => OnSelect.InvokeAsync(room.Room.Id)"
+                        title="@room.Room.Name" @onclick="e => ClickAsync(room, e)"
                         @key="room.Room.Id" @ref="_buttons[room.Room.Id]">
                     @if (Kind(room) is { } kind)
                     {
@@ -333,7 +333,11 @@
                 }
             }
         </div>
-        @if (Editing && Pen is not null && Layout.Space is not null)
+        @if (Editing && Draw?.Shape is not null)
+        {
+            <MapDrawPen Tool="Draw" Layout="Layout" Level="Level" Left="_left" Top="_top" Width="_width" Height="_height" Zoom="Zoom" Cells="@(Cells?.Level == Level ? Cells : null)" OnDrawn="OnDraw" />
+        }
+        else if (Editing && Pen is not null && Layout.Space is not null)
         {
             <MapWallPen Tool="Pen" Layout="Layout" Left="_left" Top="_top" Width="_width" Height="_height" Zoom="Zoom"
                         Cells="@(Cells?.Level == Level ? Cells : null)" OnDrawn="OnDrawn" OnSelected="OnWallsSelected" />
@@ -356,6 +360,20 @@
 
     /// <summary>The builder selected other sides, kept in <see cref="Pen"/>.</summary>
     [Parameter] public EventCallback OnWallsSelected { get; set; }
+
+    /// <summary>The tool a builder draws rooms or terrain with, or chooses and joins rooms with; null when there are none here.</summary>
+    [Parameter] public MapDrawTool? Draw { get; set; }
+
+    [Parameter] public EventCallback<MapDrawn> OnDraw { get; set; }
+
+    /// <summary>The rooms chosen together, when there is more than one: they move as one.</summary>
+    [Parameter] public IReadOnlySet<string> Group { get; set; } = new HashSet<string>();
+
+    /// <summary>A builder clicked a room with Shift or Ctrl held, which adds it to those chosen or takes it out.</summary>
+    [Parameter] public EventCallback<string> OnAdd { get; set; }
+
+    /// <summary>A builder moved one of the rooms chosen together, by pointer or keys: how far they all go, in the map's own units.</summary>
+    [Parameter] public EventCallback<(double X, double Y)> OnMoveGroup { get; set; }
 
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
@@ -451,8 +469,8 @@
     private const double LabelWidth = 14;
 
     /// <summary>
-    /// How far a builder may reach past the rooms of a graph map with no picture, in rooms: the map has no edge of its own,
-    /// so this is the room there is to choose a spot in.
+    /// How far a builder may reach past the rooms of a graph map with no picture, or past those of a grid while digging, in rooms: such a
+    /// map has no edge of its own, so this is the room there is to choose a spot in.
     /// </summary>
     private const double Reach = 4;
 
@@ -607,6 +625,14 @@
             bounds = (Math.Min(bounds.Left, _empty.Min(c => c.X) * MapLayout.Cell), Math.Min(bounds.Top, _empty.Min(c => -(c.Y + 1)) * MapLayout.Cell),
                 Math.Max(bounds.Right, (_empty.Max(c => c.X) + 1) * MapLayout.Cell), Math.Max(bounds.Bottom, -_empty.Min(c => c.Y) * MapLayout.Cell));
         }
+        if (Editing && Layout.Space is null && !Layout.IsGraph && Draw is { Digs: true })
+        {
+            // Room to draw new rooms in, past those there are.
+            var reach = Reach * MapLayout.Cell;
+            bounds = (Cell(bounds.Left) - reach, Cell(bounds.Top) - reach, Cell(bounds.Right) + reach, Cell(bounds.Bottom) + reach);
+
+            static double Cell(double at) => Math.Round(at / MapLayout.Cell) * MapLayout.Cell;
+        }
         if (Editing && Layout.IsGraph && _backdrop is null)
         {
             var reach = Reach * MapLayout.GraphRoom;
@@ -725,6 +751,11 @@
     private string CellBox(double x, double y) =>
         $"left: {Percent(x * MapLayout.Cell + Inset - _left, _width)}%; top: {Percent(-(y + 1) * MapLayout.Cell + Inset - _top, _height)}%; " +
         $"width: {Percent(MapLayout.Cell - 2 * Inset, _width)}%; height: {Percent(MapLayout.Cell - 2 * Inset, _height)}%;";
+
+    private bool Chosen(MapPlacement room) => room.Room.Id == Selected || Group.Contains(room.Room.Id);
+
+    private Task ClickAsync(MapPlacement room, MouseEventArgs click) =>
+        Editing && Draw is not null && (click.ShiftKey || click.CtrlKey || click.MetaKey) ? OnAdd.InvokeAsync(room.Room.Id) : OnSelect.InvokeAsync(room.Room.Id);
 
     /// <summary>A click on the picture, in its own pixels.</summary>
     private Task PickAsync(MouseEventArgs click) =>
@@ -883,7 +914,8 @@
             var (toX, toY) = Layout.PlaceAt(centreX + x / Zoom, centreY + y / Zoom);
             return await MoveItemAsync(item, toX, toY);
         }
-        if (Room(id) is { } room) await ReshapeAsync(room, Layout.Moved(room, x / Zoom, y / Zoom));
+        if (Group.Contains(id)) await OnMoveGroup.InvokeAsync(Layout.IsGraph ? (x / Zoom, y / Zoom) : (Math.Round(x / Zoom / MapLayout.Cell), -Math.Round(y / Zoom / MapLayout.Cell)));
+        else if (Room(id) is { } room) await ReshapeAsync(room, Layout.Moved(room, x / Zoom, y / Zoom));
         return null;
     }
 
@@ -909,6 +941,12 @@
         {
             var (stepX, stepY) = Layout.Step(dx, dy, big);
             return resize ? null : await MoveItemAsync(item, item.X + stepX, item.Y + stepY);
+        }
+        if (Group.Contains(id))
+        {
+            var step = Layout.IsGraph ? MapLayout.PictureStep * (big ? 5 : 1) : 1;
+            if (!resize) await OnMoveGroup.InvokeAsync((dx * step, Layout.IsGraph ? dy * step : -dy * step));
+            return null;
         }
         await NudgedAsync(id, dx, dy, big, resize);
         return null;
@@ -941,7 +979,8 @@
         await Announce(to.AtEdge ? $"{where} {Loc["NavMapAtEdge"]}" : where);
     }
 
-    private Task Announce(string text)
+    /// <summary>Reads <paramref name="text"/> out to a screen reader.</summary>
+    public Task Announce(string text)
     {
         _announced = text;
         StateHasChanged();
@@ -1286,7 +1325,7 @@
         room.Region ? "map-box--region" : null,
         _pictured.Count > 0 && _places.Count > 0 ? "map-box--pictured" : null,
         room.Room.Id == Layout.Map.Here || room.Room.Id == Layout.Map.HereRegion ? "map-box--here" : null,
-        room.Room.Id == Selected ? "map-box--selected" : null,
+        Chosen(room) ? "map-box--selected" : null,
         Route?.Any(step => step.Destination == room.Room.Id) == true ? "map-box--route" : null,
         MapLegendStyle.Style(Kind(room)) is not null ? "map-box--toned" : null,
         Editing && room.Outside ? "map-box--outside" : null,

@@ -24,7 +24,7 @@ function listening(target = {}) {
     return target;
 }
 
-function load(styles = new Map(), reducedMotion = false, playerStill = false) {
+function load(styles = new Map(), reducedMotion = false, playerStill = false, editBar = null) {
     const frames = [];
     const window = listening({
         matchMedia: () => ({ matches: reducedMotion }),
@@ -32,7 +32,7 @@ function load(styles = new Map(), reducedMotion = false, playerStill = false) {
         setTimeout: () => {},
         frames,
     });
-    const context = vm.createContext({ window, getComputedStyle: el => styles.get(el) ?? {}, CSS: { escape: text => text }, document: { activeElement: null, documentElement: { dataset: playerStill ? { reduceMotion: 'on' } : {} }, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }) } });
+    const context = vm.createContext({ window, getComputedStyle: el => styles.get(el) ?? {}, CSS: { escape: text => text }, document: { activeElement: null, querySelector: () => editBar, documentElement: { dataset: playerStill ? { reduceMotion: 'on' } : {} }, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }) } });
     vm.runInContext(readFileSync(new URL('js/portal-interop.js', root), 'utf8'), context, { filename: 'js/portal-interop.js' });
     window.SharpMUSH.window = window;
     return window.SharpMUSH;
@@ -42,7 +42,16 @@ function load(styles = new Map(), reducedMotion = false, playerStill = false) {
 function frame({ clientWidth, clientHeight, left = 0, top = 0 }, figure) {
     return {
         clientWidth, clientHeight, clientLeft: 0, clientTop: 0, scrollLeft: left, scrollTop: top,
-        firstElementChild: { offsetWidth: figure.width, offsetHeight: figure.height },
+        scrollHeight: Math.max(clientHeight, figure.height),
+        style: { set: {}, setProperty(name, value) { this.set[name] = value; } },
+        // A figure smaller than its frame is centred in it.
+        firstElementChild: {
+            offsetWidth: figure.width, offsetHeight: figure.height,
+            getBoundingClientRect() {
+                const x = Math.max(0, (clientWidth - this.offsetWidth) / 2), y = Math.max(0, (clientHeight - this.offsetHeight) / 2);
+                return { left: x, top: y, right: x + this.offsetWidth, bottom: y + this.offsetHeight };
+            },
+        },
         getBoundingClientRect: () => ({ left: 0, top: 0 }),
         scrollTo(to) { this.scrolled = to; },
         scrollIntoView(how) { this.intoView = how; },
@@ -298,6 +307,8 @@ test('a drawing narrower than its frame is in view from its own edge, and no wid
     run();
 
     assert.deepEqual(dotNet.calls, [['ViewAt', 0, 0, 400, 300]]);
+    assert.deepEqual({ ...el.style.set }, { '--map-free-left': '300px', '--map-free-right': '300px', '--map-free-top': '150px', '--map-free-bottom': '150px' },
+        'and the frame says how far the sheet to draw on reaches past it');
 });
 
 test('a resize of the frame or the drawing reports the view, and disposing stops it all', () => {
@@ -348,7 +359,7 @@ function editFrame(rooms, figureData = {}) {
     });
     const el = listening({ classList: { add() {}, remove() {} } });
     el.contains = () => true;
-    el.querySelectorAll = () => ({ forEach: fn => els.forEach(fn) });
+    el.querySelectorAll = selector => selector.includes('map-room--selected') ? els.filter(room => room.attrs['aria-pressed'] === 'true' && 'data-map-drag' in room.attrs) : els;
     el.querySelector = selector => els.find(room => selector.includes(`"${room.attrs['data-room-id']}"`) && selector.startsWith('[data-room-id')) ?? null;
     return { el, els };
 }
@@ -420,6 +431,26 @@ test('a drag on a square map snaps to whole cells, and Escape puts the room back
     assert.deepEqual(dotNet.calls, [['Dragged', '#1', 192, 0]]);
 });
 
+test('the other chosen rooms go along with a chosen room that is dragged', () => {
+    const map = load();
+    const dotNet = asyncRecorder();
+    const { el, els } = editFrame([
+        { id: '#1', left: 0, top: 0, width: 96, height: 96, chosen: true, attrs: { 'data-map-drag': 'box' } },
+        { id: '#2', left: 96, top: 0, width: 96, height: 96, chosen: true, attrs: { 'data-map-drag': 'box' } },
+        { id: '#3', left: 192, top: 0, width: 96, height: 96, attrs: { 'data-map-drag': 'box' } },
+    ], { 'data-snap': '96' });
+    map.mapEdit(el, dotNet);
+
+    el.fire('pointerdown', event({ button: 0, pointerId: 1, clientX: 10, clientY: 10, target: els[0] }));
+    map.window.fire('pointermove', event({ pointerId: 1, clientX: 10, clientY: 110 }));
+    assert.equal(els[1].style.transform, 'translate(0px,96px)');
+    assert.equal(els[2].style.transform, undefined, 'a room not chosen stays');
+    map.window.fire('pointerup', event({ pointerId: 1 }));
+
+    assert.equal(els[1].style.transform, '');
+    assert.deepEqual(dotNet.calls, [['Dragged', '#1', 0, 96]]);
+});
+
 test('a second finger during a drag is a pinch: the room goes back and nothing is planned', () => {
     const map = load();
     const dotNet = asyncRecorder();
@@ -444,6 +475,16 @@ test('choosing a room shows the top of the builder panel below the map, and no m
     map.mapPanelIntoView(panel);
 
     assert.deepEqual([scroller.scrolled.top, scroller.scrolled.behavior], [740, 'smooth'], 'its top 240 pixels into view; the map above stays');
+});
+
+test('a builder panel scrolled past its start is brought back to it, under the bar on top', () => {
+    const scroller = { scrollHeight: 3000, clientHeight: 900, parentElement: null, getBoundingClientRect: () => ({ top: 0, bottom: 900 }), scrollBy(to) { this.scrolled = to; } };
+    const panel = { parentElement: scroller, getBoundingClientRect: () => ({ top: -401 }) };
+    const map = load(new Map([[scroller, { overflowY: 'auto' }]]), false, false, { offsetHeight: 48 });
+
+    map.mapPanelIntoView(panel);
+
+    assert.equal(scroller.scrolled.top, -461);
 });
 
 test('a builder panel already in view does not move the page', () => {

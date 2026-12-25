@@ -1,0 +1,197 @@
+@using System.Globalization
+@using System.Text
+@using SharpMUSH.Library.API
+
+@* The sheet over the map a builder draws rooms or terrain on, or chooses and joins rooms on: it takes every press while one of those
+   tools is in use, shows what a drag has taken in, and gives it to the page when the drag ends. A redraw is this sheet alone. Two
+   fingers still zoom and move the map, and end the drag without drawing. With the keyboard, the panel beside the map digs, joins and
+   paints from numbers. *@
+<svg class="map-draw" viewBox="@Num(Left) @Num(Top) @Num(Width) @Num(Height)" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-map-pen
+     @onpointerdown="Down" @onpointermove="Move" @onpointerup="UpAsync" @onpointercancel="Cancel" @onpointerleave="Leave">
+    @if (_ground.Length > 0)
+    {
+        <path class="map-draw-ground @(_stroke is null ? "map-draw--next" : null)" d="@_ground" />
+    }
+    @if (_line.Length > 0)
+    {
+        <polyline class="map-draw-under" points="@_line" />
+        <polyline class="map-draw-line" points="@_line" />
+    }
+    @foreach (var (x, y, width, height) in _boxes)
+    {
+        <rect class="map-draw-room @(_stroke is null ? "map-draw--next" : null)" x="@Num(x)" y="@Num(y)" width="@Num(width)" height="@Num(height)" rx="8" />
+    }
+    @if (_stroke?.Box is var (left, top, right, bottom))
+    {
+        <rect class="map-draw-box" x="@Num(left)" y="@Num(top)" width="@Num(right - left)" height="@Num(bottom - top)" />
+    }
+    @if (_label is { } label && _stroke is { } stroke)
+    {
+        @* Razor keeps the tag's name for itself. The label is a number. *@
+        <g class="map-draw-label">@((MarkupString)$"<text x=\"{Num(stroke.Line.X2 + 14 / Zoom)}\" y=\"{Num(stroke.Line.Y2 - 12 / Zoom)}\" font-size=\"{Num(14 / Zoom)}\" stroke-width=\"{Num(4 / Zoom)}\">{label}</text>")</g>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public MapDrawTool Tool { get; set; } = default!;
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+    [Parameter] public double Left { get; set; }
+    [Parameter] public double Top { get; set; }
+    [Parameter] public double Width { get; set; }
+    [Parameter] public double Height { get; set; }
+
+    /// <summary>Pixels per drawing unit.</summary>
+    [Parameter] public double Zoom { get; set; } = 1;
+
+    /// <summary>The loaded places of the level on show, with what the plan paints on them.</summary>
+    [Parameter] public MapCellsDto? Cells { get; set; }
+
+    [Parameter] public EventCallback<MapDrawn> OnDrawn { get; set; }
+
+    /// <summary>The most places drawn one by one while a drag goes on; of a larger area only the outline is drawn.</summary>
+    private const int MostShown = 3000;
+
+    private MapWallGround? _terrain;
+    private (MapLayout?, MapCellsDto?) _read;
+    private MapDrawStroke? _stroke;
+    private long _pointer;
+
+    private IReadOnlyList<(double X, double Y, double Width, double Height)> _boxes = [];
+    private string _ground = "";
+    private string _line = "";
+    private string? _label;
+
+    protected override void OnParametersSet()
+    {
+        // Escape or another tool ended the drag.
+        if (!Tool.Dragging) Cancel();
+    }
+
+    private (double X, double Y) At(PointerEventArgs e) => (Left + e.OffsetX / Zoom, Top + e.OffsetY / Zoom);
+
+    private MapDrawStroke Stroke(PointerEventArgs e)
+    {
+        var (x, y) = At(e);
+        if (Tool.Shape == MapDrawShape.Fill && (_terrain is null || _read != (Layout, Cells))) (_terrain, _read) = (new(Layout, Cells), (Layout, Cells));
+        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain);
+    }
+
+    private void Down(PointerEventArgs e)
+    {
+        if (_stroke is not null)
+        {
+            // A second finger is a pinch: the map's own gestures take it.
+            if (e.PointerId != _pointer) Cancel();
+            return;
+        }
+        if (e.Button != 0) return;
+        (_stroke, _pointer, Tool.Dragging) = (Stroke(e), e.PointerId, true);
+        Show(_stroke);
+    }
+
+    private async Task Move(PointerEventArgs e)
+    {
+        if (_stroke is null)
+        {
+            if (e.PointerType == "touch") Clear();
+            else Show(Stroke(e));
+            return;
+        }
+        if (e.PointerId != _pointer) return;
+        // The button was let go off the map, which heard nothing of it.
+        if (e.Buttons == 0)
+        {
+            await FinishAsync(e);
+            return;
+        }
+        var (x, y) = At(e);
+        _stroke.To(x, y);
+        Show(_stroke);
+    }
+
+    private Task UpAsync(PointerEventArgs e) => _stroke is null || e.PointerId != _pointer ? Task.CompletedTask : FinishAsync(e);
+
+    private async Task FinishAsync(PointerEventArgs e)
+    {
+        var stroke = _stroke!;
+        var drawn = new MapDrawn(Tool.Shape ?? MapDrawShape.Choose, stroke.Cells(), stroke.Rooms(), stroke.Point, e.ShiftKey || e.CtrlKey || e.MetaKey, e.PointerType == "mouse");
+        Cancel();
+        await OnDrawn.InvokeAsync(drawn);
+    }
+
+    /// <summary>Draws what <paramref name="stroke"/> has taken in.</summary>
+    private void Show(MapDrawStroke stroke)
+    {
+        Clear();
+        if (Tool.Paints)
+        {
+            var places = stroke.Cells();
+            if (places.Count <= MostShown) _ground = Ground(places);
+            else _ground = Outline(places);
+            if (_stroke is not null) _label = stroke.Extent is var (across, up) ? $"{across} × {up}" : places.Count > 1 ? places.Count.ToString("N0", CultureInfo.CurrentCulture) : null;
+            return;
+        }
+        var rooms = stroke.Rooms().Select(id => Layout.Rooms[id]).ToList();
+        if (Tool.Shape is MapDrawShape.Choose or MapDrawShape.Connect || Layout.IsGraph)
+        {
+            _boxes = [.. rooms.Select(room => (room.X, room.Y, room.Width, room.Height))];
+            if (stroke.Box is not null && rooms.Count > 0) _label = rooms.Count.ToString(CultureInfo.CurrentCulture);
+            if (Tool.Shape == MapDrawShape.Choose || _stroke is null && Tool.Shape == MapDrawShape.Connect) return;
+            if (stroke.Point is var (x, y))
+            {
+                _boxes = [.. _boxes, (x - MapLayout.GraphRoom / 2, y - MapLayout.GraphRoom / 2, MapLayout.GraphRoom, MapLayout.GraphRoom)];
+                if (rooms.Count > 0) _boxes = [_boxes[0], _boxes[^1]];
+            }
+            if (rooms.Count > 0 && stroke.Dragged)
+            {
+                var passed = Tool.Shape == MapDrawShape.Path ? rooms.Take(1) : rooms;
+                _line = Points([.. passed.Select(room => (room.X + room.Width / 2, room.Y + room.Height / 2)), (stroke.Line.X2, stroke.Line.Y2)]);
+            }
+            return;
+        }
+        var cells = stroke.Cells();
+        var free = cells.Distinct().Where(cell => MapDrawStroke.RoomAt(Layout, Level, (cell.X + 0.5) * MapLayout.Cell, -(cell.Y + 0.5) * MapLayout.Cell) is null).ToList();
+        _boxes = [.. free.Select(cell => (cell.X * MapLayout.Cell + MapLayout.RoomInset, -(cell.Y + 1) * MapLayout.Cell + MapLayout.RoomInset, MapLayout.Cell - 2 * MapLayout.RoomInset, MapLayout.Cell - 2 * MapLayout.RoomInset))];
+        if (_stroke is null) return;
+        if (Tool.Shape == MapDrawShape.Path && cells.Count > 1) _line = Points([.. cells.Select(cell => ((cell.X + 0.5) * MapLayout.Cell, -(cell.Y + 0.5) * MapLayout.Cell))]);
+        _label = stroke.Extent is var (columns, rows) ? $"{columns} × {rows}" : free.Count > 1 ? free.Count.ToString(CultureInfo.CurrentCulture) : null;
+    }
+
+    private static string Points(IReadOnlyList<(double X, double Y)> points) => string.Join(' ', points.Select(point => $"{Num(point.X)},{Num(point.Y)}"));
+
+    private string Ground(IReadOnlyList<(int X, int Y)> places)
+    {
+        var path = new StringBuilder();
+        foreach (var (x, y) in places)
+        {
+            if (Layout.IsHex) path.Append('M').AppendJoin('L', Layout.HexCorners(x, y).Select(corner => $"{Num(corner.X)} {Num(corner.Y)}")).Append('z');
+            else if (Layout.PlaceBox(x, y) is var (left, top, width, height)) path.Append($"M{Num(left)} {Num(top)}h{Num(width)}v{Num(height)}h{Num(-width)}z");
+        }
+        return path.ToString();
+    }
+
+    /// <summary>The box around <paramref name="places"/>.</summary>
+    private string Outline(IReadOnlyList<(int X, int Y)> places)
+    {
+        var centres = places.Select(place => Layout.PlaceCentre(place.X, place.Y)).ToList();
+        var (left, right, top, bottom) = (centres.Min(at => at.X), centres.Max(at => at.X), centres.Min(at => at.Y), centres.Max(at => at.Y));
+        var half = MapLayout.Cell / 2;
+        return $"M{Num(left - half)} {Num(top - half)}H{Num(right + half)}V{Num(bottom + half)}H{Num(left - half)}z";
+    }
+
+    private void Cancel()
+    {
+        (_stroke, Tool.Dragging) = (null, false);
+        Clear();
+    }
+
+    private void Clear() => (_boxes, _ground, _line, _label) = ([], "", "", null);
+
+    private void Leave()
+    {
+        if (_stroke is null) Clear();
+    }
+
+    private static string Num(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

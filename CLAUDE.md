@@ -224,6 +224,9 @@ standalone client dev server (`dotnet run --project SharpMUSH.Client`, API via `
   limit. A request naming a `Character` (objid) is refused 409 unless the session is still bound to it;
   an account may have `PortalCommands:MaxPendingPerAccount` (default 4) commands queued or running,
   and is answered 429 past that
+- `POST api/commands/batch` (`GameCommandService.RunBatchAsync`) runs up to 100 commands in order, each a queue entry of its
+  own with a result expression, and stops at the first whose result is not the expected one. A step may keep its result under
+  a name (`new:1`) that later steps write as `{new:1}`. Edit map applies its plan this way
 - The Softcode Editor's console evaluates through `POST api/commands/eval` on the same queue and limit:
   an expression with `%0`-`%9`, as the character or, given an object the character controls, as that
   object with `%#` the character (how the editor runs its unsaved buffer the way `u()` would)
