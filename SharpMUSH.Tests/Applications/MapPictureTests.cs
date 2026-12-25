@@ -371,6 +371,20 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task APlaceLeftOutOfAnImageIsEmptyOnAMapWithGroundPastItsEdge()
+	{
+		var scene = await LayeredAsync(("sea", """{"kind":"edge","ground":"grass","reach":2}"""));
+		var spec = new MapImageSpec((20, 20, 0), 96, 96);
+
+		var address = (await ImageAsync(scene, spec with { Change = place => ValueTask.FromResult((place.X, place.Y) == (20, 20) ? null : place) })).Expect<string>();
+		var image = new TilePictureCodec().Read(await DrawnAsync(scene, address)).Expect<TilePicture>();
+
+		await Assert.That((int)At(image, 48, 48).Item4).IsEqualTo(0);
+		await Assert.That((int)At(image, 48 + 32, 48).Item4).IsEqualTo(255);
+		await Assert.That((await ImageAsync(scene, spec with { Change = _ => ValueTask.FromResult<MapCellDto?>(null) })).Expect<Error<string>>().Value).IsEqualTo("#-1 NOTHING TO DRAW");
+	}
+
+	[Test]
 	public async Task AMovingImageHasEveryFrame()
 	{
 		var scene = await SceneAsync();

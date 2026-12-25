@@ -380,7 +380,13 @@ public sealed partial class MapPictureService(
 		var places = new List<EffectPlace>();
 		foreach (var stored in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
 		{
-			if ((change is null ? stored : await change(stored)) is not { } place) continue;
+			if ((change is null ? stored : await change(stored)) is not { } place)
+			{
+				// The grid may hold the ground of the edge here.
+				grid[stored.X, stored.Y] = -1;
+				continue;
+			}
+
 			var code = await lending.CodeAsync(place.Type);
 			places.Add(new(place.X, place.Y, place.Type, code));
 			grid[place.X, place.Y] = code;
