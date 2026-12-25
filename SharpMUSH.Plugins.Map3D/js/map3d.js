@@ -608,8 +608,11 @@ class Map3D {
 		return nearest(this.eye(), this.ray(px, py), solid.flatMap(level => this.tops(level)));
 	}
 
-	/** The planes of a level a ray may meet: the tops of its rooms, then its ground. */
-	tops(level) {
+	/**
+	 * The planes of a level a ray may meet: the tops of its rooms, then its ground. The places of a graph are drawn apart:
+	 * with `drawn`, only what is drawn counts, else the gaps between them count as the nearest place, so it is easy to point at.
+	 */
+	tops(level, drawn = false) {
 		return [
 			{
 				y: this.height(level.index) + ROOM, hit: (x, z) => {
@@ -620,6 +623,7 @@ class Map3D {
 			{
 				y: this.height(level.index), hit: (x, z) => {
 					const [cx, cy] = placeAt(this.kind, x, z), i = level.found.get(`${cx},${cy}`);
+					if (drawn && this.kind === 'graph' && placeCentre(this.kind, cx, cy).some((at, axis) => Math.abs(at - [x, z][axis]) > GRAPH / 2)) return null;
 					return i === undefined ? null : { place: { x: cx, y: cy }, kind: level.cells.palette[level.cells.cells[i + 2]], level };
 				},
 			},
@@ -630,7 +634,7 @@ class Map3D {
 	behind(level, point) {
 		if (!this.slanted) return false;
 		const over = this.levels.filter(other => other.index > level.index && this.alpha(other) > TRACE);
-		return covered(this.eye(), point, over.flatMap(other => this.tops(other)));
+		return covered(this.eye(), point, over.flatMap(other => this.tops(other, true)));
 	}
 
 	alpha(level) {
