@@ -3,19 +3,23 @@ using SharpMUSH.Library.API;
 namespace SharpMUSH.Library.Maps;
 
 /// <summary>
-/// The grid of places the land maker works on. It is the rectangle around the area plus <see cref="LandMaker.Rim"/> places on every side, so
-/// that every place of the area has all its neighbours in the grid. Places are numbered row by row. This class finds neighbours, distances,
-/// groups and paths.
+/// The grid of places the land maker works on. It holds the area plus at least <see cref="LandMaker.Rim"/> places on every side, so that every
+/// place of the area has all its neighbours in the grid. Places are numbered row by row. This class finds neighbours, distances, groups and paths.
 /// </summary>
+/// <remarks>
+/// On a hex map the coordinates run at a slant, so the rectangle of x and y around a wide area is far larger than the area. The grid of a hex map
+/// is therefore numbered by <see cref="MapSpaceDto.Lean"/> in place of y (flat top) or x (pointed top). Its size stays about twice the area's,
+/// because every second number has no place.
+/// </remarks>
 internal sealed class LandGround
 {
 	private readonly bool _hex, _pointy;
-	private readonly int _left, _bottom;
+	private readonly int _left, _bottom, _width, _height;
 
 	/// <summary>The numbers to add to a place's number to get its neighbours. The neighbour in the opposite direction is half the list further on.</summary>
 	public int[] Beside { get; }
 
-	public int Width { get; }
+	/// <summary>The number of places in the grid. Numbers run from 0 up to, but not including, this.</summary>
 	public int Count { get; }
 
 	/// <summary>The numbers of the places in the area, in ascending order.</summary>
@@ -27,21 +31,34 @@ internal sealed class LandGround
 	public LandGround(string space, IReadOnlyCollection<(int X, int Y)> area)
 	{
 		(_hex, _pointy) = (MapSpaces.IsHex(space), space == MapSpaces.PointyHex);
-		(_left, _bottom) = (area.Min(place => place.X) - LandMaker.Rim, area.Min(place => place.Y) - LandMaker.Rim);
-		Width = area.Max(place => place.X) + LandMaker.Rim + 1 - _left;
-		Count = Width * (area.Max(place => place.Y) + LandMaker.Rim + 1 - _bottom);
-		Beside = _hex ? [1, Width, Width - 1, -1, -Width, 1 - Width] : [1, Width, -1, -Width];
+		var cells = area.Select(place => Cell(place.X, place.Y)).ToList();
+		// Moving one place in x and one in y changes the lean by 3.
+		var (across, up) = !_hex ? (LandMaker.Rim, LandMaker.Rim) : _pointy ? (3 * LandMaker.Rim, LandMaker.Rim) : (LandMaker.Rim, 3 * LandMaker.Rim);
+		(_left, _bottom) = (cells.Min(cell => cell.Column) - across, cells.Min(cell => cell.Row) - up);
+		(_width, _height) = (cells.Max(cell => cell.Column) + across + 1 - _left, cells.Max(cell => cell.Row) + up + 1 - _bottom);
+		Count = _width * _height;
+		Beside = _hex ? [Step(1, 0), Step(0, 1), Step(-1, 1), Step(-1, 0), Step(0, -1), Step(1, -1)] : [Step(1, 0), Step(0, 1), Step(-1, 0), Step(0, -1)];
 		Inside = new bool[Count];
 		foreach (var (x, y) in area) Inside[At(x, y)] = true;
 		Area = [.. Enumerable.Range(0, Count).Where(place => Inside[place])];
+
+		int Step(int x, int y) => Cell(x, y) is var (column, row) ? row * _width + column : 0;
 	}
 
-	public int At(int x, int y) => (y - _bottom) * Width + x - _left;
+	/// <summary>The column and row of the grid a place is in, before the grid's corner is taken off.</summary>
+	private (int Column, int Row) Cell(int x, int y) =>
+		!_hex ? (x, y) : _pointy ? (MapSpaceDto.Lean(MapSpaces.PointyHex, x, y), y) : (x, MapSpaceDto.Lean(MapSpaces.Hex, x, y));
 
-	public (int X, int Y) Place(int at) => (at % Width + _left, at / Width + _bottom);
+	public int At(int x, int y) => Cell(x, y) is var (column, row) ? (row - _bottom) * _width + column - _left : -1;
+
+	public (int X, int Y) Place(int at)
+	{
+		var (column, row) = (at % _width + _left, at / _width + _bottom);
+		return !_hex ? (column, row) : _pointy ? ((column - row) / 2, row) : (column, (row - column) / 2);
+	}
 
 	/// <summary>Whether (x, y) is in the grid, including the extra places around the area.</summary>
-	public bool Holds(int x, int y) => x >= _left && x < _left + Width && y >= _bottom && y < _bottom + Count / Width;
+	public bool Holds(int x, int y) => Cell(x, y) is var (column, row) && column >= _left && column < _left + _width && row >= _bottom && row < _bottom + _height;
 
 	/// <summary>The neighbours of a place in the area.</summary>
 	public IEnumerable<int> Around(int at) => Beside.Select(step => at + step);

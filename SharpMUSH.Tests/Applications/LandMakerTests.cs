@@ -167,6 +167,21 @@ public class LandMakerTests
 	}
 
 	[Test]
+	[Arguments(MapSpaces.Hex, LandMaker.MostPlaces, 1)]
+	[Arguments(MapSpaces.PointyHex, 1, LandMaker.MostPlaces)]
+	public async Task ALongHexAreaNeedsNoMoreMemoryThanItsPlacesDo(string space, int width, int height)
+	{
+		var recipe = new LandRecipe(3) { Towns = 0 };
+		var area = LandMaker.Box(space, 0, 0, width, height).ToArray();
+		var before = GC.GetAllocatedBytesForCurrentThread();
+		var made = LandMaker.Make(recipe, Types(recipe), space, area, Nothing);
+		var used = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		await Assert.That(made.Places.Count).IsEqualTo(LandMaker.MostPlaces);
+		await Assert.That(used).IsLessThan(1L << 30).Because("the rectangle of x and y around this area has 134 million places");
+	}
+
+	[Test]
 	public async Task TerrainTypesOfTheMapAreUsedBeforeThoseOfItsTileSet()
 	{
 		var recipe = new LandRecipe(1);

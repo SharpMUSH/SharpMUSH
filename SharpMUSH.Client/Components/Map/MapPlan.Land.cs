@@ -68,12 +68,20 @@ public sealed partial class MapPlan
 		foreach (var change in _changes.TakeWhile(change => change.Key != before))
 		{
 			if (!_paints.TryGetValue(change.Key, out var paints) || paints.Reality != Reality || paints.Level != z) continue;
-			// Erasing a place for one reality shows the terrain it has in all realities. The browser does not know that terrain, so the place is left out.
-			if (paints.Places is null && paints.Type is null && Reality is not null) continue;
+			if (paints.Places is { } painted)
+			{
+				foreach (var (place, type) in painted.Where(place => place.Key.X >= left && place.Key.X <= right && place.Key.Y >= bottom && place.Key.Y <= top))
+					places[place] = type;
+				continue;
+			}
+
+			// Erasing a place for one reality shows the terrain it has in all realities. The browser does not know that terrain, so the place is left
+			// out, and so is what an earlier change painted there.
+			var unknown = paints.Type is null && Reality is not null;
 			for (var x = Math.Max(left, paints.Left); x <= Math.Min(right, paints.Right); x++)
 				for (var y = Math.Max(bottom, paints.Bottom); y <= Math.Min(top, paints.Top); y++)
-					if (paints.Places is null) places[(x, y)] = paints.Type;
-					else if (paints.Places.TryGetValue((x, y), out var type)) places[(x, y)] = type;
+					if (unknown) places.Remove((x, y));
+					else places[(x, y)] = paints.Type;
 		}
 		return new(z, places);
 	}

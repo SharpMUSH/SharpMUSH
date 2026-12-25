@@ -726,6 +726,16 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ErasingForARealityTakesBackWhatThePlanPaintedForIt()
+	{
+		var plan = new MapPlan(Umbra());
+		plan.Paint(0, 0, 2, 0, 0, "forest");
+		plan.Paint(1, 0, 1, 0, 0, "");
+
+		await Assert.That(plan.Ground(0, 0, 0, 4, 4).Places).IsEquivalentTo(new Dictionary<(int X, int Y), string?> { [(0, 0)] = "forest", [(2, 0)] = "forest" });
+	}
+
+	[Test]
 	public async Task WhatIsPaintedForARealityNamesIt()
 	{
 		var plan = new MapPlan(Umbra());

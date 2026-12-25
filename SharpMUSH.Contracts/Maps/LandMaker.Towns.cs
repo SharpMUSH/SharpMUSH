@@ -75,7 +75,7 @@ public sealed partial class LandMaker
 		foreach (var at in _ground.Area)
 			foreach (var beside in _ground.Around(at))
 				if (_painted[beside] && Is(beside, LandRole.Road) && (_was[at] is null or LandRole.Road || Settled(_was[at]))) led.Add(beside);
-		ends.AddRange(Joined(led).Select(group => group));
+		ends.AddRange(Joined(led));
 		if (_recipe.Roads)
 		{
 			ends.AddRange(_towns.Select(town => (List<int>)[.. Village(town)]));
