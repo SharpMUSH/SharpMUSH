@@ -31,8 +31,11 @@
     {
         if (_of != Tiles?.Set || _set is null)
         {
-            _of = Tiles?.Set;
-            _set = _of is null ? null : await Shelf.SetAsync(_of);
+            var key = _of = Tiles?.Set;
+            var set = key is null ? null : await Shelf.SetAsync(key);
+            // The map may have another set by now.
+            if (_of != key) return;
+            _set = set;
         }
 
         // A type of the legend may have a picture of any set.

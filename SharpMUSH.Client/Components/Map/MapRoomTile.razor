@@ -22,8 +22,10 @@
     protected override async Task OnParametersSetAsync()
     {
         if (_of == Tiles.Set && _set is not null) return;
-        _of = Tiles.Set;
-        _set = await Shelf.SetAsync(_of);
+        var key = _of = Tiles.Set;
+        var set = await Shelf.SetAsync(key);
+        // The map may have another set by now.
+        if (_of == key) _set = set;
     }
 
     private Task SetAsync(string tile)
