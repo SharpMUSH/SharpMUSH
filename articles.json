@@ -21126,6 +21126,14 @@
         ]
       },
       {
+        "id": "levels",
+        "lookup": "world tiles levels",
+        "heading": "A tile set for one level",
+        "aliases": [
+          "level tile set"
+        ]
+      },
+      {
         "id": "items",
         "lookup": "world tile items",
         "heading": "Items",
