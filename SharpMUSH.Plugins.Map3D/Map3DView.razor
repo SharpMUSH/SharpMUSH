@@ -341,7 +341,7 @@
     /// <summary>What the effects of the level on show said when its pictures were read.</summary>
     private string? _layered;
 
-    /// <summary>Asks once a minute which palette and effects the map wants now, over a single place.</summary>
+    /// <summary>Asks once a minute which palette each level has now, and which effects the level on show has. Each request is for a single place.</summary>
     private async Task FollowPaletteAsync()
     {
         if (_following) return;
@@ -351,21 +351,17 @@
         {
             while (await timer.WaitForNextTickAsync(_gone.Token))
             {
-                var on = Host.State.Level;
-                if (!_pictures.TryGetValue(on, out var shown) || Host is not IMapPicturesHost host) continue;
-                if (await host.ReadPicturesAsync(on, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } read } || _pictures.GetValueOrDefault(on) != shown) continue;
-                if (read.Level == Host.State.Level && layered != _layered)
+                if (Host is not IMapPicturesHost host) continue;
+                foreach (var (level, shown) in _pictures.ToList())
                 {
-                    await ReadPicturesAsync();
-                    continue;
-                }
-                if (asked == shown.Palette) continue;
-                await RecolourAsync(on, shown, asked);
-                // When the palette of one level changes, that of the others usually does too.
-                foreach (var (level, other) in _pictures.Where(others => others.Key != on).ToList())
-                {
-                    if (await host.ReadPicturesAsync(level, 0, 0, 0, 0, 0) is { Pictures.Palette: var its } && its != other.Palette && _pictures.GetValueOrDefault(level) == other)
-                        await RecolourAsync(level, other, its);
+                    if (await host.ReadPicturesAsync(level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } } || _pictures.GetValueOrDefault(level) != shown) continue;
+                    if (level == Host.State.Level && layered != _layered)
+                    {
+                        await ReadPicturesAsync();
+                        break;
+                    }
+                    // Softcode can give each level another palette, so one level can change while the others stay as they are.
+                    if (asked != shown.Palette) await RecolourAsync(level, shown, asked);
                 }
             }
         }
