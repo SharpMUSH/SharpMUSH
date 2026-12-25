@@ -10,4 +10,4 @@ The general help as the game serves it, exported from SharpMUSH main by
 - `CHANGELOG.md`: SharpMUSH's changelog as it stands on main, releases and Unreleased.
 - `skills/`: the softcode skill for AI coding agents.
 
-Exported from e7f1289e04d3abaff4654fbfd21bf9730f5803d5.
+Exported from cc0524b1fa9575bb8608cd7692f723cf17bc360a.

@@ -19,6 +19,11 @@
       "lookup": "mapimage() places"
     },
     {
+      "id": "rooms",
+      "heading": "Changing what rooms are drawn as",
+      "lookup": "mapimage() rooms"
+    },
+    {
       "id": "layouts",
       "heading": "Showing the picture",
       "lookup": "mapimage() layouts"
@@ -35,13 +40,13 @@
 
 `mapimage([<target>[, <where>[, <width>[, <height>[, <options>[, [<obj>/]<place-attr>[, <arg>...]]]]]]])`
 
-mapimage() draws part of a World map with the map's tile set and returns the address of the picture. Give the address to [image()] or [figure()] to show it. The picture has only what `<target>` may see. [mapdraw()] draws a map as text.
+mapimage() draws part of a World map with the map's tile set and returns the address of the picture. A map of rooms is drawn as a town or a building. Give the address to [image()] or [figure()] to show it. The picture has only what `<target>` may see. [mapdraw()] draws a map as text.
 
 - `<target>`: who the picture is for, you by default. For anyone else, you must control them or have See_All.
 - `<where>`: the middle of the picture. A room, or `<map>/<x> <y> <z>` for a position on a map. The default is the room `<target>` is in. `<map>/<reality>/<x> <y> <z>` draws the map in that reality.
 - `<width>` and `<height>`: the size in pixels, from 32 to 1024 each. The default is 480 by 320. A map that is smaller than this gets a smaller picture.
 - `<options>`: JSON. See [mapimage() options].
-- `<place-attr>`: an attribute that can change what each place is drawn as. See [mapimage() places].
+- `<place-attr>`: an attribute that can change what each place or room is drawn as. See [mapimage() places] and [mapimage() rooms].
 
 The map needs a tile set: see `help world tiles`.
 
@@ -101,6 +106,31 @@ This draws every forest as mountains:
 > think mapimage(%#, Vale/14 3, , , , me/FN`ROCKY)
 ```
 
+The map itself does not change. A map of rooms is different: see [mapimage() rooms].
+
+## Changing what rooms are drawn as
+
+On a map of rooms, `<place-attr>` runs once for each room in or near the picture, as you. It is given:
+
+- `%0`: the room's dbref, such as `#1234`
+- `%1`: the terrain type in its `` ENVIRONMENT `` attribute
+- `%2`: its `` MAP`TILE ``, if it has one
+- `%3` and up: each `<arg>`, up to 25
+
+What it returns decides how the room is drawn:
+
+- nothing: the room is drawn as it is
+- a terrain type: the room is drawn as that terrain, or with that building beside it
+- a picture's name: that picture stands beside the room
+- `none`: the room and its streets are left out
+
+This puts a statue at the room where a player starts a quest:
+
+```sharp
+> &FN`QUEST me=if(strmatch(%0, %3), tiles-fantasy/overworld/statue)
+> think mapimage(%#, here, , , , me/FN`QUEST, #1234)
+```
+
 The map itself does not change.
 
 ## Showing the picture
@@ -122,7 +152,7 @@ Call mapimage() each time you show a picture, and do not store the address. The 
 ## Errors
 
 - `#-1 NO TILE SET`: the map has no tile set, or its tile set is not installed.
-- `#-1 NOT A WORLD MAP`: the room is on a map without painted places.
+- `#-1 NOT A WORLD MAP`: the map is of the kind `graph`, whose rooms are not in a grid.
 - `#-1 NOTHING TO DRAW`: nothing in the picture can be drawn, because nothing is painted there or `<target>` may see none of it.
 - `#-1 NO SUCH PALETTE`: neither the tile set nor the map has that palette.
 - `#-1 BAD MARK`: `mark` is not written as `<package>/<set>/<picture>` or `own/<name>`.

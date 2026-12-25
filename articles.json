@@ -7312,6 +7312,12 @@
         "aliases": []
       },
       {
+        "id": "rooms",
+        "lookup": "mapimage() rooms",
+        "heading": "Changing what rooms are drawn as",
+        "aliases": []
+      },
+      {
         "id": "layouts",
         "lookup": "mapimage() layouts",
         "heading": "Showing the picture",
@@ -21109,6 +21115,15 @@
         "lookup": "world tile types",
         "heading": "Terrain types",
         "aliases": []
+      },
+      {
+        "id": "rooms",
+        "lookup": "world tiles rooms",
+        "heading": "Maps of rooms",
+        "aliases": [
+          "map\u0060tile",
+          "town pictures"
+        ]
       },
       {
         "id": "items",
