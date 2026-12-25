@@ -2298,6 +2298,27 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheGroundIsDrawnAgainOnlyWhenItChanges()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+		await TabAsync(cut, "Land");
+		int Drawn() => cut.FindComponents<MapLayer>().Where(layer => layer.Instance.Of is MapGroundBlock).Sum(layer => layer.RenderCount);
+		var before = Drawn();
+
+		await TabAsync(cut, "Map");
+		await TabAsync(cut, "Land");
+		await Assert.That(Drawn()).IsEqualTo(before).Because("a tab changes nothing on the map");
+
+		await cut.FindAll(".map-terrain").First(button => button.TextContent.Trim() == "NavMapPaintArea").ClickAsync();
+		await DrawAsync(cut, (2, 2), (4, 3));
+		await Assert.That(Drawn()).IsGreaterThan(before);
+	}
+
+	[Test]
 	public async Task ABuilderDrawsWallsOnTheMap()
 	{
 		Arrange();
