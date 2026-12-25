@@ -6876,7 +6876,7 @@
     <value>Donnez un nom au type.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Un type ne contient que des lettres, des chiffres, _ et -.</value>
+    <value>Un type ne contient que des lettres, des chiffres, _ et -, 32 caractères au plus.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Renommer la carte {0} en {1}</value>
@@ -11373,6 +11373,9 @@
   </data>
   <data name="NavMapSpotsEraseOne" xml:space="preserve">
     <value>Effacer ce lieu</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Certains des lieux choisis sont trop loin de la vue, donc rien n’a changé. Affichez-les tous ou refaites votre choix.</value>
   </data>
   <data name="NavMapSpotsErased" xml:space="preserve">
     <value>Lieux effacés : {0}.</value>

@@ -436,6 +436,9 @@
     /// </summary>
     [Parameter] public bool Placing { get; set; }
 
+    /// <summary>The plan is under review: nothing on the map is moved or resized until the builder goes back to editing.</summary>
+    [Parameter] public bool Still { get; set; }
+
     /// <summary>A builder moved what stands on a place, by pointer or keys, to the place at (x, y).</summary>
     [Parameter] public EventCallback<(MapCellDto From, int X, int Y)> OnMoveItem { get; set; }
 
@@ -989,6 +992,7 @@
     [JSInvokable]
     public async Task<string?> Dragged(string id, double x, double y)
     {
+        if (Still) return null;
         if (Item(id) is { } item)
         {
             var (centreX, centreY) = Layout.PlaceCentre(item.X, item.Y);
@@ -1005,7 +1009,7 @@
     [JSInvokable]
     public Task Stretched(string id, string corner, double x, double y)
     {
-        if (Room(id) is not { } room) return Task.CompletedTask;
+        if (Still || Room(id) is not { } room) return Task.CompletedTask;
         var (dx, dy) = (x / Zoom, y / Zoom);
         var (left, right) = corner.EndsWith('w') ? (dx, 0d) : (0d, dx);
         var (top, bottom) = corner.StartsWith('n') ? (dy, 0d) : (0d, dy);
@@ -1019,6 +1023,7 @@
     [JSInvokable]
     public async Task<string?> Nudged(string id, int dx, int dy, bool big, bool resize)
     {
+        if (Still) return null;
         if (Item(id) is { } item)
         {
             var (stepX, stepY) = Layout.Step(dx, dy, big);

@@ -1462,6 +1462,10 @@
             @SightFrom()
             @if (Layout.HasWays)
             {
+                @if (Plan.Reality is not null)
+                {
+                    <p class="map-note">@Loc["NavMapSpotsReality"]</p>
+                }
                 <MapMoveBy OnMove="OnMovePlaces" />
                 <div class="map-builder-row">
                     <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnErasePlaces">@Loc["NavMapSpotsEraseOne"]</MudButton>

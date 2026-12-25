@@ -435,7 +435,7 @@ public static partial class WorldCommand
 			}
 			if (places.Distinct().Count() > WorldStore.MaxMoved)
 				return await Say($"That is more than {WorldStore.MaxMoved} places at once; move them in parts.", "#-1 TOO MANY PLACES");
-			if (parts.Length > 2 || WorldPosition.Parse((value ?? "").Trim()) is not { } to)
+			if (places.Count == 0 || parts.Length > 2 || WorldPosition.Parse((value ?? "").Trim()) is not { } to)
 				return await Say("Move places as <map>/<x>,<y>[,<z>][ <x>,<y>[,<z>] ...]=<x>,<y>[,<z>], where the first of them goes.", "#-1 BAD PLACE");
 
 			var first = places[0];

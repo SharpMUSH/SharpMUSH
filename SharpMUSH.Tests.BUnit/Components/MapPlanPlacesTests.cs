@@ -73,6 +73,21 @@ public class MapPlanPlacesTests
 	}
 
 	[Test]
+	public async Task ANumberWhoseWayIsTakenIsPassedOver()
+	{
+		var plan = Plan();
+		var shown = Stored with { Links = [.. Stored.Links, new(0, 0, "east_2", "East_2", 4, 0, 1, null, null)] };
+
+		plan.ConnectPlaces(shown, [(0, 0), (4, 0)], true);
+
+		await Assert.That(Commands(plan).Single()).IsEqualTo("@world/link #50/0,0,0=4,0,0,East 3");
+	}
+
+	[Test]
+	public async Task ALegendTypeNoPlaceCanHaveIsNotOffered() =>
+		await Assert.That(MapTerrainSelect.Known([new("grass", "Grass", null, null), new(new string('x', 33), "Long", null, null)], Stored)).IsEquivalentTo(["grass", "rock", "water"]);
+
+	[Test]
 	public async Task PlacesMoveWithTheirWaysAndMovesInARowAreOne()
 	{
 		var plan = Plan();

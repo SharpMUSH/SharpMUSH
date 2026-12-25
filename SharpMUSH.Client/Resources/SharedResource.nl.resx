@@ -7562,7 +7562,7 @@
     <value>Geef het type een naam.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>Een type bestaat alleen uit letters, cijfers, _ en -.</value>
+    <value>Een type bestaat alleen uit letters, cijfers, _ en -, hoogstens 32 tekens.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Kaart {0} hernoemen naar {1}</value>
@@ -12059,6 +12059,9 @@
   </data>
   <data name="NavMapSpotsEraseOne" xml:space="preserve">
     <value>Deze plaats wissen</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Sommige gekozen plaatsen liggen te ver buiten beeld, dus er is niets veranderd. Breng ze allemaal in beeld of kies opnieuw.</value>
   </data>
   <data name="NavMapSpotsErased" xml:space="preserve">
     <value>Gewiste plaatsen: {0}.</value>

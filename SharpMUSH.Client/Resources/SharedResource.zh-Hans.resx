@@ -7562,7 +7562,7 @@
     <value>请为类型命名。</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>类型只能包含字母、数字、_ 和 -。</value>
+    <value>类型只能包含字母、数字、_ 和 -，最多 32 个字符。</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>将地图 {0} 重命名为 {1}</value>
@@ -11998,7 +11998,7 @@
     <value>从一个地点拖到另一个地点，或拖过多个地点，将每个地点与下一个相连。</value>
   </data>
   <data name="NavMapSpotsOneWayAbout" xml:space="preserve">
-    <value>你创建的道路没有返回的路。</value>
+    <value>您创建的道路没有返回的路。</value>
   </data>
   <data name="NavMapSpotsApart" xml:space="preserve">
     <value>间隔格数</value>
@@ -12059,6 +12059,9 @@
   </data>
   <data name="NavMapSpotsEraseOne" xml:space="preserve">
     <value>清除此地点</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>所选地点中有一些离当前视图太远，因此没有更改。请将它们全部移入视图，或重新选择。</value>
   </data>
   <data name="NavMapSpotsErased" xml:space="preserve">
     <value>已清除地点：{0}。</value>

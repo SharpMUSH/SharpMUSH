@@ -7562,7 +7562,7 @@
     <value>Gi typen et navn.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>En type består bare av bokstaver, sifre, _ og -.</value>
+    <value>En type består bare av bokstaver, sifre, _ og - og er på høyst 32 tegn.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>Gi kartet {0} nytt navn: {1}</value>
@@ -12059,6 +12059,9 @@
   </data>
   <data name="NavMapSpotsEraseOne" xml:space="preserve">
     <value>Slett dette stedet</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>Noen av de valgte stedene er for langt fra utsnittet, så ingenting ble endret. Få med alle i utsnittet, eller velg på nytt.</value>
   </data>
   <data name="NavMapSpotsErased" xml:space="preserve">
     <value>Slettede steder: {0}.</value>

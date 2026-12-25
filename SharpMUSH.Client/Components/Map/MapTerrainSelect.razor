@@ -33,9 +33,9 @@ else
 
     private IReadOnlyList<string> Types => Known(Legend, Cells);
 
-    /// <summary>The legend's types in its order, then the others there are places of.</summary>
+    /// <summary>The legend's types in its order, then the others there are places of. A legend entry that no place can be painted with is left out.</summary>
     public static IReadOnlyList<string> Known(IReadOnlyList<MapLegendDto> legend, MapCellsDto? cells) =>
-        [.. legend.Select(entry => entry.Type).Concat((cells?.Cells ?? []).Select(cell => cell.Type).Order(StringComparer.Ordinal)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        [.. legend.Select(entry => entry.Type).Where(Valid).Concat((cells?.Cells ?? []).Select(cell => cell.Type).Order(StringComparer.Ordinal)).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>A terrain type is letters, digits, <c>_</c> and <c>-</c>, at most 32.</summary>
     public static bool Valid(string type) => type.Trim() is { Length: <= 32 } trimmed && trimmed.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');

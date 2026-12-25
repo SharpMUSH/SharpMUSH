@@ -530,6 +530,7 @@ public class WorldCommandIntegrationTests
 		await Assert.That(string.Join("\n", await God($"@world/move {map}/0,5=6,8", "nothing moved"))).Contains("There is a place at 6,8,0 already, so nothing moved.");
 		await Assert.That(string.Join("\n", await God($"@world/move {map}/1,1=2,2", "no place"))).Contains("There is no place at 1,1,0.");
 		await Assert.That(string.Join("\n", await God($"@world/move {map}/0,5=away", "Move places"))).Contains("where the first of them goes.");
+		await Assert.That(string.Join("\n", await God($"@world/move {map}/=0,5", "Move places"))).Contains("where the first of them goes.");
 	}
 
 	[Test]

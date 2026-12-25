@@ -7562,7 +7562,7 @@
     <value>Adj nevet a típusnak.</value>
   </data>
   <data name="NavMapSettingsTypeCharacters" xml:space="preserve">
-    <value>A típus csak betűket, számjegyeket, _ és - jelet tartalmazhat.</value>
+    <value>A típus csak betűket, számjegyeket, _ és - jelet tartalmazhat, és legfeljebb 32 karakter hosszú.</value>
   </data>
   <data name="NavMapPlanRenameMap" xml:space="preserve">
     <value>{0} térkép átnevezése erre: {1}</value>
@@ -12059,6 +12059,9 @@
   </data>
   <data name="NavMapSpotsEraseOne" xml:space="preserve">
     <value>Hely törlése</value>
+  </data>
+  <data name="NavMapSpotsBeyond" xml:space="preserve">
+    <value>A kiválasztott helyek közül néhány túl messze van a nézettől, ezért semmi sem változott. Jelenítse meg mindet, vagy válasszon újra.</value>
   </data>
   <data name="NavMapSpotsErased" xml:space="preserve">
     <value>Törölt helyek: {0}.</value>

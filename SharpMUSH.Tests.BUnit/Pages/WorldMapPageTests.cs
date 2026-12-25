@@ -162,7 +162,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public static readonly MapDto DownsMap = WildsMap with { Map = new("#64", "Downs", MapKinds.Coordinates, null), Space = new(MapSpaces.Graph, -20, -20, 20, 20, [0, 1]) };
 
 	public static MapCellsDto DownsCells(int left, int bottom, int right, int top) => new(0, left, bottom, right, top,
-		[new(0, 0, "forest") { Room = "#85" }, new(3, 0, "forest") { Name = "Barrow" }], [], false)
+		[.. new MapCellDto[] { new(0, 0, "forest") { Room = "#85" }, new(3, 0, "forest") { Name = "Barrow" } }
+			.Where(cell => cell.X >= left && cell.X <= right && cell.Y >= bottom && cell.Y <= top)], [], false)
 	{
 		Links =
 		[
@@ -2821,6 +2822,42 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo($"NavMapSpotsTooMany({MapPlan.MostMoved})");
 		await Assert.That(cut.Find("#map-places-title").TextContent).IsEqualTo($"NavMapSpotsTitle({MapPlan.MostMoved + 1})");
+	}
+
+	[Test]
+	public async Task ChosenPlacesTheViewLeftBehindNeitherMoveNorGo()
+	{
+		var cut = await EditDownsAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
+		await cut.Find("[data-room-id='place:0,0']").ClickAsync(new MouseEventArgs { ShiftKey = true });
+		var move = cut.FindComponent<MapMoveBy>().Instance.OnMove;
+		var erase = cut.FindComponent<MapPlaces>().Instance.OnErase;
+		var canvas = cut.FindComponent<MapCanvas>().Instance;
+		// The places around 19,19: the window read for it holds neither.
+		var layout = new MapLayout(WorldMapApiHandler.DownsMap);
+		var (x, y) = layout.PlaceCentre(19, 19);
+		await cut.InvokeAsync(() => canvas.OnView.InvokeAsync(layout.PlacesIn(x - 1, y - 1, x + 1, y + 1)));
+
+		await cut.InvokeAsync(() => move.InvokeAsync((0, 1, 0)));
+
+		await Assert.That(cut.Find(".map-tools-hint").TextContent).IsEqualTo("NavMapSpotsBeyond");
+		await cut.InvokeAsync(() => erase.InvokeAsync());
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).IsEqualTo("NavMapChangesWaiting(0)");
+	}
+
+	[Test]
+	public async Task NothingMovesOnTheMapWhileThePlanIsReviewed()
+	{
+		var cut = await EditDownsAsync();
+		await cut.Find("[data-room-id='place:3,0']").ClickAsync();
+		var canvas = cut.FindComponent<MapCanvas>().Instance;
+		await cut.InvokeAsync(() => canvas.Dragged("place:3,0", 0, -2 * MapLayout.Cell * canvas.Zoom));
+		await Click(cut, "NavMapReview");
+
+		await Assert.That(await cut.InvokeAsync(() => canvas.Dragged("place:3,2", MapLayout.Cell * canvas.Zoom, 0))).IsNull();
+		await Assert.That(await cut.InvokeAsync(() => canvas.Nudged("place:3,2", 1, 0, false, false))).IsNull();
+
+		await Assert.That(ReviewedCommands(cut)).IsEquivalentTo(["@world/move #64/3,0,0=3,2,0"]);
 	}
 
 	[Test]

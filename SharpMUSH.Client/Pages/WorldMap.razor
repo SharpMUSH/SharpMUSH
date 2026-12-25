@@ -216,7 +216,7 @@
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
                                     <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
-                                               Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
+                                               Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
                                                Draw="@(Rooming || Joining || Walling && _draw.Paints ? _draw : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
                                     <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
@@ -646,6 +646,7 @@
         if (_plan is null || ShownCells() is not { } cells || cells.Level != _level || (east, north, up) == (0, 0, 0)) return false;
         var chosen = PlacesChosen().ToHashSet();
         _drawNote = null;
+        if (await BeyondAsync(cells, chosen) || !cells.Cells.Any(cell => chosen.Contains((cell.X, cell.Y)))) return false;
         if (cells.Cells.Count(cell => chosen.Contains((cell.X, cell.Y))) > MapPlan.MostMoved)
         {
             _drawNote = Loc["NavMapSpotsTooMany", MapPlan.MostMoved];
@@ -664,10 +665,23 @@
         return true;
     }
 
+    /// <summary>
+    /// Whether some of the places <paramref name="chosen"/> are outside the part of the map that was read, because the view went elsewhere. A
+    /// change would then reach only the others, so the builder is told and nothing changes.
+    /// </summary>
+    private async Task<bool> BeyondAsync(MapCellsDto cells, HashSet<(int X, int Y)> chosen)
+    {
+        var there = cells.Cells.Select(cell => (cell.X, cell.Y)).ToHashSet();
+        if (!chosen.Any(place => (place.X < cells.Left || place.X > cells.Right || place.Y < cells.Bottom || place.Y > cells.Top) && !there.Contains(place))) return false;
+        _drawNote = Loc["NavMapSpotsBeyond"];
+        if (_canvas is not null) await _canvas.Announce(_drawNote);
+        return true;
+    }
+
     private async Task ErasePlacesAsync()
     {
         var chosen = PlacesChosen().ToHashSet();
-        if (_plan is null || ShownCells() is not { } cells || cells.Level != _level || !cells.Cells.Any(cell => chosen.Contains((cell.X, cell.Y)))) return;
+        if (_plan is null || ShownCells() is not { } cells || cells.Level != _level || await BeyondAsync(cells, chosen) || !cells.Cells.Any(cell => chosen.Contains((cell.X, cell.Y)))) return;
         _plan.ErasePlaces(cells, chosen);
         ChoosePlaces([]);
         await PlanChangedAsync(null);

@@ -99,7 +99,7 @@ public sealed partial class MapPlan
 		}
 
 		private static string Numbered(HashSet<string> used, string name) =>
-			Enumerable.Range(2, used.Count + 1).Select(number => $"{name} {number}").First(numbered => !used.Contains(numbered));
+			Enumerable.Range(2, used.Count + 1).Select(number => $"{name} {number}").First(numbered => !used.Contains(numbered) && !used.Contains(Way(numbered)));
 
 		/// <summary>The nearest of the eight directions.</summary>
 		private static string Toward((int X, int Y) from, (int X, int Y) to)
