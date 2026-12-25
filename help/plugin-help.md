@@ -15,4 +15,4 @@ Some plugin topics also appear on the lists they belong to, such as [@-wizard] o
 
 Discord: [@discord], [discordlink()]<br>
 Scene System: [ooc], [@scene], [scene functions], [scene system], [scene type functions], [scene write functions]<br>
-World: [@world], [world functions], [world realities], [world sight], [world tiles]
+World: [@world], [world explored], [world functions], [world realities], [world sight], [world tiles]

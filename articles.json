@@ -20772,6 +20772,63 @@
     "since": "0.9.0"
   },
   {
+    "id": "world-explored",
+    "lookup": "world explored",
+    "title": "World Explored",
+    "aliases": [
+      "explored land",
+      "fog of war",
+      "map\u0060explore"
+    ],
+    "sections": [
+      {
+        "id": "setting",
+        "lookup": "world explored setting",
+        "heading": "Turning it on",
+        "aliases": []
+      },
+      {
+        "id": "hidden",
+        "lookup": "world explored hidden",
+        "heading": "What stays hidden",
+        "aliases": []
+      },
+      {
+        "id": "reveal",
+        "lookup": "@world reveal",
+        "heading": "Marking places as seen",
+        "aliases": [
+          "@world/reveal"
+        ]
+      },
+      {
+        "id": "forget",
+        "lookup": "@world forget",
+        "heading": "Marking places as not seen",
+        "aliases": [
+          "@world/forget"
+        ]
+      },
+      {
+        "id": "share",
+        "lookup": "@world share",
+        "heading": "Copying what a character has seen",
+        "aliases": [
+          "@world/share"
+        ]
+      },
+      {
+        "id": "worldexplored",
+        "lookup": "worldexplored()",
+        "heading": "worldexplored()",
+        "aliases": []
+      }
+    ],
+    "file": "world-explored.md",
+    "plugin": "world",
+    "since": "unreleased"
+  },
+  {
     "id": "world-functions",
     "lookup": "world functions",
     "title": "World Functions",

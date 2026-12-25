@@ -36,6 +36,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 - [world realities]: places and settings of one reality alone
 - [@world wall]: walls, one-way sides and locks
 - [world sight]: which places can be seen from a place, and [@world sight] to make a window or a curtain
+- [world explored]: show each character only the places they have seen
 - [@world lock]: who passes a locked side
 - [@world link]: the named ways between a graph map's places
 - [@world terrain]: locks on moving into a terrain type
@@ -46,7 +47,7 @@ A world map keeps its places itself, so a large grid needs no room for each one.
 
 The [world functions] read the same places.
 
-From plugins: [world realities], [world sight], [world tiles]
+From plugins: [world explored], [world realities], [world sight], [world tiles]
 
 ## Making a world map
 
