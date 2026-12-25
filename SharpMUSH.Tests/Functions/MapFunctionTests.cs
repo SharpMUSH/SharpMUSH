@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Tests.Packages;
 
 namespace SharpMUSH.Tests.Functions;
 
@@ -176,15 +178,56 @@ public class MapFunctionTests
 	[Test]
 	public async Task MapimageSaysWhyThereIsNoPicture()
 	{
-		var (_, gate, _, _) = await Town();
+		var (map, gate, _, _) = await Town();
 		var loose = await Eval($"dig({TestIsolationHelpers.GenerateUniqueName("Loose")})");
 
 		await Assert.That(await Eval($"mapimage(,{loose})")).IsEqualTo("#-1 NOT ON A MAP");
-		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo("#-1 NOT A WORLD MAP");
+		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo("#-1 NO TILE SET");
 		await Assert.That(await Eval($"mapimage(,{gate},31)")).IsEqualTo("#-1 BAD WIDTH");
 		await Assert.That(await Eval($"mapimage(,{gate},,1025)")).IsEqualTo("#-1 BAD HEIGHT");
 		await Assert.That(await Eval($"mapimage(,{gate},,,json(object,mark,json(string,castle)))")).IsEqualTo("#-1 BAD MARK");
 		await Assert.That(await Eval($"mapimage(,{gate},,,json(object,size,3))")).StartsWith("#-1");
+		await God($"&MAP`KIND {map}=graph");
+		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo("#-1 NOT A WORLD MAP");
+	}
+
+	[Test]
+	public async Task MapimageDrawsAMapOfRoomsAsATown()
+	{
+		var (map, gate, shop, cellar) = await Town();
+		var package = TestIsolationHelpers.GenerateUniqueName("town").ToLowerInvariant().Replace('_', '-');
+		var tiles = WebAppFactoryArg.Services.GetRequiredService<TileMapService>();
+		var set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.RoomsSet()))).PackagedTileMaps.Single();
+		await tiles.ReplacePackageSetsAsync(package, [new StoredTileMap { Package = package, Set = set }]);
+		await God($"&MAP`TILES {map}={package}/land");
+
+		var plain = await Eval($"mapimage(,{gate})");
+		await Assert.That(plain).StartsWith("/api/map-pictures/");
+		await Assert.That(await Eval($"mapimage(,{map}/0 0)")).IsEqualTo(plain);
+		await Assert.That(await Eval($"mapimage(,{shop})")).IsEqualTo(plain).Because("the whole town is smaller than the picture");
+		await Assert.That(await Eval($"mapimage(,{shop},64,64)")).IsNotEqualTo(await Eval($"mapimage(,{gate},64,64)"));
+		await Assert.That(await Eval($"mapimage(,{cellar})")).IsNotEqualTo(plain).Because("the cellar is on another level");
+
+		await God($"&MAP`TILE {shop}=village");
+		var built = await Eval($"mapimage(,{gate})");
+		await Assert.That(built).IsNotEqualTo(plain);
+		await God($"&MAP`TILE {shop}");
+		await God($"&ENVIRONMENT {shop}=village");
+		await Assert.That(await Eval($"mapimage(,{gate})")).IsEqualTo(built).Because("a room's type draws the same house");
+
+		// The attribute runs once for each room, and the map keeps what it had.
+		await God($"&ENVIRONMENT {shop}");
+		await God($"&FN`DRAWN {map}=if(strmatch(%0, %3), %4)");
+		await Assert.That(await Eval($"mapimage(,{gate},,,,{map}/FN`DRAWN,num({shop}),village)")).IsEqualTo(built);
+		await Assert.That(await Eval($"mapimage(,{gate},,,,{map}/FN`DRAWN,num({shop}),none)")).IsNotEqualTo(plain);
+		await Assert.That(await Eval($"mapimage(,{gate},,,,{map}/FN`DRAWN)")).IsEqualTo(plain);
+
+		// The map's own set alone draws its rooms: one of a map around it does not.
+		var inner = await Eval($"create({TestIsolationHelpers.GenerateUniqueName("Inner")})");
+		await God($"&MAP`KIND {inner}=compass");
+		await God($"@chzone {inner}={map}");
+		await Assert.That(await Eval($"mapimage(,{await Dig("Parlour", inner)})")).IsEqualTo("#-1 NO TILE SET");
+		await tiles.ReplacePackageSetsAsync(package, []);
 	}
 
 	[Test]

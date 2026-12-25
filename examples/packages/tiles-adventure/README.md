@@ -2,9 +2,9 @@
 
 # Adventure Tiles
 
-A lost jungle and a wasteland, for painted World maps. It comes with the World map package.
+A lost jungle and a wasteland, for World maps. It comes with the World map package.
 
-To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
 ```
 &MAP`TILES Westmarch=tiles-adventure/lost-jungle
@@ -18,6 +18,12 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+
+```
+&MAP`TILE here=<ground>
+```
+
 ## Lost Jungle
 
 Jungle, a stepped temple, ruins, huts and a volcano.
@@ -29,6 +35,8 @@ Palettes: Night, Otherworld.
 For a sky effect: Parrots, Butterflies.
 
 Four places in a square are drawn as one large picture for: `pyramid`, `volcano`.
+
+On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -62,6 +70,8 @@ Palettes: Night, Fallout, Otherworld.
 For a sky effect: Vultures, Tumbleweed.
 
 Four places in a square are drawn as one large picture for: `fort`.
+
+On a map of rooms: rooms are stops along cracked roads, with shacks and scrap between them.
 
 | Drawn as | Terrain types |
 |---|---|

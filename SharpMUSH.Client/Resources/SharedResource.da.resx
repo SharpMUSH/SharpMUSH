@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Et feltsæt tegner kortets steder som billeder. Vælg et for at se det på kortet, før du anvender det.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>Et feltsæt tegner kortets rum som en by eller som en bygning set indefra, med en gade eller gang for hver udgang. Vælg et for at se det på kortet, før du anvender det.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>Til spillets genre</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Fjern genstanden fra sted {0}</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Billede på kortet</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Vælg den bygning, der står ved siden af rummet, eller den grund, rummet ligger på.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>Bestemt af rummets type</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>Tegn {0} som: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>Tegn {0} efter rummets type</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Grænser for input og output</value>

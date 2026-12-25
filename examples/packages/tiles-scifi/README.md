@@ -2,9 +2,9 @@
 
 # Science Fiction Tiles
 
-A star map, a space station, a frontier world and a neon city, for painted World maps. It comes with the World map package.
+A star map, a space station, a frontier world and a neon city, for World maps. It comes with the World map package.
 
-To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
 ```
 &MAP`TILES Westmarch=tiles-scifi/star-map
@@ -18,6 +18,12 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+
+```
+&MAP`TILE here=<ground>
+```
+
 ## Star Map
 
 Stars, planets, asteroids, nebulae, stations, jump gates and a black hole, joined by routes.
@@ -29,6 +35,8 @@ Palettes: Star chart, Dying stars.
 For a sky effect: Ships, Comets.
 
 Four places in a square are drawn as one large picture for: `star`, `station`, `hole`.
+
+On a map of rooms: rooms are places in space joined by dotted lanes.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -58,6 +66,8 @@ Palettes: Red alert, Power down, Otherworld.
 For a sky effect: Drones.
 
 Four places in a square are drawn as one large picture for: `bridge`, `reactor`, `hangar`.
+
+On a map of rooms: rooms are the rooms of the station, joined by corridors, with space around it.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -92,6 +102,8 @@ For a sky effect: Skiffs, Sky rays.
 
 Four places in a square are drawn as one large picture for: `wreck`, `port`, `base`.
 
+On a map of rooms: rooms are paved lots joined by roads, with domes and spires between them.
+
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
@@ -124,6 +136,8 @@ Palettes: Wet night, Dawn, Otherworld.
 For a sky effect: Flying cars.
 
 Four places in a square are drawn as one large picture for: `corp`.
+
+On a map of rooms: rooms are squares joined by roads, with towers, slums, bars and lamps between them.
 
 | Drawn as | Terrain types |
 |---|---|

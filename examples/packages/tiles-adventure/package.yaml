@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.1.0
+version: 1.2.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A lost jungle and a wasteland, for painted World maps.
+description: A lost jungle and a wasteland, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -83,6 +83,14 @@ tile_maps:
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11 }
       - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, turn: true }
+    # A map of rooms: trails between clearings in the jungle, with a building in the clearing of each room that has one.
+    rooms:
+      layout: streets
+      room: grass
+      exit: path
+      around: [jungle, forest]
+      buildings: [ruins, idol, pyramid, village, camp]
+      land: [hills, palms]
     palettes:
       - { id: night, name: Night, colours: tiles/lost-jungle/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: otherworld, name: Otherworld, grade: { saturation: -62, brightness: -30, hue: 24, contrast: 12 }, light: { mist: 25, blur: 30 } }
@@ -145,6 +153,16 @@ tile_maps:
       - { id: road, types: [road, highway, street], joins: [slab, city, rubble], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, turn: true }
       - { id: trail, types: [path, trail], joins: [village, slab, fort], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11 }
       - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, turn: true }
+    # A map of rooms: streets of shacks on cracked ground, with a building or a wreck beside each room that has one.
+    rooms:
+      layout: streets
+      room: wasteland
+      exit: road
+      around: [wasteland, dead-forest]
+      buildings: [scrap, wrecks, pump, village, fort, city, rubble]
+      land: [hills, dead, craters]
+      houses: [shacks]
+      corners: [wrecks, scrap]
     palettes:
       - { id: night, name: Night, colours: tiles/wasteland/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: fallout, name: Fallout, grade: { hue: 22, saturation: 10, brightness: -10, contrast: 12 }, light: { mist: 35, glow: 35, blur: 25 } }

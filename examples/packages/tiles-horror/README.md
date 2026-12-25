@@ -2,9 +2,9 @@
 
 # Horror Tiles
 
-A moor with bare woods, graveyards and a manor, for painted World maps. It comes with the World map package.
+A moor with bare woods, graveyards and a manor, for World maps. It comes with the World map package.
 
-To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
 ```
 &MAP`TILES Westmarch=tiles-horror/gothic
@@ -18,6 +18,12 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+
+```
+&MAP`TILE here=<ground>
+```
+
 ## Gothic Moor
 
 Moors, bare woods, graveyards and a manor on the hill.
@@ -29,6 +35,8 @@ Palettes: Night, Blood moon, Otherworld.
 For a sky effect: Bats, Will-o'-the-wisps.
 
 Four places in a square are drawn as one large picture for: `manor`.
+
+On a map of rooms: rooms are street corners joined by cobbled streets, with crooked cottages and lamps between them.
 
 | Drawn as | Terrain types |
 |---|---|

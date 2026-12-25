@@ -2,9 +2,9 @@
 
 # Modern Tiles
 
-A present-day city and the rooms of a great house, for painted World maps. It comes with the World map package.
+A present-day city and the rooms of a great house, for World maps. It comes with the World map package.
 
-To use a set, open a painted map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
+To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
 ```
 &MAP`TILES Westmarch=tiles-modern/city
@@ -18,6 +18,12 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+
+```
+&MAP`TILE here=<ground>
+```
+
 ## City
 
 Streets with crossings and lamps, office towers, shops, houses, parks and a harbour.
@@ -27,6 +33,8 @@ Streets with crossings and lamps, office towers, shops, houses, parks and a harb
 Palettes: Night, Noir.
 
 For a sky effect: Pigeons.
+
+On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps and street trees between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -62,6 +70,8 @@ Palettes: Evening, Old photograph, Otherworld.
 For a sky effect: Moths, Dust in the light.
 
 Four places in a square are drawn as one large picture for: `dining`, `stairs`.
+
+On a map of rooms: rooms are the rooms of the house, joined by hallways, with the garden around the house.
 
 | Drawn as | Terrain types |
 |---|---|

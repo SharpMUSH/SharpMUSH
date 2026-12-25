@@ -1,0 +1,44 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* What a tile set draws something as: one of the set's own grounds, or a picture of any set. *@
+<MudSelect T="string" Value="Value" ValueChanged="ValueChanged" Label="@Loc["NavMapSettingsTile"]" Variant="Variant.Outlined" Dense="true">
+    <MudSelectItem T="string" Value="@("")">@Unset</MudSelectItem>
+    @foreach (var ground in Grounds)
+    {
+        <MudSelectItem T="string" Value="@ground.Id">@MapNames.Words(ground.Id)</MudSelectItem>
+    }
+    @if (Value.Length > 0 && Grounds.All(ground => ground.Id != Value))
+    {
+        <MudSelectItem T="string" Value="@Value">@MapNames.Picture(Value, Tiles)</MudSelectItem>
+    }
+</MudSelect>
+<div class="map-builder-row">
+    <MudButton Variant="Variant.Outlined" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">@Loc["NavMapSettingsTileOther"]</MudButton>
+    @if (_open)
+    {
+        <div class="map-settings-borrow">
+            <MapPicturePicker Shelf="Shelf" Own="@(Tiles is null ? null : MapPictureShelf.Own(Tiles, Loc["NavMapItemOwn"]))" Chosen="@Value" OnChoose="ChooseAsync" />
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>A ground's id or a picture's name; empty for neither.</summary>
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    /// <summary>The label of the option that chooses neither.</summary>
+    [Parameter, EditorRequired] public string Unset { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<TileGroundDto> Grounds { get; set; } = [];
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    [Parameter] public MapTilesDto? Tiles { get; set; }
+
+    private bool _open;
+
+    private Task ChooseAsync(MapPictureChoice picture)
+    {
+        _open = false;
+        return ValueChanged.InvokeAsync(picture.Name);
+    }
+}

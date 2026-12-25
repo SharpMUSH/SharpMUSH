@@ -528,6 +528,28 @@ span.map-room-icon {
 	}
 }
 
+/* Its tile set draws the exit as a street. */
+.map-figure[data-pictured] .map-edge--street {
+	stroke: none;
+}
+
+/* Names in a drawn town would cover its houses: each keeps to one line in its own room's width, and shows in full on the room pointed at. */
+.map-room--town.map-room--pin .map-room-name {
+	max-width: calc(100% - var(--space-3));
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.map-room--town.map-room--pin:is(:hover, :focus-visible, .map-room--selected) {
+	z-index: 2;
+
+	.map-room-name {
+		display: block;
+		max-width: none;
+	}
+}
+
 /* Editing a picture: the picture is the board. What lies past its edge is shaded, and the edge is drawn. */
 .map-outside {
 	fill: color-mix(in srgb, var(--surface-3) 70%, transparent);

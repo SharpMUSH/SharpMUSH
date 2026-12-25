@@ -221,6 +221,8 @@ public class BundledPackagesTests
 			{
 				var ready = tiles.Compile(set);
 				await Assert.That(ready is TileSet).IsTrue().Because($"{descriptor.PackageId}/{set.Id}: {(ready is Error<string> error ? error.Value : "")}");
+				await Assert.That(set.Rooms).IsNotNull().Because($"{descriptor.PackageId}/{set.Id} must draw maps of rooms too");
+				await Assert.That(RoomPlanTests.Undrawn(ready.Expect<TileSet>())).IsEmpty().Because($"{descriptor.PackageId}/{set.Id}");
 				genres.UnionWith(set.Genres);
 			}
 		}

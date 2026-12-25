@@ -292,8 +292,8 @@ public sealed partial class TileSet
 			var art = Drawn(cover.File);
 			if (art.Width % cover.Variants != 0 || art.Height % cover.Frames != 0)
 				Problems.Add($"{cover.File} does not divide into {cover.Variants} across and {cover.Frames} down.");
-			else if (art.Width / cover.Variants > 3 * _side || art.Height / cover.Frames > 4 * _side)
-				Problems.Add($"{cover.File}: each picture may be at most {3 * _side} by {4 * _side} pixels.");
+			else if (art.Width / cover.Variants > 4 * _side || art.Height / cover.Frames > 5 * _side)
+				Problems.Add($"{cover.File}: each picture may be at most {4 * _side} by {5 * _side} pixels.");
 			if (Problems.Count > 0) return new(cover, art);
 			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) }, _side);
 		}

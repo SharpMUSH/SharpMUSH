@@ -1,5 +1,6 @@
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Client.Components.Map;
 
@@ -239,15 +240,25 @@ public sealed class MapLayout
 	/// Where a tile set's pictures fall in the drawing: the point their pixel 0, 0 is at, which is the middle of place 0, 0,
 	/// and how many drawing units one of their pixels takes each way. A tile is <paramref name="size"/> pixels, and a hex map's
 	/// rows and columns seven eighths of that apart, so each is stretched by a hundredth or so to the hexagons drawn here.
+	/// A map of rooms has <see cref="MapPicturesDto.CellTiles"/> tiles to a cell.
 	/// </summary>
 	public (double X, double Y, double Across, double Down) Pictures(int size) => IsPointy
 		? (0, 0, HexHeight / size, 1.5 * HexSide * 8 / (7 * size))
 		: IsHex
 		? (0, 0, 1.5 * HexSide * 8 / (7 * size), HexHeight / size)
-		: (Cell / 2, -Cell / 2, Cell / size, Cell / size);
+		: (Cell / 2, -Cell / 2, TileWidth / size, TileWidth / size);
 
-	/// <summary>How many drawing units a tile set's tile takes across a place.</summary>
-	public double TileWidth => IsHex ? HexHeight : Cell;
+	/// <summary>How many drawing units a tile set's tile takes across a place, or on a map of rooms, across its part of a cell.</summary>
+	public double TileWidth => IsHex ? HexHeight : Space is null ? Cell / TileRoomsSpec.Spacing : Cell;
+
+	/// <summary>
+	/// The tiles to read pictures over on a map of rooms, for a view of <paramref name="view"/>'s cells on <paramref name="level"/>
+	/// (<see cref="RoomTiles.Window"/>). Null when no room is on the level, or the map is not one whose rooms stand in cells.
+	/// </summary>
+	public (int Left, int Bottom, int Right, int Top)? RoomWindow(int level, (int Left, int Bottom, int Right, int Top)? view) =>
+		IsGraph || Space is not null ? null
+			: RoomTiles.Window([.. On(level).Where(room => !room.Region).Select(room => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height))],
+				view is var (left, bottom, right, top) ? ((left + right) / 2d, (bottom + top) / 2d) : null);
 
 	/// <summary>The box around the place at (x, y), in drawing units: its cell, or the box its hexagon fits in.</summary>
 	public (double Left, double Top, double Width, double Height) PlaceBox(int x, int y)

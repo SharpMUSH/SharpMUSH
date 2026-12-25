@@ -9,6 +9,7 @@
     {"id": "list", "heading": "Sets that come with the map", "lookup": "world tile list", "aliases": ["tile set list"]},
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
+    {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
     {"id": "palettes", "heading": "Palettes", "lookup": "world palettes", "aliases": ["map`palette"]},
@@ -30,9 +31,9 @@
 -->
 # World Tiles
 
-A tile set draws the painted places of a square or hex map as pictures on the portal's World map: moving water, coasts, forests, mountains, roads and towns. Text clients see the map without them.
+A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It can draw a painted square or hex map, and the rooms and exits of a compass or coordinates map.
 
-Sets for many genres come with the World map, and other packages bring more. Name one on the map in `` MAP`TILES ``, as `<package>/<set>`. A map without one takes that of the map it is in; `none` draws it plain.
+Sets for many genres come with the World map, and other packages bring more. Name one on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld
@@ -45,11 +46,11 @@ In the portal, open the map, pick Edit map, then Map settings. It shows each cho
 - [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
 - [world tile types]: which picture a terrain type gets
+- [world tiles rooms]: a town drawn from its rooms and exits
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
-- [world tiles 3d]: the same pictures in the 3D view
-- [world tile sets]: pixel and smooth sets, and making one
+- [world tiles 3d], [world tile sets]: the 3D view, and making a set
 
 ## Sets that come with the map
 
@@ -100,6 +101,31 @@ Output:
 Painted 9 places as orchard.
 Isle/MAP`LEGEND`ORCHARD`TILE - Set.
 ```
+
+## Maps of rooms
+
+On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set draws a town, a cave or a building around the rooms:
+
+- An exit named for its direction, such as `North` or `East;e`, is drawn as a street or a corridor. Other exits stay lines over the picture.
+- A room is drawn as the terrain type in its `` ENVIRONMENT `` attribute, such as `inn` or `temple`. A room without one, or with a type the set does not draw, is a plain street corner or an empty room.
+- The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
+
+`` MAP`TILE `` on a room chooses what it is drawn as. It holds one of the set's grounds, or the name of a picture of any set, as in [world tile items]. In the portal, select the room in Edit map and choose under Picture on the map.
+
+```sharp
+> &MAP`TILES Bellhaven=tiles-fantasy/overworld
+> &ENVIRONMENT here=smithy
+> &MAP`TILE here=tiles-fantasy/overworld/statue
+```
+
+Output:
+```
+Bellhaven/MAP`TILES - Set.
+The Forge/ENVIRONMENT - Set.
+The Forge/MAP`TILE - Set.
+```
+
+`` MAP`SEED `` on the map gives other houses and trees along the same streets.
 
 ## Items
 

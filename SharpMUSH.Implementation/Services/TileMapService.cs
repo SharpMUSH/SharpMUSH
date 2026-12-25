@@ -60,6 +60,7 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 				[.. set.Palettes.Select(palette => new TilePaletteNameDto(palette.Id, palette.Name))], stored.Credits)
 			{
 				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
+				Rooms = stored.Set.Rooms is not null,
 				SuitsGame = genres is not null && stored.Set.Genres.Intersect(genres, StringComparer.OrdinalIgnoreCase).Any(),
 			});
 		}

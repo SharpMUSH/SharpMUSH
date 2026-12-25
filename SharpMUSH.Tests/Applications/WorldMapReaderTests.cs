@@ -296,9 +296,21 @@ public class WorldMapReaderTests
 	}
 
 	[Test]
-	public async Task AMapNoSourceStoresIsNotDrawnWithTiles()
+	public async Task AMapOfRoomsIsDrawnWithATileSetOfItsOwn()
 	{
-		Map(50, "World", MapKinds.Coordinates);
+		var world = Map(50, "World", MapKinds.Coordinates);
+		Zone(Map(51, "House", MapKinds.Compass), world);
+		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
+
+		await Assert.That((await Reader.TiledAsync(_viewer, 50, default, default)).Expect<TiledMap>().Set).IsEqualTo("small-land/land");
+		await Assert.That((await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Tiles!.Set).IsEqualTo("small-land/land");
+		await Assert.That(await Reader.TiledAsync(_viewer, 51, default, default) is NotFound).IsTrue().Because("the set of the map around it is not for its rooms");
+	}
+
+	[Test]
+	public async Task AMapWithoutAGridHasNoTiles()
+	{
+		Map(50, "Isle", MapKinds.Graph);
 		_values[(50, WorldMapReader.TilesAttribute)] = "small-land/land";
 
 		await Assert.That(await Reader.TiledAsync(_viewer, 50, default, default) is NotFound).IsTrue();

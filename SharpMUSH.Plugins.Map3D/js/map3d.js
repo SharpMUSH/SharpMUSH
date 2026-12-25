@@ -22,6 +22,12 @@ const ROOM = 0.2;
 const COVER = 0.03;
 const WALL = 0.26;
 
+/** How wide the stone is that marks a room on a drawn street. */
+const STONE = 0.16;
+
+/** The fewest pixels between two rows of rooms in a town for names to be shown between them. With less, the names would cover the buildings. */
+const NAMED_ROW = 60;
+
 /** How wide a place of a graph map is drawn: they stand apart, joined only by its ways. */
 const GRAPH = 0.62;
 
@@ -310,8 +316,13 @@ class Map3D {
 	/** Whether a level shows its tile pictures. */
 	laid(level) { return this.tiled && level.tiles !== null; }
 
+	/** Whether a level's pictures are of its rooms, with a street for each exit. */
+	drawnRooms(level) { return this.laid(level) && level.tiles.rooms; }
+
 	/** Whether the ground under a room is a picture of a tile set. */
 	pictured(level, room) {
+		// A large town has pictures only around the reader's own room, or the one chosen.
+		if (this.drawnRooms(level)) return room.placed && !room.region && level.tiles.pictures.some(({ box: [x, z, w, d] }) => room.cx >= x && room.cx < x + w && room.cz >= z && room.cz < z + d);
 		const at = this.laid(level) ? level.found.get(placeAt(this.kind, room.cx, room.cz).join()) : undefined;
 		return at !== undefined && level.tiles.types.has(level.cells.palette[level.cells.cells[at + 2]].type);
 	}
@@ -333,6 +344,7 @@ class Map3D {
 	/** Stands the camera south of the map at a fixed slant, or lets it turn again. */
 	slant(on) {
 		this.slanted = on;
+		this.buildJoins();
 		if (!on) {
 			this.reset();
 			return;
@@ -459,7 +471,7 @@ class Map3D {
 
 	/** Rooms alone, and the places of a graph, have no ground between them: a sheet as wide as the map says they are one level. */
 	sheeted(level) {
-		return !this.scene.picture && level.box !== null && (!level.cells || this.kind === 'graph');
+		return !this.scene.picture && level.box !== null && !this.drawnRooms(level) && (!level.cells || this.kind === 'graph');
 	}
 
 	/** The ground a level stands on: its own when it is painted, else as wide as the map. */
@@ -667,12 +679,18 @@ class Map3D {
 		}
 		for (const room of level.rooms) {
 			// The picture shows what stands there.
-			if (this.pictured(level, room)) continue;
+			const shown = this.pictured(level, room);
+			if (shown && !this.drawnRooms(level)) continue;
 			const here = room.id === this.scene.here || room.id === this.scene.hereRegion;
 			const token = room.token ?? this.toneUnder(level, room), tint = token ? null : pictureColours.get(room.picture);
 			const top = here ? this.colour('color-mix(in srgb, var(--accent) 60%, var(--surface-2))')
 				: token || tint ? this.colour(`color-mix(in srgb, ${tint ?? `var(${token})`} ${tint ? 50 : 40}%, var(--surface-2))`)
 					: this.colour('color-mix(in srgb, var(--text) 24%, var(--surface-2))');
+			if (shown) {
+				// A low stone on the street, to see where the room is among the houses.
+				rooms.push(room.cx, 0, room.cz, 0, STONE, STONE / 4, STONE, STANDING, ...top, 1);
+				continue;
+			}
 			const fit = this.fit(room);
 			rooms.push(room.cx, 0, room.cz, 0, fit[0], ROOM, fit[1], STANDING, ...top, room.placed ? 1 : 0.6);
 			shadows.push(room.cx + 0.03, 0.004, room.cz + 0.05, 0, ...fit, 0.1, SHADOW, 0, 0, 0, 0.2);
@@ -745,8 +763,11 @@ class Map3D {
 		// `shown` is how much of it shows, `behind` how much of that where something stands in front of it.
 		const beam = (a, b, width, colour, shown = 1, behind = BEHIND) => beams.push(...a, width, ...b, behind, ...colour, shown);
 		const [plain, accent, dim] = ['color-mix(in srgb, var(--text) 45%, var(--surface))', 'var(--accent)', 'var(--text-faint)'].map(css => this.colour(css));
-		// What joins faint levels is as faint.
-		const between = (...levels) => Math.max(0.2, Math.min(...levels.map(level => this.alpha(level))));
+		// A line between two levels is as transparent as the more transparent of them. The slanted view hides lines to levels it hides.
+		const between = (...levels) => {
+			const faintest = Math.min(...levels.map(level => this.alpha(level)));
+			return this.slanted && faintest === 0 ? 0 : Math.max(0.2, faintest);
+		};
 		const chevron = (a, b, colour, shown, behind) => {
 			const d = [0, 1, 2].map(i => b[i] - a[i]), length = Math.hypot(...d), size = Math.min(1, length / 0.45);
 			if (length < 0.1) return;
@@ -1308,6 +1329,13 @@ class Map3D {
 		return middle && [middle[0], Math.min(middle[1], ...corners.map(at => at[1])) - 7];
 	}
 
+	/** Whether a room's name would cover the buildings of the rooms south of it, in a drawn town seen from far off. */
+	crowded(m, level, { cx, cz }) {
+		if (!level.rooms.some(other => other.cz > cz && other.cz - cz < 1.5 && Math.abs(other.cx - cx) < 1.5)) return false;
+		const [here, south] = [cz, cz + 1].map(z => this.project(m, cx, this.height(level.index), z));
+		return here !== null && south !== null && Math.abs(south[1] - here[1]) < NAMED_ROW;
+	}
+
 	/** The names over the drawing, most telling first: where you are, what is chosen, the levels, then rooms and places. */
 	wanted(m) {
 		const list = [], chosen = this.chosen;
@@ -1321,6 +1349,7 @@ class Map3D {
 			// Closed up, the names would lie on the ground of wider levels: beside the whole map there is room for the chosen one's.
 			const names = this.levels.toSorted((one, other) => Number(other.level === chosen.level) - Number(one.level === chosen.level));
 			for (const level of names) {
+				if (this.slanted && this.alpha(level) === 0) continue;
 				const y = this.height(level.index);
 				const ends = this.edges(level).map(([x, z]) => this.project(m, x, y, z)).filter(Boolean);
 				const end = ends.reduce((best, at) => !best || at[0] < best[0] ? at : best, null);
@@ -1337,8 +1366,9 @@ class Map3D {
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
 			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) {
 				const text = room.people ? `${room.name} · ${room.people}` : room.name;
-				// The marker stands on the reader's own room, so its name goes below.
-				if (marked && this.byRoom.get(room.id)?.room === pin.room) add(room.id, text, on ? `${look} m3d-label--chosen` : look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, 0.6]);
+				if (this.drawnRooms(level) && !on && this.byRoom.get(room.id)?.room !== pin?.room && this.crowded(m, level, room)) continue;
+				// The marker stands on the reader's own room, and a room's building behind it, so the name goes below.
+				if (this.drawnRooms(level) || marked && this.byRoom.get(room.id)?.room === pin.room) add(room.id, text, on ? `${look} m3d-label--chosen` : look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, 0.6]);
 				else name(room.id, text, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
 			}
 			for (const [{ x, y: py, text }, on] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
@@ -60,6 +61,7 @@ public enum MapChangeKind
 	Dig,
 	Describe,
 	Rename,
+	RoomTile,
 	Join,
 	RenameExit,
 	RemoveExit,
@@ -253,6 +255,22 @@ public sealed partial class MapPlan(MapDto map)
 		var previous = Name(room);
 		Upsert(new($"rename:{room}", MapChangeKind.Rename, room, previous, [new($"@name {room}={name}", $"name({room})", name)]) { Other = name });
 	}
+
+	/// <summary>
+	/// Has a tile set draw <paramref name="room"/> as <paramref name="tile"/>: the id of one of its grounds, or a picture of any set
+	/// (<see cref="TilePictureName"/>). Empty text leaves it to the room's type.
+	/// </summary>
+	public void SetRoomTile(string room, string tile)
+	{
+		_changes.RemoveAll(change => change.Key == $"tile:{room}");
+		if ((Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Tile ?? "") == tile) return;
+		Upsert(new($"tile:{room}", MapChangeKind.RoomTile, room, Name(room), [Set(room, MapAttributes.Tile, tile)]) { Other = tile });
+	}
+
+	/// <summary>The planned ground or picture of each changed room, as a JSON object by dbref. Empty text lets the room's type decide. An empty string when no room changes.</summary>
+	public string RoomTiles() => _changes.Where(change => change.Kind == MapChangeKind.RoomTile).ToDictionary(change => change.Room, change => change.Other!) is { Count: > 0 } changed
+		? JsonSerializer.Serialize(changed)
+		: "";
 
 	/// <summary>
 	/// Opens an exit <paramref name="names"/> from <paramref name="from"/>, a room on the map, to <paramref name="to"/>,
@@ -1313,6 +1331,7 @@ public sealed partial class MapPlan(MapDto map)
 				MapChangeKind.Rename => room with { Name = change.Steps[0].Expect! },
 				MapChangeKind.Place => room with { Position = Values(change, IsGraph ? ["MAP`POS`X", "MAP`POS`Y"] : ["MAP`COORDS`X", "MAP`COORDS`Y", "MAP`COORDS`Z"]) },
 				MapChangeKind.Unplace => room with { Position = null },
+				MapChangeKind.RoomTile => room with { Tile = NullIfEmpty(change.Other!) },
 				MapChangeKind.Size => room with { Size = Values(change, ["MAP`SIZE`W", "MAP`SIZE`H"]) is [> 0, > 0, ..] size ? size : null },
 				_ => room,
 			};
@@ -1426,6 +1445,9 @@ public static class MapAttributes
 	public const string Level = "MAP`LEVEL";
 	public const string Legend = "MAP`LEGEND";
 	public const string Tiles = "MAP`TILES";
+
+	/// <summary>What a room is drawn as, on the room.</summary>
+	public const string Tile = "MAP`TILE";
 	public const string Palette = "MAP`PALETTE";
 	public const string Palettes = "MAP`PALETTE";
 	public const string Effects = "MAP`EFFECT";

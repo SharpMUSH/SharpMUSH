@@ -70,6 +70,14 @@ internal static class TileMapFixture
 	public static string SmokingSet => Set("land", "Land")
 		.Replace("light: [[0, -4, 24]]", "light: [[0, -4, 24]], smoke: { at: [[3, -16]], colour: \"#404040\", strength: 80, size: 0.5, rise: 2 }");
 
+	/// <summary>
+	/// <see cref="Set"/> with rules for maps of rooms: a town on rock with roads over grass, or with <paramref name="indoors"/> floors of
+	/// rock, water for its walls and grass outside.
+	/// </summary>
+	public static string RoomsSet(bool indoors = false) => Set("land", "Land") + (indoors
+		? "\n    rooms: { layout: indoors, room: mountain, exit: mountain, around: [water, grass] }"
+		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
+
 	/// <summary>Pictures of <see cref="LitSet"/>.</summary>
 	public static Dictionary<string, byte[]> LitPictures() => new(Pictures())
 	{

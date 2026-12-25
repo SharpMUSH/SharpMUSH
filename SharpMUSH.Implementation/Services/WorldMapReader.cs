@@ -1,5 +1,6 @@
 using System.Globalization;
 using Mediator;
+using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -46,6 +47,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>What lies over the tile pictures: each leaf is one effect, as the JSON <see cref="MapEffectSpec"/> reads or softcode that gives it for each viewer.</summary>
 	public const string EffectsAttribute = "MAP`EFFECT";
+
+	/// <summary>What a tile set draws a room as on a map of rooms: the id of one of its grounds, or a picture (<see cref="TilePictureName"/>).</summary>
+	public const string TileAttribute = "MAP`TILE";
 
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
@@ -192,6 +196,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				Environment = await OwnValueAsync(room, room, EnvironmentAttribute) is { Length: > 0 } environment
 					? environment.ToLowerInvariant()
 					: null,
+				Tile = land is null && await OwnValueAsync(room, room, TileAttribute) is { Length: > 0 } tile ? tile.Trim().ToLowerInvariant() : null,
 				Picture = placesOnly ? null : await PictureAsync(viewer, room),
 			}));
 		}
@@ -262,7 +267,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			LevelNames = await LevelNamesAsync(map, shown),
 			Legend = await LegendAsync(map, shown, ct),
 			Backdrop = await OwnSettingAsync(map, BackdropAttribute, shown) is { Length: > 0 } backdrop ? backdrop : null,
-			Tiles = land is null || placesOnly ? null : await TileSettingsAsync(map, shown, Edited(shown, perceived), canEdit, ct),
+			Tiles = placesOnly || summary.Kind == MapKinds.Graph && land is null ? null : await TileSettingsAsync(map, land is null, shown, Edited(shown, perceived), canEdit, ct),
 			Space = land is null ? null : await ReachAsync(land, perceived, ct),
 			Realities = perceived.Count < 2 ? [] : await RealityNamesAsync(map, perceived, ct),
 			Reality = Edited(shown, perceived),
@@ -364,11 +369,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	{
 		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
 		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
-		if (await LandAsync(map, shown, ct) is not { } land) return new NotFound();
+		if ((await LandAsync(map, shown, ct) ?? await RoomsAsync(viewer, map, asked, ct)) is not { } land) return new NotFound();
 		if (look != default && !await permissions.Controls(viewer, map)) look = default;
 		// With one reality alone what is tried is for every one, and what that one has of its own still comes first.
 		if (look != default && shown is not null && Edited(shown, perceived) is null) look = look.Under(await BranchAsync(map, shown));
-		var set = look.Set ?? (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
+		if (look.Rooms is { Count: > 0 } drawn && land.Source is RoomMapSource source) land = land with { Source = source.Drawn(drawn) };
+		var set = look.Set ?? await SetAsync(map, land.Source is RoomMapSource, shown, ct);
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
 		return new TiledMap(map, look.Ground is { } ground ? land.With(ground) : land, set, palette?.Holder,
@@ -383,6 +389,21 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			TriedEdge = look.Edge,
 		};
 	}
+
+	/// <summary>
+	/// The tile set <paramref name="map"/> names. A painted map with none has that of the nearest map around it. A map of rooms
+	/// has only its own, so that a house inside a painted world is not drawn as a town.
+	/// </summary>
+	private async Task<string?> SetAsync(AnySharpObject map, bool rooms, string? shown, CancellationToken ct) => rooms
+		? await OwnSettingAsync(map, TilesAttribute, shown) is { Length: > 0 } own ? own : null
+		: (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
+
+	/// <summary>The rooms of a map whose places no source stores, for a tile set to lay out; null when they stand on a picture instead of cells.</summary>
+	private async Task<MapLand?> RoomsAsync(AnySharpObject viewer, AnySharpObject map, string? asked, CancellationToken ct) =>
+		MapKinds.Parse(await OwnValueAsync(map, map, KindAttribute)) is not MapKinds.Graph
+			&& await ReadAsync(viewer, map.Object().DBRef.Number, ct, placesOnly: true, asked: asked) is MapDto rooms
+			? new(new RoomMapSource(rooms), map, null, RoomMapSource.Nowhere)
+			: null;
 
 	/// <summary>What each terrain type is drawn as, with what a builder is <paramref name="trying"/> in place of it; empty text leaves a type to the set.</summary>
 	private static Dictionary<string, string> Legend(IReadOnlyList<MapLegendDto> written, IReadOnlyDictionary<string, string>? trying)
@@ -500,9 +521,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		await attributes.GetAttributePatternAsync(map, map, pattern, checkParents: false, IAttributeService.AttributePatternMode.Wildcard) is SharpAttribute[] found ? found : [];
 
 	/// <param name="edited">The reality the settings are edited for: its own then are the map's own, over the ordinary ones.</param>
-	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, string? shown, string? edited, bool own, CancellationToken ct)
+	/// <param name="rooms">Whether it is a map of rooms, which takes no tile set from the maps around it.</param>
+	private async Task<MapTilesDto> TileSettingsAsync(AnySharpObject map, bool rooms, string? shown, string? edited, bool own, CancellationToken ct)
 	{
-		var set = (await InheritedAsync(map, TilesAttribute, shown, ct))?.Value;
+		var set = await SetAsync(map, rooms, shown, ct);
 		var settings = new MapTilesDto(set is null || IsPlain(set) ? null : set);
 		if (!own) return settings;
 		var above = await ParentMapAsync(map, ct);
@@ -520,7 +542,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			OwnEffects = [.. (await LeavesAsync(map, [MapRealities.Branch(edited, EffectsAttribute)], MapEffectSpec.Most)).Select(effect => new MapOwnEffectDto(effect.Id, effect.Text))],
 			InheritedEffects = [.. under.OrderBy(effect => effect.Key, StringComparer.Ordinal)
 				.Select(effect => new MapOwnEffectDto(effect.Key, MapEffectSpec.IsWritten(effect.Value) ? effect.Value : ""))],
-			InheritedSet = ordinarySet.Length > 0 ? ordinarySet : above is null ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value,
+			InheritedSet = ordinarySet.Length > 0 ? ordinarySet : above is null || rooms ? null : (await InheritedAsync(above, TilesAttribute, shown, ct))?.Value,
 			Seed = Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
 			Land = await OwnSettingAsync(map, LandAttribute, shown) is { Length: > 0 } land ? land : null,
 		};
@@ -979,8 +1001,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
 /// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
 /// <param name="Ground">The terrain a builder's plan paints.</param>
+/// <param name="Rooms">What rooms are to be drawn as, by dbref, in place of their <c>MAP`TILE</c>; empty text lets the room's type decide.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
-	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null)
+	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null,
+	IReadOnlyDictionary<string, string>? Rooms = null)
 {
 	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
 	public MapLook Under(IReadOnlyList<string> own) => this with

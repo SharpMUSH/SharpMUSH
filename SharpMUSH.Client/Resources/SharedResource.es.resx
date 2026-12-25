@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Un juego de teselas dibuja los lugares del mapa como imágenes. Elige uno para verlo en el mapa antes de aplicarlo.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>Un juego de teselas dibuja las salas de este mapa como una ciudad o como el interior de un edificio, con una calle o un pasillo por cada salida. Elige uno para verlo en el mapa antes de aplicarlo.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>Para el género del juego</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Quitar el objeto del lugar {0}</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Imagen en el mapa</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Elige el edificio que está junto a esta sala o el terreno en el que está la sala.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>Según el tipo de la sala</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>Dibujar {0} como: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>Dibujar {0} según el tipo de sala</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Límites de entrada y salida</value>

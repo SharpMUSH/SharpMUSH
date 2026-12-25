@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.1.0
+version: 1.2.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A moor with bare woods, graveyards and a manor, for painted World maps.
+description: A moor with bare woods, graveyards and a manor, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -78,6 +78,16 @@ tile_maps:
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, manor, church], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13 }
       - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, turn: true }
+    # A map of rooms: streets of cottages, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: street
+      exit: road
+      around: [grass, dead-forest]
+      buildings: [crypt, village, manor, church]
+      land: [hills, dead-wood, graveyard]
+      houses: [cottages]
+      corners: [lamp]
     palettes:
       - { id: night, name: Night, colours: tiles/gothic/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: blood-moon, name: Blood moon, colours: tiles/gothic/windows.png, night: true, grade: { hue: -40, saturation: 20 }, light: { glow: 50, mist: 25, blur: 35 } }

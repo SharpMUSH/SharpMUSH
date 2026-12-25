@@ -49,6 +49,25 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ARoomIsDrawnAsChosenUntilItIsPutBack()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]) with { Tile = "shop" }, Room("#11", "Yard", [1, 0, 0])));
+
+		plan.SetRoomTile("#10", "inn");
+		plan.SetRoomTile("#11", "land/overworld/mill");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`TILE #10=inn", "&MAP`TILE #11=land/overworld/mill"]);
+		await Assert.That(plan.RoomTiles()).IsEqualTo("{\"#10\":\"inn\",\"#11\":\"land/overworld/mill\"}");
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Tile)).IsEquivalentTo(["inn", "land/overworld/mill"]);
+
+		plan.SetRoomTile("#10", "");
+		plan.SetRoomTile("#11", "");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`TILE #10="]).Because("the second had none of its own");
+		plan.SetRoomTile("#10", "shop");
+		await Assert.That(plan.Changes).IsEmpty();
+		await Assert.That(plan.RoomTiles()).IsEqualTo("");
+	}
+
+	[Test]
 	public async Task ADigMakesTheRoomZonesPlacesAndJoinsIt()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));

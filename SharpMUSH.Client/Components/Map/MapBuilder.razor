@@ -538,6 +538,10 @@
                 {
                     <p class="map-note">@Loc["NavMapPictureUnits", MapLayout.GraphRoom]</p>
                 }
+                @if (Layout.Space is null && Plan.Map.Rooms.Any(stored => stored.Id == room.Room.Id) && Layout.Map.Tiles is { Set: not null } tiles)
+                {
+                    <MapRoomTile Plan="Plan" Room="room.Room" Tiles="tiles" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
+                }
                 @if (!Layout.IsGraph && room.Placed)
                 {
                     <div class="map-builder-row">
@@ -1495,6 +1499,8 @@
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
         { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Layout.Map.Tiles)],
+        { Kind: MapChangeKind.RoomTile, Other.Length: 0 } => Loc["NavMapPlanClearRoomTile", change.Name],
+        { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, Layout.Map.Tiles))],
         { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],
         { Kind: MapChangeKind.PlaceRoom, Other.Length: 0 } => Loc["NavMapPlanUnplaceRoom", change.Name],
         { Kind: MapChangeKind.Link } => Loc["NavMapPlanLink", change.Other ?? "", change.Name],

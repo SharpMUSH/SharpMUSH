@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.1.0
+version: 1.2.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A present-day city and the rooms of a great house, for painted World maps.
+description: A present-day city and the rooms of a great house, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -95,6 +95,16 @@ tile_maps:
       - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, turn: true }
       - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, turn: true }
       - { id: rail, types: [rail, railway, tracks, train, tram], tiles: tiles/city/rail.png, rim: tiles/city/rail-rim.png, width: 16, turn: true }
+    # A map of rooms: streets between towers, with a building beside each room that has one.
+    rooms:
+      layout: streets
+      room: plaza
+      exit: road
+      around: [grass, forest]
+      buildings: [suburb, city, shops, works, church, hospital, school, hall]
+      land: [hills]
+      houses: [towers, shops]
+      corners: [lamp, street-tree]
     palettes:
       - { id: night, name: Night, colours: tiles/city/windows.png, night: true, light: { glow: 60, mist: 8, blur: 35 } }
       - { id: noir, name: Noir, light: { blur: 35, mist: 15 }, grade: { saturation: -88, contrast: 25 } }
@@ -138,6 +148,12 @@ tile_maps:
     ways:
       - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14 }
       - { id: runner, types: [path, drive, road, trail], joins: [stairs, dining, study, hearth, floor], tiles: tiles/manor-house/runner.png, rim: tiles/manor-house/runner-rim.png, width: 14, turn: true }
+    # A map of rooms: a floor for each room, furnished for its use, and a hallway for each exit.
+    rooms:
+      layout: indoors
+      room: hall
+      exit: hallway
+      around: [wall, garden]
     palettes:
       - { id: evening, name: Evening, colours: tiles/manor-house/windows.png, night: true, light: { glow: 60, blur: 30 } }
       - { id: sepia, name: Old photograph, grade: { saturation: -80, shadows: "#2a1c14", highlights: "#f8e4c0", contrast: 8 }, light: { blur: 20 } }

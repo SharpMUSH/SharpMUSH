@@ -5,6 +5,7 @@ using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Implementation.Services;
 
@@ -29,8 +30,11 @@ public sealed record MapImageSpec((int X, int Y, int Z) Centre, int Width, int H
 	/// <summary>Whether the picture is animated: water and other moving tiles move.</summary>
 	public bool Moving { get; init; }
 
-	/// <summary>Called for each place in the picture. Takes the place as it is on the map and returns the place to draw, or null to leave it empty.</summary>
+	/// <summary>Called for each place in the picture of a painted map. Takes the place as it is on the map and returns the place to draw, or null to leave it empty.</summary>
 	public Func<MapCellDto, ValueTask<MapCellDto?>>? Change { get; init; }
+
+	/// <summary>Called for each room in and near the picture of a map of rooms. Takes the room as it is on the map and returns the room to draw, or null to leave it out.</summary>
+	public Func<MapRoomDto, ValueTask<MapRoomDto?>>? ChangeRoom { get; init; }
 }
 
 public sealed partial class MapPictureService
@@ -47,14 +51,14 @@ public sealed partial class MapPictureService
 	/// <param name="reality">The reality to draw it in, as <see cref="WorldMapReader.ReadAsync"/> takes it.</param>
 	public async Task<Result<string>> ImageAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapImageSpec spec, string? reality, CancellationToken ct)
 	{
-		if (await reader.TiledAsync(viewer, number, default, ct, reality) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet found) return new Error<string>(NoTileSet);
+		if (await TiledAsync(reader, viewer, number, default, spec.Centre.Z, reality, ct, spec.ChangeRoom is null ? null : RoomsAsync) is not var (map, found)) return new Error<string>(NoTileSet);
 		var set = spec.Tile > 0 ? found.At(spec.Tile) : found;
 		if (TileLattice.For(map.Space.Kind, set.Side) is not { } lattice) return new Error<string>(NoTileSet);
 
 		var level = spec.Centre.Z;
 		var lending = new MapLending(map, set, tiles, ct);
 		if (spec.Mark is not null && await lending.ItemAsync(new(spec.Centre.X, spec.Centre.Y, "") { Tile = spec.Mark }) < 0) return new Error<string>(NoPicture);
-		var fill = Filled(map, set, lattice, MapEdge.Of(await EffectsAsync(map, level, viewer, ct)));
+		var fill = Filled(map, set, lattice, EdgeOf(map, found, await EffectsAsync(map, level, viewer, ct)));
 		var whole = fill is { } past ? (past.Left, past.Top, past.Right, past.Bottom)
 			: await ReachAsync(map, set, lattice, lending, viewer, level, ct) ?? lattice.Bounds(map.Space, 0);
 		var area = Around(lattice.Centre(spec.Centre.X, spec.Centre.Y), spec, whole);
@@ -74,11 +78,18 @@ public sealed partial class MapPictureService
 		Forget();
 		return address;
 
+		// The picture can lie to one side of its centre at the end of the map, so rooms up to its whole size away may be in it.
+		ValueTask<RoomMapSource> RoomsAsync(RoomMapSource rooms, TileSet set)
+		{
+			const int cell = TileRoomsSpec.Spacing;
+			return rooms.ChangedAsync((spec.Centre.X / cell, spec.Centre.Y / cell), spec.Centre.Z, Math.Max(spec.Width, spec.Height) / (set.Side * cell) + 2, spec.ChangeRoom!);
+		}
+
 		// Places outside the picture change what is drawn at its sides, so they are read too, but the attribute does not run for them.
 		async ValueTask<MapCellDto?> Changed(MapCellDto place)
 		{
 			var (x, y) = lattice.Centre(place.X, place.Y);
-			var inside = x > area.Left - set.Side && x < area.Left + area.Width + set.Side && y > area.Top - set.Side && y < area.Top + area.Height + set.Side;
+			var inside = map.Land.Source is not RoomMapSource && x > area.Left - set.Side && x < area.Left + area.Width + set.Side && y > area.Top - set.Side && y < area.Top + area.Height + set.Side;
 			var shown = inside && spec.Change is { } change ? await change(place) : place;
 			return spec.Mark is { } mark && place.X == spec.Centre.X && place.Y == spec.Centre.Y ? (shown ?? place) with { Tile = mark, TileSize = null } : shown;
 		}

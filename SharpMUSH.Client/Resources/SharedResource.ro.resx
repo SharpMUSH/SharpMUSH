@@ -10728,6 +10728,9 @@
   <data name="NavMapTilesHelp" xml:space="preserve">
     <value>Un set de dale desenează locurile hărții ca imagini. Alege unul ca să îl vezi pe hartă înainte să îl aplici.</value>
   </data>
+  <data name="NavMapTilesRoomsHelp" xml:space="preserve">
+    <value>Un set de dale desenează camerele acestei hărți ca un oraș sau ca interiorul unei clădiri, cu o stradă sau un coridor pentru fiecare ieșire. Alege unul ca să-l vezi pe hartă înainte de a-l aplica.</value>
+  </data>
   <data name="NavMapTilesSuited" xml:space="preserve">
     <value>Pentru genul jocului</value>
   </data>
@@ -11171,6 +11174,21 @@
   </data>
   <data name="NavMapPlanClearItem" xml:space="preserve">
     <value>Ia obiectul de pe locul {0}</value>
+  </data>
+  <data name="NavMapRoomTile" xml:space="preserve">
+    <value>Imaginea de pe hartă</value>
+  </data>
+  <data name="NavMapRoomTileHelp" xml:space="preserve">
+    <value>Alege clădirea de lângă această cameră sau terenul pe care se află camera.</value>
+  </data>
+  <data name="NavMapRoomTileUnset" xml:space="preserve">
+    <value>După tipul camerei</value>
+  </data>
+  <data name="NavMapPlanRoomTile" xml:space="preserve">
+    <value>Desenează {0} ca: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomTile" xml:space="preserve">
+    <value>Desenează {0} după tipul camerei</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limite de intrare și ieșire</value>

@@ -5,6 +5,7 @@ using MarkupString.Html;
 using Microsoft.Extensions.DependencyInjection;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.Services;
+using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Attributes;
@@ -156,8 +157,8 @@ public partial class Functions
 		var reader = ActivatorUtilities.CreateInstance<WorldMapReader>(parser.ServiceProvider);
 		var number = named.Map.Object().DBRef.Number;
 		if (await reader.ReadAsync(named.Target, number, ct, placesOnly: true, asked: named.Reality) is not MapDto read) return new CallState(MapNone);
-		if (read.Space is null) return new CallState(MapNoWorld);
-		if (PlaceDrawing.Centre(read, named.Centre) is not { } centre) return new CallState(MapNoPlace);
+		if (read.Space is null && read.Map.Kind == MapKinds.Graph) return new CallState(MapNoWorld);
+		if ((read.Space is null ? RoomPlan.Centre(read, named.Centre) : PlaceDrawing.Centre(read, named.Centre)) is not { } centre) return new CallState(MapNoPlace);
 
 		var (errors, extra) = (new ListEvaluationErrors(), GraphExtraArguments(parser, 6));
 		var spec = new MapImageSpec(centre, width, height)
@@ -167,6 +168,7 @@ public partial class Functions
 			Mark = options.Mark,
 			Moving = options.Moving,
 			Change = drawnAs is null ? null : ChangedAsync,
+			ChangeRoom = drawnAs is null ? null : ChangedRoomAsync,
 		};
 		return await parser.ServiceProvider.GetRequiredService<MapPictureService>()
 			.ImageAsync(reader, named.Target, number, spec, read.Reality ?? named.Reality, ct) switch
@@ -178,16 +180,29 @@ public partial class Functions
 
 		async ValueTask<MapCellDto?> ChangedAsync(MapCellDto place)
 		{
-			var given = errors.Record(await drawnAs!(GraphArguments(extra, new CallState(place.Id ?? ""), new CallState(place.Type), new CallState(place.Tile ?? ""))))
-				.ToPlainText().Trim().ToLowerInvariant();
-			return given switch
+			return await DrawnAsAsync(place.Id, place.Type, place.Tile) switch
 			{
 				"" => place,
 				MapDrawnAsNothing => null,
-				_ when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, size) ? place with { Tile = tile, TileSize = size } : place,
-				_ => place with { Type = given },
+				var given when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, size) ? place with { Tile = tile, TileSize = size } : place,
+				var given => place with { Type = given },
 			};
 		}
+
+		async ValueTask<MapRoomDto?> ChangedRoomAsync(MapRoomDto room)
+		{
+			return await DrawnAsAsync(room.Id, room.Environment, room.Tile) switch
+			{
+				"" => room,
+				MapDrawnAsNothing => null,
+				var given when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, _) ? room with { Tile = tile } : room,
+				var given => room with { Environment = given, Tile = null },
+			};
+		}
+
+		async ValueTask<string> DrawnAsAsync(string? id, string? type, string? picture) =>
+			errors.Record(await drawnAs!(GraphArguments(extra, new CallState(id ?? ""), new CallState(type ?? ""), new CallState(picture ?? ""))))
+				.ToPlainText().Trim().ToLowerInvariant();
 	}
 
 	/// <summary>

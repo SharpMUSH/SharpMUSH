@@ -14,6 +14,7 @@ using SharpMUSH.Client.Services;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Services.Interfaces;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal;
 using SharpMUSH.Library.Models.Portal.Maps;
 using SharpMUSH.Library.Models.Portal.Setup;
@@ -260,7 +261,8 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>A set that draws forest and not water, in two palettes.</summary>
 	public static readonly TileMapSummaryDto Overworld = new("land/overworld", "Overworld", "land", "/api/tile-maps/land/overworld/preview",
-		[new("woods", ["forest"]), new("grass", ["grass"])], [new("day", "Day"), new("night", "Night")]);
+		[new("woods", ["forest"]), new("grass", ["grass"])], [new("day", "Day"), new("night", "Night")])
+	{ Rooms = true };
 
 	/// <summary>Whether <c>api/preferences</c> takes what is put in it.</summary>
 	public bool KeepsPreferences { get; set; }
@@ -340,14 +342,14 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			var character = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["character"] ?? "";
 			return WildsMarks.TryGetValue(character, out var marks) ? Json(marks) : new(HttpStatusCode.NotFound);
 		}
-		if (path == "api/maps/59/pictures")
+		if (path is "api/maps/59/pictures" or "api/maps/50/pictures")
 		{
 			PicturesAsked.Add(request.RequestUri.Query);
 			if (PicturesHeld is { } held) await held.Task;
 			return Json(new MapPicturesDto("land/overworld", 0, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")])
-			{ Reach = PicturesReach });
+			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1 });
 		}
 		if (path == "api/maps/59/effects")
 		{
@@ -1053,13 +1055,14 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	/// <summary>Editing a compass map: a gate stored at (0, 0), a road east of it, and an exit that contradicts that.</summary>
-	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditTownAsync()
+	/// <param name="set">The town's tile set; null for a map without tile pictures.</param>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditTownAsync(string? set = null)
 	{
 		Arrange();
 		_api.HarbourNow = new(new("#50", "Town", MapKinds.Compass, null), null,
 			[new("#10", "Gate", [0, 0, 0], null) { Editable = true }, new("#11", "Road", null, null) { Editable = true }],
 			[new("#20", "East", [], "#10", "#11", null), new("#21", "East", [], "#11", "#10", null)], "#10", false)
-		{ CanEdit = true };
+		{ CanEdit = true, Tiles = Tiles(set) };
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
 		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
 		return cut;
@@ -1220,6 +1223,78 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find("canvas.map-pictures").GetAttribute("aria-hidden")).IsEqualTo("true");
 		await Assert.That(_api.PicturesAsked).All(asked => !asked.Contains("tiles=") && !asked.Contains("seed="))
 			.Because("the map's own settings are the game's to read");
+	}
+
+	[Test]
+	public async Task ATileSetDrawsAMapOfRoomsAsATownUnderItsPins()
+	{
+		var cut = await EditTownAsync("land/overworld");
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+
+		await Assert.That(_api.PicturesAsked[^1]).Contains("left=-4").And.Contains("right=8").Because("a room is four tiles from the next, with four more past the last");
+		await Assert.That(cut.FindAll(".map-room--town.map-room--pin")).Count().IsEqualTo(2);
+		await Assert.That(cut.FindAll("line.map-edge--street")).Count().IsEqualTo(1).Because("the picture shows that exit as a street");
+	}
+
+	[Test]
+	public async Task AnExitTheTownHasNoStreetForKeepsItsLine()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Gate", [0, 0, 0], null), new("#11", "Road", [2, 0, 0], null)],
+			[new("#20", "Ladder", [], "#10", "#11", null), new("#21", "Ladder", [], "#11", "#10", null)], "#10", false)
+		{ Tiles = Tiles("land/overworld") };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+
+		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(1);
+		await Assert.That(cut.FindAll("line.map-edge--street")).IsEmpty();
+	}
+
+	[Test]
+	public async Task RoomsOutsideThePicturesAreDrawnWithTheirLines()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null,
+			[new("#10", "Gate", [0, 0, 0], null), new("#11", "Road", [1, 0, 0], null), new("#12", "Mile End", [20, 0, 0], null)],
+			[new("#20", "East", [], "#10", "#11", null), new("#21", "West", [], "#11", "#10", null), new("#22", "East", [], "#11", "#12", null), new("#23", "West", [], "#12", "#11", null)], "#10", false)
+		{ Tiles = Tiles("land/overworld") };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+
+		await Assert.That(cut.FindAll(".map-room--town").Select(room => room.TextContent.Trim())).IsEquivalentTo(["Gate", "Road"]);
+		await Assert.That(cut.FindAll("line.map-edge")).Count().IsEqualTo(2);
+		await Assert.That(cut.FindAll("line.map-edge--street")).Count().IsEqualTo(1).Because("the street to the far room ends with the pictures");
+	}
+
+	[Test]
+	public async Task ABuilderChoosesWhatARoomIsDrawnAsAndSeesItBeforeItIsApplied()
+	{
+		var cut = await EditTownAsync("land/overworld");
+		await PressAsync(cut, "NavMapEdit");
+		await cut.FindAll("button.map-room").First(room => room.TextContent.Contains("Road")).ClickAsync();
+		cut.WaitForAssertion(() => cut.FindComponent<MapRoomTile>().FindComponent<MapTileChoice>());
+
+		await cut.InvokeAsync(() => cut.FindComponent<MapTileChoice>().Instance.ValueChanged.InvokeAsync("woods"));
+
+		cut.WaitForAssertion(() =>
+		{
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("rooms={\"#11\":\"woods\"}")) throw new InvalidOperationException("not asked yet");
+		});
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`TILE #11=woods");
+	}
+
+	[Test]
+	public async Task ATileSetThatDrawsNoRoomsIsNotOfferedToAMapOfRooms()
+	{
+		_api.TileSets = [WorldMapApiHandler.Overworld, WorldMapApiHandler.Overworld with { Key = "stars/chart", Name = "Chart", Rooms = false }];
+		var cut = await EditTownAsync();
+		await PressAsync(cut, "NavMapEdit");
+		await cut.Find("button[aria-controls=map-settings-body]").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+
+		await Assert.That(cut.Markup).Contains("NavMapTilesRoomsHelp");
+		await Assert.That(cut.FindAll(".map-settings-set").Select(button => button.TextContent.Trim())).IsEquivalentTo(["NavMapTilesPlain", "Overworld"]);
 	}
 
 	[Test]
