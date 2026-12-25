@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library.Services.Interfaces;
 
 namespace SharpMUSH.Tests.Integration.Auth;
 
@@ -20,6 +22,7 @@ public class AuthHttpControllerTests(ServerWebAppFactory factory)
 	private record AccountRegisterRequest(string Username, string? Email, string Password);
 	private record AccountLoginRequest(string UsernameOrEmail, string Password);
 	private record CreateCharacterRequest(string Name, string Password);
+	private record ChangeEmailRequest(string? NewEmail, string CurrentPassword);
 	private record LinkCharacterRequest(string CharacterName, string CharacterPassword);
 	private record MushTokenRequest(string? PlayerName, string? Password, string? AccountSessionToken, int? CharacterKey, long? CharacterCreationTime);
 
@@ -72,6 +75,47 @@ public class AuthHttpControllerTests(ServerWebAppFactory factory)
 
 		await Assert.That(account.AccountSessionToken).IsNotEmpty();
 		await Assert.That(account.Characters.Count).IsEqualTo(0);
+	}
+
+	/// <summary>Registers twice: accounts without an email must not collide with each other.</summary>
+	[Test]
+	[Arguments("")]
+	[Arguments("   ")]
+	public async Task AccountRegister_BlankEmail_RegistersWithoutOne(string email)
+	{
+		var http = CreateClient();
+		foreach (var _ in Enumerable.Range(0, 2))
+		{
+			var response = await http.PostAsJsonAsync("api/auth/account-register",
+				new AccountRegisterRequest(UniqueName("mail"), email, Password));
+			await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+			var account = (await response.Content.ReadFromJsonAsync<AccountLoginResponse>())!;
+			var stored = await factory.Services.GetRequiredService<IAccountService>().GetByIdAsync(account.AccountId);
+			await Assert.That(stored!.Email).IsNull();
+		}
+	}
+
+	[Test]
+	[Arguments("")]
+	[Arguments("   ")]
+	public async Task ChangeEmail_Blank_RemovesTheEmail(string email)
+	{
+		var http = CreateClient();
+		var registered = await http.PostAsJsonAsync("api/auth/account-register",
+			new AccountRegisterRequest(UniqueName("mail"), $"{UniqueName("mail")}@example.com", Password));
+		var account = (await registered.Content.ReadFromJsonAsync<AccountLoginResponse>())!;
+
+		var request = new HttpRequestMessage(HttpMethod.Put, "api/account/email")
+		{
+			Content = JsonContent.Create(new ChangeEmailRequest(email, Password)),
+		};
+		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", account.AccountSessionToken);
+		var response = await http.SendAsync(request);
+		await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+
+		var stored = await factory.Services.GetRequiredService<IAccountService>().GetByIdAsync(account.AccountId);
+		await Assert.That(stored!.Email).IsNull();
 	}
 
 	[Test]

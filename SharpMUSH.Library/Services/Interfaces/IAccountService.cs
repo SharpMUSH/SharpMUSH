@@ -26,7 +26,7 @@ public interface IAccountService
 	ValueTask<bool> HasAnyAccountAsync(CancellationToken ct = default);
 
 	/// <summary>
-	/// Creates a new account. <paramref name="email"/> is optional (pass null to omit).
+	/// Creates a new account. <paramref name="email"/> is optional; null or blank creates the account without one.
 	/// Returns an <see cref="Error{T}"/> if the username or email is already taken.
 	/// </summary>
 	ValueTask<Result<SharpAccount>> CreateAccountAsync(string username, string? email, string password, CancellationToken ct = default);
@@ -42,7 +42,7 @@ public interface IAccountService
 	/// </summary>
 	ValueTask<Result<Success>> ChangePasswordAsync(string accountId, string oldPassword, string newPassword, CancellationToken ct = default);
 
-	/// <summary>Adds, changes, or clears the email. Pass null to remove the email.</summary>
+	/// <summary>Adds, changes, or clears the email. Null or blank removes it.</summary>
 	ValueTask<Result<Success>> ChangeEmailAsync(string accountId, string? newEmail, string currentPassword, CancellationToken ct = default);
 
 	/// <summary>
