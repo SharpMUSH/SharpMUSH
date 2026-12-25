@@ -76,6 +76,15 @@ export function nearest(eye, direction, tops) {
 	return best?.found ?? null;
 }
 
+/** Whether anything on the planes `tops`, as `nearest` takes them, stands between the eye and a point. */
+export function covered(eye, point, tops) {
+	const way = point.map((part, i) => part - eye[i]);
+	return tops.some(({ y, hit }) => {
+		const t = (y - eye[1]) / way[1];
+		return t > 0 && t < 1 && Boolean(hit(eye[0] + way[0] * t, eye[2] + way[2] * t));
+	});
+}
+
 /** Which labels to show: in order, each that overlaps none already shown. */
 export function uncovered(boxes) {
 	const kept = [];

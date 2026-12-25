@@ -580,10 +580,12 @@
                 else if (Layout.IsGraph)
                 {
                     <MudSelect T="string" @bind-Value="_from" Label="@Loc["NavMapDigFrom"]" Variant="Variant.Outlined" Margin="Margin.Dense">
-                        @foreach (var room in Layout.Rooms.Values.Where(r => !r.Region).OrderBy(r => r.Room.Name, StringComparer.OrdinalIgnoreCase))
-                        {
-                            <MudSelectItem Value="@room.Room.Id">@room.Room.Name</MudSelectItem>
-                        }
+                        <MapLayer Of="(Layout, _from)">
+                            @foreach (var room in Layout.Rooms.Values.Where(r => !r.Region).OrderBy(r => r.Room.Name, StringComparer.OrdinalIgnoreCase))
+                            {
+                                <MudSelectItem Value="@room.Room.Id">@room.Room.Name</MudSelectItem>
+                            }
+                        </MapLayer>
                     </MudSelect>
                 }
                 else if (Neighbours(x, y).ToList() is { Count: > 1 } beside)
@@ -899,18 +901,24 @@
     /// </summary>
     private RenderFragment Join(MapPlacement room) => __builder =>
     {
-        var others = Layout.Rooms.Values.Where(other => !other.Region && other.Room.Id != room.Room.Id)
+        var others = Layout.Rooms.Values.Where(other => !other.Region)
             .OrderBy(other => other.Room.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var problem = JoinProblem(room.Room.Id);
         <h4 class="map-builder-subtitle">@Loc["NavMapJoin"]</h4>
-        @if (others.Count > 0)
+        @if (others.Count > 1)
         {
             <MudSelect T="string" Value="@(_joinElsewhere is null ? _joinTo : null)" ValueChanged="to => ChooseJoin(room, to)" Label="@Loc["NavMapJoinTo"]"
                        Variant="Variant.Outlined" Margin="Margin.Dense" Class="map-builder-join">
-                @foreach (var other in others)
-                {
-                    <MudSelectItem Value="@other.Room.Id">@other.Room.Name</MudSelectItem>
-                }
+                <MapLayer Of="(Layout, room.Room.Id, _joinTo)">
+                    @* The chosen room keeps its line, hidden, so that choosing another room draws two lines again and not the whole list. *@
+                    @foreach (var other in others)
+                    {
+                        var itself = other.Room.Id == room.Room.Id;
+                        <MapLayer Of="(other.Room.Id, other.Room.Name, other.Room.Id == _joinTo, itself)">
+                            <MudSelectItem Value="@other.Room.Id" Disabled="itself" Style="@(itself ? "display: none" : null)">@other.Room.Name</MudSelectItem>
+                        </MapLayer>
+                    }
+                </MapLayer>
             </MudSelect>
         }
         <div class="map-builder-row">
@@ -1137,7 +1145,7 @@
         {
             <p class="map-note">@Loc[Layout.IsGraph ? "NavMapNoChangesPicture" : Layout.HasWays ? "NavMapSpotsNoChanges" : Layout.Space is not null ? "NavMapNoChangesWorld" : "NavMapNoChanges"]</p>
             @Tray()
-            @Checks()
+            <MapLayer Of="Layout">@Checks()</MapLayer>
         }
     };
 
@@ -1156,7 +1164,7 @@
             }
         </div>
         @Tray()
-        @Checks()
+        <MapLayer Of="Layout">@Checks()</MapLayer>
     };
 
     // ---- world map ------------------------------------------------------------------------------------------------

@@ -140,7 +140,8 @@ Two version numbers matter:
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
   roof. `shadow: cast` draws a shadow in the shape of the object, starting where it touches the ground. `float: 1.25`
-  draws the object 1.25 tiles above the ground, with its shadow on the ground below.
+  draws the object 1.25 tiles above the ground, with its shadow on the ground below. The 2.5D view names the places you
+  can see: a place under the level on view is not named, and a "You are here" mark under it is not shown.
 - The World map follows the time of day: orange at sunset, dark at night with windows and lamps lit, and bright after
   sunrise. This works for every map drawn with a tile set that has night colours, on the portal's flat and 3D maps and in
   `mapimage()`. The time is the real one, or the IC time that `+time` shows when the `time` package is installed. A map can
@@ -168,6 +169,8 @@ Two version numbers matter:
 - **Review and apply** in Edit map lists changes by kind, with the commands of each in a section that opens. It sends
   many commands in one request, shows how far it is, and can be stopped. When a command fails, the changes that did not run
   stay in the plan.
+- Edit map answers a press sooner on large maps. It drew the whole map again after every press, and now draws only the
+  parts that changed. On a map of 14,400 places, choosing a drawing tool takes about a sixth of the time it took.
 - On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,

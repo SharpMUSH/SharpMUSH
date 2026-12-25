@@ -913,10 +913,16 @@
         : _selected is not null && Shown.Rooms.TryGetValue(_selected, out var room) && room is { Placed: true, Region: false } && room.Level == _level
             && Shown.Spot(room) is var (roomX, roomY, _) ? ((int)roomX, (int)roomY) : null;
 
-    private IReadOnlySet<(int X, int Y)>? InSight() =>
-        _editing && _sight is { } radius && LookedFrom is var (x, y) && Shown.Space is { } space && ShownCells() is { } cells && cells.Level == _level
-            ? MapSightPreview.From(Shown.Map, space.Kind, cells, x, y, radius)
-            : null;
+    private IReadOnlySet<(int X, int Y)>? InSight()
+    {
+        if (!_editing || _sight is not { } radius || LookedFrom is not var (x, y) || Shown.Space is not { } space || ShownCells() is not { } cells || cells.Level != _level) return null;
+        var from = (Shown, cells, x, y, radius);
+        if (_inSight is not { } last || last.From != from) _inSight = last = (from, MapSightPreview.From(Shown.Map, space.Kind, cells, x, y, radius));
+        return last.Places;
+    }
+
+    /// <summary>The places in sight as last worked out, and from what.</summary>
+    private ((MapLayout Map, MapCellsDto Cells, int X, int Y, int Radius) From, IReadOnlySet<(int X, int Y)> Places)? _inSight;
 
     /// <summary>The character whose unseen places the builder has shaded, empty for what everyone has seen; null when none are.</summary>
     private string? _seenBy;
@@ -2169,11 +2175,20 @@
 
     private string RealityNames(IEnumerable<string> layers) => string.Join(", ", layers.Select(layer => RealityName(layer) ?? layer));
 
+    /// <summary>The terrain types of the places on show, and the places they were found in: a large map has thousands to go through.</summary>
+    private (MapCellsDto? Of, IReadOnlyList<string?> Types) _typesOn = (null, []);
+
+    private IReadOnlyList<string?> TypesOf(MapCellsDto cells)
+    {
+        if (!ReferenceEquals(_typesOn.Of, cells)) _typesOn = (cells, [.. cells.Cells.Select(place => place.Type).Distinct()]);
+        return _typesOn.Types;
+    }
+
     private RenderFragment Legend() => __builder =>
     {
         var outlined = View is null && _cells?.Level == _level ? _cells.Elsewhere : [];
         var used = Shown.Map.Rooms.Select(room => room.Environment)
-            .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? _cells.Cells.Select(place => place.Type) : []).ToHashSet();
+            .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? TypesOf(_cells) : []).ToHashSet();
         var kinds = Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
         var explored = View is null && _cells?.Level == _level && _layout?.HasWays == false ? _cells.Explored : null;
         var signs = View is null && _presence is { } presence ? Shown.Map.Rooms.SelectMany(presence.Marks).ToList() : [];

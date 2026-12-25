@@ -598,6 +598,15 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	public MapExploredDto Unseen(MapCellsDto cells, string character, MapMarksDto own, MapMarksDto common)
 	{
+		var of = (cells, character, own, common);
+		if (_shownUnseen is { } shown && shown.Of == of && AsPlanned(shown.Plan)) return shown.Unseen;
+		var planned = PlannedUnseen(cells, character, own, common);
+		_shownUnseen = (of, Planning(), planned);
+		return planned;
+	}
+
+	private MapExploredDto PlannedUnseen(MapCellsDto cells, string character, MapMarksDto own, MapMarksDto common)
+	{
 		var all = Places(common);
 		var theirs = character.Length == 0 ? all : Places(own);
 		foreach (var change in _changes.Where(change => change.Kind is MapChangeKind.Reveal or MapChangeKind.Forget && (change.Reality is null || change.Reality == Reality)))
@@ -1026,6 +1035,28 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary><paramref name="cells"/> with the terrain, items and names the plan puts on them, and what it does to movement and sight at their sides.</summary>
 	public MapCellsDto Preview(MapCellsDto cells)
 	{
+		if (_shownCells is { } shown && ReferenceEquals(shown.Of, cells) && AsPlanned(shown.Plan)) return shown.Cells;
+		var planned = Planned(cells);
+		_shownCells = (cells, Planning(), planned);
+		return planned;
+	}
+
+	/// <summary>
+	/// The places, the map and the land not seen as last worked out, and the plan each was worked out for. The page asks for them each time it
+	/// draws, and working them out goes through every place and room.
+	/// </summary>
+	private (MapCellsDto Of, (MapDto Map, MapChange[] Changes) Plan, MapCellsDto Cells)? _shownCells;
+	private ((MapDto Map, MapChange[] Changes) Plan, MapDto Map)? _shownMap;
+	private ((MapCellsDto Cells, string Character, MapMarksDto Own, MapMarksDto Common) Of, (MapDto Map, MapChange[] Changes) Plan, MapExploredDto Unseen)? _shownUnseen;
+
+	private (MapDto Map, MapChange[] Changes) Planning() => (Map, [.. _changes]);
+
+	/// <summary>Whether the plan is still as it was in <paramref name="then"/>. A change is never altered, only put in place of another.</summary>
+	private bool AsPlanned((MapDto Map, MapChange[] Changes) then) => ReferenceEquals(then.Map, Map) && then.Changes.Length == _changes.Count
+		&& !then.Changes.Where((change, at) => !ReferenceEquals(change, _changes[at])).Any();
+
+	private MapCellsDto Planned(MapCellsDto cells)
+	{
 		if (SpaceKind == MapSpaces.Graph) return PlannedPlaces(cells);
 		cells = PlannedSides(Ground(cells).Over(cells));
 		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
@@ -1138,6 +1169,14 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>The map as it will be once every change has run: rooms moved, sized, added, dug or gone.</summary>
 	public MapDto Preview()
 	{
+		if (_shownMap is { } shown && AsPlanned(shown.Plan)) return shown.Map;
+		var planned = PlannedMap();
+		_shownMap = (Planning(), planned);
+		return planned;
+	}
+
+	private MapDto PlannedMap()
+	{
 		var removed = _changes.Where(change => change.Kind == MapChangeKind.Remove).Select(change => change.Room).ToHashSet();
 		var rooms = Map.Rooms.Concat(_added.Values).Where(room => !removed.Contains(room.Id)).Select(Planned)
 			.Concat(_dug.Values.Select(room => room with { Environment = room.Environment?.ToLowerInvariant() })).ToList();
@@ -1221,11 +1260,12 @@ public sealed partial class MapPlan(MapDto map)
 		// A truncated map may leave the way back out; it is not known to be missing.
 		if (map.Truncated) return [];
 		var rooms = map.Rooms.Select(room => room.Id).ToHashSet();
+		var ways = map.Exits.ToLookup(exit => (exit.Source, exit.Destination));
 		var missing = new List<MissingWayBack>();
 		foreach (var exit in map.Exits.Where(exit => exit.Destination is { } to && to != exit.Source && rooms.Contains(to)))
 		{
-			var backs = map.Exits.Where(back => back.Source == exit.Destination && back.Destination == exit.Source).ToList();
-			if (backs.Count == 0) missing.Add(new(exit, null));
+			var backs = ways[(exit.Destination!, exit.Source)];
+			if (!backs.Any()) missing.Add(new(exit, null));
 			else if (CompassPlaces.Direction(exit) is (var x, var y, var z) && !backs.Any(back => Names(back).Any(name => CompassPlaces.Direction(back with { Name = name, Aliases = [] }) == (-x, -y, -z))))
 				missing.Add(new(exit, First(WayBackNames(exit))));
 		}
