@@ -11331,6 +11331,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Kattintson egy helyre a szerkesztéséhez, vagy válasszon ikont falak rajzolásához.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>A karaktered már látta ezt a helyet, de innen nem látja. A térkép nem mutatja, ki van ott.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Sosem látott</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Korábban látott, most nem látható</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Felfedezett terület</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Ez a térkép minden karakternek csak azokat a helyeket mutatja, amelyeket már látott. Itt módosíthatja, melyek ezek. Akik szerkeszthetik a térképet, mindig az egészet látják.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Karakter</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Hagyja üresen, ha azt módosítaná, ami mindenkinek látszik.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>A {0} által nem látott helyek árnyékolása</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>A nem mindenkinek látszó helyek árnyékolása</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Helyek</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Az egész térkép</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Helyek téglalapja ezen a szinten</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Megjelölés látottként</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Megjelölés nem látottként</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Másolás innen</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Adjon meg egy karaktert. {0} minden olyan helyet is látni fog, amelyet az a karakter látott.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Másolás</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Nincs {0} nevű karakter.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Milyen messze látnak a karakterek</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Hány helyet lát egy karakter minden irányban, 1 és 20 között. Ha meg van adva, a térkép minden karakternek csak a már látott helyeket mutatja. Hagyja üresen, hogy mindenki az egész térképet lássa.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>{0} látta: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Látszik mindenkinek: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>{0} nem látta: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Ne látsszon mindenkinek: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>A {1} által látottak másolása ide: {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: húzza végig a helyek közötti vonalak mentén, vagy kattintson egy vonalra.</value>
   </data>

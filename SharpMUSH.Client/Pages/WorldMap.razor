@@ -238,7 +238,7 @@
                                     <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="Select"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
-                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
+                                               Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync" />
                                 </div>
                                 @Legend()
                             </div>
@@ -248,7 +248,7 @@
                                     <KitCard Class="map-room-panel" Title="@Loc["NavMapBuilder"]">
                                         <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Cell="_cell" Cells="ShownCells()"
                                                     Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                                    OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
+                                                    OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnApplied="AppliedAsync" />
                                     </KitCard>
                                 }
                                 else
@@ -429,6 +429,7 @@
     {
         _walls = new();
         (_editing, _plan, _preview, _cell, _tried, _triedEffect, _effects, _sight) = (false, null, null, null, null, null, null, null);
+        (_seenBy, _seen, _seenProblem) = (null, null, null);
         // An answer still on its way is for the plan that is gone.
         _effectsAsked++;
         FitAgain();
@@ -580,6 +581,42 @@
         _editing && _sight is { } radius && LookedFrom is var (x, y) && Shown.Space is { } space && ShownCells() is { } cells && cells.Level == _level
             ? MapSightPreview.From(Shown.Map, space.Kind, cells, x, y, radius)
             : null;
+
+    /// <summary>The character whose unseen places the builder has shaded, empty for what everyone has seen; null when none are.</summary>
+    private string? _seenBy;
+    private string? _seenProblem;
+    private int _seenAsked;
+
+    /// <summary>The marks of <see cref="_seenBy"/> and those for everyone, and the places they were read for.</summary>
+    private (MapMarksDto Own, MapMarksDto Common, MapCellsDto Of)? _seen;
+
+    private MapExploredDto? Unseen() => _editing && _plan is not null && _seenBy is { } character && _seen is var (own, common, of) && of.Level == _level
+        ? _plan.Unseen(of, character, own, common)
+        : null;
+
+    private async Task ShowSeenAsync(string? character)
+    {
+        (_seenBy, _seen, _seenProblem) = (character, null, null);
+        await ReadSeenAsync();
+    }
+
+    /// <summary>Reads which of the places on show are marked as seen, when the builder has asked.</summary>
+    private async Task ReadSeenAsync()
+    {
+        var asked = ++_seenAsked;
+        if (!_editing || _seenBy is not { } character || Id is not { } id || _cells is not { } cells) return;
+        var window = (cells.Left, cells.Bottom, cells.Right, cells.Top);
+        var common = await Maps.SeenAsync(id, cells.Level, window, "", Reality);
+        var own = character.Length == 0 ? common : await Maps.SeenAsync(id, cells.Level, window, character, Reality);
+        if (asked != _seenAsked) return;
+        if (own is MapMarksDto theirs && common is MapMarksDto everyone) (_seen, _seenProblem) = ((theirs, everyone, cells), null);
+        else
+        {
+            (_seen, _seenProblem) = (null, own is ApiFailure { Status: System.Net.HttpStatusCode.NotFound }
+                ? Loc["NavMapSeenNoOne", character].Value
+                : Loc["WidUnavailable"].Value);
+        }
+    }
 
     /// <summary>The plan changed: draw the map as it now will be, and choose the room it names, on its level.</summary>
     private Task PlanChangedAsync(string? room)
@@ -755,7 +792,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality, string Ground);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality, string Ground, MapExploredDto? Explored);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -918,6 +955,7 @@
         var (asked, level) = (++_cellsAsked, _level);
         if ((again || !Shown.Holds(_cells, level, view)) && Shown.Window(view) is var (left, bottom, right, top)
             && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells && asked == _cellsAsked) _cells = cells;
+        await ReadSeenAsync();
         FreshenPictures();
     }
 
@@ -1049,7 +1087,7 @@
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, cells.Level, _kinds ?? MapEffectKinds.BuiltIn) : null,
             _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(cells.Level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
             _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
-            _editing && _plan is not null ? _plan.Ground(cells).Write() : "");
+            _editing && _plan is not null ? _plan.Ground(cells).Write() : "", cells.Explored);
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
@@ -1163,6 +1201,10 @@
                 @if (place.People > 0)
                 {
                     <p class="map-room-people">@Loc["NavMapPeopleCount", place.People]</p>
+                }
+                @if (Remembered(x, y))
+                {
+                    <p class="map-place-remembered">@Loc["NavMapRememberedHere"]</p>
                 }
                 @if (Elsewhere(x, y) is { } elsewhere)
                 {
@@ -1494,6 +1536,10 @@
                 {
                     <p class="map-room-people map-room-people--faded">@Loc["NavMapPeopleElsewhere", string.Join(", ", room.Room.Faded)]</p>
                 }
+                @if (room is { Placed: true, Room.OnPlace: true } && _layout.Spot(room) is var (seenX, seenY, seenOn) && seenOn == _level && Remembered((int)seenX, (int)seenY))
+                {
+                    <p class="map-place-remembered">@Loc["NavMapRememberedHere"]</p>
+                }
                 @if (room.Placed && _layout.Spot(room) is var (roomX, roomY, _) && Elsewhere((int)roomX, (int)roomY) is { } differs)
                 {
                     <p class="map-place-elsewhere">@Loc["NavMapElsewhere", differs]</p>
@@ -1555,6 +1601,10 @@
     private string? Elsewhere(int x, int y) =>
         _cells?.Level == _level && _cells.Elsewhere.FirstOrDefault(place => place.X == x && place.Y == y) is { } place ? RealityNames(place.Realities) : null;
 
+    /// <summary>Whether the character has seen the place at (x, y) but does not see it now.</summary>
+    private bool Remembered(int x, int y) => View is null
+        && _cells?.Level == _level && _cells.Explored?.Remembered.Any(run => run.Y == y && x >= run.From && x <= run.To) == true;
+
     private string RealityNames(IEnumerable<string> layers) => string.Join(", ", layers.Select(layer => RealityName(layer) ?? layer));
 
     private RenderFragment Legend() => __builder =>
@@ -1563,7 +1613,8 @@
         var used = Shown.Map.Rooms.Select(room => room.Environment)
             .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? _cells.Cells.Select(place => place.Type) : []).ToHashSet();
         var kinds = Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
-        if (kinds.Count == 0 && outlined.Count == 0) return;
+        var explored = View is null && _cells?.Level == _level && _layout?.HasWays == false ? _cells.Explored : null;
+        if (kinds.Count == 0 && outlined.Count == 0 && explored is null) return;
         <ul class="map-legend" aria-label="@Loc["NavMapLegend"]">
             @foreach (var kind in kinds)
             {
@@ -1579,6 +1630,20 @@
                         }
                     </span>
                     @kind.Label
+                </li>
+            }
+            @if (explored?.Unexplored.Count > 0)
+            {
+                <li>
+                    <span class="map-legend-swatch map-legend-swatch--unexplored" aria-hidden="true"></span>
+                    @Loc["NavMapUnexplored"]
+                </li>
+            }
+            @if (explored?.Remembered.Count > 0)
+            {
+                <li>
+                    <span class="map-legend-swatch map-legend-swatch--remembered" aria-hidden="true"></span>
+                    @Loc["NavMapRemembered"]
                 </li>
             }
             @if (outlined.Count > 0)
@@ -1694,7 +1759,9 @@
             (_level, _centre) = (placed.Level, here);
             if (followSelection) await Select(here);
         }
-        FreshenPictures();
+        // Where the character stands says what they see, so the places are read again even when the view has not moved.
+        if (_cells?.Explored is not null) await ReadCellsAsync(again: true);
+        else FreshenPictures();
         StateHasChanged();
 
         // An answer for a reality the reader has switched from meanwhile is not the map on show.

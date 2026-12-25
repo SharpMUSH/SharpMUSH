@@ -75,6 +75,15 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	public async Task ThePlacesACharacterHasNotSeenAreCovered()
+	{
+		var cells = new MapCellsDto(0, 0, 0, 3, 1, [new(0, 0, "forest")], [], false) { Explored = new([new(1, 2, 3), new(0, 1, 1)], [new(0, 0, 0)]) };
+
+		await Assert.That(MapDrawing.Places(Wilds, cells, Host()).Unexplored).IsEquivalentTo([2, 1, 3, 1, 1, 0]);
+		await Assert.That(MapDrawing.Places(Wilds, cells with { Explored = null }, Host()).Unexplored).IsEmpty();
+	}
+
+	[Test]
 	public async Task TheDrawingOpensOnTheChosenPlaceElseTheReadersRoomElseTheMiddle()
 	{
 		await Assert.That(MapDrawing.Middle(State(Wilds, place: new(7, 8, 1)), Wilds.Space!)).IsEqualTo((7, 8));

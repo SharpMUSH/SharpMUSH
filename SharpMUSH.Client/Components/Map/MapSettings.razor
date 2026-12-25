@@ -286,6 +286,10 @@
             @SightRule("NavMapSettingsWalls", rules.Wall, Plan.SetWallSight)
             @SightRule("NavMapSettingsLocks", rules.Lock, Plan.SetLockSight)
         </div>
+        <div class="map-builder-row">
+            <MudNumericField T="int?" Value="rules.Explore" ValueChanged="far => { Plan.SetExplore(far); return OnChanged.InvokeAsync(); }" Label="@Loc["NavMapSettingsExplore"]"
+                             Min="1" Max="MapSight.MostExplore" Variant="Variant.Outlined" Clearable="true" HelperText="@Loc["NavMapSettingsExploreHelp"]" />
+        </div>
     }
 
     @if (Plan.OwnSettings.ToList() is { Count: > 0 } alone && Plan.Map.Realities.FirstOrDefault(reality => reality.Layer == Plan.Reality) is { } here)

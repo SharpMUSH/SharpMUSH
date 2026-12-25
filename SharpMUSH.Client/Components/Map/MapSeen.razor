@@ -1,0 +1,104 @@
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* On a map that shows each character only the places they have seen: which places count as seen, by one character or by
+   everyone. The changes join the plan as @world/reveal, /forget and /share. *@
+<p class="map-note">@Loc["NavMapSeenNote"]</p>
+<MudTextField T="string" Value="_character" ValueChanged="NameAsync" Label="@Loc["NavMapSeenCharacter"]" Variant="Variant.Outlined"
+              HelperText="@Loc["NavMapSeenCharacterHelp"]" Error="@(Trouble is not null)" ErrorText="@Trouble" />
+<MudCheckBox T="bool" Value="_shown" ValueChanged="ShowAsync" Label="@(Character.Length == 0 ? Loc["NavMapSeenShadeAll"] : Loc["NavMapSeenShade", Character])" Dense="true" />
+<MudRadioGroup T="bool" @bind-Value="_part" aria-label="@Loc["NavMapSeenPlaces"]">
+    <MudRadio T="bool" Value="false" Dense="true">@Loc["NavMapSeenWhole"]</MudRadio>
+    <MudRadio T="bool" Value="true" Dense="true">@Loc["NavMapSeenPart"]</MudRadio>
+</MudRadioGroup>
+@if (_part)
+{
+    <div class="map-builder-row map-builder-row--numbers">
+        <MudNumericField T="int" @bind-Value="_x" Label="x" Variant="Variant.Outlined" />
+        <MudNumericField T="int" @bind-Value="_y" Label="y" Variant="Variant.Outlined" />
+        <MudNumericField T="int" @bind-Value="_x2" Label="@Loc["NavMapPaintToX"]" Variant="Variant.Outlined" />
+        <MudNumericField T="int" @bind-Value="_y2" Label="@Loc["NavMapPaintToY"]" Variant="Variant.Outlined" />
+    </div>
+}
+<div class="map-builder-row">
+    <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(true)">@Loc["NavMapSeenMark"]</MudButton>
+    <MudButton Variant="Variant.Outlined" Disabled="@(Trouble is not null)" OnClick="() => MarkAsync(false)">@Loc["NavMapSeenUnmark"]</MudButton>
+</div>
+@if (Character.Length > 0 && Trouble is null)
+{
+    <div class="map-builder-row">
+        <MudTextField T="string" @bind-Value="_from" Label="@Loc["NavMapSeenFrom"]" Variant="Variant.Outlined" Immediate="true"
+                      HelperText="@Loc["NavMapSeenFromHelp", Character]" />
+        <MudButton Variant="Variant.Outlined" Disabled="@(_from.Trim().Length == 0 || !IsName(_from))" OnClick="ShareAsync">@Loc["NavMapSeenCopy"]</MudButton>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>The place chosen on the map, which the numbers start at.</summary>
+    [Parameter] public (int X, int Y)? Place { get; set; }
+
+    /// <summary>The character whose unseen places are shaded already, empty for everyone; null when none are.</summary>
+    [Parameter] public string? Shown { get; set; }
+
+    /// <summary>Why the map could not be shaded for the character named; null when it could.</summary>
+    [Parameter] public string? Problem { get; set; }
+
+    /// <summary>Shades the places the character named here has not seen, or not everyone has when it is empty; null stops shading them.</summary>
+    [Parameter] public EventCallback<string?> OnShow { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string _character = "";
+    private string _from = "";
+    private bool _shown;
+    private bool _part;
+    private int _x, _y, _x2, _y2;
+    private (int X, int Y)? _placed;
+
+    private string Character => _character.Trim();
+
+    /// <summary>A command would read these characters as something else than a name.</summary>
+    private static bool IsName(string text) => text.IndexOfAny([',', '=', ';', '[', ']', '{', '}', '(', ')', '%', '\\']) < 0;
+
+    private string? NameProblem => IsName(_character) ? null : Loc["NavMapSeenNoOne", Character].Value;
+
+    /// <summary>The error under the name: no such character, or the map could not read what they have seen. Marking waits until it is gone.</summary>
+    private string? Trouble => NameProblem ?? Problem;
+
+    // The review replaces this form, which is created again afterwards. The map stays shaded, so the form takes its values from it.
+    protected override void OnInitialized() => (_character, _shown) = (Shown ?? "", Shown is not null);
+
+    protected override void OnParametersSet()
+    {
+        if (Place == _placed) return;
+        _placed = Place;
+        if (Place is var (x, y)) (_x, _y, _x2, _y2) = (x, y, x, y);
+    }
+
+    private Task NameAsync(string name)
+    {
+        _character = name ?? "";
+        return _shown && NameProblem is null ? OnShow.InvokeAsync(Character) : Task.CompletedTask;
+    }
+
+    private Task ShowAsync(bool shown)
+    {
+        _shown = shown;
+        return OnShow.InvokeAsync(shown && NameProblem is null ? Character : null);
+    }
+
+    private Task MarkAsync(bool seen)
+    {
+        Plan.Mark(Character, _part ? new(Level, Math.Min(_x, _x2), Math.Min(_y, _y2), Math.Max(_x, _x2), Math.Max(_y, _y2)) : null, seen);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task ShareAsync()
+    {
+        Plan.ShareSeen(_from.Trim(), Character);
+        return OnChanged.InvokeAsync();
+    }
+}

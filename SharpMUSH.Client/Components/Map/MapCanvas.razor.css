@@ -669,6 +669,33 @@ span.map-room-icon {
 	pointer-events: none;
 }
 
+/* Land the character has not seen, over whatever the pictures draw there. */
+.map-unexplored {
+	fill: color-mix(in srgb, var(--bg) 92%, var(--text));
+	/* Without it, a hair of the picture under it shows along the edge. */
+	stroke: color-mix(in srgb, var(--bg) 92%, var(--text));
+	stroke-width: 1.5;
+	pointer-events: none;
+}
+
+/* Beside unexplored land on the edge of the map, in the colour of what is around the map. */
+.map-outside {
+	fill: var(--surface-3);
+	pointer-events: none;
+}
+
+/* While editing, the builder sees through both. */
+.map-unexplored--shaded {
+	opacity: 0.72;
+}
+
+/* Land the character has seen but does not see now, washed with what is around the map. */
+.map-remembered {
+	fill: var(--surface-3);
+	opacity: 0.45;
+	pointer-events: none;
+}
+
 /* Someone in the room only in another reality. */
 .map-room-count--faded {
 	display: inline-flex;

@@ -931,6 +931,60 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task PlacesAreMarkedAsSeenAndTheMarksOfOneCharacterCopied()
+	{
+		var plan = new MapPlan(Vale());
+
+		plan.SetExplore(4);
+		plan.Mark("Ash", new(0, 1, 1, 2, 3), seen: true);
+		plan.Mark("Ash", new(0, 1, 1, 1, 1), seen: false);
+		plan.Mark("", null, seen: true);
+		plan.Mark("", null, seen: false);
+		plan.ShareSeen("Ash", "Nyx");
+
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(
+		[
+			"&MAP`EXPLORE #50=4",
+			"@world/reveal #50/1,1,0:2,3=Ash",
+			"@world/forget #50/1,1,0=Ash",
+			"@world/reveal #50",
+			"@world/forget #50",
+			"@world/share #50=Ash,Nyx",
+		]);
+		await Assert.That(plan.Preview().Sight!.Explore).IsEqualTo(4);
+	}
+
+	[Test]
+	public async Task WhatACharacterHasNotSeenFollowsThePlan()
+	{
+		var plan = new MapPlan(Vale());
+		var cells = new MapCellsDto(0, 0, 0, 4, 1, [], [], false);
+		var (own, common) = (new MapMarksDto([new(0, 0, 1)]), new MapMarksDto([new(1, 4, 4)]));
+		await Assert.That(plan.Unseen(cells, "Ash", own, common).Unexplored).IsEquivalentTo([new MapRunDto(1, 0, 3), new MapRunDto(0, 2, 4)]);
+
+		plan.Mark("ash", new(0, 2, 0, 2, 1), seen: true);
+		plan.Mark("Ash", new(0, 0, 0, 0, 0), seen: false);
+		plan.Mark("Nyx", null, seen: true);
+		plan.Mark("Ash", new(1, 0, 0, 4, 1), seen: true);
+		plan.Mark("", new(0, 4, 0, 4, 0), seen: true);
+		await Assert.That(plan.Unseen(cells, "Ash", own, common).Unexplored)
+			.IsEquivalentTo([new MapRunDto(1, 0, 1), new MapRunDto(1, 3, 3), new MapRunDto(0, 0, 0), new MapRunDto(0, 3, 3)])
+			.Because("marks of others and on other levels change nothing here");
+	}
+
+	[Test]
+	public async Task WhatIsNoLongerShownToEveryoneIsUnseenInThePlan()
+	{
+		var plan = new MapPlan(Vale());
+		var cells = new MapCellsDto(0, 0, 0, 4, 0, [], [], false);
+		var common = new MapMarksDto([new(0, 0, 4)]);
+
+		plan.Mark("", new(0, 1, 0, 2, 0), seen: false);
+		await Assert.That(plan.Unseen(cells, "", common, common).Unexplored).IsEquivalentTo([new MapRunDto(0, 1, 2)]);
+		await Assert.That(plan.Unseen(cells, "Ash", new([new(0, 1, 1)]), common).Unexplored).IsEquivalentTo([new MapRunDto(0, 2, 2)]);
+	}
+
+	[Test]
 	public async Task ASideGoesBackToTheMapsRulesOrToWhatEveryRealityHas()
 	{
 		var plan = new MapPlan(Vale());

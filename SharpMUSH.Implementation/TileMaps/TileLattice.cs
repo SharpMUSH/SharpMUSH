@@ -38,6 +38,20 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 		return ((px * By - py * Bx) / area, (py * Ax - px * Ay) / area);
 	}
 
+	/// <summary>The place that the pixel (px, py) of the picture is on: the one with the nearest centre.</summary>
+	public (int X, int Y) At(int px, int py)
+	{
+		var (x, y) = Place(px + 0.5, py + 0.5);
+		var (left, bottom) = ((int)Math.Floor(x), (int)Math.Floor(y));
+		return new[] { (X: left, Y: bottom), (X: left + 1, Y: bottom), (X: left, Y: bottom + 1), (X: left + 1, Y: bottom + 1) }.MinBy(Away);
+
+		double Away((int X, int Y) place)
+		{
+			var (cx, cy) = Centre(place.X, place.Y);
+			return (px + 0.5 - cx) * (px + 0.5 - cx) + (py + 0.5 - cy) * (py + 0.5 - cy);
+		}
+	}
+
 	/// <summary>The pictures, <paramref name="side"/> pixels each way and counted from the middle of place 0, 0, that hold any of the places in a window.</summary>
 	public (int Left, int Top, int Right, int Bottom) Pictures(MapWindow window, int side)
 	{

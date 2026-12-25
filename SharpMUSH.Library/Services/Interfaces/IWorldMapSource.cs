@@ -52,6 +52,26 @@ public interface IWorldMapRealitySource : IWorldMapSource
 	/// NotFound when the room there is not lent, and so has a name of its own.
 	/// </summary>
 	ValueTask<Found<string>> LentNameAsync(AnySharpObject map, int x, int y, int level, string? reality, CancellationToken ct);
+
+	/// <summary>
+	/// Those of <paramref name="places"/> that <paramref name="viewer"/> has seen in <paramref name="reality"/> (null for the ordinary land), on a map that shows them
+	/// only what they have seen. NotFound when the map shows them everything.
+	/// </summary>
+	ValueTask<Found<IReadOnlySet<(int X, int Y, int Level)>>> SeenAsync(AnySharpObject viewer, AnySharpObject map, string? reality,
+		IReadOnlyCollection<(int X, int Y, int Level)> places, CancellationToken ct);
+
+	/// <summary>
+	/// The places <paramref name="viewer"/> sees now, in any of <paramref name="realities"/> (none for the ordinary land), on a map that shows them only what they
+	/// have seen: people on other places are not shown to them. NotFound when the map shows them everything.
+	/// </summary>
+	ValueTask<Found<IReadOnlySet<(int X, int Y, int Level)>>> InSightAsync(AnySharpObject viewer, AnySharpObject map,
+		IReadOnlyList<string> realities, CancellationToken ct);
+
+	/// <summary>
+	/// The places of <paramref name="window"/> marked as seen in <paramref name="reality"/> by <paramref name="character"/>, or for everyone when that is
+	/// null. A character's marks do not include those for everyone.
+	/// </summary>
+	ValueTask<MapMarksDto> MarksAsync(AnySharpObject map, AnySharpObject? character, string? reality, MapWindow window, CancellationToken ct);
 }
 
 /// <summary>A rectangle of one level of a map, edges included.</summary>

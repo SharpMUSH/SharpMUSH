@@ -216,6 +216,7 @@
 }
 
 .map-builder-row--numbers ::deep .mud-input-control,
+.map-builder-section ::deep .map-builder-row--numbers .mud-input-control,
 .map-builder-section ::deep .map-land-numbers .mud-input-control {
 	flex: 1 1 4rem;
 }

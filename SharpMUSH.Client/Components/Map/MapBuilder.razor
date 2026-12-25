@@ -36,6 +36,14 @@
             <p class="map-note">@Loc[Layout.IsGraph ? "NavMapNoChangesPicture" : "NavMapNoChanges"]</p>
             @Items()
         }
+        @if (Layout is { Space: not null, Map.Sight.Explore: not null })
+        {
+            <section class="map-builder-section" aria-labelledby="map-seen-title">
+                <h3 id="map-seen-title" class="map-builder-title">@Loc["NavMapSeen"]</h3>
+                <MapSeen Plan="Plan" Level="Level" Place="@(Cell is var (seenX, seenY) ? ((int)seenX, (int)seenY) : null)" Shown="@SeenBy" Problem="@SeenProblem"
+                         OnShow="OnSeen" OnChanged="() => OnChanged.InvokeAsync(null)" />
+            </section>
+        }
         @Tray()
         @LevelEditor()
         @World()
@@ -81,6 +89,15 @@
 
     /// <summary>Shows which places can be seen from the chosen place, up to this many places away; null stops showing it.</summary>
     [Parameter] public EventCallback<int?> OnSight { get; set; }
+
+    /// <summary>Shades the places a character has not seen, or with an empty name those not marked as seen for everyone; null stops shading them.</summary>
+    [Parameter] public EventCallback<string?> OnSeen { get; set; }
+
+    /// <summary>Why the places could not be shaded; null when they could.</summary>
+    [Parameter] public string? SeenProblem { get; set; }
+
+    /// <summary>The character whose unseen places the map shades, empty for everyone; null when it shades none.</summary>
+    [Parameter] public string? SeenBy { get; set; }
 
     /// <summary>The plan changed: the page draws the map again, and chooses <c>string</c> when given (a room just dug).</summary>
     [Parameter] public EventCallback<string?> OnChanged { get; set; }
@@ -1470,6 +1487,8 @@
         { Kind: MapChangeKind.Walls } => $"{Loc[MapWallBar.Label(change.Other!)].Value} × {change.Name}",
         { Kind: MapChangeKind.SideSight } => Loc["NavMapPlanSideSight", change.Name,
             Loc[change.Other is { Length: > 0 } sight ? $"NavMapSight{sight}" : change.Reality is null ? "NavMapSightRules" : "NavMapSideStateordinary"].Value],
+        { Kind: MapChangeKind.Reveal or MapChangeKind.Forget } => Loc[$"NavMapPlan{change.Kind}{(change.Name.Length == 0 ? "All" : "")}", change.Name,
+            change.Other ?? Loc["NavMapSeenWhole"].Value],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
         { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],

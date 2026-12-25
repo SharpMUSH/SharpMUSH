@@ -5,7 +5,7 @@ using SharpMUSH.Library.Models.Portal.Setup;
 namespace SharpMUSH.Client.Services;
 
 /// <summary>
-/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/{dbref}/pictures</c>, <c>GET api/tile-maps</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/marker</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
+/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/{dbref}/seen</c>, <c>GET api/maps/{dbref}/pictures</c>, <c>GET api/tile-maps</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/marker</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
 /// a builder's change shows on the next read.
 /// </summary>
 public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoService? serverInfo = null)
@@ -29,6 +29,13 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 	public Task<ApiResult<MapCellsDto>> CellsAsync(int dbref, int level, int left, int bottom, int right, int top, string? reality = null)
 		=> Client.GetFeatureApiAsync<MapCellsDto>(serverInfo, GameFeatures.WorldMap,
 			$"api/maps/{dbref}/cells?level={level}&left={left}&bottom={bottom}&right={right}&top={top}" + (reality is null ? "" : $"&reality={Uri.EscapeDataString(reality)}"),
+			"The server returned no places.");
+
+	/// <summary>The places of a window that <paramref name="character"/> has seen, or that are marked as seen for everyone when it is empty. A failure with status 404 means there is no such character.</summary>
+	public Task<ApiResult<MapMarksDto>> SeenAsync(int dbref, int level, (int Left, int Bottom, int Right, int Top) window, string character, string? reality)
+		=> Client.GetFeatureApiAsync<MapMarksDto>(serverInfo, GameFeatures.WorldMap,
+			$"api/maps/{dbref}/seen?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}"
+			+ (character.Length == 0 ? "" : $"&character={Uri.EscapeDataString(character)}") + (reality is null ? "" : $"&reality={Uri.EscapeDataString(reality)}"),
 			"The server returned no places.");
 
 	/// <summary>

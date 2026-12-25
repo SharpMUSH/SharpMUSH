@@ -11331,6 +11331,81 @@
   <data name="NavMapWallsHintNone" xml:space="preserve">
     <value>Klikni mjesto da ga urediš ili odaberi ikonu za crtanje zidova.</value>
   </data>
+  <data name="NavMapRememberedHere" xml:space="preserve">
+    <value>Tvoj je lik vidio ovo mjesto, ali ga odavde ne vidi. Karta ne prikazuje tko je ondje.</value>
+  </data>
+  <data name="NavMapUnexplored" xml:space="preserve">
+    <value>Nikad viđeno</value>
+  </data>
+  <data name="NavMapRemembered" xml:space="preserve">
+    <value>Viđeno prije, sada izvan vidokruga</value>
+  </data>
+  <data name="NavMapSeen" xml:space="preserve">
+    <value>Istražena zemlja</value>
+  </data>
+  <data name="NavMapSeenNote" xml:space="preserve">
+    <value>Ova karta svakom liku prikazuje samo mjesta koja je vidio. Ovdje možeš promijeniti koja su to. Oni koji mogu uređivati kartu uvijek je vide cijelu.</value>
+  </data>
+  <data name="NavMapSeenCharacter" xml:space="preserve">
+    <value>Lik</value>
+  </data>
+  <data name="NavMapSeenCharacterHelp" xml:space="preserve">
+    <value>Ostavi prazno da promijeniš što se prikazuje svima.</value>
+  </data>
+  <data name="NavMapSeenShade" xml:space="preserve">
+    <value>Zasjeni mjesta koja {0} nije vidio</value>
+  </data>
+  <data name="NavMapSeenShadeAll" xml:space="preserve">
+    <value>Zasjeni mjesta koja se ne prikazuju svima</value>
+  </data>
+  <data name="NavMapSeenPlaces" xml:space="preserve">
+    <value>Mjesta</value>
+  </data>
+  <data name="NavMapSeenWhole" xml:space="preserve">
+    <value>Cijela karta</value>
+  </data>
+  <data name="NavMapSeenPart" xml:space="preserve">
+    <value>Pravokutnik mjesta na ovoj razini</value>
+  </data>
+  <data name="NavMapSeenMark" xml:space="preserve">
+    <value>Označi kao viđeno</value>
+  </data>
+  <data name="NavMapSeenUnmark" xml:space="preserve">
+    <value>Označi kao neviđeno</value>
+  </data>
+  <data name="NavMapSeenFrom" xml:space="preserve">
+    <value>Kopiraj od</value>
+  </data>
+  <data name="NavMapSeenFromHelp" xml:space="preserve">
+    <value>Navedi lika. {0} će vidjeti i svako mjesto koje je taj lik vidio.</value>
+  </data>
+  <data name="NavMapSeenCopy" xml:space="preserve">
+    <value>Kopiraj</value>
+  </data>
+  <data name="NavMapSeenNoOne" xml:space="preserve">
+    <value>Nema lika po imenu {0}.</value>
+  </data>
+  <data name="NavMapSettingsExplore" xml:space="preserve">
+    <value>Koliko daleko likovi vide</value>
+  </data>
+  <data name="NavMapSettingsExploreHelp" xml:space="preserve">
+    <value>Broj mjesta koja lik vidi u svakom smjeru, od 1 do 20. Kad je zadan, karta svakom liku prikazuje samo mjesta koja je vidio. Ostavi prazno da se svima prikazuje cijela karta.</value>
+  </data>
+  <data name="NavMapPlanReveal" xml:space="preserve">
+    <value>Označi da je {0} vidio: {1}</value>
+  </data>
+  <data name="NavMapPlanRevealAll" xml:space="preserve">
+    <value>Prikaži svima: {1}</value>
+  </data>
+  <data name="NavMapPlanForget" xml:space="preserve">
+    <value>Označi da {0} nije vidio: {1}</value>
+  </data>
+  <data name="NavMapPlanForgetAll" xml:space="preserve">
+    <value>Prestani prikazivati svima: {1}</value>
+  </data>
+  <data name="NavMapPlanShare" xml:space="preserve">
+    <value>Kopiraj što je vidio {1} na {0}</value>
+  </data>
   <data name="NavMapWallsHintLine" xml:space="preserve">
     <value>{0}: povuci uz crte između mjesta ili klikni jednu crtu.</value>
   </data>

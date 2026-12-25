@@ -38,7 +38,11 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
 public sealed record DrawnPlaces(int Level, IReadOnlyList<DrawnKind> Palette, IReadOnlyList<int> Cells, IReadOnlyList<DrawnName> Names,
-	IReadOnlyList<DrawnWall> Walls, IReadOnlyList<DrawnLink> Links);
+	IReadOnlyList<DrawnWall> Walls, IReadOnlyList<DrawnLink> Links)
+{
+	/// <summary>The places the character has not seen, two numbers each: x and y. Tile pictures reach a few places into them, and the cover hides that part.</summary>
+	public IReadOnlyList<int> Unexplored { get; init; } = [];
+}
 
 public sealed record DrawnName(int X, int Y, string Text);
 public sealed record DrawnWall(int X, int Y, string Side, string Kind);
@@ -176,7 +180,10 @@ public static class MapDrawing
 
 		return new DrawnPlaces(cells.Level, palette, numbers, names,
 			[.. cells.Walls.Select(wall => new DrawnWall(wall.X, wall.Y, wall.Side, wall.Kind))],
-			[.. cells.Links.Select(link => new DrawnLink(link.X, link.Y, link.ToX, link.ToY, link.ToZ, link.Kind))]);
+			[.. cells.Links.Select(link => new DrawnLink(link.X, link.Y, link.ToX, link.ToY, link.ToZ, link.Kind))])
+		{
+			Unexplored = [.. (cells.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).SelectMany(x => new[] { x, run.Y }))],
+		};
 	}
 
 	/// <summary>The most tile pictures of the level on show, and of all the others together: what a phone's graphics memory holds.</summary>
