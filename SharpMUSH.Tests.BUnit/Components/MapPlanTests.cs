@@ -1215,6 +1215,28 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task ABlockDugOneWayHasOneExitBetweenTwoRooms()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+
+		plan.DigCells(Drawn(plan), 0, [(0, 0), (1, 0), (0, 1), (1, 1)], true, "Pier #", oneWay: true);
+
+		var pairs = plan.Preview().Exits.Select(exit => string.Join(' ', new[] { exit.Source, exit.Destination }.Order())).ToList();
+		await Assert.That(pairs.Count).IsEqualTo(4);
+		await Assert.That(pairs.Distinct().Count()).IsEqualTo(4);
+		await Assert.That(plan.NoWayIn().Select(room => room.Name)).DoesNotContain("Pier 1");
+	}
+
+	[Test]
+	public async Task AChosenRoomThatMayNotMoveIsInTheWay()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Shed", [1, 0, 0]) with { Editable = false }));
+
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, 1, 0)).IsFalse();
+		await Assert.That(plan.MoveTogether(Drawn(plan), new HashSet<string> { "#10", "#11" }, 2, 0)).IsTrue();
+	}
+
+	[Test]
 	public async Task OneDragDigsNoMoreThanTheMostRooms()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));

@@ -152,7 +152,11 @@ public sealed partial class MapPlan
 			return dug[cell] = key;
 		}
 
-		void Link(string from, string to, (string To, string Back)? direction) => LinkRooms(ways, from, to, direction, oneWay);
+		void Link(string from, string to, (string To, string Back)? direction)
+		{
+			// A pair comes by from both of its rooms: one way stays one way.
+			if (!oneWay || !ways.Joined(to, from)) LinkRooms(ways, from, to, direction, oneWay);
+		}
 
 		void JoinAlong(IReadOnlyList<(int X, int Y)> along)
 		{
@@ -259,9 +263,11 @@ public sealed partial class MapPlan
 		}
 		else
 		{
+			// A chosen room that may not be moved stays, and is in the way like any other.
+			var ids = moving.Select(room => room.Room.Id).ToHashSet();
 			foreach (var level in moving.GroupBy(room => room.Level))
 			{
-				var others = RoomCells(drawn, level.Key + dz).Where(cell => !rooms.Contains(cell.Value.Room.Id)).Select(cell => cell.Key).ToHashSet();
+				var others = RoomCells(drawn, level.Key + dz).Where(cell => !ids.Contains(cell.Value.Room.Id)).Select(cell => cell.Key).ToHashSet();
 				if (level.Where(room => room.Placed).SelectMany(Cells).Any(cell => others.Contains((cell.X + (int)dx, cell.Y + (int)dy)))) return false;
 			}
 		}
