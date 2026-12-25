@@ -1,0 +1,60 @@
+format: "1.34"
+package: world-map-time
+title: "World map: light by the IC time"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "Lights the World map by the time package's IC time: orange at sunset, dark at night with the windows lit, and bright by day. Each player sees the light of the time where they are, so a room or a scene with its own time has its own light."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [map, time, night, light, bridge]
+category: Building
+bridge: true
+requires_server: ">=1.3"
+
+# A bridge: it joins two packages that do not know about each other. time says how far night has fallen in a room,
+# sunrise and sunset included (its Clock's FUN`IC`NIGHT); this package gives that to the maps as a night effect.
+# A map leaves it out with MAP`EFFECT`WORLD-MAP-TIME=none.
+depends:
+  - package: world-map
+    version: ">=1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/world-map/
+      branch: main
+  - package: time
+    version: ">=1.11"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/time/
+      branch: main
+
+contributes:
+  - slot: engine/map-effect
+    object: light
+    attribute: EFFECT`NIGHT
+
+objects:
+  # It reads where the player looking at a map stands, which they may keep to themselves, so it is an admin object.
+  - ref: light
+    type: thing
+    name: World Map Light
+    location: "{{world-map/command}}"
+    flags: [no_command]
+    privilege: admin
+    attributes:
+      # The effect for %#, who looks at level %0 of map %1. Nothing by day and below ground.
+      EFFECT`NIGHT:
+        value: |-
+          if(gte(%0,0),u(%!/FUN`NIGHT,u({{time/clock}}/FUN`IC`NIGHT,room(%#))))
+        flags: [funsyntax]
+      # %0 how far night has fallen, 0 to 100: the effect as JSON, in steps of 5, so that an open map is drawn again
+      # only when its light has changed.
+      FUN`NIGHT:
+        value: |-
+          setq(night,mul(round(fdiv(%0,5),0),5))[if(gt(%q<night>,0),json(object,kind,json(string,night),strength,%q<night>,warmth,u(%!/FUN`WARMTH,%q<night>)))]
+        flags: [funsyntax]
+      # %0 how far night has fallen: how orange the light is. Most a third of the way, and not at all once it is dark.
+      FUN`WARMTH:
+        value: |-
+          round(max(0,if(lt(%0,33),fdiv(mul(%0,80),33),sub(80,fdiv(mul(sub(%0,33),80),57)))),0)
+        flags: [funsyntax]

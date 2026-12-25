@@ -315,7 +315,7 @@
             {
                 if (_pictures.Remove(level)) await _drawing!.InvokeVoidAsync("plain", level);
                 if (asked != _picturesAsked || _closed) return;
-                if (level == on) (_layered, _backdrop) = (null, null);
+                if (level == on) _backdrop = null;
                 continue;
             }
             var read = await host.ReadPicturesAsync(level, left, bottom, right, top, MapDrawing.Detail(_detail, right - left + 1, top - bottom + 1, level == on, _levels.Count));
@@ -326,7 +326,7 @@
                 (_pictured, _) = (true, FollowPaletteAsync());
             }
             _pictures[level] = read.Pictures;
-            if (level == on) (_layered, _backdrop) = (read.Pictures.Stamp, SharpMUSH.Library.Maps.MapBackdrop.Css(read.Pictures.Effects));
+            if (level == on) _backdrop = SharpMUSH.Library.Maps.MapBackdrop.Css(read.Pictures.Effects);
             StateHasChanged();
             await _drawing!.InvokeVoidAsync("pictures", level, MapDrawing.Pictures(read));
             if (asked != _picturesAsked || _closed) return;
@@ -338,10 +338,7 @@
     /// <summary>What the level on show has behind it, as CSS; null for the page's own ground.</summary>
     private string? _backdrop;
 
-    /// <summary>What the effects of the level on show said when its pictures were read.</summary>
-    private string? _layered;
-
-    /// <summary>Asks once a minute which palette each level has now, and which effects the level on show has. Each request is for a single place.</summary>
+    /// <summary>Asks once a minute which palette and which effects each level has now. Each request is for a single place.</summary>
     private async Task FollowPaletteAsync()
     {
         if (_following) return;
@@ -355,7 +352,7 @@
                 foreach (var (level, shown) in _pictures.ToList())
                 {
                     if (await host.ReadPicturesAsync(level, 0, 0, 0, 0, 0) is not { Pictures: { Palette: var asked, Stamp: var layered } } || _pictures.GetValueOrDefault(level) != shown) continue;
-                    if (level == Host.State.Level && layered != _layered)
+                    if (layered != shown.Stamp)
                     {
                         await ReadPicturesAsync();
                         break;

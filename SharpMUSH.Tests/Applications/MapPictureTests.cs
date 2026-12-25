@@ -382,6 +382,22 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(autumn.Pixels.SequenceEqual(green.Pixels)).IsFalse().Because("the map's own palette is autumn");
 	}
 
+	/// <summary>An image has the night of the map's effects, unless softcode asks for a palette by name.</summary>
+	[Test]
+	public async Task AnImageIsDrawnInTheNightOfTheMapsEffects()
+	{
+		(string, string)[] night = [("night", """{"brightness":-60}""")];
+		var (byDay, byNight) = (await SceneAsync(night, []), await SceneAsync(night, [("dark", """{"kind":"night"}""")]));
+		var spec = new MapImageSpec((20, 20, 0), 200, 100);
+
+		var (light, dark) = (await PixelsAsync(byDay, spec), await PixelsAsync(byNight, spec));
+		await Assert.That(dark.Average(value => value)).IsLessThan(light.Average(value => value) - 20);
+		await Assert.That(await PixelsAsync(byNight, spec with { Palette = "autumn" })).IsEquivalentTo(await PixelsAsync(byDay, spec with { Palette = "autumn" }));
+
+		static async Task<int[]> PixelsAsync(Scene scene, MapImageSpec spec) =>
+			[.. new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, spec)).Expect<string>())).Expect<TilePicture>().Pixels.Select(value => (int)value)];
+	}
+
 	[Test]
 	public async Task AnImageNearTheSideOfTheMapShowsNothingPastTheMap()
 	{

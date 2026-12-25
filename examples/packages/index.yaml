@@ -187,7 +187,7 @@ packages:
   - path: scene-rooms/
     name: Scene room copies
     package: scene-rooms
-    version: 1.2.0
+    version: 1.3.0
     description: +scene/create/copy and +scene/start/copy run a scene in a temporary copy of the room you stand in, with the room's look and none of its map data, removed when the scene ends (requires scene and an event handler)
   - path: scene-rooms-config/
     name: Scene room copies settings
@@ -427,7 +427,7 @@ packages:
   - path: time/
     name: Time
     package: time
-    version: 1.10.1
+    version: 1.11.0
     description: +time and +timezone — the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets
   - path: time-help/
     name: Time and time zones help
@@ -701,6 +701,11 @@ packages:
     package: world-map-help
     version: 1.1.0
     description: Registers the world-map topic with +help (requires world-map and plus-help)
+  - path: world-map-time/
+    name: World map light
+    package: world-map-time
+    version: 1.0.0
+    description: Lights the World map by the IC time, with sunset, night and lit windows (requires world-map and time)
   - path: tiles-fantasy/
     name: Fantasy Tiles
     package: tiles-fantasy

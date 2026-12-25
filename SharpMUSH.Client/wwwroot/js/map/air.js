@@ -12,6 +12,9 @@ const plain = ['(prefers-contrast: more)', '(prefers-reduced-transparency: reduc
 /** Whether the reader's system asks for pictures without light over them. */
 export const unlit = () => plain.some(query => globalThis.matchMedia?.(query).matches);
 
+/** A palette as the reader's system asks for it: without light over it, and without the night an effect brings, or as it is. */
+export const seen = palette => unlit() ? { ...palette.day ?? palette, light: null } : palette;
+
 /**
  * A palette's light as the shaders take it: each part from 0 to 1, how bright a colour must be to shine, and the colour of
  * mist, which is as dark as the land it lies on.

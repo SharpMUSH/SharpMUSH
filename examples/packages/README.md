@@ -1113,6 +1113,7 @@ What a part can draw, and what `set` can hold:
 | `glow` | light on the ground around places | `colour`, `strength`, `reach`, `flicker` |
 | `haze` | fog on the ground | `colour`, `strength`, `drift` |
 | `tint` | a colour over the land | `colour`, `strength` |
+| `night` | the tile set's `night` colours, or part of the way there; needs `lies: level` | `strength`, `warmth` |
 | `particles` | many small things in the air | `shape` (`streak`, `grain`, `flake`, `spark`, `shaft`), `colour`, `strength`, `size`, `length`, `fall`, `height`, `sway`, `carry`, `wind`, `count`, `splash` |
 | `plume` | smoke that rises from places | `colour`, `strength`, `size`, `rise`, `from`, `wind` |
 | `flock` | one of the tile set's sky pictures | `sprite`, `count` |

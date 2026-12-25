@@ -183,6 +183,9 @@ public sealed record MapPaletteDto(string Id, string Name, string Colours, strin
 	[JsonIgnore]
 	public bool Smooth => Colours.Length / 6 > 256;
 
+	/// <summary>The palette before a night effect of the map changed it, for a reader whose system asks for more contrast; null when no effect did.</summary>
+	public MapPaletteDto? Day { get; init; }
+
 	/// <summary>Whether the map, or one around it, defines it rather than the tile set.</summary>
 	public bool Defined { get; init; }
 }

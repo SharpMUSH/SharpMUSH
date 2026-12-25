@@ -1,7 +1,7 @@
 format: "1.28"
 package: scene-rooms
 title: "Scene System: room copies"
-version: 1.2.0
+version: 1.3.0
 authors: [SharpMUSH]
 description: "Runs a scene in a temporary copy of the room you stand in: +scene/create/copy and +scene/start/copy make the copy, bind the scene to it and take you there. The copy takes the room's look, never its map data, and is removed when the scene ends."
 license: MIT
@@ -62,17 +62,17 @@ objects:
       DATA`CONFIG`LABEL: |-
         Scene room copies
       DATA`CONFIG`INCLUDE: |-
-        DESCRIBE DESCFORMAT CONFORMAT EXITFORMAT
+        DESCRIBE DESCFORMAT CONFORMAT EXITFORMAT ICTIME
       DATA`CONFIG`INCLUDE`TYPE: |-
         list
       DATA`CONFIG`INCLUDE`DEFAULT: |-
-        DESCRIBE DESCFORMAT CONFORMAT EXITFORMAT
+        DESCRIBE DESCFORMAT CONFORMAT EXITFORMAT ICTIME
       DATA`CONFIG`INCLUDE`DESCRIPTION: |-
         The attributes a copy takes from the room, by name or pattern: * matches within one level, ** across levels.
       DATA`CONFIG`INCLUDE`LABEL: |-
         Copied attributes
       DATA`CONFIG`INCLUDE`EXAMPLE: |-
-        DESCRIBE DESCFORMAT CONFORMAT EXITFORMAT NAMEFORMAT IDESCRIBE SMELL
+        DESCRIBE DESCFORMAT CONFORMAT EXITFORMAT ICTIME NAMEFORMAT IDESCRIBE SMELL
       DATA`CONFIG`EXCLUDE: |-
         MAP MAP`** ENVIRONMENT AREA
       DATA`CONFIG`EXCLUDE`TYPE: |-
@@ -239,8 +239,12 @@ objects:
         +scene/room/name [<id>=]<name>
       DATA`USAGE`ROOMS`DESC: |-
         +scene/room/desc [<id>=]<text>
+      DATA`USAGE`ROOMS`TIME: |-
+        +scene/room/time [<id>=]<time>
+      DATA`USAGE`ROOMS`CLEAR: |-
+        +scene/room/time/clear [<id>]
       TRANSFORM`HELP`COPY: |-
-        %0%r[iter(CREATE START SHOW NAME DESC,get(%!/DATA`USAGE`ROOMS`%i0),%b,%r)]
+        %0%r[iter(CREATE START SHOW NAME DESC TIME CLEAR,get(%!/DATA`USAGE`ROOMS`%i0),%b,%r)]
 
       # +scene/create/copy <title>[=<pitch>]: copies the room you stand in, moves you there, and makes the scene there
       # as +scene/create does. Everything that can refuse is asked before the copy is made.
@@ -283,7 +287,7 @@ objects:
         flags: [REGEXP]
       # Scene %0's copy %1, whose record is %2, as a card.
       FUN`ROOMS`CARD: |-
-        box(fields(,Room,name(%1),Copied from,if(isdbref(setr(card_origin,extract(%2,2,1))),name(%q<card_origin>),gone),Made by,if(isdbref(setr(card_maker,extract(%2,3,1))),name(%q<card_maker>),gone),Made,[timestring(sub(secs(),extract(%2,4,1)))] ago,Goes,u(%!/FUN`ROOMS`GOES,%0,%2)),Scene %0's room,,u(%!/FUN`FRAME))
+        box(fields(,Room,name(%1),Copied from,if(isdbref(setr(card_origin,extract(%2,2,1))),name(%q<card_origin>),gone),Made by,if(isdbref(setr(card_maker,extract(%2,3,1))),name(%q<card_maker>),gone),Made,[timestring(sub(secs(),extract(%2,4,1)))] ago,IC time,strfirstof(get(%1/ICTIME),the game's),Goes,u(%!/FUN`ROOMS`GOES,%0,%2)),Scene %0's room,,u(%!/FUN`FRAME))
       # When scene %0's copy, with record %1, goes: when the scene ends or a paused scene's time is up, and at the latest
       # when the copy reaches Copies last at most.
       FUN`ROOMS`GOES: |-
@@ -299,6 +303,22 @@ objects:
         value: |-
           $(?is)^\+scene/room/desc +(?\:(\d+)=)?(.+?)$: @include %!/INC`ROOMS`OWNED; @describe %q<room_copy>=%2; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room has a new description.,ok)
         flags: [REGEXP]
+      # +scene/room/time [<id>=]<time> and +scene/room/time/clear [<id>]: the IC time of day in the copy, its ICTIME. The
+      # time package shows it with +time, and the World map has its light for those in the copy.
+      CMD`ROOMS`TIME:
+        value: |-
+          $(?is)^\+scene/room/time +(?\:(\d+)=)?(.+?)$: @include %!/INC`ROOMS`OWNED; @assert strlen(setr(room_time,u(%!/FUN`ROOMS`CLOCK,trim(%2))))=@pemit %#=notice(SCENE,'%2' is not a time of day. Give one such as 22:30 or 10:30pm.,warn); &ICTIME %q<room_copy>=%q<room_time>; @pemit %#=notice(SCENE,The IC time in scene %q<scene_id>'s room is %q<room_time> until you change it.,ok)
+        flags: [REGEXP]
+      CMD`ROOMS`CLEAR:
+        value: |-
+          $(?is)^\+scene/room/time/clear(?\: +(\d+))?$: @include %!/INC`ROOMS`OWNED; &ICTIME %q<room_copy>; @pemit %#=notice(SCENE,Scene %q<scene_id>'s room follows the game's IC time.,ok)
+        flags: [REGEXP]
+      # A time of day as a player types it: 22:30, 9, 9pm, 9:15 PM.
+      DATA`ROOMS`CLOCK: |-
+        ^(\d{1,2})(?::([0-5]\d))? *(am|pm)?$
+      # %0 such a time: it as HH:MM, or nothing when it is not one.
+      FUN`ROOMS`CLOCK: |-
+        if(cand(regmatchi(%0,get(%!/DATA`ROOMS`CLOCK),1:clock_hour 2:clock_minute 3:clock_half),if(strlen(%q<clock_half>),cand(gte(%q<clock_hour>,1),lte(%q<clock_hour>,12)),lt(%q<clock_hour>,24))),[rjust(if(strlen(%q<clock_half>),add(mod(%q<clock_hour>,12),if(strmatch(%q<clock_half>,pm),12,0)),%q<clock_hour>),2,0)]:[rjust(%q<clock_minute>,2,0)])
       # Sets %q<scene_id> (%1, else the focused scene) and %q<room_copy>, and stops unless %# runs that scene and it is in a live copy.
       INC`ROOMS`OWNED: |-
         @assert not(strmatch(setr(scene_id,firstof(%1,scenefocus(%#))),#-1*))=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOFOCUS),warn); @assert not(strmatch(scene(%q<scene_id>,status),#-1*))=@pemit %#=notice(SCENE,No such scene: %q<scene_id>,warn); @assert u(%!/FUN`OWNS,%#,%q<scene_id>)=@pemit %#=notice(SCENE,get(%!/DATA`DENY`NOTOWNER),error); @assert isdbref(setr(room_copy,u({{rooms}}/FUN`CURRENT,%q<scene_id>)))=@pemit %#=notice(SCENE,Scene %q<scene_id> is not in a room copy.,warn)
@@ -336,6 +356,9 @@ objects:
         - `+scene/room \[<id>\]` — where the copy came from, and when it goes
         - `+scene/room/name \[<id>=\]<name>` — rename the copy
         - `+scene/room/desc \[<id>=\]<text>` — describe the copy
+        - `+scene/room/time \[<id>=\]<time>` — set the IC time of day in the copy, such as `22:30` or `10:30pm`. It
+          stands still until you change it. `+time` shows it there, and those in the copy see the World map in its light
+        - `+scene/room/time/clear \[<id>\]` — follow the game's IC time again
 
         For example:
 

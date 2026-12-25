@@ -1,7 +1,7 @@
 format: "1.28"
 package: time
 title: "Time and time zones"
-version: 1.10.1
+version: 1.11.0
 authors: [SharpMUSH]
 description: "+time and +timezone: the game's time and each player's own, a time converted between zones, and an IC date and clock the game sets."
 license: MIT
@@ -10,6 +10,14 @@ keywords: [time, timezone, clock, calendar, ic]
 category: Community
 requires_server: ">=1.1.2"
 
+# ICTIME on a room is its own IC time of day, HH:MM, in place of the game's: a cave where it is always midnight, or a
+# scene's room set to the evening. Visual, so the Clock may read it anywhere. Watched, so the event handler hears a
+# change as WATCH`ICTIME, or WATCH`ICTIME`<package>.
+attributes:
+  ICTIME:
+    flags: [visual, no_command]
+    retroactive: true
+    watch: true
 
 # The commands the package adds, each hooked with /override/inline/localize/clearregs to an attribute on its
 # object, so what a player types is evaluated as that player, as a built-in command's is. The server adds them
@@ -170,10 +178,10 @@ objects:
         value: |-
           box(chain(u(%!/FUN`TRANSFORMS,TIME`SCREEN),u(%!/FUN`SCREEN`NOWFIELDS),%#,%q<now>)%r[rule()]%r[tone(muted,+time <time> converts a time · +timezone <zone> sets yours)],Time,,u(%!/FUN`DISPLAY`FRAME))
         flags: [funsyntax]
-      # Game time, your time and, when the game shows one, the IC date, split by a marked separator, %*<|>.
+      # Game time, your time and, when the game shows one, the IC date where the reader is, split by a marked separator, %*<|>.
       FUN`SCREEN`NOWFIELDS:
         value: |-
-          lfields(,Game time%*<|>Your time[if(get({{clock}}/DATA`CONFIG`IC-SHOW),%*<|>IC date)],[u(%!/FUN`DISPLAY`AT,%q<now>,%q<game_zone>)]%*<|>[if(strlen(%q<viewer_zone>),u(%!/FUN`DISPLAY`AT,%q<now>,%q<viewer_zone>),tone(muted,not set · +timezone <zone> sets it))][if(get({{clock}}/DATA`CONFIG`IC-SHOW),%*<|>[u({{clock}}/FUN`IC`DATE,%q<now>)])],%*<|>)
+          lfields(,Game time%*<|>Your time[if(get({{clock}}/DATA`CONFIG`IC-SHOW),%*<|>IC date)],[u(%!/FUN`DISPLAY`AT,%q<now>,%q<game_zone>)]%*<|>[if(strlen(%q<viewer_zone>),u(%!/FUN`DISPLAY`AT,%q<now>,%q<viewer_zone>),tone(muted,not set · +timezone <zone> sets it))][if(get({{clock}}/DATA`CONFIG`IC-SHOW),%*<|>[u({{clock}}/FUN`IC`HERE,room(%#),%q<now>)])],%*<|>)
         flags: [funsyntax]
       # +time <time> or +time <name>: a time when it reads as one, or when it starts with a digit or a date and no
       # player has that name (a name may start with a digit, as 7of9 does); else a player.
@@ -439,8 +447,8 @@ objects:
     attributes:
       # The settings +config shows and changes (plus-config); the code reads each with get(%!/DATA`CONFIG`<NAME>).
       # The IC clock: at IC-ANCHOR, in seconds since 1970 (2026-01-01 00:00 UTC by default), it reads the same as
-      # the real one; from there it runs IC-RATIO times as fast. IC-DAYS moves the IC date that many days on (or
-      # back, below 0), and IC-YEARS adds to the year it shows.
+      # the real one; from there it runs IC-RATIO times as fast. IC-DAYS and IC-HOURS move it that many days and hours
+      # on (or back, below 0), and IC-YEARS adds to the year it shows.
       DATA`CONFIG: |-
         The game's time zone, how times are written, and the IC clock.
       DATA`CONFIG`LABEL: |-
@@ -521,6 +529,18 @@ objects:
         IC days added
       DATA`CONFIG`IC-DAYS`EXAMPLE: |-
         -3
+      DATA`CONFIG`IC-HOURS: |-
+        0
+      DATA`CONFIG`IC-HOURS`TYPE: |-
+        number
+      DATA`CONFIG`IC-HOURS`DEFAULT: |-
+        0
+      DATA`CONFIG`IC-HOURS`DESCRIPTION: |-
+        Hours added to the IC time; below 0 goes back.
+      DATA`CONFIG`IC-HOURS`LABEL: |-
+        IC hours added
+      DATA`CONFIG`IC-HOURS`EXAMPLE: |-
+        -5
       DATA`CONFIG`IC-YEARS: |-
         0
       DATA`CONFIG`IC-YEARS`TYPE: |-
@@ -565,6 +585,34 @@ objects:
         The seven IC weekday names, Sunday's first. Empty uses the real ones.
       DATA`CONFIG`IC-WEEKDAYS`LABEL: |-
         IC weekday names
+      DATA`CONFIG`IC-SUNRISE: |-
+        06:00
+      DATA`CONFIG`IC-SUNRISE`TYPE: |-
+        text
+      DATA`CONFIG`IC-SUNRISE`DEFAULT: |-
+        06:00
+      DATA`CONFIG`IC-SUNRISE`CHECK: |-
+        CHECK`IC`CLOCK
+      DATA`CONFIG`IC-SUNRISE`DESCRIPTION: |-
+        When the sun rises, IC, as HH:MM.
+      DATA`CONFIG`IC-SUNRISE`LABEL: |-
+        IC sunrise
+      DATA`CONFIG`IC-SUNRISE`EXAMPLE: |-
+        07:30
+      DATA`CONFIG`IC-SUNSET: |-
+        20:00
+      DATA`CONFIG`IC-SUNSET`TYPE: |-
+        text
+      DATA`CONFIG`IC-SUNSET`DEFAULT: |-
+        20:00
+      DATA`CONFIG`IC-SUNSET`CHECK: |-
+        CHECK`IC`CLOCK
+      DATA`CONFIG`IC-SUNSET`DESCRIPTION: |-
+        When the sun sets, IC, as HH:MM.
+      DATA`CONFIG`IC-SUNSET`LABEL: |-
+        IC sunset
+      DATA`CONFIG`IC-SUNSET`EXAMPLE: |-
+        18:45
       DATA`CONFIG`ZONE-STORE: |-
         both
       DATA`CONFIG`ZONE-STORE`TYPE: |-
@@ -670,6 +718,12 @@ objects:
       # +config's CHECK for IC-MONTHS and IC-WEEKDAYS (%0 the names, %1 the setting): every name or none.
       CHECK`IC`NAMES: |-
         setq(ic_need,if(strmatch(%1,ic-months),12,7))[if(cand(words(%0,|),neq(words(%0,|),%q<ic_need>)),Give all %q<ic_need> names%, or none for the real ones.)]
+      # +config's CHECK for IC-SUNRISE and IC-SUNSET (%0 the time).
+      CHECK`IC`CLOCK: |-
+        if(strlen(u(%!/FUN`IC`READ,%0)),,Give a time from 00:00 to 23:59%, such as 06:30.)
+      # A time of day, 0:00 to 23:59.
+      DATA`PATTERN`CLOCK: |-
+        ^([01]?[0-9]|2[0-3]):[0-5][0-9]$
 
       # How the IC date is written. Evaluated with %<year>, %<month> (1 to 12), %<monthname>, %<day>,
       # %<weekday> (its name), %<hour>, %<minute> and %<second>.
@@ -802,12 +856,50 @@ objects:
       # %0 an instant (now when empty): the IC clock's instant then, in seconds, before DATA`CONFIG`IC-YEARS.
       FUN`IC`SECS:
         value: |-
-          round(add(get(%!/DATA`CONFIG`IC-ANCHOR),mul(sub(if(strlen(%0),%0,secs()),get(%!/DATA`CONFIG`IC-ANCHOR)),get(%!/DATA`CONFIG`IC-RATIO)),mul(get(%!/DATA`CONFIG`IC-DAYS),86400)),0)
+          round(add(get(%!/DATA`CONFIG`IC-ANCHOR),mul(sub(if(strlen(%0),%0,secs()),get(%!/DATA`CONFIG`IC-ANCHOR)),get(%!/DATA`CONFIG`IC-RATIO)),mul(get(%!/DATA`CONFIG`IC-DAYS),86400),mul(get(%!/DATA`CONFIG`IC-HOURS),3600)),0)
         flags: [funsyntax]
       # %0 an instant (now when empty): the IC date and time, as FORMAT`IC writes it.
       FUN`IC`DATE:
         value: |-
           u(%!/FUN`IC`WRITE,timefmt($Y $m $d $w $H $M $S,u(%!/FUN`IC`SECS,%0),UTC))
+        flags: [funsyntax]
+      # %0 a room and %1 an instant (now when empty): the IC date and time there, as FORMAT`IC writes it. In a room with
+      # an ICTIME it is that time, on the game's IC date.
+      FUN`IC`HERE:
+        value: |-
+          setqm(ic_secs,u(%!/FUN`IC`SECS,%1),ic_own,u(%!/FUN`IC`OWN,%0))[u(%!/FUN`IC`WRITE,timefmt($Y $m $d $w $H $M $S,if(strlen(%q<ic_own>),add(sub(%q<ic_secs>,modulo(%q<ic_secs>,86400)),mul(%q<ic_own>,60)),%q<ic_secs>),UTC))]
+        flags: [funsyntax]
+      # %0 a time of day, HH:MM: the minutes since midnight, or nothing when it is not one.
+      FUN`IC`READ:
+        value: |-
+          if(regmatch(trim(%0),v(DATA`PATTERN`CLOCK)),add(mul(first(trim(%0),:),60),rest(trim(%0),:)))
+        flags: [funsyntax]
+      # %0 a room: the time of day its ICTIME gives it, in minutes since midnight, or nothing when it has none.
+      FUN`IC`OWN:
+        value: |-
+          if(isdbref(%0),u(%!/FUN`IC`READ,get(%0/ICTIME)))
+        flags: [funsyntax]
+      # %0 a room and %1 an instant (now when empty): the IC time of day there, in minutes since midnight. Nothing when
+      # the game shows no IC date and the room has no ICTIME.
+      FUN`IC`MINUTE:
+        value: |-
+          strfirstof(u(%!/FUN`IC`OWN,%0),if(get(%!/DATA`CONFIG`IC-SHOW),div(modulo(u(%!/FUN`IC`SECS,%1),86400),60)))
+        flags: [funsyntax]
+      # The same, as the hour, 0 to 23.
+      FUN`IC`HOUR:
+        value: |-
+          setq(ic_minute,u(%!/FUN`IC`MINUTE,%0,%1))[if(strlen(%q<ic_minute>),div(%q<ic_minute>,60))]
+        flags: [funsyntax]
+      # %0 a room and %1 an instant (now when empty): how far night has fallen there, 0 by day to 100 at night. It
+      # changes over the hour before and the hour after sunrise and sunset. Nothing when FUN`IC`MINUTE gives nothing.
+      FUN`IC`NIGHT:
+        value: |-
+          setqm(ic_minute,u(%!/FUN`IC`MINUTE,%0,%1),ic_sunrise,u(%!/FUN`IC`READ,get(%!/DATA`CONFIG`IC-SUNRISE)),ic_sunset,u(%!/FUN`IC`READ,get(%!/DATA`CONFIG`IC-SUNSET)))[if(strlen(%q<ic_minute>),u(%!/FUN`IC`DARK,modulo(sub(%q<ic_minute>,%q<ic_sunrise>),1440),modulo(sub(%q<ic_sunset>,%q<ic_sunrise>),1440)))]
+        flags: [funsyntax]
+      # %0 the minutes since sunrise and %1 the minutes from sunrise to sunset: FUN`IC`NIGHT then.
+      FUN`IC`DARK:
+        value: |-
+          round(bound(fdiv(mul(add(60,if(lt(%0,%1),mul(-1,min(%0,sub(%1,%0))),min(sub(%0,%1),sub(1440,%0)))),100),120),0,100),0)
         flags: [funsyntax]
       # %0 the year, month, day, weekday (0 for Sunday), hour, minute and second, split by spaces: FORMAT`IC of them.
       FUN`IC`WRITE:
@@ -858,6 +950,8 @@ objects:
         Output: a box titled `20:30 on Wed 15 Jul` with the time in America/Los_Angeles, the game time, your time, how far off it is, and the line for Discord.
 
         Until you set your zone with `+timezone`, a time you type is read in the game's. See `+help timezone`.
+
+        A room can have an IC time of its own, and the World map is drawn in the light of the IC time. See `+help time light`.
       LOCK`TIME`SETTINGS: |-
         perm^config.admin
       HELP`TIME`SETTINGS: |-
@@ -890,10 +984,12 @@ objects:
         - `ic-anchor`: a moment, in seconds since 1970, when the IC clock reads the same as the real one. `1767225600`, 1 January 2026 at midnight UTC, by default.
         - `ic-ratio`: how many IC seconds pass each real second. `1` by default; `2` makes an IC day pass in twelve real hours.
         - `ic-days`: days added to the IC date. Below 0 goes back.
+        - `ic-hours`: hours added to the IC time. Below 0 goes back: `-5` has it five hours behind UTC.
         - `ic-years`: years added to the year shown.
         - `ic-months`: the twelve month names, January's first, split by `|`. Empty uses the real ones.
         - `ic-weekdays`: the seven weekday names, Sunday's first, split by `|`. Empty uses the real ones.
         - `ic-show`: `no` takes the IC date off `+time`.
+        - `ic-sunrise` and `ic-sunset`: when the sun rises and sets, `06:00` and `20:00` by default. They also decide when the World map gets dark and light, see `+help time light`.
 
         How the date is written is `` FORMAT`IC `` on the Clock object. It is evaluated with `%%<year>`, `%%<month>` \(1 to 12\), `%%<monthname>`, `%%<day>`, `%%<weekday>` \(its name\), `%%<hour>`, `%%<minute>` and `%%<second>`.
 
@@ -910,11 +1006,32 @@ objects:
         `+config time/ic-years=300`
 
         The IC calendar is the real one's: twelve months of the real lengths. A calendar of its own, with other month lengths, is a game's own code in `` FORMAT`IC ``.
+      HELP`TIME`LIGHT: |-
+        With the World map installed, a map with a tile set follows the IC time: orange at sunset, dark at night with its windows lit, and bright again after sunrise. The light changes over the hour before and the hour after `ic-sunrise` and `ic-sunset`. Levels below 0 always look the same, and so do tile sets without night colours, such as a cavern.
+
+        Each player sees the light of the IC time in the room they are in.
+
+        ## A time of its own for a room
+
+        `` ICTIME `` on a room, a time as `HH:MM`, is the IC time there instead of the game's. It stands still until it is changed. `+time` shows it to everyone in the room, and the World map has its light for them. Rooms take it from their parent, so one parent sets a whole district.
+
+        `` &ICTIME here=23:30 ``
+
+        Output: `` The Docks/ICTIME - Set. ``
+
+        `` &ICTIME here `` clears it, and the room follows the game's IC time again. In a scene's room copy, the scene's owner sets it with `+scene/room/time 11:30pm`.
+
+        ## Leaving a map out
+
+        `` &MAP`EFFECT`WORLD-MAP-TIME <map>=none `` keeps one map in daylight. In the portal, choose Edit map, then the Map tab, then Leave out here beside `world-map-time`. `+config time/ic-show=no` turns the light off on every map, except for players in a room with its own time.
       HELP`TIME`CODE: |-
         Other code reads the time through functions on the Clock object, with `u\(\)`. The Clock is VISUAL, so any object may call them.
 
         - `` u\(<Clock>/FUN`IC`DATE\) ``: the IC date now, as `` FORMAT`IC `` writes it. Give a moment in seconds for another time: `` u\(<Clock>/FUN`IC`DATE,<seconds>\) ``.
         - `` u\(<Clock>/FUN`IC`SECS,<seconds>\) ``: the IC clock's moment, in seconds, before the years are added.
+        - `` u\(<Clock>/FUN`IC`HERE,<room>\) ``: the IC date and time in a room, which may have a time of its own \(`+help time light`\).
+        - `` u\(<Clock>/FUN`IC`HOUR,<room>\) ``: the IC hour there, 0 to 23. Nothing when the game shows no IC date and the room has no time of its own.
+        - `` u\(<Clock>/FUN`IC`NIGHT,<room>\) ``: how far night has fallen there, 0 by day to 100 at night.
         - `` u\(<Clock>/FUN`OOC`FOR,<seconds>,<player>\) ``: that moment in the player's zone, or the game's when they set none.
         - `` u\(<Clock>/FUN`OOC`SHOW,<seconds>,<zone>\) ``: that moment in a zone, the game's when it is left empty.
         - `` u\(<Clock>/FUN`ZONE`OF,<player>\) ``: the player's zone, or nothing.
@@ -927,6 +1044,8 @@ objects:
         `` think u\(<Clock>/FUN`IC`DATE,1767225600\) ``
 
         Output: `Thursday, 1 January 2026, 00:00`
+
+        `` WATCH`ICTIME`<name> `` on the event handler runs when a room gets another `` ICTIME ``: `%%0` is the room and `%%3` the new time.
 
         ## Adding to +time
 

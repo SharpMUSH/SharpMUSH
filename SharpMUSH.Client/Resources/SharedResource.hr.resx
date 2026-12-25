@@ -10857,6 +10857,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Daje JSON efekta za svakog gledatelja ili none. %# je gledatelj, a %0 razina.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Noć</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Toplo svjetlo</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Vrsta</value>
   </data>

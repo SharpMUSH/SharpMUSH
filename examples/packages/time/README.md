@@ -19,3 +19,4 @@ date and clock the game sets.
 
 - `time-config`
 - `time-help`
+- `world-map-time`: lights the World map by the IC time, with `world-map`

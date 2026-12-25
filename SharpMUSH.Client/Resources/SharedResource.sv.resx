@@ -10857,6 +10857,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Ger en effekts JSON för varje betraktare, eller none. %# är betraktaren och %0 nivån.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Natt</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Varmt ljus</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Slag</value>
   </data>

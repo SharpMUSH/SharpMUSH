@@ -112,8 +112,8 @@ public static partial class MapEffectKindJson
 		/// <summary>What fits together only as a whole.</summary>
 		private void Check(MapEffectGround ground, List<MapField> fields, List<MapEffectPart> parts)
 		{
-			if (ground is not MapEffectGround.Level && parts.Any(part => part.Drawing == MapDrawing.Ground || part.Drawing == MapDrawing.Backdrop))
-				Wrong("A kind that draws ground or a backdrop has 'lies: level'.");
+			if (ground is not MapEffectGround.Level && parts.Any(part => part.Drawing == MapDrawing.Ground || part.Drawing == MapDrawing.Backdrop || part.Drawing == MapDrawing.Night))
+				Wrong("A kind that draws ground, a backdrop or night has 'lies: level'.");
 			if (ground is not MapEffectGround.Places && parts.All(part => part.Drawing == MapDrawing.Glow)) Wrong("A kind that only glows has 'lies: places': light comes from places.");
 			foreach (var alike in parts.GroupBy(part => part.Drawing).Where(alike => alike.Count() > alike.Key.Most))
 				Wrong($"A level draws '{alike.Key.Id}' at most {alike.Key.Most} times.");

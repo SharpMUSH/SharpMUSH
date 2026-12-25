@@ -81,7 +81,7 @@ public class MapEffectPackageTests
 	}
 
 	[Test]
-	[Arguments("draw: tint", "draw: shader", "'draw' is one of glow, haze, tint, flock, particles, plume, flash, backdrop, ground.")]
+	[Arguments("draw: tint", "draw: shader", "'draw' is one of glow, haze, tint, flock, particles, plume, flash, backdrop, ground, night.")]
 	[Arguments("draw: tint, set: { colour: \"#ffe0ea\", strength: 20 }", "draw: script", "Only a plugin draws with a script")]
 	[Arguments("size: 4,", "sized: 4,", "'sized' is not part of a 'particles'")]
 	[Arguments("size: 4,", "size: 4000,", "'size' is a number from")]

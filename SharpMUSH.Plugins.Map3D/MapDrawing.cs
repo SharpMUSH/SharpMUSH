@@ -231,9 +231,8 @@ public static class MapDrawing
 		Rooms = read.Pictures.CellTiles > 1,
 	};
 
-	/// <summary>The palette the map asks for, for this reader.</summary>
-	public static MapPaletteDto Palette(MapPicturesDto pictures) =>
-		pictures.Palettes.FirstOrDefault(palette => palette.Id == pictures.Palette) ?? pictures.Palettes[0];
+	/// <summary>The palette to show the pictures in, for this reader: the one the map asks for, as its night effects change it.</summary>
+	public static MapPaletteDto Palette(MapPicturesDto pictures) => MapNight.Shown(pictures);
 
 	/// <summary>What is written over a place: its name, with its badge and how many are there; null when it has none of them.</summary>
 	private static string? Name(MapCellDto cell)

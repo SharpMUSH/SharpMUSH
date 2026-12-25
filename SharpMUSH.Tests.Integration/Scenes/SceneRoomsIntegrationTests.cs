@@ -169,6 +169,47 @@ public class SceneRoomsIntegrationTests
 	}
 
 	[Test]
+	public async Task The_owner_sets_the_time_of_day_in_the_copy()
+	{
+		await LoggerAsync();
+		await InstallAsync("scene-rooms");
+		try
+		{
+			var source = await RoomAsync("TimeSource");
+			var (runner, guest) = (await PlayerAsync("TimeRunner", source), await PlayerAsync("TimeGuest", source));
+			await God($"&ICTIME {source}=05:15");
+			await As(runner, $"+scene/create {TestIsolationHelpers.GenerateUniqueName("PlainScene")}");
+			await Assert.That(await As(runner, "+scene/room/time 9pm")).Contains("is not in a room copy");
+			await As(runner, "+scene/finish");
+
+			await As(runner, $"+scene/create/copy {TestIsolationHelpers.GenerateUniqueName("TimeScene")}");
+			var (scene, copy) = (await Eval($"scenefocus(#{runner.DbRef.Number})"), await WhereIs(runner));
+			await Assert.That(await Eval($"get({copy}/ICTIME)")).IsEqualTo("05:15").Because("the copy keeps the time of the room it came from");
+
+			foreach (var (typed, kept) in new[] { ("10:30pm", "22:30"), ("7", "07:00"), ("12am", "00:00"), ("12:05 PM", "12:05"), ($"{scene}=8:05", "08:05") })
+			{
+				await Assert.That(await As(runner, $"+scene/room/time {typed}")).Contains($"The IC time in scene {scene}'s room is {kept} until you change it.");
+				await Assert.That(await Eval($"get({copy}/ICTIME)")).IsEqualTo(kept);
+			}
+
+			foreach (var wrong in new[] { "24", "13pm", "noon", "9:75" })
+				await Assert.That(await As(runner, $"+scene/room/time {wrong}")).Contains($"'{wrong}' is not a time of day.");
+			await Assert.That(await As(guest, $"+scene/room/time {scene}=9pm")).Contains("That scene is not yours to change.");
+			await Assert.That(await As(guest, $"+scene/room/time/clear {scene}")).Contains("That scene is not yours to change.");
+			await Assert.That(await Eval($"get({copy}/ICTIME)")).IsEqualTo("08:05");
+			await Assert.That(await As(runner, "+scene/room")).Contains("IC time:").And.Contains("08:05");
+
+			await Assert.That(await As(runner, "+scene/room/time/clear")).Contains("room follows the game's IC time.");
+			await Assert.That(await Eval($"hasattr({copy},ICTIME)")).IsEqualTo("0");
+			await As(runner, $"+scene/finish {scene}");
+		}
+		finally
+		{
+			await WebAppFactoryArg.Services.UninstallWithBridgesAsync("scene-rooms");
+		}
+	}
+
+	[Test]
 	public async Task A_parent_that_holds_map_data_is_dropped_and_its_look_copied_instead()
 	{
 		await LoggerAsync();

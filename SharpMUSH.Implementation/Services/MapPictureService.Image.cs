@@ -58,7 +58,8 @@ public sealed partial class MapPictureService
 		var level = spec.Centre.Z;
 		var lending = new MapLending(map, set, tiles, ct);
 		if (spec.Mark is not null && await lending.ItemAsync(new(spec.Centre.X, spec.Centre.Y, "") { Tile = spec.Mark }) < 0) return new Error<string>(NoPicture);
-		var fill = Filled(map, set, lattice, EdgeOf(map, found, await EffectsAsync(map, level, viewer, ct)));
+		var effects = await EffectsAsync(map, level, viewer, ct);
+		var fill = Filled(map, set, lattice, EdgeOf(map, found, effects));
 		var whole = fill is { } past ? (past.Left, past.Top, past.Right, past.Bottom)
 			: await ReachAsync(map, set, lattice, lending, viewer, level, ct) ?? lattice.Bounds(map.Space, 0);
 		var area = Around(lattice.Centre(spec.Centre.X, spec.Centre.Y), spec, whole);
@@ -68,6 +69,8 @@ public sealed partial class MapPictureService
 		var palettes = Palettes(map, set, lending.Pages);
 		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
 		if (palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) is not { } colours) return new Error<string>(NoPalette);
+		// A palette that softcode names is used as it is; night effects change only the map's own.
+		if (spec.Palette is null) colours = MapNight.Over(colours, palettes, MapEffects.Of(effects, set, lattice, [], [], [], () => "", _ => null));
 
 		var seed = map.Seed;
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,

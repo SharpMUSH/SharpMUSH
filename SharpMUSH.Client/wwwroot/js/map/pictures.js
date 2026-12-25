@@ -9,7 +9,7 @@
 // A smooth set's pictures hold colours, with the lamp light in what is missing from their alpha, and a palette holds what
 // evenly spread colours become: each colour is graded by those around it. Their frames melt into each other.
 
-import { AIR_MS, drifts, lightBetween, lightOf, unlit } from './air.js';
+import { AIR_MS, drifts, lightBetween, lightOf, seen, unlit } from './air.js';
 import { Flock } from './flock.js';
 import { falls, flashes, laid, stirs } from './effects.js';
 import { lightning } from './lightning.js';
@@ -250,7 +250,7 @@ export function mount(canvas, dotNet) {
         if (over) return;
         painter ??= shaded(canvas) ?? painted(canvas, next.side);
         if (!painter) return;
-        const rows = paletteRows(next.palette, next.smooth), light = lightOf(unlit() ? { ...next.palette, light: null } : next.palette), another = state?.set !== next.set;
+        const palette = seen(next.palette), rows = paletteRows(palette, next.smooth), light = lightOf(palette), another = state?.set !== next.set;
         if (!after || another || !alike(rows, after) || JSON.stringify(light) !== JSON.stringify(lightAfter)) {
             const now = performance.now(), fades = after && !another;
             [before, lightBefore] = fades ? [between(before, after, fade(now)), lightBetween(lightBefore, lightAfter, fade(now))] : [rows, light];

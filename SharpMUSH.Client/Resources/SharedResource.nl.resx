@@ -10857,6 +10857,12 @@
   <data name="NavMapEffectCodeHelp" xml:space="preserve">
     <value>Geeft voor elke kijker de JSON van een effect, of none. %# is de kijker en %0 het niveau.</value>
   </data>
+  <data name="NavMapEffectNight" xml:space="preserve">
+    <value>Nacht</value>
+  </data>
+  <data name="NavMapEffectWarmth" xml:space="preserve">
+    <value>Warm licht</value>
+  </data>
   <data name="NavMapEffectKind" xml:space="preserve">
     <value>Soort</value>
   </data>

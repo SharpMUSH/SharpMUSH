@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drifts, lightBetween, lightOf } from '../../SharpMUSH.Client/wwwroot/js/map/air.js';
+import { drifts, lightBetween, lightOf, seen } from '../../SharpMUSH.Client/wwwroot/js/map/air.js';
 
 // js/map/air.js: a palette's light, as the shaders take it.
 const grey = { colours: '000000' + '808080' };
@@ -26,4 +26,14 @@ test('light fades evenly from one palette to the next', () => {
     const [none, full] = [lightOf(grey), lightOf({ ...grey, light: { glow: 100, clouds: 50 } })];
     const half = lightBetween(none, full, 0.5);
     assert.deepEqual([half.glow, half.clouds, half.haze], [0.5, 0.25, none.haze]);
+});
+
+test('a reader who asks for more contrast sees the palette without night and without light', t => {
+    const day = { ...grey, light: { clouds: 10 } }, night = { colours: '000000' + '202020', light: { glow: 40 }, day };
+    assert.equal(seen(night), night);
+    const before = globalThis.matchMedia;
+    t.after(() => { globalThis.matchMedia = before; });
+    globalThis.matchMedia = query => ({ matches: query.includes('contrast') });
+    assert.deepEqual(seen(night), { ...day, light: null });
+    assert.deepEqual(seen(day), { ...day, light: null });
 });

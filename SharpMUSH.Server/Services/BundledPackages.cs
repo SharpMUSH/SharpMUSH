@@ -309,6 +309,8 @@ public static class BundledPackages
 		// new game. A running game that never marked a map would show players an empty page after an upgrade.
 		new("world-map", BundledPackageHandler.None, InstallAtFirstBoot: false, SuggestAtSetup: true),
 		new("world-map-help", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
+		// Joins world-map and time: maps are lit by the IC time.
+		new("world-map-time", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		// The tile sets painted maps are drawn with, one package for each kind of setting. They come with the World map.
 		new("tiles-fantasy", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
 		new("tiles-modern", BundledPackageHandler.None, InstallAtFirstBoot: false, Bridge: true),
