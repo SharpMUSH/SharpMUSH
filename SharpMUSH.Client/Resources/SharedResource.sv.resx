@@ -11580,4 +11580,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Ångra: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Ändra din markör</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Din markör på kartor</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Bilden visar var din rollfigur är på alla kartor. Bara du ser den.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Kristall</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Bild ur en rutuppsättning</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Bildfil</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF eller WebP. En animerad GIF eller WebP spelas upp på kartan. En bild med genomskinlig bakgrund ser bäst ut.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Förhandsvisning av din markör</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Ingen installerad rutuppsättning har bilden {0}. Kristallen visas tills du väljer en annan.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Adressen måste börja med / eller https:// och ha högst 400 tecken.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Din markör sparades inte: {0}</value>
+  </data>
 </root>

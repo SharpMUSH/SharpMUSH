@@ -399,6 +399,7 @@ class Map3D {
 	close() {
 		this.keep();
 		this.off.abort();
+		this.marker?.picture.release();
 		this.watcher?.disconnect();
 		this.sizes?.disconnect();
 		cancelAnimationFrame(this.frame);
@@ -777,7 +778,7 @@ class Map3D {
 			}
 		}
 		const pin = this.pinned();
-		if (pin) beam(pin.foot, pin.head, 0.05, accent);
+		if (pin && !this.tools?.marker) beam(pin.foot, pin.head, 0.05, accent);
 		this.joins = instances(this.gl, this.shapes.tube, beams, this.joins);
 	}
 
@@ -836,12 +837,40 @@ class Map3D {
 		for (const level of this.levels) level.marks = instances(this.gl, this.shapes.flat, marks[level.index], level.marks);
 	}
 
-	/** The pin over the reader's own room, taller the further off the map is seen from. */
+	/**
+	 * Puts the marker over the reader's own room: the turning crystal, or their own picture. It stands over the drawing, so
+	 * nothing in front of the room hides it. Gives where its top is on the screen; null when there is none to show.
+	 */
+	placeMarker(m) {
+		const pin = this.pinned(), foot = pin && this.tools?.marker && this.project(m, ...pin.foot);
+		if (!foot) {
+			if (this.marker) this.marker.element.hidden = true;
+			return null;
+		}
+		if (!this.marker) {
+			const element = document.createElement('span');
+			element.className = 'm3d-marker';
+			this.marker = { element, picture: this.tools.marker(element, () => this.draw()) };
+		}
+		const { element, picture } = this.marker, { right } = this.axes();
+		// One that is being taken away with the labels of another map goes back over this one.
+		if (element.parentNode !== this.overlay) this.overlay.append(element);
+		const beside = this.project(m, ...pin.foot.map((part, i) => part + right[i])), place = beside ? Math.round(Math.hypot(beside[0] - foot[0], beside[1] - foot[1])) : 0;
+		if (this.marker.of !== this.scene.marker || this.marker.place !== place) {
+			Object.assign(this.marker, { of: this.scene.marker, place });
+			picture.show(this.scene.marker ?? null, place);
+		}
+		element.hidden = false;
+		element.style.transform = `translate(${foot[0].toFixed(1)}px, ${foot[1].toFixed(1)}px)`;
+		return [foot[0], foot[1] - picture.top - 4];
+	}
+
+	/** The pin over the reader's own room, taller the further off the map is seen from. Its foot is where the marker stands, and a view without the marker draws it as a post. */
 	pinned() {
 		const found = this.byRoom?.get(this.scene.here ?? this.scene.hereRegion);
 		if (!found) return null;
-		const y = this.height(found.level.index) + ROOM;
-		return { foot: [found.room.cx, y, found.room.cz], head: [found.room.cx, y + clamp(this.camera.far * 0.045, 0.4, 1.6), found.room.cz] };
+		const y = this.height(found.level.index) + (this.pictured(found.level, found.room) ? 0 : ROOM);
+		return { room: found.room, foot: [found.room.cx, y, found.room.cz], head: [found.room.cx, y + clamp(this.camera.far * 0.045, 0.4, 1.6), found.room.cz] };
 	}
 
 	/** Where an icon is on the sheet, drawing it there the first time: null for none. */
@@ -1286,7 +1315,8 @@ class Map3D {
 		const hovered = this.hovered;
 		if (hovered) add('hover', hovered.text, 'hover', this.above(m, hovered.found));
 		const pin = this.pinned();
-		if (pin) add('here', this.strings.here, 'here', this.project(m, ...pin.head));
+		const marked = this.placeMarker(m);
+		if (pin) add('here', this.strings.here, 'here', marked ?? this.project(m, ...pin.head));
 		if (this.levels.length > 1) {
 			// Closed up, the names would lie on the ground of wider levels: beside the whole map there is room for the chosen one's.
 			const names = this.levels.toSorted((one, other) => Number(other.level === chosen.level) - Number(one.level === chosen.level));
@@ -1305,7 +1335,12 @@ class Map3D {
 			const name = (key, text, on, found, [x, up, z], lift) => add(key, text, on ? `${look} m3d-label--chosen` : look, ...on ? [this.above(m, { level, ...found })] : [this.project(m, x, up, z), [-0.5, lift]]);
 			// The name of what is chosen comes first, so no other takes its room.
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
-			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) name(room.id, room.people ? `${room.name} · ${room.people}` : room.name, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
+			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) {
+				const text = room.people ? `${room.name} · ${room.people}` : room.name;
+				// The marker stands on the reader's own room, so its name goes below.
+				if (marked && this.byRoom.get(room.id)?.room === pin.room) add(room.id, text, on ? `${look} m3d-label--chosen` : look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, 0.6]);
+				else name(room.id, text, on, { room }, [room.cx, y + ROOM, room.cz], -1.25);
+			}
 			for (const [{ x, y: py, text }, on] of first(level.cells?.names ?? [], ({ x, y }) => front && chosen.place?.x === x && chosen.place.y === y)) {
 				// From far off, only the name of what is chosen.
 				if (!near && !on) break;

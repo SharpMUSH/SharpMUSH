@@ -11580,4 +11580,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Anulare: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Schimbă marcajul tău</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Marcajul tău pe hărți</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Această imagine arată unde este personajul tău pe fiecare hartă. Doar tu o vezi.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Cristal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Imagine dintr-un set de dale</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Fișier imagine</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF sau WebP. Un GIF sau WebP animat se mișcă pe hartă. Cel mai bine arată o imagine cu fundal transparent.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Previzualizarea marcajului tău</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Niciun set de dale instalat nu are imaginea {0}. Până alegi alta, se afișează cristalul.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Adresa trebuie să înceapă cu / sau https:// și să aibă cel mult 400 de caractere.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Marcajul tău nu a fost salvat: {0}</value>
+  </data>
 </root>

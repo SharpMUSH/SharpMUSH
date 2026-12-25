@@ -96,11 +96,35 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// <summary>For a viewer who <see cref="CanEdit"/>: the map's settings for what characters see.</summary>
 	public MapSightRulesDto? Sight { get; init; }
 
+	/// <summary>The picture the viewer has chosen to mark their own room; null for the turning crystal at its ordinary size.</summary>
+	public MapMarkerDto? Marker { get; init; }
+
 	/// <summary>
 	/// For a viewer who <see cref="CanEdit"/>: how many more objects their quota lets them build, each room and each exit
 	/// one; null when no quota limits them.
 	/// </summary>
 	public int? BuildsLeft { get; init; }
+}
+
+/// <summary>The picture that marks a character's own room on a map, for that character alone.</summary>
+/// <param name="Picture">What the character chose: a tile set's picture, as <c>package/set/picture</c>, or an image's address. Empty for the turning crystal.</param>
+/// <param name="Size">How large it is drawn: 1 for its ordinary size.</param>
+public sealed record MapMarkerDto(string Picture, double Size)
+{
+	/// <summary>Where the browser gets it, moving when it has more than one frame; null for the crystal, and when no installed tile set has the picture, which also shows the crystal.</summary>
+	public string? Address { get; init; }
+
+	/// <summary>The first frame alone, for a reader who has motion reduced; null when the game does not have one, as for an image's address.</summary>
+	public string? Still { get; init; }
+
+	/// <summary>How many places wide and high a tile set's picture is; null for an image, whose size the browser finds.</summary>
+	public double? Width { get; init; }
+
+	/// <inheritdoc cref="Width"/>
+	public double? Height { get; init; }
+
+	/// <summary>Whether it is drawn smoothly when enlarged, rather than as hard pixels.</summary>
+	public bool Smooth { get; init; }
 }
 
 /// <param name="Id">The room's dbref.</param>

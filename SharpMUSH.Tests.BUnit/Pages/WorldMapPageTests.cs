@@ -262,6 +262,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public static readonly TileMapSummaryDto Overworld = new("land/overworld", "Overworld", "land", "/api/tile-maps/land/overworld/preview",
 		[new("woods", ["forest"]), new("grass", ["grass"])], [new("day", "Day"), new("night", "Night")]);
 
+	/// <summary>Whether <c>api/preferences</c> takes what is put in it.</summary>
+	public bool KeepsPreferences { get; set; }
+
 	/// <summary>What <c>api/maps/50</c> answers in place of the harbour, once the sailor walked.</summary>
 	public MapDto? HarbourNow { get; set; }
 
@@ -298,7 +301,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		if (path == "api/preferences/portal.map" && request.Content is not null)
 		{
 			Preferred.Add(await request.Content.ReadAsStringAsync(cancellationToken));
-			return new(HttpStatusCode.NotFound);
+			return KeepsPreferences ? Json(new PreferenceGroupResponse("portal.map", "portal", "character", "World map", "", null, [], null)) : new(HttpStatusCode.NotFound);
 		}
 		if (path is "api/maps/66" or "api/maps/66/cells")
 		{
@@ -356,6 +359,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/tile-maps/land/overworld/pictures" => Json(new TilePicturesDto("/api/tile-maps/land/overworld/pictures.webp", 64, 32,
 				[new("keep", 0, 0, 32, 32, 1, 2, ["castle"]), new("mill", 33, 0, 16, 16, 2, 1, ["village"])])),
 			"api/tile-maps" => Json(new TileMapsResponse(TileSets) { EffectKinds = EffectKinds }),
+			"api/maps/marker" => Json(new MapMarkerDto(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["picture"]!, 1) { Address = "/api/map-pictures/mark.webp", Width = 1, Height = 1 }),
 			"api/maps" => Json(new[] { City, Harbour, Caves }),
 			"api/maps/50" => Json(HarbourNow ?? HarbourMap),
 			"api/maps/51" => Json(CityMap),
@@ -478,6 +482,97 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
 		await Assert.That(nav.Uri).EndsWith("/map/50");
+	}
+
+	/// <summary>The page on the harbour works, with the marker dialog open from the reader's own room.</summary>
+	private async Task<IRenderedComponent<Bunit.Rendering.ContainerFragment>> ChoosingAMarkerAsync(MapMarkerDto? marker)
+	{
+		_api.HarbourNow = WorldMapApiHandler.HarbourMap with { Marker = marker };
+		Arrange();
+		var cut = Render(builder =>
+		{
+			builder.OpenComponent<MudBlazor.MudDialogProvider>(0);
+			builder.CloseComponent();
+			builder.OpenComponent<SharpMUSH.Client.Pages.WorldMap>(1);
+			builder.AddAttribute(2, nameof(SharpMUSH.Client.Pages.WorldMap.Id), (int?)50);
+			builder.CloseComponent();
+		});
+		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
+		await cut.Find(".map-room--here").ClickAsync();
+		// The click ends when the dialog closes, so it is not waited for.
+		_ = cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapMarkerChange").ClickAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-marker-body"));
+		return cut;
+	}
+
+	private static AngleSharp.Dom.IElement DialogButton(IRenderedComponent<Bunit.Rendering.ContainerFragment> cut, string label) =>
+		cut.FindAll(".map-marker-dialog button").First(button => button.TextContent.Trim() == label);
+
+	[Test]
+	public async Task TheMarkerStandsOnTheReadersOwnRoom()
+	{
+		Arrange();
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+
+		cut.WaitForAssertion(() => cut.Find(".map-marker"));
+		await Assert.That(cut.FindAll(".map-marker").Count).IsEqualTo(1);
+		await Assert.That(cut.Find(".map-marker").GetAttribute("aria-hidden")).IsEqualTo("true").Because("the room says in words that the reader is in it");
+	}
+
+	[Test]
+	public async Task AnImageIsKeptAsTheMarker()
+	{
+		_api.KeepsPreferences = true;
+		var cut = await ChoosingAMarkerAsync(new("https://example.com/me.gif", 1.5) { Address = "https://example.com/me.gif" });
+
+		await DialogButton(cut, "Save").ClickAsync();
+
+		cut.WaitForAssertion(() => { if (cut.FindAll(".map-marker-body").Count > 0) throw new InvalidOperationException("still open"); });
+		await Assert.That(_api.Preferred.Single()).Contains("\"marker\":\"https://example.com/me.gif\"").And.Contains("\"marker_size\":1.5");
+	}
+
+	[Test]
+	public async Task GoingBackToTheCrystalEmptiesTheMarker()
+	{
+		_api.KeepsPreferences = true;
+		var cut = await ChoosingAMarkerAsync(new("https://example.com/me.gif", 1));
+
+		await DialogButton(cut, "NavMapMarkerCrystal").ClickAsync();
+		await DialogButton(cut, "Save").ClickAsync();
+
+		cut.WaitForAssertion(() => { if (_api.Preferred.Count == 0) throw new InvalidOperationException("not kept"); });
+		await Assert.That(_api.Preferred.Single()).Contains("\"marker\":\"\"");
+	}
+
+	[Test]
+	public async Task AMarkerThatIsNotKeptSaysSoAndLeavesTheDialogOpen()
+	{
+		var cut = await ChoosingAMarkerAsync(null);
+
+		await DialogButton(cut, "Save").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find(".map-marker-problem"));
+		await Assert.That(cut.Find(".map-marker-problem").TextContent).Contains("NavMapMarkerFailed");
+	}
+
+	[Test]
+	[Arguments("javascript://alert")]
+	[Arguments("ftp://example.com/me.gif")]
+	public async Task AnAddressThePortalDoesNotShowCannotBeKept(string address)
+	{
+		var cut = await ChoosingAMarkerAsync(new(address, 1) { Address = address });
+
+		await Assert.That(DialogButton(cut, "Save").HasAttribute("disabled")).IsTrue();
+		await Assert.That(cut.Find("#map-marker-file-note").TextContent).Contains("NavMapMarkerAddress");
+	}
+
+	[Test]
+	public async Task ATileSetPictureNobodyInstalledIsNamed()
+	{
+		var cut = await ChoosingAMarkerAsync(new("gone/set/tree", 1));
+
+		await Assert.That(cut.Find(".map-marker-problem").TextContent).Contains("NavMapMarkerMissing(gone/set/tree)");
 	}
 
 	[Test]

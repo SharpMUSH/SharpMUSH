@@ -11580,4 +11580,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Cofnij: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Zmień swój znacznik</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Twój znacznik na mapach</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Ten obrazek pokazuje na każdej mapie, gdzie jest twoja postać. Widzisz go tylko ty.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Kryształ</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Obrazek z zestawu kafelków</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Plik obrazu</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF lub WebP. Animowany GIF lub WebP porusza się na mapie. Najlepiej wygląda obraz z przezroczystym tłem.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Podgląd twojego znacznika</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Żaden zainstalowany zestaw kafelków nie ma obrazka {0}. Dopóki nie wybierzesz innego, widać kryształ.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Adres musi zaczynać się od / lub https:// i mieć najwyżej 400 znaków.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Twój znacznik nie został zapisany: {0}</value>
+  </data>
 </root>

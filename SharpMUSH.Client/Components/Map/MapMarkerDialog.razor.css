@@ -1,0 +1,39 @@
+.map-marker-body {
+	display: grid;
+	gap: var(--space-4);
+	min-width: 0;
+}
+
+.map-marker-body p {
+	margin: 0;
+	color: var(--text-dim);
+}
+
+.map-marker-top {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-4);
+}
+
+.map-marker-preview {
+	position: relative;
+	flex: none;
+	width: 208px;
+	height: 208px;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	background: var(--surface-2);
+}
+
+.map-marker-choice {
+	display: grid;
+	flex: 1 1 14rem;
+	align-content: start;
+	gap: var(--space-3);
+	min-width: 0;
+}
+
+.map-marker-body .map-marker-problem {
+	color: var(--danger);
+}

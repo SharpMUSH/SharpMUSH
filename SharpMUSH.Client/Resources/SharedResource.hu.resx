@@ -11580,4 +11580,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Visszavonás: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Saját jelölő módosítása</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>A saját jelölőd a térképeken</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Ez a kép mutatja minden térképen, hol van a karaktered. Csak te látod.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Kristály</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Kép egy csempekészletből</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Képfájl</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF vagy WebP. Az animált GIF vagy WebP mozog a térképen. Az átlátszó hátterű kép mutat a legjobban.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>A jelölőd előnézete</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Egyik telepített csempekészletben sincs {0} kép. Amíg másikat nem választasz, a kristály látszik.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>A cím / vagy https:// kezdetű lehet, és legfeljebb 400 karakter.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>A jelölőd nem lett mentve: {0}</value>
+  </data>
 </root>

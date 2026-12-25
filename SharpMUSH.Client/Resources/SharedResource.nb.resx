@@ -11580,4 +11580,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Angre: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Endre markøren din</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Markøren din på kart</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Bildet viser hvor figuren din er på alle kart. Bare du ser det.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Krystall</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Bilde fra et flissett</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Bildefil</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF eller WebP. En animert GIF eller WebP spilles av på kartet. Et bilde med gjennomsiktig bakgrunn ser best ut.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Forhåndsvisning av markøren din</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Ingen installerte flissett har bildet {0}. Krystallen vises til du velger et annet.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Adressen må begynne med / eller https:// og ha høyst 400 tegn.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Markøren din ble ikke lagret: {0}</value>
+  </data>
 </root>

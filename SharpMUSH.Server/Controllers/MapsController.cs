@@ -9,6 +9,7 @@ using SharpMUSH.Library;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Server.Authentication;
@@ -28,6 +29,7 @@ namespace SharpMUSH.Server.Controllers;
 ///   POST api/maps/{dbref}/effects — how the effects a builder is trying lie over those pictures
 ///   GET api/maps/route/{dbref} — the way from where the character stands to a room, across maps
 ///   GET api/maps/views    — the views plugins add to the page (the <c>engine/map-view</c> slot)
+///   GET api/maps/marker?picture=&amp;size= — the picture that marks the character's own room, or how another would look
 ///   GET api/maps/here     — where the character stands, and the map that is on
 ///   GET api/maps/description/{dbref} — the attribute a look shows as a room's description to the character
 ///
@@ -78,10 +80,11 @@ public class MapsController(
 		{
 			MapDto { CanEdit: true } map => Ok(map with
 			{
+				Marker = await pictures.MarkerAsync(viewer),
 				BuildsLeft = await BuildingHelpers.BuildsLeftAsync(mediator, configuration, viewer),
 				Tiles = map.Tiles is { } set ? set with { PackageEffects = await effects.PackagesAsync() } : null,
 			}),
-			MapDto map => Ok(map),
+			MapDto map => Ok(map with { Marker = await pictures.MarkerAsync(viewer) }),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see."))
 		};
 	}
@@ -205,6 +208,18 @@ public class MapsController(
 		{
 			return null;
 		}
+	}
+
+	/// <summary>
+	/// The marker <paramref name="picture"/> makes at <paramref name="size"/>, to look at before choosing it, or without them
+	/// the one the character has. The choice itself is the preference group <see cref="MapPreferences.GroupId"/>.
+	/// </summary>
+	[HttpGet("marker")]
+	public async Task<IActionResult> GetMarker([FromQuery] string? picture, [FromQuery] double size = 1, CancellationToken ct = default)
+	{
+		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
+		Response.Headers.CacheControl = "no-store";
+		return Ok(picture is null ? await pictures.MarkerAsync(viewer) : await pictures.MarkerAsync(picture, size));
 	}
 
 	[HttpGet("here")]

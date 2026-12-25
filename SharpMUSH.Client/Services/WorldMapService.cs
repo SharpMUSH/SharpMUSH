@@ -5,7 +5,7 @@ using SharpMUSH.Library.Models.Portal.Setup;
 namespace SharpMUSH.Client.Services;
 
 /// <summary>
-/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/{dbref}/seen</c>, <c>GET api/maps/{dbref}/pictures</c>, <c>GET api/tile-maps</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
+/// The World map's reads (<c>GET api/maps</c>, <c>GET api/maps/{dbref}</c>, <c>GET api/maps/{dbref}/cells</c>, <c>GET api/maps/{dbref}/seen</c>, <c>GET api/maps/{dbref}/pictures</c>, <c>GET api/tile-maps</c>, <c>GET api/maps/route/{dbref}</c>, <c>GET api/maps/views</c>, <c>GET api/maps/marker</c>, <c>GET api/maps/here</c>, <c>GET api/maps/description/{dbref}</c>), as the acting character. Nothing is kept:
 /// a builder's change shows on the next read.
 /// </summary>
 public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoService? serverInfo = null)
@@ -78,6 +78,11 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 			List<MapViewDto> views => (IReadOnlyList<MapViewDto>)views,
 			ApiFailure failure => failure,
 		};
+
+	/// <summary>How a marker for the character's own room would look: a tile set's picture, or empty for the crystal.</summary>
+	public Task<ApiResult<MapMarkerDto>> MarkerAsync(string picture, double size)
+		=> Client.GetFeatureApiAsync<MapMarkerDto>(serverInfo, GameFeatures.WorldMap,
+			string.Create(System.Globalization.CultureInfo.InvariantCulture, $"api/maps/marker?picture={Uri.EscapeDataString(picture)}&size={size}"), "The server returned no marker.");
 
 	public Task<ApiResult<MapHereDto>> HereAsync()
 		=> Client.GetFeatureApiAsync<MapHereDto>(serverInfo, GameFeatures.WorldMap, "api/maps/here", "The server returned no location.");
