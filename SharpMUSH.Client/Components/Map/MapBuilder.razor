@@ -694,6 +694,12 @@
                 {
                     <MapRoomTile Plan="Plan" Rooms="[room.Room]" Tiles="tiles" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
                 }
+                @if (Plan.Map.Rooms.Any(stored => stored.Id == room.Room.Id))
+                {
+                    <MapFold Folds="_roomFolds" Name="sign" Title="@Loc["NavMapSign"]">
+                        <MapRoomSign Plan="Plan" Room="room.Room" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
+                    </MapFold>
+                }
                 @if (!Layout.IsGraph && room.Placed)
                 {
                     <div class="map-builder-row">

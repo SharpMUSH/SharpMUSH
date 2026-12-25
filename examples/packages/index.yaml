@@ -92,7 +92,7 @@ packages:
     description: Registers the chargen-jobs topic with +help (requires chargen-jobs and plus-help)
   - path: scene/
     package: scene
-    version: 1.32.4
+    version: 1.32.5
     description: Scene Logger — pose/say/semipose capture + the +scene/* player verbs (bundled default)
   - path: plus-help/
     name: "+help"
@@ -694,8 +694,13 @@ packages:
   - path: world-map/
     name: World map
     package: world-map
-    version: 1.5.1
+    version: 1.6.0
     description: The World map, in the portal and in the game with +map — maps marked with MAP`KIND, each drawn from the rooms zoned to it, as a coordinate grid, by compass exits, or as a free graph
+  - path: scene-map/
+    name: Scenes on the World map
+    package: scene-map
+    version: 1.0.0
+    description: Puts a sign on each room of a World map where a scene is running, linked to the scene (requires scene and world-map)
   - path: world-map-help/
     name: World map help
     package: world-map-help

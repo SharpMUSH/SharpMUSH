@@ -1,0 +1,61 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* What a room offers, each with the page it opens, and who is in it, each a link to their profile. *@
+@if (Marks.Count > 0)
+{
+    <ul class="map-offers" aria-label="@Loc["NavMapOffers"]">
+        @foreach (var mark in Marks)
+        {
+            <li style="@MapLegendStyle.Style(mark.Tone)">
+                <span class="map-offer-icon" aria-hidden="true">
+                    @if (MapLegendStyle.Glyph(mark.Icon) is { } glyph)
+                    {
+                        @glyph
+                    }
+                    else
+                    {
+                        <MudIcon Icon="@(MapLegendStyle.Svg(mark.Icon) ?? MapLegendStyle.Svg(MapLegendStyle.PlainSign))" Size="Size.Small" />
+                    }
+                </span>
+                @if (mark.Link is { } link)
+                {
+                    <a href="@link">@mark.Label</a>
+                }
+                else
+                {
+                    @mark.Label
+                }
+            </li>
+        }
+    </ul>
+}
+@if (People.Where(person => !person.Faded).ToList() is { Count: > 0 } present)
+{
+    @Those(present, Loc["NavMapHereNow"].Value, null)
+}
+@if (People.Where(person => person.Faded).ToList() is { Count: > 0 } faded)
+{
+    @Those(faded, Loc["NavMapInAnotherReality"].Value, "map-people-list--faded")
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MapMarkDto> Marks { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<MapPersonDto> People { get; set; } = [];
+
+    private static RenderFragment Those(IReadOnlyList<MapPersonDto> people, string title, string? style) => __builder =>
+    {
+        <div class="map-people-list @style">
+            <h3 class="map-people-title">@title</h3>
+            <ul aria-label="@title">
+                @foreach (var person in people)
+                {
+                    <li @key="person.Id">
+                        <CharacterAvatar Name="@person.Name" Character="@person.Id" Class="map-people-picture" />
+                        <a href="@($"/character/{Uri.EscapeDataString(person.Name)}")">@person.Name</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    };
+}

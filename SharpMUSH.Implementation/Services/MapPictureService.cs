@@ -29,8 +29,7 @@ public sealed partial class MapPictureService(
 	MapPictureStore store,
 	IAttributeService attributes,
 	MapEffectCatalog catalog,
-	Lazy<IMUSHCodeParser> parser,
-	IOptionsWrapper<SharpMUSHOptions> options,
+	MapSoftcode softcode,
 	ILogger<MapPictureService> logger)
 {
 	/// <summary>The width and height of a picture's frame, in pixels.</summary>
@@ -200,8 +199,7 @@ public sealed partial class MapPictureService(
 		foreach (var (package, holder, attribute) in await catalog.FillersAsync(ct))
 		{
 			if (map.Effects.Any(effect => effect.Id == package)) continue;
-			var given = await EvaluateAsync(holder, viewer, attribute, level.ToString(CultureInfo.InvariantCulture), map.Map.Object().DBRef.ToString());
-			if (string.IsNullOrWhiteSpace(given)) continue;
+			if (await softcode.EvaluateAsync(holder, viewer, attribute, level.ToString(CultureInfo.InvariantCulture), map.Map.Object().DBRef.ToString()) is not string { Length: > 0 } given) continue;
 			switch (MapEffectSpec.ReadSome(given, kinds))
 			{
 				case IReadOnlyList<MapEffectSpec> put: effects.AddRange(put.Where(spec => spec.Levels?.Holds(level) ?? true).Take(MapEffectSpec.Most - effects.Count)); break;
@@ -212,7 +210,7 @@ public sealed partial class MapPictureService(
 		foreach (var effect in map.Effects)
 		{
 			var text = MapEffectSpec.IsWritten(effect.Text) ? effect.Text
-				: effect.Stored ? await EvaluateAsync(effect.Holder, viewer, effect.Attribute, level.ToString(CultureInfo.InvariantCulture)) : null;
+				: effect.Stored && await softcode.EvaluateAsync(effect.Holder, viewer, effect.Attribute, level.ToString(CultureInfo.InvariantCulture)) is string given ? given : null;
 			if (text is not null && MapEffectSpec.Read(text, kinds) is MapEffectSpec spec && (spec.Levels?.Holds(level) ?? true)) effects.Add(spec);
 		}
 
@@ -529,52 +527,7 @@ public sealed partial class MapPictureService(
 	private async Task<string> PaletteAsync(TiledMap map, List<MapPaletteDto> palettes, AnySharpObject viewer, int level)
 	{
 		if (map.PaletteFrom is not { } holder) return palettes[0].Id;
-		var asked = await EvaluateAsync(holder, viewer, map.PaletteAttribute, level.ToString(CultureInfo.InvariantCulture));
-		return palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase))?.Id ?? palettes[0].Id;
-	}
-
-	/// <summary>Set while an attribute of a map runs. One that asks for a picture of the map, with <c>mapimage()</c>, gets it without that map's attributes.</summary>
-	private static readonly AsyncLocal<bool> Evaluating = new();
-
-	/// <summary>What an attribute of a map gives, run as that map with the viewer as the enactor and <paramref name="arguments"/> as <c>%0</c> on; null when it fails or runs out of time.</summary>
-	private async Task<string?> EvaluateAsync(AnySharpObject holder, AnySharpObject viewer, string attribute, params string[] arguments)
-	{
-		if (Evaluating.Value) return null;
-		Evaluating.Value = true;
-		var executor = holder.Object().DBRef;
-		// When softcode asks for a picture, the attributes that run for it get only the time that softcode has left.
-		var left = ExecutionBudget.Current?.Remaining ?? TimeSpan.MaxValue;
-		var limit = options.CurrentValue.Limit.QueueEntryCpuTime is var most and > 0 ? TimeSpan.FromMilliseconds(most) : TimeSpan.MaxValue;
-		var given = left < limit ? left : limit;
-		using var budget = new ExecutionBudget(given == TimeSpan.MaxValue ? Timeout.InfiniteTimeSpan : given, ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None);
-		using var scope = budget.Enter();
-		try
-		{
-			var passed = arguments.Select((value, at) => (value, at))
-				.ToDictionary(argument => argument.at.ToString(CultureInfo.InvariantCulture), argument => new CallState(argument.value));
-			var context = parser.Value.FromState(ParserState.RootFor(executor) with
-			{
-				Enactor = viewer.Object().DBRef,
-				Caller = executor,
-				ExecutionBudget = budget,
-			});
-			var value = await attributes.EvaluateAttributeFunctionAsync(context, holder, holder, attribute, passed);
-			budget.ThrowIfExceeded();
-			return value.ToPlainText().Trim();
-		}
-		catch (OperationCanceledException) when (budget.IsExpired)
-		{
-			logger.LogWarning("{Attribute} on {Map} ran out of time", attribute, executor);
-		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
-		{
-			logger.LogWarning(exception, "{Attribute} on {Map} failed", attribute, executor);
-		}
-		finally
-		{
-			Evaluating.Value = false;
-		}
-
-		return null;
+		var asked = await softcode.EvaluateAsync(holder, viewer, map.PaletteAttribute, level.ToString(CultureInfo.InvariantCulture));
+		return asked is string id && palettes.Find(palette => string.Equals(palette.Id, id, StringComparison.OrdinalIgnoreCase)) is { } chosen ? chosen.Id : palettes[0].Id;
 	}
 }

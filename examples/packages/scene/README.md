@@ -31,5 +31,6 @@ associated with a scene.
 - `scene-config`
 - `scene-help`
 - `scene-here`
+- `scene-map`
 - `scene-rooms`
 - `scene-rooms-config`

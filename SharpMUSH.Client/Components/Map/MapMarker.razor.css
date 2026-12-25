@@ -4,3 +4,7 @@
 	height: 0;
 	pointer-events: none;
 }
+
+.map-marker--walks {
+	transition: left calc(var(--duration-enter) * 3) var(--ease-standard), top calc(var(--duration-enter) * 3) var(--ease-standard);
+}

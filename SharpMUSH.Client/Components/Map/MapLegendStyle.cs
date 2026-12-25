@@ -16,6 +16,9 @@ public static class MapLegendStyle
 	/// <summary>The icon names a legend may use, for the help and the builder.</summary>
 	public static IEnumerable<string> IconNames => MapIcons.All.Keys;
 
+	/// <summary>The icon of a sign that names none.</summary>
+	public const string PlainSign = "signpost";
+
 	/// <summary>The custom property a room of <paramref name="entry"/>'s kind carries, or null when it has no tone this portal knows.</summary>
 	public static string? Style(MapLegendDto? entry) => Style(entry?.Tone);
 

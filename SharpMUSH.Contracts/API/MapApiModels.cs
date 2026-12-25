@@ -171,7 +171,57 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 
 	/// <summary>Those of <see cref="People"/> who are not in the reality on show, whom the viewer perceives only through another.</summary>
 	public IReadOnlyList<string> Faded { get; init; } = [];
+
+	/// <summary>The same players as <see cref="People"/>, each with who they are, by name.</summary>
+	public IReadOnlyList<MapPersonDto> Figures { get; init; } = [];
+
+	/// <summary>What the room offers: its own <c>MAP`MARK</c>, then what packages mark it with.</summary>
+	public IReadOnlyList<MapMarkDto> Marks { get; init; } = [];
+
+	/// <summary>The room's own mark, from its <c>MAP`MARK</c>; null when it has none.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public MapMarkDto? Sign => Marks.FirstOrDefault(mark => mark.Package is null);
 }
+
+/// <summary>A connected player on a map.</summary>
+/// <param name="Id">Their objid.</param>
+public sealed record MapPersonDto(string Id, string Name)
+{
+	/// <summary>They are not in the reality on show: the viewer perceives them only through another.</summary>
+	public bool Faded { get; init; }
+
+	/// <summary>They are the viewer.</summary>
+	public bool You { get; init; }
+}
+
+/// <summary>Something a room offers, such as a shop or a running scene, shown as a sign on it.</summary>
+/// <param name="Label">What it is, in a few words.</param>
+public sealed record MapMarkDto(string Label)
+{
+	public const int MaxLabel = 80;
+
+	/// <summary>An icon's name, or a character or two; null for a plain sign.</summary>
+	public string? Icon { get; init; }
+
+	/// <summary>A <c>tone()</c> colour's name; null when unset.</summary>
+	public string? Tone { get; init; }
+
+	/// <summary>The portal page it opens, as a path; null for none.</summary>
+	public string? Link { get; init; }
+
+	/// <summary>The package that marks the room with it; null for the room's own.</summary>
+	public string? Package { get; init; }
+}
+
+/// <summary>What changes on a map while its rooms stay as they are: who is where, and what packages mark rooms with (<c>GET api/maps/{dbref}/now</c>).</summary>
+/// <param name="Here">The viewer's room, when it is on this map.</param>
+/// <param name="Rooms">The rooms with anyone in them or a package's mark on them. Every other room has neither.</param>
+public sealed record MapNowDto(string? Here, IReadOnlyList<MapRoomNowDto> Rooms);
+
+/// <param name="Id">The room's dbref.</param>
+/// <param name="People">As <see cref="MapRoomDto.Figures"/>.</param>
+/// <param name="Marks">What packages mark the room with. Its own mark is only in <see cref="MapRoomDto.Marks"/>.</param>
+public sealed record MapRoomNowDto(string Id, IReadOnlyList<MapPersonDto> People, IReadOnlyList<MapMarkDto> Marks);
 
 /// <summary>How a map draws the rooms of one kind.</summary>
 /// <param name="Type">The kind, as a room's <c>ENVIRONMENT</c> names it, in lower case.</param>

@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, pe nicio hartă</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Aici acum: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Realitate</value>
   </data>
@@ -12107,6 +12104,42 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Locuri legate</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Firmă</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>O firmă pe hartă le arată jucătorilor ce oferă această cameră, de exemplu un magazin sau un han.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Textul de pe firmă</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Brutărie</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Pune firma {1} pe {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Scoate firma de pe {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Ce oferă această cameră</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Aici acum</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>În altă realitate</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Hartă</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Nu sunteți pe nicio hartă.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Deschideți harta lumii</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Setul de dale {0} desenează camera după tipul ei. Pentru a desena o cameră altfel, alegeți ceva la „{1}”.</value>

@@ -139,7 +139,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>A pier with two sailors on it, and a ladder down to a room on no map.</summary>
 	public static readonly MapDto PierMap = new(new("#58", "Pier", MapKinds.Coordinates, null), null,
-		[new("#83", "Pier head", [0, 0, 0], null) { People = ["Ada", "Bram"] }],
+		[new("#83", "Pier head", [0, 0, 0], null) { Figures = [new("#7:1", "Ada"), new("#8:1", "Bram")], Marks = [new("Chandlery") { Icon = "shop", Tone = "green" }] }],
 		[new("#34", "Ladder", [], "#83", "#84", null) { DestinationName = "Boat" }], null, Truncated: false);
 
 	/// <summary>Wilds whose places a map source stores, 41 cells a side over two levels, with one room standing at the middle.</summary>
@@ -192,7 +192,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public static MapDto MoorMap(string? reality) => WildsMap with
 	{
 		Map = new("#66", "Moor", MapKinds.Coordinates, null),
-		Rooms = [new("#85", "Camp", [0, 0, 0], null) { People = ["Ada", "Bram"], Faded = reality == "umbra" ? ["Ada"] : ["Bram"] }],
+		Rooms = [new("#85", "Camp", [0, 0, 0], null) { Figures = [new("#7:1", "Ada") { Faded = reality == "umbra" }, new("#8:1", "Bram") { Faded = reality != "umbra" }] }],
 		Legend = reality == "umbra" ? [new("forest", "Spirit wood", "purple", "forest"), new("mire", "Mire", "green", "~")] : WildsMap.Legend,
 		Realities = [new("normal", "normal"), new("umbra", "The Umbra"), new("dream", "The Dreaming")],
 		Reality = reality,
@@ -297,6 +297,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>What <c>api/maps/50</c> answers in place of the harbour, once the sailor walked.</summary>
 	public MapDto? HarbourNow { get; set; }
 
+	/// <summary>Who is where in the harbour; the server fails while null.</summary>
+	public MapNowDto? Now { get; set; }
+
 	protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 	{
 		var path = request.RequestUri!.AbsolutePath.TrimStart('/');
@@ -342,6 +345,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 			HttpResponseMessage Answered(PortalCommandBatchResponse response) => AnswersLost-- > 0 ? throw new HttpRequestException("The connection was closed.") : Json(response);
 		}
+		if (path == "api/maps/50/now") return Now is { } now ? Json(now) : new(HttpStatusCode.InternalServerError);
 		if (path == "api/maps/55" && WorksFail) return new(HttpStatusCode.InternalServerError);
 		if (path == "api/maps/62/cells")
 		{
@@ -552,6 +556,75 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(nav.Uri).EndsWith("/map/50");
 	}
 
+	/// <summary>Lets the waits of a page be over when a test says so.</summary>
+	private sealed class HeldTime : TimeProvider
+	{
+		private readonly List<(TimerCallback Callback, object? State)> _timers = [];
+
+		public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+		{
+			lock (_timers) _timers.Add((callback, state));
+			return Substitute.For<ITimer>();
+		}
+
+		public void Pass()
+		{
+			List<(TimerCallback Callback, object? State)> due;
+			lock (_timers) due = [.. _timers];
+			foreach (var (callback, state) in due) callback(state);
+		}
+	}
+
+	[Test]
+	public async Task PeopleAreSeenWalkingWhileTheMapStaysOpen()
+	{
+		_api.Now = new("#10", [new("#10", [new("#5:100", "Sailor") { You = true }, new("#7:1", "Ada")], []), new("#13", [], [new("Regatta") { Link = "/scenes/4", Package = "scene-map" }])]);
+		Arrange();
+		var time = new HeldTime();
+		Services.AddSingleton<TimeProvider>(time);
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		await Assert.That(cut.FindAll(".map-person")).IsEmpty();
+
+		time.Pass();
+		cut.WaitForAssertion(() => cut.Find(".map-person"));
+		await Assert.That(cut.FindAll(".map-person").Select(person => person.TextContent.Trim())).IsEquivalentTo(["AAda"]).Because("the marker stands for the reader");
+		await Assert.That(cut.FindAll(".map-sign")).Count().IsEqualTo(1);
+		var stood = cut.Find(".map-person").GetAttribute("style");
+
+		_api.Now = new("#10", [new("#11", [new("#7:1", "Ada")], [])]);
+		time.Pass();
+		cut.WaitForState(() => cut.Find(".map-person").GetAttribute("style") != stood);
+		await Assert.That(cut.FindAll(".map-sign")).IsEmpty();
+		await Assert.That(cut.FindAll(".map-people--still")).IsEmpty().Because("she is seen walking there");
+
+		_api.Now = null;
+		time.Pass();
+		await Assert.That(cut.FindAll(".map-person")).Count().IsEqualTo(1).Because("one answer that fails changes nothing");
+	}
+
+	[Test]
+	public async Task ARoomMadeOnAMapTheReaderOnlyLooksAtLeavesThemThere()
+	{
+		_api.HarbourNow = WorldMapApiHandler.HarbourMap with { Here = null };
+		Arrange();
+		_api.Here = new("#20", "Square", WorldMapApiHandler.City);
+		var time = new HeldTime();
+		Services.AddSingleton<TimeProvider>(time);
+		var nav = Services.GetRequiredService<NavigationManager>();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-room"));
+		var address = nav.Uri;
+
+		_api.HarbourNow = _api.HarbourNow with { Rooms = [.. _api.HarbourNow.Rooms, new("#14", "Pier", [1, 0, 0], null) { Figures = [new("#7:1", "Ada")] }] };
+		_api.Now = new(null, [new("#14", [new("#7:1", "Ada")], [])]);
+		time.Pass();
+
+		cut.WaitForAssertion(() => cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Pier")));
+		await Assert.That(cut.FindAll(".map-person")).Count().IsEqualTo(1);
+		await Assert.That(nav.Uri).IsEqualTo(address).Because("the reader chose this map, and their character stands on another");
+	}
+
 	/// <summary>The page on the harbour works, with the marker dialog open from the reader's own room.</summary>
 	private async Task<IRenderedComponent<Bunit.Rendering.ContainerFragment>> ChoosingAMarkerAsync(MapMarkerDto? marker)
 	{
@@ -714,9 +787,10 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		cut.WaitForAssertion(() => cut.Find(".map-room-desc"));
 		await Assert.That(cut.Find(".map-room-desc").TextContent).IsEqualTo("Planks, tar\nand gulls.");
-		await Assert.That(cut.Find(".map-room-people").TextContent).IsEqualTo("NavMapPeopleHere(Ada, Bram)");
-		await Assert.That(cut.Find(".map-room-count").TextContent.Trim()).IsEqualTo("2");
-		await Assert.That(cut.Find(".map-room").GetAttribute("aria-label")).IsEqualTo("Pier head, NavMapPeopleCount(2)");
+		await Assert.That(cut.FindAll(".map-people-list a").Select(link => link.GetAttribute("href"))).IsEquivalentTo(["/character/Ada", "/character/Bram"]);
+		await Assert.That(cut.Find(".map-offers").TextContent.Trim()).IsEqualTo("Chandlery");
+		await Assert.That(cut.FindAll(".map-person")).Count().IsEqualTo(2);
+		await Assert.That(cut.Find(".map-room").GetAttribute("aria-label")).IsEqualTo("Pier head, Chandlery, NavMapPeopleCount(2)");
 		await Assert.That(cut.Find(".map-exit-to--off").TextContent).IsEqualTo("NavMapOffMap(Boat)");
 	}
 
@@ -850,12 +924,15 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-room--place").GetAttribute("aria-label")).IsEqualTo("Ford, Deep water, NavMapElsewhere(The Umbra)");
 		await Assert.That(cut.FindAll(".map-room").Single(room => room.TextContent.Contains("Camp")).GetAttribute("aria-label"))
 			.IsEqualTo("Camp, NavMapPeopleCount(1), NavMapPeopleElsewhere(1), NavMapYouAreHere");
-		await Assert.That(cut.FindAll(".map-room-people").Select(line => line.TextContent)).IsEquivalentTo(["NavMapPeopleHere(Ada)", "NavMapPeopleElsewhere(Bram)"]);
+		await Assert.That(cut.FindAll(".map-people-title").Select(line => line.TextContent)).IsEquivalentTo(["NavMapHereNow", "NavMapInAnotherReality"]);
+		await Assert.That(cut.Find(".map-people-list--faded a").TextContent).IsEqualTo("Bram");
+		await Assert.That(cut.Find(".map-person--faded .map-person-name").TextContent).IsEqualTo("Bram");
 
 		await RealityChip(cut, "The Umbra").ClickAsync();
 
 		cut.WaitForAssertion(() => cut.FindAll(".map-legend li").Single(kind => kind.TextContent.Contains("Mire")));
 		await Assert.That(cut.Find(".map-legend").TextContent).Contains("Spirit wood");
+		await Assert.That(cut.Find(".map-person--faded .map-person-name").TextContent).IsEqualTo("Ada").Because("the umbra is Bram's");
 		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
 		await Assert.That(cut.Find(".map-room--selected").TextContent).Contains("Camp").Because("what was chosen stays chosen");
 		await Assert.That(_api.MoorAsked[^2..]).IsEquivalentTo(["66?reality=umbra", "66/cells?level=0&left=-16&bottom=-16&right=16&top=16&reality=umbra"]);

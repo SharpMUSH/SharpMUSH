@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Mediator;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library;
@@ -53,6 +54,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 
 	/// <summary>What a tile set draws a room as on a map of rooms: the id of one of its grounds, or a picture (<see cref="TilePictureName"/>).</summary>
 	public const string TileAttribute = "MAP`TILE";
+
+	/// <summary>What a room offers, such as a shop: the words on its sign. Its <c>ICON</c> and <c>TONE</c> leaves say how the sign looks.</summary>
+	public const string MarkAttribute = "MAP`MARK";
 
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
@@ -201,6 +205,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 					: null,
 				Tile = land is null && await OwnValueAsync(room, room, TileAttribute) is { Length: > 0 } tile ? tile.Trim().ToLowerInvariant() : null,
 				Picture = placesOnly ? null : await PictureAsync(viewer, room),
+				Marks = !placesOnly && await MarkAsync(room) is { } mark ? [mark] : [],
 			}));
 		}
 
@@ -223,8 +228,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		rooms = [.. rooms.Select(entry => people.TryGetValue(entry.Room.Object().DBRef.Number, out var here)
 			? (entry.Room, entry.Dto with
 			{
-				People = [.. here.Select(person => person.Name).Order(StringComparer.OrdinalIgnoreCase)],
-				Faded = [.. here.Where(person => person.Faded).Select(person => person.Name).Order(StringComparer.OrdinalIgnoreCase)],
+				People = [.. here.Select(person => person.Name)],
+				Faded = [.. here.Where(person => person.Faded).Select(person => person.Name)],
+				Figures = here,
 			})
 			: entry)];
 		var exits = new List<MapExitDto>();
@@ -645,9 +651,24 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <c>WHO</c>, unless they may examine them. At most <see cref="MaxPeople"/> players are looked at. One who is not in
 	/// reality <paramref name="shown"/> is faded.
 	/// </summary>
-	private async Task<Dictionary<int, List<(string Name, bool Faded)>>> PeopleAsync(AnySharpObject viewer, HashSet<int> rooms, string? shown, CancellationToken ct)
+	private async Task<Dictionary<int, IReadOnlyList<MapPersonDto>>> PeopleAsync(AnySharpObject viewer, HashSet<int> rooms, string? shown, CancellationToken ct)
 	{
-		var people = new Dictionary<int, List<(string Name, bool Faded)>>();
+		var people = new List<(int Room, MapPersonDto Person)>();
+		await foreach (var (player, at) in ConnectedAsync(ct))
+		{
+			var room = at.Object().DBRef.Number;
+			if (rooms.Contains(room) && await PersonAsync(viewer, player, shown, ct) is { } person) people.Add((room, person));
+		}
+		return ByRoom(people);
+	}
+
+	private static Dictionary<int, IReadOnlyList<MapPersonDto>> ByRoom(IEnumerable<(int Room, MapPersonDto Person)> people) =>
+		people.GroupBy(entry => entry.Room, entry => entry.Person).ToDictionary(room => room.Key,
+			room => (IReadOnlyList<MapPersonDto>)[.. room.OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase).ThenBy(person => person.Id, StringComparer.Ordinal)]);
+
+	/// <summary>The players logged in, and the room each is in. At most <see cref="MaxPeople"/>.</summary>
+	private async IAsyncEnumerable<(AnySharpObject Player, AnySharpObject Room)> ConnectedAsync([EnumeratorCancellation] CancellationToken ct)
+	{
 		var players = connections.GetAll()
 			.Where(connection => connection.Ref is not null && connection.State == IConnectionService.ConnectionState.LoggedIn)
 			.Select(connection => connection.Ref!.Value.Number)
@@ -656,13 +677,87 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		await foreach (var number in players.WithCancellation(ct))
 		{
 			if (await mediator.Send(new GetObjectNodeQuery(new DBRef(number)), ct) is not AnySharpObject { IsPlayer: true } player) continue;
-			var room = (await player.Where()).Object().DBRef.Number;
-			if (!rooms.Contains(room) || !await permissions.CanLocate(viewer, player) || !await permissions.CanSee(viewer, player)) continue;
-			if (await connections.IsPlayerHiddenAsync(player.Object().DBRef) && !await permissions.CanExamine(viewer, player)) continue;
-			if (!people.TryGetValue(room, out var here)) people[room] = here = [];
-			here.Add((player.Object().Name, shown is not null && layers is not null && !(await layers.TransmittedAsync(player.Object().DBRef, ct)).Contains(shown)));
+			yield return (player, (await player.Where()).WithExitOption());
 		}
-		return people;
+	}
+
+	/// <summary><paramref name="player"/> as <paramref name="viewer"/> may know of them; null when they may not know where they are.</summary>
+	private async Task<MapPersonDto?> PersonAsync(AnySharpObject viewer, AnySharpObject player, string? shown, CancellationToken ct)
+	{
+		if (!await permissions.CanLocate(viewer, player) || !await permissions.CanSee(viewer, player)) return null;
+		var id = player.Object().DBRef;
+		if (await connections.IsPlayerHiddenAsync(id) && !await permissions.CanExamine(viewer, player)) return null;
+		return new(id.ToString(), player.Object().Name)
+		{
+			You = id.Number == viewer.Object().DBRef.Number,
+			Faded = shown is not null && layers is not null && !(await layers.TransmittedAsync(id, ct)).Contains(shown),
+		};
+	}
+
+	/// <summary>What <paramref name="room"/>'s own <see cref="MarkAttribute"/> says it offers; null when it says nothing.</summary>
+	private async Task<MapMarkDto?> MarkAsync(AnySharpObject room)
+	{
+		var (label, icon) = (await OwnValueAsync(room, room, MarkAttribute), await OwnValueAsync(room, room, $"{MarkAttribute}`ICON"));
+		if (label.Length == 0) label = icon;
+		if (label.Length == 0) return null;
+		var tone = await OwnValueAsync(room, room, $"{MarkAttribute}`TONE");
+		return new(label.Length > MapMarkDto.MaxLabel ? label[..MapMarkDto.MaxLabel] : label)
+		{
+			Icon = icon.Length > 0 ? icon : null,
+			Tone = tone.Length > 0 ? tone : null,
+		};
+	}
+
+	/// <summary>
+	/// Who is where on map <paramref name="number"/>, and which of <paramref name="marks"/> are on rooms <paramref name="viewer"/> may see
+	/// there, without reading the rest of the map. NotFound when it is no map they may see.
+	/// </summary>
+	/// <param name="marks">What packages mark rooms with, by room.</param>
+	/// <param name="asked">The reality the map is drawn in, as <see cref="ReadAsync"/> has it.</param>
+	public async Task<Found<MapNowDto>> NowAsync(AnySharpObject viewer, int number, IReadOnlyDictionary<int, IReadOnlyList<MapMarkDto>> marks, CancellationToken ct, string? asked = null)
+	{
+		if (await MapAsync(viewer, number, ct) is not { } map) return new NotFound();
+		var (shown, perceived) = await ChoiceAsync(viewer, map, asked, ct);
+		var land = await LandAsync(map, shown, ct);
+		var inSight = land is not null && await land.InSightAsync(viewer, perceived, ct) is IReadOnlySet<(int X, int Y, int Level)> now ? now : null;
+		var position = MapKinds.Parse(await OwnValueAsync(map, map, KindAttribute)) == MapKinds.Graph ? ImagePosition : Coordinates;
+		var standing = new Dictionary<int, (bool OnMap, bool InSight)>();
+
+		var people = new List<(int Room, MapPersonDto Person)>();
+		await foreach (var (player, at) in ConnectedAsync(ct))
+		{
+			if ((await StandingAsync(at)).InSight && await PersonAsync(viewer, player, shown, ct) is { } person) people.Add((at.Object().DBRef.Number, person));
+		}
+		var marked = new Dictionary<int, IReadOnlyList<MapMarkDto>>();
+		foreach (var (room, given) in marks)
+		{
+			if (await mediator.Send(new GetObjectNodeQuery(new DBRef(room)), ct) is AnySharpObject { IsRoom: true } at && (await StandingAsync(at)).OnMap) marked[room] = given;
+		}
+		var where = (await viewer.Where()).WithExitOption();
+		var here = where.Object().DBRef.Number;
+		var present = ByRoom(people);
+		return new MapNowDto((await StandingAsync(where)).OnMap ? $"#{here}" : null,
+			[.. present.Keys.Union(marked.Keys).Order().Select(room => new MapRoomNowDto($"#{room}", present.GetValueOrDefault(room) ?? [], marked.GetValueOrDefault(room) ?? []))]);
+
+		// Whether the map shows the viewer a room, and whether they see who is in it now.
+		async Task<(bool OnMap, bool InSight)> StandingAsync(AnySharpObject room)
+		{
+			var id = room.Object().DBRef.Number;
+			if (!standing.TryGetValue(id, out var known)) standing[id] = known = await StandsAsync(room);
+			return known;
+		}
+
+		async Task<(bool OnMap, bool InSight)> StandsAsync(AnySharpObject room)
+		{
+			if (!room.IsRoom || await room.Object().Zone.WithCancellation(ct) is not AnySharpObject zone || zone.Object().DBRef != map.Object().DBRef
+				|| !await VisibleAsync(viewer, room, ct)) return default;
+			if (land is null || Level(PlacePosition(await OwnValueAsync(room, room, PlaceAttribute), map)) is not { } place) return (true, true);
+			var hidden = await land.HiddenAsync(viewer, place.X, place.Y, place.Level, ct);
+			if (hidden && await NumbersAsync(room, room, position, ct) is null) return default;
+			// What a map keeps from characters who have not been there is kept here too.
+			if (await land.SeenAsync(viewer, hidden ? [] : [place], ct) is IReadOnlySet<(int X, int Y, int Level)> seen && !seen.Contains(place)) return default;
+			return (true, inSight is null || !hidden && inSight.Contains(place));
+		}
 	}
 
 	/// <summary>

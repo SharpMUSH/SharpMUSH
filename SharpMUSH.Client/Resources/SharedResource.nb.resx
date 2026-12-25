@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, på intet kart</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Her nå: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Virkelighet</value>
   </data>
@@ -12107,6 +12104,42 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Sammenkoblede steder</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Skilt</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Et skilt på kartet viser spillerne hva rommet tilbyr, for eksempel en butikk eller et vertshus.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Tekst på skiltet</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Bakeri</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Sett skiltet {1} på {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Fjern skiltet fra {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Hva rommet tilbyr</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Her nå</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>I en annen virkelighet</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Kart</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Du er ikke på et kart.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Åpne verdenskartet</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Flissettet {0} tegner rommet etter typen. Velg noe under «{1}» for å tegne et rom på en annen måte.</value>

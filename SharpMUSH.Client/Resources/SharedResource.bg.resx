@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, на никоя карта</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Тук сега: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Реалност</value>
   </data>
@@ -12107,6 +12104,42 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Свързани места</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Табела</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>Табелата на картата показва на играчите какво предлага тази стая, например магазин или хан.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>Текст на табелата</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Пекарна</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>Постави табела „{1}“ на {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Премахни табелата от {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Какво предлага тази стая</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Тук сега</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>В друга реалност</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Карта</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Не сте на карта.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Отваряне на картата на света</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Наборът плочки {0} рисува стаята според типа ѝ. За да нарисувате стая по друг начин, изберете нещо под „{1}“.</value>

@@ -353,6 +353,24 @@ span.map-room-icon {
 	font: 600 var(--text-sm)/1 var(--font-ui);
 }
 
+/* Over a town's pictures the count is a number alone, on a ground of its own to be read on: the rooms are small there. */
+.map-room--town .map-room-count {
+	right: auto;
+	left: 50%;
+	bottom: 0;
+	translate: -50% 40%;
+	justify-content: center;
+	min-width: 16px;
+	padding: var(--space-1) var(--space-2);
+	border-radius: 8px;
+	background: var(--surface);
+	font-size: var(--text-xs);
+}
+
+.map-room--town .map-room-count ::deep .mud-icon-root {
+	display: none;
+}
+
 .map-room-name {
 	font-weight: 600;
 }
@@ -573,6 +591,11 @@ span.map-room-icon {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* Below the names of the people in the room. */
+.map-room--town.map-room--peopled .map-room-name {
+	margin-top: var(--space-3);
 }
 
 .map-room--town.map-room--pin:is(:hover, :focus-visible, .map-room--selected) {

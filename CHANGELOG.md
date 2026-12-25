@@ -74,6 +74,12 @@ Two version numbers matter:
   with a switch between those the player sees, outlines places that differ in another, and fades people who are only
   there. Players walk in the realities they are present in. Map editing says which reality changes go to, `+map` and
   `mapdraw()` draw the one the player chose, and the world functions take `<map>/<reality>`. See `help world realities`.
+- The portal's maps show the connected players you may locate as their character's picture, and a picture walks when its
+  character moves to another room. Rooms can have a sign that says what they offer: ``MAP`MARK``, with ``MAP`MARK`ICON``
+  and ``MAP`MARK`TONE``, set in Edit map or by command. Packages put up signs through the slot `engine/map-mark`, and the
+  new `scene-map` package puts one on each room with a running scene, linked to it. A Map card on the Play page draws the
+  rooms around the character. A game that saved a Play layout of its own adds the card in the layout editor. See
+  `+help map people` and `+help map signs`.
 - Explored land on World maps. With ``MAP`EXPLORE`` set on it, a map shows each character only the places they have seen, in
   the portal and in the world functions. Places are marked as seen as characters walk. `@world/reveal`, `@world/forget` and
   `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit

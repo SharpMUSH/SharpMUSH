@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}, egyik térképen sem</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>Most itt: {0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>Valóság</value>
   </data>
@@ -12107,6 +12104,42 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>Összekötött helyek</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>Cégér</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>A térképen látható cégér megmutatja a játékosoknak, mit kínál ez a szoba, például egy boltot vagy fogadót.</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>A cégér szövege</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>Pékség</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>{1} cégér elhelyezése itt: {0}</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>Cégér eltávolítása innen: {0}</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>Mit kínál ez a szoba</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>Most itt</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>Másik valóságban</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>Térkép</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>Ön nincs térképen.</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>Világtérkép megnyitása</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>A(z) {0} csempekészlet a típusa szerint rajzolja meg a szobát. Ha másként szeretné megrajzoltatni, válasszon valamit a(z) „{1}” alatt.</value>

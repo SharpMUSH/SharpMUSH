@@ -179,14 +179,15 @@ public sealed class LayoutService(IHttpClientFactory httpClientFactory, ILogger<
 			},
 			SidebarsOff),
 
-		// README §5.6 / §7.4: Here, then Exits.
+		// README §5.6 / §7.4: Here, then Exits; then the map, while the game has maps.
 		LayoutScopes.Play => new LayoutConfiguration(
 			new Dictionary<WidgetZone, List<WidgetPlacement>>
 			{
 				[WidgetZone.RightSidebar] =
 				[
 					new WidgetPlacement("Here", 0, null),
-					new WidgetPlacement("Exits", 1, null)
+					new WidgetPlacement("Exits", 1, null),
+					new WidgetPlacement("Map", 2, null)
 				]
 			},
 			SidebarsOff),

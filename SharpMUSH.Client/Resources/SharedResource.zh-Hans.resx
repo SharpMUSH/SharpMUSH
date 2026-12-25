@@ -7327,9 +7327,6 @@
   <data name="NavMapOffMap" xml:space="preserve">
     <value>{0}（不在任何地图上）</value>
   </data>
-  <data name="NavMapPeopleHere" xml:space="preserve">
-    <value>此刻在这里：{0}</value>
-  </data>
   <data name="NavMapReality" xml:space="preserve">
     <value>现实</value>
   </data>
@@ -12107,6 +12104,42 @@
   </data>
   <data name="NavMapKindWays" xml:space="preserve">
     <value>相连的地点</value>
+  </data>
+  <data name="NavMapSign" xml:space="preserve">
+    <value>招牌</value>
+  </data>
+  <data name="NavMapSignHelp" xml:space="preserve">
+    <value>地图上的招牌告诉玩家这个房间提供什么，例如商店或旅店。</value>
+  </data>
+  <data name="NavMapSignText" xml:space="preserve">
+    <value>招牌文字</value>
+  </data>
+  <data name="NavMapSignExample" xml:space="preserve">
+    <value>面包店</value>
+  </data>
+  <data name="NavMapPlanRoomSign" xml:space="preserve">
+    <value>在 {0} 挂上招牌“{1}”</value>
+  </data>
+  <data name="NavMapPlanClearRoomSign" xml:space="preserve">
+    <value>移除 {0} 的招牌</value>
+  </data>
+  <data name="NavMapOffers" xml:space="preserve">
+    <value>这个房间提供什么</value>
+  </data>
+  <data name="NavMapHereNow" xml:space="preserve">
+    <value>此刻在这里</value>
+  </data>
+  <data name="NavMapInAnotherReality" xml:space="preserve">
+    <value>在另一个现实中</value>
+  </data>
+  <data name="LayWidgetMap" xml:space="preserve">
+    <value>地图</value>
+  </data>
+  <data name="WidMapNone" xml:space="preserve">
+    <value>您不在任何地图上。</value>
+  </data>
+  <data name="WidMapWhole" xml:space="preserve">
+    <value>打开世界地图</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>图块集“{0}”按房间类型绘制房间。要以其他方式绘制房间，请在“{1}”下选择。</value>
