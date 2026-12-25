@@ -2498,6 +2498,18 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task RoomsCanBeAddedOnTheMapTabWhileARoomIsChosen()
+	{
+		var cut = await EditWorksAsync();
+		await cut.Find(".map-room--here").ClickAsync();
+		await Assert.That(cut.FindAll("#map-tray-title")).IsEmpty();
+
+		await TabAsync(cut, "Map");
+
+		await Assert.That(cut.FindAll("#map-tray-title")).Count().IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task ChoosingAPlaceOpensItsFieldsExceptOnATabThatUsesThePlace()
 	{
 		Arrange();

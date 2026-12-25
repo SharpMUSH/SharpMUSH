@@ -124,7 +124,7 @@ Two version numbers matter:
 - Edit map has one bar with the number of changes waiting, **Discard changes** and **Review and apply**. It stays in view as
   the page scrolls. The controls beside the map are in tabs: Selection, Items, Land, Explored and Map. A name, a position, a
   size or a side joins the plan when you leave its field, without a button for each one. The Map tab has the map's settings
-  in sections that open and close: name and size, tile set and colours, light and weather, legend, and sight.
+  in sections that open and close, the rooms you can add, and what the checks found.
 - On a painted map drawn with pictures, a room is an outline, so the picture of its place stays visible.
 - The World map fits a hex map to the land painted on it, and zooms out far enough to show a large map whole on a phone.
 - The World map's 3D view is easier to read. What is chosen has a clean outline and a soft glow in the theme's accent,

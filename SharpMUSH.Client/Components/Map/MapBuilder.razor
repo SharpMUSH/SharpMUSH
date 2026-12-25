@@ -977,7 +977,10 @@
         return OnPlacing.InvokeAsync();
     }
 
-    /// <summary>The room or place chosen; before one is, what choosing does, the rooms that may be added, and what the checks found.</summary>
+    /// <summary>
+    /// The room or place chosen; before one is, what choosing does, the rooms that may be added, and what the checks found.
+    /// Those two are on the Map tab as well, where a choice doesn't take their place.
+    /// </summary>
     private RenderFragment Chosen() => __builder =>
     {
         if (Cell is var (placeX, placeY) && Layout.Space is not null)
@@ -1015,6 +1018,8 @@
                 @World()
             }
         </div>
+        @Tray()
+        @Checks()
     };
 
     // ---- world map ------------------------------------------------------------------------------------------------
