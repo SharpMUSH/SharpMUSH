@@ -886,13 +886,15 @@ public class WorldMapPageTests : TrackingBunitContext
 		Arrange();
 
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 
 		await Assert.That(_api.CellsAsked).IsEquivalentTo(["?level=0&left=-16&bottom=-16&right=16&top=16"])
 			.Because("the view starts on the camp, eight cells around it, and reads half as much again on each side");
-		await Assert.That(cut.FindAll("rect.map-place").Select(place => place.GetAttribute("style")))
-			.IsEquivalentTo(["--room-tone: var(--hue-green);", "--room-tone: var(--hue-blue);", "--room-tone: var(--hue-green);"]);
-		await Assert.That(cut.FindAll("rect.map-place-hatch")).Count().IsEqualTo(1);
+		await Assert.That(cut.FindAll("path.map-place").Select(place => place.GetAttribute("style")))
+			.IsEquivalentTo(["--room-tone: var(--hue-green);", "--room-tone: var(--hue-blue);"]).Because("places of one look are one shape");
+		await Assert.That(PlacesIn(cut, ".map-place[style*=hue-green]")).IsEqualTo(2);
+		await Assert.That(PlacesIn(cut, ".map-place[style*=hue-blue]")).IsEqualTo(1);
+		await Assert.That(PlacesIn(cut, ".map-place-hatch")).IsEqualTo(1);
 		await Assert.That(cut.FindAll("text.map-place-glyph").Select(glyph => glyph.TextContent)).IsEquivalentTo(["~"])
 			.Because("a named icon is drawn on a button, and only a place with something to say is one");
 		await Assert.That(cut.FindAll("line.map-wall").Count).IsEqualTo(2);
@@ -944,7 +946,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 
 		await Assert.That(cut.FindAll(".map-realities")).IsEmpty();
 		await Assert.That(_api.CellsAsked.Any(query => query.Contains("reality"))).IsFalse();
@@ -955,7 +957,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 
 		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 		cut.WaitForAssertion(() => cut.Find(".map-editbar"));
@@ -983,12 +985,12 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 		_api.MoorFails = "66/cells";
 
 		await RealityChip(cut, "The Umbra").ClickAsync();
 
-		cut.WaitForState(() => cut.FindAll("rect.map-place").Count == 0);
+		cut.WaitForState(() => cut.FindAll("path.map-place").Count == 0);
 		await Assert.That(RealityChip(cut, "The Umbra").GetAttribute("aria-checked")).IsEqualTo("true");
 	}
 
@@ -997,7 +999,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 		var read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 		_api.MoorWaits = read.Task;
 		_api.MoorAsked.Clear();
@@ -1017,7 +1019,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 66));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 		_api.MoorFails = "66?";
 
 		await cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
@@ -1050,7 +1052,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		Arrange();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
-		cut.WaitForAssertion(() => cut.Find("rect.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 		var canvas = cut.FindComponent<MapCanvas>();
 
 		await cut.InvokeAsync(() => canvas.Instance.ViewAt(1_000_000, 1_000_000, 10, 10));
@@ -1404,6 +1406,10 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("@name #55=Old works");
 	}
 
+	/// <summary>How many places the shapes <paramref name="selector"/> finds cover: each place starts a line of its own in them.</summary>
+	private static int PlacesIn(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string selector) =>
+		cut.FindAll(selector).Sum(shape => shape.GetAttribute("d")!.Count(step => step == 'M'));
+
 	private static MapTilesDto Tiles(string? own) => new(own) { OwnSet = own };
 
 	[Test]
@@ -1414,8 +1420,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 
-		await Assert.That(cut.FindAll(".map-place--pictured")).Count().IsEqualTo(2).Because("the set draws forest and not water");
-		await Assert.That(cut.FindAll(".map-place")).Count().IsEqualTo(3);
+		await Assert.That(PlacesIn(cut, ".map-place--pictured")).IsEqualTo(2).Because("the set draws forest and not water");
+		await Assert.That(PlacesIn(cut, ".map-place")).IsEqualTo(3);
 		await Assert.That(cut.Find("canvas.map-pictures").GetAttribute("aria-hidden")).IsEqualTo("true");
 		await Assert.That(_api.PicturesAsked).All(asked => !asked.Contains("tiles=") && !asked.Contains("seed="))
 			.Because("the map's own settings are the game's to read");
@@ -2809,10 +2815,11 @@ public class WorldMapPageTests : TrackingBunitContext
 		Arrange();
 		_api.WildsEditable = true;
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 62));
-		cut.WaitForAssertion(() => cut.Find("polygon.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 
-		await Assert.That(cut.FindAll("polygon.map-place").Count).IsEqualTo(3);
-		await Assert.That(cut.FindAll("rect.map-place")).IsEmpty();
+		await Assert.That(PlacesIn(cut, ".map-place")).IsEqualTo(3);
+		await Assert.That(cut.FindAll("path.map-place").Select(places => places.GetAttribute("d")!.Split('M', StringSplitOptions.RemoveEmptyEntries)).SelectMany(places => places))
+			.All(place => place.Split(' ').Length == 6).Because("each place has six corners");
 		await Assert.That(cut.FindAll("polygon.map-box").Count).IsEqualTo(1).Because("the camp is drawn as a hexagon inside its place");
 		await Assert.That(cut.FindAll("rect.map-box")).IsEmpty();
 		await Assert.That(cut.FindAll("line.map-grid")).IsEmpty().Because("the hexagons are the grid");
@@ -2839,7 +2846,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		Arrange();
 		_api.WildsEditable = true;
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 63));
-		cut.WaitForAssertion(() => cut.Find("polygon.map-place"));
+		cut.WaitForAssertion(() => cut.Find("path.map-place"));
 		await cut.FindAll("button").First(button => button.TextContent.Trim() == "NavMapEdit").ClickAsync();
 		await cut.Find(".map-room--place").ClickAsync();
 
@@ -2858,7 +2865,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 64));
 		cut.WaitForAssertion(() => cut.Find("line.map-way"));
 
-		await Assert.That(cut.FindAll("rect.map-place").Count).IsEqualTo(2);
+		await Assert.That(PlacesIn(cut, ".map-place")).IsEqualTo(2);
 		await Assert.That(cut.FindAll("line.map-grid")).IsEmpty().Because("a graph map's places are joined by its ways alone");
 		var ways = cut.FindAll("line.map-way:not(.map-way--climb)");
 		await Assert.That(ways.Count).IsEqualTo(3);
@@ -3895,6 +3902,25 @@ public class MapLayoutTests
 		await Assert.That(new MapLayout(Map(MapKinds.Coordinates, [], []) with { Space = new("octagon", 0, 0, 1, 1, [0]) }).Space).IsNull()
 			.Because("this portal draws square, hex and graph places only");
 		await Assert.That(new MapLayout(Map(MapKinds.Coordinates, [], []) with { Space = new(MapSpaces.Graph, 0, 0, 1, 1, [0]) }).HasWays).IsTrue();
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	[Arguments(MapSpaces.PointyHex)]
+	public async Task AnIconRepeatedAtThePlacesRepeatFallsInTheMiddleOfEveryPlace(string kind)
+	{
+		var layout = new MapLayout(Map(MapKinds.Coordinates, [], []) with { Space = new(kind, -60, -60, 60, 60, [0]) });
+		var (across, down) = layout.PlaceRepeat;
+
+		foreach (var (x, y) in from x in Enumerable.Range(-60, 121) from y in Enumerable.Range(-60, 121) select (x, y))
+		{
+			var first = !layout.IsHex ? layout.PlaceCentre(0, 0) : layout.IsPointy ? layout.PlaceCentre(0, y & 1) : layout.PlaceCentre(x & 1, 0);
+			var (cx, cy) = layout.PlaceCentre(x, y);
+			var (columns, rows) = ((cx - first.X) / across, (cy - first.Y) / down);
+			if (Math.Abs(columns - Math.Round(columns)) + Math.Abs(rows - Math.Round(rows)) > 1e-6) Assert.Fail($"({x}, {y}) is {columns} across and {rows} down");
+		}
+		await Task.CompletedTask;
 	}
 
 	[Test]

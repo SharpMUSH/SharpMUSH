@@ -21,7 +21,7 @@
    is resized by its corners, and the arrow keys move it (Ctrl+Shift resizes it); each change goes to the page as
    OnReshape and is read out. The builder's fields do the same without a drag (portal-interop.js, mapEdit). *@
 <div class="map-frame @(Editing ? "map-frame--editing" : null) @(Placing ? "map-frame--placing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
-    <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); --map-zoom: @Num(Zoom); --map-dots: @Px(DotSpacing);"
+    <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); background-size: @Px(DotSpacing) @Px(DotSpacing);"
             data-ways="@Layout.HasWays" data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
         @if (_pictured.Count > 0)
         {
@@ -57,40 +57,53 @@
                     }
                 }
             </MapLayer>
+            <g class="map-ground--pictured">
+                @foreach (var block in _ground)
+                {
+                    <MapLayer @key="(block.Column, block.Row)" Of="block">
+                        @foreach (var ground in Grounds(block, pictured: true))
+                        {
+                            <path class="map-place map-place--pictured @(ground.Style is null ? null : "map-place--toned")" style="@ground.Style" d="@ground.Shapes" />
+                        }
+                    </MapLayer>
+                }
+            </g>
+            <MapLayer Of="_iconKinds">
+                <defs>
+                    @foreach (var (icon, number) in _iconKinds.Numbers)
+                    {
+                        @* One icon over and over, as far apart as the places of its row or column are. *@
+                        var (left, top) = IconCorner(icon.Odd && !Layout.IsPointy ? 1 : 0, icon.Odd && Layout.IsPointy ? 1 : 0);
+                        var (across, down) = Layout.PlaceRepeat;
+                        <pattern id="@IconId(number)" patternUnits="userSpaceOnUse" x="@Num(left)" y="@Num(top)" width="@Precise(across)" height="@Precise(down)">
+                            <svg class="map-place-icon" style="@icon.Style" width="@Num(IconSide)" height="@Num(IconSide)" viewBox="0 0 24 24">@((MarkupString)icon.Svg)</svg>
+                        </pattern>
+                    }
+                </defs>
+            </MapLayer>
             @foreach (var block in _ground)
             {
-                <MapLayer @key="(block.Column, block.Row)" Of="block">
+                @* A path for each look rather than a shape for each place: a browser lays out and paints every shape on each zoom. *@
+                <MapLayer @key="(block.Column, block.Row)" Of="(block, _iconKinds)">
+                    @foreach (var ground in Grounds(block, pictured: false))
+                    {
+                        <path class="map-place @(ground.Style is null ? null : "map-place--toned")" style="@ground.Style" d="@ground.Shapes" />
+                    }
+                    @if (Shapes(block.Places.Where(each => each.Place.Closed)) is { Length: > 0 } closed)
+                    {
+                        <path class="map-place-hatch" fill="url(#@HatchId)" d="@closed" />
+                    }
+                    @foreach (var icons in block.Places.GroupBy(IconKind))
+                    {
+                        if (icons.Key is not { } kind) continue;
+                        @* A place with no button of its own shows its icon on the ground, small and in its terrain's tone, so a painted area
+                           reads as textured ground rather than a field of symbols. *@
+                        <path class="map-place-icons @(kind.Pictured ? "map-place-icon--pictured" : null)" fill="url(#@IconId(_iconKinds.Numbers[kind with { Pictured = false }]))" d="@IconSquares(icons)" />
+                    }
                     @foreach (var (place, marked) in block.Places)
                     {
                         var (px, py, pw, ph) = Layout.PlaceBox(place.X, place.Y);
-                        var placeClass = $"map-place {(PlaceStyle(place) is null ? null : "map-place--toned")} {(_pictured.Contains(place.Type) ? "map-place--pictured" : null)}";
-                        @if (Layout.IsHex)
-                        {
-                            <polygon class="@placeClass" style="@PlaceStyle(place)" points="@Points(Layout.HexCorners(place.X, place.Y))" />
-                            @if (place.Closed)
-                            {
-                                <polygon class="map-place-hatch" fill="url(#@HatchId)" points="@Points(Layout.HexCorners(place.X, place.Y))" />
-                            }
-                        }
-                        else
-                        {
-                            @* A graph map's places stand apart, joined only by its ways. *@
-                            var round = Layout.HasWays ? 12 : 0;
-                            <rect class="@placeClass" style="@PlaceStyle(place)" x="@Num(px)" y="@Num(py)" width="@Num(pw)" height="@Num(ph)" rx="@round" />
-                            @if (place.Closed)
-                            {
-                                <rect class="map-place-hatch" fill="url(#@HatchId)" x="@Num(px)" y="@Num(py)" width="@Num(pw)" height="@Num(ph)" rx="@round" />
-                            }
-                        }
-                        @if (!marked && MapLegendStyle.Svg(Icon(place)) is { } placeIcon)
-                        {
-                            @* A place with no button of its own shows its icon on the ground, small and in its terrain's tone, so a painted area
-                               reads as textured ground rather than a field of symbols. *@
-                            var side = Math.Min(pw, ph) * 0.45;
-                            <svg class="map-place-icon @(_pictured.Contains(place.Type) ? "map-place-icon--pictured" : null)" style="@PlaceStyle(place)" x="@Num(px + (pw - side) / 2)" y="@Num(py + (ph - side) / 2)"
-                                 width="@Num(side)" height="@Num(side)" viewBox="0 0 24 24">@((MarkupString)placeIcon)</svg>
-                        }
-                        else if (!marked && MapLegendStyle.Glyph(Icon(place)) is { } glyph)
+                        @if (!marked && MapLegendStyle.Glyph(Icon(place)) is { } glyph)
                         {
                             @SvgText(_pictured.Contains(place.Type) ? "map-place-glyph map-place-icon--pictured" : "map-place-glyph", px + pw / 2, py + ph / 2, glyph)
                         }
@@ -253,7 +266,8 @@
             <p id="@HintId" class="visually-hidden">@Loc[Joining ? "NavMapSpotsMoveHint" : Layout.Resizable ? "NavMapMoveHint" : "NavMapMoveHintHex"]</p>
         }
         <p class="visually-hidden" role="status" aria-live="polite">@_announced</p>
-        <div class="map-rooms">
+        @* A variable is worked out again for everything inside the element it is set on: set on the figure, each zoom would do so for every place of the drawing. *@
+        <div class="map-rooms" style="--map-zoom: @Num(Zoom);">
             @if (Editing && Layout.IsGraph)
             {
                 @* A picture has no cells: choosing a spot is a click on it. The panel beside the map takes the same
@@ -752,6 +766,8 @@
     /// <summary>The ground of the places, in blocks.</summary>
     private List<MapGroundBlock> _ground = [];
 
+    private MapIconKinds _iconKinds = MapIconKinds.None;
+
     /// <summary>The rooms, the places with a button and the empty cells, each a few to a layer, so that choosing one draws only those few again.</summary>
     private List<(int At, MapPlacement[] Rooms)> _groups = [];
     private List<(int At, MapCellDto[] Places)> _markers = [];
@@ -814,7 +830,8 @@
                 .OrderByDescending(place => place.Y).ThenBy(place => place.X),
         ];
         var look = new MapGroundLook(Layout.Space?.Kind, _legend, _pictured);
-        _ground = MapGroundBlock.Of(_places, new HashSet<MapCellDto>(_marked, ReferenceEqualityComparer.Instance), look);
+        _ground = MapGroundBlock.Of(_places, new HashSet<MapCellDto>(_marked, ReferenceEqualityComparer.Instance), look, _ground);
+        _iconKinds = MapIconKinds.Of(_ground.SelectMany(block => block.Icons ??= [.. block.Places.Select(IconKind).OfType<MapIconKind>().Select(kind => kind with { Pictured = false }).Distinct()]), Layout.Space?.Kind);
         _backdrop = Layout.IsGraph && Layout.Map.Size is [> 0, > 0, ..] && ImageUrlPolicy.IsRenderable(Layout.Map.Backdrop)
             ? ApiUrl.Resolve(Layout.Map.Backdrop!)
             : null;
@@ -1508,6 +1525,35 @@
 
     private string? PlaceStyle(MapCellDto place) => MapLegendStyle.Style(place.Tone ?? Terrain(place)?.Tone);
 
+    /// <summary>The ground of a block's places, those a tile set draws or the others: one path for each look.</summary>
+    private IEnumerable<(string? Style, string Shapes)> Grounds(MapGroundBlock block, bool pictured) => block.Places
+        .Where(each => _pictured.Contains(each.Place.Type) == pictured)
+        .GroupBy(each => PlaceStyle(each.Place))
+        .Select(look => (look.Key, Shapes(look)));
+
+    /// <summary>The outlines of <paramref name="places"/>, as the data of one path. Those of a graph map stand apart, and have rounded corners.</summary>
+    private string Shapes(IEnumerable<(MapCellDto Place, bool Marked)> places) => string.Concat(places.Select(each => Layout.PlaceBox(each.Place.X, each.Place.Y) switch
+    {
+        _ when Layout.IsHex => $"M{Points(Layout.HexCorners(each.Place.X, each.Place.Y))}z",
+        var (left, top, width, height) when Layout.HasWays =>
+            $"M{Num(left + 12)},{Num(top)}h{Num(width - 24)}a12,12 0 0 1 12,12v{Num(height - 24)}a12,12 0 0 1 -12,12h{Num(24 - width)}a12,12 0 0 1 -12,-12v{Num(24 - height)}a12,12 0 0 1 12,-12z",
+        var (left, top, width, height) => $"M{Num(left)},{Num(top)}h{Num(width)}v{Num(height)}h{Num(-width)}z",
+    }));
+
+    /// <summary>How a place's icon is drawn on its ground; null when it has a button, or no icon that is a picture.</summary>
+    private MapIconKind? IconKind((MapCellDto Place, bool Marked) each) => !each.Marked && MapLegendStyle.Svg(Icon(each.Place)) is { } svg
+        ? new(svg, PlaceStyle(each.Place), Layout.IsHex && ((Layout.IsPointy ? each.Place.Y : each.Place.X) & 1) == 1, _pictured.Contains(each.Place.Type))
+        : null;
+
+    private double IconSide => Layout.PlaceBox(0, 0) is var (_, _, width, height) ? Math.Min(width, height) * 0.45 : 0;
+
+    private (double Left, double Top) IconCorner(int x, int y) => Layout.PlaceCentre(x, y) is var (across, down) ? (across - IconSide / 2, down - IconSide / 2) : default;
+
+    private string IconSquares(IEnumerable<(MapCellDto Place, bool Marked)> places) => string.Concat(places.Select(each => IconCorner(each.Place.X, each.Place.Y) is var (left, top)
+        ? $"M{Num(left)},{Num(top)}h{Num(IconSide)}v{Num(IconSide)}h{Num(-IconSide)}z" : ""));
+
+    private string IconId(int number) => $"{_arrowId.Replace("arrow", "icon")}-{number}";
+
     /// <summary>What a place is called: its own name, else its label, else its terrain's.</summary>
     private string PlaceName(MapCellDto place) => place.Name ?? (Editing && place.Tile is { } tile ? MapNames.Picture(tile, Layout.Map.Tiles) : null) ?? (Joining ? RoomOn(place) : null) ?? place.Label ?? Terrain(place)?.Label ?? place.Type;
 
@@ -1785,6 +1831,9 @@
 
     private static string Points(IEnumerable<(double X, double Y)> points) =>
         string.Join(' ', points.Select(point => $"{Num(point.X)},{Num(point.Y)}"));
+
+    /// <summary>A length that adds up over a whole map, where the hundredths <see cref="Num"/> keeps would drift.</summary>
+    private static string Precise(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
 
     private static string Num(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }

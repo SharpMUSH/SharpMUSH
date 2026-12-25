@@ -238,6 +238,12 @@ public sealed class MapLayout
 		: ((x + 0.5) * Cell, -(y + 0.5) * Cell);
 
 	/// <summary>
+	/// How far apart places that line up with each other are, across and down: neighbours on a square map, and on a hex map those of every
+	/// other column, or of every other row of a pointy one.
+	/// </summary>
+	public (double Across, double Down) PlaceRepeat => IsPointy ? (HexHeight, 3 * HexSide) : IsHex ? (3 * HexSide, HexHeight) : (Cell, Cell);
+
+	/// <summary>
 	/// Where a tile set's pictures fall in the drawing: the point their pixel 0, 0 is at, which is the middle of place 0, 0,
 	/// and how many drawing units one of their pixels takes each way. A tile is <paramref name="size"/> pixels, and a hex map's
 	/// rows and columns seven eighths of that apart, so each is stretched by a hundredth or so to the hexagons drawn here.

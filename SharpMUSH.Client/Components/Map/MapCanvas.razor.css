@@ -38,7 +38,6 @@
    scale with the drawing, so they stay put under the rooms. */
 .map-frame--blank .map-figure {
 	background-image: radial-gradient(circle, color-mix(in srgb, var(--text) 14%, transparent) 1px, transparent 1.5px);
-	background-size: var(--map-dots) var(--map-dots);
 }
 
 /* Every line keeps its width as the map zooms; the drawing scales, its strokes do not. */
@@ -91,8 +90,13 @@
 	stroke: none;
 }
 
+/* The group is see-through and its lines are not: a side two places share is drawn by both, and would show darker. */
+.map-frame--editing .map-figure[data-pictured] .map-ground--pictured {
+	opacity: 0.7;
+}
+
 .map-frame--editing .map-figure[data-pictured] .map-place--pictured {
-	stroke: color-mix(in srgb, var(--surface) 45%, transparent);
+	stroke: var(--surface);
 }
 
 .map-figure[data-pictured] .map-place-icon--pictured {
