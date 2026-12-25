@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Отмяна: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Смяна на маркера</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Вашият маркер на картите</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Тази картина показва къде е героят ви на всяка карта. Виждате я само вие.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Кристал</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Картина от набор плочки</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Файл с изображение</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF или WebP. Анимиран GIF или WebP се движи на картата. Най-добре изглежда изображение с прозрачен фон.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Преглед на маркера</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Никой инсталиран набор плочки няма картината {0}. Докато изберете друга, се показва кристалът.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Адресът трябва да започва с / или https:// и да е най-много 400 знака.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Маркерът не е запазен: {0}</value>
+  </data>
 </root>

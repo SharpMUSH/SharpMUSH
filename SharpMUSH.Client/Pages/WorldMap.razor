@@ -330,6 +330,17 @@
             [MapPreferences.Reality] = System.Text.Json.JsonSerializer.SerializeToElement(layer),
         });
 
+    /// <summary>The reader changes the marker over their own room, and the open map shows it at once.</summary>
+    private async Task ChooseMarkerAsync()
+    {
+        if (_layout is not { } open) return;
+        var dialog = await Dialogs.ShowAsync<MapMarkerDialog>(Loc["NavMapMarkerTitle"],
+            new DialogParameters<MapMarkerDialog> { { chooser => chooser.Marker, open.Map.Marker } },
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small, CloseOnEscapeKey = true });
+        if (await dialog.Result is not { Canceled: false, Data: MapMarkerDto marker } || _layout is null) return;
+        _layout = new MapLayout(_layout.Map with { Marker = marker });
+    }
+
     /// <summary>
     /// Reads the open map again in reality <paramref name="layer"/> and draws that in its place, on the same level, zoom and
     /// choice; what a builder has planned stays. False when it could not be read.
@@ -1519,6 +1530,10 @@
                     </ul>
                 }
                 @GettingThere()
+                @if (_selected == _layout.Map.Here)
+                {
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Diamond" OnClick="ChooseMarkerAsync">@Loc["NavMapMarkerChange"]</MudButton>
+                }
                 @if (_layout.Map.CanEdit && room.Room.Editable && _selected != _layout.Map.Here)
                 {
                     @* A builder goes straight to a room of theirs, as @tel would take them, whether or not a way leads there. *@

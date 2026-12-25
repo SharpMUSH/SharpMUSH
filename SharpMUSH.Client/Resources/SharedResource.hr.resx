@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Poništi: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Promijeni svoju oznaku</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Tvoja oznaka na kartama</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Ova slika pokazuje gdje je tvoj lik na svakoj karti. Vidiš je samo ti.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Kristal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Slika iz skupa pločica</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Slikovna datoteka</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF ili WebP. Animirani GIF ili WebP kreće se na karti. Najbolje izgleda slika s prozirnom pozadinom.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Pregled tvoje oznake</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Nijedan instalirani skup pločica nema sliku {0}. Dok ne odabereš drugu, prikazuje se kristal.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Adresa mora počinjati s / ili https:// i imati najviše 400 znakova.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Tvoja oznaka nije spremljena: {0}</value>
+  </data>
 </root>

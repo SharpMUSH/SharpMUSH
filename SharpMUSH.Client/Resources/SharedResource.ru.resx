@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Отмена: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Изменить свою метку</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Ваша метка на картах</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Эта картинка показывает на каждой карте, где находится ваш персонаж. Её видите только вы.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Кристалл</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Картинка из набора тайлов</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Файл изображения</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF или WebP. Анимированный GIF или WebP движется на карте. Лучше всего выглядит картинка с прозрачным фоном.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Предпросмотр вашей метки</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Ни в одном установленном наборе тайлов нет картинки {0}. Пока вы не выберете другую, показан кристалл.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Адрес должен начинаться с / или https:// и содержать не более 400 символов.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Ваша метка не сохранена: {0}</value>
+  </data>
 </root>

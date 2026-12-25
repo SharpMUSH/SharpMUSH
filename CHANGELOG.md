@@ -96,6 +96,10 @@ Two version numbers matter:
   `figure()` and other functions that show pictures. The picture shows only what the player may see. It can use any
   palette of the map, be up to 1024 by 1024 pixels, and be animated. An attribute can change what each place is drawn
   as. See `help mapimage()`.
+- A turning crystal shows where your character is on every map in the portal, flat, in 2.5D and in 3D. You can use another
+  marker: a picture from any installed tile set, or your own PNG, GIF or WebP image, which may be animated. On the World
+  map, open the room you are in and choose Change your marker. Only you see your marker. With reduced motion it stands
+  still. The attributes are ``PREF`PORTAL`MAP`MARKER`` and ``PREF`PORTAL`MAP`MARKER_SIZE``. See `help preferences map`.
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a

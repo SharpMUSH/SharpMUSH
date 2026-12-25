@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Ongedaan maken: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Je markering wijzigen</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Je markering op kaarten</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Deze afbeelding laat op elke kaart zien waar je personage is. Alleen jij ziet hem.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Kristal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Afbeelding uit een tegelset</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Afbeeldingsbestand</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF of WebP. Een bewegende GIF of WebP speelt af op de kaart. Een afbeelding met een doorzichtige achtergrond staat het mooist.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Voorbeeld van je markering</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Geen geïnstalleerde tegelset heeft de afbeelding {0}. Je ziet het kristal tot je een andere kiest.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Het adres moet met / of https:// beginnen en mag hoogstens 400 tekens hebben.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Je markering is niet opgeslagen: {0}</value>
+  </data>
 </root>

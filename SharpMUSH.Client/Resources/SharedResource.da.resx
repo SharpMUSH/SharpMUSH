@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Fortryd: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Skift din markør</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Din markør på kort</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Billedet viser, hvor din figur er, på alle kort. Kun du ser det.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Krystal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Billede fra et feltsæt</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Billedfil</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF eller WebP. En animeret GIF eller WebP afspilles på kortet. Et billede med gennemsigtig baggrund ser bedst ud.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Forhåndsvisning af din markør</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Intet installeret feltsæt har billedet {0}. Krystallen vises, indtil du vælger et andet.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>Adressen skal begynde med / eller https:// og må højst have 400 tegn.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Din markør blev ikke gemt: {0}</value>
+  </data>
 </root>

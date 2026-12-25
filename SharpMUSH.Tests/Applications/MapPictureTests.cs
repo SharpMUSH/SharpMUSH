@@ -292,6 +292,50 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(await scene.Pictures.PictureAsync("../key", default) is NotFound).IsTrue();
 	}
 
+	// ── The marker on a character's own room ────────────────────────────────
+
+	[Test]
+	public async Task AMarkerFromATileSetHasItsFramesAndSize()
+	{
+		var scene = await SceneAsync();
+		var group = (await scene.Tiles.PicturesAsync("small-land/land")).Expect<TilePicturesDto>();
+		var one = group.Pictures[0];
+
+		var marker = await scene.Pictures.MarkerAsync($"small-land/land/{one.Id}", 9);
+
+		await Assert.That(marker.Size).IsEqualTo(3).Because("3 is the largest");
+		await Assert.That(marker.Width).IsEqualTo(1).Because("the picture is as wide as a place");
+		var still = new TilePictureCodec().Read(await DrawnAsync(scene, marker.Still!)).Expect<TilePicture>();
+		await Assert.That((still.Width, still.Height)).IsEqualTo((one.Width, one.Height));
+		await Assert.That(still.Pixels.Any(part => part != 0)).IsTrue();
+		await Assert.That((await DrawnAsync(scene, marker.Address!)).Length).IsGreaterThan(0);
+	}
+
+	[Test]
+	[Arguments("")]
+	[Arguments("small-land/land/no-such-picture")]
+	[Arguments("small-land/land/tree:99")]
+	[Arguments("nowhere/land/tree")]
+	[Arguments("own/tree")]
+	[Arguments("a sentence")]
+	public async Task AMarkerNobodyHasAPictureOfHasNoAddress(string picture)
+	{
+		var marker = await (await SceneAsync()).Pictures.MarkerAsync(picture, double.NaN);
+
+		await Assert.That(marker).IsEqualTo(new MapMarkerDto(picture, 1));
+	}
+
+	[Test]
+	public async Task AnImagesAddressIsAMarkerAsItIs()
+	{
+		var scene = await SceneAsync();
+
+		var marker = await scene.Pictures.MarkerAsync(" https://example.com/me.gif ", 1.5);
+
+		await Assert.That((marker.Picture, marker.Address, marker.Still, marker.Size)).IsEqualTo(("https://example.com/me.gif", "https://example.com/me.gif", null, 1.5));
+		await Assert.That((await scene.Pictures.MarkerAsync("/" + new string('a', 500), 1)).Address).IsNull();
+	}
+
 	// ── One picture, as mapimage() asks for it ──────────────────────────────
 
 	private static async Task<Result<string>> ImageAsync(Scene scene, MapImageSpec spec, AnySharpObject? viewer = null) =>

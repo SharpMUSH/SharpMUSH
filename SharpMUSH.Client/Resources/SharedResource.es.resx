@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Deshacer: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Cambiar tu marcador</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Tu marcador en los mapas</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Esta imagen muestra dónde está tu personaje en todos los mapas. Solo la ves tú.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Cristal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Imagen de un juego de teselas</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Archivo de imagen</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF o WebP. Un GIF o WebP animado se reproduce en el mapa. Queda mejor una imagen con fondo transparente.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Vista previa de tu marcador</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Ningún juego de teselas instalado tiene la imagen {0}. Se muestra el cristal hasta que elijas otra.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>La dirección debe empezar por / o https:// y tener 400 caracteres como máximo.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>No se guardó tu marcador: {0}</value>
+  </data>
 </root>

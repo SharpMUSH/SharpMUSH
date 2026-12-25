@@ -10819,4 +10819,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Annuler : {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Changer votre repère</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Votre repère sur les cartes</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Cette image montre où se trouve votre personnage, sur toutes les cartes. Vous seul la voyez.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Cristal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Image d’un jeu de tuiles</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Fichier image</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF ou WebP. Un GIF ou WebP animé est joué sur la carte. Une image à fond transparent donne le meilleur résultat.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Aperçu de votre repère</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Aucun jeu de tuiles installé n’a l’image {0}. Le cristal est affiché jusqu’à ce que vous en choisissiez une autre.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>L’adresse doit commencer par / ou https:// et compter au plus 400 caractères.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Votre repère n’a pas été enregistré : {0}</value>
+  </data>
 </root>

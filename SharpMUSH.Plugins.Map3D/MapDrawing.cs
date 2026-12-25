@@ -7,7 +7,11 @@ namespace SharpMUSH.Plugins.Map3D;
 /// <param name="Kind">The shape of its places: one of <see cref="MapSpaces"/>, square for a map of rooms alone.</param>
 /// <param name="Clipped">Only a window of its places is read, so the drawing says when its middle moves.</param>
 public sealed record Drawing(string Id, string Kind, IReadOnlyList<MapViewLevel> Levels, IReadOnlyList<DrawnRoom> Rooms,
-	IReadOnlyList<DrawnExit> Exits, string? Here, string? HereRegion, DrawnPicture? Picture, bool Clipped);
+	IReadOnlyList<DrawnExit> Exits, string? Here, string? HereRegion, DrawnPicture? Picture, bool Clipped)
+{
+	/// <summary>The picture that marks the reader's own room; null for the turning crystal.</summary>
+	public MapMarkerDto? Marker { get; init; }
+}
 
 /// <param name="Token">The custom property of the tone the map's legend gives its kind, or null.</param>
 /// <param name="Picture">The picture it takes its colour from where the map gives it none; null for a room with a tone.</param>
@@ -118,7 +122,10 @@ public static class MapDrawing
 		var picture = map.Map.Kind == MapKinds.Graph && map.Size is [> 0 and var width, > 0 and var height, ..]
 			? new DrawnPicture(PictureUrl(map.Backdrop), width, height)
 			: null;
-		return new Drawing(map.Map.Id, map.Space?.Kind ?? MapSpaces.Square, levels, rooms, Exits(state), map.Here, map.HereRegion, picture, clipped);
+		return new Drawing(map.Map.Id, map.Space?.Kind ?? MapSpaces.Square, levels, rooms, Exits(state), map.Here, map.HereRegion, picture, clipped)
+		{
+			Marker = map.Marker is { } marker ? marker with { Address = PictureUrl(marker.Address) } : null,
+		};
 	}
 
 	/// <summary>

@@ -19,6 +19,7 @@
     .m3d-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .m3d-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
     .m3d-probe { position: absolute; width: 0; height: 0; }
+    .m3d-marker { position: absolute; left: 0; top: 0; width: 0; height: 0; }
     .m3d-label { position: absolute; left: 0; top: 0; max-width: 14rem; padding: 1px 7px; border-radius: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); line-height: 1.5; color: var(--text); background: color-mix(in srgb, var(--surface) 82%, transparent); }
     .m3d-label--level { color: var(--text-dim); background: none; font-weight: 600; }
     .m3d-stage--backdrop .m3d-label--level { background: color-mix(in srgb, var(--surface) 82%, transparent); }
@@ -168,6 +169,7 @@
             StateHasChanged();
             return;
         }
+        if (Host is IMapPicturesHost lender) await _drawing.InvokeVoidAsync("lend", lender.PicturesScript);
         await ShowAsync();
         StateHasChanged();
     }
@@ -286,7 +288,6 @@
             if (read is null) continue;
             if (!_pictured)
             {
-                await _drawing!.InvokeVoidAsync("lend", host.PicturesScript);
                 (_pictured, _) = (true, FollowPaletteAsync());
             }
             _pictures = read.Pictures;

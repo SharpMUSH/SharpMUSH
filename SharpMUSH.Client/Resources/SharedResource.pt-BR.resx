@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Desfazer: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Alterar seu marcador</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Seu marcador nos mapas</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>Esta imagem mostra onde seu personagem está em todos os mapas. Só você a vê.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Cristal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Imagem de um conjunto de blocos</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Arquivo de imagem</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF ou WebP. Um GIF ou WebP animado se move no mapa. Uma imagem com fundo transparente fica melhor.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Prévia do seu marcador</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>Nenhum conjunto de blocos instalado tem a imagem {0}. O cristal aparece até você escolher outra.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>O endereço deve começar com / ou https:// e ter no máximo 400 caracteres.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Seu marcador não foi salvo: {0}</value>
+  </data>
 </root>

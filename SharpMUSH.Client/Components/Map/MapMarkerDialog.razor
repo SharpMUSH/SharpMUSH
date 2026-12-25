@@ -1,0 +1,157 @@
+@using System.Text.Json
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@using SharpMUSH.Library.Models.Packages
+@inject IStringLocalizer<SharedResource> Loc
+@inject PreferencesService Preferences
+@inject WorldMapService Api
+
+@* A character's own marker on maps: the turning crystal, a tile set's picture, or an image file, and its size. The preview
+   shows the choice as the map will. Saving keeps it on the character (the preference group portal.map). *@
+<MudDialog Class="map-marker-dialog">
+    <DialogContent>
+        <div class="map-marker-body">
+            <div class="map-marker-top">
+                <div class="map-marker-preview" role="img" aria-label="@Loc["NavMapMarkerPreview"]">
+                    <MapMarker Marker="_shown" Place="64" Style="left: 50%; bottom: 20px;" />
+                </div>
+                <div class="map-marker-choice">
+                    <p>@Loc["NavMapMarkerNote"]</p>
+                    <TypeChips Items="@Kinds" Selected="@_kind" SelectedChanged="KindAsync" AriaLabel="@Loc["NavMapMarkerTitle"]" />
+                    <MudSelect T="double" Value="_size" ValueChanged="SizeAsync" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Dense="true">
+                        @foreach (var size in Sizes.Append(_size).Distinct().Order())
+                        {
+                            <MudSelectItem T="double" Value="size">@($"{size:0.##} ×")</MudSelectItem>
+                        }
+                    </MudSelect>
+                </div>
+            </div>
+            @if (_kind == Tile)
+            {
+                @if (_tile.Length > 0 && _shown is { Address: null } && !_reading)
+                {
+                    <p class="map-marker-problem" role="alert">@Loc["NavMapMarkerMissing", _tile]</p>
+                }
+                <MapPicturePicker Shelf="_shelf" Chosen="@(TilePictureName.Read(_tile) is { } name ? $"{name.Set}/{name.Picture}" : null)" OnChoose="TileAsync" />
+            }
+            else if (_kind == File)
+            {
+                <ImageUrlField Label="@Loc["NavMapMarkerFile"]" Value="@_file" ValueChanged="FileAsync" Accept=".png,.gif,.webp" Placeholder="/api/wiki-assets/…"
+                               StartOpen="@(_file.Length == 0)" Invalid="@BadFile" DescribedBy="map-marker-file-note" />
+                <p id="map-marker-file-note" class="@(BadFile ? "map-marker-problem" : null)" role="@(BadFile ? "alert" : null)">@Loc[BadFile ? "NavMapMarkerAddress" : "NavMapMarkerFileNote"]</p>
+            }
+            @if (_failed is { } failed)
+            {
+                <p class="map-marker-problem" role="alert">@failed</p>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" OnClick="() => Dialog.Cancel()">@Loc["Cancel"]</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="@(_saving || !Ready)">@Loc["Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+
+    /// <summary>The marker the character has; null for the crystal.</summary>
+    [Parameter] public MapMarkerDto? Marker { get; set; }
+
+    private const string Crystal = "crystal", Tile = "tile", File = "file";
+
+    private static readonly double[] Sizes = [0.5, 0.75, 1, 1.5, 2, 3];
+
+    private MapPictureShelf _shelf = default!;
+    private string _kind = Crystal, _tile = "", _file = "";
+    private double _size = 1;
+    private MapMarkerDto? _shown;
+    private int _asked;
+    private bool _reading, _saving;
+    private string? _failed;
+
+    private IReadOnlyList<(string, string)> Kinds => [(Crystal, Loc["NavMapMarkerCrystal"]), (Tile, Loc["NavMapMarkerTile"]), (File, Loc["NavMapMarkerFile"])];
+
+    /// <summary>What is kept of the choice.</summary>
+    private string Chosen => _kind switch { Tile => _tile, File => _file, _ => "" };
+
+    private bool BadFile => _file.Length > 0 && (!ImageUrlPolicy.IsRenderable(_file) || _file.Length > MapPreferences.MarkerLength);
+
+    private bool Ready => _kind == Crystal || Chosen.Length > 0 && !(_kind == File && BadFile);
+
+    protected override void OnInitialized()
+    {
+        _shelf = new(Api);
+        _shown = Marker;
+        if (Marker is not { } marker) return;
+        _size = marker.Size;
+        if (marker.Picture.Length == 0) return;
+        if (TilePictureName.Read(marker.Picture) is not null && !marker.Picture.StartsWith('/')) (_kind, _tile) = (Tile, marker.Picture);
+        else (_kind, _file) = (File, marker.Picture);
+    }
+
+    private Task KindAsync(string kind)
+    {
+        _kind = kind;
+        return ShowAsync();
+    }
+
+    private Task SizeAsync(double size)
+    {
+        _size = size;
+        return ShowAsync();
+    }
+
+    private Task TileAsync(MapPictureChoice picture)
+    {
+        _tile = picture.Variants > 1 ? $"{picture.Name}:1" : picture.Name;
+        return ShowAsync();
+    }
+
+    private Task FileAsync(string address)
+    {
+        _file = address;
+        return ShowAsync();
+    }
+
+    /// <summary>Shows the choice. A tile set's picture is drawn by the server, so that one is asked for.</summary>
+    private async Task ShowAsync()
+    {
+        var asked = ++_asked;
+        _failed = null;
+        _reading = false;
+        if (_kind != Tile || _tile.Length == 0)
+        {
+            _shown = new(Chosen, _size) { Address = _kind == File && !BadFile && _file.Length > 0 ? _file : null, Smooth = true };
+            return;
+        }
+
+        if (_shown is { Address: not null } same && same.Picture == _tile)
+        {
+            _shown = same with { Size = _size };
+            return;
+        }
+
+        _reading = true;
+        var read = await Api.MarkerAsync(_tile, _size);
+        if (asked != _asked) return;
+        _reading = false;
+        _shown = read is MapMarkerDto marker ? marker : new(_tile, _size);
+    }
+
+    private async Task SaveAsync()
+    {
+        (_saving, _failed) = (true, null);
+        var saved = await Preferences.SetAsync(MapPreferences.GroupId, new Dictionary<string, JsonElement>
+        {
+            [MapPreferences.Marker] = JsonSerializer.SerializeToElement(Chosen),
+            [MapPreferences.MarkerSize] = JsonSerializer.SerializeToElement(_size),
+        });
+        _saving = false;
+        switch (saved)
+        {
+            case PreferenceGroupResponse: Dialog.Close(DialogResult.Ok(_shown is { } shown && shown.Picture == Chosen ? shown with { Size = _size } : new MapMarkerDto(Chosen, _size))); break;
+            case ApiFailure failure: _failed = Loc["NavMapMarkerFailed", failure.Message]; break;
+        }
+    }
+}

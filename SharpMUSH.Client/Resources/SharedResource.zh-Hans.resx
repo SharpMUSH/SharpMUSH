@@ -11505,4 +11505,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>撤销：{0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>更改你的标记</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>你在地图上的标记</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>这张图片在每张地图上显示你的角色所在的位置。只有你能看到。</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>水晶</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>图块集图片</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>图片文件</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG、GIF 或 WebP。动态 GIF 或 WebP 会在地图上播放。背景透明的图片效果最好。</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>标记预览</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>已安装的图块集中没有图片 {0}。在你选择其他图片之前显示水晶。</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>地址必须以 / 或 https:// 开头，且不超过 400 个字符。</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>你的标记未保存：{0}</value>
+  </data>
 </root>

@@ -17196,4 +17196,37 @@
   <data name="NavMapUndone" xml:space="preserve">
     <value>Undo: {0}</value>
   </data>
+  <data name="NavMapMarkerChange" xml:space="preserve">
+    <value>Change your marker</value>
+  </data>
+  <data name="NavMapMarkerTitle" xml:space="preserve">
+    <value>Your marker on maps</value>
+  </data>
+  <data name="NavMapMarkerNote" xml:space="preserve">
+    <value>This picture shows where your character is, on every map. Only you see it.</value>
+  </data>
+  <data name="NavMapMarkerCrystal" xml:space="preserve">
+    <value>Crystal</value>
+  </data>
+  <data name="NavMapMarkerTile" xml:space="preserve">
+    <value>Tile set picture</value>
+  </data>
+  <data name="NavMapMarkerFile" xml:space="preserve">
+    <value>Image file</value>
+  </data>
+  <data name="NavMapMarkerFileNote" xml:space="preserve">
+    <value>PNG, GIF or WebP. An animated GIF or WebP plays on the map. An image with a transparent background looks best.</value>
+  </data>
+  <data name="NavMapMarkerPreview" xml:space="preserve">
+    <value>Preview of your marker</value>
+  </data>
+  <data name="NavMapMarkerMissing" xml:space="preserve">
+    <value>No installed tile set has the picture {0}. The crystal is shown until you choose another.</value>
+  </data>
+  <data name="NavMapMarkerAddress" xml:space="preserve">
+    <value>The address must start with / or https:// and have at most 400 characters.</value>
+  </data>
+  <data name="NavMapMarkerFailed" xml:space="preserve">
+    <value>Your marker was not saved: {0}</value>
+  </data>
 </root>

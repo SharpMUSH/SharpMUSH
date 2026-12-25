@@ -308,6 +308,10 @@
                     }
                 </button>
             }
+            @if (!Editing && _rooms.FirstOrDefault(room => room.Room.Id == (room.Region ? Layout.Map.HereRegion : Layout.Map.Here)) is { } standing)
+            {
+                <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" />
+            }
             @if (Selected is { } chosenId && Layout.Rooms.TryGetValue(chosenId, out var chosenRoom) && Resizable(chosenRoom) && chosenRoom.Level == Level)
             {
                 @* The chosen room's corners, for a pointer: drawn small, with room around them to grab. The keyboard resizes
@@ -1263,6 +1267,20 @@
         var halfH = room.Height / 2 - Inset;
         var scale = Math.Max(Math.Abs(dx) / Math.Max(halfW, 1), Math.Abs(dy) / Math.Max(halfH, 1));
         return scale <= 1 ? (cx, cy) : (cx - dx / scale, cy - dy / scale);
+    }
+
+    /// <summary>Whether a room is drawn as a box around its name with free ground beside it, as on a map of rooms alone.</summary>
+    private bool Boxed(MapPlacement room) => !Pin(room) && Layout.Space is null;
+
+    /// <summary>How many pixels a place counts for when the marker is sized. A box holds a name, so the marker takes half as much there.</summary>
+    private double MarkerPlace(MapPlacement room) => Math.Round(MapLayout.Cell * Zoom * (Boxed(room) ? 0.5 : 1));
+
+    /// <summary>Where the marker's foot goes: the middle of a place or pin, or the top left corner of a box, where it covers no room's name.</summary>
+    private string MarkerSpot(MapPlacement room)
+    {
+        var (x, y) = Centre(room);
+        if (Boxed(room)) (x, y) = (room.X + Inset, room.Y + Inset);
+        return $"left: {Percent(x - _left, _width)}%; top: {Percent(y - _top, _height)}%;";
     }
 
     private string Box(MapPlacement room) =>
