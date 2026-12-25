@@ -120,6 +120,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- Registering an account through the API (`api/auth/account-register`) with an empty email creates the account without one
+  instead of answering with a server error. An empty email sent to `api/account/email` removes the account's email.
 - The package queue finds a dependency in the remote it comes from when that remote names no branch, as SharpMUSH Official
   does not. Updating Materia Epic offers Motion Pack instead of saying it has no available source.
 - A theme and the style pack it uses can be installed in one queue. The theme no longer stays blocked until the pack is in.

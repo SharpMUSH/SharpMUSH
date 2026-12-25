@@ -101,6 +101,9 @@ public class AccountService(
 		if (await database.GetAccountByUsernameAsync(username, ct) is not null)
 			return new Error<string>($"Username '{username}' is already taken.");
 
+		if (string.IsNullOrWhiteSpace(email))
+			email = null;
+
 		if (email is not null && await database.GetAccountByEmailAsync(email, ct) is not null)
 			return new Error<string>($"Email '{email}' is already registered.");
 
@@ -142,6 +145,9 @@ public class AccountService(
 
 		if (string.IsNullOrEmpty(account.PasswordHash) || !passwordService.PasswordIsValid(currentPassword, account.PasswordHash))
 			return new Error<string>("Current password is incorrect.");
+
+		if (string.IsNullOrWhiteSpace(newEmail))
+			newEmail = null;
 
 		if (newEmail is not null && await database.GetAccountByEmailAsync(newEmail, ct) is not null)
 			return new Error<string>($"Email '{newEmail}' is already registered.");

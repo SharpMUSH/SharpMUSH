@@ -249,7 +249,7 @@ public class AccountController(
 
 	public record ChangeEmailRequest(string? NewEmail, string CurrentPassword, string? ProofGrant = null);
 
-	/// <summary>Add, change, or remove the account email. Send <c>null</c> for <c>NewEmail</c> to clear.</summary>
+	/// <summary>Add, change, or remove the account email. A null or blank <c>NewEmail</c> removes it.</summary>
 	[HttpPut("email")]
 	public Task<IActionResult> ChangeEmail([FromBody] ChangeEmailRequest request)
 		=> AsAccountAsync(async accountId =>
