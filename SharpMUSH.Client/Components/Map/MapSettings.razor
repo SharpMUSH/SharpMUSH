@@ -236,7 +236,7 @@
                 </MudSelect>
                 @if (UsedSet is { } drawing)
                 {
-                    <MapTileChoice @bind-Value="_tile" Unset="@Loc["NavMapSettingsNoTile"]" Grounds="drawing.Grounds" Shelf="Shelf" Tiles="Shown.Tiles" />
+                    <MapTileChoice @bind-Value="_tile" Unset="@Loc["NavMapSettingsNoTile"]" Set="drawing" Shelf="Shelf" Tiles="Shown.Tiles" />
                 }
                 @if (Shown.Sight is not null)
                 {

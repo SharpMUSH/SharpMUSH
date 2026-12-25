@@ -11130,9 +11130,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Borrar la imagen</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Imagen de otro juego</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>Poner {1} en el lugar {0}</value>
   </data>
@@ -11648,5 +11645,77 @@
   </data>
   <data name="NavMapMapNameMissing" xml:space="preserve">
     <value>Pon nombre al mapa.</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Imágenes: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Borrar filtros</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Palabras para encontrar la imagen, separadas por comas</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Hasta {0} etiquetas. Cada una tiene como máximo {1} caracteres: letras de la a a la z, dígitos y guiones.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>Terrenos del juego de teselas de este mapa</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Elegir una imagen</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Elegir el terreno por su imagen</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Suelo</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Agua</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Caminos</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Plantas</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Rocas</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Viviendas</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Edificios</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Monumentos</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Muebles</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Vehículos</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Objetos</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Espacio</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Otros</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Quitar</value>
   </data>
 </root>

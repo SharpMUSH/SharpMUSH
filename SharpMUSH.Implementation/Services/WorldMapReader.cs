@@ -383,7 +383,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			await PalettesAsync(map, shown, ct), await EffectsAsync(map, look.Effects, shown, ct, Edited(shown, perceived)))
 		{
 			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
-			Pictures = await PicturesAsync(map, look.Pictures, shown, ct),
+			Pictures = [.. (await PicturesAsync(map, look.Pictures, shown, ct)).Select(picture => picture with { Spec = picture.Spec.Drawn })],
 			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
 			TriedEdge = look.Edge,

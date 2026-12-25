@@ -1198,6 +1198,7 @@
             }
             <MudTextField T="string" @bind-Value="_paintType" Label="@Loc["NavMapTerrain"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                           HelperText="@Loc["NavMapTerrainNote"]" Error="@(!PaintTypeValid)" />
+            <MapTerrainPicker @bind-Value="_paintType" Shelf="Shelf" Tiles="Layout.Map.Tiles" Legend="Layout.Map.Legend" />
             <div class="map-builder-row map-builder-row--numbers">
                 <MudNumericField T="int" @bind-Value="_paintX" Label="@Loc["NavMapPaintFromX"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 <MudNumericField T="int" @bind-Value="_paintY" Label="@Loc["NavMapPaintFromY"]" Variant="Variant.Outlined" Margin="Margin.Dense" />

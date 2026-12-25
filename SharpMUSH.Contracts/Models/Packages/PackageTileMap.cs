@@ -109,6 +109,12 @@ public sealed record PackageTileFile(string File, byte[]? Content = null);
 /// <param name="Types">The terrain types drawn as it, in lower case.</param>
 public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 {
+	/// <summary>What kind of thing it is, one of <see cref="TileCategories.Named"/> (<c>category:</c>, format 1.34); null when the package does not say.</summary>
+	public string? Category { get; init; }
+
+	/// <summary>Words a builder may find it by, besides its id and its types (<c>tags:</c>, format 1.34).</summary>
+	public IReadOnlyList<string> Tags { get; init; } = [];
+
 	/// <summary>Another ground's id, listed before this one, whose tiles and edges these places have (<c>on:</c>); null for tiles of its own.</summary>
 	public string? On { get; init; }
 
@@ -176,6 +182,15 @@ public sealed record TilePatchSpec(string Tiles, int Size, double Chance);
 /// <param name="File">The picture: <see cref="Variants"/> side by side, one picked for each place, with a row for each frame.</param>
 public sealed record TileCoverSpec(string File)
 {
+	/// <summary>
+	/// What kind of thing it is, one of <see cref="TileCategories.Named"/> (<c>category:</c>, format 1.34); null for that of its
+	/// ground. A picture that stands on several grounds needs it on one of them.
+	/// </summary>
+	public string? Category { get; init; }
+
+	/// <summary>Words a builder may find it by, besides its name and its grounds' types and tags (<c>tags:</c>, format 1.34).</summary>
+	public IReadOnlyList<string> Tags { get; init; } = [];
+
 	public int Variants { get; init; } = 1;
 
 	/// <summary>1, 2 or 4.</summary>

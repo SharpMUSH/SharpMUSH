@@ -11130,9 +11130,6 @@
   <data name="NavMapItemOwnDelete" xml:space="preserve">
     <value>Kép törlése</value>
   </data>
-  <data name="NavMapSettingsTileOther" xml:space="preserve">
-    <value>Kép másik készletből</value>
-  </data>
   <data name="NavMapPlanItem" xml:space="preserve">
     <value>{1} a(z) {0} helyre</value>
   </data>
@@ -11648,5 +11645,77 @@
   </data>
   <data name="NavMapMapNameMissing" xml:space="preserve">
     <value>Adj nevet a térképnek.</value>
+  </data>
+  <data name="NavMapItemCategory" xml:space="preserve">
+    <value>Kategória</value>
+  </data>
+  <data name="NavMapItemCategoryAll" xml:space="preserve">
+    <value>Összes</value>
+  </data>
+  <data name="NavMapItemTags" xml:space="preserve">
+    <value>Címkék</value>
+  </data>
+  <data name="NavMapItemFound" xml:space="preserve">
+    <value>Képek: {0}</value>
+  </data>
+  <data name="NavMapItemClear" xml:space="preserve">
+    <value>Szűrők törlése</value>
+  </data>
+  <data name="NavMapItemOwnTagsNote" xml:space="preserve">
+    <value>Szavak, amelyekkel a kép megtalálható, vesszővel elválasztva</value>
+  </data>
+  <data name="NavMapItemOwnTagsBad" xml:space="preserve">
+    <value>Legfeljebb {0} címke. Mindegyik legfeljebb {1} karakter: a és z közötti betűk, számjegyek és kötőjelek.</value>
+  </data>
+  <data name="NavMapItemGrounds" xml:space="preserve">
+    <value>A térkép csempekészletének talajai</value>
+  </data>
+  <data name="NavMapTileChoose" xml:space="preserve">
+    <value>Kép kiválasztása</value>
+  </data>
+  <data name="NavMapTerrainChoose" xml:space="preserve">
+    <value>Terep kiválasztása kép alapján</value>
+  </data>
+  <data name="NavMapCategoryground" xml:space="preserve">
+    <value>Talaj</value>
+  </data>
+  <data name="NavMapCategorywater" xml:space="preserve">
+    <value>Víz</value>
+  </data>
+  <data name="NavMapCategoryroads" xml:space="preserve">
+    <value>Utak</value>
+  </data>
+  <data name="NavMapCategoryplants" xml:space="preserve">
+    <value>Növények</value>
+  </data>
+  <data name="NavMapCategoryrocks" xml:space="preserve">
+    <value>Sziklák</value>
+  </data>
+  <data name="NavMapCategoryhomes" xml:space="preserve">
+    <value>Lakóházak</value>
+  </data>
+  <data name="NavMapCategorybuildings" xml:space="preserve">
+    <value>Épületek</value>
+  </data>
+  <data name="NavMapCategorymonuments" xml:space="preserve">
+    <value>Emlékművek</value>
+  </data>
+  <data name="NavMapCategoryfurniture" xml:space="preserve">
+    <value>Bútorok</value>
+  </data>
+  <data name="NavMapCategoryvehicles" xml:space="preserve">
+    <value>Járművek</value>
+  </data>
+  <data name="NavMapCategoryobjects" xml:space="preserve">
+    <value>Tárgyak</value>
+  </data>
+  <data name="NavMapCategoryspace" xml:space="preserve">
+    <value>Világűr</value>
+  </data>
+  <data name="NavMapCategoryother" xml:space="preserve">
+    <value>Egyéb</value>
+  </data>
+  <data name="NavMapTileRemove" xml:space="preserve">
+    <value>Eltávolítás</value>
   </data>
 </root>

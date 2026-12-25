@@ -1,6 +1,7 @@
 using SharpMUSH.Configuration.Mssp;
 using SharpMUSH.Implementation.TileMaps;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Server.Services;
@@ -224,11 +225,16 @@ public class BundledPackagesTests
 				await Assert.That(set.Rooms).IsNotNull().Because($"{descriptor.PackageId}/{set.Id} must draw maps of rooms too");
 				await Assert.That(RoomPlanTests.Undrawn(ready.Expect<TileSet>())).IsEmpty().Because($"{descriptor.PackageId}/{set.Id}");
 				genres.UnionWith(set.Genres);
+				await Assert.That(set.Grounds.Where(ground => ground.Category is null).Select(ground => ground.Id)).IsEmpty().Because($"every ground of {descriptor.PackageId}/{set.Id} names its category");
+				await Assert.That(PicturesWithoutCategory(set)).IsEmpty().Because($"every picture of {descriptor.PackageId}/{set.Id} has a category");
 			}
 		}
 
 		string[] listed = [.. MsspCatalog.Find("GENRE")!.Choices, .. MsspCatalog.Find("SUBGENRE")!.Choices];
 		await Assert.That(genres).IsEquivalentTo(listed.Where(genre => genre != "None"));
+
+		static IEnumerable<string> PicturesWithoutCategory(PackageTileMapSpec set) => set.Grounds.SelectMany(ground => ground.Cover.Select(cover => (cover, ground)))
+			.GroupBy(use => use.cover.File).Where(uses => TileCategories.Of([.. uses]) == TileCategories.Other).Select(uses => uses.Key);
 	}
 
 	/// <summary>

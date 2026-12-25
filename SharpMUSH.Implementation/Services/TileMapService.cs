@@ -61,6 +61,8 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 			{
 				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
 				Rooms = stored.Set.Rooms is not null,
+				Smooth = set.Smooth,
+				GroundPictures = $"/api/tile-maps/{stored.Key}/grounds.webp?v={set.Version[..12]}",
 				SuitsGame = genres is not null && stored.Set.Genres.Intersect(genres, StringComparer.OrdinalIgnoreCase).Any(),
 			});
 		}
@@ -71,9 +73,9 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 	/// <summary>What places may be drawn as, with the colours each brings.</summary>
 	private static List<TileGroundDto> Grounds(PackageTileMapSpec spec, TileSet set)
 	{
-		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types))
+		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types) { Category = TileCategories.Of(ground), Tags = TileCategories.TagsOf(ground, spec.Grounds.FirstOrDefault(under => under.Id == ground.On)) })
 			// A road and the bridge that carries it over water are one kind of way, listed by the first.
-			.Concat(spec.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types)));
+			.Concat(spec.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types) { Category = TileCategories.Roads }));
 		var listed = new HashSet<int>();
 		return [.. grounds.Select(ground => ground with { Colours = [.. set.ColoursOf(set.Code(string.Empty, ground.Id)).Where(listed.Add)] })];
 	}
@@ -150,14 +152,16 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 		var pictures = new List<TilePictureDto>();
 		var placed = new List<(TileSet.Cover Cover, int Left, int Top)>();
 		var (left, top, row, across) = (0, 0, 0, 0);
-		foreach (var alike in set.Spec.Grounds.Zip(set.Grounds).SelectMany(ground => ground.Second.Cover.Select(cover => (Cover: cover, ground.First.Types)))
+		foreach (var alike in set.Spec.Grounds.Zip(set.Grounds).SelectMany(ground => ground.Second.Cover.Select(cover => (Cover: cover, Ground: ground.First)))
 			.GroupBy(entry => TileSet.PictureOf(entry.Cover)))
 		{
 			var cover = alike.First().Cover;
+			var (tiles, uses) = (Math.Round((double)cover.Width / set.Side, 2), alike.Select(entry => (entry.Cover.Spec, entry.Ground)).ToList());
 			if (left > 0 && left + cover.Picture.Width > widest) (left, top, row) = (0, top + row + 1, 0);
 			placed.Add((cover, left, top));
-			pictures.Add(new(alike.Key, left, top, cover.Width, cover.Height, cover.Spec.Variants, Math.Round((double)cover.Width / set.Side, 2),
-				[.. alike.SelectMany(entry => entry.Types).Distinct(StringComparer.Ordinal)]));
+			pictures.Add(new(alike.Key, left, top, cover.Width, cover.Height, cover.Spec.Variants, tiles,
+				[.. alike.SelectMany(entry => entry.Ground.Types).Distinct(StringComparer.Ordinal)])
+			{ Category = TileCategories.Of(uses), Tags = TileCategories.TagsOf(uses, tiles) });
 			(left, row, across) = (left + cover.Picture.Width + 1, Math.Max(row, cover.Height), Math.Max(across, left + cover.Picture.Width));
 		}
 
@@ -176,6 +180,40 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 		}
 
 		return (sheet, pictures);
+	}
+
+	/// <summary>The pictures of the set's grounds, side by side in the order <see cref="ListAsync"/> gives them, as WebP.</summary>
+	public async ValueTask<Found<byte[]>> GroundsSheetAsync(string key) =>
+		await FindAsync(key) is TileSet set ? _groundSheets.GetOrAdd(set.Version, _ => GroundsSheet(set)) : new NotFound();
+
+	private readonly ConcurrentDictionary<string, byte[]> _groundSheets = new(StringComparer.Ordinal);
+
+	private byte[] GroundsSheet(TileSet set)
+	{
+		const int side = TileGroundDto.PictureSide;
+		var small = set.At(PreviewTile);
+		var codes = Grounds(set.Spec, set).Select(ground => set.Code(string.Empty, ground.Id)).ToList();
+		var sheet = new TilePicture(codes.Count * side, side, new byte[codes.Count * side * side * 4]);
+		foreach (var (at, code) in codes.Index())
+		{
+			var (grid, left, top, wide) = TileSample.Ground(small, code, side);
+			var drawn = TileDrawing.Colour(TileDrawing.Draw(small, TileLattice.Square(small.Side), grid, 0, left, top, wide, wide), wide, wide, small, small.Palettes[0]);
+			var each = wide / side;
+			for (var y = 0; y < side; y++)
+				for (var x = 0; x < side; x++)
+					for (var part = 0; part < 4; part++)
+						sheet.Pixels[(y * sheet.Width + at * side + x) * 4 + part] = Mean(drawn, x * each, y * each, each, part);
+		}
+
+		return codec.Write(sheet, set.Smooth);
+
+		static byte Mean(TilePicture picture, int left, int top, int each, int part)
+		{
+			var sum = 0;
+			for (var y = top; y < top + each; y++)
+				for (var x = left; x < left + each; x++) sum += picture.Pixels[(y * picture.Width + x) * 4 + part];
+			return (byte)(sum / (each * each));
+		}
 	}
 
 	/// <summary>A small picture of made-up land drawn with the set, as WebP.</summary>

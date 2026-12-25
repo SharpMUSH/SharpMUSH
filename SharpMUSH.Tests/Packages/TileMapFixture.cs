@@ -66,6 +66,11 @@ internal static class TileMapFixture
 		      - { id: snow, name: Snow, file: t/snow.png, variants: 2, motion: fall }
 		""";
 
+	/// <summary><see cref="Set"/> with a category on the village and on the picture of the trees.</summary>
+	public static string SortedSet => Set("land", "Land")
+		.Replace("types: [village]", "types: [village]\n        category: homes\n        tags: [brick]")
+		.Replace("file: t/trees.png,", "file: t/trees.png, category: plants, tags: [tall],");
+
 	/// <summary><see cref="Set"/> with smoke over the house.</summary>
 	public static string SmokingSet => Set("land", "Land")
 		.Replace("light: [[0, -4, 24]]", "light: [[0, -4, 24]], smoke: { at: [[3, -16]], colour: \"#404040\", strength: 80, size: 0.5, rise: 2 }");
