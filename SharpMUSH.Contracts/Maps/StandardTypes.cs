@@ -20,7 +20,7 @@ public sealed record StandardType(string Name, StandardTypeGroup Group, IReadOnl
 
 /// <summary>
 /// The terrain types every tile set can draw, whichever words the set lists itself. They are the words the MUD client MudForge
-/// draws, and a few most tile sets have beside those: <c>farmland</c>, <c>castle</c>, <c>tower</c>, <c>harbour</c>,
+/// draws, and six for places it has no word for: <c>farmland</c>, <c>castle</c>, <c>tower</c>, <c>harbour</c>,
 /// <c>corridor</c> and <c>prison</c>.
 /// </summary>
 public static class StandardTypes
