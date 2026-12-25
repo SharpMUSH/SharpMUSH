@@ -1,4 +1,9 @@
+using System.Text.Json;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Packages;
+using SharpMUSH.Library.Services;
+using SharpMUSH.Server.Services;
 
 namespace SharpMUSH.Tests.Packages;
 
@@ -16,6 +21,19 @@ public class StandardTypesTests
 	[Test]
 	public async Task EveryWordMudForgeDrawsIsOne() =>
 		await Assert.That(MudForge.Split(' ').Where(word => StandardTypes.Of(word) is null)).IsEmpty();
+
+	/// <summary>gmcp-mudforge sends MudForge a ground for each word it does not know, so every standard word has one.</summary>
+	[Test]
+	public async Task MudForgeIsToldTheGroundForEveryOtherWord()
+	{
+		var package = new PackageManifestService().ParseManifest(BundledPackages.ManifestYaml("gmcp-mudforge")).Expect<ParsedPackageManifest>().Manifest;
+		string Value(string name) => package.Objects.Single(o => o.Attributes.ContainsKey(name)).Attributes[name].Value;
+		var known = Value("DATA`TERRAINS").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		var told = JsonSerializer.Deserialize<Dictionary<string, string>>(Value("DATA`MUDFORGE`TERRAINS"))!;
+
+		await Assert.That(StandardTypes.All.SelectMany(type => type.Words).Except(known).Except(told.Keys)).IsEmpty();
+		await Assert.That(told.Values.Except(known)).IsEmpty();
+	}
 
 	[Test]
 	public async Task EveryTypeToDrawInsteadIsAStandardOne() =>

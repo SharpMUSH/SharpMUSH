@@ -667,7 +667,7 @@ packages:
   - path: gmcp-mudforge/
     name: GMCP for MudForge
     package: gmcp-mudforge
-    version: 1.0.0
+    version: 1.1.0
     description: A gmcp add-on for MudForge's graphical map — the people and creatures in the rooms around a player, locked and closed doors, kinds of building, and the hour and weather (MudForge.Map), and the player's own figure (Char.Base)
   - path: gmcp-mudforge-help/
     name: GMCP for MudForge help
