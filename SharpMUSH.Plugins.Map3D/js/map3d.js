@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, STEP, clamp, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
+import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, SHADOW, SPRITE, STANDING, STRIPED, UNDER, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, outline, prism, program, rounded, roundness, shape, tube } from './shapes.js';
 
@@ -605,7 +605,12 @@ class Map3D {
 	under(px, py) {
 		if (!this.scene) return null;
 		const solid = this.levels.filter(level => this.alpha(level) > TRACE);
-		const tops = solid.flatMap(level => [
+		return nearest(this.eye(), this.ray(px, py), solid.flatMap(level => this.tops(level)));
+	}
+
+	/** The planes of a level a ray may meet: the tops of its rooms, then its ground. */
+	tops(level) {
+		return [
 			{
 				y: this.height(level.index) + ROOM, hit: (x, z) => {
 					const room = level.rooms.findLast(r => Math.abs(x - r.cx) <= r.sx / 2 && Math.abs(z - r.cz) <= r.sz / 2);
@@ -618,8 +623,14 @@ class Map3D {
 					return i === undefined ? null : { place: { x: cx, y: cy }, kind: level.cells.palette[level.cells.cells[i + 2]], level };
 				},
 			},
-		]);
-		return nearest(this.eye(), this.ray(px, py), tops);
+		];
+	}
+
+	/** Whether the slanted view has the chosen level, or one between, in front of a point on a level under it. */
+	behind(level, point) {
+		if (!this.slanted) return false;
+		const over = this.levels.filter(other => other.index > level.index && this.alpha(other) > TRACE);
+		return covered(this.eye(), point, over.flatMap(other => this.tops(other)));
 	}
 
 	alpha(level) {
@@ -894,7 +905,7 @@ class Map3D {
 	 * nothing in front of the room hides it. Gives where its top is on the screen; null when there is none to show.
 	 */
 	placeMarker(m) {
-		const pin = this.pinned(), foot = pin && this.tools?.marker && this.project(m, ...pin.foot);
+		const pin = this.pinned(), foot = pin && this.tools?.marker && !this.behind(pin.level, pin.foot) && this.project(m, ...pin.foot);
 		if (!foot) {
 			if (this.marker) this.marker.element.hidden = true;
 			return null;
@@ -920,9 +931,9 @@ class Map3D {
 	/** The pin over the reader's own room, taller the further off the map is seen from. Its foot is where the marker stands, and a view without the marker draws it as a post. */
 	pinned() {
 		const found = this.byRoom?.get(this.scene.here ?? this.scene.hereRegion);
-		if (!found) return null;
+		if (!found || this.alpha(found.level) === 0) return null;
 		const y = this.height(found.level.index) + (this.pictured(found.level, found.room) ? 0 : ROOM);
-		return { room: found.room, foot: [found.room.cx, y, found.room.cz], head: [found.room.cx, y + clamp(this.camera.far * 0.045, 0.4, 1.6), found.room.cz] };
+		return { ...found, foot: [found.room.cx, y, found.room.cz], head: [found.room.cx, y + clamp(this.camera.far * 0.045, 0.4, 1.6), found.room.cz] };
 	}
 
 	/** Where an icon is on the sheet, drawing it there the first time: null for none. */
@@ -1384,7 +1395,7 @@ class Map3D {
 		if (hovered) add('hover', hovered.text, 'hover', this.above(m, hovered.found));
 		const pin = this.pinned();
 		const marked = this.placeMarker(m);
-		if (pin) add('here', this.strings.here, 'here', marked ?? this.project(m, ...pin.head));
+		if (pin && !this.behind(pin.level, pin.foot)) add('here', this.strings.here, 'here', marked ?? this.project(m, ...pin.head));
 		if (this.levels.length > 1) {
 			// Closed up, the names would lie on the ground of wider levels: beside the whole map there is room for the chosen one's.
 			const names = this.levels.toSorted((one, other) => Number(other.level === chosen.level) - Number(one.level === chosen.level));
@@ -1401,10 +1412,12 @@ class Map3D {
 			const front = level.level === chosen.level;
 			if (!front && (this.spread_ < 0.3 || !near || this.alpha(level) <= TRACE)) continue;
 			const y = this.height(level.index), look = front ? 'place' : 'place m3d-label--back';
+			const hidden = point => !front && this.behind(level, point);
 			const name = (key, text, on, found, [x, up, z], lift) => add(key, text, on ? `${look} m3d-label--chosen` : look, ...on ? [this.above(m, { level, ...found })] : [this.project(m, x, up, z), [-0.5, lift]]);
 			// The name of what is chosen comes first, so no other takes its room.
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
 			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) {
+				if (hidden([room.cx, y + ROOM, room.cz])) continue;
 				const text = room.people ? `${room.name} · ${room.people}` : room.name;
 				if (this.drawnRooms(level) && !on && this.byRoom.get(room.id)?.room !== pin?.room && this.crowded(m, level, room)) continue;
 				// The marker stands on the reader's own room, and a room's building behind it, so the name goes below.
@@ -1415,6 +1428,7 @@ class Map3D {
 				// From far off, only the name of what is chosen.
 				if (!near && !on) break;
 				const [cx, cz] = placeCentre(this.kind, x, py);
+				if (hidden([cx, y, cz])) continue;
 				name(`${level.level}:${x},${py}`, text, on, { place: { x, y: py } }, [cx, y, cz], -1.1);
 			}
 		}

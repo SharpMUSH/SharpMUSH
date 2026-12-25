@@ -140,7 +140,8 @@ Two version numbers matter:
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
   roof. `shadow: cast` draws a shadow in the shape of the object, starting where it touches the ground. `float: 1.25`
-  draws the object 1.25 tiles above the ground, with its shadow on the ground below.
+  draws the object 1.25 tiles above the ground, with its shadow on the ground below. The 2.5D view names the places you
+  can see: a place under the level on view is not named, and a "You are here" mark under it is not shown.
 
 ### Changed
 
