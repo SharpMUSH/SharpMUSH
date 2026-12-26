@@ -91,6 +91,23 @@ public class MapWidgetTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task StairsShowTheRoomTheyLeadToAndTheCharacterStaysWhereTheyAre()
+	{
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Quay", [0, 0, 0], null), new("#11", "Loft", [0, 0, 1], null)],
+			[new("#20", "Up", [], "#10", "#11", null), new("#21", "Down", [], "#11", "#10", null)], "#10", false)
+		{ Tiles = new("land/overworld") { OwnSet = "land/overworld" } };
+		_api.StairsOf = level => level == 0 ? [new("#10", "#11", true, 1, 1)] : [new("#11", "#10", false, 1, 1)];
+		var cut = await ShownAsync();
+		cut.WaitForAssertion(() => cut.Find(".map-stair"));
+
+		await cut.Find(".map-stair").ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find("button.map-room--selected[data-room-id='#11']"));
+		cut.WaitForAssertion(() => cut.Find(".map-stair[data-stair='#11']"));
+		await Assert.That(_sent).IsEmpty();
+	}
+
+	[Test]
 	public async Task OnNoMapThereIsNoCardAndTheRoomSheetSaysSo()
 	{
 		_api.Here = new("#10", "Quay", null);
