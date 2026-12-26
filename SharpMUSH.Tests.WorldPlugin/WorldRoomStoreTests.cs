@@ -91,12 +91,12 @@ public class WorldRoomStoreTests
 		await Assert.That(_store.StandingAt(Map, 1, 1, 0)).IsNull();
 		await Assert.That(_store.Releases().Select(release => release.Room)).IsEquivalentTo([Lent]);
 
-		await _store.DropReleaseAsync(Lent);
 		var builder = new DBRef(10);
 		var stranger = new DBRef(11);
 		var strangers = new DBRef(4403, 4000);
 		await _store.AddSpareAsync(Kept, builder, 20);
-		await _store.AddSpareAsync(Lent, builder, 10);
+		await Assert.That(await _store.FinishReleaseAsync(Lent, _store.Releases()[0].Record, builder, 10)).IsTrue();
+		await Assert.That(_store.Releases()).IsEmpty();
 		await _store.AddSpareAsync(strangers, stranger, 5);
 		await Assert.That(_store.Spares().Select(spare => spare.Room).ToList()).IsEquivalentTo([strangers, Lent, Kept]);
 		await Assert.That(_store.Spares()[0].Room).IsEqualTo(strangers);
@@ -123,6 +123,24 @@ public class WorldRoomStoreTests
 		await _store.ObjectsFreedAsync([Lent, new DBRef(Kept.Number, 1)]);
 		await Assert.That(_store.Spares()).IsEmpty();
 		await Assert.That(_store.Releases().Select(release => release.Room)).IsEquivalentTo([Kept]).Because("a later object with its number was freed, not it");
+	}
+
+	[Test]
+	public async Task ARoomPlacedToStaySinceItWasListedIsNeitherGivenBackNorMadeSpare()
+	{
+		await _store.LendAsync(Map, 1, 1, 0, Lent);
+		var lent = _store.Room(Lent)!;
+		await _store.PlaceRoomAsync(Map, 1, 1, 0, Lent);
+		await Assert.That(await _store.GiveBackAsync(Lent, lent)).IsFalse();
+		await Assert.That(_store.StandingAt(Map, 1, 1, 0)).IsEqualTo(Lent);
+
+		await _store.LendAsync(Map, 2, 2, 0, Kept);
+		await Assert.That(await _store.GiveBackAsync(Kept, _store.Room(Kept)!)).IsTrue();
+		var release = _store.Release(Kept)!;
+		await _store.PlaceRoomAsync(Map, 3, 3, 0, Kept);
+		await Assert.That(await _store.FinishReleaseAsync(Kept, release, new DBRef(10), 1)).IsFalse();
+		await Assert.That(_store.Spares()).IsEmpty();
+		await Assert.That(_store.StandingAt(Map, 3, 3, 0)).IsEqualTo(Kept);
 	}
 
 	[Test]

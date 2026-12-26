@@ -120,6 +120,17 @@ public sealed partial class WorldStore
 		return record;
 	});
 
+	/// <summary>
+	/// Takes the lent <paramref name="room"/> off its place to be tidied, if its record is still <paramref name="seen"/>.
+	/// Answers false, and changes nothing, when it was placed to stay or moved since.
+	/// </summary>
+	public ValueTask<bool> GiveBackAsync(DBRef room, WorldRoomRecord seen) => _store.WriteAsync(tx =>
+	{
+		if (RoomIn(tx, room) != seen) return false;
+		ReleaseIn(tx, room.Number);
+		return true;
+	});
+
 	/// <summary>Records since when a lent room has been empty, or that it holds something again (null).</summary>
 	public ValueTask<bool> SetEmptySinceAsync(DBRef room, long? since) => _store.WriteAsync(tx =>
 	{
@@ -146,8 +157,24 @@ public sealed partial class WorldStore
 				.Select(entry => (new DBRef((int)entry.Number, entry.Record.Created), entry.Record)),
 		]);
 
-	/// <summary>Forgets a release once the room is tidied.</summary>
-	public ValueTask<bool> DropReleaseAsync(DBRef room) => _store.WriteAsync(tx => tx.Delete(_releases, Keys.Dbref(room.Number)));
+	/// <summary>The release of <paramref name="room"/>, while it waits to be tidied.</summary>
+	public WorldReleaseRecord? Release(DBRef room) => _store.Read(tx => ReleaseOf(tx, room));
+
+	private WorldReleaseRecord? ReleaseOf(ITx tx, DBRef room) =>
+		tx.TryGet(_releases, Keys.Dbref(room.Number), out var bytes) ? JsonSerializer.Deserialize<WorldReleaseRecord>(bytes, Json) : null;
+
+	/// <summary>
+	/// Forgets the release <paramref name="seen"/> once the room is tidied, and makes the room a spare as of
+	/// <paramref name="since"/> when it has an <paramref name="owner"/> to wait for. Answers false, and changes nothing,
+	/// when the room was placed somewhere meanwhile.
+	/// </summary>
+	public ValueTask<bool> FinishReleaseAsync(DBRef room, WorldReleaseRecord seen, DBRef? owner, long since) => _store.WriteAsync(tx =>
+	{
+		if (ReleaseOf(tx, room) != seen) return false;
+		tx.Delete(_releases, Keys.Dbref(room.Number));
+		if (owner is { } waiting) PutSpare(tx, room, waiting, since);
+		return true;
+	});
 
 	/// <summary>The spare rooms, the longest waiting first.</summary>
 	public IReadOnlyList<(DBRef Room, WorldSpareRecord Record)> Spares() => _store.Read(tx =>
@@ -163,10 +190,13 @@ public sealed partial class WorldStore
 	/// <summary>Makes <paramref name="room"/>, which <paramref name="owner"/> owns, a spare, as of <paramref name="since"/>.</summary>
 	public ValueTask<bool> AddSpareAsync(DBRef room, DBRef owner, long since) => _store.WriteAsync(tx =>
 	{
-		tx.Put(_spares, Keys.Dbref(room.Number),
-			JsonSerializer.SerializeToUtf8Bytes(new WorldSpareRecord(room.CreationMilliseconds ?? 0, since) { Owner = owner.Number }, Json));
+		PutSpare(tx, room, owner, since);
 		return true;
 	});
+
+	private void PutSpare(ITx tx, DBRef room, DBRef owner, long since) =>
+		tx.Put(_spares, Keys.Dbref(room.Number),
+			JsonSerializer.SerializeToUtf8Bytes(new WorldSpareRecord(room.CreationMilliseconds ?? 0, since) { Owner = owner.Number }, Json));
 
 	/// <summary>Takes the spare of <paramref name="owner"/>'s that has waited longest off the list; null when there is none.</summary>
 	public ValueTask<DBRef?> TakeSpareAsync(DBRef owner) => _store.WriteAsync(tx =>

@@ -47,6 +47,9 @@ public sealed class WorldRooms(
 	/// <summary>How long a spare room waits at most.</summary>
 	public static readonly TimeSpan SpareMaxIdle = TimeSpan.FromDays(7);
 
+	/// <summary>Held by the sweep that is running: the background one and <c>@world/sweep</c> take turns.</summary>
+	private readonly SemaphoreSlim _sweeping = new(1, 1);
+
 	private static readonly string[] PlacePath = PlaceAttribute.Split('`');
 	private static readonly string[] WayPath = WayAttribute.Split('`');
 
@@ -171,10 +174,25 @@ public sealed class WorldRooms(
 	/// <summary>
 	/// One pass over the rooms: a lent room empty for <paramref name="grace"/> (<see cref="Grace"/> unless given) goes
 	/// back, a room let go is tidied, and spares past what is kept are destroyed. With no grace, a room goes back as
-	/// soon as it is empty. Answers how many rooms went back and how many spares were destroyed.
+	/// soon as it is empty. Answers how many rooms went back and how many spares were destroyed. A pass waits for the
+	/// one before it to end. Places are lent rooms meanwhile, so each room is changed only while its record is still the one listed.
 	/// </summary>
 	public async ValueTask<(int Returned, int Destroyed)> SweepAsync(IMUSHCodeParser parser, TimeSpan? grace = null,
 		CancellationToken cancellationToken = default)
+	{
+		await _sweeping.WaitAsync(cancellationToken);
+		try
+		{
+			return await SweepOnceAsync(parser, grace, cancellationToken);
+		}
+		finally
+		{
+			_sweeping.Release();
+		}
+	}
+
+	private async ValueTask<(int Returned, int Destroyed)> SweepOnceAsync(IMUSHCodeParser parser, TimeSpan? grace,
+		CancellationToken cancellationToken)
 	{
 		var now = time.GetUtcNow().ToUnixTimeMilliseconds();
 		var wait = (long)(grace ?? Grace).TotalMilliseconds;
@@ -194,7 +212,7 @@ public sealed class WorldRooms(
 				continue;
 			}
 			if ((record.EmptySince ?? (wait == 0 ? now : null)) is not { } since) await store.SetEmptySinceAsync(room, now);
-			else if (now - since >= wait && await store.UnstandAsync(room, release: true) is not null) returned++;
+			else if (now - since >= wait && await store.GiveBackAsync(room, record)) returned++;
 		}
 
 		foreach (var (room, release) in store.Releases())
@@ -202,8 +220,8 @@ public sealed class WorldRooms(
 			cancellationToken.ThrowIfCancellationRequested();
 			// A lent room let go while it holds anyone, as when its map is destroyed, waits until it is empty.
 			if (release.Lent && await HoldsAnythingAsync(room, cancellationToken)) continue;
-			if (await TidyAsync(room, release.Lent, cancellationToken) is { } owner) await store.AddSpareAsync(room, owner, now);
-			await store.DropReleaseAsync(room);
+			if (store.Release(room) != release) continue;
+			await store.FinishReleaseAsync(room, release, await TidyAsync(room, release.Lent, cancellationToken), now);
 		}
 
 		var destroyed = 0;
