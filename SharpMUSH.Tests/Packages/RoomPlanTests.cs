@@ -373,6 +373,62 @@ public class RoomPlanTests
 		await Assert.That(Enumerable.Range(2 * Cell, Cell + 1).Select(x => plan.At(x, 0).Type).Distinct().Single()).IsEqualTo("road");
 	}
 
+	/// <summary>A place's sides on which the wall of a plan goes on. A street that crosses the wall has a gate, so it is a part of it.</summary>
+	private static int Joined(RoomPlan plan, int x, int y) => new[] { (0, 1), (1, 0), (0, -1), (-1, 0) }.Count(step => plan.At(x + step.Item1, y + step.Item2).Type is "wall" or "gate"
+		|| plan.At(x + step.Item1, y + step.Item2).Type == "road" && plan.At(x + 2 * step.Item1, y + 2 * step.Item2).Type == "wall");
+
+	[Test]
+	public async Task ATownWithAGateHasAWallAroundIt()
+	{
+		var set = await TileMapFixture.WalledTownAsync();
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (1, 1, 0, null), (2, 0, 0, "gate"), (3, 0, 0, "grass")], (0, 1), (1, 2), (1, 3), (3, 4)));
+		var wall = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
+
+		await Assert.That(plan.At(2 * Cell, 0).Type).IsEqualTo("gate");
+		await Assert.That(wall).Contains((-Cell, 0)).And.Contains((0, -Cell)).And.Contains((Cell, 2 * Cell)).And.Contains((2 * Cell, 1));
+		await Assert.That(wall.All(at => Joined(plan, at.X, at.Y) == 2)).IsTrue().Because("the wall goes all the way round, in a single line");
+		await Assert.That(plan.At(3 * Cell, 0).Type).IsNotEqualTo("wall").Because("the road past the gate is outside");
+	}
+
+	[Test]
+	public async Task ATownWithoutAGateHasNoWall()
+		=> await Assert.That(Places(Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, null)], (0, 1)))).Select(place => place.Type)).DoesNotContain("wall");
+
+	[Test]
+	public async Task AGateInTheMiddleOfATownIsAStreet()
+	{
+		var plan = Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, "gate"), (2, 0, 0, null), (0, 1, 0, null), (1, 1, 0, null), (2, 1, 0, null)],
+			(0, 1), (1, 2), (0, 3), (3, 4), (4, 5), (5, 2)));
+		var wall = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
+
+		await Assert.That(plan.At(Cell, 0).Type).IsEqualTo("road");
+		await Assert.That(wall).Contains((-Cell, 0)).And.Contains((3 * Cell, 0)).And.DoesNotContain((Cell, 2));
+	}
+
+	[Test]
+	public async Task TheWallFillsAHollowBetweenTheRoomsAndHasAGapAtWater()
+	{
+		var set = await TileMapFixture.WalledTownAsync();
+		var hollow = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, null), (0, 1, 0, null), (2, 1, 0, null), (3, 0, 0, "gate")], (0, 1), (1, 2), (0, 3), (2, 4), (2, 5)));
+		var shore = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, "gate"), (0, -1, 0, "water")], (0, 1)));
+
+		await Assert.That(hollow.At(Cell, 2 * Cell).Type).IsEqualTo("wall");
+		await Assert.That(hollow.At(Cell, Cell).Type).IsNotEqualTo("wall");
+		await Assert.That((shore.At(0, -Cell).Type, shore.At(0, Cell).Type)).IsEqualTo(("water", "wall"));
+	}
+
+	[Test]
+	public async Task ADoorInAThinWallIsOnItsFace()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, null), (1, 0, 0, null)], (0, 1), (0, 2));
+		var thin = Plan(await TileMapFixture.HouseAsync(6), map);
+		var wide = Plan(await TileMapFixture.HouseAsync(0), map);
+
+		await Assert.That((Hung(thin)[(0, 1)], thin.At(0, 2).Type)).IsEqualTo(("door", "wall"));
+		await Assert.That((Hung(wide)[(0, 1)], wide.At(0, 2).Type)).IsEqualTo(("door", "mountain"));
+		await Assert.That(thin.At(2, 0).Type).IsEqualTo("mountain").Because("a way east goes through an opening");
+	}
+
 	private static async Task<TileSet> HouseAsync() => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
 		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
 		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, front_door: trees, windows: [house]"));

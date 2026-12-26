@@ -113,6 +113,49 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task AWallNamesItsPictures()
+	{
+		var parsed = Parse(Manifest(sets: WalledTown(", looks: 2", ", every: 6"))).Expect<ParsedPackageManifest>();
+		var set = parsed.Manifest.PackagedTileMaps.Single();
+		var wall = set.Grounds.Single(ground => ground.Id == "wall");
+
+		await Assert.That(parsed.Warnings).IsEmpty();
+		await Assert.That(set.Rooms!.Wall).IsEqualTo("wall");
+		await Assert.That((wall.Wall!.Looks, wall.Wall.Every, string.Join(' ', wall.Wall.Joins), wall.IsLand)).IsEqualTo((2, 6, "village", false));
+		await Assert.That(wall.Cover.Select(cover => (cover.File, cover.Variants)))
+			.IsEquivalentTo([("t/wall.png", 32), ("t/tower.png", 16), ("t/gate.png", 2), ("t/hex.png", 11)]);
+		await Assert.That((wall.Wall.Tower, wall.Wall.Gate, wall.Wall.Hex, wall.Wall.Pointy)).IsEqualTo((1, 2, 3, -1));
+		await Assert.That(set.Grounds.Where(ground => ground.Wall?.Of == "wall").Select(ground => (ground.Id, ground.Wall!.Part)))
+			.IsEquivalentTo([("gate", TileWallPart.Gate), ("turret", TileWallPart.Tower)]);
+	}
+
+	[Test]
+	[Arguments("part: gate }", "part: door }", "'door' is not a part of a wall: it is 'gate' or 'tower'.")]
+	[Arguments("of: wall, part: gate", "of: fence, part: gate", "'fence' is not a ground with a 'wall' of its own, listed before this one.")]
+	[Arguments("of: wall, part: gate", "of: wall, part: gate, looks: 2", "A part of another wall has that one's pictures. Remove 'looks'.")]
+	[Arguments(" gate: { file: t/gate.png },", "", "'wall' has no 'gate'.")]
+	[Arguments(" tower: { file: t/tower.png },", "", "'wall' has no 'tower'.")]
+	[Arguments("joins: [village]", "joins: [keep]", "'keep' is not another ground of this set.")]
+	[Arguments("joins: [village]", "part: gate", "'part' is for a part of another wall, which 'of' names.")]
+	[Arguments("joins: [village]", "looks: 5", "'5' is not a whole number from 1 to 4.")]
+	[Arguments("wall: { file: t/wall.png,", "wall: {", "wall.file: A picture is needed here.")]
+	[Arguments("types: [wall],", "types: [wall], tiles: t/rock.png,", "A wall has only the pictures in 'wall'. Remove 'tiles'.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { wall: rock,", "'rock' is not a ground of this set with a 'wall' of its own.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { wall: gate,", "'gate' is not a ground of this set with a 'wall' of its own.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall: wall,", "'wall' is only for 'layout: streets'.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { wall_width: 6,", "'wall_width' is only for 'layout: indoors'.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall_width: 17,", "'17' is not a whole number from 0 to 16.")]
+	public async Task AMistakeInAWallIsNamed(string good, string bad, string message)
+	{
+		var set = WalledTown();
+		await Assert.That(set).Contains(good);
+
+		var errors = Errors(Manifest(sets: set.Replace(good, bad)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
 	public async Task AGroundNamesWhatLiesOverItsTiles()
 	{
 		IReadOnlyList<TileOverlaySpec> Overlay(string keys) => Parse(Manifest(sets: OverlaidSet(keys))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()

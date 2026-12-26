@@ -132,6 +132,13 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>What stands on the ground, when it was asked for apart from it; null when it is in the pictures.</summary>
 	public MapStandingDto? Standing { get; init; }
 
+	/// <summary>
+	/// The faces of the walls of an indoor map, when what stands on the ground was asked for apart from it: five numbers for each part, in the same
+	/// pixels as <see cref="Edge"/>. They are its left, top, width and height in the pictures, which show it flat, and the line below it where the wall
+	/// meets the floor. Null for none.
+	/// </summary>
+	public IReadOnlyList<int>? Walls { get; init; }
+
 	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
 	public MapEffectsDto? Effects { get; init; }
 
@@ -163,7 +170,7 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 /// <param name="Things">
 /// What stands where, furthest north first, five numbers for each: its picture in <paramref name="Cuts"/>, which variant of it,
 /// the point its bottom middle stands on, in pixels east and south of the corner of picture 0, 0, and four times the lamp
-/// light there, 0 to 4, plus the frame it starts on.
+/// light there, 0 to 4, plus the frame it starts on, plus 32 for each pixel of its height that is its length along the floor of a room.
 /// </param>
 public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things);
 

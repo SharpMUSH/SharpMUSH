@@ -578,6 +578,28 @@ public sealed class MapPictureTests : IDisposable
 			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
 	}
 
+	[Test]
+	public async Task TheFacesOfWallsAreListedForTheViewerWhoSeesTheRoomBetweenThem()
+	{
+		var scene = await SceneAsync();
+		await scene.Tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap
+		{
+			Package = "small-land",
+			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.HouseSet(6)), TileMapFixture.HousePictures())).PackagedTileMaps.Single(),
+		}]);
+		scene.Land.Beyond = "wall";
+
+		var faces = (await ListAsync(scene, scene.Builder, apart: true)).Walls!.Chunk(5).ToList();
+		var others = (await ListAsync(scene, scene.Viewer, apart: true)).Walls?.Chunk(5).ToList() ?? [];
+
+		// The one room is a place at 60, 60 with wall around it, and the wall has another face at the south end of the land.
+		var room = faces.Where(face => face[1] < -58 * 16).ToList();
+		await Assert.That(room.All(face => face[3] == 8 && face[4] == -61 * 16 + 3 + 8)).IsTrue();
+		await Assert.That(room.Sum(face => face[2])).IsEqualTo(16 + 2 * 5).Because("the room reaches up to the thin walls beside it");
+		await Assert.That(others.Where(face => face[1] < -58 * 16)).IsEmpty().Because("this viewer is not told of the room");
+		await Assert.That((await ListAsync(scene, scene.Builder)).Walls).IsNull();
+	}
+
 	// ── Items ───────────────────────────────────────────────────────────────
 
 	/// <summary><see cref="SceneAsync(ValueTuple{string, string}[])"/> in a game that has the painted set too.</summary>

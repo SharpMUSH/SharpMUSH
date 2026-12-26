@@ -93,7 +93,7 @@ public sealed partial class TileSet
 	public IEnumerable<int> ColoursOf(int code)
 	{
 		if (Smooth) return [];
-		var arts = code < Grounds.Count ? OfGround(Grounds[code]) : WayKinds[code - Grounds.Count].SelectMany(way => (Art?[])[Ways[way].Tile, Ways[way].Rim, .. Ways[way].Edges.Values.Concat(Ways[way].Ends.Values).Select(edge => edge.Rim)]);
+		var arts = code < Grounds.Count ? OfGround(WallOf(code)?.Ground is { } wall ? Grounds[code] with { Cover = wall.Cover } : Grounds[code]) : WayKinds[code - Grounds.Count].SelectMany(way => (Art?[])[Ways[way].Tile, Ways[way].Rim, .. Ways[way].Edges.Values.Concat(Ways[way].Ends.Values).Select(edge => edge.Rim)]);
 		return arts.OfType<Art>().SelectMany(art => art.Pixels).Where(number => number != 0).CountBy(number => number)
 			.OrderByDescending(count => count.Value).ThenBy(count => count.Key).Select(count => count.Key);
 
@@ -172,7 +172,11 @@ public sealed partial class TileSet
 	internal sealed record Overlay(TileOverlaySpec Spec, Art Tiles);
 
 	/// <summary>One of the set's grounds: the layer it is drawn as, what stands on it, and the small things that lie on it.</summary>
-	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover, IReadOnlyList<Scatter> Scatter);
+	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover, IReadOnlyList<Scatter> Scatter)
+	{
+		/// <summary>Whether it has the ground around it under it, as a wall may.</summary>
+		public bool Anywhere { get; init; }
+	}
 
 	internal sealed record Scatter(TileScatterSpec Spec, Art Picture)
 	{
@@ -200,6 +204,21 @@ public sealed partial class TileSet
 			int[] columns = [.. Enumerable.Range(0, Width).Where(x => Enumerable.Range(0, Height).Any(y => Picture.At(variant * Width + x, y) != 0))];
 			return columns.Length > 0 ? (columns[0], columns[^1]) : (0, -1);
 		}
+
+		/// <summary>
+		/// The columns and rows that are not empty in the first frame of a variant, counted from that variant's top left corner. The last column is before the
+		/// first when all of it is empty.
+		/// </summary>
+		public (int Left, int Right, int Top, int Bottom) Solid(int variant)
+		{
+			var (left, right) = Columns(variant);
+			int[] rows = [.. Enumerable.Range(0, Height).Where(y => Enumerable.Range(left, Math.Max(0, right - left + 1)).Any(x => Picture.At(variant * Width + x, y) != 0))];
+			return rows.Length > 0 ? (left, right, rows[0], rows[^1]) : (0, -1, 0, -1);
+		}
+
+		/// <summary>How far behind its front the back of a variant is, in pixels; 0 for a flat picture.</summary>
+		public int Deep(int variant) => Back is not { } back ? 0
+			: Math.Max(0, Enumerable.Range(0, Height * Width).Max(at => back.At(variant * Width + at % Width, at / Width)) - 1);
 
 		public int Width { get; } = Picture.Width / Spec.Variants;
 		public int Height { get; } = Picture.Height / Spec.Frames;
@@ -252,7 +271,7 @@ public sealed partial class TileSet
 			var set = new TileSet(spec, VersionOf(spec), _side);
 			var layers = new List<Layer>();
 			var layerOf = new Dictionary<string, int>(StringComparer.Ordinal);
-			foreach (var ground in spec.Grounds.Where(ground => ground.On is null))
+			foreach (var ground in spec.Grounds.Where(ground => ground.IsLand))
 			{
 				var tiles = Tiles(ground.Tiles, ground.Frames, ground.Texture);
 				if (ground.Weights.Count > 0 && (ground.Weights.Count != tiles.Width / _side || ground.Weights.Sum() == 0))
@@ -291,7 +310,7 @@ public sealed partial class TileSet
 			}
 
 			var joined = spec.Grounds.SelectMany(ground => ground.Joins.Select(id => (From: layerOf.GetValueOrDefault(ground.Id, -1), To: layerOf.GetValueOrDefault(id, -1)))).ToList();
-			foreach (var ground in spec.Grounds.Where(ground => ground.On is null))
+			foreach (var ground in spec.Grounds.Where(ground => ground.IsLand))
 			{
 				var at = layerOf[ground.Id];
 				layers[at].Joins = Both(joined, at);
@@ -300,7 +319,7 @@ public sealed partial class TileSet
 
 			set.Layers = layers;
 			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)],
-				[.. (ground.Scatter ?? spec.Grounds.FirstOrDefault(under => under.Id == ground.On)?.Scatter ?? []).Select(Scatter)]))];
+				[.. (ground.Scatter ?? spec.Grounds.FirstOrDefault(under => under.Id == ground.On)?.Scatter ?? []).Select(Scatter)]) { Anywhere = ground is { On: null, Wall: not null } })];
 			set.Sky = [.. spec.Sky.Select(sky => Cover(new(sky.File) { Variants = sky.Variants, Frames = sky.Frames }))];
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
 			var wayIds = spec.Ways.Select((way, at) => (way.Id, at)).GroupBy(way => way.Id).ToDictionary(group => group.Key, group => group.First().at);
@@ -318,6 +337,7 @@ public sealed partial class TileSet
 			set.Frames = spec.Grounds.SelectMany(ground => ground.Cover.Select(cover => cover.Frames).Append(ground.Frames)).DefaultIfEmpty(1).Max();
 			set.Reach = ReachOf(set);
 			set.Open = set.OpenLayer();
+			set.Grounds = [.. set.Grounds.Select(ground => ground.Anywhere ? ground with { Layer = set.Open } : ground)];
 			Colours(set);
 			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded);
 			set.SkySheet = new(set.Sky, _side, set.Shaded);

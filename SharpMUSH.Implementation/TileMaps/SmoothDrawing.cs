@@ -155,7 +155,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		return Math.Max(Sharp / _side, sharp ? 0 : upper.Soft / 2);
 	}
 
-	private void Settle()
+	private protected override void Settle()
 	{
 		(_inside, _outside) = (new float[_layer.Length], new float[_layer.Length]);
 		Span<int> layers = stackalloc int[4];

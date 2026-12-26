@@ -148,10 +148,22 @@ precision mediump float; in vec2 vUv; uniform sampler2D picture; out vec4 pixel;
 
 // The ground of a tile set: its pictures laid on a level. A pixel of a tile keeps its edges however near it is.
 export const GROUND = `#version 300 es
-layout(location=0) in vec3 p; uniform mat4 view; uniform float y; uniform vec4 box; uniform float side; out vec2 at; out vec2 place;
+layout(location=0) in vec3 p; uniform mat4 view; uniform float y; uniform vec4 box; uniform float side; out vec2 at, place; out float vHeight;
 void main() {
-	at = (p.xz + 0.5) * side; place = box.xy + (p.xz + 0.5) * box.zw;
+	vHeight = 0.0; at = (p.xz + 0.5) * side; place = box.xy + (p.xz + 0.5) * box.zw;
 	gl_Position = view * vec4(place.x, y + 0.002, place.y, 1.0);
+}`;
+
+// The face of a wall, cut from the ground's picture and stood up on the line where it meets the floor, leaning as `up` does: `wall` is that part of the
+// ground, its left, top, width and height in places, and `foot` how far south the line is.
+export const FACE = `#version 300 es
+layout(location=0) in vec3 p; layout(location=3) in vec4 wall; layout(location=4) in vec4 foot;
+uniform mat4 view; uniform float y, side; uniform vec4 box; uniform vec3 up; out vec2 at, place; out float vHeight;
+void main() {
+	vec2 flat_ = wall.xy + (p.xz + 0.5) * wall.zw;
+	float high = foot.x - flat_.y;
+	at = (flat_ - box.xy) / box.zw * side; place = vec2(flat_.x, foot.x); vHeight = high * 16.0;
+	gl_Position = view * vec4(vec3(flat_.x, y + 0.003, foot.x) + up * high, 1.0);
 }`;
 
 const CRISP = `
@@ -164,21 +176,21 @@ vec2 crisp(vec2 p, vec2 size) {
 }`;
 
 export const groundInk = air => `#version 300 es
-precision highp float; precision highp int; in vec2 at; in vec2 place; uniform sampler2D picture, lit; uniform float side, alpha, lamplit; out vec4 pixel;
+precision highp float; precision highp int; in vec2 at, place; in float vHeight; uniform sampler2D picture, lit; uniform float side, alpha, lamplit; out vec4 pixel;
 ${air}${CRISP}
 void main() {
 	float soft = max(smoothed, step(1.0, fwidth(at.x)));
 	vec2 on = place * 16.0, from = crisp(at, vec2(side));
 	vec4 lamp = lampAt(on, soft), c = mix(texture(picture, from), texture(lit, from), lamplit * lamp.a);
 	if (c.a < 0.004) discard;
-	pixel = vec4(layered(aired(c.rgb / c.a, on, soft), on, soft, lamp, 0.0), 1.0) * c.a * alpha;
+	pixel = vec4(layered(aired(c.rgb / c.a, on, soft), on, soft, lamp, vHeight), 1.0) * c.a * alpha;
 }`;
 
 // What stands on that ground or is in the air over it, facing the camera from its foot: `size` is its width and height in places, how many frames it
 // has and how far apart they are on the sheet; `cut` its part of the sheet in pixels; `off` moves a slice to the right, up and back, in places.
 export const SPRITE = `#version 300 es
 layout(location=0) in vec3 p;
-layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut; layout(location=8) in vec3 off;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut; layout(location=8) in vec4 off;
 uniform mat4 view; uniform float y, frame; uniform vec3 right, up, back;
 out vec2 at, next; out float vHeight; flat out vec4 part, partNext; flat out float vLamps; flat out vec2 vFoot;
 void main() {
@@ -187,7 +199,8 @@ void main() {
 	part = cut + vec4(0.0, first * size.w, 0.0, 0.0); partNext = cut + vec4(0.0, second * size.w, 0.0, 0.0);
 	at = part.xy + way * cut.zw; next = partNext.xy + way * cut.zw;
 	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz * 16.0; vHeight = (foot.y + off.y + (1.0 - way.y) * size.y) * 16.0;
-	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + back * off.z + right * (off.x + p.x * size.x) + up * (off.y + (1.0 - way.y) * size.y), 1.0);
+	float high = (1.0 - way.y) * size.y;
+	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + back * (off.z + high * off.w) + right * (off.x + p.x * size.x) + up * (off.y + high * (1.0 - off.w)), 1.0);
 }`;
 
 export const spriteInk = air => `#version 300 es

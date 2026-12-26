@@ -107,6 +107,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// </summary>
 	public string? Door { get; init; }
 
+	/// <summary>
+	/// How wide the walls look from above, in pixels (<c>wall_width:</c>); 0 for as wide as a place. The floor runs up to a thin wall. A thin
+	/// wall goes on over a <see cref="Door"/>, which hangs on its face, and has an opening where a way through it goes east or west.
+	/// </summary>
+	public int WallWidth { get; init; }
+
 	/// <summary>The picture of a door in the wall between a room and what is east or west of it, seen from its side (<c>side_door:</c>).</summary>
 	public string? SideDoor { get; init; }
 
@@ -121,6 +127,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// or have one building between them. Rooms of any other type each have their own. A standard type stands for the other words for it too.
 	/// </summary>
 	public IReadOnlyList<string> Merge { get; init; } = [];
+
+	/// <summary>
+	/// The id of the ground whose wall goes around a town that has a gate (<c>wall:</c>): the wall runs through every room that is drawn as a gate of
+	/// it. Only for a set that draws streets; null for none.
+	/// </summary>
+	public string? Wall { get; init; }
 }
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>
@@ -221,6 +233,72 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 
 	/// <summary>What stands on it, such as trees: for each place, the first that fits and whose chance comes up.</summary>
 	public IReadOnlyList<TileCoverSpec> Cover { get; init; } = [];
+
+	/// <summary>
+	/// How its places join into a wall (<c>wall:</c>, format 1.34); null for any other ground. The pictures of the wall are its <see cref="Cover"/>. A wall
+	/// that is not <see cref="On"/> a ground stands on the ground around it.
+	/// </summary>
+	public TileWallSpec? Wall { get; init; }
+
+	/// <summary>Whether it has tiles of its own.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public bool IsLand => On is null && Wall is null;
+}
+
+/// <summary>The part of a wall that a place of a ground is.</summary>
+public enum TileWallPart
+{
+	Wall,
+	Gate,
+	Tower,
+}
+
+/// <summary>
+/// A wall whose places join. Each place has the picture for the sides on which the wall goes on, a tower where it turns, ends or branches, and a
+/// gate where a road crosses it. The numbers are those of its pictures in <see cref="TileGroundSpec.Cover"/>; -1 for a picture it does not have.
+/// </summary>
+public sealed record TileWallSpec
+{
+	/// <summary>
+	/// How many pictures there are of a wall or a tower on a square map: one for each way to go on to the north (1), east (2), south (4) and west (8), in
+	/// the order of the sum of those.
+	/// </summary>
+	public const int Pieces = 16;
+
+	/// <summary>How many pictures a gate has: in a wall that runs from west to east, and in one that runs from north to south.</summary>
+	public const int GatePieces = 2;
+
+	/// <summary>
+	/// How many pictures a wall has for a hex map: a tower, a gate, the wall from the middle of a place to each of its six sides, and the wall straight
+	/// across it in each of three directions.
+	/// </summary>
+	public const int HexPieces = 11;
+
+	/// <summary>The id of the ground whose wall this is a part of (<c>of:</c>); null for a wall of its own.</summary>
+	public string? Of { get; init; }
+
+	/// <summary>What each place of the ground is (<c>part:</c>).</summary>
+	public TileWallPart Part { get; init; }
+
+	/// <summary>How many sets of pictures the wall has, one picked for each place (<c>looks:</c>).</summary>
+	public int Looks { get; init; } = 1;
+
+	/// <summary>How many places there are from one tower to the next on a straight stretch (<c>every:</c> of <c>tower:</c>); 0 for none.</summary>
+	public int Every { get; init; }
+
+	/// <summary>The ids of the grounds the wall runs up to, such as a castle (<c>joins:</c>).</summary>
+	public IReadOnlyList<string> Joins { get; init; } = [];
+
+	/// <summary>The picture of its towers (<c>tower:</c>), laid out like those of the wall.</summary>
+	public int Tower { get; init; } = -1;
+
+	/// <summary>The picture of its gates (<c>gate:</c>).</summary>
+	public int Gate { get; init; } = -1;
+
+	/// <summary>Its pictures on a hex map with flat tops (<c>hex:</c>), and on one with pointed tops (<c>pointy:</c>).</summary>
+	public int Hex { get; init; } = -1;
+
+	public int Pointy { get; init; } = -1;
 }
 
 /// <summary>The rim along the edge where one ground, or one way, meets some others.</summary>

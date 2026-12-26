@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.12.0
+version: 1.13.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -113,11 +113,25 @@ tile_maps:
       - { id: tower, types: [tower, spire], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/gothic/tower.png, shadow: cast, depth: tiles/gothic/tower-depth.png, light: [[0, -8, 40]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/gothic/stable.png, shadow: cast, depth: tiles/gothic/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/gothic/prison.png, shadow: cast, depth: tiles/gothic/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/gothic/town-wall.png
+          depth: tiles/gothic/town-wall-depth.png
+          tower: { file: tiles/gothic/town-wall-tower.png, depth: tiles/gothic/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/gothic/town-wall-gate.png, depth: tiles/gothic/town-wall-gate-depth.png }
+          hex: { file: tiles/gothic/town-wall-hex.png, depth: tiles/gothic/town-wall-hex-depth.png }
+          pointy: { file: tiles/gothic/town-wall-pointy.png, depth: tiles/gothic/town-wall-pointy-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
     # A map of rooms: streets of cottages, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: street
       exit: road
@@ -190,10 +204,25 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/tower.png, shadow: cast, depth: tiles/storm-sky/tower-depth.png, light: [[0, -56, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/storm-sky/stable.png, shadow: cast, depth: tiles/storm-sky/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/prison.png, shadow: cast, depth: tiles/storm-sky/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/storm-sky/town-wall.png
+          depth: tiles/storm-sky/town-wall-depth.png
+          tower: { file: tiles/storm-sky/town-wall-tower.png, depth: tiles/storm-sky/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/storm-sky/town-wall-gate.png, depth: tiles/storm-sky/town-wall-gate-depth.png }
+          hex: { file: tiles/storm-sky/town-wall-hex.png, depth: tiles/storm-sky/town-wall-hex-depth.png }
+          pointy: { file: tiles/storm-sky/town-wall-pointy.png, depth: tiles/storm-sky/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road

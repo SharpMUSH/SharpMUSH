@@ -11,6 +11,8 @@
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
+    {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
+    {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
@@ -38,7 +40,7 @@
 
 A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It can draw a painted square or hex map, and the rooms and exits of a compass or coordinates map.
 
-Sets for many genres come with the World map, and other packages bring more. Name one on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
+Sets for many genres come with the World map, and other packages bring more. Choose one in the portal, in Edit map on the Map tab, or name it on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld
@@ -46,16 +48,13 @@ Sets for many genres come with the World map, and other packages bring more. Nam
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-In the portal, choose a set in Edit map, on the Map tab. You see it at once.
-
-- [world tile list]: the sets that come with the map
+- [world tile list], [world tiles levels]: the sets, and a set per level
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
-- [world tiles rooms], [world tiles levels]: towns, and a set per level
+- [world tile walls], [world tiles rooms]: town walls, and towns
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
-- [world tile effects]: torches, fog, darkness, weather and birds
-- [world tile night], [world tile time]: night and daylight
+- [world tile effects], [world tile time]: fog, weather, night
 - [world tiles 3d], [world tile sets]: the 3D view, and making a set
 
 ## Sets that come with the map
@@ -158,6 +157,49 @@ Set the data of 12,8,0.
 
 A ground that the set does not draw changes nothing.
 
+## Town walls
+
+Places painted `wall` join into one wall, with a tower at each corner and end. Where a road crosses the wall, there is a gate. This is a walled village with a road through it:
+
+```sharp
+> @world/paint Isle/7,3:17,7=wall
+> @world/paint Isle/8,4:16,6=village
+> @world/paint Isle/12,2:12,12=road
+> @world/paint Isle/7,5=wall-tower
+```
+
+Output:
+```
+Painted 55 places as wall.
+Painted 27 places as village.
+Painted 11 places as road.
+Painted 1 place as wall-tower.
+```
+
+- `wall`: a part of the wall
+- `wall-tower`: a tower in the wall
+- `gatehouse`: a gate, also where no road goes through
+
+A gate is at most two places wide. A wider road leaves a gap in the wall. A road beside a wall has no gate.
+
+All the sets for land and towns in [world tile list] draw such walls, except `skyline`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
+
+On a map of rooms, see [world tile gatehouse].
+
+## Walled towns
+
+On a map of rooms, set `` ENVIRONMENT `` to `gatehouse` on the room at the edge of the town:
+
+```sharp
+> &ENVIRONMENT East Gate=gatehouse
+```
+
+Output: `East Gate/ENVIRONMENT - Set.`
+
+The town then has a wall around it, with a gate at that room and wherever another street leaves the town. Several rooms may be gates. Without one, a town has no wall.
+
+The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and `manor-house`, `wall` is the wall between rooms.
+
 ## Maps of rooms
 
 On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set draws a town, a cave or a building around the rooms:
@@ -166,6 +208,7 @@ On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set 
 - A room is drawn as its terrain with its landmark on it: see [world standard types]. A building stands beside the street, on the town's paving unless the room names a terrain. A landmark in `` ENVIRONMENT `` is drawn too, on the ground the set has for it.
 - A room with neither, or with words that are not standard ones and that the set does not list, is a plain street corner or an empty room.
 - The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
+- A town with a gate has a wall around it: see [world tile gatehouse].
 
 `` MAP`TILE `` on a room chooses what it is drawn as. It holds one of the set's grounds, or the name of a picture of any set, as in [world tile items]. In the portal, select the room in Edit map and choose under Picture on the map.
 

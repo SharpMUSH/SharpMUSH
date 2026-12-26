@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 5;
+	private const int DrawingVersion = 6;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -45,6 +45,8 @@ public sealed partial class MapPictureService(
 	private const int Onward = 2;
 
 	private readonly ConcurrentDictionary<string, Func<byte[]>> _recipes = new(StringComparer.Ordinal);
+	/// <summary>The faces of the walls in a listed picture, by its name. They take as long to find as the picture to draw.</summary>
+	private readonly ConcurrentDictionary<string, IReadOnlyList<int>> _walls = new(StringComparer.Ordinal);
 	private readonly ConcurrentQueue<string> _listed = new();
 
 	private sealed record Recipe(TileSet Set, TileLattice Lattice, TileGrid Grid, int Seed, int X, int Y, bool Apart, Fill? Fill)
@@ -127,6 +129,7 @@ public sealed partial class MapPictureService(
 		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
+		var walls = new List<int>();
 		var given = new Given();
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct);
 		var composed = lending.Set;
@@ -136,7 +139,9 @@ public sealed partial class MapPictureService(
 			{
 				if (fill?.Touches(x, y) == false || Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is not var (with, grid)) continue;
 				var recipe = new Recipe(with, lattice, grid, map.Seed, x, y, apart, fill);
-				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
+				var contents = Contents(recipe);
+				pictures.Add(new(x, y, List(contents, () => tiles.Write(recipe.Draw(), set.Smooth))));
+				if (apart) walls.AddRange(Walls(contents, recipe));
 				if (apart) things.AddRange(TileDrawing.Things(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
 				given.Add(recipe);
 			}
@@ -153,6 +158,7 @@ public sealed partial class MapPictureService(
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
+			Walls = walls.Count > 0 ? walls : null,
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
 			Effects = over.Effects.Count == 0 ? null : over,
@@ -221,8 +227,15 @@ public sealed partial class MapPictureService(
 	/// <summary>Forgets how to draw the oldest pictures when there are more than <see cref="MaxRecipes"/>.</summary>
 	private void Forget()
 	{
-		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
+		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest))
+		{
+			_recipes.TryRemove(oldest, out _);
+			_walls.TryRemove(oldest, out _);
+		}
 	}
+
+	private IReadOnlyList<int> Walls(byte[] contents, Recipe recipe) => recipe.Set.Spec.Rooms is not { Indoors: true } ? []
+		: _walls.GetOrAdd(store.Name(contents), _ => TileDrawing.Faces(recipe.Set, recipe.Lattice, recipe.Grid, recipe.Seed, recipe.X * Side, recipe.Y * Side, Side, Side));
 
 	/// <summary>Remembers how the picture with these <paramref name="contents"/> is drawn, and gives the address it is served at.</summary>
 	private string List(byte[] contents, Func<byte[]> draw)
@@ -251,7 +264,7 @@ public sealed partial class MapPictureService(
 	{
 		things.Sort((a, b) => (a.Y, a.X).CompareTo((b.Y, b.X)));
 		return new(Sheet(set, set.Sheet, "standing"), set.Sheet.Cuts,
-			[.. things.SelectMany(thing => (int[])[thing.Cut, thing.Variant, thing.X, thing.Y, thing.Light * 4 + thing.Phase])]);
+			[.. things.SelectMany(thing => (int[])[thing.Cut, thing.Variant, thing.X, thing.Y, thing.Lying * 32 + thing.Light * 4 + thing.Phase])]);
 	}
 
 	/// <summary>The address one of a set's sheets is served at.</summary>

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.12.0
+version: 1.13.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -115,11 +115,26 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: grass, cover: [ { file: tiles/lost-jungle/stable.png, shadow: cast, depth: tiles/lost-jungle/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/lost-jungle/prison.png, shadow: cast, depth: tiles/lost-jungle/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: grass, cover: [ { file: tiles/lost-jungle/castle.png, shadow: cast, depth: tiles/lost-jungle/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/lost-jungle/town-wall.png
+          depth: tiles/lost-jungle/town-wall-depth.png
+          tower: { file: tiles/lost-jungle/town-wall-tower.png, depth: tiles/lost-jungle/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/lost-jungle/town-wall-gate.png, depth: tiles/lost-jungle/town-wall-gate-depth.png }
+          hex: { file: tiles/lost-jungle/town-wall-hex.png, depth: tiles/lost-jungle/town-wall-hex-depth.png }
+          pointy: { file: tiles/lost-jungle/town-wall-pointy.png, depth: tiles/lost-jungle/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, wide: true, turn: true }
     # A map of rooms: trails between clearings in the jungle, with a building in the clearing of each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: grass
       exit: path
@@ -215,12 +230,26 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/tower.png, shadow: cast, depth: tiles/wasteland/tower-depth.png, light: [[0, -36, 40]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: cracked, cover: [ { file: tiles/wasteland/stable.png, shadow: cast, depth: tiles/wasteland/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/prison.png, shadow: cast, depth: tiles/wasteland/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/wasteland/town-wall.png
+          depth: tiles/wasteland/town-wall-depth.png
+          tower: { file: tiles/wasteland/town-wall-tower.png, depth: tiles/wasteland/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/wasteland/town-wall-gate.png, depth: tiles/wasteland/town-wall-gate-depth.png }
+          hex: { file: tiles/wasteland/town-wall-hex.png, depth: tiles/wasteland/town-wall-hex-depth.png }
+          pointy: { file: tiles/wasteland/town-wall-pointy.png, depth: tiles/wasteland/town-wall-pointy-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, highway, street], joins: [slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, wide: true, turn: true }
       - { id: trail, types: [path, trail], joins: [village, slab, fort, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11, wide: true }
       - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, wide: true, turn: true }
     # A map of rooms: streets of shacks on cracked ground, with a building or a wreck beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: wasteland
       exit: road
@@ -293,10 +322,25 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: boards, cover: [ { file: tiles/sky-isles/stable.png, shadow: cast, depth: tiles/sky-isles/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: boards, cover: [ { file: tiles/sky-isles/prison.png, shadow: cast, depth: tiles/sky-isles/prison-depth.png, light: [[7, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: boards, cover: [ { file: tiles/sky-isles/castle.png, shadow: cast, depth: tiles/sky-isles/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/sky-isles/town-wall.png
+          depth: tiles/sky-isles/town-wall-depth.png
+          tower: { file: tiles/sky-isles/town-wall-tower.png, depth: tiles/sky-isles/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/sky-isles/town-wall-gate.png, depth: tiles/sky-isles/town-wall-gate-depth.png }
+          hex: { file: tiles/sky-isles/town-wall-hex.png, depth: tiles/sky-isles/town-wall-hex-depth.png }
+          pointy: { file: tiles/sky-isles/town-wall-pointy.png, depth: tiles/sky-isles/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse, inn, shop, smithy, library, hall, barracks, stable, prison, castle], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, wide: true, turn: true }
     rooms:
+      wall: town-wall
       layout: streets
       room: market
       exit: road
