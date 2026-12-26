@@ -11161,13 +11161,13 @@
     <value>Kies het gebouw dat naast deze kamer staat, of de grond waarop de kamer ligt.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Bepaald door het type kamer</value>
+    <value>Bepaald door terrein en herkenningspunt</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>{0} tekenen als: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>{0} tekenen volgens het type kamer</value>
+    <value>{0} tekenen volgens terrein en herkenningspunt</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limieten voor invoer en uitvoer</value>

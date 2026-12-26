@@ -16855,13 +16855,13 @@
     <value>Choose the building that stands beside this room, or the ground the room is on.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Decided by the room's type</value>
+    <value>Decided by its terrain and landmark</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Draw {0} as: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Draw {0} by its room type</value>
+    <value>Draw {0} by its terrain and landmark</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Input and output limits</value>

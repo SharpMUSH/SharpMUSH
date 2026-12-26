@@ -10475,13 +10475,13 @@
     <value>Choisissez le bâtiment qui se trouve à côté de cette salle, ou le terrain sur lequel elle se trouve.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Selon le type de la salle</value>
+    <value>Selon le terrain et le point de repère</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Dessiner {0} comme : {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Dessiner {0} selon le type de la salle</value>
+    <value>Dessiner {0} selon le terrain et le point de repère</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limites d'entrée et de sortie</value>

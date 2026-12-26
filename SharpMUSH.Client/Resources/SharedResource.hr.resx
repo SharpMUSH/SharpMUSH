@@ -11161,13 +11161,13 @@
     <value>Odaberite zgradu koja stoji pokraj ove sobe ili tlo na kojem je soba.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Prema tipu sobe</value>
+    <value>Prema terenu i orijentiru</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Crtaj {0} kao: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Crtaj {0} prema tipu sobe</value>
+    <value>Crtaj {0} prema terenu i orijentiru</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ograničenja unosa i ispisa</value>

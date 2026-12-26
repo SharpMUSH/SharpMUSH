@@ -11161,13 +11161,13 @@
     <value>Válassza ki a szoba mellett álló épületet vagy a talajt, amelyen a szoba van.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>A szoba típusa szerint</value>
+    <value>A terep és a tereptárgy szerint</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>{0} rajzolása így: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>{0} rajzolása a szoba típusa szerint</value>
+    <value>{0} rajzolása a terep és a tereptárgy szerint</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Bemeneti és kimeneti korlátok</value>

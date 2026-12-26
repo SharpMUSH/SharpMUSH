@@ -11161,13 +11161,13 @@
     <value>选择此房间旁边的建筑，或房间所在的地面。</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>由房间类型决定</value>
+    <value>由地形和地标决定</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>将 {0} 画为：{1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>按房间类型绘制 {0}</value>
+    <value>按地形和地标绘制 {0}</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>输入和输出限制</value>

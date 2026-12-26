@@ -11161,13 +11161,13 @@
     <value>Выберите здание рядом с этой комнатой или землю, на которой она находится.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>По типу комнаты</value>
+    <value>По местности и ориентиру</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Рисовать {0} как: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Рисовать {0} по типу комнаты</value>
+    <value>Рисовать {0} по местности и ориентиру</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ограничения ввода и вывода</value>

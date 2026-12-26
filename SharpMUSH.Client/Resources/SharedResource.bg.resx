@@ -11161,13 +11161,13 @@
     <value>Изберете сградата, която стои до тази стая, или терена, на който е стаята.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Според типа на стаята</value>
+    <value>Според терена и забележителността</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Рисуване на {0} като: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Рисуване на {0} според типа на стаята</value>
+    <value>Рисуване на {0} според терена и забележителността</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ограничения за вход и изход</value>

@@ -11161,13 +11161,13 @@
     <value>Wählen Sie das Gebäude, das neben diesem Raum steht, oder den Boden, auf dem der Raum liegt.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Vom Typ des Raums bestimmt</value>
+    <value>Von Gelände und Wahrzeichen bestimmt</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>{0} zeichnen als: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>{0} nach dem Typ des Raums zeichnen</value>
+    <value>{0} nach Gelände und Wahrzeichen zeichnen</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ein- und Ausgabelimits</value>

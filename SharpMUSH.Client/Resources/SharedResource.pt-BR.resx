@@ -11161,13 +11161,13 @@
     <value>Escolha o prédio que fica ao lado desta sala ou o terreno em que a sala está.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Conforme o tipo da sala</value>
+    <value>Conforme o terreno e o ponto de referência</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Desenhar {0} como: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Desenhar {0} conforme o tipo da sala</value>
+    <value>Desenhar {0} conforme o terreno e o ponto de referência</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limites de entrada e saída</value>

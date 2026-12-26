@@ -11161,13 +11161,13 @@
     <value>Vælg den bygning, der står ved siden af rummet, eller den grund, rummet ligger på.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Bestemt af rummets type</value>
+    <value>Bestemt af terræn og kendemærke</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Tegn {0} som: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Tegn {0} efter rummets type</value>
+    <value>Tegn {0} efter terræn og kendemærke</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Grænser for input og output</value>

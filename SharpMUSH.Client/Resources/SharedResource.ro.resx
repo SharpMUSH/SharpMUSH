@@ -11161,13 +11161,13 @@
     <value>Alegeți clădirea de lângă această cameră sau terenul pe care se află camera.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>După tipul camerei</value>
+    <value>După teren și reper</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Desenează {0} ca: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Desenează {0} după tipul camerei</value>
+    <value>Desenează {0} după teren și reper</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limite de intrare și ieșire</value>
