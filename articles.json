@@ -21138,6 +21138,15 @@
         "aliases": []
       },
       {
+        "id": "standard",
+        "lookup": "world standard types",
+        "heading": "Standard types",
+        "aliases": [
+          "room types",
+          "terrain types"
+        ]
+      },
+      {
         "id": "rooms",
         "lookup": "world tiles rooms",
         "heading": "Maps of rooms",
