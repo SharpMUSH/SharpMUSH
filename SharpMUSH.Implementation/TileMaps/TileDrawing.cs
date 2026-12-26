@@ -571,7 +571,8 @@ public abstract class TileDrawing
 			Turned = new (float, float)[Distance.Length];
 			_owner = new int[Distance.Length];
 			Array.Fill(Distance, float.MaxValue);
-			foreach (var ((x, y), way) in _drawn)
+			// The widest first: a narrower way that comes to a wide one is then laid up to its edge.
+			foreach (var ((x, y), way) in _drawn.OrderByDescending(place => d._set.Ways[place.Value].Spec.Width))
 			{
 				_owners.Add((x, y));
 				Lay(x, y, way);
@@ -789,20 +790,35 @@ public abstract class TileDrawing
 			var slants = _d._lattice.Around.Skip(_d._lattice.Sides).Any(step => _d._set.IsWay(_d._grid[x + step.X, y + step.Y]) && Joins(way, x + step.X, y + step.Y)
 				&& !Turns(x + step.X, y) && !Turns(x, y + step.Y));
 			var joined = 0;
-			for (var i = 0; i < _d._lattice.Around.Count; i++)
+			// Across a corner only where the two are not already joined around it.
+			var steps = Enumerable.Range(0, _d._lattice.Around.Count).Where(i => _d._lattice.Around[i] is var (dx, dy) && Leads(dx, dy) && !Passes(way, x, y, i)
+				&& (i < _d._lattice.Sides || !(Leads(dx, 0) || Leads(0, dy)))).Select(i => _d._lattice.Around[i]).ToList();
+			// A narrower way comes all the way to this one, which makes no broad stub toward it unless that is the only way it goes.
+			var narrower = steps.Where(step => Wider(way, step) < 0).ToList();
+			var broad = narrower.Count < steps.Count ? steps.Except(narrower).ToList() : steps;
+			// Where it ends at a narrower one that goes past, it ends straight, level with the far side of that.
+			var end = broad.Count == 1 && broad.Count < steps.Count ? narrower.Max(step => _d._set.Ways[_drawn[(x + step.X, y + step.Y)]].Spec.Width) / 2f : (float?)null;
+			foreach (var (dx, dy) in broad)
 			{
-				var (dx, dy) = _d._lattice.Around[i];
-				if (!Leads(dx, dy) || Passes(way, x, y, i)) continue;
-				// Across a corner only where the two are not already joined around it.
-				if (i >= _d._lattice.Sides && (Leads(dx, 0) || Leads(0, dy))) continue;
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
+				if (Wider(way, (dx, dy)) > 0)
+				{
+					Segment(cx, cy, tx, ty, 1, way, into: true);
+					joined++;
+					continue;
+				}
+
 				// Half way to another way, which comes the other half; nearly all the way into a place it leads to, and to its middle where it goes on behind it.
 				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : Passable(way, x, y, dx, dy) ? 1 : 0.8f;
-				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy));
+				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy), end: end);
 				joined++;
 			}
 
 			if (joined == 0) Segment(cx, cy, 1, 0, 0, way);
+
+			// Above 0 where the way a step away is another kind of way and wider than this one, below 0 where it is narrower.
+			int Wider(int from, (int X, int Y) step) => _drawn.TryGetValue((x + step.X, y + step.Y), out var other) && Apart(from, other)
+				? _d._set.Ways[other].Spec.Width.CompareTo(_d._set.Ways[from].Spec.Width) : 0;
 
 			// Whether the way goes around a corner by this place: over it, or into what stands on it.
 			bool Turns(int atX, int atY) => _d._grid[atX, atY] is >= 0 and var code
@@ -816,6 +832,20 @@ public abstract class TileDrawing
 				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is null && (slants || _d._set.Grounds[code].Layer == under));
 		}
 
+		/// <summary>Whether two ways are kinds of their own, as an alley and an avenue are, and not one kind on different ground.</summary>
+		private bool Apart(int one, int other) => !_d._set.Ways[one].Spec.Types.Intersect(_d._set.Ways[other].Spec.Types).Any();
+
+		/// <summary>Whether a pixel stays part of the wider way already there when a narrower one comes to it, <paramref name="distance"/> from its own middle.</summary>
+		private bool Stays(int at, int way, float distance)
+		{
+			if (Distance![at] == float.MaxValue || Way[at] == way || !Apart(way, Way[at])) return false;
+			var wide = _d._set.Ways[Way[at]];
+			var half = wide.Spec.Width / 2f;
+			if (wide.Spec.Width <= _d._set.Ways[way].Spec.Width) return false;
+			// The narrower way opens the edge of the wider one and stops there.
+			return Distance[at] < half - (wide.Rim?.Height ?? 0) || (Distance[at] <= half + _d._side / 8f && distance > _d._set.Ways[way].Spec.Width / 2f);
+		}
+
 		/// <summary>Whether a way goes straight on behind the picture a step away, as a road does under a gate: the way on the far side leads into the picture too, and does not go by it.</summary>
 		private bool Passable(int way, int x, int y, int dx, int dy)
 		{
@@ -826,7 +856,9 @@ public abstract class TileDrawing
 		}
 
 		/// <param name="cut">Whether it stops at the edge between the two places, square, and does not go into the second.</param>
-		private void Segment(int cx, int cy, int dx, int dy, float part, int way, bool cut = false)
+		/// <param name="into">Whether it runs into a wider way, as far as the inner side of its edge.</param>
+		/// <param name="end">How far past its first place it goes when it ends there straight; null for a round end.</param>
+		private void Segment(int cx, int cy, int dx, int dy, float part, int way, bool cut = false, bool into = false, float? end = null)
 		{
 			var length = MathF.Sqrt(dx * dx + dy * dy);
 			var (ux, uy) = (dx / length, dy / length);
@@ -844,9 +876,11 @@ public abstract class TileDrawing
 					if (cut && ahead > length / 2) continue;
 					var along = Math.Clamp(ahead, 0, length * part);
 					var (ox, oy) = (x - cx - along * ux, y - cy - along * uy);
-					var distance = MathF.Sqrt(ox * ox + oy * oy);
+					var distance = ahead < 0 && end is { } past
+						? Math.Max(Math.Abs((y - cy) * ux - (x - cx) * uy), _d._set.Ways[way].Spec.Width / 2f - past - ahead)
+						: MathF.Sqrt(ox * ox + oy * oy);
 					var at = py * _d._w + px;
-					if (distance >= Distance![at]) continue;
+					if (distance >= Distance![at] || (into && Stays(at, way, distance))) continue;
 					Distance[at] = distance;
 					Way[at] = (short)way;
 					_owner[at] = _owners.Count - 1;

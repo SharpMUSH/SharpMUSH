@@ -1,5 +1,6 @@
 @using System.Globalization
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
 @using SharpMUSH.Library.Models.Portal
 @inject GameCommandService Commands
 @inject TimeProvider Time
@@ -152,9 +153,9 @@ else
     /// <summary>What a kind of change is about, by which the review sorts them.</summary>
     private static string About(MapChangeKind kind) => kind switch
     {
-        MapChangeKind.Dig or MapChangeKind.Add or MapChangeKind.Remove or MapChangeKind.Rename or MapChangeKind.Describe or MapChangeKind.RoomTile or MapChangeKind.RoomType or MapChangeKind.RoomLandmark or MapChangeKind.RoomSign => "Rooms",
+        MapChangeKind.Dig or MapChangeKind.Add or MapChangeKind.Remove or MapChangeKind.Rename or MapChangeKind.Describe or MapChangeKind.RoomTile or MapChangeKind.RoomType or MapChangeKind.RoomLandmark or MapChangeKind.RoomStreets or MapChangeKind.RoomSign => "Rooms",
         MapChangeKind.Place or MapChangeKind.Unplace or MapChangeKind.Size => "Places",
-        MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
+        MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.ExitStreet or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
         MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
         MapChangeKind.Paint or MapChangeKind.Paste or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceGround or MapChangeKind.PlaceRoom
             or MapChangeKind.MovePlaces or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
@@ -182,6 +183,11 @@ else
         { Kind: MapChangeKind.Paint } when int.TryParse(change.Other, CultureInfo.InvariantCulture, out var painted) => Loc["NavMapPlanPaintPlaces", change.Name, painted.ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.RoomType, Other.Length: 0 } => Loc["NavMapPlanClearRoomType", change.Name],
         { Kind: MapChangeKind.RoomLandmark, Other.Length: 0 } => Loc["NavMapPlanClearRoomLandmark", change.Name],
+        { Kind: MapChangeKind.RoomStreets, Other.Length: 0 } => Loc["NavMapPlanClearRoomStreets", change.Name],
+        { Kind: MapChangeKind.RoomStreets, Other: StreetShapes.Bending } => Loc["NavMapPlanRoomStreetsBending", change.Name],
+        { Kind: MapChangeKind.RoomStreets } => Loc["NavMapPlanRoomStreetsStraight", change.Name],
+        { Kind: MapChangeKind.ExitStreet, Other.Length: 0 } => Loc["NavMapPlanClearExitStreet", change.Name],
+        { Kind: MapChangeKind.ExitStreet } => Loc["NavMapPlanExitStreet", change.Name, MapNames.Words(change.Other!)],
         { Kind: MapChangeKind.RoomSign, Other.Length: 0 } => Loc["NavMapPlanClearRoomSign", change.Name],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],

@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 7;
+	private const int DrawingVersion = 8;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -149,7 +149,7 @@ public sealed partial class MapPictureService(
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
 		{
 			Size = set.Side,
-			CellTiles = map.Land.Source is RoomMapSource ? TileRoomsSpec.Spacing : 1,
+			CellTiles = map.Land.Source is RoomMapSource shown ? shown.Rooms.Spacing : 1,
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
@@ -168,7 +168,7 @@ public sealed partial class MapPictureService(
 	public async Task<Found<MapEffectsDto>> TryEffectsAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapEffectsRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms), tried.Level, tried.Reality, ct) is not ({ Tried: true } map, var found)
+		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms, Spacing: tried.Spacing), tried.Level, tried.Reality, ct) is not ({ Tried: true } map, var found)
 			|| Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var lending = new MapLending(map, set, tiles, ct);

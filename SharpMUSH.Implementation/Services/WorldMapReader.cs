@@ -8,6 +8,7 @@ using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Queries.Database;
 using SharpMUSH.Library.Reality;
 using SharpMUSH.Library.Services.Interfaces;
@@ -61,6 +62,12 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>The number the tile set's chances are taken from; another one draws the same map differently.</summary>
 	public const string SeedAttribute = "MAP`SEED";
 
+	/// <summary>How many tiles apart a tile set draws the rooms of a map of rooms (<see cref="MapDto.Spacing"/>).</summary>
+	public const string SpacingAttribute = "MAP`SPACING";
+
+	/// <summary>Whether a tile set draws the streets between rooms straight or with bends (<see cref="StreetShapes"/>), on a room or for the whole map.</summary>
+	public const string StreetsAttribute = "MAP`STREETS";
+
 	/// <summary>The settings the map's land was last made with (<see cref="LandRecipe"/>).</summary>
 	public const string LandAttribute = "MAP`SEED`LAND";
 
@@ -70,7 +77,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>What <see cref="TilesAttribute"/> holds for a map that is drawn plain, whatever the map it is inside uses.</summary>
 	public const string NoTiles = MapTilesDto.Plain;
 
-	/// <summary>A room's terrain: the attribute gmcp sends a MUD client's mapper by default.</summary>
+	/// <summary>A room's terrain: the attribute gmcp sends a MUD client's mapper by default. On an exit, the kind of street it is.</summary>
 	public const string EnvironmentAttribute = "ENVIRONMENT";
 
 	/// <summary>What stands on a room's terrain, such as an inn.</summary>
@@ -198,7 +205,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				? lent
 				: room.Object().Name;
 			rooms.Add((room, new($"#{room.Object().DBRef.Number}", name, at,
-				Positive(await NumbersAsync(room, room, Size, ct)))
+				Positive(await NumbersAsync(room, room, Size, ct), LeastRoom))
 			{
 				Editable = canEdit && await permissions.Controls(viewer, room),
 				OnPlace = place is not null,
@@ -208,6 +215,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 					: null,
 				Landmark = await OwnValueAsync(room, room, LandmarkAttribute) is { Length: > 0 } landmark ? landmark.Trim().ToLowerInvariant() : null,
 				Tile = land is null && await OwnValueAsync(room, room, TileAttribute) is { Length: > 0 } tile ? tile.Trim().ToLowerInvariant() : null,
+				Streets = land is null ? StreetShapes.Read(await OwnValueAsync(room, room, StreetsAttribute)) : null,
 				Picture = placesOnly ? null : await PictureAsync(viewer, room),
 				Marks = !placesOnly && await MarkAsync(room) is { } mark ? [mark] : [],
 			}));
@@ -261,6 +269,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 				{
 					DestinationName = destinationName,
 					Editable = canEdit && await permissions.Controls(viewer, target),
+					Environment = land is null && await OwnValueAsync(target, target, EnvironmentAttribute) is { Length: > 0 } street ? street.Trim().ToLowerInvariant() : null,
 				});
 			}
 		}
@@ -281,6 +290,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			Legend = await LegendAsync(map, shown, ct),
 			Backdrop = await OwnSettingAsync(map, BackdropAttribute, shown) is { Length: > 0 } backdrop ? backdrop : null,
 			Tiles = placesOnly || summary.Kind == MapKinds.Graph && land is null ? null : await TileSettingsAsync(map, land is null, shown, Edited(shown, perceived), canEdit, ct),
+			Spacing = land is null ? Spacing(await OwnSettingAsync(map, SpacingAttribute, shown)) : TileRoomsSpec.Spacing,
+			Streets = land is null ? StreetShapes.Read(await OwnSettingAsync(map, StreetsAttribute, shown)) : null,
 			Space = land is null ? null : await ReachAsync(land, perceived, ct),
 			Realities = perceived.Count < 2 ? [] : await RealityNamesAsync(map, perceived, ct),
 			Reality = Edited(shown, perceived),
@@ -387,7 +398,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		if (look != default && !await permissions.Controls(viewer, map)) look = default;
 		// With one reality alone what is tried is for every one, and what that one has of its own still comes first.
 		if (look != default && shown is not null && Edited(shown, perceived) is null) look = look.Under(await BranchAsync(map, shown), level);
-		if (look.Rooms is { Count: > 0 } drawn && land.Source is RoomMapSource source) land = land with { Source = source.Drawn(drawn) };
+		if (land.Source is RoomMapSource source && (look.Rooms is { Count: > 0 } || look.Spacing is not null)) land = land with { Source = source.Drawn(look.Rooms ?? new Dictionary<string, string>(), look.Spacing) };
 		var set = look.Set ?? await SetAsync(map, land.Source is RoomMapSource, level, shown, ct);
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
@@ -592,6 +603,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	}
 
 	private static bool IsPlain(string set) => MapTilesDto.IsPlain(set);
+
+	/// <summary>The distance between rooms that <paramref name="value"/> sets; the ordinary one when it is none of <see cref="TileRoomsSpec.Spacings"/>.</summary>
+	private static int Spacing(string value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var tiles) && TileRoomsSpec.Spacings.Contains(tiles) ? tiles : TileRoomsSpec.Spacing;
 
 	private static int Seed(string value) => int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed) ? seed : 0;
 
@@ -1122,8 +1136,11 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		return position;
 	}
 
-	/// <summary>A size: each side at least 1, a missing one as 1.</summary>
-	private static double[]? Positive(double[]? size) => size?.Select(side => Math.Max(side, 1)).ToArray();
+	/// <summary>The smallest a room's side may be, in cells: a tile set with walls draws a room under 1 smaller than the others.</summary>
+	private const double LeastRoom = 0.25;
+
+	/// <summary>A size: each side at least <paramref name="least"/>, a missing one as 1.</summary>
+	private static double[]? Positive(double[]? size, double least = 1) => size?.Select(side => side <= 0 ? 1 : Math.Max(side, least)).ToArray();
 
 	private static int Number(string dbref) => int.Parse(dbref.AsSpan(1), CultureInfo.InvariantCulture);
 }
@@ -1134,9 +1151,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
 /// <param name="Ground">The terrain a builder's plan paints.</param>
 /// <param name="Rooms">What rooms are to be drawn as, by dbref, in place of their <c>MAP`TILE</c>; empty text lets the room's type decide.</param>
+/// <param name="Spacing">How many tiles apart the rooms are to be.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
 	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null,
-	IReadOnlyDictionary<string, string>? Rooms = null)
+	IReadOnlyDictionary<string, string>? Rooms = null, int? Spacing = null)
 {
 	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
 	/// <param name="level">The level drawn.</param>
@@ -1144,6 +1162,8 @@ public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionar
 	{
 		Set = own.Contains(WorldMapReader.TilesAttribute) || own.Contains(WorldMapReader.LevelTiles(level)) ? null : Set,
 		Seed = own.Contains(WorldMapReader.SeedAttribute) ? null : Seed,
+		Spacing = own.Contains(WorldMapReader.SpacingAttribute) ? null : Spacing,
+		Rooms = own.Contains(WorldMapReader.StreetsAttribute) ? Rooms?.Where(room => room.Key != MapRoomKeys.Streets).ToDictionary() : Rooms,
 		Pictures = Pictures?.Where(picture => !own.Contains($"{WorldMapReader.PicturesAttribute}`{picture.Key.ToUpperInvariant()}")).ToDictionary(),
 		Types = Types?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`TILE")).ToDictionary(),
 	};

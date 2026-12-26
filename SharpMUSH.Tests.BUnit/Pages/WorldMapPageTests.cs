@@ -1257,7 +1257,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		Arrange();
 		_api.HarbourNow = new(new("#50", "Town", MapKinds.Compass, null), null,
 			[new("#10", "Gate", [0, 0, 0], null) { Editable = true }, new("#11", "Road", null, null) { Editable = true }],
-			[new("#20", "East", [], "#10", "#11", null), new("#21", "East", [], "#11", "#10", null)], "#10", false)
+			[new("#20", "East", [], "#10", "#11", null) { Editable = true }, new("#21", "East", [], "#11", "#10", null) { Editable = true }], "#10", false)
 		{ CanEdit = true, Tiles = Tiles(set) };
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
 		cut.WaitForAssertion(() => cut.Find(".map-room--here"));
@@ -1616,6 +1616,88 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Markup).Contains("NavMapTilesRoomsHelp");
 		await Assert.That(cut.FindAll(".map-settings-set").Select(button => button.TextContent.Trim())).IsEquivalentTo(["NavMapTilesPlain", "Overworld"]);
 	}
+
+	[Test]
+	public async Task ABuilderChoosesTheStreetAnExitIsDrawnAs()
+	{
+		_api.TileSets = [Streets(aroundRooms: false)];
+		var cut = await EditRoadAsync("land/overworld");
+		cut.WaitForAssertion(() => cut.FindComponent<MapStreets>().Find("h4"));
+
+		var choice = cut.FindComponent<MapStreets>().FindComponents<MudSelect<string>>()[0];
+		await cut.InvokeAsync(() => choice.Instance.ValueChanged.InvokeAsync("alley"));
+		await Click(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&ENVIRONMENT #21=alley").Because("#21 is the exit of the room that is selected");
+	}
+
+	[Test]
+	public async Task ASetThatDrawsTheInsideOfABuildingOffersNoStreets()
+	{
+		_api.TileSets = [Streets(aroundRooms: true)];
+		var cut = await EditRoadAsync("land/overworld");
+		cut.WaitForAssertion(() =>
+		{
+			if (!cut.Find("#map-room-type-help").TextContent.Contains("NavMapRoomTypeDrawn")) throw new InvalidOperationException("the tile set is not read yet");
+		});
+
+		await Assert.That(cut.FindComponent<MapStreets>().FindAll("h4")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABuilderSeesRoomsFurtherApartBeforeApplyingIt()
+	{
+		var cut = await EditTownAsync("land/overworld");
+		await PressAsync(cut, "NavMapEdit");
+		await TabAsync(cut, "Map");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+
+		var spacing = cut.FindComponent<MapSettings>().FindComponents<MudSelect<int>>().Single(select => select.Instance.Label == "NavMapSpacing");
+		await Assert.That(spacing.Instance.Value).IsEqualTo(TileRoomsSpec.Spacing);
+		await cut.InvokeAsync(() => spacing.Instance.ValueChanged.InvokeAsync(6));
+
+		cut.WaitForState(() => _api.PicturesAsked[^1].Contains("spacing=6"));
+		await Click(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`SPACING #50=6");
+	}
+
+	[Test]
+	public async Task ABuilderChoosesBendsForARoomAndSeesThemBeforeApplying()
+	{
+		_api.TileSets = [Streets(aroundRooms: false)];
+		var cut = await EditRoadAsync("land/overworld");
+		cut.WaitForAssertion(() => cut.FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>());
+
+		var choice = cut.FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>();
+		await Assert.That(choice.Instance.Value).IsEqualTo("").Because("the room has the shape the map has");
+		await cut.InvokeAsync(() => choice.Instance.ValueChanged.InvokeAsync(StreetShapes.Bending));
+
+		cut.WaitForState(() => _api.PicturesAsked[^1].Contains("streets"));
+		await Click(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("=bending").And.Contains("NavMapPlanRoomStreetsBending");
+	}
+
+	[Test]
+	public async Task ABuilderChoosesBendsForTheWholeMap()
+	{
+		_api.TileSets = [Streets(aroundRooms: false)];
+		var cut = await EditTownAsync("land/overworld");
+		await PressAsync(cut, "NavMapEdit");
+		await TabAsync(cut, "Map");
+		cut.WaitForAssertion(() => cut.FindComponent<MapSettings>().FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>());
+
+		var choice = cut.FindComponent<MapSettings>().FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>();
+		await Assert.That(choice.Instance.Value).IsEqualTo(StreetShapes.Straight);
+		await cut.InvokeAsync(() => choice.Instance.ValueChanged.InvokeAsync(StreetShapes.Bending));
+		await Click(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`STREETS #50=bending");
+	}
+
+	private static TileMapSummaryDto Streets(bool aroundRooms) => WorldMapApiHandler.Overworld with
+	{
+		Grounds = [new("grass", ["grass"]) { AroundRooms = aroundRooms }, new("road", ["road"]) { Way = true }, new("alley", ["alley"]) { Way = true }],
+	};
 
 	[Test]
 	public async Task TheMapMakesRoomForPicturesThatStandOutPastItsLand()

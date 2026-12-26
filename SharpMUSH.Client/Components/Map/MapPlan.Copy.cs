@@ -139,9 +139,10 @@ public sealed partial class MapPlan
 			var key = Dig(Plain(room.Room.Name), room.X + x, room.Y + y, z, null, "", null);
 			Redig(key, _dug[key] with
 			{
-				Size = IsGraph ? room.Room.Size : room is { Width: 1, Height: 1 } ? null : [room.Width, room.Height],
+				Size = IsGraph ? room.Room.Size : Covered(room),
 				Environment = room.Room.Environment,
 				Landmark = room.Room.Landmark,
+				Streets = room.Room.Streets,
 				Tile = room.Room.Tile?.StartsWith(OwnPictures, StringComparison.Ordinal) == true && stamp.Map != Map.Map.Id ? null : room.Room.Tile,
 				Marks = room.Room.Sign is { } sign ? [sign] : [],
 			});
@@ -150,6 +151,13 @@ public sealed partial class MapPlan
 		foreach (var (there, back) in Pairs([.. stamp.Ways.Where(way => ExitNameProblem(way.Names) is null)]))
 			Join(keys[there.From], keys[there.To], there.Names, back?.Names);
 		return keys;
+
+		// The cells it covers; a small room, such as a closet, keeps the part of one that it had.
+		static double[]? Covered(MapStampRoom room)
+		{
+			var (width, height) = room.Room.Size is [var wide, var tall, ..] ? (Math.Min(wide, room.Width), Math.Min(tall, room.Height)) : (room.Width, room.Height);
+			return (width, height) is (1, 1) ? null : [width, height];
+		}
 
 		// A name with softcode in it would be worked out when the room is dug.
 		static string Plain(string name) => string.Concat(name.Where(letter => !"=[]%\\".Contains(letter))).Trim() is { Length: > 0 } plain ? plain : "Room";

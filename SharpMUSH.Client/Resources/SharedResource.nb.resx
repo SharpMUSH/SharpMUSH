@@ -12222,6 +12222,60 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Gi sted {0} samme bakke som rundt det</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Gater og stier</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Hver utgang til et annet rom tegnes som en gate eller en sti. Veien tilbake tegnes som den samme.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Vanlig</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Tegn utgangen {0} som: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Tegn utgangen {0} som en vanlig gate eller sti</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Avstand mellom rom</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Med flere fliser fra ett rom til det neste er det mer land mellom gatene til hus, hager eller trær. Innendørs er rommene større.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} fliser</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Innendørs gir en bredde eller høyde under 1 et lite rom, for eksempel 0.5 til et skap.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Form på gater og stier</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>En gate eller sti har svinger når rommene i begge ender har «Med svinger». Det krever 6 eller 8 fliser mellom rommene.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>For hele kartet. Velg rom for å velge bare for en del av kartet. Svinger krever 6 eller 8 fliser mellom rommene.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Som kartet ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Rett</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Med svinger</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Tegn gater og stier ved {0} med svinger</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Tegn gater og stier ved {0} rette</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Tegn gater og stier ved {0} som på kartet</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Kopier og lim inn</value>
   </data>

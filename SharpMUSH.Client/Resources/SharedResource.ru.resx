@@ -12222,6 +12222,60 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Дать месту {0} землю вокруг него</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Улицы и тропы</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Каждый выход в другую комнату рисуется как улица или тропа. Обратный путь рисуется как та же улица или тропа.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Обычная</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Рисовать выход {0} как: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Рисовать выход {0} как обычную улицу или тропу</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Расстояние между комнатами</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Чем больше тайлов от одной комнаты до другой, тем больше места между улицами для домов, садов или деревьев. В помещениях комнаты становятся больше.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>Тайлов: {0}</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>В помещениях ширина или высота меньше 1 даёт маленькую комнату, например 0.5 для кладовой.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Форма улиц и троп</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Улица или тропа изгибается, если для комнат на обоих её концах выбрано «С изгибами». Для этого нужно 6 или 8 тайлов между комнатами.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Для всей карты. Чтобы выбрать только для её части, выделите комнаты. Для изгибов нужно 6 или 8 тайлов между комнатами.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Как на карте ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Прямые</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>С изгибами</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Рисовать улицы и тропы комнаты {0} с изгибами</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Рисовать улицы и тропы комнаты {0} прямыми</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Рисовать улицы и тропы комнаты {0} как на карте</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Копирование и вставка</value>
   </data>

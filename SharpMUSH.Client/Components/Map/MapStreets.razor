@@ -1,0 +1,72 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The kind of street or path the map's tile set draws for each exit of a room. Nothing for a set that draws the inside of a building. *@
+@if (Kinds.Count > 0 && Exits.Count > 0)
+{
+    <h4 class="map-builder-subtitle">@Loc["NavMapStreets"]</h4>
+    <p class="map-note">@Loc["NavMapStreetsHelp"]</p>
+    @foreach (var exit in Exits)
+    {
+        var street = Plan.StreetOf(exit);
+        <MudSelect @key="exit.Id" T="string" Value="@street" ValueChanged="type => SetAsync(exit, type)" Label="@exit.Name" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                   Placeholder="@Loc["NavMapStreetOrdinary"]" ShrinkLabel="true" ToStringFunc="Name">
+            <MudSelectItem T="string" Value="@("")">@Loc["NavMapStreetOrdinary"]</MudSelectItem>
+            @foreach (var type in street.Length > 0 && !Kinds.Contains(street) ? [street, .. Kinds] : Kinds)
+            {
+                <MudSelectItem @key="type" T="string" Value="@type">@Name(type)</MudSelectItem>
+            }
+        </MudSelect>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The exits to choose for, as the plan leaves them.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MapExitDto> Exits { get; set; } = [];
+    [Parameter, EditorRequired] public MapTilesDto Tiles { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private TileMapSummaryDto? _set;
+    private string? _of;
+
+    private IReadOnlyList<string> Kinds => _set is null ? [] : Of(_set);
+
+    /// <summary>
+    /// The kinds of street a set draws, one word for each: its roads and other ways, then its water, as a canal. A word drawn like an earlier
+    /// one is left out. None for a set that draws the inside of a building, whose corridors are all alike.
+    /// </summary>
+    public static IReadOnlyList<string> Of(TileMapSummaryDto set)
+    {
+        if (!set.Rooms || set.Grounds.Any(ground => ground.AroundRooms)) return [];
+        var (kinds, drawn) = (new List<string>(), new HashSet<string>(StringComparer.Ordinal));
+        foreach (var ground in set.Grounds.OrderBy(ground => ground.Way ? 0 : 1).Where(ground => ground.Way || ground is { Category: TileCategories.Water, On: null }))
+        {
+            // A bridge, or a road on another ground, has the words of a road already listed.
+            var known = ground.Types.Any(drawn.Contains);
+            drawn.UnionWith(ground.Types);
+            if (!known && ground.Types is [var word, ..]) kinds.Add(word);
+        }
+        return kinds;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_of == Tiles.Set && _set is not null) return;
+        var key = _of = Tiles.Set;
+        var set = await Shelf.SetAsync(key);
+        // The map may have another set by now.
+        if (_of == key) _set = set;
+    }
+
+    private string Name(string? type) => string.IsNullOrEmpty(type) ? Loc["NavMapStreetOrdinary"] : MapNames.Words(type);
+
+    private Task SetAsync(MapExitDto exit, string? type)
+    {
+        Plan.SetExitStreet(exit.Id, type ?? "");
+        return OnChanged.InvokeAsync();
+    }
+}
