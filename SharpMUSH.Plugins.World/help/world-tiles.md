@@ -11,6 +11,7 @@
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
+    {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
@@ -157,6 +158,33 @@ Set the data of 12,8,0.
 ```
 
 A ground that the set does not draw changes nothing.
+
+## High ground
+
+Where two places have different heights, the tile set draws a cliff between them, and high ground throws a shadow to its right. The larger the difference, the taller the cliff. A map whose places are all of one height is drawn with no cliffs.
+
+- `` &MAP`LEGEND`<type>`HEIGHT <map>=<number> ``: how high every place of a type is, from -1000 to 1000. The default is 0
+- `@world/data/merge <map>/<x>,<y>[,<z>]={"render":{"height":<number>}}`: how high one place is, whatever its type. `null` in place of the number removes it, and the type decides again
+
+Heights also decide what people can see: see [world sight heights].
+
+This example makes a hill on the island of [world tiles example], with a road that climbs it. `down` is a type of the map's own, which the set draws as grass:
+
+```sharp
+> @world/paint Isle/13,3:18,6=down
+> &MAP`LEGEND`DOWN`TILE Isle=grass
+> &MAP`LEGEND`DOWN`HEIGHT Isle=2
+> @world/paint Isle/11,4:15,4=road
+> @world/data/merge Isle/14,4={"render":{"height":1}}
+> @world/data/merge Isle/15,4={"render":{"height":2}}
+> think iter(12 13 14 15, worldcell(Isle, ##, 4, 0, height))
+```
+
+Output of the last line: 0 0 1 2
+
+In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
+
+The cliff is the picture the tile set has for the edge of its mountains. A set with none draws the ground itself, darker. Maps of rooms are drawn level.
 
 ## Maps of rooms
 
@@ -568,7 +596,7 @@ The package format reference in the SharpMUSH docs says how to write either.
 
 ## 3D and 2.5D
 
-The World map's 3D view draws the same tile pictures: the ground lies flat, and trees, houses and mountains stand up on it. Palettes and light work there too.
+The World map's 3D view draws the same tile pictures. High ground is raised, with cliffs at its sides (see [world tile heights]), and trees, houses and mountains stand up on the ground. On a map with several levels, high ground is drawn lower where the level above leaves less room. Palettes and light work there too.
 
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.
