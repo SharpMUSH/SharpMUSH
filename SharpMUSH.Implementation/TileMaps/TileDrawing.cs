@@ -935,7 +935,7 @@ public abstract class TileDrawing
 				}
 
 				// The gap between two groups side by side takes one of the pictures that stand alone.
-				if (!_lattice.Hex && (gx, gy) == (x, y) && GroupOf(cover[i], i, code, x + 2, y) == (x + 2, y)
+				if (!_lattice.Hex && (gx, gy) == (x, y) && GroupOf(cover[i], i, code, x + 2, y) is not null
 					&& cover.Skip(i + 1).Select((other, at) => (other, at: at + i + 1)).FirstOrDefault(entry => entry.other.Spec.Between) is ({ } gap, var number))
 					Add(gap, number, x, y, cx + Scaled(24), cy - Scaled(8));
 				return;
@@ -1121,10 +1121,10 @@ public abstract class TileDrawing
 		}
 		else
 		{
-			// Two rows at a time, some pairs of rows set over by one, so groups do not line up in columns.
-			var bottom = (int)Math.Floor(y / 2.0) * 2;
-			var over = TileNoise.At(_seed, 0, bottom, TileNoise.Rows) & 1;
-			first = ((int)Math.Floor((x + over) / 2.0) * 2 - over, bottom);
+			// Two columns at a time, every other pair of columns set down by one, so groups do not stand in bands across the map.
+			var pair = (int)Math.Floor(x / 2.0);
+			var down = pair & 1;
+			first = (pair * 2, (int)Math.Floor((y + down) / 2.0) * 2 - down);
 		}
 
 		foreach (var (dx, dy) in group)

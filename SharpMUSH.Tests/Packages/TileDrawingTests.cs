@@ -635,6 +635,40 @@ public class TileDrawingTests
 		await Assert.That(TileDrawing.Things(set, lattice, grid, 0, 0, -160, 160, 160).Count()).IsEqualTo(landmarks);
 	}
 
+	private static Task<TileSet> WithRangesAsync() => TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }",
+		"tiles: t/rock.png, cover: [ { file: t/house.png, group: true, stray: 6 }, { file: t/trees.png, variants: 2, frames: 2, between: true } ] }"));
+
+	[Test]
+	public async Task GroupsSideBySideDoNotStandInOneBand()
+	{
+		var set = await WithRangesAsync();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, 0, 0, 256, 256);
+		Array.Fill(grid.Codes, (short)set.Code("mountain"));
+		var big = set.Sheet.Number(set.Covers.First(cover => cover.Spec.Group));
+
+		// One group follows another every 32 pixels down. Where a column's stand in that is an angle, and its neighbours' is the opposite one.
+		var columns = TileDrawing.Things(set, lattice, grid, 3, 0, 0, 256, 256).Where(thing => thing.Cut == big)
+			.GroupBy(thing => (int)Math.Round((thing.X - 16) / 32.0)).OrderBy(column => column.Key)
+			.Select(column => (Across: column.Average(thing => Math.Cos(thing.Y * Math.PI / 16)), Down: column.Average(thing => Math.Sin(thing.Y * Math.PI / 16)))).ToList();
+
+		await Assert.That(columns.Count).IsGreaterThan(6);
+		await Assert.That(columns.Zip(columns.Skip(1)).All(pair => pair.First.Across * pair.Second.Across + pair.First.Down * pair.Second.Down < 0)).IsTrue();
+	}
+
+	[Test]
+	public async Task MountainsMeetAtTheEdgeOfAPictureWithoutASeam()
+	{
+		var set = await WithRangesAsync();
+		const int half = 160;
+		static string Range(int x, int y) => (x * 7 + y * 3) % 23 == 0 ? "grass" : "mountain";
+		var whole = Draw(set, MapSpaces.Square, 0, 0, 2 * half, half, 7, Range);
+		var parts = new[] { Draw(set, MapSpaces.Square, 0, 0, half, half, 7, Range), Draw(set, MapSpaces.Square, half, 0, half, half, 7, Range) };
+
+		var differs = Enumerable.Range(0, 2 * half * half).Count(at => At(parts[at % (2 * half) / half], half, half, 0, at % half, at / (2 * half)) != At(whole, 2 * half, half, 0, at % (2 * half), at / (2 * half)));
+		await Assert.That(differs).IsEqualTo(0);
+	}
+
 	[Test]
 	public async Task ASoftPictureMeltsTowardItsFoot()
 	{
