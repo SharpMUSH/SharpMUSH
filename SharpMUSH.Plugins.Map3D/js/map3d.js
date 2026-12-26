@@ -286,23 +286,25 @@ class Map3D {
 	 * The objects of a level, as the numbers the shader reads, in cells: the position on the ground, the lamps and first frame, the size, the part of the
 	 * sheet, the part's distance to the right, above the ground and back, and how much of its height lies along the floor, or ON_WALL or JOINED. A building with a depth gives one entry for each of its slices.
 	 */
-	standing({ standing: { cuts, things, walls, wall }, x, y, across, down }) {
+	standing({ standing: { cuts, things, walls }, x, y, across, down }) {
 		const made = [];
-		const hangs = (east, south) => {
+		// Where the nearest side of a wall that faces south is on the floor.
+		const nearest = (east, south) => {
+			let line = null;
 			for (let i = 0; i < (walls?.length ?? 0); i += 5)
-				if (walls[i + 4] === SOUTH && east >= walls[i] && east < walls[i] + walls[i + 2] && south >= walls[i + 1] - wall.height && south <= walls[i + 1] + 1 && south !== walls[i + 1]) return walls[i + 1];
-			return null;
+				if (walls[i + 4] === SOUTH && east >= walls[i] && east < walls[i] + walls[i + 2] && (line === null || Math.abs(south - walls[i + 1]) < Math.abs(south - line))) line = walls[i + 1];
+			return line;
 		};
 		for (let i = 0; i < things.length; i += 5) {
 			const cut = cuts[things[i]];
-			// A window or a door is on the face of a wall. A window is on the wall's own line, that much above the floor.
-			const [east, south] = [things[i + 2], things[i + 3]], wallLine = hangs(east, south), line = wallLine !== null && wallLine > south ? wallLine : south;
-			const foot = [(x + east * across) / UNIT, (line - south) * down / UNIT, (y + line * down) / UNIT, (things[i + 4] >> 2 & 7) + 8 * (things[i + 4] & 3)], lying = (things[i + 4] >> 5) / cut.height;
+			// A door or a window is a pixel in front of the side of its wall. How far south it is on the flat map is how low it is on that side.
+			const [east, south] = [things[i + 2], things[i + 3]], wallLine = things[i + 4] < 0 ? nearest(east, south) : null, line = wallLine === null ? south : wallLine + 1;
+			const foot = [(x + east * across) / UNIT, 0, (y + line * down) / UNIT, (things[i + 4] >> 2 & 7) + 8 * (things[i + 4] & 3)], lying = Math.max(0, things[i + 4] >> 5) / cut.height;
 			const slices = cut.slices?.[things[i + 1]] ?? [cut.left + things[i + 1] * cut.width, cut.top, cut.width, cut.height, 0, 0, 0];
 			for (let j = 0; j < slices.length; j += 7) {
 				const [left, top, width, height, from, up, back] = slices.slice(j, j + 7);
 				made.push([...foot, width * across / UNIT, height * down / UNIT, cut.frames, height, left, top, width, height,
-					(from + (width - cut.width) / 2) * across / UNIT, up * down / UNIT, back * down / UNIT, wallLine !== null ? ON_WALL : cut.joins ? JOINED : cut.slices ? 0 : lying]);
+					(from + (width - cut.width) / 2) * across / UNIT, (up + line - south) * down / UNIT, back * down / UNIT, wallLine !== null ? ON_WALL : cut.joins ? JOINED : cut.slices ? 0 : lying]);
 			}
 		}
 		return made;
