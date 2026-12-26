@@ -525,23 +525,37 @@ public abstract class TileDrawing
 		/// <summary>The ways across the corners between them, as steps from the first: four places of a square map, three of a hex one.</summary>
 		private static readonly (int X, int Y)[][] SquareBlocks = [[(0, 0), (1, 0), (1, 1), (0, 1)]], HexBlocks = [[(0, 0), (1, 0), (0, 1)], [(1, 0), (1, 1), (0, 1)]];
 
-		/// <summary>Fills the middle of every block of places that a wide way has all of, and turns its tiles one way there.</summary>
+		/// <summary>
+		/// Fills the middle of every block of places that a wide way has all of, and turns its tiles one way there. A single place with a
+		/// picture that the way leads to, such as a shrine on a square, is filled with it when the way is as wide beside it.
+		/// </summary>
 		private void Widen()
 		{
 			var numbers = _owners.Select((place, at) => (place, at)).ToDictionary(entry => entry.place, entry => entry.at);
-			var broad = new HashSet<int>();
+			var (broad, partly) = (new HashSet<int>(), new List<(int X, int Y, bool Lower, int[] Owners)>());
+			var sides = new HashSet<(int, int)>();
 			foreach (var (x, y) in _owners.SelectMany(place => ((int X, int Y)[])[place, (place.X - 1, place.Y)]).Distinct())
 			{
 				foreach (var block in _d._lattice.Hex ? HexBlocks : SquareBlocks)
 				{
 					var places = Array.ConvertAll(block, step => (X: x + step.X, Y: y + step.Y));
-					if (!places.All(place => _drawn.TryGetValue(place, out var way) && _d._set.Ways[way].Spec.Wide)) continue;
-					if (!Enumerable.Range(0, places.Length).All(at => Joins(_drawn[places[at]], places[(at + 1) % places.Length].X, places[(at + 1) % places.Length].Y))) continue;
-					var owners = Array.ConvertAll(places, place => numbers[place]);
+					var ways = Array.FindAll(places, place => _drawn.TryGetValue(place, out var way) && _d._set.Ways[way].Spec.Wide);
+					if (ways.Length < places.Length - 1 || !Enumerable.Range(0, places.Length).All(at => Meet(places[at], places[(at + 1) % places.Length]))) continue;
+					var owners = Array.ConvertAll(ways, place => numbers[place]);
+					if (ways.Length < places.Length)
+					{
+						partly.Add((x, y, block[0] == (0, 0), owners));
+						continue;
+					}
+
 					broad.UnionWith(owners);
+					foreach (var one in owners) sides.UnionWith(owners.Select(other => (one, other)));
 					Fill(x, y, block[0] == (0, 0), owners);
 				}
 			}
+
+			foreach (var (x, y, lower, owners) in partly)
+				if (owners.Any(one => owners.Any(other => one != other && sides.Contains((one, other))))) Fill(x, y, lower, owners);
 
 			var turned = broad.Where(owner => _d._set.Ways[_drawn[_owners[owner]]].Spec.Turn).ToDictionary(owner => owner, owner => Course(_owners[owner].X, _owners[owner].Y));
 			if (turned.Count == 0) return;
@@ -553,12 +567,29 @@ public abstract class TileDrawing
 			}
 		}
 
-		/// <summary>Makes every pixel between the middles of a block's places the middle of the way, each as the nearest place's.</summary>
+		/// <summary>Whether two places beside each other are one stretch of way, or the way leads to the picture on the other.</summary>
+		private bool Meet((int X, int Y) one, (int X, int Y) other) => (_drawn.TryGetValue(one, out var from), _drawn.TryGetValue(other, out var to)) switch
+		{
+			(true, true) => Joins(from, other.X, other.Y),
+			(true, false) => Pictured(from, other),
+			(false, true) => Pictured(to, one),
+			_ => false,
+		};
+
+		/// <summary>Whether a way leads to a place that has a picture on ground of another kind.</summary>
+		private bool Pictured(int way, (int X, int Y) place)
+		{
+			var code = _d._grid[place.X, place.Y];
+			return Joins(way, place.X, place.Y) && (code >= _d._set.Grounds.Count || _d._set.Spec.Grounds[code].On is not null);
+		}
+
+		/// <summary>Makes every pixel between the middles of a block's places the middle of the way, each as that of the nearest of <paramref name="owners"/>.</summary>
 		private void Fill(int x, int y, bool lower, int[] owners)
 		{
 			var centres = Array.ConvertAll(owners, owner => _d._lattice.Centre(_owners[owner].X, _owners[owner].Y));
-			var (left, right) = (Math.Max(0, centres.Min(centre => centre.X) - _d._x0), Math.Min(_d._w, centres.Max(centre => centre.X) + 1 - _d._x0));
-			var (top, bottom) = (Math.Max(0, centres.Min(centre => centre.Y) - _d._y0), Math.Min(_d._h, centres.Max(centre => centre.Y) + 1 - _d._y0));
+			var corners = Array.ConvertAll<(int X, int Y), (int X, int Y)>([(0, 0), (1, 0), (1, 1), (0, 1)], step => _d._lattice.Centre(x + step.X, y + step.Y));
+			var (left, right) = (Math.Max(0, corners.Min(centre => centre.X) - _d._x0), Math.Min(_d._w, corners.Max(centre => centre.X) + 1 - _d._x0));
+			var (top, bottom) = (Math.Max(0, corners.Min(centre => centre.Y) - _d._y0), Math.Min(_d._h, corners.Max(centre => centre.Y) + 1 - _d._y0));
 			for (var py = top; py < bottom; py++)
 			{
 				for (var px = left; px < right; px++)

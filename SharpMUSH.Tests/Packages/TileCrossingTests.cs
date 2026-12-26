@@ -111,7 +111,7 @@ public class TileCrossingTests
 			for (var x = grid.Left; x < grid.Left + grid.Width; x++)
 			{
 				if (y < 0 || y >= rows.Length || x < 0 || x >= rows[0].Length || rows[rows.Length - 1 - y][x] == ' ') continue;
-				grid[x, y] = set.Code(rows[rows.Length - 1 - y][x] switch { '~' => "water", '=' => "road", 'B' => "bridge", _ => "salt" });
+				grid[x, y] = set.Code(rows[rows.Length - 1 - y][x] switch { '~' => "water", '=' => "road", 'B' => "bridge", 'S' => "shrine", _ => "salt" });
 				if (under?.GetValueOrDefault((x, y)) is { } named) grid.Under[(x, y)] = set.Code(named);
 			}
 		}
@@ -278,6 +278,20 @@ public class TileCrossingTests
 		await Assert.That(picture.Within(2, 1, 2.05, 3)).IsEquivalentTo([Road]);
 		await Assert.That(picture.At(1, 2)).IsEqualTo(Salt);
 		await Assert.That(picture.At(3, 2)).IsEqualTo(Salt);
+	}
+
+	[Test]
+	public async Task AWideRoadGoesOnAroundAPlaceWithAPicture()
+	{
+		var set = await SetAsync(Ways.Replace("tiles: salt.png }", "tiles: salt.png }\n      - { id: shrine, types: [shrine], on: salt }").Replace("joins: [bridge]", "joins: [bridge, shrine]"));
+
+		var along = Draw(set, [".....", "==S==", "=====", "....."]);
+		var corner = Draw(set, [".....", "===S.", "====.", "....."]);
+		var bend = Draw(set, [".....", ".=S..", ".==..", "....."]);
+
+		await Assert.That(along.Within(1, 1.2, 3, 1.9)).IsEquivalentTo([Road]);
+		await Assert.That(corner.Within(2, 1.2, 3, 1.9)).IsEquivalentTo([Road]);
+		await Assert.That(bend.Within(1.4, 1.4, 1.6, 1.6)).Contains(Salt).Because("no wide road runs up to this one");
 	}
 
 	[Test]
