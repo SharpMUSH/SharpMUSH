@@ -216,7 +216,7 @@
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" OnTool="PlaceTool" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" Presence="_presence"
+                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
@@ -1848,6 +1848,14 @@
         _choices++;
         OpenDetails();
         await Select(id);
+    }
+
+    /// <summary>Shows the level that <paramref name="id"/> is on and chooses the room there.</summary>
+    private async Task ClimbAsync(string id)
+    {
+        if (!Shown.Rooms.TryGetValue(id, out var room)) return;
+        await ShowLevelAsync(room.Level);
+        await ChooseRoomAsync(id);
     }
 
     private async Task Select(string id)

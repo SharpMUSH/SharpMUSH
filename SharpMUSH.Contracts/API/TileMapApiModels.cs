@@ -120,6 +120,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>How many tiles there are to a cell of the map each way: 1 on a painted map, <see cref="TileRoomsSpec.Spacing"/> on a map of rooms.</summary>
 	public int CellTiles { get; init; } = 1;
 
+	/// <summary>On a map of rooms, the exits from this level to others, one up and one down for each room at most.</summary>
+	public IReadOnlyList<MapStairDto> Stairs { get; init; } = [];
+
 	/// <summary>Whether the pictures hold colours, for the browser to grade by the palette, instead of palette numbers.</summary>
 	public bool Smooth { get; init; }
 
@@ -153,6 +156,14 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>The most pictures one read lists.</summary>
 	public const int MaxPictures = 160;
 }
+
+/// <summary>An exit from a room to one on another level.</summary>
+/// <param name="Room">The room it leads from, by dbref.</param>
+/// <param name="To">The room it leads to.</param>
+/// <param name="Up">Whether that room is higher.</param>
+/// <param name="X">The tile its stairs stand on, counted east from the middle of cell 0, 0; null when the tile set has no picture of stairs, or the room has no space for one.</param>
+/// <param name="Y">The same tile, counted north.</param>
+public sealed record MapStairDto(string Room, string To, bool Up, int? X = null, int? Y = null);
 
 /// <summary>
 /// The trees, houses and mountains that stand on a map's ground, for a view that draws them upright. They are cut from one

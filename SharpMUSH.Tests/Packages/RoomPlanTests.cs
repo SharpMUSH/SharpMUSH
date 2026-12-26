@@ -557,4 +557,122 @@ public class RoomPlanTests
 		await Assert.That(RoomPlan.Centre(map, MapCentre.OfPosition(1, 1, 0))).IsEqualTo((Cell, Cell, 0));
 		await Assert.That(RoomPlan.Centre(map, MapCentre.OfRoom("#99:1"))).IsNull();
 	}
+
+	/// <summary>A set drawn indoors whose stairs up are the house and stairs down the second of the trees, with a roof of road and flat land below.</summary>
+	private static async Task<TileSet> FloorsAsync(string more = "") => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: shingles, types: [shingles], tiles: t/road.png }\n      - { id: lawn, types: [lawn], tiles: t/bridge.png }\n    ways:")
+		.Replace("around: [water, grass]", $"around: [water, grass], stairs_up: house, stairs_down: trees:2, roof: shingles, below: lawn{more}"));
+
+	private static TilePictureName? Standing(RoomPlan plan, (int X, int Y) at) => plan.At(at.X, at.Y).Tile is { } tile ? TilePictureName.Read(tile) : null;
+
+	[Test]
+	public async Task StairsStandInTheSamePlaceOnBothFloors()
+	{
+		var set = await FloorsAsync();
+		var map = Map([(0, 0, 0, null), (0, 0, 1, null)], (0, 1));
+
+		var (below, above) = (Plan(set, map).Stairs.Single(), Plan(set, map, 1).Stairs.Single());
+
+		await Assert.That((below.Room, below.To, below.Up)).IsEqualTo((Id(0), Id(1), true));
+		await Assert.That((above.Room, above.To, above.Up)).IsEqualTo((Id(1), Id(0), false));
+		await Assert.That(below.At).IsNotNull().And.IsEqualTo(above.At);
+		await Assert.That(Standing(Plan(set, map), below.At!.Value)!.Picture).IsEqualTo("house");
+		await Assert.That(Standing(Plan(set, map, 1), above.At!.Value)).IsEqualTo(TilePictureName.Read("small-land/land/trees:2"));
+		await Assert.That(Plan(set, map).Cleared(below.At.Value.X, below.At.Value.Y - 1)).IsTrue().Because("nothing stands in front of the stairs");
+	}
+
+	[Test]
+	public async Task ARoomInTheMiddleHasStairsUpAndDownInDifferentPlaces()
+	{
+		var set = await FloorsAsync();
+		var map = Map([(0, 0, 0, null), (0, 0, 1, null), (0, 0, 2, null)], (0, 1), (1, 2));
+
+		var stairs = Plan(set, map, 1).Stairs;
+
+		await Assert.That(stairs.Select(stair => stair.Up)).IsEquivalentTo([false, true]);
+		await Assert.That(stairs.Select(stair => stair.At).Distinct().Count(at => at is not null)).IsEqualTo(2);
+		await Assert.That(stairs.Single(stair => !stair.Up).At).IsEqualTo(Plan(set, map).Stairs.Single().At);
+		await Assert.That(stairs.Single(stair => stair.Up).At).IsEqualTo(Plan(set, map, 2).Stairs.Single().At);
+	}
+
+	[Test]
+	public async Task StairsToARoomThatIsNotAboveStandInTheRoomTheyLeadFrom()
+	{
+		var plan = Plan(await FloorsAsync(), Map([(0, 0, 0, null), (3, 0, 1, null)], (0, 1)));
+
+		var (x, y) = plan.Stairs.Single().At!.Value;
+
+		await Assert.That((Math.Abs(x), Math.Abs(y))).IsEqualTo((1, 1)).Because("a corner of the room");
+	}
+
+	[Test]
+	public async Task ASetWithoutStairsNamesTheExitAndNoPlace()
+	{
+		var stair = Plan(await SetAsync(indoors: true), Map([(0, 0, 0, null), (0, 0, 1, null)], (0, 1))).Stairs.Single();
+
+		await Assert.That(stair).IsEqualTo(new RoomPlan.Stair(Id(0), Id(1), true, null));
+	}
+
+	[Test]
+	public async Task StairsInATownStandBesideTheRoom()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet().Replace("houses: [house]", "houses: [house], stairs_down: trees"));
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (0, 0, -1, null)], (0, 1), (0, 2)));
+
+		var stair = plan.Stairs.Single();
+
+		await Assert.That(stair.At).IsNotNull();
+		await Assert.That(Standing(plan, stair.At!.Value)!.Picture).IsEqualTo("trees");
+	}
+
+	[Test]
+	public async Task AnUpperFloorShowsTheRoofsOfTheFloorsBelowAndTheLandAroundThem()
+	{
+		// Three rooms in a row, the garden south of the first, and one room above the first.
+		var plan = Plan(await FloorsAsync(), Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, null), (0, -1, 0, "grass"), (0, 0, 1, null)], (0, 1), (1, 2), (0, 3), (0, 4)), 1);
+
+		await Assert.That((plan.At(0, 0).Type, plan.At(2, 0).Type, plan.At(Cell, 0).Type, plan.At(2 * Cell, 0).Type)).IsEqualTo(("mountain", "water", "shingles", "shingles")).Because("a room, its wall, and the roofs of the rooms below");
+		await Assert.That((plan.At(0, -Cell).Type, plan.At(-4, 0).Type)).IsEqualTo(("lawn", "lawn")).Because("a garden has no roof");
+		await Assert.That(plan.Edge).IsEqualTo("lawn");
+		await Assert.That(plan.Box.Right).IsGreaterThan(2 * Cell).Because("the picture holds the whole roof");
+		await Assert.That(plan.Own.Right).IsLessThan(2 * Cell);
+	}
+
+	[Test]
+	public async Task AFloorUnderTheGroundIsInSolidRock()
+	{
+		var plan = Plan(await FloorsAsync(), Map([(0, 0, 0, null), (0, 0, -1, null)], (0, 1)), -1);
+
+		await Assert.That(Places(plan).Select(place => place.Type).Distinct()).IsEquivalentTo(["mountain", "water"]);
+		await Assert.That(plan.Edge).IsEqualTo("water");
+	}
+
+	[Test]
+	public async Task TheGroundFloorIsTheLowestWithAGarden()
+	{
+		// A house built downwards from level 0: the garden is on level -1.
+		var map = Map([(0, 0, 0, null), (0, 0, -1, null), (0, -1, -1, "grass"), (0, 0, -2, null)], (0, 1), (1, 2), (1, 3));
+		var set = await FloorsAsync();
+
+		await Assert.That((Plan(set, map).Edge, Plan(set, map, -1).Edge, Plan(set, map, -2).Edge)).IsEqualTo(("lawn", "grass", "water"));
+	}
+
+	[Test]
+	public async Task WithoutARoofOrLandBelowEveryFloorAboveTheGroundLooksAlike()
+	{
+		var plan = Plan(await SetAsync(indoors: true), Map([(0, 0, 0, null), (1, 0, 0, null), (0, 0, 1, null)], (0, 1), (0, 2)), 1);
+
+		await Assert.That(plan.Box).IsEqualTo(plan.Own);
+		await Assert.That(Places(plan).Select(place => place.Type).Distinct()).IsEquivalentTo(["mountain", "water", "grass"]);
+	}
+
+	[Test]
+	public async Task ALevelLooksTheSameWhateverTheOrderOfRoomsAndExits()
+	{
+		var set = await FloorsAsync();
+		var map = Map([(0, 0, 0, null), (1, 0, 0, null), (0, 0, 1, null), (1, 0, 1, null), (0, 0, 2, null)], (0, 1), (0, 2), (1, 3), (2, 3), (2, 4));
+		var turned = map with { Rooms = [.. map.Rooms.Reverse()], Exits = [.. map.Exits.Reverse()] };
+
+		await Assert.That(Places(Plan(set, turned, 1)).Select(place => place.ToString())).IsEquivalentTo(Places(Plan(set, map, 1)).Select(place => place.ToString()));
+	}
 }

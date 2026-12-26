@@ -6413,6 +6413,12 @@
   <data name="NavMapLevelDown" xml:space="preserve">
     <value>Niveau inférieur</value>
   </data>
+  <data name="NavMapStairsUp" xml:space="preserve">
+    <value>Monter vers {0}</value>
+  </data>
+  <data name="NavMapStairsDown" xml:space="preserve">
+    <value>Descendre vers {0}</value>
+  </data>
   <data name="NavMapGettingThere" xml:space="preserve">
     <value>Comment s'y rendre</value>
   </data>

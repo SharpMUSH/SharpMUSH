@@ -59,7 +59,7 @@ public sealed partial class MapPictureService
 		var lending = new MapLending(map, set, tiles, ct);
 		if (spec.Mark is not null && await lending.ItemAsync(new(spec.Centre.X, spec.Centre.Y, "") { Tile = spec.Mark }) < 0) return new Error<string>(NoPicture);
 		var effects = await EffectsAsync(map, level, viewer, ct);
-		var fill = Filled(map, set, lattice, EdgeOf(map, found, effects));
+		var fill = Filled(map, set, lattice, EdgeOf(map, effects));
 		var whole = fill is { } past ? (past.Left, past.Top, past.Right, past.Bottom)
 			: await ReachAsync(map, set, lattice, lending, viewer, level, ct) ?? lattice.Bounds(map.Space, 0);
 		var area = Around(lattice.Centre(spec.Centre.X, spec.Centre.Y), spec, whole);

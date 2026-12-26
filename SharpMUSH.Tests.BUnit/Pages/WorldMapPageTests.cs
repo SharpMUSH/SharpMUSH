@@ -295,6 +295,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>Whether <c>api/preferences</c> takes what is put in it.</summary>
 	public bool KeepsPreferences { get; set; }
 
+	/// <summary>The stairs that the pictures of a level name; null for none.</summary>
+	public Func<int, IReadOnlyList<MapStairDto>>? StairsOf { get; set; }
+
 	/// <summary>What <c>api/maps/50</c> answers in place of the harbour, once the sailor walked.</summary>
 	public MapDto? HarbourNow { get; set; }
 
@@ -405,10 +408,11 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		{
 			PicturesAsked.Add(request.RequestUri.Query);
 			if (PicturesHeld is { } held) await held.Task;
-			return Json(new MapPicturesDto("land/overworld", 0, MapPicturesDto.PictureSide, 4,
+			var level = int.Parse(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["level"] ?? "0");
+			return Json(new MapPicturesDto("land/overworld", level, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")])
-			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1 });
+			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Stairs = StairsOf?.Invoke(level) ?? [] });
 		}
 		if (path == "api/maps/59/effects")
 		{
@@ -1439,6 +1443,28 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(_api.PicturesAsked[^1]).Contains("left=-5").And.Contains("right=9").Because("a room is four tiles from the next, with five more past the last");
 		await Assert.That(cut.FindAll(".map-room--town.map-room--pin")).Count().IsEqualTo(2);
 		await Assert.That(cut.FindAll("line.map-edge--street")).Count().IsEqualTo(1).Because("the picture shows that exit as a street");
+	}
+
+	[Test]
+	public async Task StairsShowTheRoomTheyLeadToOnItsLevel()
+	{
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Gate", [0, 0, 0], null), new("#11", "Loft", [0, 0, 1], null), new("#12", "Cellar", [0, 0, -1], null)],
+			[new("#20", "Up", [], "#10", "#11", null), new("#21", "Down", [], "#11", "#10", null), new("#22", "Down", [], "#10", "#12", null)], "#10", false)
+		{ Tiles = Tiles("land/overworld") };
+		_api.StairsOf = level => level switch { 0 => [new("#10", "#12", false), new("#10", "#11", true, 1, 1)], 1 => [new("#11", "#10", false, 1, 1)], _ => [] };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find(".map-stair"));
+
+		await Assert.That(cut.FindAll(".map-stair").Select(stair => stair.GetAttribute("aria-label"))).IsEquivalentTo(["NavMapStairsDown(Cellar)", "NavMapStairsUp(Loft)"]);
+		// The place 1, 1 is a tile of 24 units east and north of the middle of the room, which is at 48, -48.
+		await Assert.That(cut.FindAll(".map-stair")[1].GetAttribute("style")!).Contains("calc((60 - var(--map-left))").And.Contains("calc((-84 - var(--map-top))");
+
+		await cut.FindAll(".map-stair")[1].ClickAsync();
+
+		cut.WaitForAssertion(() => cut.Find("button.map-room--selected[data-room-id='#11']"));
+		cut.WaitForAssertion(() => cut.Find(".map-stair[data-stair='#11']"));
+		await Assert.That(cut.FindAll("button.map-room")).Count().IsEqualTo(1).Because("only the loft is on that level");
 	}
 
 	[Test]

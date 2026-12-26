@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.13.0
+version: 1.14.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -117,6 +117,8 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/middle-sea/stable.png, shadow: cast, depth: tiles/middle-sea/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/middle-sea/prison.png, shadow: cast, depth: tiles/middle-sea/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/middle-sea/castle.png, shadow: cast, depth: tiles/middle-sea/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/middle-sea/steps-up.png, shadow: cast, depth: tiles/middle-sea/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/middle-sea/steps-down.png, shadow: cast, depth: tiles/middle-sea/steps-down-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13, wide: true }
       - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15, wide: true }
@@ -127,6 +129,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, library, hall, barracks, castle, fort, prison, stable, arena]
       buildings: [ruins, village, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
       land: [hills, cypress]
@@ -229,6 +233,8 @@ tile_maps:
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/steamworks/prison.png, shadow: cast, depth: tiles/steamworks/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/steamworks/castle.png, shadow: cast, depth: tiles/steamworks/castle-depth.png, light: [[0, -10, 60]] } ] }
       - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/steamworks/temple.png, shadow: cast, depth: tiles/steamworks/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/steamworks/steps-up.png, shadow: cast, depth: tiles/steamworks/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/steamworks/steps-down.png, shadow: cast, depth: tiles/steamworks/steps-down-depth.png } ] }
     ways:
       - { id: rail, types: [rail, railway, tracks, train], joins: [station], tiles: tiles/steamworks/rail.png, rim: tiles/steamworks/rail-rim.png, width: 16, turn: true }
       - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15, wide: true }
@@ -240,6 +246,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable, factory, works]
       buildings: [village, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills]
@@ -336,6 +344,8 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/front-line/tower.png, shadow: cast, depth: tiles/front-line/tower-depth.png, light: [[0, -36, 40]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: grass, cover: [ { file: tiles/front-line/stable.png, shadow: cast, depth: tiles/front-line/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/front-line/prison.png, shadow: cast, depth: tiles/front-line/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: mud, cover: [ { file: tiles/front-line/steps-up.png, shadow: cast, depth: tiles/front-line/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: mud, cover: [ { file: tiles/front-line/steps-down.png, shadow: cast, depth: tiles/front-line/steps-down-depth.png } ] }
     ways:
       - { id: trench, types: [trench, trenches, dugout], tiles: tiles/front-line/trench.png, rim: tiles/front-line/bags.png, joins: [bunker], width: 14, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, airfield, camp, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14, wide: true }
@@ -346,6 +356,8 @@ tile_maps:
       room: mud
       exit: trench
       around: [mud, field]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [fort, base, temple, church, shrine, chapel, library, hall, barracks, prison, stable]
       buildings: [tanks, bunker, gun, camp, ruins, village, parked, hangar, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
       land: [hills, crater]
@@ -413,6 +425,8 @@ tile_maps:
       - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/air-age/barracks.png, shadow: cast, depth: tiles/air-age/barracks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/air-age/stable.png, shadow: cast, depth: tiles/air-age/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/air-age/prison.png, shadow: cast, depth: tiles/air-age/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/air-age/steps-up.png, shadow: cast, depth: tiles/air-age/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/air-age/steps-down.png, shadow: cast, depth: tiles/air-age/steps-down-depth.png } ] }
     ways:
       - { id: cable, types: [cable, rail, railway, train, tram], joins: [monastery, village, city, observatory, paving], tiles: tiles/air-age/cable.png, rim: tiles/air-age/cable-rim.png, width: 12 }
       - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13, wide: true }
@@ -422,6 +436,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, chapel, abbey, monastery, library, castle, observatory, factory, works, airport, shrine, hall, barracks, prison, stable]
       buildings: [village, mill, city, chapel, tower, dock, hangar, observatory, monastery, inn, shop, smithy, library, hall, barracks, stable, prison]
       land: [hills]

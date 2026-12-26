@@ -12,6 +12,8 @@
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
+    {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
+    {"id": "floors", "heading": "Floors and roofs", "lookup": "world tiles floors", "aliases": ["world floors", "world roofs"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
@@ -36,7 +38,7 @@
 -->
 # World Tiles
 
-A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It can draw a painted square or hex map, and the rooms and exits of a compass or coordinates map.
+A tile set draws a map as pictures on the portal's World map. It can draw a painted square or hex map, and the rooms of a compass or coordinates map.
 
 Sets for many genres come with the World map, and other packages bring more. Name one on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
 
@@ -52,6 +54,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
+- [world tiles stairs], [world tiles floors]: stairs, cellars and roofs
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
@@ -183,6 +186,46 @@ The Forge/MAP`TILE - Set.
 ```
 
 `` MAP`SEED `` on the map gives other houses and trees along the same streets.
+
+## Stairs
+
+On a map of rooms, a room has stairs when one of its exits, whatever its name, leads to a room on another level. It has one picture of stairs up and one of stairs down at most.
+
+This puts the Landing Stage, #107, on the floor over the Hall of Clocks, #106, and joins the two. The Clockhouse is a coordinates map, both rooms have the same X and Y in it, and you stand in the Hall of Clocks:
+
+```sharp
+> &MAP`TILES Clockhouse=tiles-modern/manor-house
+> &MAP`COORDS`Z #107=1
+> @open Up;u=#107,Down;d
+```
+
+Output:
+```
+Clockhouse/MAP`TILES - Set.
+Landing Stage/MAP`COORDS`Z - Set.
+Opened exit #109
+Trying to link...
+Linked exit #109 to #107
+Opened exit #110
+Trying to link...
+Linked exit #110 to #106
+```
+
+In the portal, the stairs have a button with an arrow. It shows the other level and selects the room there; your character stays where they are. When a set has no picture of stairs, as `star-map`, or the room has no space for one, the button is in the corner of the room.
+
+See also: [world tiles floors]
+
+## Floors and roofs
+
+A floor is a level of a map of rooms. The tile sets for indoor rooms, `manor-house`, `station`, `cavern` and `dungeon`, draw what is around each one:
+
+- The ground floor is level 0, or the lowest level when that is above 0. If a level under 0 has an outdoor room, such as a garden, that level is the ground floor.
+- Under the ground floor, the rooms are in solid rock or wall.
+- Above the ground floor, `manor-house` and `station` draw the roofs of the lower floors, and `manor-house` the garden far below.
+
+A lower floor shows its roof only where the upper floor has no room. A level can have a tile set of its own: see [world tiles levels].
+
+On a painted map, the terrain types `stairs-up` and `stairs-down` draw the stairs. `dungeon` has one type, `stairs`, and `star-map` has none.
 
 ## A tile set for one level
 

@@ -391,6 +391,13 @@
                     }
                 </MapLayer>
             }
+            @foreach (var (stair, room, style) in Stairs())
+            {
+                <button type="button" class="map-stair" style="@style" data-stair="@stair.Room" title="@Climb(stair, room)" aria-label="@Climb(stair, room)"
+                        @key="stair" @onclick="() => OnClimb.InvokeAsync(stair.To)">
+                    <MudIcon Icon="@(stair.Up ? Icons.Material.Outlined.ArrowUpward : Icons.Material.Outlined.ArrowDownward)" Size="Size.Small" />
+                </button>
+            }
             @if (!Editing && Standing() is { } standing)
             {
                 <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" Walks="@(!_still && _walked)" />
@@ -464,6 +471,9 @@
 
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    /// <summary>The reader chose a room's stairs: the room on another level that they lead to.</summary>
+    [Parameter] public EventCallback<string> OnClimb { get; set; }
 
     /// <summary>Builder mode: empty cells are buttons, and a click on a picture chooses a spot.</summary>
     [Parameter] public bool Editing { get; set; }
@@ -1055,6 +1065,27 @@
 
     /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it. So is every room a tile set draws.</summary>
     private bool Pin(MapPlacement room) => InTown(room) || _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
+
+    /// <summary>
+    /// The stairs of the rooms that a tile set's picture shows, and where their buttons are: over the picture of the stairs, or in the
+    /// room's upper left corner when it has none.
+    /// </summary>
+    private IEnumerable<(MapStairDto Stair, MapPlacement To, string Style)> Stairs()
+    {
+        if (_town.Count == 0 || Pictures is not { Stairs.Count: > 0 } pictures) yield break;
+        var rooms = _rooms.ToDictionary(room => room.Room.Id);
+        var tile = Layout.TileWidth;
+        foreach (var stair in pictures.Stairs)
+        {
+            if (!rooms.TryGetValue(stair.Room, out var room) || !InTown(room) || !Layout.Rooms.TryGetValue(stair.To, out var to)) continue;
+            var (x, y) = stair is { X: { } east, Y: { } north }
+                ? ((MapLayout.Cell / 2) + east * tile, -(MapLayout.Cell / 2) - north * tile)
+                : (room.X + Inset + tile / 2 + (stair.Up ? 0 : tile), room.Y + Inset + tile / 2);
+            yield return (stair, to, BoxAt(x - tile / 2, y - tile / 2, tile, tile));
+        }
+    }
+
+    private string Climb(MapStairDto stair, MapPlacement to) => Loc[stair.Up ? "NavMapStairsUp" : "NavMapStairsDown", to.Room.Name].Value;
 
     /// <summary>
     /// A zoom keeps the middle of the view where it was: the frame scrolls by as much as the drawing grew or shrank.

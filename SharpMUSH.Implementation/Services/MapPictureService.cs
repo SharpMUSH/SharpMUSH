@@ -117,8 +117,10 @@ public sealed partial class MapPictureService(
 		MapLook look, bool apart, CancellationToken ct, string? reality = null)
 	{
 		if (await TiledAsync(reader, viewer, number, look, window.Level, reality, ct) is not var (map, found)) return new NotFound();
+		var rooms = map.Land.Source as RoomMapSource;
+		window = rooms?.Whole(window) ?? window;
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
-		var edge = map.TriedEdge is not { } tried ? EdgeOf(map, found, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
+		var edge = map.TriedEdge is not { } tried ? EdgeOf(map, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
@@ -149,7 +151,8 @@ public sealed partial class MapPictureService(
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
 		{
 			Size = set.Side,
-			CellTiles = map.Land.Source is RoomMapSource ? TileRoomsSpec.Spacing : 1,
+			CellTiles = rooms is null ? 1 : TileRoomsSpec.Spacing,
+			Stairs = [.. (rooms?.Stairs ?? []).Select(stair => new MapStairDto(stair.Room, stair.To, stair.Up, stair.At?.X, stair.At?.Y))],
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
@@ -294,8 +297,8 @@ public sealed partial class MapPictureService(
 	}
 
 	/// <summary>The ground past the map's edge: that of its effects, or on a map of rooms with none, what the set puts between the rooms.</summary>
-	private static MapEdge? EdgeOf(TiledMap map, TileSet set, IReadOnlyList<MapEffectSpec> effects) =>
-		MapEdge.Of(effects) ?? (map.Land.Source is RoomMapSource && set.Spec.Rooms is { } rooms ? new(rooms.Indoors ? rooms.Around[^1] : rooms.Around[0], RoomsEdge) : null);
+	private static MapEdge? EdgeOf(TiledMap map, IReadOnlyList<MapEffectSpec> effects) =>
+		MapEdge.Of(effects) ?? (map.Land.Source is RoomMapSource { Edge: { } edge } ? new(edge, RoomsEdge) : null);
 
 	/// <summary>How many places of ground a map of rooms has past what is laid out.</summary>
 	private const int RoomsEdge = 2;
