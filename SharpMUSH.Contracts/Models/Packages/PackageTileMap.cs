@@ -165,6 +165,21 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// <summary>Whether single stones are missing from its <see cref="Straight"/> sides and others stick out, as at the edge of old paving (<c>worn:</c>).</summary>
 	public bool Worn { get; init; }
 
+	/// <summary>
+	/// The grounds, by id, it meets along a clean straight line with neither one's rim drawn there, as a road meets a bridge
+	/// (<c>joins:</c>, format 1.34). Naming one of the two is enough.
+	/// </summary>
+	public IReadOnlyList<string> Joins { get; init; } = [];
+
+	/// <summary>Rims of its own for the edges where it meets some grounds, in place of <see cref="Rim"/> (<c>edges:</c>, format 1.34).</summary>
+	public IReadOnlyList<TileEdgeSpec> Edges { get; init; } = [];
+
+	/// <summary>
+	/// On a liquid of a square map, whether two of its places that touch only at a corner run together as one stream
+	/// (<c>diagonal:</c>, format 1.34). Otherwise the land between them does.
+	/// </summary>
+	public bool Diagonal { get; init; }
+
 	/// <summary>Patches of other tiles on it, such as flowers in grass; null for none.</summary>
 	public TilePatchSpec? Patch { get; init; }
 
@@ -174,6 +189,12 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// <summary>What stands on it, such as trees: for each place, the first that fits and whose chance comes up.</summary>
 	public IReadOnlyList<TileCoverSpec> Cover { get; init; } = [];
 }
+
+/// <summary>The rim along the edge where one ground, or one way, meets some others.</summary>
+/// <param name="To">The ids of what it meets there: for a ground other grounds, for a way the grounds it lies on and the ways it runs into.</param>
+/// <param name="Rim">The strip drawn inside the edge, one row of pixels for each step in, repeated along the edge.</param>
+/// <param name="RimShade">The same for edges on its right and lower sides; null to use <paramref name="Rim"/>.</param>
+public sealed record TileEdgeSpec(IReadOnlyList<string> To, string Rim, string? RimShade = null);
 
 /// <summary>Patches of other tiles on a ground.</summary>
 /// <param name="Tiles">A row of tiles, one picked for each square inside a patch.</param>
@@ -318,14 +339,29 @@ public sealed record TileWaySpec(string Id, IReadOnlyList<string> Types, string 
 	/// <summary>The grounds, by id, it is for (<c>over:</c>); empty for any that no other way of its type names.</summary>
 	public IReadOnlyList<string> Over { get; init; } = [];
 
-	/// <summary>The grounds, by id, a way runs into, such as a village (<c>joins:</c>).</summary>
+	/// <summary>
+	/// The ground, by id, that is always under it, as water is under a bridge (<c>on:</c>, format 1.34); null for the ground
+	/// around it, where water on both sides makes it a crossing.
+	/// </summary>
+	public string? On { get; init; }
+
+	/// <summary>The grounds, by id, a way runs into, such as a village, and other ways it runs on as (<c>joins:</c>).</summary>
 	public IReadOnlyList<string> Joins { get; init; } = [];
 
 	/// <summary>How wide it is, in pixels.</summary>
 	public int Width { get; init; } = 8;
 
-	/// <summary>The strip its edge is drawn with, one row of pixels; null for none.</summary>
+	/// <summary>The strip its edge is drawn with, one row of pixels for each step in; null for none.</summary>
 	public string? Rim { get; init; }
+
+	/// <summary>Rims for the ground it lies on and the ways it runs into, in place of <see cref="Rim"/> (<c>edges:</c>, format 1.34).</summary>
+	public IReadOnlyList<TileEdgeSpec> Edges { get; init; } = [];
+
+	/// <summary>
+	/// Whether places of it side by side are one broad way, with no gap where four of them meet, or three on a hex map
+	/// (<c>wide:</c>, format 1.34). Otherwise each is a line of its own.
+	/// </summary>
+	public bool Wide { get; init; }
 
 	/// <summary>Whether its tile turns with it, as a bridge's planks do; the tile is drawn for a way that runs left to right.</summary>
 	public bool Turn { get; init; }

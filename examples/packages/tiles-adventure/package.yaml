@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.5.0
+version: 1.6.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -33,7 +33,7 @@ tile_maps:
     size: 32
     light: { mist: 22, blur: 25, clouds: 6 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/lost-jungle/water.png, texture: true, frames: 4, liquid: true, deep: tiles/lost-jungle/deep.png, foam: tiles/lost-jungle/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/lost-jungle/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/lost-jungle/deep.png, foam: tiles/lost-jungle/foam.png }
       - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/lost-jungle/sand.png, texture: true, bank: tiles/lost-jungle/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
@@ -88,8 +88,8 @@ tile_maps:
           - { file: tiles/lost-jungle/crags.png, variants: 3, shadow: cast, depth: tiles/lost-jungle/crags-depth.png, between: true, soft: 25 }
       - { id: paving, types: [plaza, square, paving, causeway], category: ground, tags: [paved], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, worn: true, bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6, shadow: cast } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11 }
-      - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, wide: true, turn: true }
     # A map of rooms: trails between clearings in the jungle, with a building in the clearing of each room that has one.
     rooms:
       layout: streets
@@ -117,7 +117,7 @@ tile_maps:
     size: 32
     light: { blur: 20, mist: 14 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/wasteland/water.png, texture: true, frames: 4, liquid: true, deep: tiles/wasteland/deep.png, foam: tiles/wasteland/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/wasteland/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/wasteland/deep.png, foam: tiles/wasteland/foam.png }
       - { id: sand, types: [beach, sand, shore, dunes], category: ground, tiles: tiles/wasteland/sand.png, texture: true, bank: tiles/wasteland/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
@@ -162,9 +162,9 @@ tile_maps:
       - { id: city, types: [city, downtown], category: buildings, tags: [city, ruined], on: slab, cover: [ { file: tiles/wasteland/towers.png, variants: 6, shadow: cast, depth: tiles/wasteland/towers-depth.png } ] }
       - { id: rubble, types: [ruins, ruin, rubble], category: monuments, tags: [ruined], on: slab, cover: [ { file: tiles/wasteland/rubble.png, variants: 3, shadow: cast, depth: tiles/wasteland/rubble-depth.png } ] }
     ways:
-      - { id: road, types: [road, highway, street], joins: [slab, city, rubble], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, turn: true }
-      - { id: trail, types: [path, trail], joins: [village, slab, fort], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11 }
-      - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, turn: true }
+      - { id: road, types: [road, highway, street], joins: [slab, city, rubble], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, wide: true, turn: true }
+      - { id: trail, types: [path, trail], joins: [village, slab, fort], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11, wide: true }
+      - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, wide: true, turn: true }
     # A map of rooms: streets of shacks on cracked ground, with a building or a wreck beside each room that has one.
     rooms:
       layout: streets
@@ -227,8 +227,8 @@ tile_maps:
       - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air], on: sky, cover: [ { file: tiles/sky-isles/island.png, depth: tiles/sky-isles/island-depth.png, landmark: true }, { file: tiles/sky-isles/islet.png, depth: tiles/sky-isles/islet-depth.png, variants: 3 } ] }
       - { id: ship, types: [ship, ships, airship, boat, pirate, pirates], category: vehicles, tags: [air, wooden], on: sky, cover: [ { file: tiles/sky-isles/pirate-ship.png, depth: tiles/sky-isles/pirate-ship-depth.png, frames: 2, landmark: true, light: [[-24, -24, 44]] }, { file: tiles/sky-isles/sloop.png, depth: tiles/sky-isles/sloop-depth.png } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, wide: true, turn: true }
     rooms:
       layout: streets
       room: market

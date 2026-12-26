@@ -156,7 +156,7 @@ else
         MapChangeKind.Place or MapChangeKind.Unplace or MapChangeKind.Size => "Places",
         MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
         MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
-        MapChangeKind.Paint or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceRoom
+        MapChangeKind.Paint or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceGround or MapChangeKind.PlaceRoom
             or MapChangeKind.MovePlaces or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
         _ => "Map",
     };
@@ -189,6 +189,8 @@ else
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
         { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Tiles)],
+        { Kind: MapChangeKind.PlaceGround, Other.Length: 0 } => Loc["NavMapPlanClearPlaceGround", change.Name],
+        { Kind: MapChangeKind.PlaceGround } => Loc["NavMapPlanPlaceGround", change.Name, MapNames.Words(change.Other!)],
         { Kind: MapChangeKind.RoomTile, Other.Length: 0 } => Loc["NavMapPlanClearRoomTile", change.Name],
         { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, Tiles))],
         { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],

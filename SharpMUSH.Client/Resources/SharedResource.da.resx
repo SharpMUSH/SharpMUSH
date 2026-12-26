@@ -12207,4 +12207,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Hjælp: {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Jorden under det</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Som omkring det</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>Den jord, som en vej, en bro eller et billede på stedet står på.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>Læg {1} under sted {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Giv sted {0} samme jord som omkring det</value>
+  </data>
 </root>

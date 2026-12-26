@@ -41,6 +41,9 @@ public sealed partial class TileSet
 			Liquid = layer.Liquid,
 			Straight = layer.Straight,
 			Worn = layer.Worn,
+			Diagonal = layer.Diagonal,
+			Joins = layer.Joins,
+			Edges = Edges(layer.Edges),
 			Soft = layer.Soft,
 			Bank = Strip(layer.Bank),
 			Cliff = Strip(layer.Cliff),
@@ -63,12 +66,16 @@ public sealed partial class TileSet
 			Spec = way.Spec with { Width = (way.Spec.Width + 1) / 2 },
 			Tile = Half(way.Tile, Side, Side),
 			Rim = Strip(way.Rim),
+			Edges = Edges(way.Edges),
+			Ends = Edges(way.Ends),
 		})];
 		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded);
 		half.Sky = [.. Sky.Select(cover => new Cover(cover.Spec, Half(cover.Picture, cover.Width, cover.Height)))];
 		half.SkySheet = new(half.Sky, half.Side, half.Shaded);
 		half.Reach = ReachOf(half);
 		return half;
+
+		Dictionary<int, Edge> Edges(IReadOnlyDictionary<int, Edge> edges) => edges.ToDictionary(edge => edge.Key, edge => new Edge(Strip(edge.Value.Rim)!, Strip(edge.Value.Shade)!));
 
 		Art? Strip(Art? strip, int frames = 1) => strip is null ? null : Half(strip, strip.Width, strip.Height / frames);
 	}

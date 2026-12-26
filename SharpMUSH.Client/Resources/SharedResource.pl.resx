@@ -12207,4 +12207,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Pomoc: {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Podłoże</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Jak dookoła</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>Podłoże, na którym leży droga, most lub obrazek w tym miejscu.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>Połóż {1} pod miejscem {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Daj miejscu {0} podłoże z otoczenia</value>
+  </data>
 </root>

@@ -19,6 +19,8 @@ public abstract class TileDrawing
 	/// <summary>How far apart the innermost and outermost stones of a worn edge are, in tiles.</summary>
 	private const float WornStray = 0.45f;
 	private readonly bool _worn;
+	/// <summary>How many places wide a bridge may be and still be known for one by the water on both sides of it.</summary>
+	internal const int Broadest = 4;
 
 	internal static readonly byte[] Dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -43,6 +45,9 @@ public abstract class TileDrawing
 	/// <summary>How many places share a pixel.</summary>
 	private protected readonly int _corners;
 
+	/// <summary>Whether some grounds of the set join, and whether some liquid of it runs on across corners.</summary>
+	private readonly bool _joins, _diagonal;
+
 	private protected TileDrawing(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
 		(_set, _lattice, _grid, _seed, _left, _top, _width, _height) = (set, lattice, grid, seed, left, top, width, height);
@@ -50,6 +55,7 @@ public abstract class TileDrawing
 		(_w, _h, _x0, _y0) = (width + 2 * _pad, height + 2 * _pad, left - _pad, top - _pad);
 		_layer = new short[_w * _h];
 		_worn = !lattice.Hex && set.Layers.Any(layer => layer.Worn);
+		(_joins, _diagonal) = (set.Layers.Any(layer => layer.Joins.Count > 0), !lattice.Hex && set.Layers.Any(layer => layer.Diagonal));
 		var box = _lattice.Box(_x0, _y0, _w, _h);
 		(_placesLeft, _placesBottom, _placesAcross) = (box.Left - 1, box.Bottom - 1, box.Right - box.Left + 3);
 		_places = new int[_placesAcross * (box.Top - box.Bottom + 3)];
@@ -176,8 +182,9 @@ public abstract class TileDrawing
 	{
 		var code = _grid[x, y];
 		if (code < 0) return -1;
+		if (_grid.Under.TryGetValue((x, y), out var named) && named < _set.Grounds.Count && !_set.IsOwnGround(code)) return _set.Grounds[named].Layer;
 		if (code < _set.Grounds.Count) return _set.Grounds[code].Layer;
-		if (_set.IsWay(code)) return UnderWay(x, y);
+		if (_set.IsWay(code)) return _set.WayKinds[code - _set.Grounds.Count].Select(way => _set.Ways[way].On).FirstOrDefault(on => on >= 0, -1) is >= 0 and var under ? under : UnderWay(x, y);
 		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y, _set.Open);
 	}
 
@@ -201,6 +208,7 @@ public abstract class TileDrawing
 			counts[layer] += _set.Layers[layer].Liquid ? 0 : i < sides ? 3 : 1;
 		}
 
+		if (Crossed(x, y) is >= 0 and var crossed) return crossed;
 		var most = -1;
 		for (var layer = 0; layer < counts.Length; layer++)
 			if (counts[layer] > 0 && (most < 0 || counts[layer] > counts[most])) most = layer;
@@ -209,6 +217,37 @@ public abstract class TileDrawing
 		for (var layer = 0; layer < _set.Layers.Count; layer++)
 			if (!_set.Layers[layer].Liquid) return layer;
 		return 0;
+	}
+
+	/// <summary>
+	/// The liquid that a way several places broad crosses: the one on both sides of it, past the places of the way beside this
+	/// one. -1 when there is none, or dry ground touches a side of this place, which is then on land.
+	/// </summary>
+	private int Crossed(int x, int y)
+	{
+		if (!_set.IsWay(_grid[x, y])) return -1;
+		var sides = _lattice.Around.Take(_lattice.Sides).ToArray();
+		if (sides.Any(step => _grid[x + step.X, y + step.Y] is >= 0 and var code && !_set.IsWay(code) && !(code < _set.Grounds.Count && _set.Layers[_set.Grounds[code].Layer].Liquid))) return -1;
+		foreach (var (dx, dy) in sides.Take(sides.Length / 2))
+		{
+			var (here, there) = (Past(dx, dy), Past(-dx, -dy));
+			if (here.Layer >= 0 && here.Layer == there.Layer && _set.Layers[here.Layer].Liquid && here.Steps + there.Steps <= Broadest + 1) return here.Layer;
+		}
+
+		return -1;
+
+		// The first ground on from the place in one direction, over the way's own places.
+		(int Layer, int Steps) Past(int dx, int dy)
+		{
+			for (var steps = 1; steps <= Broadest; steps++)
+			{
+				var code = _grid[x + steps * dx, y + steps * dy];
+				if (_set.IsWay(code)) continue;
+				return (code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1, steps);
+			}
+
+			return (-1, Broadest);
+		}
 	}
 
 	// ---- where the grounds meet
@@ -238,6 +277,7 @@ public abstract class TileDrawing
 		{
 			(kinds[0], kinds[1], kinds[2], kinds[3]) = (_places[at], _places[at + 1], _places[at + _placesAcross], _places[at + _placesAcross + 1]);
 			(shares[0], shares[1], shares[2], shares[3]) = ((1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv);
+			if (_diagonal) Run(i, j, kinds, shares);
 		}
 
 		End(kinds, shares);
@@ -267,6 +307,90 @@ public abstract class TileDrawing
 		foreach (var kind in kinds)
 			if (kind != kinds[0]) return true;
 		return false;
+	}
+
+	/// <summary>
+	/// Gives a liquid that is at two opposite corners, with land at the other two, more of the middle between them, so that its two
+	/// places run together. Not where a way goes from one of the land's places to the other.
+	/// </summary>
+	private void Run(int i, int j, ReadOnlySpan<int> kinds, Span<float> shares)
+	{
+		var first = Runs(kinds[0]) && kinds[0] == kinds[3] ? 0 : Runs(kinds[1]) && kinds[1] == kinds[2] ? 1 : -1;
+		if (first < 0) return;
+		var (land, other) = (1 - first, 2 + first);
+		if (kinds[land] < 0 || kinds[other] < 0 || _set.Layers[kinds[land]].Liquid || _set.Layers[kinds[other]].Liquid) return;
+		if (_set.IsWay(_grid[i + land, j]) && _set.IsWay(_grid[i + first, j + 1])) return;
+		var (dry, wet) = (shares[land] + shares[other], shares[first] + shares[3 - first]);
+		// Nothing along the lines between the places, and most in the middle, so the pixels beside this square match.
+		var more = 4 * shares[0] * shares[3];
+		if (dry <= 0 || wet <= 0) return;
+		foreach (var k in (ReadOnlySpan<int>)[land, other]) shares[k] *= (dry - more) / dry;
+		foreach (var k in (ReadOnlySpan<int>)[first, 3 - first]) shares[k] *= (wet + more) / wet;
+
+		bool Runs(int layer) => layer >= 0 && _set.Layers[layer].Diagonal;
+	}
+
+	/// <summary>
+	/// Gives grounds that join each other, where some of them are around a pixel, the number of the highest: their outline
+	/// against the rest is that of one ground. False when there are none.
+	/// </summary>
+	private protected bool Merge(ReadOnlySpan<int> kinds, Span<int> merged)
+	{
+		kinds.CopyTo(merged);
+		if (!_joins) return false;
+		var any = false;
+		for (var again = true; again;)
+		{
+			again = false;
+			for (var a = 0; a < kinds.Length; a++)
+			{
+				for (var b = 0; b < kinds.Length; b++)
+				{
+					if (merged[b] <= merged[a] || !_set.Joined(kinds[a], kinds[b])) continue;
+					(merged[a], any, again) = (merged[b], true, true);
+				}
+			}
+		}
+
+		return any;
+	}
+
+	/// <summary>
+	/// The lowest ground around a pixel that joins others; <see cref="int.MaxValue"/> for none. Such ground is laid over the rest:
+	/// where it does not reach, <see cref="Bared"/> says how the rest meet, so a river runs on right up to a bridge.
+	/// </summary>
+	private protected int Laid(ReadOnlySpan<int> merged)
+	{
+		var lowest = int.MaxValue;
+		if (!_joins) return lowest;
+		foreach (var kind in merged)
+			if (kind >= 0 && kind < lowest && _set.Layers[kind].Joins.Count > 0) lowest = kind;
+		return lowest;
+	}
+
+	/// <summary>Leaves out the grounds from <paramref name="laid"/> up: the places of the rest have their part of the pixel too. False when no other ground is there.</summary>
+	private protected static bool Bared(int laid, Span<int> kinds, Span<float> shares)
+	{
+		var (nearest, rest) = (-1, 0f);
+		for (var k = 0; k < kinds.Length; k++)
+		{
+			if (kinds[k] >= laid) continue;
+			rest += shares[k];
+			if (nearest < 0 || shares[k] > shares[nearest]) nearest = k;
+		}
+
+		if (rest <= 0) return false;
+		for (var k = 0; k < kinds.Length; k++) (kinds[k], shares[k]) = kinds[k] >= laid ? (kinds[nearest], 0) : (kinds[k], shares[k] / rest);
+		return true;
+	}
+
+	/// <summary>Which of the grounds that <see cref="Merge"/> made one a pixel shows: that of the nearest place.</summary>
+	private protected static int Nearest(int group, ReadOnlySpan<int> kinds, ReadOnlySpan<int> merged, ReadOnlySpan<float> shares)
+	{
+		var nearest = -1;
+		for (var k = 0; k < kinds.Length; k++)
+			if (merged[k] == group && (nearest < 0 || shares[k] > shares[nearest])) nearest = k;
+		return nearest < 0 ? group : kinds[nearest];
 	}
 
 	private static void End(Span<int> kinds, Span<float> shares)
@@ -311,6 +435,9 @@ public abstract class TileDrawing
 
 		return (count, share);
 	}
+
+	/// <summary>The column of a strip that runs along an edge which faces <paramref name="across"/>, <paramref name="down"/>: across the map for a level edge, down it for an upright one.</summary>
+	private protected int Along(float across, float down, int x, int y) => (MathF.Abs(across) > MathF.Abs(down) ? y : x) + _side / 2;
 
 	// ---- which tile
 
@@ -359,6 +486,10 @@ public abstract class TileDrawing
 		private readonly TileDrawing _d;
 		private readonly Dictionary<(int X, int Y), int> _drawn = [];
 
+		/// <summary>The places drawn as ways, and which of them each pixel near one belongs to.</summary>
+		private readonly List<(int X, int Y)> _owners = [];
+		private readonly int[] _owner = [];
+
 		/// <summary>How far each pixel, padding included, is from the middle of a way; null when none is near.</summary>
 		public float[]? Distance { get; }
 
@@ -380,9 +511,159 @@ public abstract class TileDrawing
 			Distance = new float[d._w * d._h];
 			Way = new short[Distance.Length];
 			Turned = new (float, float)[Distance.Length];
+			_owner = new int[Distance.Length];
 			Array.Fill(Distance, float.MaxValue);
-			foreach (var ((x, y), way) in _drawn) Lay(x, y, way);
+			foreach (var ((x, y), way) in _drawn)
+			{
+				_owners.Add((x, y));
+				Lay(x, y, way);
+			}
+
+			if (_drawn.Values.Any(way => d._set.Ways[way].Spec.Wide)) Widen();
 		}
+
+		/// <summary>The ways across the corners between them, as steps from the first: four places of a square map, three of a hex one.</summary>
+		private static readonly (int X, int Y)[][] SquareBlocks = [[(0, 0), (1, 0), (1, 1), (0, 1)]], HexBlocks = [[(0, 0), (1, 0), (0, 1)], [(1, 0), (1, 1), (0, 1)]];
+
+		/// <summary>
+		/// Fills the middle of every block of places that a wide way has all of, and turns its tiles one way there. A single place with a
+		/// picture that the way leads to, such as a shrine on a square, is filled with it when the way is as wide beside it.
+		/// </summary>
+		private void Widen()
+		{
+			var numbers = _owners.Select((place, at) => (place, at)).ToDictionary(entry => entry.place, entry => entry.at);
+			var (broad, partly) = (new HashSet<int>(), new List<(int X, int Y, bool Lower, int[] Owners)>());
+			var sides = new HashSet<(int, int)>();
+			foreach (var (x, y) in _owners.SelectMany(place => ((int X, int Y)[])[place, (place.X - 1, place.Y)]).Distinct())
+			{
+				foreach (var block in _d._lattice.Hex ? HexBlocks : SquareBlocks)
+				{
+					var places = Array.ConvertAll(block, step => (X: x + step.X, Y: y + step.Y));
+					var ways = Array.FindAll(places, place => _drawn.TryGetValue(place, out var way) && _d._set.Ways[way].Spec.Wide);
+					if (ways.Length < places.Length - 1 || !Enumerable.Range(0, places.Length).All(at => Meet(places[at], places[(at + 1) % places.Length]))) continue;
+					var owners = Array.ConvertAll(ways, place => numbers[place]);
+					if (ways.Length < places.Length)
+					{
+						partly.Add((x, y, block[0] == (0, 0), owners));
+						continue;
+					}
+
+					broad.UnionWith(owners);
+					foreach (var one in owners) sides.UnionWith(owners.Select(other => (one, other)));
+					Fill(x, y, block[0] == (0, 0), owners);
+				}
+			}
+
+			foreach (var (x, y, lower, owners) in partly)
+				if (owners.Any(one => owners.Any(other => one != other && sides.Contains((one, other))))) Fill(x, y, lower, owners);
+
+			var turned = broad.Where(owner => _d._set.Ways[_drawn[_owners[owner]]].Spec.Turn).ToDictionary(owner => owner, owner => Course(_owners[owner].X, _owners[owner].Y));
+			if (turned.Count == 0) return;
+			for (var at = 0; at < _owner.Length; at++)
+			{
+				if (Distance![at] == float.MaxValue || !turned.TryGetValue(_owner[at], out var course)) continue;
+				var (px, py) = (_d._x0 + at % _d._w + 0.5f, _d._y0 + at / _d._w + 0.5f);
+				Turned[at] = (px * course.X + py * course.Y, py * course.X - px * course.Y + _d._side / 2f);
+			}
+		}
+
+		/// <summary>Whether two places beside each other are one stretch of way, or the way leads to the picture on the other.</summary>
+		private bool Meet((int X, int Y) one, (int X, int Y) other) => (_drawn.TryGetValue(one, out var from), _drawn.TryGetValue(other, out var to)) switch
+		{
+			(true, true) => Joins(from, other.X, other.Y),
+			(true, false) => Pictured(from, other),
+			(false, true) => Pictured(to, one),
+			_ => false,
+		};
+
+		/// <summary>Whether a way leads to a place that has a picture on ground of another kind.</summary>
+		private bool Pictured(int way, (int X, int Y) place)
+		{
+			var code = _d._grid[place.X, place.Y];
+			return Joins(way, place.X, place.Y) && (code >= _d._set.Grounds.Count || _d._set.Spec.Grounds[code].On is not null);
+		}
+
+		/// <summary>Makes every pixel between the middles of a block's places the middle of the way, each as that of the nearest of <paramref name="owners"/>.</summary>
+		private void Fill(int x, int y, bool lower, int[] owners)
+		{
+			var centres = Array.ConvertAll(owners, owner => _d._lattice.Centre(_owners[owner].X, _owners[owner].Y));
+			var corners = Array.ConvertAll<(int X, int Y), (int X, int Y)>([(0, 0), (1, 0), (1, 1), (0, 1)], step => _d._lattice.Centre(x + step.X, y + step.Y));
+			var (left, right) = (Math.Max(0, corners.Min(centre => centre.X) - _d._x0), Math.Min(_d._w, corners.Max(centre => centre.X) + 1 - _d._x0));
+			var (top, bottom) = (Math.Max(0, corners.Min(centre => centre.Y) - _d._y0), Math.Min(_d._h, corners.Max(centre => centre.Y) + 1 - _d._y0));
+			for (var py = top; py < bottom; py++)
+			{
+				for (var px = left; px < right; px++)
+				{
+					var (atX, atY) = (_d._x0 + px + 0.5, _d._y0 + py + 0.5);
+					var (u, v) = _d._lattice.Place(atX, atY);
+					if ((int)Math.Floor(u) != x || (int)Math.Floor(v) != y || (_d._lattice.Hex && u - x + v - y < 1 != lower)) continue;
+					var nearest = 0;
+					for (var k = 1; k < centres.Length; k++) if (Away(centres[k]) < Away(centres[nearest])) nearest = k;
+					var at = py * _d._w + px;
+					(Distance![at], Way[at], _owner[at]) = (0, (short)_drawn[_owners[owners[nearest]]], owners[nearest]);
+
+					double Away((int X, int Y) centre) => (atX - centre.X) * (atX - centre.X) + (atY - centre.Y) * (atY - centre.Y);
+				}
+			}
+		}
+
+		/// <summary>The direction a wide way runs in at a place: the one it goes on in for longest, as far as a broad bridge reaches.</summary>
+		private (float X, float Y) Course(int x, int y)
+		{
+			var way = _drawn[(x, y)];
+			var (dx, dy) = _d._lattice.Around.Take(_d._lattice.Sides / 2).MaxBy(step => Length(step.X, step.Y) + Length(-step.X, -step.Y));
+			var (ax, ay) = _d._lattice.Centre(dx, dy);
+			var length = MathF.Sqrt(ax * ax + ay * ay);
+			return ax > 0 || (ax == 0 && ay > 0) ? (ax / length, ay / length) : (-ax / length, -ay / length);
+
+			int Length(int stepX, int stepY)
+			{
+				var steps = 0;
+				while (steps < Broadest - 1 && _d._set.IsWay(_d._grid[x + (steps + 1) * stepX, y + (steps + 1) * stepY]) && Joins(way, x + (steps + 1) * stepX, y + (steps + 1) * stepY)) steps++;
+				return steps;
+			}
+		}
+
+		/// <summary>
+		/// The strip along the edge of a way at a pixel on it, how many rows in it is, and which column: the one for the way it runs into there,
+		/// else the one for <paramref name="ground"/>, the layer it lies on, else its ordinary one.
+		/// </summary>
+		/// <param name="inside">How far inside the way's edge the pixel is.</param>
+		public (TileSet.Art? Strip, float Row, int Column) Rim(int at, float inside, int ground)
+		{
+			var way = _d._set.Ways[Way[at]];
+			var (x, y) = (_d._x0 + at % _d._w, _d._y0 + at / _d._w);
+			if (way.Ends.Count > 0 && End(at, way, x + 0.5f, y + 0.5f) is ({ } end, var row, var along)) return (end, row, along);
+			if (Distance![at] <= 0) return default;
+			if (!way.Edges.TryGetValue(_d._set.Whole(ground), out var edge)) return (way.Rim, inside, x + y);
+			var (across, down) = (Of(at + 1) - Of(at - 1), Of(at + _d._w) - Of(at - _d._w));
+			return (across + down > 0 ? edge.Shade : edge.Rim, inside, Along(across, down, x, y));
+
+			float Of(int other) => (uint)other < (uint)Distance!.Length && Distance[other] < float.MaxValue ? Distance[other] : Distance[at];
+		}
+
+		/// <summary>The strip across a way where it runs into another that it has an edge for.</summary>
+		private (TileSet.Art? Strip, float Row, int Column) End(int at, TileSet.Way way, float x, float y)
+		{
+			var (atX, atY) = _owners[_owner[at]];
+			var (cx, cy) = _d._lattice.Centre(atX, atY);
+			(TileSet.Art? Strip, float Row, int Column) nearest = (null, float.MaxValue, 0);
+			for (var i = 0; i < _d._lattice.Sides; i++)
+			{
+				var (dx, dy) = _d._lattice.Around[i];
+				if (!_drawn.TryGetValue((atX + dx, atY + dy), out var other) || !way.Ends.TryGetValue(other, out var edge) || !Joins(Way[at], atX + dx, atY + dy)) continue;
+				var (tx, ty) = _d._lattice.Centre(dx, dy);
+				var length = MathF.Sqrt(tx * tx + ty * ty);
+				var row = length / 2 - ((x - cx) * tx + (y - cy) * ty) / length;
+				var strip = tx + ty > 0 ? edge.Shade : edge.Rim;
+				if (row >= 0 && row < strip.Height && row < nearest.Row) nearest = (strip, row, Along(tx, ty, (int)MathF.Floor(x), (int)MathF.Floor(y)));
+			}
+
+			return nearest;
+		}
+
+		/// <summary>The column of a strip that runs along an edge which faces <paramref name="across"/>, <paramref name="down"/>.</summary>
+		private int Along(float across, float down, int x, int y) => _d.Along(across, down, x, y);
 
 		public bool At(int x, int y) => _drawn.ContainsKey((x, y)) || Which(x, y) >= 0;
 
@@ -395,7 +676,7 @@ public abstract class TileDrawing
 			var any = -1;
 			foreach (var way in _d._set.WayKinds[kind])
 			{
-				if (_d._set.Ways[way].Over.Contains(under)) return way;
+				if (_d._set.Ways[way].Over.Contains(under) || _d._set.Ways[way].On == under) return way;
 				if (any < 0 && _d._set.Ways[way].Over.Count == 0) any = way;
 			}
 
@@ -410,7 +691,7 @@ public abstract class TileDrawing
 			if (code < _d._set.Grounds.Count) return _d._set.Ways[way].Joins.Contains(code);
 			// A road leads to whatever another set brings.
 			if (!_d._set.IsWay(code)) return true;
-			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
+			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[way].RunsOn.Contains(other) || _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
 		}
 
 		/// <summary>Whether a place is one of several of its ground that touch.</summary>
@@ -490,6 +771,7 @@ public abstract class TileDrawing
 					if (distance >= Distance![at]) continue;
 					Distance[at] = distance;
 					Way[at] = (short)way;
+					_owner[at] = _owners.Count - 1;
 					if (!_d._set.Ways[way].Spec.Turn) continue;
 					Turned[at] = (x * ax + y * ay, (x - cx) * -ay + (y - cy) * ax + _d._side / 2f);
 				}

@@ -11521,4 +11521,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Aide : {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Sol en dessous</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Comme autour</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>Le sol sur lequel se trouve une route, un pont ou une image à cet endroit.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>Mettre {1} sous le lieu {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Donner au lieu {0} le sol qui l’entoure</value>
+  </data>
 </root>

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.5.0
+version: 1.6.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -128,7 +128,7 @@ tile_maps:
     size: 32
     light: { blur: 25, clouds: 6 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/frontier/water.png, texture: true, frames: 4, liquid: true, deep: tiles/frontier/deep.png, foam: tiles/frontier/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/frontier/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/frontier/deep.png, foam: tiles/frontier/foam.png }
       - { id: sand, types: [beach, sand, shore, desert, dunes], category: ground, tiles: tiles/frontier/sand.png, texture: true, bank: tiles/frontier/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow, scrub]
@@ -172,8 +172,8 @@ tile_maps:
       - { id: port, types: [harbour, port, spaceport, starport, landing], category: buildings, tags: [air, entrance], on: paving, cover: [ { file: tiles/frontier/port.png, landmark: true, shadow: cast, depth: tiles/frontier/port-depth.png }, { file: tiles/frontier/pad.png, shadow: cast, depth: tiles/frontier/pad-depth.png } ] }
       - { id: base, types: [castle, base, fort, garrison, outpost], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/base.png, landmark: true, shadow: cast, depth: tiles/frontier/base-depth.png, light: [[0, -18, 60]] }, { file: tiles/frontier/post.png, shadow: cast, depth: tiles/frontier/post-depth.png, light: [[0, -18, 60]] } ] }
     ways:
-      - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, turn: true }
+      - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -205,7 +205,7 @@ tile_maps:
     size: 32
     light: { glow: 55, mist: 14, blur: 25 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], category: water, tiles: tiles/neon-city/water.png, texture: true, frames: 4, liquid: true, deep: tiles/neon-city/deep.png, foam: tiles/neon-city/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], category: water, tiles: tiles/neon-city/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/neon-city/deep.png, foam: tiles/neon-city/foam.png }
       - { id: waste, types: [beach, sand, shore, desert, wasteland, hills, hill, plains, plain, field, rock, mountain, mountains], category: ground, tiles: tiles/neon-city/waste.png, texture: true, bank: tiles/neon-city/bank.png, rim: tiles/neon-city/rim.png }
       - { id: park, types: [grass, meadow, forest, wood, woods, park, garden], category: plants, tags: [trees], tiles: tiles/neon-city/grass.png, texture: true, bank: tiles/neon-city/bank.png, cover: [ { file: tiles/neon-city/trees.png, variants: 2, frames: 4, chance: 0.75, shadow: cast, stray: 5 } ] }
       - id: paving
@@ -227,8 +227,8 @@ tile_maps:
       - { id: pad, types: [port, pad, landing, airport], category: objects, tags: [air], on: paving, cover: [ { file: tiles/neon-city/pad.png, shadow: cast, depth: tiles/neon-city/pad-depth.png, light: [[0, -10, 44]], flame: { colour: "#f8d048", strength: 45, flicker: 10 } } ] }
       - { id: works, types: [docks, factory, works, industry, plant], category: buildings, tags: [industry], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: cast, depth: tiles/neon-city/works-depth.png, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -62]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
     ways:
-      - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, turn: true }
-      - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, turn: true }
+      - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
+      - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, train, tram, metro], tiles: tiles/neon-city/rail.png, rim: tiles/neon-city/rail-rim.png, width: 16, turn: true }
     # A map of rooms: streets between towers, with a building beside each room that has one.
     rooms:
@@ -291,8 +291,8 @@ tile_maps:
       - { id: ship, types: [ship, ships, shuttle, skiff, airship], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/flyer.png, depth: tiles/cloud-colony/flyer-depth.png, frames: 2, light: [[-26, -10, 30]] } ] }
     ways:
       - { id: tube, types: [tube, rail, railway, train, tram], joins: [deck, city, homes, capital, pad], tiles: tiles/cloud-colony/tube.png, rim: tiles/cloud-colony/tube-rim.png, width: 12 }
-      - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [homes, deck, city, capital, biodome, pad, grating], tiles: tiles/cloud-colony/bridge.png, rim: tiles/cloud-colony/bridge-rim.png, width: 14, turn: true }
+      - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [homes, deck, city, capital, biodome, pad, grating], tiles: tiles/cloud-colony/bridge.png, rim: tiles/cloud-colony/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza

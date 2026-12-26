@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.5.0
+version: 1.6.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -33,7 +33,7 @@ tile_maps:
     size: 32
     light: { blur: 25, clouds: 8 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/middle-sea/water.png, texture: true, frames: 4, liquid: true, deep: tiles/middle-sea/deep.png, foam: tiles/middle-sea/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/middle-sea/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/middle-sea/deep.png, foam: tiles/middle-sea/foam.png }
       - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/middle-sea/sand.png, texture: true, bank: tiles/middle-sea/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
@@ -87,9 +87,9 @@ tile_maps:
       - { id: arena, types: [arena, theatre, stadium], category: buildings, tags: [city, stone], on: paving, cover: [ { file: tiles/middle-sea/arena.png, landmark: true, shadow: cast }, { file: tiles/middle-sea/small-arena.png, shadow: cast } ] }
       - { id: harbour, types: [harbour, port, ship], category: vehicles, tags: [sea, wooden], on: water, cover: [ { file: tiles/middle-sea/ship.png, frames: 2, shadow: cast, depth: tiles/middle-sea/ship-depth.png } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13 }
-      - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15 }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13, wide: true }
+      - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -121,7 +121,7 @@ tile_maps:
     size: 32
     light: { mist: 18, blur: 25 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/steamworks/water.png, texture: true, frames: 4, liquid: true, deep: tiles/steamworks/deep.png, foam: tiles/steamworks/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/steamworks/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/steamworks/deep.png, foam: tiles/steamworks/foam.png }
       - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/steamworks/sand.png, texture: true, bank: tiles/steamworks/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
@@ -172,9 +172,9 @@ tile_maps:
       - { id: station, types: [station, terminus, depot], category: buildings, tags: [rail], on: paving, cover: [ { file: tiles/steamworks/station.png, landmark: true, shadow: cast, depth: tiles/steamworks/station-depth.png, light: [[0, -6, 60]] }, { file: tiles/steamworks/halt.png, shadow: cast, depth: tiles/steamworks/halt-depth.png, light: [[0, -6, 60]] } ] }
     ways:
       - { id: rail, types: [rail, railway, tracks, train], joins: [station], tiles: tiles/steamworks/rail.png, rim: tiles/steamworks/rail-rim.png, width: 16, turn: true }
-      - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15 }
-      - { id: track, types: [road, path, trail], joins: [village], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12 }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, turn: true }
+      - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15, wide: true }
+      - { id: track, types: [road, path, trail], joins: [village], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets of terraces, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -204,7 +204,7 @@ tile_maps:
     size: 32
     light: { mist: 18, blur: 20 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/front-line/water.png, texture: true, frames: 4, liquid: true, deep: tiles/front-line/deep.png, foam: tiles/front-line/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/front-line/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/front-line/deep.png, foam: tiles/front-line/foam.png }
       - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/front-line/sand.png, texture: true, bank: tiles/front-line/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
@@ -252,8 +252,8 @@ tile_maps:
       - { id: hangar, types: [hangar, warehouse, depot], category: buildings, tags: [air, storage], on: airfield, cover: [ { file: tiles/front-line/hangar.png, landmark: true, shadow: cast, depth: tiles/front-line/hangar-depth.png }, { file: tiles/front-line/bunker.png, shadow: cast, depth: tiles/front-line/bunker-depth.png } ] }
     ways:
       - { id: trench, types: [trench, trenches, dugout], tiles: tiles/front-line/trench.png, rim: tiles/front-line/bags.png, joins: [bunker], width: 14, turn: true }
-      - { id: road, types: [road, path, trail], joins: [village, airfield, camp], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14 }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [village], tiles: tiles/front-line/bridge.png, rim: tiles/front-line/bridge-rim.png, width: 15, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, airfield, camp], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village], tiles: tiles/front-line/bridge.png, rim: tiles/front-line/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: trenches between the rooms, with guns, tanks and buildings beside the rooms that have them.
     rooms:
       layout: streets
@@ -317,8 +317,8 @@ tile_maps:
       - { id: plane, types: [plane, planes, biplane, aircraft], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/air-age/biplanes.png, depth: tiles/air-age/biplanes-depth.png, variants: 2, frames: 2, stray: 4 } ] }
     ways:
       - { id: cable, types: [cable, rail, railway, train, tram], joins: [monastery, village, city, observatory, paving], tiles: tiles/air-age/cable.png, rim: tiles/air-age/cable-rim.png, width: 12 }
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza

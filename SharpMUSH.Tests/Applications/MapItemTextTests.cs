@@ -27,11 +27,12 @@ public class MapItemTextTests
 	[Test]
 	public async Task WhatABuilderTriesFitsInAnAddress()
 	{
-		MapItemSpot[] spots = [new(12, 4, "tiles-scifi/frontier/wreck", 2), new(-3, 9, null), new(0, -1, "own/balloon", 0.75), new(1, 1, "own/balloon")];
+		MapItemSpot[] spots = [new(12, 4, "tiles-scifi/frontier/wreck", 2), new(-3, 9, null), new(0, -1, "own/balloon", 0.75), new(1, 1, "own/balloon"),
+			new(5, 2, null) { Under = "water" }, new(5, 3, "own/balloon", 2) { Under = "" }];
 
 		var text = MapItemSpot.Write(spots);
 
-		await Assert.That(text).IsEqualTo("12,4=tiles-scifi/frontier/wreck*2;-3,9=;0,-1=own/balloon*0.75;1,1=own/balloon");
+		await Assert.That(text).IsEqualTo("12,4=tiles-scifi/frontier/wreck*2;-3,9=;0,-1=own/balloon*0.75;1,1=own/balloon;5,2=^water;5,3=own/balloon*2^");
 		await Assert.That(MapItemSpot.Read(text)).IsEquivalentTo(spots);
 	}
 

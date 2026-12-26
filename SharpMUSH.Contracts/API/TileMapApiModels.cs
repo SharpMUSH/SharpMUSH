@@ -55,6 +55,9 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 	/// </summary>
 	public bool AroundRooms { get; init; }
 
+	/// <summary>The ground, by id, that it has under what stands on it, as a forest has grass; null for ground of its own and for a way.</summary>
+	public string? On { get; init; }
+
 	/// <summary>The side of its picture in <see cref="TileMapSummaryDto.GroundPictures"/>, in pixels.</summary>
 	public const int PictureSide = 48;
 }

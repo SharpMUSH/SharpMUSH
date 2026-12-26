@@ -29,6 +29,13 @@ internal sealed class MapLending(TiledMap map, TileSet set, TileMapService tiles
 		return TilePictureName.Read(named) is { } picture && await LoanAsync(picture, 1, item: false) is >= 0 and var loan ? set.FirstLoan + loan : set.Code(type, named);
 	}
 
+	/// <summary>The ground named to lie under what is on a place, as the set numbers it; -1 when it names none, or one the set does not have.</summary>
+	public int Under(MapCellDto place)
+	{
+		var ground = map.TriedItems.GetValueOrDefault((place.X, place.Y))?.Under ?? place.Ground;
+		return string.IsNullOrEmpty(ground) ? -1 : set.Code(ground, map.Legend.GetValueOrDefault(ground) ?? ground) is var code && !set.IsWay(code) ? code : -1;
+	}
+
 	/// <summary>The number of the loan that stands on a place by itself; -1 when it has none, or names a picture there is not.</summary>
 	public async ValueTask<int> ItemAsync(MapCellDto place)
 	{

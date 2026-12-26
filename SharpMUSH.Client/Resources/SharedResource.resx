@@ -17898,4 +17898,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Help: {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Ground under it</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Same as around it</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>The ground that a road, a bridge or a picture on this place stands on.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>Put {1} under place {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Give place {0} the ground around it</value>
+  </data>
 </root>

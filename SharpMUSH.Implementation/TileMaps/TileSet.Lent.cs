@@ -35,6 +35,29 @@ public sealed partial class TileSet
 	/// <summary>Whether a number is a kind of way's.</summary>
 	internal bool IsWay(int code) => code >= Grounds.Count && code < FirstLoan;
 
+	/// <summary>Whether a number is that of a ground with tiles of its own.</summary>
+	internal bool IsOwnGround(int code) => code >= 0 && code < Grounds.Count && Spec.Grounds[code].On is null;
+
+	/// <summary>The layer a deep middle belongs to, or the layer itself.</summary>
+	internal int Whole(int layer) => layer >= 0 && Layers[layer].DeepOf is >= 0 and var whole ? whole : layer;
+
+	/// <summary>Whether two layers meet along a straight line with no rim.</summary>
+	internal bool Joined(int layer, int other) => layer >= 0 && Layers[layer].Joins.Contains(other);
+
+	/// <summary>
+	/// The rim a layer has along its edge with another; null for none. Each edge has one rim at most: the one the upper layer
+	/// names for it, else the one the lower names, else the upper's ordinary one.
+	/// </summary>
+	internal Edge? RimOf(int layer, int other)
+	{
+		other = Whole(other);
+		if (layer < 0 || other < 0 || layer == other || Joined(layer, other)) return null;
+		var own = Layers[layer].Edges.GetValueOrDefault(other);
+		if (own is not null && other < layer) return own;
+		if (Layers[other].Edges.ContainsKey(layer)) return null;
+		return own ?? (other < layer && Layers[layer] is { Rim: { } rim, RimShade: { } shade } ? new(rim, shade) : null);
+	}
+
 	/// <summary>What may stand on a place drawn as <paramref name="code"/>.</summary>
 	internal IReadOnlyList<Cover> Standing(int code) => code < 0 || IsWay(code) ? [] : code < Grounds.Count ? Grounds[code].Cover : Loans[code - FirstLoan].Covers;
 

@@ -6,6 +6,12 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>What stands on single places instead of what their ground has, by the number of its loan (<see cref="TileSet.Loans"/>).</summary>
 	public Dictionary<(int X, int Y), int> Items { get; } = [];
 
+	/// <summary>
+	/// The ground under what single places are drawn as, by its <see cref="TileSet.Code"/>, where the map names it: water under a bridge,
+	/// snow under an inn. A place that is itself a ground with tiles of its own has no other under it.
+	/// </summary>
+	public Dictionary<(int X, int Y), int> Under { get; } = [];
+
 	/// <summary>The places drawn as ground alone, with nothing standing on them.</summary>
 	public HashSet<(int X, int Y)> Bare { get; } = [];
 
