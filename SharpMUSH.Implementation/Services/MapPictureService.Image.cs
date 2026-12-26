@@ -84,7 +84,7 @@ public sealed partial class MapPictureService
 		// The picture can lie to one side of its centre at the end of the map, so rooms up to its whole size away may be in it.
 		ValueTask<RoomMapSource> RoomsAsync(RoomMapSource rooms, TileSet set)
 		{
-			const int cell = TileRoomsSpec.Spacing;
+			var cell = rooms.Rooms.Spacing;
 			return rooms.ChangedAsync((spec.Centre.X / cell, spec.Centre.Y / cell), spec.Centre.Z, Math.Max(spec.Width, spec.Height) / (set.Side * cell) + 2, spec.ChangeRoom!);
 		}
 

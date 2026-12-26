@@ -24,6 +24,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 &MAP`TILE here=<ground>
 ```
 
+The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in the outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
+
 ## Star Map
 
 Stars, planets, asteroids, nebulae, stations, jump gates and a black hole, joined by routes.
@@ -139,8 +141,15 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail, street |
 | `bridge` | road, path, trail, street |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Neon City
 
@@ -178,9 +187,16 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
-| `road` | road, street, highway, avenue, path, trail |
-| `bridge` | road, street, highway, avenue, path, trail |
+| `tower-north` | tower-north |
+| `slum-north` | slum-north |
+| `bar-north` | bar-north |
+| `road` | road, street, highway, path, trail |
+| `bridge` | road, street, highway, path, trail |
 | `rail` | rail, train, tram, metro |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Cloud Colony
 
@@ -232,9 +248,16 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `tube` | tube, rail, railway, train, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Light, weather and air
 

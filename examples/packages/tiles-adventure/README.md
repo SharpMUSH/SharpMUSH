@@ -24,6 +24,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 &MAP`TILE here=<ground>
 ```
 
+The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in the outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
+
 ## Lost Jungle
 
 Jungle, a stepped temple, ruins, huts and a volcano.
@@ -117,9 +119,16 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, highway, street |
 | `trail` | path, trail |
 | `bridge` | road, highway, street, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Sky Isles
 
@@ -169,8 +178,15 @@ On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope br
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Light, weather and air
 

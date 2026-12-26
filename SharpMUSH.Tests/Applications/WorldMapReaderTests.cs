@@ -202,6 +202,7 @@ public class WorldMapReaderTests
 		var road = _objects.CreateExit(31, "Road", [], quay, square).Expect<SharpExit>();
 		_mediator.CreateStream(Arg.Any<GetExitsQuery>(), Arg.Any<CancellationToken>()).Returns(call =>
 			call.Arg<GetExitsQuery>().DBRef is DBRef { Number: 10 } ? new[] { north, road }.ToAsyncEnumerable() : AsyncEnumerable.Empty<SharpExit>());
+		_values[(30, "ENVIRONMENT")] = "Alley";
 
 		var map = (await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>();
 		var exits = map.Exits.ToDictionary(exit => exit.Id);
@@ -209,6 +210,7 @@ public class WorldMapReaderTests
 		await Assert.That(exits["#30"].Destination).IsEqualTo("#11");
 		await Assert.That(exits["#30"].Aliases).IsEquivalentTo(["n"]);
 		await Assert.That(exits["#30"].DestinationMap).IsNull();
+		await Assert.That((exits["#30"].Environment, exits["#31"].Environment)).IsEqualTo(("alley", null)).Because("a tile set draws the exit as that kind of street");
 		await Assert.That(exits["#31"].Destination).IsEqualTo("#20");
 		await Assert.That(exits["#31"].DestinationMap?.Name).IsEqualTo("City");
 	}
@@ -855,5 +857,30 @@ public class WorldMapReaderTests
 		var map = (await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>();
 
 		await Assert.That(map.Rooms.Single().Position).IsEquivalentTo([2.0, 0.0, 0.0]);
+	}
+
+	[Test]
+	[Arguments("6", 6)]
+	[Arguments("8", 8)]
+	[Arguments("5", 4)]
+	[Arguments("wide", 4)]
+	[Arguments(null, 4)]
+	public async Task AMapSaysHowFarApartItsRoomsAre(string? value, int spacing)
+	{
+		Room(10, "Quay", Map(50, "Harbour", MapKinds.Coordinates));
+		if (value is not null) _values[(50, "MAP`SPACING")] = value;
+
+		await Assert.That((await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Spacing).IsEqualTo(spacing);
+	}
+
+	[Test]
+	[Arguments("0.5", 0.5)]
+	[Arguments("0.1", 0.25)]
+	public async Task ARoomMayBeSmallerThanACell(string value, double width)
+	{
+		Room(10, "Cupboard", Map(50, "Harbour", MapKinds.Coordinates));
+		(_values[(10, "MAP`SIZE`W")], _values[(10, "MAP`SIZE`H")]) = (value, "1");
+
+		await Assert.That((await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>().Rooms.Single().Size).IsEquivalentTo([width, 1d]);
 	}
 }

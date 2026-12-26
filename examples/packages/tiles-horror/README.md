@@ -24,6 +24,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 &MAP`TILE here=<ground>
 ```
 
+The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in the outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
+
 ## Gothic Moor
 
 Moors, bare woods, graveyards and a manor on the hill.
@@ -54,6 +56,9 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `church` | church, chapel, cathedral, abbey |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | city, street, plaza, square, paving |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, market, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -63,11 +68,15 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `tower` | tower, spire |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Storm Sky
 
@@ -117,8 +126,15 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Light, weather and air
 

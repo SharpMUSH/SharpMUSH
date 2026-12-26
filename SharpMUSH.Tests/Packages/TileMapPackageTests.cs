@@ -105,6 +105,11 @@ public class TileMapPackageTests
 	[Arguments("{ room", "{ side_door: house, room", "'side_door' is only for 'layout: indoors'.")]
 	[Arguments("{ room", "{ windows: [house], room", "'windows' is only for 'layout: indoors'.")]
 	[Arguments("{ room", "{ merge: [inn], room", "'inn' is not a type of ground this set draws.")]
+	[Arguments("{ room", "{ facing: { inn: { north: house } }, room", "'inn' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ facing: { house: { north: inn } }, room", "'inn' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ facing: { house: house }, room", "Name the pictures of the building's other sides: 'north', 'east' and 'west'.")]
+	[Arguments("{ room", "{ facing: [house], room", "'facing' lists buildings by picture, each with the pictures of its other sides.")]
+	[Arguments("{ room", "{ layout: indoors, facing: { house: { north: house } }, room", "'facing' is only for 'layout: streets'.")]
 	public async Task AMistakeInTheRulesForRoomsIsNamed(string good, string bad, string message)
 	{
 		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));

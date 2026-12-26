@@ -17913,4 +17913,31 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Give place {0} the ground around it</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Streets and paths</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Each exit to another room is drawn as a street or a path. The way back is drawn as the same one.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Ordinary</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Draw the exit {0} as: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Draw the exit {0} as an ordinary street or path</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Distance between rooms</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>With more tiles from one room to the next, there is more land between the streets for houses, gardens or trees. Indoors, the rooms are larger.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} tiles</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Indoors, a width or height below 1 makes a small room, such as 0.5 for a closet.</value>
+  </data>
 </root>

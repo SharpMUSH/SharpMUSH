@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.Models.Portal;
 
 namespace SharpMUSH.Client.Components.Map;
@@ -84,6 +85,7 @@ public enum MapChangeKind
 	RoomSign,
 	Join,
 	RenameExit,
+	ExitStreet,
 	RemoveExit,
 	NameLevel,
 	RenameMap,
@@ -227,15 +229,19 @@ public sealed partial class MapPlan(MapDto map)
 			[Set(room, "MAP`COORDS`X", ""), Set(room, "MAP`COORDS`Y", ""), Set(room, "MAP`COORDS`Z", "")]));
 	}
 
-	/// <summary>Makes <paramref name="room"/> cover <paramref name="width"/> by <paramref name="height"/> cells (pixels on a graph map); 1 by 1 clears it.</summary>
+	/// <summary>The smallest room on a grid, as a part of a cell: a cupboard beside a hall.</summary>
+	public const double LeastSize = 0.25;
+
+	/// <summary>Makes <paramref name="room"/> cover <paramref name="width"/> by <paramref name="height"/> cells, from <see cref="LeastSize"/> (pixels on a graph map); 1 by 1 clears it.</summary>
 	public void Size(string room, double width, double height)
 	{
+		(width, height) = (Math.Max(LeastSize, width), Math.Max(LeastSize, height));
+		var clear = IsGraph ? width <= 1 && height <= 1 : (width, height) == (1, 1);
 		if (_dug.TryGetValue(room, out var dug))
 		{
-			Redig(room, dug with { Size = width <= 1 && height <= 1 ? null : [width, height] });
+			Redig(room, dug with { Size = clear ? null : [width, height] });
 			return;
 		}
-		var clear = width <= 1 && height <= 1;
 		Upsert(new($"size:{room}", MapChangeKind.Size, room, Name(room),
 		[
 			Set(room, "MAP`SIZE`W", clear ? "" : Num(width)),
@@ -344,8 +350,8 @@ public sealed partial class MapPlan(MapDto map)
 	public static string Words(MapMarkDto? sign) => sign is null || sign.Label == sign.Icon ? "" : sign.Label;
 
 	/// <summary>
-	/// What the changed rooms are drawn as, as a JSON object: the ground or picture of each by dbref, where empty text lets the terrain and
-	/// landmark decide, and its terrain and landmark by the dbref with <see cref="MapRoomKeys"/>. An empty string when no room changes.
+	/// What the changed rooms and exits are drawn as, as a JSON object: the ground or picture of each by dbref, where empty text lets the terrain and
+	/// landmark decide, and its terrain and landmark, or the kind of street of an exit, by the dbref with <see cref="MapRoomKeys"/>. An empty string when none changes.
 	/// </summary>
 	public string RoomTiles() => _changes.Where(change => RoomKey(change) is not null).ToDictionary(change => RoomKey(change)!, change => change.Other!) is { Count: > 0 } changed
 		? JsonSerializer.Serialize(changed)
@@ -354,7 +360,7 @@ public sealed partial class MapPlan(MapDto map)
 	private static string? RoomKey(MapChange change) => change.Kind switch
 	{
 		MapChangeKind.RoomTile => change.Room,
-		MapChangeKind.RoomType => change.Room + MapRoomKeys.Terrain,
+		MapChangeKind.RoomType or MapChangeKind.ExitStreet => change.Room + MapRoomKeys.Terrain,
 		MapChangeKind.RoomLandmark => change.Room + MapRoomKeys.Landmark,
 		_ => null,
 	};
@@ -383,11 +389,37 @@ public sealed partial class MapPlan(MapDto map)
 		{ Other = First(names) });
 	}
 
+	/// <summary>
+	/// Has a tile set draw <paramref name="exit"/> as the kind of street or path <paramref name="type"/>, such as an alley; empty text as its
+	/// ordinary one. The way back is drawn as the same street, so one that has a kind of its own gets this one too.
+	/// </summary>
+	public void SetExitStreet(string exit, string type)
+	{
+		if (Map.Exits.FirstOrDefault(candidate => candidate.Id == exit) is not { } way) return;
+		Set(way);
+		foreach (var back in Map.Exits.Where(back => back.Editable && back.Environment is not null && back.Source == way.Destination && back.Destination == way.Source && back.Id != exit)) Set(back);
+
+		void Set(MapExitDto changed)
+		{
+			_changes.RemoveAll(change => change.Key == $"street:{changed.Id}");
+			if (string.Equals(changed.Environment ?? "", type, StringComparison.OrdinalIgnoreCase)) return;
+			Upsert(new($"street:{changed.Id}", MapChangeKind.ExitStreet, changed.Id, changed.Name, [MapPlan.Set(changed.Id, TypeAttribute, type)]) { Other = type });
+		}
+	}
+
+	/// <summary>The kind of street <paramref name="exit"/> is drawn as once the plan has run: its own, or that of the way back; empty for the ordinary one.</summary>
+	public string StreetOf(MapExitDto exit)
+	{
+		return Own(exit) ?? Map.Exits.Where(back => back.Source == exit.Destination && back.Destination == exit.Source).Select(Own).FirstOrDefault(type => type is not null) ?? "";
+
+		string? Own(MapExitDto way) => _changes.FirstOrDefault(change => change.Key == $"street:{way.Id}") is { } planned ? NullIfEmpty(planned.Other!) : NullIfEmpty(way.Environment ?? "");
+	}
+
 	/// <summary>Destroys the exit <paramref name="exit"/>.</summary>
 	public void RemoveExit(string exit)
 	{
 		var current = Map.Exits.FirstOrDefault(candidate => candidate.Id == exit);
-		_changes.RemoveAll(change => change.Key == $"rename-exit:{exit}");
+		_changes.RemoveAll(change => change.Key == $"rename-exit:{exit}" || change.Key == $"street:{exit}");
 		Upsert(new($"remove-exit:{exit}", MapChangeKind.RemoveExit, exit, current?.Name ?? exit,
 			[new($"@destroy {exit}", $"or(not(valid({exit})),hasflag({exit},GOING))", "1")]));
 	}
@@ -670,6 +702,10 @@ public sealed partial class MapPlan(MapDto map)
 
 	/// <summary>The number the pictures' chances are taken from: another draws the same land with its trees and houses elsewhere.</summary>
 	public void SetSeed(int seed) => SetMap("seed", MapAttributes.Seed, seed.ToString(CultureInfo.InvariantCulture));
+
+	/// <summary>How many tiles there are from one room of a map of rooms to the next: one of <see cref="TileRoomsSpec.Spacings"/>.</summary>
+	public void SetSpacing(int spacing) =>
+		SetMap("spacing", MapAttributes.Spacing, spacing == TileRoomsSpec.Spacing ? Cleared("") : spacing.ToString(CultureInfo.InvariantCulture));
 
 	/// <summary>The tile set of a map that is drawn plain whatever the map around it uses.</summary>
 	public const string NoTiles = MapTilesDto.Plain;
@@ -1249,8 +1285,10 @@ public sealed partial class MapPlan(MapDto map)
 		var gone = _changes.Where(change => change.Kind == MapChangeKind.RemoveExit).Select(change => change.Room).ToHashSet();
 		var renamed = _changes.Where(change => change.Kind == MapChangeKind.RenameExit)
 			.ToDictionary(change => change.Room, change => change.Steps[0].Command[(change.Steps[0].Command.IndexOf('=') + 1)..]);
+		var streets = _changes.Where(change => change.Kind == MapChangeKind.ExitStreet).ToDictionary(change => change.Room, change => change.Other!);
 		var exits = Map.Exits.Where(exit => !removed.Contains(exit.Source) && !gone.Contains(exit.Id))
 			.Select(exit => renamed.TryGetValue(exit.Id, out var names) ? exit with { Name = First(names), Aliases = Rest(names) } : exit)
+			.Select(exit => streets.TryGetValue(exit.Id, out var street) ? exit with { Environment = NullIfEmpty(street) } : exit)
 			.ToList();
 		foreach (var (key, (from, to, back)) in _dugExits)
 		{
@@ -1289,6 +1327,7 @@ public sealed partial class MapPlan(MapDto map)
 				: Map.Level,
 			Legend = PlannedLegend(),
 			Tiles = PlannedTiles(),
+			Spacing = Changed("map:spacing") is { } spacing ? int.TryParse(Own(Value(spacing)), CultureInfo.InvariantCulture, out var apart) ? apart : TileRoomsSpec.Spacing : Map.Spacing,
 			Sight = Map.Sight is { } sight
 				? new(Changed("map:sight:wall") is { } wall ? NullIfEmpty(Own(Value(wall))) : sight.Wall,
 					Changed("map:sight:lock") is { } locked ? NullIfEmpty(Own(Value(locked))) : sight.Lock)
@@ -1653,6 +1692,9 @@ public static class MapAttributes
 	public const string Effects = "MAP`EFFECT";
 	public const string Pictures = "MAP`PICTURES";
 	public const string Seed = "MAP`SEED";
+
+	/// <summary>How many tiles apart rooms are, on the map.</summary>
+	public const string Spacing = "MAP`SPACING";
 
 	/// <summary>The settings the map's land was last made with (<see cref="LandRecipe"/>).</summary>
 	public const string Land = "MAP`SEED`LAND";

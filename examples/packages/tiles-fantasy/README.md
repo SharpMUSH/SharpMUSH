@@ -24,6 +24,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 &MAP`TILE here=<ground>
 ```
 
+The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in the outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
+
 ## Overworld
 
 Coasts, forests, hills and mountains with towns, castles and roads, in four seasons.
@@ -73,9 +75,16 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Painted Land
 
@@ -101,6 +110,8 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `rock` | mountain, mountains, peak, rock |
 | `cliffs` | cliff, cliffs, plateau, mesa |
 | `paving` | city, street, plaza, square, paving |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, market, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -112,10 +123,15 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, shrine, chapel |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Cavern
 
@@ -216,6 +232,9 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, street |
 | `city` | city, town, market |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -224,11 +243,15 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Far Shores
 
@@ -262,6 +285,9 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `paving` | paving, plaza, square, street |
 | `city` | city, town, market |
 | `island` | island, islands, floating |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -273,11 +299,15 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, chapel |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Skylands
 
@@ -325,9 +355,16 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `rainbow` | rainbow |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Light, weather and air
 

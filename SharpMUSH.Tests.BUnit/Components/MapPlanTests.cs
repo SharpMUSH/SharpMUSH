@@ -1486,4 +1486,58 @@ public class MapPlanTests
 		plan.SetRoomLandmark("#10", "");
 		await Assert.That(plan.Changes.Any(change => change.Kind == MapChangeKind.RoomLandmark)).IsFalse().Because("the room had none to begin with");
 	}
+
+	private static MapExitDto Way(string id, string name, string from, string to) => new(id, name, [], from, to, null) { Editable = true };
+
+	[Test]
+	public async Task AnExitIsDrawnAsAnotherKindOfStreetWithItsWayBack()
+	{
+		var map = Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Yard", [1, 0, 0])) with { Exits = [Way("#20", "East", "#10", "#11"), Way("#21", "West", "#11", "#10") with { Environment = "avenue" }] };
+		var plan = new MapPlan(map);
+		await Assert.That(plan.StreetOf(map.Exits[0])).IsEqualTo("avenue").Because("the way back is the same street");
+
+		plan.SetExitStreet("#20", "alley");
+
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&ENVIRONMENT #20=alley", "&ENVIRONMENT #21=alley"]);
+		await Assert.That(plan.RoomTiles()).IsEqualTo("{\"#20/terrain\":\"alley\",\"#21/terrain\":\"alley\"}");
+		await Assert.That(plan.Preview().Exits.Select(exit => exit.Environment)).IsEquivalentTo(["alley", "alley"]);
+
+		plan.SetExitStreet("#20", "");
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&ENVIRONMENT #21="]).Because("the first had none of its own");
+		await Assert.That(plan.StreetOf(map.Exits[0])).IsEqualTo("");
+
+		plan.RemoveExit("#21");
+		await Assert.That(plan.Changes.Select(change => change.Kind)).IsEquivalentTo([MapChangeKind.RemoveExit]);
+	}
+
+	[Test]
+	public async Task RoomsAreSetFurtherApart()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Spacing = 8 });
+
+		plan.SetSpacing(6);
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`SPACING #50=6"]);
+		await Assert.That(plan.Preview().Spacing).IsEqualTo(6);
+
+		plan.SetSpacing(4);
+		await Assert.That(plan.Changes.SelectMany(Commands)).IsEquivalentTo(["&MAP`SPACING #50="]);
+		await Assert.That(plan.Preview().Spacing).IsEqualTo(4);
+	}
+
+	[Test]
+	public async Task ARoomMayBeAPartOfACellAndStandsInItsMiddle()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Cupboard", [2, 1, 0])));
+
+		plan.Size("#10", 0.5, 1);
+
+		await Assert.That(Commands(plan.Changes[0])).IsEquivalentTo(["&MAP`SIZE`W #10=0.5", "&MAP`SIZE`H #10=1"]);
+		var layout = new MapLayout(plan.Preview());
+		var room = layout.Rooms["#10"];
+		await Assert.That((room.X, room.Width, room.Height)).IsEqualTo((2.25 * MapLayout.Cell, 0.5 * MapLayout.Cell, MapLayout.Cell));
+		await Assert.That(layout.Spot(room)).IsEqualTo((2d, 1d, 0));
+
+		plan.Size("#10", 0.1, 0.1);
+		await Assert.That(plan.Preview().Rooms.Single().Size).IsEquivalentTo([MapPlan.LeastSize, MapPlan.LeastSize]);
+	}
 }

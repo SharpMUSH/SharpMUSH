@@ -16,13 +16,14 @@ public sealed class RoomPlan
 {
 	private const int Margin = TileRoomsSpec.Beyond;
 
-	private const int Spacing = TileRoomsSpec.Spacing;
-
 	/// <summary>The furthest cell a room is drawn at, either way: past it a place's pixels no longer fit an <see cref="int"/>.</summary>
 	private const int Furthest = 500_000;
 
 	/// <summary>A number for each kind of random choice, different from those of <see cref="TileNoise"/>, so that one choice does not affect another.</summary>
 	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51, Loose = 52;
+
+	/// <summary>How many places the paving of a town goes on beside a street where the blocks are large.</summary>
+	private const int Paving = 2;
 
 	/// <summary>How far something loose, such as a plain house, stands from the middle of its place at most, in tiles. A house stays clear of the street in front of it.</summary>
 	private const float LooseAcross = 0.24f, LooseDown = 0.15f;
@@ -34,7 +35,10 @@ public sealed class RoomPlan
 	/// <param name="Land">The terrain type of the ground around it.</param>
 	/// <param name="Own">The terrain type of its own place, when something stands there; null for none.</param>
 	/// <param name="Building">The picture that stands beside it; null for none.</param>
-	private sealed record Room(string Id, int X, int Y, int Width, int Height, string Land, string? Own, Standing? Building)
+	/// <param name="Spacing">How many tiles there are to a cell.</param>
+	/// <param name="ReachX">How many tiles its floor goes on to the east and west of the middles of its cells, on an indoor map.</param>
+	/// <param name="ReachY">How many it goes on to the north and south.</param>
+	private sealed record Room(string Id, int X, int Y, int Width, int Height, string Land, string? Own, Standing? Building, int Spacing, int ReachX, int ReachY)
 	{
 		/// <summary>Whether the room's terrain says what <see cref="Land"/> is, so that the ground around it does not change it.</summary>
 		public bool Terrain { get; init; }
@@ -58,6 +62,9 @@ public sealed class RoomPlan
 			(Math.Clamp(to.Left, Left, Right), Math.Clamp(to.Bottom, Bottom, Top));
 
 		public bool Holds(int x, int y, int reach = 0) => x >= Left - reach && x <= Right + reach && y >= Bottom - reach && y <= Top + reach;
+
+		/// <summary>Whether a place is on the floor of the room, on an indoor map.</summary>
+		public bool HasFloor(int x, int y) => x >= Left - ReachX && x <= Right + ReachX && y >= Bottom - ReachY && y <= Top + ReachY;
 	}
 
 	/// <summary>A picture to stand on a place.</summary>
@@ -69,9 +76,19 @@ public sealed class RoomPlan
 	private readonly string _key;
 	private readonly TileRoomsSpec _spec;
 	private readonly int _seed;
+
+	/// <summary>How many tiles there are from the middle of one room to the middle of the next: the map's <see cref="MapDto.Spacing"/>.</summary>
+	private readonly int _spacing;
+
+	/// <summary>Whether the blocks between the streets are so large that houses stand only around their sides, with open land in the middle.</summary>
+	private bool Wide => _spacing > TileRoomsSpec.Spacing;
+
 	private readonly List<Room> _rooms = [];
 	private readonly Dictionary<(int X, int Y), Room> _cells = [];
 	private readonly HashSet<(int X, int Y)> _streets = [];
+
+	/// <summary>The terrain type of each place of a street whose exit names a kind of its own, such as an alley.</summary>
+	private readonly Dictionary<(int X, int Y), string> _kinds = [];
 	private readonly HashSet<(int X, int Y)> _paths = [];
 	private readonly Dictionary<(int X, int Y), TilePictureName> _standing = [];
 	private readonly HashSet<(int X, int Y)> _taken = [];
@@ -122,7 +139,7 @@ public sealed class RoomPlan
 	/// <param name="without">Rooms to leave out of the picture; the others stay where they are.</param>
 	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null)
 	{
-		(_set, _key, _spec, _seed, _legend) = (set, key, set.Spec.Rooms!, seed, legend);
+		(_set, _key, _spec, _seed, _legend, _spacing) = (set, key, set.Spec.Rooms!, seed, legend, map.Spacing);
 		_liquids = [.. set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
 		_built = set.Code(_spec.Room, null) is >= 0 and var code && code < set.Grounds.Count ? Word(set.Spec.Grounds[code]) : _spec.Room;
@@ -146,11 +163,13 @@ public sealed class RoomPlan
 		Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
 
 		var byId = _rooms.ToDictionary(room => room.Id);
+		// An exit and its way back are one street: with a kind of its own on only one of them, that is what both are drawn as.
+		var kinds = map.Exits.Where(exit => Street(exit) is not null).ToLookup(exit => Ends(exit), Street);
 		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
 			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
 				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells))
 			{
-				Join(from, to);
+				Join(from, to, Street(exit) ?? kinds[Ends(exit)].FirstOrDefault());
 				Merge(from, to);
 			}
 
@@ -159,7 +178,7 @@ public sealed class RoomPlan
 		if (_spec.Indoors) Furnish();
 		else Build();
 		// An exit from an indoor room to an outdoor one continues outside as a path.
-		_paths.UnionWith(_streets.Where(at => Near(at.X, at.Y).Any(room => _outdoors.Contains(room.Land) && room.Holds(at.X, at.Y, 1))));
+		_paths.UnionWith(_streets.Where(at => Near(at.X, at.Y).Any(room => _outdoors.Contains(room.Land) && room.HasFloor(at.X, at.Y))));
 		if (_spec.Indoors) Doors();
 		if (_spec.Indoors) Arrange();
 	}
@@ -171,7 +190,7 @@ public sealed class RoomPlan
 	public static (int X, int Y, int Z)? Centre(MapDto map, MapCentre centre)
 	{
 		if ((centre.Room is { } id ? OfRoom(id) : CompassPlaces.Cell(centre.At)) is not { } cell || Math.Abs(cell.X) > Furthest || Math.Abs(cell.Y) > Furthest) return null;
-		return (cell.X * Spacing, cell.Y * Spacing, cell.Z);
+		return (cell.X * map.Spacing, cell.Y * map.Spacing, cell.Z);
 
 		(int X, int Y, int Z)? OfRoom(string id) => map.Rooms.FirstOrDefault(room => room.Id == id) is not { } room ? null
 			: map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map).Cells[id]
@@ -206,8 +225,8 @@ public sealed class RoomPlan
 	public (float Across, float Down) Off(int x, int y) => _off.GetValueOrDefault((x, y));
 
 	/// <summary>The room whose south-west corner a place is.</summary>
-	private Room? RoomAt(int x, int y) => TileNoise.Mod(x, Spacing) == 0 && TileNoise.Mod(y, Spacing) == 0
-		&& _cells.TryGetValue((x / Spacing, y / Spacing), out var room) && (room.Left, room.Bottom) == (x, y) ? room : null;
+	private Room? RoomAt(int x, int y) => TileNoise.Mod(x, _spacing) == 0 && TileNoise.Mod(y, _spacing) == 0
+		&& _cells.TryGetValue((x / _spacing, y / _spacing), out var room) && (room.Left, room.Bottom) == (x, y) ? room : null;
 
 	// ---- what each room is
 
@@ -259,7 +278,10 @@ public sealed class RoomPlan
 		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null) with { Shared = shared };
 		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look))) with { Housed = ground.Category is "homes" or "buildings", Shared = shared };
 
-		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building);
+		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building, _spacing, Reach(0), Reach(1));
+
+		// A room of one cell or more leaves one place for the wall between it and the next. A smaller one leaves more.
+		int Reach(int axis) => Math.Max(0, (int)(Math.Min(1, room.Size is { Length: > 1 } size ? size[axis] : 1) * _spacing / 2) - 1);
 	}
 
 	/// <summary>Whether rooms of a type drawn as <paramref name="ground"/> merge: the set names the type, or another word for it that has the same ground.</summary>
@@ -350,21 +372,48 @@ public sealed class RoomPlan
 	/// The places from one room to the other: across corners first, then straight. A corridor has the place beside each
 	/// corner too, so that no wall cuts it.
 	/// </summary>
-	private void Join(Room from, Room to)
+	/// <param name="kind">The type of the street; null for the ordinary one of the set.</param>
+	private void Join(Room from, Room to, string? kind)
 	{
 		// The exit back takes the same way.
 		if (string.CompareOrdinal(from.Id, to.Id) > 0) (from, to) = (to, from);
 		var ((x, y), (toX, toY)) = (from.Nearest(to), to.Nearest(from));
 		// Between two rooms in the open there is no corridor.
 		var places = _outdoors.Contains(from.Land) && _outdoors.Contains(to.Land) ? _paths : _streets;
-		places.Add((x, y));
+		Add(x, y);
 		while ((x, y) != (toX, toY))
 		{
 			if (_spec.Indoors && x != toX && y != toY) places.Add((x + Math.Sign(toX - x), y));
 			(x, y) = (x + Math.Sign(toX - x), y + Math.Sign(toY - y));
-			places.Add((x, y));
+			Add(x, y);
+		}
+
+		// Where streets of several kinds meet, the widest of them goes on through the others.
+		void Add(int x, int y)
+		{
+			var type = kind ?? _spec.Exit;
+			if (places.Add((x, y)) || Width(type) > Width(_kinds.GetValueOrDefault((x, y), _spec.Exit))) _kinds[(x, y)] = type;
 		}
 	}
+
+	/// <summary>
+	/// The type of street <paramref name="exit"/> is drawn as: its own terrain, when that is a way of the set or water, as a canal is.
+	/// Null for the ordinary street, and on an indoor map, whose corridors are all alike.
+	/// </summary>
+	private string? Street(MapExitDto exit)
+	{
+		if (_spec.Indoors || exit.Environment is not { } type || _set.Code(type, _legend.GetValueOrDefault(type)) is not (>= 0 and var code)) return null;
+		if (code >= _set.Grounds.Count) return _set.Spec.Ways.SelectMany(way => way.Types).Distinct(StringComparer.Ordinal).ElementAt(code - _set.Grounds.Count);
+		return _set.Spec.Grounds[code] is { Liquid: true, On: null } water ? Word(water) : null;
+	}
+
+	/// <summary>The two rooms <paramref name="exit"/> joins, the same for the way back.</summary>
+	private static (string, string) Ends(MapExitDto exit) =>
+		string.CompareOrdinal(exit.Source, exit.Destination) < 0 ? (exit.Source, exit.Destination ?? "") : (exit.Destination ?? "", exit.Source);
+
+	/// <summary>How wide a street of <paramref name="type"/> is, in pixels. A road crosses water on its way.</summary>
+	private int Width(string type) => _set.Code(type) is var code && code < _set.Grounds.Count ? 0
+		: _set.WayKinds[code - _set.Grounds.Count].Max(way => _set.Spec.Ways[way].Width);
 
 	/// <summary>Makes two rooms side by side one large room, or gives them one building, when the set says rooms of their type share it.</summary>
 	private void Merge(Room from, Room to)
@@ -374,8 +423,10 @@ public sealed class RoomPlan
 		var (low, high) = from.Y <= to.Y ? (from, to) : (to, from);
 		var (bottom, top) = (Math.Max(from.Bottom, to.Bottom), Math.Min(from.Top, to.Top));
 		var (first, last) = (Math.Max(from.Left, to.Left), Math.Min(from.Right, to.Right));
-		if (right.Left - left.Right == Spacing && bottom <= top) Open(left.Right + 2, left.Right + 2, bottom - 1, top + 1);
-		else if (high.Bottom - low.Top == Spacing && first <= last) Open(first - 1, last + 1, low.Top + 2, low.Top + 2);
+		// The opening is as wide as the narrower of the two.
+		var (broad, tall) = (Math.Min(from.ReachX, to.ReachX), Math.Min(from.ReachY, to.ReachY));
+		if (right.Left - left.Right == _spacing && bottom <= top) Open(left.Right + left.ReachX + 1, right.Left - right.ReachX - 1, bottom - tall, top + tall);
+		else if (high.Bottom - low.Top == _spacing && first <= last) Open(first - broad, last + broad, low.Top + low.ReachY + 1, high.Bottom - high.ReachY - 1);
 		else return;
 
 		var (one, other) = (Together(from), Together(to));
@@ -413,7 +464,7 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>The room of an indoor map whose floor a place is; null for a wall, a corridor or the land outside.</summary>
-	private Room? Floor(int x, int y) => Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) ?? _between.GetValueOrDefault((x, y));
+	private Room? Floor(int x, int y) => Near(x, y).FirstOrDefault(room => room.HasFloor(x, y)) ?? _between.GetValueOrDefault((x, y));
 
 	// ---- the ground
 
@@ -421,7 +472,7 @@ public sealed class RoomPlan
 	{
 		if (_spec.Indoors) return Inside(x, y);
 		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id)) return own;
-		return _streets.Contains((x, y)) ? _spec.Exit : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
+		return _streets.Contains((x, y)) ? _kinds.GetValueOrDefault((x, y), _spec.Exit) : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
 	}
 
 	private string Inside(int x, int y)
@@ -432,9 +483,11 @@ public sealed class RoomPlan
 		if (room is not null) return room.Land;
 		if (Corridor(x, y)) return _spec.Exit;
 		if (_spec.Around.Count == 1) return _spec.Around[0];
+		// The wall of a room keeps to its cells, so it is thicker around a small room.
+		if (Near(x, y).Any(other => !_outdoors.Contains(other.Land) && other.Holds(x, y, _spacing / 2))) return _spec.Around[0];
 		for (var dy = -1; dy <= 1; dy++)
 			for (var dx = -1; dx <= 1; dx++)
-				if (Corridor(x + dx, y + dy) || Near(x + dx, y + dy).Any(other => !_outdoors.Contains(other.Land) && other.Holds(x + dx, y + dy, 1))) return _spec.Around[0];
+				if (Corridor(x + dx, y + dy)) return _spec.Around[0];
 		return _spec.Around[1];
 	}
 
@@ -455,25 +508,34 @@ public sealed class RoomPlan
 		if (near.Count > 0)
 		{
 			var lands = near.Select(room => room.Land).Distinct(StringComparer.Ordinal).ToList();
-			if (lands.Contains(_built)) return _built;
+			if (lands.Contains(_built)) return Wide && !NearStreet(x, y) ? _open : _built;
 			if (near.Count < Owners(x, y)) lands.Add(_spec.Around[0]);
 			return lands.Count == 1 || TileNoise.InPatch(_seed, x, y, 3, 0.5, Shared) ? lands[0] : lands[1];
 		}
 
-		return _spec.Around.Count > 1 && !_rooms.Any(room => room.Holds(x, y, Spacing + 1)) && TileNoise.InPatch(_seed, x, y, 5, 0.4, Woods) ? _spec.Around[1] : _spec.Around[0];
+		return _spec.Around.Count > 1 && !_rooms.Any(room => room.Holds(x, y, _spacing + 1)) && TileNoise.InPatch(_seed, x, y, 5, 0.4, Woods) ? _spec.Around[1] : _spec.Around[0];
 	}
 
 	/// <summary>The land of the rooms nearest a place, leaving out those of the town.</summary>
 	private string Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? _spec.Around[0];
 
 	/// <summary>The cells a place on one axis belongs to: the nearest, or both when it is midway.</summary>
-	private static (int First, int Last) Cells(int at)
+	private (int First, int Last) Cells(int at)
 	{
-		var (cell, past) = ((int)Math.Floor((double)at / Spacing), TileNoise.Mod(at, Spacing));
-		return past < Spacing / 2 ? (cell, cell) : past > Spacing / 2 ? (cell + 1, cell + 1) : (cell, cell + 1);
+		var (cell, past) = ((int)Math.Floor((double)at / _spacing), TileNoise.Mod(at, _spacing));
+		return past < _spacing / 2 ? (cell, cell) : past > _spacing / 2 ? (cell + 1, cell + 1) : (cell, cell + 1);
 	}
 
-	private static int Owners(int x, int y) => (TileNoise.Mod(x, Spacing) == Spacing / 2 ? 2 : 1) * (TileNoise.Mod(y, Spacing) == Spacing / 2 ? 2 : 1);
+	private int Owners(int x, int y) => (TileNoise.Mod(x, _spacing) == _spacing / 2 ? 2 : 1) * (TileNoise.Mod(y, _spacing) == _spacing / 2 ? 2 : 1);
+
+	/// <summary>Whether a street or a room is close enough to a place for the paving of a town to reach it. The open land behind the houses is further away.</summary>
+	private bool NearStreet(int x, int y)
+	{
+		for (var dy = -Paving; dy <= Paving; dy++)
+			for (var dx = -Paving; dx <= Paving; dx++)
+				if (_streets.Contains((x + dx, y + dy)) || RoomAt(x + dx, y + dy) is not null) return true;
+		return false;
+	}
 
 	/// <summary>The rooms in the cells a place belongs to.</summary>
 	private IEnumerable<Room> Near(int x, int y)
@@ -495,8 +557,8 @@ public sealed class RoomPlan
 	{
 		if (room.Own is null || _without.Contains(room.Id)) return null;
 		if (_spec.Door is null || _outdoors.Contains(room.Land)) return (room.Left, room.Bottom);
-		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + 1, room.Left - 1) : (room.Left - 1, room.Right + 1);
-		(int X, int Y)[] spots = [((room.Left + room.Right) / 2, room.Top + 1), (one, room.Bottom - 1), (other, room.Bottom - 1), (one, room.Top + 1), (other, room.Top + 1)];
+		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + room.ReachX, room.Left - room.ReachX) : (room.Left - room.ReachX, room.Right + room.ReachX);
+		(int X, int Y)[] spots = [((room.Left + room.Right) / 2, room.Top + room.ReachY), (one, room.Bottom - room.ReachY), (other, room.Bottom - room.ReachY), (one, room.Top + room.ReachY), (other, room.Top + room.ReachY)];
 		return spots.Where(at => HasSpace(room, at.X, at.Y)).Append((room.Left, room.Bottom)).First();
 	}
 
@@ -530,14 +592,14 @@ public sealed class RoomPlan
 
 	/// <summary>The places of the floor of a room, with those between it and a room it is one with.</summary>
 	private IEnumerable<(Room Room, int X, int Y)> Places(Room room) =>
-		(from y in Enumerable.Range(room.Bottom - 1, room.Top - room.Bottom + 3) from x in Enumerable.Range(room.Left - 1, room.Right - room.Left + 3) select (room, x, y))
+		(from y in Enumerable.Range(room.Bottom - room.ReachY, room.Top - room.Bottom + 2 * room.ReachY + 1) from x in Enumerable.Range(room.Left - room.ReachX, room.Right - room.Left + 2 * room.ReachX + 1) select (room, x, y))
 			.Concat(_between.Where(at => at.Value == room).Select(at => (room, at.Key.X, at.Key.Y)));
 
 	/// <summary>Puts the furniture in the rooms of a house with doors: first what the room is for, then each other piece once, on a place with space for it and nothing right behind or in front of it.</summary>
 	private void Arrange()
 	{
 		// What stands outside a front door, such as a fountain, moves away from it far enough to show the door.
-		foreach (var room in _rooms.Where(room => _outdoors.Contains(room.Land) && _standing.ContainsKey((room.Left, room.Top + 1))))
+		foreach (var room in _rooms.Where(room => _outdoors.Contains(room.Land) && _standing.ContainsKey((room.Left, room.Top + room.ReachY))))
 			if (OwnAt(room) is { } at && Purpose(room) is { } purpose && _standing.TryAdd(at, Named(purpose, TileNoise.At(_seed, room.X, room.Y, Piece)).Name)) _off[at] = (0, 0.5f);
 
 		// Rooms that are one large room are furnished together.
@@ -591,14 +653,15 @@ public sealed class RoomPlan
 		{
 			for (var x = room.Left; x <= room.Right; x++)
 			{
-				if (Opens(x, room.Top + 2, 0, 1)) Hang(x, room.Top + 1, door);
-				if (Opens(x, room.Bottom - 2, 0, -1)) Hang(x, room.Bottom - 3, IsOpen(x, room.Bottom - 3) ? front ?? door : door);
+				if (Opens(x, room.Top + room.ReachY + 1, 0, 1)) HangDoor(x, room.Top + room.ReachY, 0, 1, door);
+				var below = room.Bottom - room.ReachY - 2;
+				if (Opens(x, below + 1, 0, -1)) HangDoor(x, below, 0, 1, IsOpen(x, below) ? front ?? door : door);
 			}
 
 			for (var y = room.Bottom; y <= room.Top; y++)
 			{
-				if (Opens(room.Right + 2, y, 1, 0)) Hang(room.Right + 2, y, side);
-				if (Opens(room.Left - 2, y, -1, 0)) Hang(room.Left - 2, y, side);
+				if (Opens(room.Right + room.ReachX + 1, y, 1, 0)) HangDoor(room.Right + room.ReachX + 1, y, 1, 0, side);
+				if (Opens(room.Left - room.ReachX - 1, y, -1, 0)) HangDoor(room.Left - room.ReachX - 1, y, 1, 0, side);
 			}
 		}
 
@@ -609,15 +672,16 @@ public sealed class RoomPlan
 			var (full, given) = (Furniture(room) is not null, false);
 			var own = OwnAt(room);
 			var only = TileNoise.At(_seed, room.X, room.Y, Window) % 2 * 2 - 1;
-			for (var x = room.Left - 1; x <= room.Right + 1; x += 2)
+			var (high, low) = (room.Top + room.ReachY, room.Bottom - room.ReachY - 2);
+			for (var x = room.Left - room.ReachX; x <= room.Right + room.ReachX; x += 2)
 			{
-				if (IsOpen(x, room.Top + 3) && (x, room.Top + 1) != own && (!full || !given && TileNoise.Mod(x - room.Left + 1, Spacing) - 1 == only))
+				if (IsOpen(x, high + 2) && (x, high) != own && (!full || !given && TileNoise.Mod(x - room.Left + room.ReachX, _spacing) - room.ReachX == only * room.ReachX))
 				{
-					Glaze(x, room.Top + 1);
+					Glaze(x, high);
 					given = true;
 				}
 
-				if (IsOpen(x, room.Bottom - 3) && !_paths.Contains((x, room.Bottom - 3))) Glaze(x, room.Bottom - 3);
+				if (IsOpen(x, low) && !_paths.Contains((x, low))) Glaze(x, low);
 			}
 		}
 
@@ -628,6 +692,12 @@ public sealed class RoomPlan
 		void Hang(int x, int y, TileSet.Cover? cover)
 		{
 			if (cover is not null) _standing.TryAdd((x, y), Named(cover, TileNoise.At(_seed, x, y, Look)).Name);
+		}
+
+		// Two small rooms with a short corridor between them have one door there.
+		void HangDoor(int x, int y, int alongX, int alongY, TileSet.Cover? cover)
+		{
+			if (!_standing.ContainsKey((x + alongX, y + alongY)) && !_standing.ContainsKey((x - alongX, y - alongY))) Hang(x, y, cover);
 		}
 
 		void Glaze(int x, int y)
@@ -646,7 +716,7 @@ public sealed class RoomPlan
 	{
 		// Rooms with the fewest free plots choose first.
 		var plots = _rooms.Where(room => room.Building is not null && !_without.Contains(room.Id)).Select(room => (Room: room, Plots: PlotsOf(Whole(room)))).ToList();
-		foreach (var (room, around) in plots.OrderBy(entry => entry.Plots.Count(plot => Fits(plot.X * Spacing + 2, plot.Y * Spacing + 1, entry.Room.Building!))))
+		foreach (var (room, around) in plots.OrderBy(entry => entry.Plots.Count(plot => Fits(plot.X * _spacing + _spacing / 2, plot.Y * _spacing + 1, entry.Room.Building!))))
 			if (Stand(room, room.Building!, around) is { } at)
 			{
 				_landmarks.UnionWith(Footprint(at.X, at.Y, room.Building!).Where(place => place.Y == at.Y));
@@ -686,8 +756,8 @@ public sealed class RoomPlan
 		}
 
 		foreach (var room in _rooms.Where(room => room.Land == _built))
-			for (var y = room.Bottom - 2; y <= room.Top + 2; y++)
-				for (var x = room.Left - 2; x <= room.Right + 2; x++)
+			for (var y = room.Bottom - _spacing / 2; y <= room.Top + _spacing / 2; y++)
+				for (var x = room.Left - _spacing / 2; x <= room.Right + _spacing / 2; x++)
 					if (AtEdge(x, y)) _fringe.Add((x, y));
 
 		// Whether a place is two from the nearest street, with open land beyond it. More than half of those lose their paving, in runs.
@@ -707,11 +777,11 @@ public sealed class RoomPlan
 	/// <summary>Whether the plot a place is on has a room of the town beside it.</summary>
 	private bool Belongs(int x, int y)
 	{
-		var (left, bottom) = ((int)Math.Floor((double)x / Spacing), (int)Math.Floor((double)y / Spacing));
+		var (left, bottom) = ((int)Math.Floor((double)x / _spacing), (int)Math.Floor((double)y / _spacing));
 		return Enumerable.Range(0, 4).Any(at => _cells.TryGetValue((left + at % 2, bottom + at / 2), out var room) && room.Land == _built);
 	}
 
-	/// <summary>The plots beside a room, three places square between four cells, by the cell at their south-west corner: those on its north side first.</summary>
+	/// <summary>The plots beside a room, the land between four cells, by the cell at their south-west corner: those on its north side first.</summary>
 	private static IEnumerable<(int X, int Y)> Plots(Room room)
 	{
 		foreach (var y in new[] { room.Y + room.Height - 1, room.Y - 1 })
@@ -728,7 +798,7 @@ public sealed class RoomPlan
 		if (picture.Wide <= Narrow && Corner(room, picture) is { } corner) return corner;
 		if (room.Width > 1 && room.Height > 1 && Put((room.Left + room.Right) / 2, (room.Bottom + room.Top) / 2, picture)) return ((room.Left + room.Right) / 2, (room.Bottom + room.Top) / 2);
 		foreach (var (x, y) in plots.Select((plot, order) => (plot, order)).OrderBy(entry => Awkward(entry.plot)).ThenBy(entry => entry.order).Select(entry => entry.plot))
-			if (Put(x * Spacing + 2, y * Spacing + 1, picture)) return (x * Spacing + 2, y * Spacing + 1);
+			if (Put(x * _spacing + _spacing / 2, y * _spacing + 1, picture)) return (x * _spacing + _spacing / 2, y * _spacing + 1);
 		return null;
 
 		// 0 for the best plot. Worse without a street in front of the building, and worst when a tall one hides a street behind it.
@@ -736,7 +806,7 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>Whether a street runs along the south side of the plot at cell <paramref name="x"/>, <paramref name="y"/>.</summary>
-	private bool Street(int x, int y) => _streets.Contains((x * Spacing + 2, y * Spacing));
+	private bool Street(int x, int y) => _streets.Contains((x * _spacing + _spacing / 2, y * _spacing));
 
 	private (int X, int Y)? Corner(Room room, Standing picture)
 	{
@@ -763,9 +833,9 @@ public sealed class RoomPlan
 	/// The places a picture takes up: those its foot is on, and those its front hides. Never deeper than the three places between
 	/// two streets, so that the tallest tower still finds a place among them.
 	/// </summary>
-	private static IEnumerable<(int X, int Y)> Footprint(int x, int y, Standing picture)
+	private IEnumerable<(int X, int Y)> Footprint(int x, int y, Standing picture)
 	{
-		var (half, deep) = picture.Wide > Narrow ? (1, picture.Tall > 2.6 ? 3 : 2) : (0, Math.Min(1 + Hidden(picture.Tall), Spacing - 1));
+		var (half, deep) = picture.Wide > Narrow ? (1, picture.Tall > 2.6 ? 3 : 2) : (0, Math.Min(1 + Hidden(picture.Tall), _spacing - 1));
 		for (var dy = 0; dy < deep; dy++)
 			for (var dx = -half; dx <= half; dx++) yield return (x + dx, y + dy);
 	}
@@ -781,15 +851,33 @@ public sealed class RoomPlan
 	private bool Put(int x, int y, Standing picture)
 	{
 		if (!Fits(x, y, picture)) return false;
-		_standing[(x, y)] = picture.Name;
+		_standing[(x, y)] = Turned(x, y, picture.Name);
 		_taken.UnionWith(Footprint(x, y, picture));
 		return true;
 	}
 
 	/// <summary>
+	/// The picture of a building that stands at a place, with its front to the nearest street. Where several are as near, the front is to
+	/// the south, then the north, then the side.
+	/// </summary>
+	private TilePictureName Turned(int x, int y, TilePictureName front)
+	{
+		if (_spec.Facing.Count == 0 || front.Set != _key || !_spec.Facing.TryGetValue(front.Picture, out var sides)) return front;
+		for (var away = 1; away <= 2; away++)
+		{
+			if (_streets.Contains((x, y - away))) return front;
+			foreach (var (dx, dy, side) in new[] { (0, away, sides.North), (-away, 0, sides.West), (away, 0, sides.East) })
+				if (_streets.Contains((x + dx, y + dy)))
+					return side is not null && Pictures([side]) is [var cover] ? front with { Picture = side, Variant = (front.Variant - 1) % cover.Spec.Variants + 1 } : front;
+		}
+
+		return front;
+	}
+
+	/// <summary>
 	/// Plain houses along the streets, on what is left of each plot beside a built room: two rows in the middle of the town,
 	/// and at its edge one row with a garden behind. A home or a building away from any town has a few around it too, on the
-	/// open land. None stands on the land of a room beside the town.
+	/// open land. None stands on the land of a room beside the town. In a large block they stand around its sides, where there is a street.
 	/// </summary>
 	private void Fill()
 	{
@@ -798,13 +886,19 @@ public sealed class RoomPlan
 		var plots = _rooms.Where(room => room.Land == _built || room.Housed && room.Land == _open && !Around(room, 1).Any(beside => beside.Land == _built)).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
 		foreach (var (x, y) in plots)
 		{
-			var (left, bottom) = (x * Spacing, y * Spacing);
+			var (left, bottom) = (x * _spacing, y * _spacing);
 			var (below, above) = (Street(x, y), Street(x, y + 1));
-			if (!below && !above && !_streets.Contains((left, bottom + 2)) && !_streets.Contains((left + Spacing, bottom + 2))) continue;
+			if (!below && !above && !_streets.Contains((left, bottom + _spacing / 2)) && !_streets.Contains((left + _spacing, bottom + _spacing / 2))) continue;
 			var around = new[] { (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1) }.Count(_cells.ContainsKey);
 			var inner = around >= 3 || Paved(left, bottom) >= 5;
-			var first = above && !below && !inner ? 2 : 1;
 			var last = -1;
+			if (Wide)
+			{
+				Surround();
+				continue;
+			}
+
+			var first = above && !below && !inner ? 2 : 1;
 			for (var row = first; row <= (inner ? 3 : first); row += 2)
 			{
 				var chance = TileNoise.At(_seed, left, bottom + row, HouseKind);
@@ -824,6 +918,33 @@ public sealed class RoomPlan
 				&& Enumerable.Range(left + 1, 3).All(at => Free(at, bottom + 2) && Free(at, bottom + 3)))
 				Put(left + 2, bottom + 2, Named(gardens[kind / 3 % gardens.Count], kind / 7));
 
+			// A house at every other place beside the streets around the block, with land behind them and a garden in it here and there.
+			void Surround()
+			{
+				var end = _spacing - 1;
+				for (var up = 1; up <= end; up += 2)
+				{
+					for (var across = 1; across <= end; across += 2)
+					{
+						var (atX, atY) = (left + across, bottom + up);
+						if (up > 1 && up < end && across > 1 && across < end || !Beside(atX, atY)) continue;
+						// About one place in six at the edge of the town, or away from it, has no house.
+						var chance = TileNoise.At(_seed, atX, atY, HouseKind);
+						if (!inner && TileNoise.Share(_seed, atX, atY, Single) < 0.17) continue;
+						var narrow = houses.Where(house => (double)house.Width / _set.Side <= Narrow).ToList();
+						var choice = narrow.Count > 0 ? narrow : houses;
+						Place(atX, atY, choice[chance % choice.Count]);
+					}
+				}
+
+				if (gardens.Count == 0) return;
+				var kind = TileNoise.At(_seed, left, bottom, Garden);
+				var middle = (X: left + _spacing / 2, Y: bottom + _spacing / 2 - 1);
+				if (kind % 3 > 0 && Enumerable.Range(middle.X - 1, 3).All(at => Free(at, middle.Y) && Free(at, middle.Y + 1))) Put(middle.X, middle.Y, Named(gardens[kind / 3 % gardens.Count], kind / 7));
+			}
+
+			bool Beside(int atX, int atY) => _streets.Contains((atX, atY - 1)) || _streets.Contains((atX, atY + 1)) || _streets.Contains((atX - 1, atY)) || _streets.Contains((atX + 1, atY));
+
 			void Place(int atX, int atY, TileSet.Cover chosen)
 			{
 				// A tower stands only where it hides no street, no other house and no part of a room's own building. Elsewhere a lower house takes its place.
@@ -837,7 +958,7 @@ public sealed class RoomPlan
 				// The land of a room beside the town stays clear of the houses of the town.
 				if (Belongs(atX, atY) && Near(atX, atY).Any(room => room.Land != _built)) return;
 				if (!Free(atX, atY) || cover.Width > Narrow * _set.Side && !(Free(atX - 1, atY) && Free(atX + 1, atY))) return;
-				_standing[(atX, atY)] = Named(cover, look).Name;
+				_standing[(atX, atY)] = Turned(atX, atY, Named(cover, look).Name);
 				_off[(atX, atY)] = Astray(atX, atY);
 				for (var dx = cover.Width > Narrow * _set.Side ? -1 : 0; dx <= (cover.Width > Narrow * _set.Side ? 1 : 0); dx++) _taken.Add((atX + dx, atY));
 				for (var dy = 1; dy <= Hidden((double)cover.Height / _set.Side); dy++) _taken.Add((atX, atY + dy));
@@ -847,14 +968,14 @@ public sealed class RoomPlan
 					var tall = (double)house.Height / _set.Side;
 					var half = house.Width > Narrow * _set.Side ? 1 : 0;
 					// In the slanted view, a house of about three tiles or more covers what stands across the street behind it too.
-					var reach = Math.Max(tall > 2.9 ? Spacing : 0, (int)Math.Ceiling(tall - 1));
+					var reach = Math.Max(tall > 2.9 ? _spacing : 0, (int)Math.Ceiling(tall - 1));
 					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
 						&& !Enumerable.Range(1, reach).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
 				}
 			}
 		}
 
-		int Paved(int left, int bottom) => Enumerable.Range(0, 9).Count(at => Outside(left + 1 + at % 3, bottom + 1 + at / 3) == _built);
+		int Paved(int left, int bottom) => Enumerable.Range(0, 9).Count(at => Outside(left + 1 + at % 3 * (_spacing / 2 - 1), bottom + 1 + at / 3 * (_spacing / 2 - 1)) == _built);
 	}
 }
 
@@ -875,9 +996,11 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 
 	/// <summary>
 	/// The same map with each room <paramref name="tiles"/> names drawn as the ground or picture given there. Empty text lets the room's
-	/// terrain and landmark decide. <see cref="MapRoomKeys.Terrain"/> and <see cref="MapRoomKeys.Landmark"/> after the room give it another of those.
+	/// terrain and landmark decide. <see cref="MapRoomKeys.Terrain"/> and <see cref="MapRoomKeys.Landmark"/> after the room give it another of those,
+	/// and the first after an exit makes it another kind of street.
 	/// </summary>
-	public RoomMapSource Drawn(IReadOnlyDictionary<string, string> tiles)
+	/// <param name="spacing">How many tiles apart the rooms are; null, or none of <see cref="TileRoomsSpec.Spacings"/>, for the map's own.</param>
+	public RoomMapSource Drawn(IReadOnlyDictionary<string, string> tiles, int? spacing = null)
 	{
 		return new(rooms with
 		{
@@ -887,6 +1010,8 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 				Environment = Given(room.Id + MapRoomKeys.Terrain, room.Environment),
 				Landmark = Given(room.Id + MapRoomKeys.Landmark, room.Landmark),
 			})],
+			Exits = [.. rooms.Exits.Select(exit => exit with { Environment = Given(exit.Id + MapRoomKeys.Terrain, exit.Environment) })],
+			Spacing = spacing is { } apart && TileRoomsSpec.Spacings.Contains(apart) ? apart : rooms.Spacing,
 		});
 
 		string? Given(string key, string? stored) =>

@@ -12,6 +12,8 @@
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
+    {"id": "streets", "heading": "Streets and paths", "lookup": "world tiles streets", "aliases": ["world tile streets", "alley", "avenue"]},
+    {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
@@ -51,12 +53,11 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tile list]: the sets that come with the map
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
-- [world tiles rooms], [world tiles levels]: towns, and a set per level
+- [world tiles rooms], [world tiles streets]: towns and paths
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
-- [world tile effects]: torches, fog, darkness, weather and birds
-- [world tile night], [world tile time]: night and daylight
-- [world tiles 3d], [world tile sets]: the 3D view, and making a set
+- [world tile effects], [world tile night], [world tile time]: light
+- [world tiles levels], [world tiles 3d], [world tile sets]: more
 
 ## Sets that come with the map
 
@@ -183,6 +184,48 @@ The Forge/MAP`TILE - Set.
 ```
 
 `` MAP`SEED `` on the map gives other houses and trees along the same streets.
+
+## Streets and paths
+
+In Edit map, select a room and choose under **Streets and paths** how each of its exits is drawn. In the game, set `` ENVIRONMENT `` on the exit:
+
+- `alley`: narrow and plain, with no lamps
+- `avenue`: wide
+- another street or path that the set draws, such as `river`. The list in Edit map has them all
+
+One street is drawn for an exit and the exit back, so one of the two is enough. An exit with none of these is an ordinary street, and so is one with a word the set does not know. Alleys and avenues are in the outdoor sets; indoors, all exits are drawn alike. For the length of a street, see [world tiles sizes].
+
+A house beside a street has its front to that street, in the sets that have a picture of it from that side.
+
+```sharp
+> &ENVIRONMENT North=alley
+> &ENVIRONMENT East=avenue
+```
+
+Output:
+```
+North/ENVIRONMENT - Set.
+East/ENVIRONMENT - Set.
+```
+
+## Distance and size of rooms
+
+`` MAP`SPACING `` on the map is the distance from one room to the next, in tiles: `4`, `6` or `8`. It is 4 when unset. Outdoors, more distance leaves space for more houses, gardens or trees between the streets. Indoors, the rooms are larger. In the portal it is **Distance between rooms** in the map's settings.
+
+`` MAP`SIZE`W `` and `` MAP`SIZE`H `` on a room are its width and height in places of the map. A number below 1, down to 0.25, makes an indoor room smaller than its place, such as a closet, with a longer corridor to it. Outdoors, a size below 1 changes nothing.
+
+```sharp
+> &MAP`SPACING Bellhaven=6
+> &MAP`SIZE`W Closet=0.5
+> &MAP`SIZE`H Closet=0.5
+```
+
+Output:
+```
+Bellhaven/MAP`SPACING - Set.
+Closet/MAP`SIZE`W - Set.
+Closet/MAP`SIZE`H - Set.
+```
 
 ## A tile set for one level
 
