@@ -12222,4 +12222,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Ge plats {0} marken runt omkring</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Kopiera och klistra in</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Välj flera platser</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Kopiera</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Klipp ut</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Klistra in</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Platser kan bara klippas ut eller raderas när ändringarna gäller alla verkligheter.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Det du kopierade kommer från en annan sorts karta, så det kan inte klistras in på den här.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Vrid eller spegelvänd kopian</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Vrid åt höger</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Spegelvänd från vänster till höger</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Spegelvänd uppifrån och ned</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Klistra in på {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Dra en ram runt platserna du vill kopiera, klippa ut eller radera, eller klicka på en plats. Håll ned Skift för att lägga till dem till de redan valda. Delete raderar dem.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Klicka på kartan för att klistra in. Kopian ersätter platserna under den. R vrider kopian, H och V spegelvänder den och Escape avslutar.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Klicka på kartan för att klistra in rummen där som nya rum. R vrider kopian, H och V spegelvänder den och Escape avslutar.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Klicka på bilden för att klistra in rummen där som nya rum. Escape avslutar.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Klicka där kartan inte har några platser för att klistra in kopian där. R vrider kopian, H och V spegelvänder den och Escape avslutar.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Valda platser: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Kartan har inga platser där, så ingen är vald.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Välj dessa platser</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Kopierade platser: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Kopierade rum: {0}. Kopian har deras namn, typer och skyltar och utgångarna mellan dem, men inte beskrivningarna.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Utklippta platser: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Inklistrade platser: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Nya rum inklistrade: {0}. De är valda, så att du kan ändra dem tillsammans.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>De här platserna är redan som kopian, så inget ändrades.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>En del av kopian skulle hamna utanför den del av kartan som är inläst, så inget klistrades in. Zooma ut eller flytta kartan tills hela kopian ryms i vyn.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>Kartan har redan en plats under kopian, så inget klistrades in.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Ett annat rum är i vägen, så inget klistrades in.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Högst {0} platser kan kopieras på en gång, så inget kopierades.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Högst {0} rum kan kopieras på en gång, så inget kopierades.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Klistra in {0} platser</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Kopierade platser: {0}. Kopian har inte rum som står på dem, nycklarna till låsta dörrar eller det som bara ställs in med softcode.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Utklippta platser: {0}. Kopian har inte rum som står på dem, nycklarna till låsta dörrar eller det som bara ställs in med softcode.</value>
+  </data>
 </root>

@@ -95,6 +95,7 @@ public enum MapChangeKind
 	OpenWays,
 	Paint,
 	Land,
+	Paste,
 	Side,
 	SideSight,
 	Walls,
@@ -801,7 +802,8 @@ public sealed partial class MapPlan(MapDto map)
 	/// straight run of them. A side that is that way already is left out; false when that is all of them.
 	/// </summary>
 	/// <param name="reason">What a mover refused there is told; empty keeps the reason a side has.</param>
-	public bool DrawSides(IEnumerable<MapSide> sides, int z, MapWallBrush brush, string reason)
+	/// <param name="literal">Softcode in the reason is not worked out: it was read from the map, not typed.</param>
+	public bool DrawSides(IEnumerable<MapSide> sides, int z, MapWallBrush brush, string reason, bool literal = false)
 	{
 		var now = Stored is { } read && read.Level == z ? Preview(read) : null;
 		var walls = now is null ? [] : WallsBySide(now);
@@ -817,7 +819,7 @@ public sealed partial class MapPlan(MapDto map)
 		}
 		if (changes.Count == 0) return false;
 
-		var value = why.Length > 0 ? $"{brush.State},{why}" : brush.State == OrdinarySide ? "" : brush.State;
+		var value = why.Length > 0 ? $"{brush.State},{(literal ? Literal(why) : why)}" : brush.State == OrdinarySide ? "" : brush.State;
 		var steps = new List<MapStep>();
 		foreach (var (box, side) in Runs(changes.Where(change => change.State is not null), z))
 			steps.Add(new($"@world/wall {Land}/{box.Text}/{side}={value}", StateCheck(box.X, box.Y, z, side, brush.State), "1"));
@@ -979,7 +981,7 @@ public sealed partial class MapPlan(MapDto map)
 		}
 
 		Upsert(new(key, MapChangeKind.NamePlace, id, at,
-			[new($"@world/place {Land}/{at}={Cleared(name.Trim())}", $"worldcell({Land},{x},{y},{z},name)", name.Trim())])
+			[new($"@world/place {Land}/{at}={Literal(Cleared(name.Trim()))}", $"worldcell({Land},{x},{y},{z},name)", name.Trim())])
 		{ Other = name.Trim(), Reality = Reality });
 	}
 
@@ -1448,6 +1450,13 @@ public sealed partial class MapPlan(MapDto map)
 		}
 		if (room.Environment is { } type) steps.Add(Set(self, TypeAttribute, type));
 		if (room.Landmark is { } landmark) steps.Add(Set(self, MapAttributes.Landmark, landmark));
+		if (room.Tile is { } tile) steps.Add(Set(self, MapAttributes.Tile, tile));
+		if (room.Sign is { } sign)
+		{
+			if (Words(sign) is { Length: > 0 } words) steps.Add(Set(self, MapAttributes.Mark, words));
+			if (sign.Icon is { } icon) steps.Add(Set(self, $"{MapAttributes.Mark}`ICON", icon));
+			if (sign.Tone is { } tone) steps.Add(Set(self, $"{MapAttributes.Mark}`TONE", tone));
+		}
 		if (from is not null)
 		{
 			var source = _dug.ContainsKey(from) ? Token(from) : from;

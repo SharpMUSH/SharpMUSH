@@ -45,6 +45,47 @@
 	stroke-dasharray: 6 5;
 }
 
+.map-draw-chosen {
+	fill: none;
+	stroke: var(--accent);
+	stroke-width: 3;
+	stroke-dasharray: 8 5;
+	stroke-linecap: round;
+}
+
+.map-draw-stamp {
+	--stamp-line: var(--accent);
+}
+
+/* Nothing can be pasted here: something is in the way. */
+.map-draw-stamp--blocked {
+	--stamp-line: var(--danger);
+	opacity: 0.6;
+}
+
+.map-draw-stamp > * {
+	stroke: var(--stamp-line);
+	stroke-width: 1.5;
+	vector-effect: non-scaling-stroke;
+}
+
+.map-draw-stamp-land,
+.map-draw-stamp-room {
+	fill: var(--room-tone, var(--accent));
+	fill-opacity: 0.55;
+}
+
+.map-draw-stamp-line,
+.map-draw-stamp-wall {
+	fill: none;
+}
+
+.map-draw-stamp-wall {
+	stroke: var(--text);
+	stroke-width: 4;
+	stroke-linecap: round;
+}
+
 .map-draw-line,
 .map-draw-under {
 	fill: none;

@@ -204,23 +204,23 @@
                                     }
                                     @if (Walling)
                                     {
-                                        <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Painting="@(_draw.Paints ? _draw.Shape : null)" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
+                                        <MapWallBar Plan="_plan!" Tool="_walls.On(_level, Reality)" Painting="_draw.Shape" Note="@_drawNote" Copying="CopyBar" CanTurn="@(_plan!.OneWays(_walls.Selected, _level).Count > 0)"
                                                     OnTool="WallTool" OnChange="ChangeWallsAsync" OnTurn="TurnWallsAsync" />
                                     }
                                     else if (Rooming)
                                     {
-                                        <MapRoomBar Tool="_draw" Picture="Shown.IsGraph" Note="@_drawNote" OnTool="() => _drawNote = null" />
+                                        <MapRoomBar Tool="_draw" Picture="Shown.IsGraph" Note="@_drawNote" Copying="CopyBar" OnTool="() => _drawNote = null" />
                                     }
                                     else if (Joining)
                                     {
-                                        <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" OnTool="PlaceTool" />
+                                        <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
                                     <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
-                                               Draw="@(Rooming || Joining || Walling && _draw.Paints ? _draw : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
+                                               Draw="@(Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
                                     <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
                                         <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
                                                        OnClick="() => ZoomBy(ZoomStep)" />
@@ -242,7 +242,7 @@
                                     <KitCard Class="map-room-panel">
                                         <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Group="_group" Draw="_draw" Cell="_cell" Choices="_choices" Cells="ShownCells()"
                                             Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Places="_places" OnMovePlaces="MovePlacesAsync" OnErasePlaces="ErasePlacesAsync" OnAddPlace="AddPlaceHereAsync" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
-                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnChoose="Choose" OnApplied="AppliedAsync" />
+                                            OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnChoose="Choose" OnChooseArea="ChooseAreaAsync" OnApplied="AppliedAsync" />
                                     </KitCard>
                                 </div>
                             }
@@ -473,6 +473,7 @@
     private void WallTool()
     {
         _draw.Use(null);
+        _drawNote = null;
         if (_builder is { Placing: true } builder) builder.StopPlacing();
     }
 
@@ -491,6 +492,9 @@
 
     private readonly MapDrawTool _draw = new();
 
+    /// <summary>The drawing tools, on the map, level and reality on show.</summary>
+    private MapDrawTool DrawTool => _draw.On(Shown.Map.Map.Id, _level, Reality);
+
     /// <summary>The rooms chosen together, when there is more than one; <see cref="_selected"/> is null then.</summary>
     private readonly HashSet<string> _group = [];
 
@@ -505,6 +509,12 @@
     {
         if (_plan is null) return;
         _drawNote = null;
+        if (drawn.Shape == MapDrawShape.Paste)
+        {
+            if (drawn.Point is { } point) await PasteAsync(point);
+            else if (drawn.Cells is [var (x, y)]) await PasteAsync((x, y));
+            return;
+        }
         if (Joining)
         {
             await DrawPlacesAsync(drawn);
@@ -516,6 +526,9 @@
                 Choose(drawn.Add ? [.. _group, .. _selected is { } one ? [one] : Array.Empty<string>(), .. drawn.Rooms] : drawn.Rooms);
                 // What was chosen is dragged next.
                 if (!drawn.Add && _group.Count > 1) _draw.Use(null);
+                break;
+            case MapDrawShape.Places:
+                ChooseLand(drawn.Cells, drawn.Add);
                 break;
             case MapDrawShape.Connect:
                 await ConnectAsync(drawn.Rooms);
@@ -779,6 +792,168 @@
         await PlanChangedAsync(null);
     }
 
+    /// <summary>The buttons that copy and paste, for the bar of tools over the map.</summary>
+    private RenderFragment CopyBar => __builder =>
+    {
+        <MapCopyBar Tool="DrawTool" Kind="@MapStamp.KindOf(Shown)" CanCopy="CanCopy" CutProblem="@CutProblem" At="PasteSpot"
+                    OnChoose="@(Walling ? EventCallback.Factory.Create(this, () => UsePasteAsync(MapDrawShape.Places)) : default)" OnCopy="CopyAsync"
+                    OnCut="@(Rooming ? default : EventCallback.Factory.Create(this, CutAsync))" OnPaste="() => UsePasteAsync(MapDrawShape.Paste)" OnPasteAt="PasteAsync" OnTurn="TurnCopied" />
+    };
+
+    /// <summary>The places of a world map that are copied, cut or erased: those chosen with the box, else the one place chosen.</summary>
+    private IReadOnlySet<(int X, int Y)> LandChosen() => DrawTool.Chosen.Count > 0 ? _draw.Chosen
+        : _cell is var (x, y) && ShownCells() is { } cells && cells.Cells.Any(cell => (cell.X, cell.Y) == ((int)x, (int)y)) ? new HashSet<(int, int)> { ((int)x, (int)y) }
+        : new HashSet<(int, int)>();
+
+    private IReadOnlySet<string> RoomsChosen() => _selected is { } one ? new HashSet<string> { one } : _group;
+
+    private bool CanCopy => Walling ? LandChosen().Count > 0
+        : Joining ? PlacesChosen().Count > 0
+        : RoomsChosen().Any(id => Shown.Rooms.TryGetValue(id, out var room) && room is { Placed: true, Region: false } && room.Level == _level);
+
+    /// <summary>The chosen place or cell, to paste on without a pointer. A map of joined places has it only where no place is.</summary>
+    private (double X, double Y)? PasteSpot => Shown.IsGraph || Joining && _cell is var (x, y) && ShownCells()?.Cells.Any(cell => (cell.X, cell.Y) == ((int)x, (int)y)) == true ? null : _cell;
+
+    /// <summary>What was copied can be pasted on the map on show.</summary>
+    private bool Fits => _draw.Copied?.Kind == MapStamp.KindOf(Shown);
+
+    /// <summary>Why no places are cut or erased: the places of a world map belong to every reality, not to the one being changed.</summary>
+    private string? CutProblem => Walling && _plan!.Reality is not null ? Loc["NavMapCutReality"].Value : null;
+
+    /// <summary>Starts choosing or pasting places on the map, or stops when that is what goes on.</summary>
+    private Task UsePasteAsync(MapDrawShape shape)
+    {
+        _draw.Use(_draw.Shape == shape ? null : shape);
+        _walls.Use(null);
+        _drawNote = null;
+        return Task.CompletedTask;
+    }
+
+    private void TurnCopied(Func<string, MapTurn> by) => _draw.Copied = _draw.Copied?.Turned(by);
+
+    /// <summary>Chooses those of <paramref name="places"/> that the map has. With <paramref name="add"/> they are added to those chosen, or taken out when all were chosen already.</summary>
+    private void ChooseLand(IEnumerable<(int X, int Y)> places, bool add)
+    {
+        if (ShownCells() is not { } cells || cells.Level != _level) return;
+        var there = cells.Cells.Select(cell => (cell.X, cell.Y)).ToHashSet();
+        there.IntersectWith(places);
+        var known = DrawTool.Chosen;
+        var chosen = !add ? there : there.Count > 0 && there.All(known.Contains) ? known.Except(there) : known.Union(there);
+        Choose([]);
+        _draw.Choose(chosen);
+        _drawNote = _draw.Chosen.Count > 0 ? Loc["NavMapCopyChosen", _draw.Chosen.Count.ToString("N0")] : Loc["NavMapCopyChosenNone"];
+    }
+
+    /// <summary>The builder typed the corners of the box of places to choose.</summary>
+    private async Task ChooseAreaAsync((int X, int Y, int ToX, int ToY) box)
+    {
+        if (!Walling || ShownCells() is not { } cells) return;
+        if (_draw.Shape != MapDrawShape.Places) await UsePasteAsync(MapDrawShape.Places);
+        ChooseLand(cells.Cells.Select(cell => (cell.X, cell.Y)).Where(cell => cell.X >= Math.Min(box.X, box.ToX) && cell.X <= Math.Max(box.X, box.ToX)
+            && cell.Y >= Math.Min(box.Y, box.ToY) && cell.Y <= Math.Max(box.Y, box.ToY)), add: false);
+        await SayAsync(_drawNote);
+    }
+
+    /// <summary>Shows <paramref name="note"/> in the bar over the map and has a screen reader say it.</summary>
+    private async Task SayAsync(string? note)
+    {
+        _drawNote = note;
+        if (note is not null && _canvas is not null) await _canvas.Announce(note);
+    }
+
+    private async Task CopyAsync() => await CopyChosenAsync();
+
+    /// <summary>Copies what is chosen on the map; false when nothing was.</summary>
+    private async Task<bool> CopyChosenAsync()
+    {
+        MapStamp? copied;
+        if (Rooming)
+        {
+            var rooms = RoomsChosen();
+            if (rooms.Count > MapPlan.MostDug)
+            {
+                await SayAsync(Loc["NavMapCopyTooManyRooms", MapPlan.MostDug]);
+                return false;
+            }
+            copied = MapStamp.Copy(Shown, _level, rooms);
+        }
+        else
+        {
+            var chosen = Joining ? PlacesChosen().ToHashSet() : LandChosen().ToHashSet();
+            if (ShownCells() is not { } cells || cells.Level != _level || await BeyondAsync(cells, chosen)) return false;
+            var most = Joining ? MapPlan.MostDug : MapStamp.MostPlaces;
+            if (chosen.Count > most)
+            {
+                await SayAsync(Loc["NavMapCopyTooMany", most.ToString("N0")]);
+                return false;
+            }
+            copied = MapStamp.Copy(Shown, cells, chosen);
+        }
+        if (copied is null) return false;
+        _draw.Copied = copied;
+        await SayAsync(Loc[Rooming ? "NavMapCopiedRooms" : copied.Partial ? "NavMapCopiedPartial" : "NavMapCopied", copied.Count.ToString("N0")]);
+        return true;
+    }
+
+    private async Task CutAsync()
+    {
+        if (!await CopyChosenAsync()) return;
+        var (count, partial) = (_draw.Copied!.Count.ToString("N0"), _draw.Copied.Partial);
+        if (Joining) await ErasePlacesAsync();
+        else await EraseLandAsync();
+        await SayAsync(Loc[partial ? "NavMapCutPartial" : "NavMapCutDone", count]);
+    }
+
+    /// <summary>Erases the chosen places of a world map, with what is on them and on their sides.</summary>
+    private async Task EraseLandAsync()
+    {
+        var chosen = LandChosen().ToHashSet();
+        if (ShownCells() is not { } cells || cells.Level != _level || await BeyondAsync(cells, chosen)) return;
+        _plan!.ErasePlacesAndSides(cells, chosen);
+        _draw.Choose([]);
+        await PlanChangedAsync(null);
+        await SayAsync(Loc["NavMapSpotsErased", chosen.Count.ToString("N0")]);
+    }
+
+    /// <summary>Pastes what was copied with its middle on a place, a cell or, on a picture, a point.</summary>
+    private async Task PasteAsync((double X, double Y) at)
+    {
+        if (_plan is null || !Fits || _draw.Copied is not { } copied) return;
+        if (Rooming)
+        {
+            if (_plan.PasteRooms(copied, Shown, at.X, at.Y, _level) is not { } rooms)
+            {
+                await SayAsync(Loc["NavMapPasteBlockedRoom"]);
+                return;
+            }
+            await PlanChangedAsync(null);
+            Choose(rooms);
+            await SayAsync(Loc["NavMapPastedRooms", rooms.Count]);
+            return;
+        }
+        if (ShownCells() is not { } cells || cells.Level != _level) return;
+        var (x, y) = ((int)at.X, (int)at.Y);
+        var ground = new MapWallGround(Shown, cells);
+        if (!copied.Cells(x, y).All(ground.Knows))
+        {
+            await SayAsync(Loc["NavMapPasteBeyond"]);
+            return;
+        }
+        if (Joining && !_plan.PasteSpots(copied, cells, x, y))
+        {
+            await SayAsync(Loc["NavMapPasteBlocked"]);
+            return;
+        }
+        if (Walling && !_plan.PastePlaces(copied, cells, x, y))
+        {
+            await SayAsync(Loc["NavMapPasteSame"]);
+            return;
+        }
+        await PlanChangedAsync(null);
+        if (Joining) ChoosePlaces([.. copied.Cells(x, y)]);
+        await SayAsync(Loc["NavMapPasted", copied.Count.ToString("N0")]);
+    }
+
     private Task UndoPlanAsync() => _plan?.Undo() == true ? TurnedAsync() : Task.CompletedTask;
 
     private Task RedoPlanAsync() => _plan?.Redo() == true ? TurnedAsync() : Task.CompletedTask;
@@ -796,7 +971,8 @@
     /// <summary>
     /// The keys over the map. Escape ends a drag without drawing, else clears what is selected with the wall tools, else stops drawing, else
     /// clears the choice of several rooms. Delete erases the selected walls, or takes the chosen rooms off the map. Ctrl+Z undoes, and
-    /// Ctrl+Shift+Z or Ctrl+Y does it again.
+    /// Ctrl+Shift+Z or Ctrl+Y does it again. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste what is chosen; while pasting, R turns the copy, and H
+    /// and V flip it.
     /// </summary>
     private Task WallKeyAsync(KeyboardEventArgs e)
     {
@@ -811,19 +987,41 @@
             case "Escape" when _walls.Selected.Count > 0:
                 _walls.Selected.Clear();
                 return Task.CompletedTask;
+            case "Escape" when _draw.Chosen.Count > 0:
+                _draw.Choose([]);
+                _drawNote = null;
+                return Task.CompletedTask;
             case "Escape" when _draw.Shape is not null || _walls.Shape is not null:
                 _draw.Use(null);
                 _walls.Use(null);
+                _drawNote = null;
                 return Task.CompletedTask;
             case "Escape" when _group.Count > 0 || _places.Count > 0:
                 Choose([]);
                 return Task.CompletedTask;
             case "Delete" or "Backspace" when Walling && _walls.Selected.Count > 0:
                 return ChangeWallsAsync(MapWallBrush.Erase);
+            case "Delete" when Walling && CutProblem is null && LandChosen().Count > 0:
+                return EraseLandAsync();
             case "Delete" when Rooming && (_group.Count > 0 || _selected is not null):
                 return RemoveChosenAsync();
             case "Delete" when Joining && PlacesChosen().Count > 0:
                 return ErasePlacesAsync();
+            case "c" or "C" when held && !e.ShiftKey && CanCopy:
+                return CopyAsync();
+            case "x" or "X" when held && !Rooming && CanCopy && CutProblem is null:
+                return CutAsync();
+            case "v" or "V" when held && Fits:
+                return _draw.Shape == MapDrawShape.Paste ? Task.CompletedTask : UsePasteAsync(MapDrawShape.Paste);
+            case "r" or "R" when !held && _draw.Shape == MapDrawShape.Paste:
+                TurnCopied(MapTurn.Right);
+                return Task.CompletedTask;
+            case "h" or "H" when !held && _draw.Shape == MapDrawShape.Paste:
+                TurnCopied(MapTurn.FlipAcross);
+                return Task.CompletedTask;
+            case "v" or "V" when !held && _draw.Shape == MapDrawShape.Paste:
+                TurnCopied(MapTurn.FlipDown);
+                return Task.CompletedTask;
             case "z" or "Z" when held && !e.ShiftKey:
                 return UndoPlanAsync();
             case "z" or "Z" or "y" or "Y" when held:
@@ -849,6 +1047,7 @@
     private async Task PlacingAsync()
     {
         if (_draw.Paints) _walls.Use(null);
+        if (_draw.Paints) _drawNote = null;
         if (Placing is null) return;
         _walls.Use(null);
         _draw.Use(null);
