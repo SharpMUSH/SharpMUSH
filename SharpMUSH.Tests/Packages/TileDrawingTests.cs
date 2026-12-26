@@ -514,12 +514,14 @@ public class TileDrawingTests
 	}
 
 	[Test]
-	public async Task FlowersLieOnTheirGroundAndNotOnARoadOrWater()
+	[Arguments("t/blooms.png")]
+	[Arguments("t/tall.png")]
+	public async Task FlowersLieOnTheirGroundAndNotOnARoadOrWater(string picture)
 	{
 		const int side = 320;
-		static string Land(int x, int y) => y == -5 ? "road" : x < 5 ? "water" : "grass";
+		static string Land(int x, int y) => y == -5 ? "road" : x < 5 || y == -2 ? "water" : "grass";
 		var bare = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet().Replace(", count: 6", ", count: 1, chance: 0"));
-		var full = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet("count: 16"));
+		var full = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet("count: 16").Replace("t/blooms.png", picture));
 		var before = Shown(bare, Draw(bare, MapSpaces.Square, 0, 0, side, side, 7, Land), side, side).ToList();
 		var after = Shown(full, Draw(full, MapSpaces.Square, 0, 0, side, side, 7, Land), side, side).ToList();
 

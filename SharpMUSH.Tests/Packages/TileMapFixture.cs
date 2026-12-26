@@ -94,7 +94,7 @@ internal static class TileMapFixture
 		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
 
 	/// <summary>Pictures of <see cref="FloweringSet"/>.</summary>
-	public static Dictionary<string, byte[]> FloweringPictures() => new(Pictures()) { ["t/blooms.png"] = Png(6, 3, (x, _) => x < 3 ? Daisy : Poppy) };
+	public static Dictionary<string, byte[]> FloweringPictures() => new(Pictures()) { ["t/blooms.png"] = Png(6, 3, (x, _) => x < 3 ? Daisy : Poppy), ["t/tall.png"] = Png(6, 16, (x, _) => x < 3 ? Daisy : Poppy) };
 
 	/// <summary>Pictures of <see cref="LitSet"/>.</summary>
 	public static Dictionary<string, byte[]> LitPictures() => new(Pictures())

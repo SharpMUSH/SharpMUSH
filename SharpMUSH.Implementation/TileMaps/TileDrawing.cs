@@ -1055,15 +1055,21 @@ public abstract class TileDrawing
 			return (Math.Cos(turn) * reach, Math.Sin(turn) * reach * 0.75);
 		}
 
-		// Whether a foot is on this ground, clear of its edge at the sides and of any road.
+		// Whether a picture that stands at a foot lies on this ground, from its foot to its top, clear of any road.
 		bool Open(int footX, int footY)
 		{
-			var (px, py, half) = (footX - _x0, footY - 1 - _y0, scatter.Width / 2);
-			if (px - half < 0 || px + half >= _w || py < 0 || py >= _h) return false;
-			for (var at = py * _w + px - half; at <= py * _w + px + half; at += Math.Max(1, half))
+			var (px, foot, top, half) = (footX - _x0, footY - 1 - _y0, footY - scatter.Height - _y0, scatter.Width / 2);
+			if (px - half < 0 || px + half >= _w || top < 0 || foot >= _h) return false;
+			var step = Math.Max(1, Scaled(4));
+			for (var y = foot; ; y = Math.Max(top, y - step))
 			{
-				if (_layer[at] != ground.Layer) return false;
-				if (ways.Distance is { } distance && distance[at] < float.MaxValue && distance[at] <= _set.Ways[ways.Way[at]].Spec.Width / 2f + Scaled(2)) return false;
+				for (var at = y * _w + px - half; at <= y * _w + px + half; at += Math.Max(1, half))
+				{
+					if (_layer[at] != ground.Layer) return false;
+					if (ways.Distance is { } distance && distance[at] < float.MaxValue && distance[at] <= _set.Ways[ways.Way[at]].Spec.Width / 2f + Scaled(2)) return false;
+				}
+
+				if (y == top) break;
 			}
 
 			return true;
