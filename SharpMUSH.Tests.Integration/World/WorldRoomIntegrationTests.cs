@@ -1,6 +1,7 @@
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
@@ -154,11 +155,13 @@ public class WorldRoomIntegrationTests
 
 	/// <summary>
 	/// Sweeps at <paramref name="now"/>, destroying through <paramref name="destruction"/>. The plugin is loaded at
-	/// runtime, so its types are reached by name.
+	/// runtime, so its types are reached by name; each server in a test run loads
+	/// its own copy, and this takes the copy of the server under test.
 	/// </summary>
 	private async Task SweepAsync(IObjectDestructionService destruction, DateTimeOffset now)
 	{
-		var type = AppDomain.CurrentDomain.GetAssemblies()
+		var type = WebAppFactoryArg.Services.GetRequiredService<PluginCatalog>().Plugins
+			.Select(plugin => plugin.GetType().Assembly)
 			.First(assembly => assembly.GetName().Name == "SharpMUSH.Plugins.World")
 			.GetType("SharpMUSH.Plugins.World.Common.WorldRooms", throwOnError: true)!;
 		var time = Substitute.For<TimeProvider>();
