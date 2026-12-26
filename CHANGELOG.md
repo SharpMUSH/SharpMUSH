@@ -129,7 +129,8 @@ Two version numbers matter:
   builder can choose another building, ground or picture for it, kept in ``MAP`TILE`` on the room. All the sets that
   come with the World map can draw rooms, and Overworld has new buildings: an inn, a smithy, shops, a temple, a town hall,
   a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
-  Every house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge.
+  A home or another building joined to the streets of a town belongs to the town, unless its room names a terrain. Every
+  house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge.
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
 - Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave
