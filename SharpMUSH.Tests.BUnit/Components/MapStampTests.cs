@@ -110,6 +110,20 @@ public class MapStampTests
 	}
 
 	[Test]
+	public async Task AWallCopiedWithoutAReasonTakesAwayTheReasonOfTheWallItReplaces()
+	{
+		var stored = Stored with { Cells = [new(0, 0, "grass"), new(5, 0, "grass")], Walls = [new(0, 0, "n", MapWallKinds.Wall, null), new(5, 0, "n", MapWallKinds.Wall, "A cliff.")], Panes = [] };
+		var plan = Plan(stored: stored);
+		var stamp = Copy(plan, (0, 0));
+
+		await Assert.That(plan.PastePlaces(stamp, plan.Preview(stored), 5, 0)).IsTrue();
+
+		await Assert.That(plan.Preview(stored).Walls.Single(wall => wall.X == 5).Reason).IsNull();
+		await Assert.That(Commands(plan)).IsEquivalentTo(["@world/wall #50/5,0,0/n=wall"]).Because("the command without a reason removes the one that is there");
+		await Assert.That(plan.PastePlaces(stamp, plan.Preview(stored), 5, 0)).IsFalse();
+	}
+
+	[Test]
 	public async Task ATurnedCopyTakesItsWallsAndOneWayDoorsAlong()
 	{
 		var plan = Plan();

@@ -801,8 +801,8 @@ public sealed partial class MapPlan(MapDto map)
 	/// Draws <paramref name="brush"/> on <paramref name="sides"/> of places on level <paramref name="z"/>, as one change: a command for each
 	/// straight run of them. A side that is that way already is left out; false when that is all of them.
 	/// </summary>
-	/// <param name="reason">What a mover refused there is told; empty keeps the reason a side has.</param>
-	/// <param name="literal">Softcode in the reason is not worked out: it was read from the map, not typed.</param>
+	/// <param name="reason">What a mover refused there is told; empty keeps the reason a side has, unless it is a copied one.</param>
+	/// <param name="literal">The reason was read from the map, not typed: softcode in it is not worked out, and empty takes away the one a side has.</param>
 	public bool DrawSides(IEnumerable<MapSide> sides, int z, MapWallBrush brush, string reason, bool literal = false)
 	{
 		var now = Stored is { } read && read.Level == z ? Preview(read) : null;
@@ -837,7 +837,7 @@ public sealed partial class MapPlan(MapDto map)
 			// Whether one reality has something of its own there is not known from what stands there.
 			if (brush.State == OrdinarySide || now is null || !Known(now, side)) return false;
 			if (walls.GetValueOrDefault(Owner(side)) is not { } wall) return brush.State == "open";
-			return wall.Kind == brush.State && (why.Length == 0 || why == wall.Reason)
+			return wall.Kind == brush.State && (why.Length == 0 && !literal || why == (wall.Reason ?? ""))
 				&& (wall.Kind != MapWallKinds.OneWay || (wall.X, wall.Y, wall.Side) == (side.X, side.Y, side.Side));
 		}
 	}
