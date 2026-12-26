@@ -117,7 +117,11 @@ public sealed partial class TileSet
 		{
 			// A wall is as wide as its place, so that its pieces meet.
 			if (WallOf(number) is { } wall)
-				return new TileLoan(key, [.. wall.Ground.Cover.Select(cover => Taken(cover, to, page, 1))], page) { On = on, Shade = ShadeOnPage, Wall = wall with { Family = $"{Version}/{wall.Family}" } };
+			{
+				Cover[] pieces = [.. wall.Ground.Cover.Select(cover => Taken(cover, to, page, 1))];
+				return new TileLoan(key, pieces, page) { On = on, Shade = ShadeOnPage, Wall = wall with { Family = $"{Version}/{wall.Family}", Ground = wall.Ground with { Cover = pieces } } };
+			}
+
 			if (Grounds[number].Cover is { Count: > 0 } all) return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
 		}
 
