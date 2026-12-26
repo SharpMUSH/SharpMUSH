@@ -226,6 +226,19 @@ test('a building of one picture has a roof with a ridge along its middle, and a 
     assert.ok(parts.filter(part => part.side === 'north' && part.up === 0).every(part => part.z === -64));
 });
 
+test('the light of a lamp fades over a building from one of its pieces to the next', () => {
+    // The lamp stands in front of the south-western piece.
+    const lit = house.map((part, i) => i % 5 !== 4 ? part : i === 4 ? 4 * 4 : 0);
+    const { parts } = solid(HOUSE, lit, OVER), front = parts.filter(part => part.side === 'south').sort((a, b) => a.x - b.x);
+
+    assert.deepEqual(front.map(part => part.lamps.slice(0, 2)), [[4, 2], [2, 0], [0, 0]], 'where two pieces meet both have as much');
+    for (const part of parts.filter(part => part.side === 'west' && !part.cut)) assert.ok(part.lamps[1] >= part.lamps[0], 'the west side is lighter towards the lamp');
+    for (const part of parts) {
+        assert.ok(part.lamps.every(light => light >= 0 && light <= 4));
+        if (part.side !== 'roof') assert.deepEqual(part.lamps.slice(0, 2), part.lamps.slice(2), 'as light at the top as at the foot');
+    }
+});
+
 test('what is not a building has no solid parts', () => {
     assert.deepEqual(solid([BARREL], [0, 0, 0, 64, 4], []), { parts: [], chimneys: [] });
 });

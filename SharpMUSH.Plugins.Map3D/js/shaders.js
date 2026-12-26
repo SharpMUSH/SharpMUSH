@@ -194,9 +194,9 @@ void main() {
 // has and how far apart they are on the sheet; `cut` its part of the sheet in pixels; `off` moves a slice to the right, up and back, in places.
 export const SPRITE = `#version 300 es
 layout(location=0) in vec3 p;
-layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut; layout(location=8) in vec4 off;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut; layout(location=8) in vec4 off; layout(location=9) in vec4 lamps;
 uniform mat4 view; uniform float y, frame, turned, solid, shade; uniform vec3 right, up, back; ${UPRIGHT}
-out vec2 at, next; out float vHeight, vOver; flat out vec4 part, partNext; flat out float vLamps, vShade; flat out vec2 vFoot;
+out vec2 at, next; out float vHeight, vOver; flat out vec4 part, partNext; flat out float vShade; out float vLamps; out vec2 vFoot;
 void main() {
 	vec2 way = p.xz + 0.5; vShade = 1.0;
 	float phase = floor(foot.w / 8.0), first = mod(frame + phase, size.z), second = mod(frame + phase + 1.0, size.z);
@@ -206,8 +206,10 @@ void main() {
 	float high = (1.0 - way.y) * size.y;
 	vec3 stands = vec3(foot.x, y + 0.004 + foot.y, foot.z);
 	if (solid > 0.5) {
-		// A part of a building: off holds how much higher the far side of a slope is, or how high the roof is over the left and right edges.
+		// A part of a building: off holds how much higher the far side of a slope is, or how high the roof is over the left and right edges, and lamps the light at its corners.
 		vec3 point = stands + right * (p.x * size.x) + up * high + vec3(0.0, off.z * (1.0 - way.y), 0.0);
+		// The lamps light each part of a building by how near it is to them, as they do the ground.
+		vFoot = point.xz * 16.0; vLamps = mix(mix(lamps.z, lamps.w, way.x), mix(lamps.x, lamps.y, way.x), way.y) / 4.0;
 		vShade = shade; vHeight = (point.y - y) * 16.0; vOver = off.x == 0.0 && off.y == 0.0 ? 1.0 : mix(off.x, off.y, way.x) - high;
 		gl_Position = view * vec4(point, 1.0);
 		return;
@@ -225,17 +227,17 @@ void main() {
 export const WALL_SIDE = `#version 300 es
 layout(location=0) in vec3 p; layout(location=3) in vec4 wall; layout(location=4) in vec4 is; layout(location=5) in vec4 cut;
 uniform mat4 view; uniform float y; uniform vec3 up; ${UPRIGHT}
-out vec2 at, next; out float vHeight, vOver; flat out vec4 part, partNext; flat out float vLamps, vShade; flat out vec2 vFoot;
+out vec2 at, next; out float vHeight, vOver; flat out vec4 part, partNext; flat out float vShade; out float vLamps; out vec2 vFoot;
 void main() {
 	vec2 way = p.xz + 0.5, on = wall.xy + way.x * wall.zw;
 	part = partNext = cut; at = next = cut.xy + way * cut.zw;
 	float high = (1.0 - way.y) * is.x;
-	vLamps = 0.0; vOver = 1.0; vShade = is.y; vFoot = (wall.xy + 0.5 * wall.zw) * 16.0; vHeight = high * 16.0;
+	vLamps = 0.0; vOver = 1.0; vShade = is.y; vFoot = on * 16.0; vHeight = high * 16.0;
 	gl_Position = upright(vec3(on.x, y + 0.003, on.y) + up * high, high);
 }`;
 
 export const spriteInk = air => `#version 300 es
-precision highp float; precision highp int; in vec2 at, next; in float vHeight, vOver; flat in vec4 part, partNext; flat in float vLamps, vShade; flat in vec2 vFoot;
+precision highp float; precision highp int; in vec2 at, next; in float vHeight, vOver; flat in vec4 part, partNext; flat in float vShade; in float vLamps; in vec2 vFoot;
 uniform sampler2D picture, lit; uniform float alpha, melt; out vec4 pixel;
 ${air}${CRISP}
 vec4 seen(vec2 p, vec4 part, float lamps) {

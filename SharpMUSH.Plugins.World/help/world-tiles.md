@@ -43,9 +43,9 @@
 -->
 # World Tiles
 
-A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It draws painted maps, and the rooms of a compass or coordinates map.
+A tile set draws the World map as pictures, for a painted map or one of rooms.
 
-Choose one in the portal, in Edit map on the Map tab, or name it on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
+Choose one in the portal, in Edit map on the Map tab, or name it on the map. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld

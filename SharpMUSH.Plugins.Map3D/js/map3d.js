@@ -324,7 +324,7 @@ class Map3D {
 		}
 	}
 
-	/** The solid buildings of a level, by the side of them their parts are on, as the numbers the shader reads. The last three are the edges that a roof cuts off and the tilt. */
+	/** The solid buildings of a level, by the side of them their parts are on, as the numbers the shader reads. The last eight are the edges that a roof cuts off, the tilt, nothing, and the lamp light at the corners. */
 	solid({ standing: { cuts, things }, roofs, cellTiles, x, y, across, down }, over) {
 		const { parts, chimneys } = solid(cuts, things, roofs ?? []);
 		if (over?.plumes.length > 0) this.smoking(over.plumes, 1 / cellTiles, over.plumes, chimneys.map(({ x: middle, z, wide, at }) => ({
@@ -332,9 +332,9 @@ class Map3D {
 		})));
 		return Object.entries(SIDES).map(([side, ways]) => ({
 			...ways, made: null, parts: parts.filter(part => part.side === side).flatMap(part => [
-				(x + part.x * across) / UNIT, part.up * down / UNIT, (y + part.z * down) / UNIT, (part.light >> 2) + 8 * (part.light & 3),
+				(x + part.x * across) / UNIT, part.up * down / UNIT, (y + part.z * down) / UNIT, 8 * part.phase,
 				part.w * across / UNIT, part.h * down / UNIT, part.frames, part.each, part.left, part.top, part.width, part.height,
-				...(part.cut ?? [0, 0]).map(high => high * down / UNIT), part.tilt * down / UNIT]),
+				...(part.cut ?? [0, 0]).map(high => high * down / UNIT), part.tilt * down / UNIT, 0, ...part.lamps]),
 		})).filter(({ parts }) => parts.length > 0);
 	}
 
@@ -1382,7 +1382,7 @@ class Map3D {
 		const { gl } = this, { tiles } = level, { yaw } = this.camera;
 		if (!tiles.standing?.cloths) return;
 		for (const side of tiles.solid) {
-			side.made ??= instances(gl, this.shapes.flat, side.parts, null, 3);
+			side.made ??= instances(gl, this.shapes.flat, side.parts, null, 8);
 			this.sprites(level, m, alpha, tiles.standing.cloths, side.made, side);
 		}
 		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {

@@ -173,8 +173,9 @@ const REPEATED = 0.75;
  * @param {number[]} things Five numbers for each thing: its picture, its variant, the point it stands on, and its light.
  * @param {number[]} roofs Five numbers for each roof that is put together from pieces: its left, top, right and bottom, and how far south its ridge is.
  * @returns {{ parts: object[], chimneys: object[] }} The parts, each with its side, the point its bottom middle is at (`x`, `up`, `z`), its size (`w`,
- * `h`), how much higher the far side of a slope is (`tilt`), how high its left and right edges are for one that a roof cuts off (`cut`), its light, and
- * its part of the sheet. And the chimneys: where the picture each is in stands and how wide that is (`x`, `z`, `wide`), and the middle of its top (`at`).
+ * `h`), how much higher the far side of a slope is (`tilt`), how high its left and right edges are for one that a roof cuts off (`cut`), its
+ * part of the sheet, how many frames it is ahead (`phase`), and how much of the lamps' colours it has at its corners, 0 to 4: at the bottom on the left and right, then
+ * at the top (`lamps`). And the chimneys: where the picture each is in stands and how wide that is (`x`, `z`, `wide`), and the middle of its top (`at`).
  */
 export function solid(cuts, things, roofs) {
 	const parts = [], chimneys = [], at = new Map(), key = (x, z) => `${x},${z}`;
@@ -199,7 +200,7 @@ export function solid(cuts, things, roofs) {
 	function build(piece, beside) {
 		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney } = cut.roof;
 		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), over = OVER * eaves;
-		const add = (side, part, from) => parts.push({ side, light, tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
+		const add = (side, part, from) => parts.push({ side, phase: light & 3, lamps: corners(side, part), tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
 		const high = far => eaves + PITCH * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
 		// The ridge divides the piece it is over. What is under a chimney is the ridge beside it, not one with the end of the roof on it.
 		const halves = roof.ridge > back && roof.ridge < z ? [[back, roof.ridge], [roof.ridge, z]] : [[back, z]];
@@ -234,6 +235,22 @@ export function solid(cuts, things, roofs) {
 							{ left: left + (way < 0 ? first - from : to - last), width: last - first, top, height: row });
 					}
 			}
+		}
+
+		function corners(side, { x: middle, z: near, w, h }) {
+			const { right, up } = SIDES[side];
+			return [0, h].flatMap(far => [-w / 2, w / 2].map(across => lampsAt(middle + right[0] * across, near + right[2] * across + up[2] * far)));
+		}
+
+		// The lamp light at a point over the piece. Where pieces meet it is the mean of theirs, so that it fades from one to the next.
+		function lampsAt(east, south) {
+			const across = clamp((east - x) / width + 0.5, 0, 1), down = clamp((south - back) / deep, 0, 1);
+			return mix(mix(shared(-1, 1), shared(1, 1), across), mix(shared(-1, -1), shared(1, -1), across), down);
+		}
+
+		function shared(way, north) {
+			const around = [piece, beside(way, 0), beside(0, north), beside(way, north)].filter(Boolean);
+			return around.reduce((sum, one) => sum + (one.light >> 2), 0) / around.length;
 		}
 
 		function lengths(from, to) {
