@@ -544,6 +544,20 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task FlowersFillThePictureTheyAreChosenBy()
+	{
+		const int side = 96;
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("    ways:", "      - { id: meadow, types: [meadow], on: grass, scatter: [ { file: t/blooms.png, variants: 2, count: 12 } ] }\n    ways:"));
+
+		var (grid, left, top, wide) = TileSample.Ground(set, set.Code("meadow"), side);
+		var shown = Shown(set, TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, left, top, wide, wide), wide, wide).ToList();
+
+		var quarters = shown.Index().Where(pixel => pixel.Item is TileMapFixture.Daisy or TileMapFixture.Poppy)
+			.Select(pixel => (pixel.Index % wide / (wide / 2), pixel.Index / wide / (wide / 2))).ToHashSet();
+		await Assert.That(quarters.Count).IsEqualTo(4);
+	}
+
+	[Test]
 	public async Task ARingLeavesItsMiddleOpenAndIsOfOneKind()
 	{
 		const int side = 64;

@@ -243,7 +243,7 @@ tile_maps:
         cover:
           - { file: tiles/overworld/vegetables.png, group: true, chance: 0.6 }
           - { file: tiles/overworld/wheat.png, group: true }
-      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/overworld/blooms.png, variants: 15, kinds: 5, count: 6 } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/overworld/blooms.png, variants: 15, kinds: 5, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/overworld/bush.png, variants: 10, kinds: 5, category: plants, frames: 4, chance: 0.85, stray: 5, shadow: cast } ] }
     ways:
       - id: road
