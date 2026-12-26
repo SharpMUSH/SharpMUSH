@@ -14,6 +14,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		var frames = new ushort[_set.Frames][];
 		var ways = new Ways(this);
 		var standing = Standing(ways);
+		var scattered = Scattered(ways);
 		var light = new byte[_width * _height];
 		Light(standing, light);
 		var shaded = Shaded(standing, apart);
@@ -31,6 +32,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			Draw(ways, ground);
 			var picture = new ushort[_width * _height];
 			for (var y = 0; y < _height; y++) Array.Copy(ground, (y + _pad) * _w + _pad, picture, y * _width, _width);
+			Lay(scattered, picture);
 			for (var at = 0; at < picture.Length; at++)
 				if (shaded[at] * 16 > Dither[((_top + at / _width) & 3) * 4 + ((_left + at % _width) & 3)]) picture[at] = _set.Shade[picture[at]];
 			if (!apart) Stand(standing, picture, frame);
@@ -350,6 +352,17 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	}
 
 	// ---- what stands on the ground
+
+	private void Lay(List<Small> scattered, ushort[] picture)
+	{
+		foreach (var (scatter, variant, footX, footY) in scattered)
+		{
+			var (left, top) = (footX - scatter.Width / 2 - _left, footY - scatter.Height - _top);
+			for (var y = Math.Max(0, -top); y < Math.Min(scatter.Height, _height - top); y++)
+				for (var x = Math.Max(0, -left); x < Math.Min(scatter.Width, _width - left); x++)
+					if (scatter.Picture.At(variant * scatter.Width + x, y) is > 0 and var number) picture[(top + y) * _width + left + x] = (ushort)number;
+		}
+	}
 
 	private void Stand(List<Thing> standing, ushort[] picture, int frame)
 	{

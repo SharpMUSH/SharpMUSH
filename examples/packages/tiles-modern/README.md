@@ -58,6 +58,8 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `road` | street, road, highway, avenue, path |
 | `road-bridge` | street, road, highway, avenue, path |
 | `rail` | rail, railway, tracks, train, tram |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Manor House
 
@@ -136,6 +138,8 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `rail` | rail, railway, train, monorail, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge, skybridge |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Light, weather and air
 

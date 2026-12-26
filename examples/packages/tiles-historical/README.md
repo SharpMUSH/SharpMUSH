@@ -58,6 +58,8 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Steamworks
 
@@ -91,6 +93,8 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `road` | road, path, trail |
 | `track` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Front Line
 
@@ -130,6 +134,8 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `trench` | trench, trenches, dugout |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Air Age
 
@@ -172,6 +178,8 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `cable` | cable, rail, railway, train, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Light, weather and air
 

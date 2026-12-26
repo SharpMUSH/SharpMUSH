@@ -32,6 +32,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		Face();
 		var ways = new Ways(this);
 		var standing = Standing(ways);
+		var scattered = Scattered(ways);
 		var light = Light(standing);
 		var shadows = Shadows(standing, apart);
 		var frames = new Vector4[Moves(apart ? [] : standing) ? _set.Frames : 1][];
@@ -41,6 +42,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		{
 			ground = Ground(frame, ways, moving, ground);
 			var picture = frames[frame] = [.. ground];
+			Lay(scattered, picture);
 			for (var at = 0; at < picture.Length; at++)
 				if (shadows[at] > 0) picture[at] = Over(picture[at], new(Shade, shadows[at]));
 			if (!apart) Stand(standing, picture, frame);
@@ -400,6 +402,18 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		}
 
 		return down;
+	}
+
+	private void Lay(List<Small> scattered, Vector4[] picture)
+	{
+		foreach (var (scatter, variant, footX, footY) in scattered)
+		{
+			var (left, top) = (footX - scatter.Width / 2 - _left, footY - scatter.Height - _top);
+			for (var y = Math.Max(0, -top); y < Math.Min(scatter.Height, _height - top); y++)
+				for (var x = Math.Max(0, -left); x < Math.Min(scatter.Width, _width - left); x++)
+					if (scatter.Picture.At(variant * scatter.Width + x, y) is not 0 and var pixel)
+						picture[(top + y) * _width + left + x] = Over(picture[(top + y) * _width + left + x], Colour(pixel));
+		}
 	}
 
 	private void Stand(List<Thing> standing, Vector4[] picture, int frame)

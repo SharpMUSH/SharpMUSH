@@ -97,7 +97,7 @@ Paint the lowest ground first and the rest over it. The set draws the coast, the
 
 ## Terrain types
 
-Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `reactor` or `torii`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
+Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `reactor` or `torii`. Most outdoor sets also draw `flowers` and `bushes`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
 
 ```sharp
 > @world/paint Isle/16,4:18,6=orchard

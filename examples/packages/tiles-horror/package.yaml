@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.6.0
+version: 1.7.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -34,7 +34,7 @@ tile_maps:
     light: { mist: 30, blur: 25 }
     ground:
       - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/gothic/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/gothic/deep.png, foam: tiles/gothic/foam.png }
-      - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/gothic/sand.png, texture: true, bank: tiles/gothic/bank-sand.png }
+      - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/gothic/sand.png, texture: true, bank: tiles/gothic/bank-sand.png, scatter: [ { file: tiles/gothic/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/gothic/tufts.png, variants: 8, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
         category: ground
@@ -42,10 +42,17 @@ tile_maps:
         texture: true
         bank: tiles/gothic/bank.png
         rim: tiles/gothic/rim-grass.png
+        scatter:
+          - { file: tiles/gothic/tufts.png, variants: 8, count: 4, chance: 0.4 }
+          - { file: tiles/gothic/blooms.png, variants: 12, kinds: 4, count: 9, clump: { size: 3, chance: 0.16 } }
+          - { file: tiles/gothic/blooms.png, variants: 12, kinds: 4, count: 2, chance: 0.06 }
+          - { file: tiles/gothic/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true }
         cover:
-          - { file: tiles/gothic/bush.png, category: plants, chance: 0.05, stray: 8 }
-          - { file: tiles/gothic/trees.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.03, shadow: cast, stray: 6 }
+          - { file: tiles/gothic/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 8 }
+          - { file: tiles/gothic/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.03, shadow: cast, stray: 6 }
           - { file: tiles/gothic/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.05, shadow: cast, stray: 6 }
+          - { file: tiles/gothic/trees.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/gothic/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/gothic/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/gothic/hills-depth.png } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -55,12 +62,15 @@ tile_maps:
         texture: true
         bank: tiles/gothic/bank.png
         rim: tiles/gothic/rim-forest.png
-        cover: [ { file: tiles/gothic/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
+        scatter:
+          - { file: tiles/gothic/caps.png, variants: 9, kinds: 3, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }
+          - { file: tiles/gothic/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.04, spread: 70, ring: true }
+        cover: [ { file: tiles/gothic/trees.png, variants: 12, kinds: 4, frames: 4, chance: 0.88, shadow: cast, between: true, stray: 3 }, { file: tiles/gothic/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ]
       - { id: marsh, types: [swamp, marsh, bog, fen], category: plants, tiles: tiles/gothic/marsh.png, texture: true, cover: [ { file: tiles/gothic/reeds.png, variants: 2, frames: 4, chance: 0.6, stray: 6 }, { file: tiles/gothic/dead.png, category: plants, tags: [dead, trees], variants: 3, chance: 0.3, shadow: cast, stray: 5 } ] }
       - { id: dead-wood, types: [dead-forest, haunted, blight], category: plants, tags: [dead, trees], on: forest, cover: [ { file: tiles/gothic/dead.png, variants: 3, shadow: cast, stray: 5, between: true } ] }
       - { id: graveyard, types: [graveyard, cemetery, graves, barrow], category: monuments, tags: [graves, stone], on: grass, cover: [ { file: tiles/gothic/graves.png, variants: 3, stray: 3, shadow: cast, depth: tiles/gothic/graves-depth.png } ] }
       - { id: crypt, types: [crypt, tomb, mausoleum], category: monuments, tags: [graves, stone], on: grass, cover: [ { file: tiles/gothic/crypt.png, shadow: cast, depth: tiles/gothic/crypt-depth.png } ] }
-      - { id: village, types: [town, village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 6, shadow: cast, depth: tiles/gothic/cottages-depth.png, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -56], null, [-9, -56], null, [9, -56], null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: village, types: [town, village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/gothic/cottages.png, variants: 13, shadow: cast, depth: tiles/gothic/cottages-depth.png, stray: 2, light: [[0, -6, 44]], smoke: { at: [[-9, -56], null, [-9, -56], null, [9, -56], null, null, null, null, null, null, null, null], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
       - { id: manor, types: [manor, castle, estate, asylum], category: homes, tags: [royal], on: grass, cover: [ { file: tiles/gothic/manor.png, landmark: true, shadow: cast, depth: tiles/gothic/manor-depth.png, light: [[0, -6, 70]], smoke: { at: [[14, -87]], colour: "#a8a4ac", strength: 50, size: 0.9, rise: 1.8 } }, { file: tiles/gothic/lodge.png, shadow: cast, depth: tiles/gothic/lodge-depth.png, light: [[0, -8, 70]], smoke: { at: [[16, -67]], colour: "#a8a4ac", strength: 45, size: 0.55, rise: 1.3 } } ] }
       - { id: church, types: [church, chapel, cathedral, abbey], category: buildings, tags: [sacred, stone], on: grass, cover: [ { file: tiles/gothic/church.png, shadow: cast, depth: tiles/gothic/church-depth.png, light: [[0, -4, 56]] } ] }
       - id: rock
@@ -70,6 +80,8 @@ tile_maps:
         tiles: tiles/gothic/rock.png
         texture: true
         cliff: tiles/gothic/cliff.png
+        scatter:
+          - { file: tiles/gothic/pebbles.png, variants: 4, count: 3, chance: 0.3 }
         cover:
           - { file: tiles/gothic/peaks.png, variants: 3, shadow: cast, depth: tiles/gothic/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/gothic/crags.png, variants: 3, shadow: cast, depth: tiles/gothic/crags-depth.png, between: true, soft: 25 }
@@ -83,6 +95,8 @@ tile_maps:
         worn: true
         rim: tiles/gothic/kerb.png
         cover: [ { file: tiles/gothic/lamp.png, category: objects, tags: [street, metal], chance: 0.25, shadow: cast, light: [[0, -23, 56]] } ]
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/gothic/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/gothic/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 8 } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, manor, church], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
@@ -132,21 +146,23 @@ tile_maps:
       - { id: water, types: [lake, river, pond, stream, swamp, marsh, pool], category: water, tiles: tiles/storm-sky/water.png, texture: true, frames: 4, bank: tiles/storm-sky/fall.png }
       - { id: storm, types: [storm, lightning, thunder, thunderhead, danger], category: ground, tags: [air, weather, danger], on: cloud, cover: [ { file: tiles/storm-sky/columns.png, depth: tiles/storm-sky/columns-depth.png, category: objects, variants: 3, soft: 20, chance: 0.4 }, { file: tiles/storm-sky/bolts.png, category: objects, variants: 3, frames: 4, stray: 6 } ] }
       - { id: eye, types: [eye, horror, watcher], category: monuments, tags: [air, danger], on: cloud, cover: [ { file: tiles/storm-sky/eye.png, frames: 4 } ] }
-      - { id: sand, types: [beach, sand, shore, desert, waste], category: ground, tiles: tiles/storm-sky/sand.png, texture: true, bank: tiles/storm-sky/hang-sand.png, cliff: tiles/storm-sky/lip.png }
-      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, farm], category: ground, tiles: tiles/storm-sky/grass.png, texture: true, bank: tiles/storm-sky/hang.png, cliff: tiles/storm-sky/lip.png, rim: tiles/storm-sky/rim-grass.png, cover: [ { file: tiles/storm-sky/trees-dead.png, depth: tiles/storm-sky/trees-dead-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.07, shadow: cast, stray: 6 }, { file: tiles/storm-sky/boulders.png, depth: tiles/storm-sky/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.05, shadow: cast, stray: 6 } ] }
+      - { id: sand, types: [beach, sand, shore, desert, waste], category: ground, tiles: tiles/storm-sky/sand.png, texture: true, bank: tiles/storm-sky/hang-sand.png, cliff: tiles/storm-sky/lip.png, scatter: [ { file: tiles/storm-sky/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/storm-sky/tufts.png, variants: 8, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, farm], category: ground, tiles: tiles/storm-sky/grass.png, texture: true, bank: tiles/storm-sky/hang.png, cliff: tiles/storm-sky/lip.png, rim: tiles/storm-sky/rim-grass.png, scatter: [ { file: tiles/storm-sky/tufts.png, variants: 8, count: 4, chance: 0.4 }, { file: tiles/storm-sky/blooms.png, variants: 9, kinds: 3, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/storm-sky/blooms.png, variants: 9, kinds: 3, count: 2, chance: 0.06 }, { file: tiles/storm-sky/caps.png, variants: 6, kinds: 2, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/storm-sky/trees-dead.png, depth: tiles/storm-sky/trees-dead-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.07, shadow: cast, stray: 6 }, { file: tiles/storm-sky/boulders.png, depth: tiles/storm-sky/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.05, shadow: cast, stray: 6 }, { file: tiles/storm-sky/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.05, stray: 8 }, { file: tiles/storm-sky/trees.png, category: plants, tags: [trees], depth: tiles/storm-sky/trees-depth.png, variants: 9, kinds: 3, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 3 }, { file: tiles/storm-sky/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 } ] }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/storm-sky/hills.png, depth: tiles/storm-sky/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
-      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/storm-sky/forest.png, texture: true, bank: tiles/storm-sky/hang.png, cliff: tiles/storm-sky/lip.png, rim: tiles/storm-sky/rim-forest.png, cover: [ { file: tiles/storm-sky/trees-dead.png, depth: tiles/storm-sky/trees-dead-depth.png, variants: 3, frames: 4, shadow: cast, chance: 0.35, stray: 3 }, { file: tiles/storm-sky/trees.png, depth: tiles/storm-sky/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/storm-sky/forest.png, texture: true, bank: tiles/storm-sky/hang.png, cliff: tiles/storm-sky/lip.png, rim: tiles/storm-sky/rim-forest.png, scatter: [ { file: tiles/storm-sky/caps.png, variants: 6, kinds: 2, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }, { file: tiles/storm-sky/caps.png, variants: 6, kinds: 2, count: 9, chance: 0.04, spread: 70, ring: true } ], cover: [ { file: tiles/storm-sky/trees-dead.png, depth: tiles/storm-sky/trees-dead-depth.png, variants: 3, frames: 4, shadow: cast, chance: 0.35, stray: 3 }, { file: tiles/storm-sky/trees.png, depth: tiles/storm-sky/trees-depth.png, variants: 9, kinds: 3, frames: 4, shadow: cast, between: true, stray: 3 }, { file: tiles/storm-sky/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
       - { id: graves, types: [tomb, graveyard, graves, cemetery], category: monuments, tags: [death, stone], on: grass, cover: [ { file: tiles/storm-sky/crypt.png, depth: tiles/storm-sky/crypt-depth.png, chance: 0.18, shadow: cast }, { file: tiles/storm-sky/graves.png, depth: tiles/storm-sky/graves-depth.png, variants: 3, shadow: cast } ] }
-      - { id: village, types: [village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 8, shadow: cast, stray: 2, light: [[0, -4, 44]] } ] }
-      - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone], tiles: tiles/storm-sky/rock.png, texture: true, bank: tiles/storm-sky/hang-stone.png, cliff: tiles/storm-sky/cliff.png, cover: [ { file: tiles/storm-sky/peaks.png, depth: tiles/storm-sky/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/storm-sky/crags.png, depth: tiles/storm-sky/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: village, types: [village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 14, shadow: cast, stray: 2, light: [[0, -4, 44]] } ] }
+      - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone], tiles: tiles/storm-sky/rock.png, texture: true, bank: tiles/storm-sky/hang-stone.png, cliff: tiles/storm-sky/cliff.png, scatter: [ { file: tiles/storm-sky/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/storm-sky/peaks.png, depth: tiles/storm-sky/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/storm-sky/crags.png, depth: tiles/storm-sky/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
       - { id: paving, types: [paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/storm-sky/paving.png, texture: true, straight: true, bank: tiles/storm-sky/hang-block.png, cliff: tiles/storm-sky/kerb.png, rim: tiles/storm-sky/kerb.png }
-      - { id: city, types: [city, town, home, house, shop, inn, tavern], category: homes, tags: [city], on: paving, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 8, shadow: cast, light: [[0, -4, 44]] } ] }
+      - { id: city, types: [city, town, home, house, shop, inn, tavern], category: homes, tags: [city], on: paving, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 14, shadow: cast, light: [[0, -4, 44]] } ] }
       - { id: church, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/storm-sky/church.png, depth: tiles/storm-sky/church-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
       - { id: castle, types: [castle, keep, fort, palace, manor, hall, haunted], category: buildings, tags: [royal, stone], on: paving, cover: [ { file: tiles/storm-sky/castle.png, depth: tiles/storm-sky/castle-depth.png, landmark: true, shadow: cast, light: [[0, -16, 80]] }, { file: tiles/storm-sky/church.png, depth: tiles/storm-sky/church-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
       - { id: ruins, types: [ruins, ruin, spire, tower, dungeon], category: monuments, tags: [old, stone], on: paving, cover: [ { file: tiles/storm-sky/ruins.png, depth: tiles/storm-sky/ruins-depth.png, variants: 3, shadow: cast } ] }
       - { id: altar, types: [altar, ritual, portal, gate, door], category: objects, tags: [magic, death], on: paving, cover: [ { file: tiles/storm-sky/altar.png, depth: tiles/storm-sky/altar-depth.png, frames: 4, shadow: cast, light: [[0, -22, 60]], flame: { colour: "#8fd8c4", strength: 65, flicker: 20 } } ] }
       - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air, death], on: sky, cover: [ { file: tiles/storm-sky/island.png, depth: tiles/storm-sky/island-depth.png, landmark: true, light: [[-8, -60, 50]] }, { file: tiles/storm-sky/islet.png, depth: tiles/storm-sky/islet-depth.png, variants: 2 } ] }
       - { id: ship, types: [harbour, port, dock, ship, ships, airship, boat, wreck], category: vehicles, tags: [air, death], on: sky, cover: [ { file: tiles/storm-sky/ghost-ship.png, depth: tiles/storm-sky/ghost-ship-depth.png, frames: 2, landmark: true, light: [[-24, -36, 50]] } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/storm-sky/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/storm-sky/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.85, stray: 8 } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }

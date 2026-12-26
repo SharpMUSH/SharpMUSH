@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.6.0
+version: 1.7.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -34,7 +34,7 @@ tile_maps:
     light: { clouds: 12, blur: 20 }
     ground:
       - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], category: water, tiles: tiles/city/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/city/deep.png, foam: tiles/city/foam.png }
-      - { id: sand, types: [beach, sand, shore], category: ground, tiles: tiles/city/sand.png, texture: true, bank: tiles/city/bank-sand.png }
+      - { id: sand, types: [beach, sand, shore], category: ground, tiles: tiles/city/sand.png, texture: true, bank: tiles/city/bank-sand.png, scatter: [ { file: tiles/city/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/city/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
       - id: grass
         types: [grass, plains, plain, meadow, park, garden]
         category: ground
@@ -42,9 +42,16 @@ tile_maps:
         texture: true
         bank: tiles/city/bank.png
         rim: tiles/city/rim-grass.png
+        scatter:
+          - { file: tiles/city/tufts.png, variants: 4, count: 4, chance: 0.4 }
+          - { file: tiles/city/blooms.png, variants: 15, kinds: 5, count: 9, clump: { size: 3, chance: 0.16 } }
+          - { file: tiles/city/blooms.png, variants: 15, kinds: 5, count: 2, chance: 0.06 }
+          - { file: tiles/city/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true }
         cover:
-          - { file: tiles/city/bush.png, category: plants, chance: 0.05, stray: 8 }
-          - { file: tiles/city/trees.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.1, shadow: cast, stray: 6 }
+          - { file: tiles/city/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 8 }
+          - { file: tiles/city/trees.png, category: plants, tags: [trees], variants: 15, kinds: 5, frames: 4, chance: 0.1, shadow: cast, stray: 6 }
+          - { file: tiles/city/trees.png, category: plants, tags: [trees], variants: 15, kinds: 5, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/city/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: field, types: [field, farm, farmland], category: ground, tags: [farm, crops], tiles: tiles/city/field.png, texture: true, bank: tiles/city/bank.png, straight: true }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/city/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/city/hills-depth.png } ] }
       - id: suburb
@@ -53,8 +60,8 @@ tile_maps:
         tags: [village]
         on: grass
         cover:
-          - { file: tiles/city/houses.png, variants: 9, shadow: cast, depth: tiles/city/houses-depth.png, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -47], null, null, null, [9, -47], null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
-          - { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: cast, stray: 5 }
+          - { file: tiles/city/houses.png, variants: 17, shadow: cast, depth: tiles/city/houses-depth.png, stray: 3, chance: 0.86, light: [[0, -8, 46]], smoke: { at: [[9, -47], null, null, null, [9, -47], null, null, null, null, null, null, null, null, null, null, null, null], colour: "#d8d2cc", strength: 35, size: 0.55, rise: 1.3 } }
+          - { file: tiles/city/trees.png, variants: 15, kinds: 5, frames: 4, shadow: cast, stray: 5 }
       - id: forest
         types: [forest, wood, woods]
         category: plants
@@ -63,7 +70,10 @@ tile_maps:
         texture: true
         bank: tiles/city/bank.png
         rim: tiles/city/rim-forest.png
-        cover: [ { file: tiles/city/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
+        scatter:
+          - { file: tiles/city/caps.png, variants: 9, kinds: 3, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }
+          - { file: tiles/city/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.04, spread: 70, ring: true }
+        cover: [ { file: tiles/city/trees.png, variants: 15, kinds: 5, frames: 4, chance: 0.88, shadow: cast, between: true, stray: 3 }, { file: tiles/city/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ]
       - id: rock
         types: [mountain, mountains, peak, rock]
         category: rocks
@@ -71,6 +81,8 @@ tile_maps:
         tiles: tiles/city/rock.png
         texture: true
         cliff: tiles/city/cliff.png
+        scatter:
+          - { file: tiles/city/pebbles.png, variants: 4, count: 3, chance: 0.3 }
         cover:
           - { file: tiles/city/peaks.png, variants: 3, shadow: cast, depth: tiles/city/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/city/crags.png, variants: 3, shadow: cast, depth: tiles/city/crags-depth.png, between: true, soft: 25 }
@@ -102,6 +114,8 @@ tile_maps:
       - { id: hospital, types: [hospital, clinic], category: buildings, tags: [healing, city], on: paving, cover: [ { file: tiles/city/hospital.png, shadow: cast, depth: tiles/city/hospital-depth.png, light: [[0, -4, 60]] } ] }
       - { id: school, types: [library, school, university, museum], category: buildings, tags: [learning, city], on: paving, cover: [ { file: tiles/city/school.png, shadow: cast, depth: tiles/city/school-depth.png, light: [[0, -6, 50]] } ] }
       - { id: hall, types: [hall, government, courthouse, bank, police], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/city/hall.png, shadow: cast, depth: tiles/city/hall-depth.png, light: [[0, -6, 60]] } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/city/blooms.png, variants: 15, kinds: 5, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/city/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 8 } ] }
     ways:
       - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, wide: true, turn: true }
       - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, wide: true, turn: true }
@@ -134,7 +148,7 @@ tile_maps:
     size: 32
     light: { glow: 45, blur: 25 }
     ground:
-      - { id: lawn, types: [grass, plains, garden, park, outside], category: ground, tiles: tiles/manor-house/lawn.png, texture: true, bank: tiles/manor-house/bank.png, cover: [ { file: tiles/manor-house/roses.png, category: plants, tags: [flowers], variants: 3, chance: 0.12, shadow: cast, depth: tiles/manor-house/roses-depth.png, stray: 4 } ] }
+      - { id: lawn, types: [grass, plains, garden, park, outside], category: ground, tiles: tiles/manor-house/lawn.png, texture: true, bank: tiles/manor-house/bank.png, scatter: [ { file: tiles/manor-house/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/manor-house/blooms.png, variants: 12, kinds: 4, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/manor-house/blooms.png, variants: 12, kinds: 4, count: 2, chance: 0.06 } ], cover: [ { file: tiles/manor-house/roses.png, category: plants, tags: [flowers], variants: 3, chance: 0.12, shadow: cast, depth: tiles/manor-house/roses-depth.png, stray: 4 } ] }
       - { id: maze, types: [forest, hedge, maze], category: plants, on: lawn, cover: [ { file: tiles/manor-house/hedge.png, variants: 2, shadow: cast, depth: tiles/manor-house/hedge-depth.png } ] }
       - { id: fountain, types: [water, pond, fountain], category: monuments, tags: [stone], on: lawn, cover: [ { file: tiles/manor-house/fountain.png, frames: 4, shadow: cast, depth: tiles/manor-house/fountain-depth.png } ] }
       - { id: rosebed, types: [flowers, conservatory, greenhouse], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/manor-house/roses.png, variants: 3, shadow: cast, depth: tiles/manor-house/roses-depth.png } ] }
@@ -201,14 +215,14 @@ tile_maps:
           - { file: tiles/skyline/puffs.png, depth: tiles/skyline/puffs-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.14, stray: 8, soft: 20 }
           - { file: tiles/skyline/wisps.png, depth: tiles/skyline/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
       - { id: water, types: [lake, river, pond, stream, pool, waterfall], category: water, tiles: tiles/skyline/water.png, texture: true, frames: 4, bank: tiles/skyline/fall.png }
-      - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/skyline/sand.png, texture: true, bank: tiles/skyline/front-sand.png, cliff: tiles/skyline/lip.png }
-      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, farm, park, garden], category: ground, tiles: tiles/skyline/grass.png, texture: true, bank: tiles/skyline/front-green.png, cliff: tiles/skyline/lip.png, rim: tiles/skyline/rim-grass.png, cover: [ { file: tiles/skyline/bush.png, depth: tiles/skyline/bush-depth.png, category: plants, chance: 0.1, stray: 8 }, { file: tiles/skyline/trees.png, depth: tiles/skyline/trees-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.14, shadow: cast, stray: 6 } ] }
+      - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/skyline/sand.png, texture: true, bank: tiles/skyline/front-sand.png, cliff: tiles/skyline/lip.png, scatter: [ { file: tiles/skyline/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/skyline/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, farm, park, garden], category: ground, tiles: tiles/skyline/grass.png, texture: true, bank: tiles/skyline/front-green.png, cliff: tiles/skyline/lip.png, rim: tiles/skyline/rim-grass.png, scatter: [ { file: tiles/skyline/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/skyline/blooms.png, variants: 12, kinds: 4, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/skyline/blooms.png, variants: 12, kinds: 4, count: 2, chance: 0.06 }, { file: tiles/skyline/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/skyline/bush.png, variants: 10, kinds: 5, depth: tiles/skyline/bush-depth.png, category: plants, chance: 0.1, stray: 8 }, { file: tiles/skyline/trees.png, depth: tiles/skyline/trees-depth.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.14, shadow: cast, stray: 6 }, { file: tiles/skyline/trees.png, category: plants, tags: [trees], depth: tiles/skyline/trees-depth.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }, { file: tiles/skyline/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, depth: tiles/skyline/bush-depth.png, stray: 8 } ] }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/skyline/hills.png, depth: tiles/skyline/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
-      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/skyline/forest.png, texture: true, bank: tiles/skyline/front-green.png, cliff: tiles/skyline/lip.png, rim: tiles/skyline/rim-forest.png, cover: [ { file: tiles/skyline/trees.png, depth: tiles/skyline/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
-      - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone, snow], tiles: tiles/skyline/rock.png, texture: true, bank: tiles/skyline/slope.png, cliff: tiles/skyline/cliff.png, cover: [ { file: tiles/skyline/peaks.png, depth: tiles/skyline/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/skyline/crags.png, depth: tiles/skyline/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/skyline/forest.png, texture: true, bank: tiles/skyline/front-green.png, cliff: tiles/skyline/lip.png, rim: tiles/skyline/rim-forest.png, scatter: [ { file: tiles/skyline/caps.png, variants: 9, kinds: 3, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }, { file: tiles/skyline/caps.png, variants: 9, kinds: 3, count: 9, chance: 0.04, spread: 70, ring: true } ], cover: [ { file: tiles/skyline/trees.png, depth: tiles/skyline/trees-depth.png, variants: 12, kinds: 4, frames: 4, shadow: cast, between: true, stray: 3 }, { file: tiles/skyline/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
+      - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone, snow], tiles: tiles/skyline/rock.png, texture: true, bank: tiles/skyline/slope.png, cliff: tiles/skyline/cliff.png, scatter: [ { file: tiles/skyline/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/skyline/peaks.png, depth: tiles/skyline/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/skyline/crags.png, depth: tiles/skyline/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
       - { id: roof, types: [paving, plaza, square, street, market, floor, roof, rooftop], category: ground, tags: [paved], tiles: tiles/skyline/roof.png, texture: true, straight: true, bank: tiles/skyline/front.png, cliff: tiles/skyline/kerb.png, rim: tiles/skyline/kerb.png, cover: [ { file: tiles/skyline/plant.png, depth: tiles/skyline/plant-depth.png, variants: 3, chance: 0.12, shadow: cast, category: objects, tags: [machines] } ] }
       - { id: deck, types: [deck, terrace, balcony], category: ground, tags: [wooden], tiles: tiles/skyline/deck.png, texture: true, straight: true, bank: tiles/skyline/front.png, cliff: tiles/skyline/kerb.png, rim: tiles/skyline/kerb.png }
-      - { id: homes, types: [village, hamlet, home, house, suburb, apartment, penthouse], category: homes, tags: [modern], on: grass, cover: [ { file: tiles/skyline/penthouses.png, depth: tiles/skyline/penthouses-depth.png, variants: 8, shadow: cast, stray: 2, light: [[0, -2, 44]] } ] }
+      - { id: homes, types: [village, hamlet, home, house, suburb, apartment, penthouse], category: homes, tags: [modern], on: grass, cover: [ { file: tiles/skyline/penthouses.png, depth: tiles/skyline/penthouses-depth.png, variants: 13, shadow: cast, stray: 2, light: [[0, -2, 44]] } ] }
       - { id: city, types: [city, town, office, block], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
       - { id: downtown, types: [tower, hotel, downtown, skyscraper, headquarters], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/highrise.png, depth: tiles/skyline/highrise-depth.png, variants: 4, landmark: true, shadow: cast, light: [[0, -16, 90]] }, { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
       - { id: bar, types: [inn, bar, tavern, shop, cafe, restaurant, club], category: buildings, tags: [food, trade], on: deck, cover: [ { file: tiles/skyline/bars.png, depth: tiles/skyline/bars-depth.png, variants: 3, shadow: cast, light: [[0, -6, 50]] } ] }
@@ -221,6 +235,8 @@ tile_maps:
       - { id: lone, types: [spire, island, islands, islet], category: buildings, tags: [city], on: sky, cover: [ { file: tiles/skyline/lone.png, depth: tiles/skyline/lone-depth.png, variants: 2, landmark: true, light: [[0, -60, 60]] }, { file: tiles/skyline/lone-small.png, depth: tiles/skyline/lone-small-depth.png, variants: 3, light: [[0, -40, 40]] } ] }
       - { id: plane, types: [plane, planes, airliner, aircraft, airship, ship], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/airliner.png, depth: tiles/skyline/airliner-depth.png, landmark: true }, { file: tiles/skyline/balloons.png, depth: tiles/skyline/balloons-depth.png, variants: 3 } ] }
       - { id: balloon, types: [balloon, balloons], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/balloons.png, depth: tiles/skyline/balloons-depth.png, variants: 3, stray: 4 } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/skyline/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/skyline/bush.png, variants: 10, kinds: 5, depth: tiles/skyline/bush-depth.png, category: plants, chance: 0.85, stray: 8 } ] }
     ways:
       - { id: rail, types: [rail, railway, train, monorail, tram], joins: [station, airport, downtown], tiles: tiles/skyline/rail.png, rim: tiles/skyline/rail-rim.png, width: 14 }
       - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13, wide: true }

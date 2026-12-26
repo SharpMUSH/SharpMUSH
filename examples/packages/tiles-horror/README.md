@@ -56,6 +56,8 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `paving` | city, street, plaza, square, paving |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Storm Sky
 
@@ -95,6 +97,8 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `ship` | harbour, port, dock, ship, ships, airship, boat, wreck |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Light, weather and air
 

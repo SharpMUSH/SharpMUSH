@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.6.0
+version: 1.7.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -129,7 +129,7 @@ tile_maps:
     light: { blur: 25, clouds: 6 }
     ground:
       - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/frontier/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/frontier/deep.png, foam: tiles/frontier/foam.png }
-      - { id: sand, types: [beach, sand, shore, desert, dunes], category: ground, tiles: tiles/frontier/sand.png, texture: true, bank: tiles/frontier/bank-sand.png }
+      - { id: sand, types: [beach, sand, shore, desert, dunes], category: ground, tiles: tiles/frontier/sand.png, texture: true, bank: tiles/frontier/bank-sand.png, scatter: [ { file: tiles/frontier/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/frontier/tufts.png, variants: 8, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow, scrub]
         category: ground
@@ -137,10 +137,17 @@ tile_maps:
         texture: true
         bank: tiles/frontier/bank.png
         rim: tiles/frontier/rim-grass.png
+        scatter:
+          - { file: tiles/frontier/tufts.png, variants: 8, count: 4, chance: 0.4 }
+          - { file: tiles/frontier/blooms.png, variants: 9, kinds: 3, count: 9, clump: { size: 3, chance: 0.16 } }
+          - { file: tiles/frontier/blooms.png, variants: 9, kinds: 3, count: 2, chance: 0.06 }
+          - { file: tiles/frontier/caps.png, variants: 6, kinds: 2, count: 9, chance: 0.012, spread: 70, ring: true }
         cover:
-          - { file: tiles/frontier/bush.png, category: plants, chance: 0.05, stray: 8 }
-          - { file: tiles/frontier/trees.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.02, shadow: cast, stray: 6 }
+          - { file: tiles/frontier/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.05, stray: 8 }
+          - { file: tiles/frontier/trees.png, category: plants, tags: [trees], variants: 9, kinds: 3, frames: 4, chance: 0.02, shadow: cast, stray: 6 }
           - { file: tiles/frontier/boulders.png, category: rocks, tags: [stone], variants: 3, chance: 0.06, shadow: cast, stray: 6 }
+          - { file: tiles/frontier/trees.png, category: plants, tags: [trees], variants: 9, kinds: 3, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }
+          - { file: tiles/frontier/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, stray: 8 }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/frontier/hills.png, variants: 3, chance: 0.8, stray: 6, soft: 30, depth: tiles/frontier/hills-depth.png } ] }
       - id: forest
         types: [forest, wood, woods]
@@ -150,13 +157,16 @@ tile_maps:
         texture: true
         bank: tiles/frontier/bank.png
         rim: tiles/frontier/rim-forest.png
-        cover: [ { file: tiles/frontier/trees.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ]
+        scatter:
+          - { file: tiles/frontier/caps.png, variants: 6, kinds: 2, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }
+          - { file: tiles/frontier/caps.png, variants: 6, kinds: 2, count: 9, chance: 0.04, spread: 70, ring: true }
+        cover: [ { file: tiles/frontier/trees.png, variants: 9, kinds: 3, frames: 4, chance: 0.88, shadow: cast, between: true, stray: 3 }, { file: tiles/frontier/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ]
       - { id: salt, types: [ice, snow, salt, flats, dry-lake], category: ground, tiles: tiles/frontier/salt.png, texture: true }
       - { id: mesa, types: [badlands, cliffs, mesa, canyon], category: rocks, tags: [stone], on: grass, cover: [ { file: tiles/frontier/mesas.png, variants: 2, group: true, shadow: cast, depth: tiles/frontier/mesas-depth.png }, { file: tiles/frontier/butte.png, variants: 2, shadow: cast, depth: tiles/frontier/butte-depth.png, stray: 3 } ] }
       - { id: crystals, types: [crystal, crystals, mine], category: rocks, tags: [crystal], on: grass, cover: [ { file: tiles/frontier/crystals.png, variants: 2, shadow: cast, light: [[0, -10, 46]], flame: { colour: "#a884ff", strength: 70 } } ] }
       - { id: farm, types: [farmland, farm, vaporator, vaporators], category: objects, tags: [farm, metal], on: sand, cover: [ { file: tiles/frontier/spires.png, shadow: cast, depth: tiles/frontier/spires-depth.png, stray: 5 } ] }
       - { id: wreck, types: [ruins, ruin, wreck, wreckage], category: vehicles, tags: [ruined, spaceship, metal], on: sand, cover: [ { file: tiles/frontier/wreck.png, landmark: true, shadow: cast, depth: tiles/frontier/wreck-depth.png }, { file: tiles/frontier/hulk.png, shadow: cast, depth: tiles/frontier/hulk-depth.png } ] }
-      - { id: village, types: [village, hamlet, settlement, homestead], category: homes, tags: [village], on: sand, cover: [ { file: tiles/frontier/domes.png, variants: 5, shadow: cast, depth: tiles/frontier/domes-depth.png, stray: 2, light: [[0, -5, 40]] } ] }
+      - { id: village, types: [village, hamlet, settlement, homestead], category: homes, tags: [village], on: sand, cover: [ { file: tiles/frontier/domes.png, variants: 11, shadow: cast, depth: tiles/frontier/domes-depth.png, stray: 2, light: [[0, -5, 40]] } ] }
       - id: rock
         types: [mountain, mountains, peak, rock]
         category: rocks
@@ -164,13 +174,17 @@ tile_maps:
         tiles: tiles/frontier/rock.png
         texture: true
         cliff: tiles/frontier/cliff.png
+        scatter:
+          - { file: tiles/frontier/pebbles.png, variants: 4, count: 3, chance: 0.3 }
         cover:
           - { file: tiles/frontier/peaks.png, variants: 3, shadow: cast, depth: tiles/frontier/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/frontier/crags.png, variants: 3, shadow: cast, depth: tiles/frontier/crags-depth.png, between: true, soft: 25 }
-      - { id: paving, types: [paving, plaza, square], category: ground, tags: [paved], tiles: tiles/frontier/paving.png, texture: true, straight: true, bank: tiles/frontier/quay.png, rim: tiles/frontier/kerb.png, cover: [ { file: tiles/frontier/domes.png, variants: 5, chance: 0.08, shadow: cast, depth: tiles/frontier/domes-depth.png } ] }
+      - { id: paving, types: [paving, plaza, square], category: ground, tags: [paved], tiles: tiles/frontier/paving.png, texture: true, straight: true, bank: tiles/frontier/quay.png, rim: tiles/frontier/kerb.png, cover: [ { file: tiles/frontier/domes.png, variants: 11, chance: 0.08, shadow: cast, depth: tiles/frontier/domes-depth.png } ] }
       - { id: city, types: [city, town, market, colony], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/frontier/blocks.png, variants: 6, shadow: cast, depth: tiles/frontier/blocks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: port, types: [harbour, port, spaceport, starport, landing], category: buildings, tags: [air, entrance], on: paving, cover: [ { file: tiles/frontier/port.png, landmark: true, shadow: cast, depth: tiles/frontier/port-depth.png }, { file: tiles/frontier/pad.png, shadow: cast, depth: tiles/frontier/pad-depth.png } ] }
       - { id: base, types: [castle, base, fort, garrison, outpost], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/base.png, landmark: true, shadow: cast, depth: tiles/frontier/base-depth.png, light: [[0, -18, 60]] }, { file: tiles/frontier/post.png, shadow: cast, depth: tiles/frontier/post-depth.png, light: [[0, -18, 60]] } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/frontier/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/frontier/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 8 } ] }
     ways:
       - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
@@ -207,7 +221,7 @@ tile_maps:
     ground:
       - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], category: water, tiles: tiles/neon-city/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/neon-city/deep.png, foam: tiles/neon-city/foam.png }
       - { id: waste, types: [beach, sand, shore, desert, wasteland, hills, hill, plains, plain, field, rock, mountain, mountains], category: ground, tiles: tiles/neon-city/waste.png, texture: true, bank: tiles/neon-city/bank.png, rim: tiles/neon-city/rim.png }
-      - { id: park, types: [grass, meadow, forest, wood, woods, park, garden], category: plants, tags: [trees], tiles: tiles/neon-city/grass.png, texture: true, bank: tiles/neon-city/bank.png, cover: [ { file: tiles/neon-city/trees.png, variants: 2, frames: 4, chance: 0.75, shadow: cast, stray: 5 } ] }
+      - { id: park, types: [grass, meadow, forest, wood, woods, park, garden], category: plants, tags: [trees], tiles: tiles/neon-city/grass.png, texture: true, bank: tiles/neon-city/bank.png, scatter: [ { file: tiles/neon-city/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/neon-city/blooms.png, variants: 9, kinds: 3, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/neon-city/blooms.png, variants: 9, kinds: 3, count: 2, chance: 0.06 } ], cover: [ { file: tiles/neon-city/trees.png, variants: 8, kinds: 4, frames: 4, chance: 0.75, shadow: cast, stray: 5 } ] }
       - id: paving
         types: [plaza, square, paving, parking]
         category: ground
@@ -226,6 +240,7 @@ tile_maps:
       - { id: corp, types: [tower, hall, palace, government, corporation, corp], category: buildings, tags: [city, trade], on: paving, cover: [ { file: tiles/neon-city/corp.png, landmark: true, shadow: cast, depth: tiles/neon-city/corp-depth.png, light: [[0, -16, 90]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } }, { file: tiles/neon-city/towers.png, variants: 6, shadow: cast, depth: tiles/neon-city/towers-depth.png, light: [[0, -4, 46]], flame: { colour: "#5fd8f0", strength: 55, flicker: 0 } } ] }
       - { id: pad, types: [port, pad, landing, airport], category: objects, tags: [air], on: paving, cover: [ { file: tiles/neon-city/pad.png, shadow: cast, depth: tiles/neon-city/pad-depth.png, light: [[0, -10, 44]], flame: { colour: "#f8d048", strength: 45, flicker: 10 } } ] }
       - { id: works, types: [docks, factory, works, industry, plant], category: buildings, tags: [industry], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: cast, depth: tiles/neon-city/works-depth.png, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -62]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: park, scatter: [ { file: tiles/neon-city/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
     ways:
       - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
       - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
@@ -272,15 +287,15 @@ tile_maps:
           - { file: tiles/cloud-colony/puffs.png, depth: tiles/cloud-colony/puffs-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.14, stray: 8, soft: 20 }
           - { file: tiles/cloud-colony/wisps.png, depth: tiles/cloud-colony/wisps-depth.png, category: objects, tags: [clouds], variants: 3, chance: 0.2, stray: 10, soft: 20 }
       - { id: water, types: [lake, river, pond, stream, pool], category: water, tiles: tiles/cloud-colony/water.png, texture: true, frames: 4, bank: tiles/cloud-colony/fall.png }
-      - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/cloud-colony/sand.png, texture: true, bank: tiles/cloud-colony/under-sand.png, cliff: tiles/cloud-colony/lip.png }
-      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, park, garden], category: ground, tiles: tiles/cloud-colony/grass.png, texture: true, bank: tiles/cloud-colony/under-green.png, cliff: tiles/cloud-colony/lip.png, rim: tiles/cloud-colony/rim-grass.png, cover: [ { file: tiles/cloud-colony/bush.png, depth: tiles/cloud-colony/bush-depth.png, category: plants, chance: 0.08, stray: 8 }, { file: tiles/cloud-colony/trees.png, depth: tiles/cloud-colony/trees-depth.png, category: plants, tags: [trees], variants: 3, frames: 4, chance: 0.08, shadow: cast, stray: 6 } ] }
+      - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/cloud-colony/sand.png, texture: true, bank: tiles/cloud-colony/under-sand.png, cliff: tiles/cloud-colony/lip.png, scatter: [ { file: tiles/cloud-colony/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/cloud-colony/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, meadow, park, garden], category: ground, tiles: tiles/cloud-colony/grass.png, texture: true, bank: tiles/cloud-colony/under-green.png, cliff: tiles/cloud-colony/lip.png, rim: tiles/cloud-colony/rim-grass.png, scatter: [ { file: tiles/cloud-colony/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/cloud-colony/blooms.png, variants: 12, kinds: 4, count: 9, clump: { size: 3, chance: 0.16 } }, { file: tiles/cloud-colony/blooms.png, variants: 12, kinds: 4, count: 2, chance: 0.06 }, { file: tiles/cloud-colony/caps.png, variants: 6, kinds: 2, count: 9, chance: 0.012, spread: 70, ring: true } ], cover: [ { file: tiles/cloud-colony/bush.png, variants: 10, kinds: 5, depth: tiles/cloud-colony/bush-depth.png, category: plants, chance: 0.08, stray: 8 }, { file: tiles/cloud-colony/trees.png, depth: tiles/cloud-colony/trees-depth.png, category: plants, tags: [trees], variants: 12, kinds: 4, frames: 4, chance: 0.08, shadow: cast, stray: 6 }, { file: tiles/cloud-colony/trees.png, category: plants, tags: [trees], depth: tiles/cloud-colony/trees-depth.png, variants: 12, kinds: 4, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, shadow: cast, stray: 6 }, { file: tiles/cloud-colony/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.4, clump: { size: 4, chance: 0.12 }, depth: tiles/cloud-colony/bush-depth.png, stray: 8 } ] }
       - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/cloud-colony/hills.png, depth: tiles/cloud-colony/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
-      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/cloud-colony/forest.png, texture: true, bank: tiles/cloud-colony/under-green.png, cliff: tiles/cloud-colony/lip.png, rim: tiles/cloud-colony/rim-forest.png, cover: [ { file: tiles/cloud-colony/trees.png, depth: tiles/cloud-colony/trees-depth.png, variants: 3, frames: 4, shadow: cast, between: true, stray: 3 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/cloud-colony/forest.png, texture: true, bank: tiles/cloud-colony/under-green.png, cliff: tiles/cloud-colony/lip.png, rim: tiles/cloud-colony/rim-forest.png, scatter: [ { file: tiles/cloud-colony/caps.png, variants: 6, kinds: 2, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }, { file: tiles/cloud-colony/caps.png, variants: 6, kinds: 2, count: 9, chance: 0.04, spread: 70, ring: true } ], cover: [ { file: tiles/cloud-colony/trees.png, depth: tiles/cloud-colony/trees-depth.png, variants: 12, kinds: 4, frames: 4, shadow: cast, between: true, stray: 3 }, { file: tiles/cloud-colony/undergrowth.png, category: plants, tags: [trees], variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
       - { id: thunderhead, types: [thunderhead, column], category: ground, tags: [air, clouds], on: cloud, cover: [ { file: tiles/cloud-colony/columns.png, depth: tiles/cloud-colony/columns-depth.png, category: objects, variants: 3, soft: 20 } ] }
-      - { id: rock, types: [mountain, mountains, peak, rock, asteroid], category: rocks, tags: [stone], tiles: tiles/cloud-colony/rock.png, texture: true, bank: tiles/cloud-colony/hang.png, cliff: tiles/cloud-colony/cliff.png, cover: [ { file: tiles/cloud-colony/peaks.png, depth: tiles/cloud-colony/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/cloud-colony/crags.png, depth: tiles/cloud-colony/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: rock, types: [mountain, mountains, peak, rock, asteroid], category: rocks, tags: [stone], tiles: tiles/cloud-colony/rock.png, texture: true, bank: tiles/cloud-colony/hang.png, cliff: tiles/cloud-colony/cliff.png, scatter: [ { file: tiles/cloud-colony/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/cloud-colony/peaks.png, depth: tiles/cloud-colony/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/cloud-colony/crags.png, depth: tiles/cloud-colony/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
       - { id: grating, types: [mine, grating, factory, works, refinery], category: buildings, tags: [industry], tiles: tiles/cloud-colony/grating.png, texture: true, straight: true, bank: tiles/cloud-colony/under.png, cliff: tiles/cloud-colony/kerb.png, rim: tiles/cloud-colony/kerb.png, cover: [ { file: tiles/cloud-colony/refinery.png, depth: tiles/cloud-colony/refinery-depth.png, frames: 4, landmark: true, shadow: cast, light: [[36, -76, 60]], flame: { colour: "#ffa040", strength: 60, flicker: 25 } }, { file: tiles/cloud-colony/tank.png, depth: tiles/cloud-colony/tank-depth.png, shadow: cast, light: [[0, -4, 40]] } ] }
       - { id: deck, types: [paving, plaza, square, street, market, floor, deck, platform], category: ground, tags: [paved], tiles: tiles/cloud-colony/deck.png, texture: true, straight: true, bank: tiles/cloud-colony/under.png, cliff: tiles/cloud-colony/kerb.png, rim: tiles/cloud-colony/kerb.png }
-      - { id: homes, types: [village, hamlet, settlement, home, house, colony, habitat], category: homes, tags: [future], on: deck, cover: [ { file: tiles/cloud-colony/pods.png, depth: tiles/cloud-colony/pods-depth.png, variants: 8, shadow: cast, light: [[0, -6, 44]] } ] }
+      - { id: homes, types: [village, hamlet, settlement, home, house, colony, habitat], category: homes, tags: [future], on: deck, cover: [ { file: tiles/cloud-colony/pods.png, depth: tiles/cloud-colony/pods-depth.png, variants: 14, shadow: cast, light: [[0, -6, 44]] } ] }
       - { id: city, types: [city, town, shop, inn, tavern, office], category: buildings, tags: [city, future], on: deck, cover: [ { file: tiles/cloud-colony/towers.png, depth: tiles/cloud-colony/towers-depth.png, variants: 3, shadow: cast, light: [[0, -30, 60]] } ] }
       - { id: capital, types: [hall, palace, temple, castle, tower, capital, headquarters], category: buildings, tags: [city, future], on: deck, cover: [ { file: tiles/cloud-colony/spire.png, depth: tiles/cloud-colony/spire-depth.png, landmark: true, shadow: cast, light: [[0, -46, 90]] }, { file: tiles/cloud-colony/towers.png, depth: tiles/cloud-colony/towers-depth.png, variants: 3, shadow: cast, light: [[0, -30, 60]] } ] }
       - { id: biodome, types: [farm, biodome, dome, greenhouse, hydroponics], category: buildings, tags: [food, future], on: deck, cover: [ { file: tiles/cloud-colony/biodome.png, depth: tiles/cloud-colony/biodome-depth.png, landmark: true, shadow: cast, light: [[0, -26, 90]] }, { file: tiles/cloud-colony/greenhouse.png, depth: tiles/cloud-colony/greenhouse-depth.png, shadow: cast, light: [[0, -14, 50]] } ] }
@@ -289,6 +304,8 @@ tile_maps:
       - { id: reactor, types: [reactor, generator, power, portal, gate], category: objects, tags: [machines, magic], on: deck, cover: [ { file: tiles/cloud-colony/reactor.png, depth: tiles/cloud-colony/reactor-depth.png, frames: 4, shadow: cast, light: [[0, -28, 60]], flame: { colour: "#8ae8f0", strength: 60, flicker: 10 } } ] }
       - { id: aerostat, types: [aerostat, balloon, island, islands, islet, station], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/aerostat.png, depth: tiles/cloud-colony/aerostat-depth.png, landmark: true, light: [[0, -20, 80]] }, { file: tiles/cloud-colony/aerostat-small.png, depth: tiles/cloud-colony/aerostat-small-depth.png, light: [[0, -10, 44]] } ] }
       - { id: ship, types: [ship, ships, shuttle, skiff, airship], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/flyer.png, depth: tiles/cloud-colony/flyer-depth.png, frames: 2, light: [[-26, -10, 30]] } ] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/cloud-colony/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/cloud-colony/bush.png, variants: 10, kinds: 5, depth: tiles/cloud-colony/bush-depth.png, category: plants, chance: 0.85, stray: 8 } ] }
     ways:
       - { id: tube, types: [tube, rail, railway, train, tram], joins: [deck, city, homes, capital, pad], tiles: tiles/cloud-colony/tube.png, rim: tiles/cloud-colony/tube-rim.png, width: 12 }
       - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13, wide: true }
