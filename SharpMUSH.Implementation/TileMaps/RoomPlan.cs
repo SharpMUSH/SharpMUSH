@@ -81,6 +81,9 @@ public sealed class RoomPlan
 	private readonly IReadOnlyDictionary<string, string> _legend;
 	private readonly string _built;
 
+	/// <summary>Whether the face of an indoor wall hides more than half of the place south of it.</summary>
+	private readonly bool _tall;
+
 	/// <summary>The type of the rooms that stand on the land around the map.</summary>
 	private readonly string _open;
 
@@ -98,6 +101,8 @@ public sealed class RoomPlan
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
 		_built = set.Code(_spec.Room, null) is >= 0 and var code && code < set.Grounds.Count ? Word(set.Spec.Grounds[code]) : _spec.Room;
 		_open = Ground(ground => ground.Types.Contains(_spec.Around[0])) ?? _spec.Around[0];
+		_tall = _spec.Indoors && set.Code(_spec.Around[0], null) is >= 0 and var wall && wall < set.Grounds.Count
+			&& set.Layers[set.Grounds[wall].Layer].Cliff is { } face && face.Height * 2 > set.Side;
 
 		var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 		foreach (var room in map.Rooms.DistinctBy(room => room.Id).OrderBy(room => CompassPlaces.Number(room.Id)))
@@ -151,7 +156,7 @@ public sealed class RoomPlan
 	/// of the places along its south side, so that a store room or a library is not full from wall to wall. In a set with doors
 	/// nothing stands in a corridor either.
 	/// </summary>
-	public bool Cleared(int x, int y) => _spec.Indoors && _spec.Door is not null && _streets.Contains((x, y)) || _spec.Indoors && Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) is { } room
+	public bool Cleared(int x, int y) => _spec.Indoors && _spec.Door is not null && Corridor(x, y) || _spec.Indoors && Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) is { } room
 		&& (_streets.Contains((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5) && !(room.Own is not null && OwnAt(room) == (x, y));
 
 	/// <summary>The room whose south-west corner a place is.</summary>
@@ -321,13 +326,20 @@ public sealed class RoomPlan
 		if (Near(x, y).FirstOrDefault(room => room.Own is not null && OwnAt(room) == (x, y))?.Own is { } own) return own;
 		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
 		if (Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) is { } room) return room.Land;
-		if (_streets.Contains((x, y))) return _spec.Exit;
+		if (Corridor(x, y)) return _spec.Exit;
 		if (_spec.Around.Count == 1) return _spec.Around[0];
 		for (var dy = -1; dy <= 1; dy++)
 			for (var dx = -1; dx <= 1; dx++)
-				if (_streets.Contains((x + dx, y + dy)) || Near(x + dx, y + dy).Any(other => !_outdoors.Contains(other.Land) && other.Holds(x + dx, y + dy, 1))) return _spec.Around[0];
+				if (Corridor(x + dx, y + dy) || Near(x + dx, y + dy).Any(other => !_outdoors.Contains(other.Land) && other.Holds(x + dx, y + dy, 1))) return _spec.Around[0];
 		return _spec.Around[1];
 	}
+
+	/// <summary>
+	/// Whether a place is part of a corridor. One that runs across the screen is two places high where the walls are tall: the face
+	/// of the wall takes most of the upper one, so the floor that shows is level with the middle of the rooms and with the paths outside.
+	/// </summary>
+	private bool Corridor(int x, int y) => _streets.Contains((x, y))
+		|| _tall && _streets.Contains((x, y - 1)) && !_paths.Contains((x, y - 1)) && (_streets.Contains((x - 1, y - 1)) || _streets.Contains((x + 1, y - 1)));
 
 	/// <summary>
 	/// The land at a place no street crosses: that of the room it is nearest to. Between two, built ground comes before

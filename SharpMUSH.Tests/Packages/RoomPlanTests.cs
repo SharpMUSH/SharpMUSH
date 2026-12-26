@@ -289,6 +289,21 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	[Arguments(12, true)]
+	[Arguments(8, false)]
+	public async Task ACorridorBelowATallWallIsTwoPlacesHigh(int face, bool tall)
+	{
+		var set = await TileMapFixture.WalledAsync(face);
+		// Two rooms side by side, one to the north of the first, and one in the garden to the east.
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (0, 1, 0, null), (2, 0, 0, "grass")], (0, 1), (0, 2), (1, 3)));
+
+		await Assert.That((plan.At(2, 0).Type, plan.At(2, 1).Type, plan.At(2, 2).Type, plan.At(2, -1).Type)).IsEqualTo(("mountain", tall ? "mountain" : "wall", "wall", "wall"));
+		await Assert.That(plan.At(Cell + 2, 1).Type).IsEqualTo(tall ? "mountain" : "wall").Because("the way out to the garden is as high");
+		await Assert.That((plan.At(Cell + 3, 0).Type, plan.At(Cell + 3, 1).Type)).IsEqualTo(("road", "grass")).Because("the path outside is one place high");
+		await Assert.That((plan.At(1, 2).Type, plan.At(-1, 2).Type)).IsEqualTo(("wall", "wall")).Because("a corridor that runs north is one place wide");
+	}
+
+	[Test]
 	public async Task RoomsOutsideTheBuildingHaveNoWallsAndAPathBetweenThem()
 	{
 		var plan = Plan(await SetAsync(indoors: true), Map([(0, 0, 0, null), (2, 0, 0, "grass"), (3, 0, 0, "grass")], (0, 1), (1, 2)));
