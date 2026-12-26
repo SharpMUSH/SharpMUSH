@@ -1285,6 +1285,84 @@ public class MapPlanTests
 		return [.. map.Exits.Select(exit => $"{Name(exit.Source)} {exit.Name} {Name(exit.Destination)}")];
 	}
 
+	private static readonly MadeRooms House = new(
+		[
+			new(1, 0, 0, MadeRoomPart.Entrance, "corridor"),
+			new(1, 1, 0, MadeRoomPart.Room, "kitchen") { Width = 2, Height = 2 },
+			new(2, 0, 0, MadeRoomPart.Room, "inside"),
+			new(1, 0, 1, MadeRoomPart.Stairs, "corridor"),
+		],
+		[new(0, 1, 0, 1, 0), new(1, 2, 0, -1, 0), new(2, 0, -1, 0, 0), new(0, 3, 0, 0, 1)],
+		[new(0, 0, 0)]);
+
+	[Test]
+	public async Task AMadeBuildingIsDugAndJoinedToTheRoomBesideIt()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+
+		var keys = plan.DigMade(Drawn(plan), House, ["Hall", "Kitchen", "Pantry", "Landing"]);
+
+		await Assert.That(Exits(plan)).IsEquivalentTo(["Quay East Hall", "Hall West Quay", "Hall North Kitchen", "Kitchen South Hall", "Hall East Pantry", "Pantry West Hall",
+			"Hall Up Landing", "Landing Down Hall", "Kitchen Pantry Pantry", "Pantry North Kitchen"]).Because("a room has one exit called South, so the second one is called after the room it leads to");
+		var rooms = keys.Select(key => plan.Preview().Rooms.Single(room => room.Id == key)).ToList();
+		await Assert.That(rooms.Select(room => (room.Environment, room.Landmark))).IsEquivalentTo([("corridor", null), ("inside", "kitchen"), ("inside", null), ("corridor", (string?)null)]);
+		await Assert.That(rooms[1].Position).IsEquivalentTo([1d, 1, 0]);
+		await Assert.That(rooms[1].Size).IsEquivalentTo([2d, 2]);
+		await Assert.That(plan.Builds).IsEqualTo(4 + 10);
+	}
+
+	[Test]
+	public async Task RoomsMadeOnACompassMapArePlacedByTheirExits()
+	{
+		var plan = new MapPlan(Compass(Room("#10", "Quay", null)));
+		var tool = new MapRoomsTool { Recipe = new(5) { Kind = RoomKinds.Building, Floors = 2 } };
+		tool.Show(plan, Drawn(plan), 0);
+
+		var made = tool.Make(plan, 0, room => room.Type);
+
+		await Assert.That(made!.Alone).IsFalse();
+		await Assert.That(plan.Preview().Rooms.All(room => room.Position is null && room.Size is null)).IsTrue();
+		await Assert.That(Drawn(plan).Rooms.Values.All(room => room is { Placed: true, Outside: false })).IsTrue();
+		await Assert.That(Drawn(plan).Rooms.Values.Select(Drawn(plan).Spot).Distinct().Count()).IsEqualTo(made.Rooms + 1);
+	}
+
+	[Test]
+	public async Task MakingATownAgainReplacesItAndLeavesOtherRooms()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]) with { Environment = "city" }));
+		var tool = new MapRoomsTool { Recipe = new(5) { Shops = 3 }, Streets = "High Street, bad=name, Mill Lane" };
+		tool.Show(plan, Drawn(plan), 0);
+		await Assert.That((tool.Area.X, tool.Area.Places.Contains((0, 0)))).IsEqualTo((1, false)).Because("the area starts beside the rooms there are");
+
+		tool.Make(plan, 0, room => room.Type);
+		var names = plan.Preview().Rooms.Select(room => room.Name).ToList();
+		await Assert.That(names).Contains("Quay").And.Contains("High Street").And.Contains("shop 3").And.DoesNotContain("bad=name");
+		var other = plan.Dig("Boathouse", -1, 0, 0, "#10", "West;w", "East;e");
+
+		tool.Recipe = tool.Recipe with { Shops = 0, Homes = 0 };
+		var made = tool.Make(plan, 0, room => room.Type)!;
+		await Assert.That(plan.Preview().Rooms.Count).IsEqualTo(made.Rooms + 2);
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Name)).DoesNotContain("shop 1");
+		await Assert.That(plan.NoWayIn()).IsEmpty();
+
+		tool.TakeOut(plan);
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Id)).IsEquivalentTo(["#10", other]);
+	}
+
+	[Test]
+	public async Task RoomsMadeAwayFromTheOthersAreReportedAsAlone()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var tool = new MapRoomsTool();
+		tool.Show(plan, Drawn(plan), 0);
+		tool.Move(new(MapSpaces.Square, 5, 5, 6, 6));
+		await Assert.That(tool.Make(plan, 0, room => room.Type)!.Alone).IsTrue();
+		tool.TakeOut(plan);
+		tool.Move(new(MapSpaces.Square, 0, 0, 1, 1));
+		tool.Recipe = tool.Recipe with { Kind = RoomKinds.Building };
+		await Assert.That(tool.Make(plan, 0, room => room.Type)).IsNull().Because("the only cell has a room");
+	}
+
 	[Test]
 	public async Task ALineOfCellsDigsARoomOnEachAndJoinsItToTheOneBefore()
 	{

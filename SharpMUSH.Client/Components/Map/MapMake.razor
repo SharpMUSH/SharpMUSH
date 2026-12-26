@@ -1,0 +1,239 @@
+@using System.Globalization
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The form that makes a town or a building on a map of rooms. The rooms and exits are added to the plan. While they are in the plan,
+   changing a setting makes them again. *@
+<h3 id="map-make-title" class="map-builder-title">@Loc["NavMapMakeTitle"]</h3>
+<p class="map-note">@Loc["NavMapMakeNote"]</p>
+@if (!Tool.Open)
+{
+    <div class="map-builder-row">
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.LocationCity" OnClick="ToggleAsync">@Loc["NavMapLandStart"]</MudButton>
+    </div>
+}
+else
+{
+    var problem = RoomMaker.Problem(Recipe, Tool.Area);
+    <div id="map-make-body" class="map-land">
+        <MudSelect T="string" Value="Recipe.Kind" ValueChanged="kind => SetAsync(Recipe with { Kind = kind })" Label="@Loc["NavMapLandKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var kind in RoomKinds.All)
+            {
+                <MudSelectItem T="string" Value="kind">@Loc[$"NavMapMakeKind{kind}"]</MudSelectItem>
+            }
+        </MudSelect>
+
+        <h4 class="map-builder-subtitle">@Loc["NavMapLandArea"]</h4>
+        <div class="map-builder-row map-land-numbers">
+            @Number("x", Tool.Area.X, x => Tool.Area with { X = x })
+            @Number("y", Tool.Area.Y, y => Tool.Area with { Y = y })
+            @Number(Loc["NavMapWidth"], Tool.Area.Width, width => Tool.Area with { Width = Math.Max(1, width) })
+            @Number(Loc["NavMapHeight"], Tool.Area.Height, height => Tool.Area with { Height = Math.Max(1, height) })
+        </div>
+        <div class="map-builder-row">
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="PickAsync">@Loc["NavMapLandChoose"]</MudButton>
+        </div>
+        <p class="@(problem is null ? "map-note" : "map-builder-warning")">@Room(problem)</p>
+
+        <h4 class="map-builder-subtitle">@Loc["NavMapLandWhat"]</h4>
+        @if (Town)
+        {
+            <MudSelect T="string" Value="Recipe.Shape" ValueChanged="shape => SetAsync(Recipe with { Shape = shape })" Label="@Loc["NavMapMakeShape"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var shape in TownShapes.All)
+                {
+                    <MudSelectItem T="string" Value="shape">@Loc[$"NavMapMakeShape{shape}"]</MudSelectItem>
+                }
+            </MudSelect>
+            <MudTextField T="string" Value="Tool.Streets" ValueChanged="NameStreetsAsync" Label="@Loc["NavMapMakeStreets"]" HelperText="@Loc["NavMapMakeStreetsHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <fieldset class="map-make-choices">
+                <legend>@Loc["NavMapMakeSpecial"]</legend>
+                @foreach (var building in RoomMaker.TownBuildings)
+                {
+                    <MudCheckBox T="bool" Value="Recipe.Buildings.Contains(building)" ValueChanged="wanted => BuildAsync(building, wanted)" Label="@Name(building, true)" Dense="true" />
+                }
+            </fieldset>
+            @Slider("NavMapMakeShops", "shops", Recipe.Shops, value => Recipe with { Shops = value }, RoomRecipe.MostShops)
+            @Slider("NavMapMakeHomes", "homes", Recipe.Homes, value => Recipe with { Homes = value }, 100)
+        }
+        else
+        {
+            <div class="map-builder-row">
+                <MudSelect T="string" Value="Recipe.Building" ValueChanged="building => SetAsync(Recipe with { Building = building })" Label="@Loc["NavMapMakeBuilding"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var building in RoomMaker.BuildingTypes)
+                    {
+                        <MudSelectItem T="string" Value="building">@(building == "prison" ? Loc["NavMapMadePrison"] : Name(building, false))</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudNumericField T="int" Value="Recipe.Floors" ValueChanged="floors => SetAsync(Recipe with { Floors = floors })" Min="1" Max="RoomRecipe.MostFloors" Label="@Loc["NavMapMakeFloors"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </div>
+            <MudCheckBox T="bool" Value="Recipe.Cellar" ValueChanged="cellar => SetAsync(Recipe with { Cellar = cellar })" Label="@Loc["NavMapMakeCellar"]" Dense="true" />
+        }
+        <div class="map-builder-row">
+            <MudNumericField T="int" Value="Recipe.Seed" ValueChanged="seed => SetAsync(Recipe with { Seed = seed })" Min="0" Max="LandRecipe.MostSeed"
+                             Label="@Loc["NavMapLandSeed"]" HelperText="@Loc["NavMapMakeSeedNote"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Casino" Disabled="@(problem is not null)" OnClick="AnotherAsync">@Loc["NavMapLandAnother"]</MudButton>
+        </div>
+        <div class="map-builder-row">
+            @if (InPlan)
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="TakeOutAsync">@Loc["NavMapLandTakeOut"]</MudButton>
+            }
+            else
+            {
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(problem is not null)" OnClick="MakeAsync">@Loc[Town ? "NavMapMakeTown" : "NavMapMakeOneBuilding"]</MudButton>
+            }
+            <MudButton Variant="Variant.Outlined" OnClick="ToggleAsync">@Loc["NavMapPaletteClose"]</MudButton>
+        </div>
+        <p class="@(_full || InPlan && _made is { Alone: true } ? "map-builder-warning" : "map-note")" role="status">@Said()</p>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+    [Parameter, EditorRequired] public MapRoomsTool Tool { get; set; } = default!;
+
+    /// <summary>The map as the plan will leave it.</summary>
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+
+    [Parameter] public int Level { get; set; }
+
+    /// <summary>The tile sets of the game, to see whether the level's set draws rooms inside a building.</summary>
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+
+    /// <summary>Raised when the area changes, or when choosing its corners starts or stops.</summary>
+    [Parameter] public EventCallback OnArea { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private MadeCount? _made;
+
+    /// <summary>The last try found no free cell for the first room.</summary>
+    private bool _full;
+
+    private RoomRecipe Recipe => Tool.Recipe;
+    private bool Town => Recipe.Kind == RoomKinds.Town;
+    private bool InPlan => Tool.IsIn(Plan);
+
+    /// <summary>The number of cells of the area, or why nothing can be made on it.</summary>
+    private string Room(RoomAreaProblem? problem) => problem switch
+    {
+        RoomAreaProblem.TooLarge => Loc["NavMapMakeTooLarge", Count(Tool.Area.Count), RoomMaker.MostCells, RoomMaker.MostSide],
+        RoomAreaProblem.TooSmall => Loc["NavMapMakeTooSmall", RoomMaker.LeastTown],
+        RoomAreaProblem.TooManyRooms => Loc["NavMapMakeTooMany", Recipe.Floors, Count(Tool.Area.Count * Recipe.Floors), RoomMaker.MostRooms],
+        _ => Loc["NavMapMakeCells", Count(Tool.Area.Count)],
+    };
+
+    private static string Count(long count) => count.ToString("N0", CultureInfo.CurrentCulture);
+
+    private string? Said() => _full ? Loc["NavMapMakeFull"].Value
+        : !InPlan || _made is not { } made ? null
+        : made.Alone ? $"{Loc["NavMapMakeMade", made.Rooms, made.Exits]} {Loc["NavMapMakeAlone"]}"
+        : Loc["NavMapMakeMade", made.Rooms, made.Exits].Value;
+
+    /// <summary>The name a made room gets.</summary>
+    private string Name(MadeRoom room) => room.Part switch
+    {
+        MadeRoomPart.Square => Loc["NavMapMadeSquare"],
+        MadeRoomPart.Street => Loc["NavMapMadeStreet"],
+        MadeRoomPart.Entrance => Loc["NavMapMadeEntrance"],
+        MadeRoomPart.Corridor => Loc["NavMapMadeCorridor"],
+        MadeRoomPart.Stairs => Loc["NavMapMadeStairs"],
+        _ => Name(room.Type, Town),
+    };
+
+    private string Name(string type, bool town) => type switch
+    {
+        "hall" when town => Loc["NavMapMadeTownHall"],
+        "inside" => Loc["NavMapMadeRoom"],
+        "prison" => Loc["NavMapMadeCell"],
+        _ => Loc[$"NavMapMade{type}"],
+    };
+
+    private RenderFragment Number(string label, int value, Func<int, LandArea> moved) => __builder =>
+    {
+        <MudNumericField T="int" Value="value" ValueChanged="next => MoveAsync(moved(next))" Label="@label" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    };
+
+    /// <summary>Shows the number while a slider is dragged. The rooms are made when the slider is released.</summary>
+    private RenderFragment Slider(string label, string name, int value, Func<int, RoomRecipe> changed, int most) => __builder =>
+    {
+        <label class="map-palette-slider">
+            <span>@Loc[label]</span>
+            <input type="range" name="@($"make-{name}")" min="0" max="@most" step="1" value="@value" @oninput="change => Tool.Recipe = changed(Value(change))"
+                   @onchange="change => SetAsync(changed(Value(change)))" />
+            <output>@value.ToString(CultureInfo.CurrentCulture)</output>
+        </label>
+    };
+
+    private static int Value(ChangeEventArgs change) => int.TryParse(change.Value?.ToString(), CultureInfo.InvariantCulture, out var value) ? value : 0;
+
+    private async Task ToggleAsync()
+    {
+        if (Tool.Open) Tool.Hide();
+        else
+        {
+            var first = Tool.Streets.Length == 0;
+            Tool.Show(Plan, Layout, Level);
+            if (first)
+            {
+                Tool.Streets = Loc["NavMapMakeStreetsList"];
+                // A tile set that draws the inside of a building has no pictures for a town.
+                if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && set.Grounds.Any(ground => ground.AroundRooms))
+                    Tool.Recipe = Recipe with { Kind = RoomKinds.Building };
+            }
+        }
+
+        await OnArea.InvokeAsync();
+    }
+
+    private Task PickAsync()
+    {
+        Tool.Pick();
+        return OnArea.InvokeAsync();
+    }
+
+    private Task MoveAsync(LandArea area)
+    {
+        Tool.Move(area);
+        _full = false;
+        return OnArea.InvokeAsync();
+    }
+
+    /// <summary>Called when a setting changes. If the rooms are in the plan, they are made again.</summary>
+    private Task SetAsync(RoomRecipe recipe)
+    {
+        (Tool.Recipe, _full) = (recipe, false);
+        return InPlan ? MakeAsync() : Task.CompletedTask;
+    }
+
+    private Task BuildAsync(string building, bool wanted) =>
+        SetAsync(Recipe with { Buildings = [.. RoomMaker.TownBuildings.Where(other => other == building ? wanted : Recipe.Buildings.Contains(other))] });
+
+    private Task NameStreetsAsync(string names)
+    {
+        Tool.Streets = names ?? "";
+        return SetAsync(Recipe);
+    }
+
+    private Task AnotherAsync()
+    {
+        Tool.Recipe = Recipe with { Seed = MapAreaTool.Next() };
+        return MakeAsync();
+    }
+
+    private Task MakeAsync()
+    {
+        // Settings that cannot be used leave what was made before in the plan.
+        if (RoomMaker.Problem(Recipe, Tool.Area) is not null) return Task.CompletedTask;
+        _made = Tool.Make(Plan, Level, Name);
+        _full = _made is null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task TakeOutAsync()
+    {
+        Tool.TakeOut(Plan);
+        return OnChanged.InvokeAsync();
+    }
+}

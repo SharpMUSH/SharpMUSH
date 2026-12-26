@@ -2548,6 +2548,76 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForState(() => cut.Find("#map-land-body").TextContent.Contains("NavMapLandPools"));
 	}
 
+	/// <summary>Opens a map of rooms in Edit map, with the form that makes a town or building open.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> MakeAsync()
+	{
+		var cut = await EditWorksAsync();
+		await TabAsync(cut, "Make");
+		await Click(cut, "NavMapLandStart");
+		cut.WaitForAssertion(() => cut.Find("#map-make-body"));
+		return cut;
+	}
+
+	[Test]
+	public async Task ABuilderMakesATownAndChangingASettingMakesItAgain()
+	{
+		var cut = await MakeAsync();
+		await Assert.That(cut.FindAll(".map-area")).HasSingleItem().Because("the map outlines the area");
+		await cut.FindAll("#map-make-body input[inputmode=numeric]").Last().ChangeAsync("5");
+
+		await Click(cut, "NavMapMakeTown");
+		await Assert.That(cut.Find("#map-make-body [role=status]").TextContent).Contains("NavMapMakeMade").And.DoesNotContain("NavMapMakeAlone");
+		await cut.Find("input[name=make-homes]").ChangeAsync("0");
+		await cut.Find("input[name=make-shops]").ChangeAsync("1");
+
+		await Assert.That(_api.Commands).IsEmpty().Because("no command is sent before Apply");
+		await Click(cut, "NavMapReview");
+		foreach (var head in cut.FindAll(".map-review-head[aria-expanded=false]")) await head.ClickAsync();
+		var commands = string.Join('\n', cut.FindAll(".map-review-commands").Select(change => change.TextContent));
+		await Assert.That(commands).Contains("@dig NavMapMadeSquare").And.Contains("@dig NavMapMadeshop\n").And.Contains("=smithy").And.DoesNotContain("NavMapMadehome");
+	}
+
+	[Test]
+	public async Task AMadeTownCanBeRemovedFromThePlan()
+	{
+		var cut = await MakeAsync();
+		await Click(cut, "NavMapMakeTown");
+
+		await Click(cut, "NavMapLandTakeOut");
+
+		await Assert.That(cut.Find(".map-editbar-count").TextContent).Contains("NavMapChangesWaiting(0)");
+	}
+
+	[Test]
+	public async Task ACornerOfTheAreaCanBeAFreeCellOrARoom()
+	{
+		var cut = await MakeAsync();
+		await Click(cut, "NavMapLandChoose");
+		await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnSelect.InvokeAsync("#11"));
+		await PlaceAsync(cut, 5, -4);
+
+		var numbers = cut.FindAll(".map-land-numbers input").Select(input => input.GetAttribute("value")).ToArray();
+		await Assert.That(numbers).IsEquivalentTo(["0", "-4", "6", "6"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(cut.Find("#map-tab-Make").GetAttribute("aria-selected")).IsEqualTo("true").Because("choosing a corner chooses no room");
+	}
+
+	[Test]
+	public async Task AnAreaThatIsTooLargeSaysSoAndNothingCanBeMade()
+	{
+		var cut = await MakeAsync();
+		await cut.FindAll(".map-land-numbers input")[2].ChangeAsync("40");
+
+		await Assert.That(cut.Find("#map-make-body .map-builder-warning").TextContent).Contains("NavMapMakeTooLarge");
+		await Assert.That(cut.FindAll("#map-make-body button").Single(button => button.TextContent.Trim() == "NavMapMakeTown").HasAttribute("disabled")).IsTrue();
+	}
+
+	[Test]
+	public async Task OnlyAMapOfRoomsOnAGridHasTheMakeTab()
+	{
+		var cut = await LandAsync();
+		await Assert.That(cut.FindAll("#map-tab-Make")).IsEmpty();
+	}
+
 	/// <summary>The wilds being edited, with their pictures here and the list of pictures open.</summary>
 	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> ItemsAsync(MapTilesDto? tiles = null)
 	{

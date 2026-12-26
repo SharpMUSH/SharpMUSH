@@ -25,20 +25,15 @@ public enum MapLandState
 }
 
 /// <summary>The state of the form that makes land: the area, the settings, and the change it made in the plan.</summary>
-public sealed class MapLandTool(WorldMapService api)
+public sealed class MapLandTool(WorldMapService api) : MapAreaTool(new(MapSpaces.Square, 0, 0, NewWidth, NewHeight))
 {
 	/// <summary>The size of the area the form starts with on an empty map.</summary>
 	private const int NewWidth = 48, NewHeight = 32;
 
 	private int _asked;
 	private (int Level, string? Reality) _madeOn;
-	private (int X, int Y)? _corner;
 	private (MapPlan Plan, int Level, string? Reality, LandArea Area, IReadOnlyList<MapCellsDto> Read)? _stored;
 	private IReadOnlyList<TileMapSummaryDto>? _sets;
-
-	public bool Open { get; private set; }
-
-	public LandArea Area { get; private set; } = new(MapSpaces.Square, 0, 0, NewWidth, NewHeight);
 
 	public LandRecipe Recipe { get; set; } = new(1);
 
@@ -48,15 +43,6 @@ public sealed class MapLandTool(WorldMapService api)
 	/// <summary>The key of this land's change in the plan, which is replaced when a setting changes; null when the next land will be a new change.</summary>
 	public string? Made { get; private set; }
 
-	/// <summary>Whether the builder is choosing the two corners of the area on the map.</summary>
-	public bool Picking { get; private set; }
-
-	/// <summary>Whether the first corner has been chosen.</summary>
-	public bool HasCorner => _corner is not null;
-
-	/// <summary>The area to outline on the map. While the corners are being chosen, this is the first corner only.</summary>
-	public LandArea? Outline => !Open ? null : !Picking ? Area : _corner is { } corner ? LandArea.Between(Area.Space, corner, corner) : null;
-
 	/// <summary>
 	/// Opens the form with the settings the map's land was last made with. The area is the whole of <paramref name="space"/> if that is not too
 	/// large.
@@ -64,7 +50,7 @@ public sealed class MapLandTool(WorldMapService api)
 	/// <param name="middle">The place in the middle of the view. On a map that is too large, the area is placed around it.</param>
 	public void Show(MapSpaceDto space, string? written, (int X, int Y)? middle)
 	{
-		Open = true;
+		Show();
 		if (Area.Space == space.Kind && Made is not null) return;
 		if (written is not null && LandRecipe.Read(written) is LandRecipe last) Recipe = last;
 		else Recipe = Recipe with { Seed = Next() };
@@ -74,34 +60,7 @@ public sealed class MapLandTool(WorldMapService api)
 			: new(space.Kind, x - NewWidth / 2, y - NewHeight / 2, NewWidth, NewHeight);
 	}
 
-	public void Hide() => (Open, Picking, _corner) = (false, false, null);
-
-	/// <summary>Sets another area. Land already made on the old area stays in the plan, and the next land is a new change.</summary>
-	public void Move(LandArea area)
-	{
-		if (area == Area) return;
-		(Area, Made) = (area, null);
-	}
-
-	public void Pick() => (Picking, _corner) = (true, null);
-
-	public void StopPicking() => (Picking, _corner) = (false, null);
-
-	/// <summary>Uses a clicked place as the first corner, or as the second.</summary>
-	public void Choose(int x, int y)
-	{
-		if (_corner is not { } corner)
-		{
-			_corner = (x, y);
-			return;
-		}
-
-		Move(LandArea.Between(Area.Space, corner, (x, y)));
-		StopPicking();
-	}
-
-	/// <summary>A random seed.</summary>
-	public static int Next() => Random.Shared.Next(1, 100_000);
+	private protected override void Forget() => Made = null;
 
 	/// <summary>Whether the land made last is still in <paramref name="plan"/>, so that new settings replace it.</summary>
 	public bool IsIn(MapPlan plan, int level)

@@ -498,7 +498,7 @@
     private string? _drawNote;
 
     /// <summary>The room tools are over the map: it is being edited, and it is a map of rooms.</summary>
-    private bool Rooming => _editing && _plan is not null && Shown.Space is null && _builder is not { Reviewing: true };
+    private bool Rooming => _editing && _plan is not null && Shown.Space is null && Placing is null && _builder is not { Reviewing: true };
 
     /// <summary>Something was drawn with a tool: rooms are dug, joined or chosen, or terrain is painted.</summary>
     private async Task DrawAsync(MapDrawn drawn)
@@ -871,6 +871,8 @@
 
     private Task SelectCell((double X, double Y) cell)
     {
+        // On a map of rooms, choosing a corner of an area leaves the room or cell chosen before as it is.
+        if (_builder is { Placing: true } picking && Shown.Space is null) return picking.PlaceAsync((int)cell.X, (int)cell.Y);
         _choices++;
         _cell = cell;
         _group.Clear();
@@ -1845,6 +1847,11 @@
     /// <summary>The reader chose a room on the map, which opens its details.</summary>
     private async Task ChooseRoomAsync(string id)
     {
+        if (_builder is { Placing: true } && Shown.Space is null && Shown.Rooms.TryGetValue(id, out var corner))
+        {
+            await SelectCell((Shown.Spot(corner).X, Shown.Spot(corner).Y));
+            return;
+        }
         _choices++;
         OpenDetails();
         await Select(id);

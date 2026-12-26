@@ -1,0 +1,96 @@
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
+
+namespace SharpMUSH.Client.Components.Map;
+
+/// <summary>The rooms and exits a town or building added to the plan.</summary>
+/// <param name="Rooms">The number of rooms.</param>
+/// <param name="Exits">The number of exits.</param>
+/// <param name="Alone">Whether the map has other rooms, but none of them is joined to these.</param>
+public sealed record MadeCount(int Rooms, int Exits, bool Alone);
+
+/// <summary>The state of the form that makes a town or a building on a map of rooms: the area, the settings, and the rooms it dug in the plan.</summary>
+public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2, -Side / 2, Side, Side))
+{
+	/// <summary>The width and height of the area the form starts with.</summary>
+	private const int Side = 9;
+
+	private IReadOnlyList<string> _keys = [];
+	private string? _reality;
+
+	public RoomRecipe Recipe { get; set; } = new(Next());
+
+	/// <summary>The names of the streets, separated by commas, the first for the longest street.</summary>
+	public string Streets { get; set; } = "";
+
+	/// <summary>Opens the form. Unless something made is still in the plan, the area is beside the rooms of the level, to the east.</summary>
+	public void Show(MapPlan plan, MapLayout drawn, int level)
+	{
+		Show();
+		if (IsIn(plan)) return;
+		var rooms = MapPlan.RoomsThere(drawn).Where(room => room.Key.Level == level).ToList();
+		if (rooms.Count == 0) return;
+		var joinable = rooms.Where(room => room.Value.Joinable).ToList();
+		var edge = (joinable.Count > 0 ? joinable : rooms).MaxBy(room => (room.Key.X, room.Value.Street)).Key;
+		Move(Area with { X = edge.X + 1, Y = edge.Y - Area.Height / 2 });
+	}
+
+	private protected override void Forget() => _keys = [];
+
+	/// <summary>Whether any of the rooms made last are still in <paramref name="plan"/>, so that new settings replace them.</summary>
+	public bool IsIn(MapPlan plan)
+	{
+		if (_reality != plan.Reality || !_keys.Any(plan.Digs)) Forget();
+		return _keys.Count > 0;
+	}
+
+	/// <summary>Removes the rooms made last from the plan.</summary>
+	public void TakeOut(MapPlan plan)
+	{
+		// The last first: each room was dug from an earlier one.
+		foreach (var key in _keys.Reverse().Where(plan.Digs)) plan.Remove(key);
+		Forget();
+	}
+
+	/// <summary>Makes the town or building and adds it to the plan. Rooms made last that are still in the plan are replaced.</summary>
+	/// <param name="name">Names a kind of room, given its part and type. Rooms of one kind are numbered when there are several.</param>
+	/// <returns>What was added; null when there was no free cell for it.</returns>
+	public MadeCount? Make(MapPlan plan, int level, Func<MadeRoom, string> name)
+	{
+		if (IsIn(plan)) TakeOut(plan);
+		var drawn = new MapLayout(plan.Preview());
+		// A compass map draws every room one cell large.
+		var recipe = plan.Map.Map.Kind == MapKinds.Compass ? Recipe with { LargeRooms = false } : Recipe;
+		var made = RoomMaker.Make(recipe, Area, level, MapPlan.RoomsThere(drawn));
+		if (made.Rooms.Count == 0) return null;
+		var before = plan.Builds;
+		_keys = plan.DigMade(drawn, made, Names(made, name, drawn.Map.Rooms.Select(room => room.Name).ToList()));
+		_reality = plan.Reality;
+		return new(made.Rooms.Count, plan.Builds - before - made.Rooms.Count, drawn.Rooms.Values.Any(room => !room.Region) && made.Joins.Count == 0);
+	}
+
+	/// <summary>The names of the made rooms: a street's rooms all have the street's name, and other rooms of one kind get numbers when there are several.</summary>
+	private List<string> Names(MadeRooms made, Func<MadeRoom, string> name, IReadOnlyList<string> taken)
+	{
+		var streets = Streets.Split([',', '，', '、'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(street => MapPlan.RoomNameProblem(street) is null).ToList();
+		var names = new string[made.Rooms.Count];
+		foreach (var alike in made.Rooms.Index().GroupBy(room => room.Item.Part == MadeRoomPart.Street && room.Item.Street < streets.Count ? streets[room.Item.Street] : null))
+		{
+			if (alike.Key is { } street)
+			{
+				foreach (var (at, _) in alike) names[at] = street;
+				continue;
+			}
+
+			// Streets past the names given are one kind of room as well, numbered by street.
+			foreach (var kind in alike.GroupBy(room => name(room.Item)))
+			{
+				var numbered = kind.GroupBy(room => room.Item.Part == MadeRoomPart.Street ? room.Item.Street : -1 - room.Index).ToList();
+				foreach (var (rooms, called) in numbered.Zip(MapPlan.NewNames(kind.Key, numbered.Count, taken)))
+					foreach (var (at, _) in rooms) names[at] = called;
+			}
+		}
+
+		return [.. names];
+	}
+}
