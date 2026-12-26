@@ -41,7 +41,7 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -60,6 +60,7 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Steamworks
 
@@ -78,7 +79,7 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -95,6 +96,7 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Front Line
 
@@ -113,7 +115,7 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -136,6 +138,7 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Air Age
 
@@ -156,7 +159,7 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | grass, plains, plain, grassland, meadow, pasture, farm |
 | `hills` | hills, hill, highland |
 | `mill` | mill, windmill |
@@ -180,6 +183,7 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Light, weather and air
 

@@ -119,7 +119,7 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow, farm, park, garden |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
@@ -144,6 +144,7 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `bridge` | road, path, trail, bridge, skybridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Light, weather and air
 

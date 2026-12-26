@@ -107,7 +107,7 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert, dunes |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow, scrub |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -126,6 +126,7 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `bridge` | street, road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Neon City
 
@@ -178,7 +179,7 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow, park, garden |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
@@ -200,6 +201,7 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Light, weather and air
 

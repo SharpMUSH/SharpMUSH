@@ -263,11 +263,9 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		var layer = _set.Layers[number];
 		var (x, y) = (mapX + _side / 2, mapY + _side / 2);
 		var (tx, ty, inX, inY) = (Floor(x), Floor(y), TileNoise.Mod(x, _side), TileNoise.Mod(y, _side));
-		if (!tiles.TryGetValue((number, tx, ty), out var tile)) tiles[(number, tx, ty)] = tile = Pick(number, tx, ty, patched: false);
+		if (!tiles.TryGetValue((number, tx, ty), out var tile)) tiles[(number, tx, ty)] = tile = Pick(number, tx, ty);
 		var colour = Colour(Texel(layer.Tiles, tile, inX, inY, frame, layer.Frames));
-		if (layer is not { Patch: { } patch, PatchTiles: { } others }) return colour;
-		var depth = TileNoise.PatchDepth(_seed, (double)x / _side, (double)y / _side, patch.Size, patch.Chance, TileNoise.Patch + 1000 * (number + 1)) + 0.22f * Ragged(x, y);
-		if (depth <= -PatchBand) return colour;
+		if (layer.PatchTiles is not { } others || InPatch(number, x, y) is not { } depth || depth <= -PatchBand) return colour;
 		if (!tiles.TryGetValue((~number, tx, ty), out tile)) tiles[(~number, tx, ty)] = tile = Patch(number, tx, ty);
 		var patched = Colour(Texel(others, tile, inX, inY));
 		return Over(colour, patched with { W = patched.W * Step(-PatchBand, PatchBand, depth) });

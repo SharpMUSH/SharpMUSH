@@ -729,32 +729,32 @@ packages:
   - path: tiles-fantasy/
     name: Fantasy Tiles
     package: tiles-fantasy
-    version: 1.7.0
+    version: 1.8.0
     description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps.
   - path: tiles-modern/
     name: Modern Tiles
     package: tiles-modern
-    version: 1.7.0
+    version: 1.8.0
     description: A present-day city, the rooms of a great house and skyscraper roofs above the clouds, for World maps.
   - path: tiles-scifi/
     name: Science Fiction Tiles
     package: tiles-scifi
-    version: 1.7.0
+    version: 1.8.0
     description: A star map, a space station, a frontier world, a neon city and a colony in the clouds, for World maps.
   - path: tiles-horror/
     name: Horror Tiles
     package: tiles-horror
-    version: 1.7.0
+    version: 1.8.0
     description: A moor with bare woods, graveyards and a manor, and dead land in a stormy sky, for World maps.
   - path: tiles-historical/
     name: Historical Tiles
     package: tiles-historical
-    version: 1.7.0
+    version: 1.8.0
     description: A classical coast, an industrial city, a front line and the first years of flight, for World maps.
   - path: tiles-adventure/
     name: Adventure Tiles
     package: tiles-adventure
-    version: 1.7.0
+    version: 1.8.0
     description: A lost jungle, a wasteland and jungle islands in the air, for World maps.
   - path: world-grid/
     name: World grid

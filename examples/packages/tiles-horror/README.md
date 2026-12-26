@@ -41,7 +41,7 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -58,6 +58,7 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Storm Sky
 
@@ -80,7 +81,7 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `water` | lake, river, pond, stream, swamp, marsh, pool |
 | `storm` | storm, lightning, thunder, thunderhead, danger |
 | `eye` | eye, horror, watcher |
-| `sand` | beach, sand, shore, desert, waste |
+| `sand` | beach, sand, shore, waste |
 | `grass` | field, grass, plains, plain, grassland, meadow, farm |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
@@ -99,6 +100,7 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Light, weather and air
 

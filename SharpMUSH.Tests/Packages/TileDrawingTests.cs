@@ -574,16 +574,30 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task APatchEndsWithinATileRatherThanAlongIt()
+	{
+		const int side = 320, tile = 16;
+		var set = await TileMapFixture.CompiledAsync();
+		var shown = Shown(set, Draw(set, MapSpaces.Square, -tile / 2, -tile / 2, side, side, 7, (_, _) => "grass"), side, side).ToList();
+
+		// A tile all in a patch has 16 flowers.
+		var flowers = Enumerable.Range(0, side * side).Where(at => shown[at] == TileMapFixture.Flower).CountBy(at => (at % side / tile, at / side / tile)).Select(entry => entry.Value).ToList();
+
+		await Assert.That(flowers).Contains(16);
+		await Assert.That(flowers.Count(count => count is > 2 and < 14)).IsGreaterThan(5);
+	}
+
+	[Test]
 	public async Task ARingLeavesItsMiddleOpenAndIsOfOneKind()
 	{
 		const int side = 64;
 		var pictures = TileMapFixture.Pictures();
 		pictures["t/blooms.png"] = TileMapFixture.Png(2, 1, (x, _) => x == 0 ? TileMapFixture.Daisy : TileMapFixture.Poppy);
-		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.FloweringSet("count: 12, ring: true"));
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.FloweringSet("count: 12, ring: true").Replace("    ways:", "      - { id: lawn, types: [lawn], on: grass, scatter: [] }\n    ways:"));
 		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 		for (var seed = 0; seed < 20; seed++)
 		{
-			var shown = Shown(set, Draw(set, MapSpaces.Square, -24, -24, side, side, seed, (x, y) => (x, y) == (0, 0) ? "grass" : "mountain"), side, side).ToList();
+			var shown = Shown(set, Draw(set, MapSpaces.Square, -24, -24, side, side, seed, (x, y) => (x, y) == (0, 0) ? "grass" : "lawn"), side, side).ToList();
 			var caps = Enumerable.Range(0, side * side).Where(at => shown[at] is TileMapFixture.Daisy or TileMapFixture.Poppy).ToList();
 
 			await Assert.That(caps.Select(at => shown[at]).Distinct().Count()).IsEqualTo(1);
@@ -619,6 +633,40 @@ public class TileDrawingTests
 		foreach (var place in places.Chunk(2)) grid[place[0], place[1]] = set.Code("village");
 
 		await Assert.That(TileDrawing.Things(set, lattice, grid, 0, 0, -160, 160, 160).Count()).IsEqualTo(landmarks);
+	}
+
+	private static Task<TileSet> WithRangesAsync() => TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }",
+		"tiles: t/rock.png, cover: [ { file: t/house.png, group: true, stray: 6 }, { file: t/trees.png, variants: 2, frames: 2, between: true } ] }"));
+
+	[Test]
+	public async Task GroupsSideBySideDoNotStandInOneBand()
+	{
+		var set = await WithRangesAsync();
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, 0, 0, 256, 256);
+		Array.Fill(grid.Codes, (short)set.Code("mountain"));
+		var big = set.Sheet.Number(set.Covers.First(cover => cover.Spec.Group));
+
+		// One group follows another every 32 pixels down. Where a column's stand in that is an angle, and its neighbours' is the opposite one.
+		var columns = TileDrawing.Things(set, lattice, grid, 3, 0, 0, 256, 256).Where(thing => thing.Cut == big)
+			.GroupBy(thing => (int)Math.Round((thing.X - 16) / 32.0)).OrderBy(column => column.Key)
+			.Select(column => (Across: column.Average(thing => Math.Cos(thing.Y * Math.PI / 16)), Down: column.Average(thing => Math.Sin(thing.Y * Math.PI / 16)))).ToList();
+
+		await Assert.That(columns.Count).IsGreaterThan(6);
+		await Assert.That(columns.Zip(columns.Skip(1)).All(pair => pair.First.Across * pair.Second.Across + pair.First.Down * pair.Second.Down < 0)).IsTrue();
+	}
+
+	[Test]
+	public async Task MountainsMeetAtTheEdgeOfAPictureWithoutASeam()
+	{
+		var set = await WithRangesAsync();
+		const int half = 160;
+		static string Range(int x, int y) => (x * 7 + y * 3) % 23 == 0 ? "grass" : "mountain";
+		var whole = Draw(set, MapSpaces.Square, 0, 0, 2 * half, half, 7, Range);
+		var parts = new[] { Draw(set, MapSpaces.Square, 0, 0, half, half, 7, Range), Draw(set, MapSpaces.Square, half, 0, half, half, 7, Range) };
+
+		var differs = Enumerable.Range(0, 2 * half * half).Count(at => At(parts[at % (2 * half) / half], half, half, 0, at % half, at / (2 * half)) != At(whole, 2 * half, half, 0, at % (2 * half), at / (2 * half)));
+		await Assert.That(differs).IsEqualTo(0);
 	}
 
 	[Test]
