@@ -14,7 +14,7 @@ public sealed partial class RoomPlan
 	private const int Wall = 60, Tiles = 61, Flue = 62, Kind = 63;
 
 	/// <summary>How far the wall around a room is from the middle of it, in tiles.</summary>
-	private const int WallAway = Spacing / 2;
+	private int WallAway => _spacing / 2;
 
 	/// <summary>The buildings on the level.</summary>
 	public IReadOnlyList<PlanBuilding> Buildings => _buildings;

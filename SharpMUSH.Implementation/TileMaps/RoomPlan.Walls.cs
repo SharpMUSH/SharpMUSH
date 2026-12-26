@@ -6,7 +6,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 public sealed partial class RoomPlan
 {
 	/// <summary>How far from the outermost rooms of the town its wall stands: as far as the room next to them is, so that a gate is a room in the wall.</summary>
-	private const int Ring = Spacing;
+	private int Ring => _spacing;
 
 	/// <summary>The places of the town's wall.</summary>
 	private readonly HashSet<(int X, int Y)> _wall = [];
@@ -42,7 +42,7 @@ public sealed partial class RoomPlan
 		foreach (var (cellX, cellY) in inside)
 		{
 			for (var along = -Ring; along <= Ring; along++)
-				foreach (var (x, y) in ((int, int)[])[(along, Ring), (along, -Ring), (Ring, along), (-Ring, along)]) Raise(cellX * Spacing + x, cellY * Spacing + y);
+				foreach (var (x, y) in ((int, int)[])[(along, Ring), (along, -Ring), (Ring, along), (-Ring, along)]) Raise(cellX * _spacing + x, cellY * _spacing + y);
 		}
 
 		if (_wall.Count > 0) _walled = type;
@@ -54,10 +54,10 @@ public sealed partial class RoomPlan
 
 		bool IsInside(int x, int y)
 		{
-			var (left, bottom) = ((int)Math.Floor((double)x / Spacing), (int)Math.Floor((double)y / Spacing));
+			var (left, bottom) = ((int)Math.Floor((double)x / _spacing), (int)Math.Floor((double)y / _spacing));
 			for (var atY = bottom; atY <= bottom + 1; atY++)
 				for (var atX = left; atX <= left + 1; atX++)
-					if (inside.Contains((atX, atY)) && Math.Max(Math.Abs(atX * Spacing - x), Math.Abs(atY * Spacing - y)) < Ring) return true;
+					if (inside.Contains((atX, atY)) && Math.Max(Math.Abs(atX * _spacing - x), Math.Abs(atY * _spacing - y)) < Ring) return true;
 			return false;
 		}
 	}

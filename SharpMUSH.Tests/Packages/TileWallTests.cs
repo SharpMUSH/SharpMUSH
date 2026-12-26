@@ -329,6 +329,23 @@ public class TileWallTests
 	}
 
 	[Test]
+	public async Task AWallOfAnotherSetHasThePicturesMadeForTheMap()
+	{
+		var own = await WalledTownAsync();
+		var loan = own.Lend(new("small-land/land", "wall"), own, 1, 1, item: false).Expect<TileLoan>();
+		var set = own.With([loan]);
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = Places(set, lattice, ["."], Around);
+		for (var x = 0; x < 4; x++) grid[x, 0] = set.FirstLoan;
+
+		var cuts = TileDrawing.Things(set, lattice, grid, 3, Around.Left, Around.Top, Around.Width, Around.Height).Select(thing => thing.Cut).ToHashSet();
+
+		await Assert.That(cuts).IsNotEmpty();
+		await Assert.That(cuts.IsSubsetOf(loan.Covers.Select(cover => set.Sheet.Number(cover)))).IsTrue();
+		await Assert.That(cuts.All(cut => set.Sheet.Cuts[cut].Joins)).IsTrue();
+	}
+
+	[Test]
 	public async Task OnlyThePiecesOfATownsWallJoin()
 	{
 		var set = await WalledTownAsync();

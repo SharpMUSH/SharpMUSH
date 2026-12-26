@@ -39,7 +39,7 @@ public abstract partial class TileDrawing
 	/// <summary>How much of a place beside a wall's middle is floor, in pixels.</summary>
 	private int Gained => _half > 0 ? (int)(_side / 2f - _half) : 0;
 
-	private static float HalfOf(TileSet set, bool hex) => hex || set.Spec.Rooms is not { Indoors: true, WallWidth: > 0 and var width } ? 0 : width * set.Side / (2f * set.Spec.Size);
+	private static float HalfOf(TileSet set, bool hex) => hex || set.Spec.Rooms is not { Indoors: true, WallWidth: > 0 and var width } ? 0 : width * (float)set.Side / (2 * set.Spec.Size);
 
 	private int FaceOf(int layer) => _set.Layers[layer].Cliff?.Height ?? 0;
 
