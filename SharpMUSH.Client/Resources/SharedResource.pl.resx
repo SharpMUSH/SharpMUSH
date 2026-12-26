@@ -12301,7 +12301,7 @@
     <value>Utwórz budynek</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>W planie: pokoje {0}, wyjścia {1}. Jeśli zmienisz ustawienie, zostaną utworzone ponownie.</value>
+    <value>W planie: pokoje {0}, wyjścia {1}. Jeśli zmienisz obszar lub ustawienie, zostaną utworzone ponownie.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Żadne wyjście z innych pokojów mapy do nich nie prowadzi, bo obszar nie leży obok pokoju, który możesz zmieniać.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Przeciągnij po obszarze na mapie.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Zachowaj i utwórz kolejne</value>
   </data>
 </root>

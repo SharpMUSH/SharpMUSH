@@ -12301,7 +12301,7 @@
     <value>Stvori zgradu</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>U planu: sobe {0}, izlazi {1}. Ako promijenite postavku, stvaraju se ponovno.</value>
+    <value>U planu: sobe {0}, izlazi {1}. Ako promijenite područje ili postavku, stvaraju se ponovno.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Nijedan izlaz iz drugih soba karte ne vodi do njih jer područje nije uz sobu koju smijete mijenjati.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Povucite preko područja na karti.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Zadrži i stvori još</value>
   </data>
 </root>

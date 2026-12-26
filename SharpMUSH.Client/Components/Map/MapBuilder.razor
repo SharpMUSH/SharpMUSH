@@ -36,7 +36,7 @@
                     break;
                 case MakeTab:
                     <section class="map-builder-section" aria-labelledby="map-make-title">
-                        <MapMake Plan="Plan" Tool="_make" Layout="Layout" Level="Level" Shelf="Shelf" OnArea="OnPlacing" OnFit="OnFit" OnChanged="() => OnChanged.InvokeAsync(null)" />
+                        <MapMake @ref="_maker" Plan="Plan" Tool="_make" Layout="Layout" Level="Level" Shelf="Shelf" OnArea="OnPlacing" OnFit="OnFit" OnChanged="() => OnChanged.InvokeAsync(null)" />
                     </section>
                     break;
                 case SeenTab:
@@ -1041,6 +1041,7 @@
     private MapLandTool Land => _land ??= new(Api);
 
     private readonly MapRoomsTool _make = new();
+    private MapMake? _maker;
 
     /// <summary>The form on the tab on show that makes something in an area of the map; null on the other tabs.</summary>
     private MapAreaTool? AreaTool => Tab switch
@@ -1059,7 +1060,7 @@
     public Task AreaDrawnAsync(IReadOnlyList<(int X, int Y)> cells)
     {
         _make.Draw(cells);
-        return OnPlacing.InvokeAsync();
+        return _maker is null ? OnPlacing.InvokeAsync() : _maker.MovedAsync();
     }
 
     /// <summary>The next click on the map places a picture or a moved item, or sets a corner of <see cref="Area"/>.</summary>

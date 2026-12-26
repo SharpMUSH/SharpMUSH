@@ -12301,7 +12301,7 @@
     <value>Gebäude erzeugen</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>Im Plan: {0} Räume und {1} Ausgänge. Wenn Sie eine Einstellung ändern, werden sie neu erzeugt.</value>
+    <value>Im Plan: {0} Räume und {1} Ausgänge. Wenn Sie den Bereich oder eine Einstellung ändern, werden sie neu erzeugt.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Von den anderen Räumen der Karte führt kein Ausgang zu ihnen, weil der Bereich nicht neben einem Raum liegt, den Sie ändern dürfen.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Ziehen Sie auf der Karte über den Bereich.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Behalten und mehr erzeugen</value>
   </data>
 </root>

@@ -2589,6 +2589,24 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ChangingTheAreaMakesTheTownAgainAndKeepingItMakesASecondOne()
+	{
+		var cut = await MakeAsync();
+		await Click(cut, "NavMapMakeTown");
+		var town = Waiting();
+		await cut.FindAll(".map-land-numbers input")[2].ChangeAsync("5");
+		var narrow = Waiting();
+		await Assert.That(narrow).IsLessThan(town).Because("the narrower town replaces the first");
+
+		await Click(cut, "NavMapMakeNext");
+		await Assert.That(Waiting()).IsEqualTo(narrow);
+		await Click(cut, "NavMapMakeTown");
+		await Assert.That(Waiting()).IsGreaterThan(narrow);
+
+		int Waiting() => int.Parse(cut.Find(".map-editbar-count").TextContent.Split('(', ')')[1]);
+	}
+
+	[Test]
 	public async Task DraggingOverTheMapSetsTheArea()
 	{
 		var cut = await MakeAsync();

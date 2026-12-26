@@ -10,10 +10,10 @@ namespace SharpMUSH.Client.Components.Map;
 public sealed record MadeCount(int Rooms, int Exits, bool Alone);
 
 /// <summary>The state of the form that makes a town or a building on a map of rooms: the area, the settings, and the rooms it dug in the plan.</summary>
-public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2, -Side / 2, Side, Side))
+public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide / 2, -TownSide / 2, TownSide, TownSide))
 {
-	/// <summary>The width and height of the area the form starts with.</summary>
-	private const int Side = 9;
+	/// <summary>The width and height of the area the form starts with for a town, and for a building.</summary>
+	private const int TownSide = 9, BuildingSide = 5;
 
 	private IReadOnlyList<string> _keys = [];
 	private string? _reality;
@@ -38,7 +38,25 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2
 	/// <summary>The area to outline on the map. It stays while another is being drawn over it.</summary>
 	public override LandArea? Outline => Open ? Area : null;
 
-	private protected override void Forget() => _keys = [];
+	/// <summary>Changes between a town and a building. An area of the size the form starts with gets the other size, in the middle of its west side.</summary>
+	public void Turn(string kind)
+	{
+		if (kind == Recipe.Kind) return;
+		var (from, to) = kind == RoomKinds.Town ? (BuildingSide, TownSide) : (TownSide, BuildingSide);
+		Recipe = Recipe with { Kind = kind };
+		if (Area.Width == from && Area.Height == from) Move(Area with { Y = Area.Y + from / 2 - to / 2, Width = to, Height = to });
+	}
+
+	/// <summary>Keeps what was made last in the plan, and moves the area to where the next town or building fits, with another seed.</summary>
+	public void StartNext(MapPlan plan, MapLayout drawn, int level)
+	{
+		Forget();
+		Recipe = Recipe with { Seed = Next() };
+		Show(plan, drawn, level);
+	}
+
+	/// <summary>Leaves what was made last in the plan as it is: what is made next does not replace it.</summary>
+	private void Forget() => _keys = [];
 
 	/// <summary>Whether any of the rooms made last are still in <paramref name="plan"/>, so that new settings replace them.</summary>
 	public bool IsIn(MapPlan plan)
@@ -72,16 +90,16 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2
 		return new(made.Rooms.Count, plan.Builds - before - made.Rooms.Count, drawn.Rooms.Values.Any(room => !room.Region) && made.Joins.Count == 0);
 	}
 
-	/// <summary>The names of the made rooms: a street's rooms all have the street's name, and other rooms of one kind get numbers when there are several.</summary>
+	/// <summary>The names of the made rooms: a street's rooms all have the street's name, corridors and stairs have no numbers, and other rooms of one kind get numbers when there are several.</summary>
 	private List<string> Names(MadeRooms made, Func<MadeRoom, string> name, IReadOnlyList<string> taken)
 	{
 		var streets = Streets.Split([',', '，', '、'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(street => MapPlan.RoomNameProblem(street) is null).ToList();
 		var names = new string[made.Rooms.Count];
-		foreach (var alike in made.Rooms.Index().GroupBy(room => room.Item.Part == MadeRoomPart.Street && room.Item.Street < streets.Count ? streets[room.Item.Street] : null))
+		foreach (var alike in made.Rooms.Index().GroupBy(room => Shared(room.Item)))
 		{
-			if (alike.Key is { } street)
+			if (alike.Key is { } shared)
 			{
-				foreach (var (at, _) in alike) names[at] = street;
+				foreach (var (at, _) in alike) names[at] = shared;
 				continue;
 			}
 
@@ -95,5 +113,13 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2
 		}
 
 		return [.. names];
+
+		// The name a room has in common with all rooms of its street or kind.
+		string? Shared(MadeRoom room) => room.Part switch
+		{
+			MadeRoomPart.Street when room.Street < streets.Count => streets[room.Street],
+			MadeRoomPart.Corridor or MadeRoomPart.Stairs => name(room),
+			_ => null,
+		};
 	}
 }

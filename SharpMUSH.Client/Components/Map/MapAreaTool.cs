@@ -25,16 +25,18 @@ public abstract class MapAreaTool(LandArea area)
 
 	public void Hide() => (Open, Picking, _corner) = (false, false, null);
 
-	/// <summary>Sets another area. What was made in the old area stays in the plan, and what is made next is a new change.</summary>
+	/// <summary>Sets another area.</summary>
 	public void Move(LandArea area)
 	{
 		if (area == Area) return;
 		Area = area;
-		Forget();
+		Moved();
 	}
 
-	/// <summary>Leaves what was made last in the plan as it is: what is made next does not replace it.</summary>
-	private protected abstract void Forget();
+	/// <summary>Called when the area is another than before.</summary>
+	private protected virtual void Moved()
+	{
+	}
 
 	public void Pick() => (Picking, _corner) = (true, null);
 

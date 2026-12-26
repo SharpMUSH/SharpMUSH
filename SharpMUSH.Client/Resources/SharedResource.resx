@@ -17992,7 +17992,7 @@
     <value>Make the building</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>In the plan: {0} rooms and {1} exits. If you change a setting, they are made again.</value>
+    <value>In the plan: {0} rooms and {1} exits. If you change the area or a setting, they are made again.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>No exit leads to them from the map's other rooms, because the area is not beside a room you may change.</value>
@@ -18083,5 +18083,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Drag over the area on the map.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Keep it and make another</value>
   </data>
 </root>

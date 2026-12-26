@@ -60,7 +60,8 @@ public sealed class MapLandTool(WorldMapService api) : MapAreaTool(new(MapSpaces
 			: new(space.Kind, x - NewWidth / 2, y - NewHeight / 2, NewWidth, NewHeight);
 	}
 
-	private protected override void Forget() => Made = null;
+	/// <summary>Land made in the old area stays in the plan, and what is made next is a new change.</summary>
+	private protected override void Moved() => Made = null;
 
 	/// <summary>Whether the land made last is still in <paramref name="plan"/>, so that new settings replace it.</summary>
 	public bool IsIn(MapPlan plan, int level)

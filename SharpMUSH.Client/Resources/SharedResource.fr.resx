@@ -11615,7 +11615,7 @@
     <value>Créer le bâtiment</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>Dans le plan : {0} salles et {1} sorties. Si vous changez un réglage, elles sont créées de nouveau.</value>
+    <value>Dans le plan : {0} salles et {1} sorties. Si vous changez la zone ou un réglage, elles sont créées de nouveau.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Aucune sortie n’y mène depuis les autres salles de la carte, car la zone n’est pas à côté d’une salle que vous pouvez modifier.</value>
@@ -11706,5 +11706,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Faites glisser sur la zone de la carte.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Conserver et créer d’autres</value>
   </data>
 </root>

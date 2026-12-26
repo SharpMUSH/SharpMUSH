@@ -12301,7 +12301,7 @@
     <value>Gebouw maken</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>In het plan: {0} kamers en {1} uitgangen. Als je een instelling wijzigt, worden ze opnieuw gemaakt.</value>
+    <value>In het plan: {0} kamers en {1} uitgangen. Als je het gebied of een instelling wijzigt, worden ze opnieuw gemaakt.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Er leidt geen uitgang naartoe vanuit de andere kamers van de kaart, omdat het gebied niet naast een kamer ligt die je mag wijzigen.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Sleep over het gebied op de kaart.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Behouden en nog een maken</value>
   </data>
 </root>

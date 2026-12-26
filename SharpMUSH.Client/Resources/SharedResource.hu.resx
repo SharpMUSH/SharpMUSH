@@ -12301,7 +12301,7 @@
     <value>Épület elkészítése</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>A tervben: {0} szoba és {1} kijárat. Ha megváltoztat egy beállítást, újra elkészülnek.</value>
+    <value>A tervben: {0} szoba és {1} kijárat. Ha megváltoztatja a területet vagy egy beállítást, újra elkészülnek.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>A térkép többi szobájából nem vezet hozzájuk kijárat, mert a terület nem olyan szoba mellett van, amelyet módosíthat.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Húzza végig az egeret vagy az ujját a területen a térképen.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Megtartás és új készítése</value>
   </data>
 </root>

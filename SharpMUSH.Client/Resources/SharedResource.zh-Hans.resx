@@ -12301,7 +12301,7 @@
     <value>生成建筑</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>计划中：{0} 个房间和 {1} 个出口。更改设置后会重新生成。</value>
+    <value>计划中：{0} 个房间和 {1} 个出口。更改区域或设置后会重新生成。</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>地图上的其他房间没有通往它们的出口，因为该区域旁边没有您可以更改的房间。</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>在地图上拖过该区域。</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>保留并再生成一个</value>
   </data>
 </root>

@@ -12301,7 +12301,7 @@
     <value>Criar o edifício</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>No plano: {0} salas e {1} saídas. Se você mudar um ajuste, elas serão criadas de novo.</value>
+    <value>No plano: {0} salas e {1} saídas. Se você mudar a área ou um ajuste, elas serão criadas de novo.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Nenhuma saída leva a elas a partir das outras salas do mapa, porque a área não está ao lado de uma sala que você pode mudar.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Arraste sobre a área no mapa.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Manter e criar mais</value>
   </data>
 </root>

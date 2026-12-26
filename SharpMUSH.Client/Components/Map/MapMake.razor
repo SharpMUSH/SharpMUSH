@@ -17,7 +17,7 @@ else
 {
     var problem = RoomMaker.Problem(Recipe, Tool.Area);
     <div id="map-make-body" class="map-land">
-        <MudSelect T="string" Value="Recipe.Kind" ValueChanged="kind => SetAsync(Recipe with { Kind = kind })" Label="@Loc["NavMapLandKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+        <MudSelect T="string" Value="Recipe.Kind" ValueChanged="TurnAsync" Label="@Loc["NavMapLandKind"]" Variant="Variant.Outlined" Margin="Margin.Dense">
             @foreach (var kind in RoomKinds.All)
             {
                 <MudSelectItem T="string" Value="kind">@Loc[$"NavMapMakeKind{kind}"]</MudSelectItem>
@@ -78,6 +78,7 @@ else
             @if (InPlan)
             {
                 <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="TakeOutAsync">@Loc["NavMapLandTakeOut"]</MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="NextAsync">@Loc["NavMapMakeNext"]</MudButton>
             }
             else
             {
@@ -183,7 +184,7 @@ else
                 Tool.Streets = Loc["NavMapMakeStreetsList"];
                 // A tile set that draws the inside of a building has no pictures for a town.
                 if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && set.Grounds.Any(ground => ground.AroundRooms))
-                    Tool.Recipe = Recipe with { Kind = RoomKinds.Building };
+                    Tool.Turn(RoomKinds.Building);
             }
 
             await OnFit.InvokeAsync();
@@ -201,8 +202,27 @@ else
     private Task MoveAsync(LandArea area)
     {
         Tool.Move(area);
-        _full = false;
-        return OnArea.InvokeAsync();
+        return MovedAsync();
+    }
+
+    /// <summary>Called when the area changed. If the rooms are in the plan, they are made again in the new area.</summary>
+    public async Task MovedAsync()
+    {
+        await SetAsync(Recipe);
+        await OnArea.InvokeAsync();
+    }
+
+    private Task TurnAsync(string kind)
+    {
+        Tool.Turn(kind);
+        return MovedAsync();
+    }
+
+    private async Task NextAsync()
+    {
+        Tool.StartNext(Plan, Layout, Level);
+        await OnArea.InvokeAsync();
+        await OnFit.InvokeAsync();
     }
 
     /// <summary>Called when a setting changes. If the rooms are in the plan, they are made again.</summary>

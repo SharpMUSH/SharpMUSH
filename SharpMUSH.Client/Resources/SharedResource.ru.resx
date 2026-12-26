@@ -12301,7 +12301,7 @@
     <value>Создать здание</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>В плане: комнат {0}, выходов {1}. Если изменить настройку, они будут созданы заново.</value>
+    <value>В плане: комнат {0}, выходов {1}. Если изменить область или настройку, они будут созданы заново.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Ни один выход из других комнат карты к ним не ведёт, потому что рядом с областью нет комнаты, которую вы можете менять.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Проведите по области на карте.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Оставить и создать ещё</value>
   </data>
 </root>

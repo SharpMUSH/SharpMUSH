@@ -12301,7 +12301,7 @@
     <value>Lav bygningen</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>I planen: {0} rum og {1} udgange. Hvis du ændrer en indstilling, bliver de lavet igen.</value>
+    <value>I planen: {0} rum og {1} udgange. Hvis du ændrer området eller en indstilling, bliver de lavet igen.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Ingen udgang fører til dem fra kortets andre rum, fordi området ikke ligger ved siden af et rum, du må ændre.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Træk hen over området på kortet.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Behold og lav en til</value>
   </data>
 </root>

@@ -12301,7 +12301,7 @@
     <value>Създай сградата</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>В плана: стаи {0}, изходи {1}. Ако промените настройка, те се създават отново.</value>
+    <value>В плана: стаи {0}, изходи {1}. Ако промените областта или настройка, те се създават отново.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Никой изход от другите стаи на картата не води до тях, защото областта не е до стая, която може да променяте.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Плъзнете върху областта на картата.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Запазване и създаване на още</value>
   </data>
 </root>

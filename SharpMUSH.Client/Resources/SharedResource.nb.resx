@@ -12301,7 +12301,7 @@
     <value>Lag bygningen</value>
   </data>
   <data name="NavMapMakeMade" xml:space="preserve">
-    <value>I planen: {0} rom og {1} utganger. Hvis du endrer en innstilling, blir de laget på nytt.</value>
+    <value>I planen: {0} rom og {1} utganger. Hvis du endrer området eller en innstilling, blir de laget på nytt.</value>
   </data>
   <data name="NavMapMakeAlone" xml:space="preserve">
     <value>Ingen utgang fører til dem fra kartets andre rom, fordi området ikke ligger ved siden av et rom du kan endre.</value>
@@ -12392,5 +12392,8 @@
   </data>
   <data name="NavMapMakeDrag" xml:space="preserve">
     <value>Dra over området på kartet.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Behold og lag en til</value>
   </data>
 </root>
