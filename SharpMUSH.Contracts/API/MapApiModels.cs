@@ -139,10 +139,13 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 	public bool Editable { get; init; }
 
 	/// <summary>
-	/// The kind of place the room is: its <c>ENVIRONMENT</c>, the attribute the gmcp package sends a MUD client's
-	/// mapper, in lower case; null when unset. The map's <see cref="MapDto.Legend"/> says how a kind is drawn.
+	/// The room's terrain: its <c>ENVIRONMENT</c>, the attribute the gmcp package sends a MUD client's
+	/// mapper, in lower case; null when unset. The map's <see cref="MapDto.Legend"/> says how a terrain or landmark is drawn.
 	/// </summary>
 	public string? Environment { get; init; }
+
+	/// <summary>What stands on that terrain, such as an inn: the room's <c>MAP`LANDMARK</c>, in lower case; null when unset.</summary>
+	public string? Landmark { get; init; }
 
 	/// <summary>
 	/// What a tile set draws the room as, whatever its kind: its <c>MAP`TILE</c>, the id of one of the set's grounds or a picture

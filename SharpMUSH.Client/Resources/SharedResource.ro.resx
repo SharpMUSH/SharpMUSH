@@ -11161,13 +11161,13 @@
     <value>Alegeți clădirea de lângă această cameră sau terenul pe care se află camera.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>După tipul camerei</value>
+    <value>După teren și reper</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Desenează {0} ca: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Desenează {0} după tipul camerei</value>
+    <value>Desenează {0} după teren și reper</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Limite de intrare și ieșire</value>
@@ -11914,7 +11914,7 @@
     <value>Pictează trăgând pe hartă</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Șterge tipul pentru {0}</value>
+    <value>Șterge terenul pentru {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Șterge locuri: {0}</value>
@@ -11923,7 +11923,7 @@
     <value>Pictează locuri ca {0}: {1}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Schimbă tipul pentru {0} în {1}</value>
+    <value>Schimbă terenul pentru {0} în {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Refă</value>
@@ -11959,13 +11959,13 @@
     <value>Poziție și mărime</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Tipul camerei</value>
+    <value>Teren</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>stradă</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Tipul unei camere spune ce fel de loc este, de exemplu o stradă sau un han. Legenda hărții dă fiecărui tip de cameră o culoare și o pictogramă.</value>
+    <value>Terenul unei camere este solul de acolo, de exemplu o stradă sau o pădure. Legenda hărții dă fiecărui teren o culoare și o pictogramă.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Anulează</value>
@@ -12148,7 +12148,7 @@
     <value>Deschideți harta lumii</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Setul de dale {0} desenează camera după tipul ei. Pentru a desena o cameră altfel, alegeți ceva la „{1}”.</value>
+    <value>Setul de dale {0} desenează camera după terenul și reperul ei. Pentru a desena o cameră altfel, alegeți ceva la „{1}”.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Lista conține tipurile din legendă, tipurile camerelor de pe această hartă și tipurile pentru care {0} are imagini. Puteți scrie și un tip care nu este în listă.</value>
@@ -12158,6 +12158,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Aceeași imagine: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Oraș</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Interior</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>De asemenea: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Desenat ca {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Nicio imagine în {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Conține și terenurile standard, marcate cu „{0}”, „{1}” sau „{2}”. Un set de dale fără imagine pentru unul dintre ele o folosește pe cea mai apropiată pe care o are.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Reper</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Un reper este ceea ce se află în cameră, de exemplu un han sau un templu. Este desenat pe terenul camerei. Lăsați câmpul gol dacă nu există niciunul.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Conține și reperele standard, marcate cu „{0}” sau „{1}”. Un set de dale fără imagine pentru unul dintre ele o folosește pe cea mai apropiată pe care o are. Dacă nu are nici una apropiată, camera își arată doar terenul.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Schimbă reperul pentru {0} în {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Șterge reperul pentru {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Pe această hartă</value>

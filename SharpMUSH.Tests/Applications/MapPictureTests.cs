@@ -162,7 +162,7 @@ public sealed class MapPictureTests : IDisposable
 		private MapCellsDto Whole(AnySharpObject viewer, MapWindow window) => new(window.Level, window.Left, window.Bottom, window.Right, window.Top,
 				[.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
 					from x in Enumerable.Range(window.Left, (int)window.Width)
-					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "swamp" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null }], [], false);
+					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null }], [], false);
 	}
 
 	private sealed class Scene
@@ -263,7 +263,7 @@ public sealed class MapPictureTests : IDisposable
 		var list = await ListAsync(scene, scene.Viewer);
 
 		await Assert.That((list.Set, list.Side, list.Frames)).IsEqualTo(("small-land/land", 512, 2));
-		await Assert.That(list.Types).IsEquivalentTo(["grass"]).Because("the set has nothing to draw a swamp as");
+		await Assert.That(list.Types).IsEquivalentTo(["grass"]).Because("the set has nothing to draw that type as");
 		await Assert.That(list.Pictures.Select(picture => (picture.X, picture.Y)).ToHashSet().IsSupersetOf([(0, -1), (1, -1), (2, -1), (0, -3), (2, -3)])).IsTrue();
 		await Assert.That(list.Pictures.Any(picture => picture.X is -2 or 3 || picture.Y is -4 or 1)).IsFalse();
 	}
@@ -804,7 +804,7 @@ public sealed class MapPictureTests : IDisposable
 	public async Task AnEffectLiesOnThePlacesItNames()
 	{
 		var scene = await LayeredAsync(
-			("fog", """{"kind":"fog","on":"swamp","at":[[7,5],[8,5]],"area":[20,20,29,21],"colour":"#a0b0c0"}"""),
+			("fog", """{"kind":"fog","on":"ooc","at":[[7,5],[8,5]],"area":[20,20,29,21],"colour":"#a0b0c0"}"""),
 			("lamp", """{"kind":"light","at":[3,4],"colour":"#ffee88","reach":2.5,"flicker":20}"""),
 			("birds", """{"kind":"sky","sprite":"bird","count":5}"""), ("gone", """{"kind":"sky","sprite":"whale"}"""),
 			("deep", """{"kind":"dark","strength":80,"levels":"-3:-1"}"""), ("dusk", """{"kind":"dark","strength":30}"""));

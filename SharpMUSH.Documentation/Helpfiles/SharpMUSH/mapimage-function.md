@@ -113,14 +113,15 @@ The map itself does not change. A map of rooms is different: see [mapimage() roo
 On a map of rooms, `<place-attr>` runs once for each room in or near the picture, as you. It is given:
 
 - `%0`: the room's dbref, such as `#1234`
-- `%1`: the terrain type in its `` ENVIRONMENT `` attribute
+- `%1`: the terrain in its `` ENVIRONMENT `` attribute. Its landmark is `` get(%0/MAP`LANDMARK) ``
 - `%2`: its `` MAP`TILE ``, if it has one
 - `%3` and up: each `<arg>`, up to 25
 
 What it returns decides how the room is drawn:
 
 - nothing: the room is drawn as it is
-- a terrain type: the room is drawn as that terrain, or with that building beside it
+- a terrain: the room is drawn as that terrain, without its landmark
+- a standard landmark, such as `inn`: the room keeps its terrain and gets that landmark
 - a picture's name: that picture stands beside the room
 - `none`: the room and its streets are left out
 

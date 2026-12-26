@@ -322,7 +322,7 @@
             if (chosen) (_vertical, _exitEditing, _backFor, _joinTo, _joinNames, _joinBack, _joinWayBack, _joinId, _joinIdProblem, _joinReached) = (0, null, null, null, "", "", true, "", null, false);
             (_editing, _shown) = (id, room);
             _roomName = room.Room.Name;
-            _roomType = room.Room.Environment ?? "";
+            (_roomType, _roomLandmark) = (room.Room.Environment ?? "", room.Room.Landmark ?? "");
             (_x, _y, _z) = room switch
             {
                 { Room.Position: [var x, var y, var z, ..] } => (x, y, (int)z),
@@ -664,6 +664,7 @@
                 <MudTextField T="string" Value="_roomDescription" ValueChanged="DescribeAsync" Label="@Loc["NavMapRoomDescription"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                               Lines="3" Sizing="InputSizing.Auto" />
                 <MapRoomType Value="@_roomType" ValueChanged="SetTypeAsync" Layout="Layout" Tiles="@Layout.Map.Tiles?.At(room.Level)" Shelf="Shelf" />
+                <MapRoomType Landmark="true" Value="@_roomLandmark" ValueChanged="SetLandmarkAsync" Layout="Layout" Tiles="@Layout.Map.Tiles?.At(room.Level)" Shelf="Shelf" />
                 @if (!room.Placed)
                 {
                     <p class="map-note">@Loc["NavMapUnplaced"]</p>
@@ -754,7 +755,7 @@
         await OnChanged.InvokeAsync(_editing);
     }
 
-    private string _roomType = "";
+    private string _roomType = "", _roomLandmark = "";
 
     /// <summary>The parts of the room's fields that are open: where it is and its size are mostly changed on the map.</summary>
     private readonly HashSet<string> _roomFolds = [];
@@ -764,6 +765,14 @@
         _roomType = type ?? "";
         if (_editing is null) return;
         Plan.SetRoomType(_editing, _roomType);
+        await OnChanged.InvokeAsync(_editing);
+    }
+
+    private async Task SetLandmarkAsync(string landmark)
+    {
+        _roomLandmark = landmark ?? "";
+        if (_editing is null) return;
+        Plan.SetRoomLandmark(_editing, _roomLandmark);
         await OnChanged.InvokeAsync(_editing);
     }
 

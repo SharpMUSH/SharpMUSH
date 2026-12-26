@@ -16855,13 +16855,13 @@
     <value>Choose the building that stands beside this room, or the ground the room is on.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Decided by the room's type</value>
+    <value>Decided by its terrain and landmark</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Draw {0} as: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Draw {0} by its room type</value>
+    <value>Draw {0} by its terrain and landmark</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Input and output limits</value>
@@ -17542,13 +17542,13 @@
     <value>Take these rooms off this map</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Room type</value>
+    <value>Terrain</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
     <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>A room's type says what kind of place it is, such as a street or an inn. The map's legend gives each room type a colour and an icon.</value>
+    <value>A room's terrain is the ground there, such as a street or a forest. The map's legend gives each terrain a colour and an icon.</value>
   </data>
   <data name="NavMapRoomPlace" xml:space="preserve">
     <value>Position and size</value>
@@ -17650,10 +17650,10 @@
     <value>The changes that did not run are still waiting. You can review and apply them again.</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Set the type of {0} to {1}</value>
+    <value>Set the terrain of {0} to {1}</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Clear the type of {0}</value>
+    <value>Clear the terrain of {0}</value>
   </data>
   <data name="NavMapPlanPaintPlaces" xml:space="preserve">
     <value>Paint {1} places as {0}</value>
@@ -17839,7 +17839,7 @@
     <value>Open the World map</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>The tile set {0} draws the room by its type. To draw a room another way, choose something under “{1}”.</value>
+    <value>The tile set {0} draws the room by its terrain and its landmark. To draw a room another way, choose something under “{1}”.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>The list has the types in the legend, the types of rooms on this map and the types {0} has pictures for. You can also type one that is not in the list.</value>
@@ -17849,6 +17849,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Same picture: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Ground</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Town</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Indoors</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Also: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Drawn as {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>No picture in {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>It also has the standard terrains, marked “{0}”, “{1}” or “{2}”. A tile set without a picture for one uses the nearest it has.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Landmark</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>A landmark is what stands in the room, such as an inn or a temple. It is drawn on the room's terrain. Leave it empty when there is none.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>It also has the standard landmarks, marked “{0}” or “{1}”. A tile set without a picture for one uses the nearest it has. If it has none near, the room shows only its terrain.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Set the landmark of {0} to {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Clear the landmark of {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>On this map</value>

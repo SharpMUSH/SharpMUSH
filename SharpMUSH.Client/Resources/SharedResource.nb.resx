@@ -11161,13 +11161,13 @@
     <value>Velg bygningen som står ved siden av rommet, eller grunnen rommet ligger på.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Bestemt av romtypen</value>
+    <value>Bestemt av terreng og landemerke</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Tegn {0} som: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Tegn {0} etter romtypen</value>
+    <value>Tegn {0} etter terreng og landemerke</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Grenser for inndata og utdata</value>
@@ -11914,7 +11914,7 @@
     <value>Mal ved å dra på kartet</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Fjern typen til {0}</value>
+    <value>Fjern terrenget til {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Visk ut {0} steder</value>
@@ -11923,7 +11923,7 @@
     <value>Mal {1} steder som {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Sett typen til {0} til {1}</value>
+    <value>Sett terrenget til {0} til {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Gjør om</value>
@@ -11959,13 +11959,13 @@
     <value>Plassering og størrelse</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Romtype</value>
+    <value>Terreng</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>gate</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Romtypen sier hva slags sted rommet er, for eksempel en gate eller et vertshus. Tegnforklaringen til kartet gir hver romtype en farge og et ikon.</value>
+    <value>Terrenget til et rom er underlaget der, for eksempel en gate eller en skog. Tegnforklaringen til kartet gir hvert terreng en farge og et ikon.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Angre</value>
@@ -12148,7 +12148,7 @@
     <value>Åpne verdenskartet</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Flissettet {0} tegner rommet etter typen. Velg noe under «{1}» for å tegne et rom på en annen måte.</value>
+    <value>Flissettet {0} tegner rommet etter terrenget og landemerket. Velg noe under «{1}» for å tegne et rom på en annen måte.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Listen har typene i tegnforklaringen, typene til rom på dette kartet og typene {0} har bilder til. Du kan også skrive en som ikke står på listen.</value>
@@ -12158,6 +12158,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Samme bilde: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Terreng</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Innendørs</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Også: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Tegnes som {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Ikke noe bilde i {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Den har også standardterrengene, merket «{0}», «{1}» eller «{2}». Et flissett uten et bilde til et av dem bruker det nærmeste det har.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Landemerke</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Et landemerke er det som står i rommet, for eksempel et vertshus eller et tempel. Det tegnes oppå terrenget til rommet. La feltet stå tomt hvis det ikke er noe.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Den har også standardlandemerkene, merket «{0}» eller «{1}». Et flissett uten et bilde til et av dem bruker det nærmeste det har. Har det heller ikke det, vises bare rommets terreng.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Sett landemerket til {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Fjern landemerket til {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>På dette kartet</value>

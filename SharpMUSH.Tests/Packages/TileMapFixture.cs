@@ -66,6 +66,9 @@ internal static class TileMapFixture
 		      - { id: snow, name: Snow, file: t/snow.png, variants: 2, motion: fall }
 		""";
 
+	/// <summary><see cref="Set"/> with straight edges to its mountains, or edges of <paramref name="worn"/> stones.</summary>
+	public static string StraightSet(bool worn) => Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, straight: true, worn: {(worn ? "true" : "false")} }}");
+
 	/// <summary><see cref="Set"/> with a category on the village and on the picture of the trees.</summary>
 	public static string SortedSet => Set("land", "Land")
 		.Replace("types: [village]", "types: [village]\n        category: homes\n        tags: [brick]")
@@ -79,7 +82,7 @@ internal static class TileMapFixture
 	/// <see cref="Set"/> with rules for maps of rooms: a town on rock with roads over grass, or with <paramref name="indoors"/> floors of
 	/// rock, water for its walls and grass outside.
 	/// </summary>
-	public static string RoomsSet(bool indoors = false) => Set("land", "Land") + (indoors
+	public static string RoomsSet(bool indoors = false) => Set("land", "Land").Replace("types: [village]", "types: [village]\n        category: homes") + (indoors
 		? "\n    rooms: { layout: indoors, room: mountain, exit: mountain, around: [water, grass] }"
 		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
 

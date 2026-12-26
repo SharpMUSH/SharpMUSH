@@ -11161,13 +11161,13 @@
     <value>Изберете сградата, която стои до тази стая, или терена, на който е стаята.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Според типа на стаята</value>
+    <value>Според терена и забележителността</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Рисуване на {0} като: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Рисуване на {0} според типа на стаята</value>
+    <value>Рисуване на {0} според терена и забележителността</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ограничения за вход и изход</value>
@@ -11914,7 +11914,7 @@
     <value>Оцветяване с плъзгане по картата</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Изчисти типа на {0}</value>
+    <value>Изчисти терена на {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Изтрий места: {0}</value>
@@ -11923,7 +11923,7 @@
     <value>Оцвети места като {0}: {1}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Задай тип на {0}: {1}</value>
+    <value>Задай терен на {0}: {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Върни</value>
@@ -11959,13 +11959,13 @@
     <value>Позиция и размер</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Тип стая</value>
+    <value>Терен</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>улица</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Типът на стаята казва какво място е тя, например улица или хан. Легендата на картата дава на всеки тип стая цвят и икона.</value>
+    <value>Теренът на стаята е земята там, например улица или гора. Легендата на картата дава на всеки терен цвят и икона.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Отмени</value>
@@ -12148,7 +12148,7 @@
     <value>Отваряне на картата на света</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Наборът плочки {0} рисува стаята според типа ѝ. За да нарисувате стая по друг начин, изберете нещо под „{1}“.</value>
+    <value>Наборът плочки {0} рисува стаята според терена и забележителността ѝ. За да нарисувате стая по друг начин, изберете нещо под „{1}“.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>В списъка са типовете от легендата, типовете на стаите на тази карта и типовете, за които {0} има изображения. Можете да въведете и тип, който не е в списъка.</value>
@@ -12158,6 +12158,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Същото изображение: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Терен</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Град</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>На закрито</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Също: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Рисува се като {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Няма изображение в {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>В него са и стандартните терени, отбелязани с „{0}“, „{1}“ или „{2}“. Набор плочки без изображение за някой от тях използва най-близкото, което има.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Забележителност</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Забележителността е това, което стои в стаята, например хан или храм. Рисува се върху терена на стаята. Оставете полето празно, ако няма такава.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>В него са и стандартните забележителности, отбелязани с „{0}“ или „{1}“. Набор плочки без изображение за някоя от тях използва най-близкото, което има. Ако няма и такова, стаята показва само терена си.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Задай забележителност на {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Изчисти забележителността на {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>На тази карта</value>

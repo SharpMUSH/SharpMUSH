@@ -2187,7 +2187,7 @@
     private RenderFragment Legend() => __builder =>
     {
         var outlined = View is null && _cells?.Level == _level ? _cells.Elsewhere : [];
-        var used = Shown.Map.Rooms.Select(room => room.Environment)
+        var used = Shown.Map.Rooms.SelectMany(room => new[] { room.Environment, room.Landmark })
             .Concat(View is not null ? _viewTypes : _cells?.Level == _level ? TypesOf(_cells) : []).ToHashSet();
         var kinds = Shown.Map.Legend.Where(entry => used.Contains(entry.Type)).ToList();
         var explored = View is null && _cells?.Level == _level && _layout?.HasWays == false ? _cells.Explored : null;

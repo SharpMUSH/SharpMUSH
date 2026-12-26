@@ -69,7 +69,7 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	public const int Spacing = 4;
 
 	/// <summary>How many tiles past the outermost rooms are drawn.</summary>
-	public const int Beyond = 4;
+	public const int Beyond = 5;
 
 	/// <summary>
 	/// Whether each room is a floor three tiles wide with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
@@ -161,6 +161,9 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 
 	/// <summary>Whether its sides are straight, as paving's are, instead of ragged.</summary>
 	public bool Straight { get; init; }
+
+	/// <summary>Whether single stones are missing from its <see cref="Straight"/> sides and others stick out, as at the edge of old paving (<c>worn:</c>).</summary>
+	public bool Worn { get; init; }
 
 	/// <summary>Patches of other tiles on it, such as flowers in grass; null for none.</summary>
 	public TilePatchSpec? Patch { get; init; }

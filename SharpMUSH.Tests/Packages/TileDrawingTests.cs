@@ -77,6 +77,30 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task OldPavingHasAnUnevenEdgeWithoutASeam()
+	{
+		const int side = 192;
+		static string? Square(int x, int y) => x is > 2 and < 9 && y is > -9 and < -2 ? "mountain" : "grass";
+		var (straight, worn) = (await TileMapFixture.CompiledAsync(TileMapFixture.StraightSet(false)), await TileMapFixture.CompiledAsync(TileMapFixture.StraightSet(true)));
+
+		// The first pixel of stone on each row through the middle of the square.
+		int[] Edge(TileSet set)
+		{
+			var colours = Shown(set, Draw(set, MapSpaces.Square, 0, 0, side, side, 7, Square), side, side).ToArray();
+			return [.. Enumerable.Range(64, 64).Select(y => Array.IndexOf(colours, TileMapFixture.Rock, y * side, side) - y * side)];
+		}
+
+		await Assert.That(Edge(straight).Distinct().Count()).IsEqualTo(1);
+		await Assert.That(Edge(worn).Distinct().Count()).IsGreaterThan(2);
+		await Assert.That(Edge(worn).All(at => Math.Abs(at - Edge(straight)[0]) <= 8)).IsTrue().Because("no stone lies more than half a place from the straight edge");
+
+		var whole = Draw(worn, MapSpaces.Square, 0, 0, side, side, 7, Square);
+		var right = Draw(worn, MapSpaces.Square, 56, 0, side - 56, side, 7, Square);
+		var differs = (from y in Enumerable.Range(0, side) from x in Enumerable.Range(56, side - 56) where At(whole, side, side, 0, x, y) != At(right, side - 56, side, 0, x - 56, y) select (x, y)).Count();
+		await Assert.That(differs).IsEqualTo(0);
+	}
+
+	[Test]
 	[Arguments(MapSpaces.Square)]
 	[Arguments(MapSpaces.Hex)]
 	[Arguments(MapSpaces.PointyHex)]
@@ -169,8 +193,8 @@ public class TileDrawingTests
 	{
 		var set = await TileMapFixture.CompiledAsync();
 
-		await Assert.That(set.Code("swamp")).IsEqualTo(-1);
-		await Assert.That(set.Code("swamp", "forest")).IsEqualTo(set.Code("forest"));
+		await Assert.That(set.Code("ooc")).IsEqualTo(-1);
+		await Assert.That(set.Code("ooc", "forest")).IsEqualTo(set.Code("forest"));
 		await Assert.That(set.Code("grass", "no-such-ground")).IsEqualTo(set.Code("grass"));
 	}
 

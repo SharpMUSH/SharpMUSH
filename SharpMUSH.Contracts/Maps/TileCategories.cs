@@ -20,6 +20,9 @@ public static class TileCategories
 	/// <summary>Whether the category is for the land itself. What stands on such a ground does not take its category or tags.</summary>
 	private static bool IsLand(string? category) => category is null or Ground or Water or Roads;
 
+	/// <summary>Whether a ground of the category is a terrain. Any other is a landmark, something that stands on one.</summary>
+	public static bool IsTerrain(string category) => category is Ground or Water or Roads or Other or "plants" or "rocks" or "space";
+
 	/// <summary>The category of a ground: its own, or one that follows from its tiles.</summary>
 	public static string Of(TileGroundSpec ground) => ground.Category ?? (ground.Liquid ? Water : ground.On is null ? Ground : Other);
 

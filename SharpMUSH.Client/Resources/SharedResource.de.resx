@@ -11161,13 +11161,13 @@
     <value>Wählen Sie das Gebäude, das neben diesem Raum steht, oder den Boden, auf dem der Raum liegt.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Vom Typ des Raums bestimmt</value>
+    <value>Von Gelände und Wahrzeichen bestimmt</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>{0} zeichnen als: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>{0} nach dem Typ des Raums zeichnen</value>
+    <value>{0} nach Gelände und Wahrzeichen zeichnen</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ein- und Ausgabelimits</value>
@@ -11914,7 +11914,7 @@
     <value>Durch Ziehen auf der Karte malen</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Typ von {0} entfernen</value>
+    <value>Gelände von {0} entfernen</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>{0} Orte radieren</value>
@@ -11923,7 +11923,7 @@
     <value>{1} Orte als {0} malen</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Typ von {0} auf {1} setzen</value>
+    <value>Gelände von {0} auf {1} setzen</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Wiederholen</value>
@@ -11959,13 +11959,13 @@
     <value>Position und Größe</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Raumtyp</value>
+    <value>Gelände</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>straße</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Der Typ eines Raums sagt, was für ein Ort er ist, zum Beispiel eine Straße oder ein Gasthaus. Die Legende der Karte gibt jedem Raumtyp eine Farbe und ein Symbol.</value>
+    <value>Das Gelände eines Raums ist der Boden dort, zum Beispiel eine Straße oder ein Wald. Die Legende der Karte gibt jedem Gelände eine Farbe und ein Symbol.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Rückgängig</value>
@@ -12148,7 +12148,7 @@
     <value>Weltkarte öffnen</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Der Kachelsatz {0} zeichnet den Raum nach seinem Typ. Um einen Raum anders zu zeichnen, wählen Sie etwas unter „{1}“ aus.</value>
+    <value>Der Kachelsatz {0} zeichnet den Raum nach seinem Gelände und seinem Wahrzeichen. Um einen Raum anders zu zeichnen, wählen Sie etwas unter „{1}“ aus.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Die Liste enthält die Typen der Legende, die Typen der Räume auf dieser Karte und die Typen, für die {0} Bilder hat. Sie können auch einen Typ eingeben, der nicht in der Liste steht.</value>
@@ -12158,6 +12158,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Gleiches Bild: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Gelände</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Stadt</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Innenräume</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Auch: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Gezeichnet als {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Kein Bild in {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Sie enthält auch die Standardgelände mit der Angabe „{0}“, „{1}“ oder „{2}“. Ein Kachelsatz ohne passendes Bild verwendet das ähnlichste, das er hat.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Wahrzeichen</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Ein Wahrzeichen ist das, was im Raum steht, zum Beispiel ein Gasthaus oder ein Tempel. Es wird auf dem Gelände des Raums gezeichnet. Lassen Sie das Feld leer, wenn es keines gibt.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Sie enthält auch die Standardwahrzeichen mit der Angabe „{0}“ oder „{1}“. Ein Kachelsatz ohne passendes Bild verwendet das ähnlichste, das er hat. Hat er auch das nicht, zeigt der Raum nur sein Gelände.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Wahrzeichen von {0} auf {1} setzen</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Wahrzeichen von {0} entfernen</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Auf dieser Karte</value>

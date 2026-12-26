@@ -1,7 +1,7 @@
 format: "1.28"
 package: gmcp-mudforge
 title: "GMCP for MudForge"
-version: 1.0.0
+version: 1.1.0
 authors: [SharpMUSH]
 description: "A gmcp add-on for MudForge's graphical map: the people and creatures in the rooms around a player, locked and closed doors, kinds of building, and the hour and weather (MudForge.Map), and the player's own figure (Char.Base)."
 license: MIT
@@ -14,7 +14,7 @@ requires_server: ">=1.3"
 # package adds what MudForge asks for on top (https://mudforge.org/rpg-mapper.html):
 #
 #   MudForge.Map.Range     {"x":9,"y":6}    client to server: how many rooms around it shows; both 0 stops
-#   MudForge.Map.Terrains  {"docks":"water"}
+#   MudForge.Map.Terrains  {"grass":"field",...}
 #   MudForge.Map.Env       {"hour":14,"sky":2,"wind":1}
 #   MudForge.Map.View      {"range":[6,6],"ents":[[77,1001,32,0,"Wren","elf/ranger"],[501,1002,5,0,"a grey wolf","wolf"]],
 #                           "doors":[[1001,3]],"kinds":[[1003,"smithy"]]}
@@ -37,7 +37,7 @@ requires_server: ">=1.3"
 #
 #   MUDFORGE`DRAW    a thing: its drawing, such as wolf; it puts the thing on the map
 #                    a player: their figure, race/class, in place of the race and class settings
-#                    a room: the kind of building, such as smithy
+#                    a room: the kind of building, such as smithy, in place of its landmark
 #                    an exit: open, closed, locked or none, in place of what its lock says
 #   MUDFORGE`MARKS   a thing: any of aggressive, shop, miniboss, boss and superboss
 #
@@ -146,11 +146,15 @@ objects:
       # ── Rooms' kinds and doors ───────────────────────────────────────────
       DATA`MUDFORGE`KINDS: |-
         home inn shop smithy temple library barracks stable kitchen bedroom bath cellar hall generic empty
-      # %0 rooms: a line for each that has a kind.
+      # The words for a room's type that name a building or a room indoors, each as word:kind.
+      DATA`MUDFORGE`KIND`WORDS: |-
+        home:home house:home houses:home cottage:home residential:home apartments:home shop:shop store:shop market:shop shops:shop inn:inn tavern:inn bar:inn pub:inn hotel:inn smithy:smithy forge:smithy blacksmith:smithy workshop:smithy temple:temple church:temple shrine:temple chapel:temple library:library archive:library study:library hall:hall palace:hall manor:hall government:hall castle:hall fort:hall fortress:hall keep:hall stronghold:hall base:hall barracks:barracks guard:barracks garrison:barracks stable:stable stables:stable kitchen:kitchen scullery:kitchen bedroom:bedroom quarters:bedroom bath:bath bathroom:bath cellar:cellar vault:cellar
+      # %0 rooms: a line for each that has a kind. The attribute with a room's type is read once, for all of them.
       FUN`MUDFORGE`KINDS: |-
-        squish(iter(filterbool(me/FUN`MUDFORGE`HASDRAW,%0),if(member(v(DATA`MUDFORGE`KINDS),setr(mudforge_kind,u(me/FUN`MUDFORGE`WORDS,%i0,DRAW))),u(me/FUN`MUDFORGE`NUMBER,%i0)%,"%q<mudforge_kind>"),,%r),%r)
-      FUN`MUDFORGE`HASDRAW: |-
-        hasattrval(%0,MUDFORGE`DRAW)
+        [setq(mudforge_ground,u(me/FUN`GMCP`SETTING,ENVIRONMENT))][squish(iter(%0,if(strlen(setr(mudforge_kind,u(me/FUN`MUDFORGE`KIND,%i0))),u(me/FUN`MUDFORGE`NUMBER,%i0)%,"%q<mudforge_kind>"),,%r),%r)]
+      # %0 a room: its kind, from MUDFORGE`DRAW if it has one, else from its landmark, else from its terrain; empty for none.
+      FUN`MUDFORGE`KIND: |-
+        if(hasattrval(%0,MUDFORGE`DRAW),setinter(v(DATA`MUDFORGE`KINDS),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)),after(grab(v(DATA`MUDFORGE`KIND`WORDS),[edit(lcstr(squish(stripansi(get(%0/[if(hasattrval(%0,MAP`LANDMARK),MAP`LANDMARK,%q<mudforge_ground>)])))),*,,?,)]:*),:))
       # %0 a player: a line with the doors of the room they are in, 0 when there are none or the doors setting is
       # off, which clears those the connection was sent before. Of several exits on one side the easiest to pass counts, since each side has room for one state.
       FUN`MUDFORGE`DOORS: |-
@@ -217,9 +221,12 @@ objects:
       # sent an empty one.
       FUN`MUDFORGE`NEWKINDS: |-
         squish(setdiff(%q<mudforge_kinds>,%0,%r,,%r)%r[iter(setinter(setdiff(u(me/FUN`MUDFORGE`IDS,%0),u(me/FUN`MUDFORGE`IDS,%q<mudforge_kinds>)),u(me/FUN`MUDFORGE`NUMBERS,%q<mudforge_rooms>)),%i0%,"",,%r)],%r)
-      # MudForge.Map.Terrains, from the terrains setting.
+      # The terrain MudForge draws for the words a World map knows and MudForge does not.
+      DATA`MUDFORGE`TERRAINS: |-
+        {"grass":"field","plains":"field","plain":"field","meadow":"field","grassland":"field","pasture":"field","farmland":"field","farm":"field","crops":"field","wheat":"field","woods":"forest","wood":"forest","rainforest":"jungle","bog":"swamp","fen":"swamp","highland":"hills","mountains":"mountain","peak":"mountain","stone":"rock","cliff":"rock","cliffs":"rock","sand":"beach","shore":"beach","coast":"beach","badlands":"wasteland","barren":"wasteland","waste":"wasteland","snow":"tundra","magma":"lava","volcano":"lava","lake":"water","sea":"water","pond":"water","harbour":"water","harbor":"water","port":"water","dock":"water","docks":"water","pier":"water","cavern":"cave","tunnel":"cave","mine":"cave","crypt":"underground","tomb":"underground","dungeon":"underground","crystals":"crystal","ruin":"ruins","rubble":"ruins","sky":"air","clouds":"air","void":"air","space":"air","street":"city","square":"city","plaza":"city","paving":"city","village":"town","settlement":"town","hamlet":"town","home":"building","house":"building","houses":"building","cottage":"building","residential":"building","apartments":"building","shop":"building","store":"building","market":"building","shops":"building","inn":"building","tavern":"building","bar":"building","pub":"building","hotel":"building","smithy":"building","forge":"building","blacksmith":"building","workshop":"building","temple":"building","church":"building","shrine":"building","chapel":"building","library":"building","archive":"building","study":"building","hall":"building","palace":"building","manor":"building","government":"building","castle":"building","fort":"building","fortress":"building","keep":"building","stronghold":"building","base":"building","barracks":"building","guard":"building","garrison":"building","tower":"building","spire":"building","lighthouse":"building","stable":"building","stables":"building","indoors":"inside","room":"inside","floor":"inside","corridor":"inside","passage":"inside","hallway":"inside","kitchen":"inside","scullery":"inside","bedroom":"inside","quarters":"inside","bath":"inside","bathroom":"inside","cellar":"inside","vault":"inside","prison":"inside","jail":"inside","cell":"inside","brig":"inside"}
+      # MudForge.Map.Terrains: the terrains setting, which wins, then those words. MudForge reads the first 256.
       FUN`MUDFORGE`TERRAINS: |-
-        fold(me/FUN`MUDFORGE`TERRAIN,u(me/FUN`MUDFORGE`SETTING,TERRAINS),json(object),|)
+        [setq(mudforge_terrains,fold(me/FUN`MUDFORGE`TERRAIN,u(me/FUN`MUDFORGE`SETTING,TERRAINS),json(object),|))][json_mod(json_mod(%q<mudforge_terrains>,patch,v(DATA`MUDFORGE`TERRAINS)),patch,%q<mudforge_terrains>)]
       # fold(): %0 the table so far, %1 <environment>=<terrain>.
       FUN`MUDFORGE`TERRAIN: |-
         json_mod(%0,patch,json(object,trim(before(%1,=)),json(string,lcstr(trim(after(%1,=))))))
@@ -403,7 +410,7 @@ objects:
       DATA`CONFIG`TERRAINS`LABEL: |-
         Terrains
       DATA`CONFIG`TERRAINS`EXAMPLE: |-
-        docks=water|garden=field
+        canal=water|garden=field
       # The terrains MudForge draws.
       DATA`TERRAINS: |-
         inside building metal city town ruins field hill hills plateau wasteland beach forest lightforest darkforest thickforest jungle taiga swamp marsh mire water river stream swim noswim ocean underwater desert dunes sandy tundra ice mountain rock cave underground catacomb sewer shadow crystal lava air cloud
@@ -412,7 +419,7 @@ objects:
         first(squish(iter(%0,u(me/FUN`TERRAIN`ERROR,%i0),|,|),|),|)
       # %0 an entry: what is wrong with it, or nothing.
       FUN`TERRAIN`ERROR: |-
-        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),Write each as environment=terrain%, such as docks=water.,not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge terrains lists them.)
+        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),Write each as environment=terrain%, such as canal=water.,not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge terrains lists them.)
 
       # ---- help -----------------------------------------------------------
       HELP: |-
@@ -435,9 +442,25 @@ objects:
 
         Staff choose what is shown: `+config gmcp-mudforge`.
       HELP`MUDFORGE`SETUP: |-
-        A room's ground, such as `forest`, `city` or `water`, comes from an attribute on the room. `+config gmcp/environment` says which attribute. If your game uses words MudForge does not know, see `+help mudforge terrains`.
+        MudForge draws a room from two attributes, the ones the World map uses:
 
-        Creatures, buildings and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge draw`.
+        - `ENVIRONMENT` is the terrain, such as `forest`, `city` or `snow`. `+config gmcp/environment` can name another attribute.
+        - ``MAP`LANDMARK`` is what stands there, such as `inn`, `smithy` or `kitchen`. Leave it unset for none.
+
+        ```sharp
+        > &ENVIRONMENT here=snow
+        > &MAP`LANDMARK here=inn
+        ```
+
+        Output:
+        ```
+        Frost Gate/ENVIRONMENT - Set.
+        Frost Gate/MAP`LANDMARK - Set.
+        ```
+
+        Write them in small letters. `help world standard types` lists the words. MudForge has no picture for the landmarks `building`, `harbour`, `prison` and `tower`, and draws only the terrain there. For words of your own, see `+help mudforge terrains`.
+
+        Creatures and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge draw`.
 
         The weather is the attribute `WEATHER` on a room, or on its zone for every room in it: `clear`, `cloudy`, `rain`, `storm`, `hail`, `snow` or `fog`. A number after it is the wind, 0 to 5.
 
@@ -453,10 +476,10 @@ objects:
       LOCK`MUDFORGE`TERRAINS: |-
         perm^config.admin
       HELP`MUDFORGE`TERRAINS: |-
-        When a room's ground is a word MudForge does not know, it guesses from the word, and if it cannot guess it draws the room indoors. To choose the ground for a word of your own, write `word=terrain`, with `|` between entries:
+        MudForge knows every terrain in `help world standard types`. For a word of your own, it guesses the ground from the word, and if it cannot guess it draws the room indoors. To choose the ground yourself, write `word=terrain`, with `|` between entries:
 
         ```sharp
-        > +config gmcp-mudforge/terrains=docks=water|old road=field
+        > +config gmcp-mudforge/terrains=canal=water|old road=field
         ```
 
         These are the terrains it draws:
@@ -475,7 +498,7 @@ objects:
         ``MUDFORGE`DRAW`` says how an object is drawn:
 
         - **A thing**: `wolf`, `goblin` or another creature MudForge has a drawing for, or a kind: `humanoid`, `animal`, `beast`, `insect`, `reptile`, `undead`, `fungoid` or `elf`. Also `trainer`, `healer` and `questgiver`. A thing without the attribute is not on the map.
-        - **A room**: `home`, `inn`, `shop`, `smithy`, `temple`, `library`, `barracks`, `stable`, `kitchen`, `bedroom`, `bath`, `cellar`, `hall`, `generic` or `empty`, for a room drawn indoors.
+        - **A room**: `home`, `inn`, `shop`, `smithy`, `temple`, `library`, `barracks`, `stable`, `kitchen`, `bedroom`, `bath`, `cellar`, `hall`, `generic` or `empty`, in place of the room's landmark.
         - **An exit** north, east, south, west, up or down: `open`, `closed`, `locked` or `none`. Without it, an exit is a locked door when its lock refuses the player.
         - **A player**: their figure, such as `elf/mage`, in place of the race and class on their sheet.
 

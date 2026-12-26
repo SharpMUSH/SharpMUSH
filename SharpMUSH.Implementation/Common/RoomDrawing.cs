@@ -135,7 +135,9 @@ public sealed class RoomDrawing : IMapDrawing
 
 		bool Drawable(Box from, Box to) => shown.ContainsKey(from.Id) && shown.ContainsKey(to.Id) && Distance(from, to) <= LongestDrawn;
 
-		DrawnType? Type(Box box) => box.Room.Environment is not { } type ? null
+		// The legend's entry for the room's landmark, else for its terrain, else the terrain, or a landmark alone, as itself.
+		DrawnType? Type(Box box) => box.Room.Landmark is { } landmark && types.TryGetValue(landmark, out var stands) ? stands
+			: (box.Room.Environment ?? box.Room.Landmark) is not { } type ? null
 			: types.TryGetValue(type, out var listed) ? listed
 			: DrawnType.Unlisted(type);
 	}

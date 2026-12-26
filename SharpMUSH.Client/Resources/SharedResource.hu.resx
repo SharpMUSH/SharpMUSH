@@ -11161,13 +11161,13 @@
     <value>Válassza ki a szoba mellett álló épületet vagy a talajt, amelyen a szoba van.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>A szoba típusa szerint</value>
+    <value>A terep és a tereptárgy szerint</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>{0} rajzolása így: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>{0} rajzolása a szoba típusa szerint</value>
+    <value>{0} rajzolása a terep és a tereptárgy szerint</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Bemeneti és kimeneti korlátok</value>
@@ -11914,7 +11914,7 @@
     <value>Festés húzással a térképen</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>{0} típusának törlése</value>
+    <value>{0} terepének törlése</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>{0} hely törlése</value>
@@ -11923,7 +11923,7 @@
     <value>{1} hely festése: {0}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>{0} típusának beállítása: {1}</value>
+    <value>{0} terepének beállítása: {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Újra</value>
@@ -11959,13 +11959,13 @@
     <value>Hely és méret</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Szobatípus</value>
+    <value>Terep</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>utca</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>A szoba típusa megmondja, milyen hely az, például utca vagy fogadó. A térkép jelmagyarázata minden szobatípusnak színt és ikont ad.</value>
+    <value>A szoba terepe az ottani talaj, például utca vagy erdő. A térkép jelmagyarázata minden terepnek színt és ikont ad.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Visszavonás</value>
@@ -12148,7 +12148,7 @@
     <value>Világtérkép megnyitása</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>A(z) {0} csempekészlet a típusa szerint rajzolja meg a szobát. Ha másként szeretné megrajzoltatni, válasszon valamit a(z) „{1}” alatt.</value>
+    <value>A(z) {0} csempekészlet a terepe és a tereptárgya szerint rajzolja meg a szobát. Ha másként szeretné megrajzoltatni, válasszon valamit a(z) „{1}” alatt.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>A listában a jelmagyarázat típusai, a térképen lévő szobák típusai és azok a típusok vannak, amelyekhez a(z) {0} készletnek van képe. Olyan típust is beírhat, amely nincs a listában.</value>
@@ -12158,6 +12158,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Ugyanaz a kép: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Terep</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Város</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Beltér</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Más szóval: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Így rajzolva: {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Nincs kép ebben: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>A szabványos terepek is benne vannak, „{0}”, „{1}” vagy „{2}” jelöléssel. Ha egy csempekészletnek nincs képe valamelyikhez, a legközelebbit használja.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Tereptárgy</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>A tereptárgy az, ami a szobában áll, például fogadó vagy templom. A szoba terepére rajzoljuk. Hagyja üresen, ha nincs ilyen.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>A szabványos tereptárgyak is benne vannak, „{0}” vagy „{1}” jelöléssel. Ha egy csempekészletnek nincs képe valamelyikhez, a legközelebbit használja. Ha olyan sincs, a szoba csak a terepét mutatja.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>{0} tereptárgyának beállítása: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>{0} tereptárgyának törlése</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Ezen a térképen</value>

@@ -81,7 +81,7 @@ public sealed partial class TileSet
 
 	/// <summary>
 	/// What a place of terrain <paramref name="type"/> is drawn as: a ground's number, or past the last of them a kind of
-	/// way; -1 when the set does not draw it. <paramref name="id"/>, when the map's legend names a ground or way, decides it instead.
+	/// way; -1 when the set does not draw it. A standard type the set does not list is drawn as the nearest one it does (<see cref="StandardTypes"/>). <paramref name="id"/>, when the map's legend names a ground or way, decides it instead.
 	/// </summary>
 	public int Code(string type, string? id = null) =>
 		id is not null && _ids.TryGetValue(id, out var named) ? named : _codes.GetValueOrDefault(type, -1);
@@ -127,6 +127,7 @@ public sealed partial class TileSet
 		public int[] Weights { get; init; } = [];
 		public bool Liquid { get; init; }
 		public bool Straight { get; init; }
+		public bool Worn { get; init; }
 		public Art? Bank { get; init; }
 		public Art? Cliff { get; init; }
 		public Art? Rim { get; init; }
@@ -239,6 +240,7 @@ public sealed partial class TileSet
 					Weights = [.. ground.Weights],
 					Liquid = ground.Liquid,
 					Straight = ground.Straight,
+					Worn = ground.Straight && ground.Worn,
 					Bank = Strip(ground.Bank),
 					Cliff = Strip(ground.Cliff),
 					Rim = Strip(ground.Rim),
@@ -285,6 +287,11 @@ public sealed partial class TileSet
 			}
 
 			set.WayKinds = kinds;
+
+			// The standard types this set does not list are drawn as the nearest one it does.
+			var own = new Dictionary<string, int>(set._codes, StringComparer.Ordinal);
+			foreach (var word in StandardTypes.All.SelectMany(type => type.Words).Where(word => !own.ContainsKey(word)))
+				if (StandardTypes.DrawnAs(word, near => own.TryGetValue(near, out var code) && code < spec.Grounds.Count, own.ContainsKey) is { } drawn) set._codes[word] = own[drawn];
 		}
 
 		private Cover Cover(TileCoverSpec cover)

@@ -73,9 +73,14 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 	/// <summary>What places may be drawn as, with the colours each brings.</summary>
 	private static List<TileGroundDto> Grounds(PackageTileMapSpec spec, TileSet set)
 	{
-		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types) { Category = TileCategories.Of(ground), Tags = TileCategories.TagsOf(ground, spec.Grounds.FirstOrDefault(under => under.Id == ground.On)) })
+		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types)
+		{
+			Category = TileCategories.Of(ground),
+			Tags = TileCategories.TagsOf(ground, spec.Grounds.FirstOrDefault(under => under.Id == ground.On)),
+			AroundRooms = spec.Rooms is { Indoors: true } rooms && rooms.Around.Any(ground.Types.Contains),
+		})
 			// A road and the bridge that carries it over water are one kind of way, listed by the first.
-			.Concat(spec.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types) { Category = TileCategories.Roads }));
+			.Concat(spec.Ways.DistinctBy(way => set.Code(string.Empty, way.Id)).Select(way => new TileGroundDto(way.Id, way.Types) { Category = TileCategories.Roads, Way = true }));
 		var listed = new HashSet<int>();
 		return [.. grounds.Select(ground => ground with { Colours = [.. set.ColoursOf(set.Code(string.Empty, ground.Id)).Where(listed.Add)] })];
 	}

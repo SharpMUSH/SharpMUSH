@@ -1,21 +1,25 @@
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
 @inject IStringLocalizer<SharedResource> Loc
 
-@* A room's type: chosen from those the map and its tile set know, each with its picture, or typed. A (?) beside it says what a type does. *@
+@* A room's terrain, or its landmark: chosen from those the map and its tile set know, each with its picture, or typed. A (?) beside it says what it does. *@
 <div class="map-builder-row map-room-type">
     <MudAutocomplete T="string" Value="_value" ValueChanged="Pick" Text="@_text" TextChanged="@(text => _text = text ?? "")" ToStringFunc="@(type => type ?? "")"
                      SearchFunc="Search" Strict="false" CoerceText="false" MaxItems="null" DebounceInterval="0" ShowProgressIndicator="false" OpenChanged="OpenedAsync" OnBlur="LeftAsync"
-                     Label="@Loc["NavMapRoomType"]" Placeholder="@(Placeholder ?? Loc["NavMapRoomTypeExample"])" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
-                     aria-describedby="map-room-type-help">
+                     Label="@Label" Placeholder="@(Placeholder ?? Loc[Landmark ? "NavMapRoomLandmarkExample" : "NavMapRoomTypeExample"])" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                     aria-describedby="@HelpId">
         <ItemTemplate Context="type">
             @Row(type)
         </ItemTemplate>
     </MudAutocomplete>
-    <FieldHelp Id="map-room-type-help" Field="@Loc["NavMapRoomType"]" Text="Help" />
+    <FieldHelp Id="@HelpId" Field="@Label" Text="Help" />
 </div>
 
 @code {
-    /// <summary>The room's type; empty when it has none.</summary>
+    /// <summary>The field is for the room's landmark, such as an inn, rather than its terrain.</summary>
+    [Parameter] public bool Landmark { get; set; }
+
+    /// <summary>The terrain or landmark; empty when the room has none.</summary>
     [Parameter, EditorRequired] public string Value { get; set; } = "";
 
     /// <summary>Told the type once it is chosen, or once the builder has finished typing it.</summary>
@@ -40,11 +44,17 @@
     /// <summary>The tile set draws the rooms themselves. On a map whose places are painted it draws those, whatever a room's type is.</summary>
     private bool DrawsRooms => _set is not null && Layout.Space is null;
 
+    private string Label => Loc[Landmark ? "NavMapRoomLandmark" : "NavMapRoomType"];
+    private string HelpId => Landmark ? "map-room-landmark-help" : "map-room-type-help";
+
     private IReadOnlyList<string> Help =>
     [
-        Loc["NavMapRoomTypeHelp"],
-        .. DrawsRooms ? [Loc["NavMapRoomTypeDrawn", _set!.Name, Loc["NavMapRoomTile"]].Value] : Array.Empty<string>(),
+        Loc[Landmark ? "NavMapRoomLandmarkHelp" : "NavMapRoomTypeHelp"],
+        .. DrawsRooms && !Landmark ? [Loc["NavMapRoomTypeDrawn", _set!.Name, Loc["NavMapRoomTile"]].Value] : Array.Empty<string>(),
         _set is null ? Loc["NavMapRoomTypeList"] : Loc["NavMapRoomTypeListSet", _set.Name],
+        Landmark
+            ? Loc["NavMapRoomLandmarkStandard", Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"]]
+            : Loc["NavMapRoomTypeStandard", Loc["NavMapRoomTypeGround"], Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"]],
     ];
 
     protected override async Task OnParametersSetAsync()
@@ -66,7 +76,7 @@
     private Task<IEnumerable<string>> Search(string? text, CancellationToken _)
     {
         var pictures = Tiles is null ? Shelf.Groups : Shelf.Groups.Prepend(MapPictureShelf.Own(Tiles, ""));
-        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => room.Environment), _set, pictures).Matching(text);
+        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => Landmark ? room.Landmark : room.Environment), _set, pictures, Landmark, DrawsRooms).Matching(text);
         _found = found.ToDictionary(choice => choice.Type);
         return Task.FromResult<IEnumerable<string>>([.. found.Select(choice => choice.Type)]);
     }
@@ -116,19 +126,33 @@
                 <span>@choice.Type</span>
                 @if (choice.Alike.Count > 0)
                 {
-                    <small>@Loc["NavMapRoomTypeAlike", string.Join(", ", choice.Alike)]</small>
+                    <small>@Loc[choice.Group is null ? "NavMapRoomTypeAlike" : "NavMapRoomTypeWords", string.Join(", ", choice.Alike)]</small>
                 }
                 else if (choice.Entry is { } entry && !string.Equals(entry.Label, choice.Type, StringComparison.OrdinalIgnoreCase))
                 {
                     <small>@entry.Label</small>
                 }
+                @if (choice.DrawnAs is { } near)
+                {
+                    <small class="map-room-type-near">@Loc["NavMapRoomTypeNear", near]</small>
+                }
+                else if (choice.Plain)
+                {
+                    <small class="map-room-type-near">@Loc["NavMapRoomTypePlain", _set!.Name]</small>
+                }
             </span>
-            <small>@From(choice.Source)</small>
+            <small>@From(choice)</small>
         </span>
     };
 
-    private string From(MapRoomTypeSource source) => source switch
+    private string From(MapRoomTypeChoice choice) => choice.Source switch
     {
+        MapRoomTypeSource.Standard => Loc[choice.Group switch
+        {
+            StandardTypeGroup.Town => "NavMapRoomTypeTown",
+            StandardTypeGroup.Indoors => "NavMapRoomTypeIndoors",
+            _ => "NavMapRoomTypeGround",
+        }],
         MapRoomTypeSource.Legend => Loc["NavMapLegend"],
         MapRoomTypeSource.Map => Loc["NavMapRoomTypeOnMap"],
         MapRoomTypeSource.Set => _set?.Name ?? "",

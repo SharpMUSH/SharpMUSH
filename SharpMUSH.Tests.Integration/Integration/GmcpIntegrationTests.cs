@@ -1070,12 +1070,12 @@ public class GmcpIntegrationTests
 			await God($"@open North;n={smithy},South;s,{square}");
 			await God($"@open East;e={vault},West;w,{square}");
 			await God($"@lock [filter(#lambda/strmatch\\(name\\(\\%0\\)\\,East\\),lexits({square}))]=#1");
-			await God($"&MUDFORGE`DRAW {smithy}=smithy");
+			await God($"&ENVIRONMENT {smithy}=Blacksmith");
 			await God($"&ENVIRONMENT {square}=docks");
 			await God($"&WEATHER {smithy}=storm 4");
 			await God($"&ICTIME {square}=12:00");
 			await God($"&ICTIME {smithy}=12:00");
-			await God("+config gmcp-mudforge/terrains=docks=water|Old Road=field");
+			await God("+config gmcp-mudforge/terrains=docks=ice|Old Road=field");
 			var smith = (await Think($"create({TestIsolationHelpers.GenerateUniqueName("MfSmith")})")).Split(':')[0];
 			await God($"&MUDFORGE`DRAW {smith}=humanoid");
 			await God($"&MUDFORGE`MARKS {smith}=shop");
@@ -1101,7 +1101,10 @@ public class GmcpIntegrationTests
 
 			var asked = await watch.SentWhile(() => RangeAsync(looker, """{"x":40,"y":2}"""), looker.Handle, other.Handle);
 			await Assert.That(Map(asked[other.Handle])).IsEmpty();
-			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.Terrains").ToJsonString()).IsEqualTo("""{"docks":"water","Old Road":"field"}""");
+			var terrains = Single(asked[looker.Handle], "MudForge.Map.Terrains");
+			await Assert.That(terrains["blacksmith"]!.GetValue<string>()).IsEqualTo("building");
+			await Assert.That(terrains["Old Road"]!.GetValue<string>()).IsEqualTo("field");
+			await Assert.That(terrains["docks"]!.GetValue<string>()).IsEqualTo("ice").Because("the game's own setting wins");
 			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.Env").ToJsonString()).IsEqualTo("""{"hour":12,"sky":0,"wind":1}""");
 			var view = Single(asked[looker.Handle], "MudForge.Map.View");
 			await Assert.That(view["range"]!.ToJsonString()).IsEqualTo("[6,2]").Because("the range setting is the most a client is given");
@@ -1148,10 +1151,27 @@ public class GmcpIntegrationTests
 
 			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
 			// The minute's look over the feeds sends what no event told.
-			await God($"&MUDFORGE`DRAW {smithy}");
+			await God($"&ENVIRONMENT {smithy}");
 			await God($"&MUDFORGE`DRAW {square}=hall");
 			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
 				.IsEqualTo($$"""{"kinds":[[{{square.Number}},"hall"],[{{smithy.Number}},""]]}""");
+
+			// A landmark is the building, whatever the terrain.
+			await God($"&ENVIRONMENT {smithy}=snow");
+			await God($"&MAP`LANDMARK {smithy}=Forge");
+			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
+				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},"smithy"]]}""");
+
+			await God($"&MUDFORGE`DRAW {smithy}=inn");
+			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
+				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},"inn"]]}""").Because("what staff say a room is drawn as wins over its landmark");
+
+			await God($"&MUDFORGE`DRAW {smithy}=*");
+			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
+				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},""]]}""").Because("a wildcard is not a kind");
+			await God($"&MUDFORGE`DRAW {smithy}");
+			await God($"&MAP`LANDMARK {smithy}=f*");
+			await Assert.That(await Think($"u({client}/FUN`MUDFORGE`KIND,{smithy})")).IsEqualTo(string.Empty);
 
 			var stopped = await watch.SentWhile(async () =>
 			{

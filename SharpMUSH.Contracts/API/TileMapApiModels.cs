@@ -46,6 +46,15 @@ public sealed record TileGroundDto(string Id, IReadOnlyList<string> Types)
 
 	public IReadOnlyList<string> Tags { get; init; } = [];
 
+	/// <summary>Whether it is a road, river or wall that joins the places beside it, and not a ground.</summary>
+	public bool Way { get; init; }
+
+	/// <summary>
+	/// Whether it is the rock, wall or open space around the rooms of an indoor map. Such a map draws a room as a plain one when
+	/// this ground is only the nearest the set has to the room's type.
+	/// </summary>
+	public bool AroundRooms { get; init; }
+
 	/// <summary>The side of its picture in <see cref="TileMapSummaryDto.GroundPictures"/>, in pixels.</summary>
 	public const int PictureSide = 48;
 }
@@ -80,6 +89,9 @@ public sealed record TilePictureDto(string Id, int Left, int Top, int Width, int
 	public string Category { get; init; } = TileCategories.Other;
 
 	public IReadOnlyList<string> Tags { get; init; } = [];
+
+	/// <summary>Whether it is the picture of a <see cref="TileGroundDto.Way"/>.</summary>
+	public bool Way { get; init; }
 }
 
 /// <summary>

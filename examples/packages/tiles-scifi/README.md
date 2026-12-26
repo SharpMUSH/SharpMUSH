@@ -18,7 +18,7 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
-A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn as the type in its `ENVIRONMENT` attribute, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
 
 ```
 &MAP`TILE here=<ground>
@@ -40,16 +40,16 @@ On a map of rooms: rooms are places in space joined by dotted lanes.
 
 | Drawn as | Terrain types |
 |---|---|
-| `space` | space, void, vacuum, deep-space, water, plains |
-| `nebula` | nebula, cloud, forest |
+| `space` | space, void, water, plains, vacuum, deep-space |
+| `nebula` | cloud, forest, nebula |
 | `haze` | haze, gas, ion-storm, anomaly |
 | `star` | star, sun |
-| `planet` | planet, world, colony, city, village |
+| `planet` | city, village, planet, world, colony |
 | `giant` | gas-giant, giant |
 | `moon` | moon, dwarf |
-| `asteroids` | asteroids, asteroid, belt, rock, mountain, hills |
-| `debris` | debris, wreck, wreckage, ruins |
-| `station` | station, starbase, outpost, port, dock |
+| `asteroids` | rock, mountain, hills, asteroids, asteroid, belt |
+| `debris` | ruins, debris, wreck, wreckage |
+| `station` | port, dock, station, starbase, outpost |
 | `gate` | gate, jumpgate, wormhole, portal |
 | `hole` | black-hole, singularity |
 | `fleet` | fleet, ship, ships |
@@ -72,22 +72,22 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | Drawn as | Terrain types |
 |---|---|
 | `space` | space, void, vacuum, outside |
-| `floor` | corridor, deck, room, hall, passage, concourse, plaza, street |
+| `floor` | corridor, passage, room, hall, plaza, street, deck, concourse |
 | `carpeted` | quarters, cabin, lounge, office |
 | `clean` | medbay, infirmary, hospital, clinic |
 | `laboratory` | lab, laboratory, science |
-| `machine` | engineering, engine, maintenance, workshop, industrial |
-| `garden` | garden, hydroponics, park, farm, arboretum |
+| `machine` | workshop, engineering, engine, maintenance, industrial |
+| `garden` | farm, garden, hydroponics, park, arboretum |
 | `bridge` | bridge, command, control, operations |
 | `reactor` | reactor, core, power |
 | `cargo` | cargo, storage, warehouse, hold |
 | `mess` | mess, restaurant, cafe, galley |
-| `bar` | bar, club, casino, market, shop, promenade |
-| `airlock` | airlock, dock, port, gate |
+| `bar` | bar, market, shop, club, casino, promenade |
+| `airlock` | dock, port, airlock, gate |
 | `lift` | lift, elevator, transporter, teleporter |
-| `brig` | brig, cell, prison, jail |
+| `brig` | prison, brig, cell, jail |
 | `hangar` | hangar, bay, shuttle, landing |
-| `wall` | wall, bulkhead, hull, mountain, rock |
+| `wall` | mountain, rock, wall, bulkhead, hull |
 | `strip` | path, road, tube, conduit |
 
 ## Frontier World
@@ -107,23 +107,23 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | sand, beach, shore, desert, dunes |
-| `grass` | grass, plains, plain, field, grassland, meadow, scrub |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert, dunes |
+| `grass` | field, grass, plains, plain, grassland, meadow, scrub |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
-| `salt` | salt, flats, dry-lake, ice, snow |
-| `mesa` | mesa, canyon, badlands, cliffs |
+| `salt` | ice, snow, salt, flats, dry-lake |
+| `mesa` | badlands, cliffs, mesa, canyon |
 | `crystals` | crystal, crystals, mine |
-| `farm` | farm, farmland, vaporator, vaporators |
-| `wreck` | wreck, wreckage, ruins, ruin |
+| `farm` | farmland, farm, vaporator, vaporators |
+| `wreck` | ruins, ruin, wreck, wreckage |
 | `village` | village, hamlet, settlement, homestead |
-| `rock` | mountain, mountains, rock, peak |
-| `paving` | paving, plaza, square, market |
-| `city` | city, town, colony |
-| `port` | port, spaceport, starport, landing, harbour |
-| `base` | base, fort, castle, outpost, garrison |
-| `road` | road, path, trail, street |
-| `bridge` | road, path, trail, street |
+| `rock` | mountain, mountains, peak, rock |
+| `paving` | paving, plaza, square |
+| `city` | city, town, market, colony |
+| `port` | harbour, port, spaceport, starport, landing |
+| `base` | castle, base, fort, garrison, outpost |
+| `road` | street, road, path, trail |
+| `bridge` | street, road, path, trail |
 
 ## Neon City
 
@@ -142,18 +142,18 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, harbour, canal |
-| `waste` | sand, desert, wasteland, hills, hill, plains, plain, field, beach, shore, rock, mountain, mountains |
-| `park` | grass, park, garden, forest, wood, woods, meadow |
+| `waste` | beach, sand, shore, desert, wasteland, hills, hill, plains, plain, field, rock, mountain, mountains |
+| `park` | grass, meadow, forest, wood, woods, park, garden |
 | `paving` | plaza, square, paving, parking |
-| `city` | city, town, downtown, offices, apartments |
-| `slum` | slum, slums, village, undercity, residential |
-| `bar` | bar, club, shop, shops, restaurant, arcade |
+| `city` | city, town, apartments, downtown, offices |
+| `slum` | village, residential, slum, slums, undercity |
+| `bar` | bar, shop, shops, club, restaurant, arcade |
 | `market` | market, bazaar, stalls |
-| `corp` | corporation, corp, tower, hall, palace, government |
-| `pad` | pad, landing, port, airport |
-| `works` | factory, works, industry, plant, docks |
-| `road` | road, street, highway, avenue, path, trail |
-| `bridge` | road, street, highway, avenue, path, trail |
+| `corp` | tower, hall, palace, government, corporation, corp |
+| `pad` | port, pad, landing, airport |
+| `works` | docks, factory, works, industry, plant |
+| `road` | street, road, highway, avenue, path, trail |
+| `bridge` | street, road, highway, avenue, path, trail |
 | `rail` | rail, train, tram, metro |
 
 ## Cloud Colony
@@ -172,22 +172,22 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 
 | Drawn as | Terrain types |
 |---|---|
-| `sky` | sky, air, void, water, sea, ocean |
+| `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool |
-| `sand` | sand, beach, shore, desert |
-| `grass` | grass, plains, plain, field, grassland, meadow, park, garden |
-| `hills` | hill, hills, highland |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow, park, garden |
+| `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
 | `thunderhead` | thunderhead, column |
-| `rock` | mountain, mountains, rock, peak, asteroid |
-| `grating` | grating, factory, works, refinery, mine |
-| `deck` | deck, platform, paving, plaza, square, street, market, floor |
+| `rock` | mountain, mountains, peak, rock, asteroid |
+| `grating` | mine, grating, factory, works, refinery |
+| `deck` | paving, plaza, square, street, market, floor, deck, platform |
 | `homes` | village, hamlet, settlement, home, house, colony, habitat |
-| `city` | city, town, office, shop, inn, tavern |
-| `capital` | capital, palace, temple, castle, tower, headquarters, hall |
-| `biodome` | biodome, dome, farm, greenhouse, hydroponics |
-| `pad` | pad, landing, spaceport, port, harbour, dock, airport |
+| `city` | city, town, shop, inn, tavern, office |
+| `capital` | hall, palace, temple, castle, tower, capital, headquarters |
+| `biodome` | farm, biodome, dome, greenhouse, hydroponics |
+| `pad` | harbour, port, dock, pad, landing, spaceport, airport |
 | `dish` | dish, antenna, radio, sensor, observatory |
 | `reactor` | reactor, generator, power, portal, gate |
 | `aerostat` | aerostat, balloon, island, islands, islet, station |

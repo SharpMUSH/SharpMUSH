@@ -11161,13 +11161,13 @@
     <value>Odaberite zgradu koja stoji pokraj ove sobe ili tlo na kojem je soba.</value>
   </data>
   <data name="NavMapRoomTileUnset" xml:space="preserve">
-    <value>Prema tipu sobe</value>
+    <value>Prema terenu i orijentiru</value>
   </data>
   <data name="NavMapPlanRoomTile" xml:space="preserve">
     <value>Crtaj {0} kao: {1}</value>
   </data>
   <data name="NavMapPlanClearRoomTile" xml:space="preserve">
-    <value>Crtaj {0} prema tipu sobe</value>
+    <value>Crtaj {0} prema terenu i orijentiru</value>
   </data>
   <data name="ThrTitle" xml:space="preserve">
     <value>Ograničenja unosa i ispisa</value>
@@ -11914,7 +11914,7 @@
     <value>Bojenje povlačenjem po karti</value>
   </data>
   <data name="NavMapPlanClearRoomType" xml:space="preserve">
-    <value>Ukloni vrstu za {0}</value>
+    <value>Ukloni teren za {0}</value>
   </data>
   <data name="NavMapPlanErasePlaces" xml:space="preserve">
     <value>Obriši mjesta: {0}</value>
@@ -11923,7 +11923,7 @@
     <value>Oboji mjesta kao {0}: {1}</value>
   </data>
   <data name="NavMapPlanRoomType" xml:space="preserve">
-    <value>Postavi vrstu za {0}: {1}</value>
+    <value>Postavi teren za {0}: {1}</value>
   </data>
   <data name="NavMapRedo" xml:space="preserve">
     <value>Vrati</value>
@@ -11959,13 +11959,13 @@
     <value>Položaj i veličina</value>
   </data>
   <data name="NavMapRoomType" xml:space="preserve">
-    <value>Vrsta sobe</value>
+    <value>Teren</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>ulica</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
-    <value>Vrsta sobe govori kakvo je to mjesto, na primjer ulica ili gostionica. Legenda karte svakoj vrsti sobe daje boju i ikonu.</value>
+    <value>Teren sobe je tlo na tom mjestu, na primjer ulica ili šuma. Legenda karte svakom terenu daje boju i ikonu.</value>
   </data>
   <data name="NavMapUndo" xml:space="preserve">
     <value>Poništi</value>
@@ -12148,7 +12148,7 @@
     <value>Otvori kartu svijeta</value>
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
-    <value>Skup pločica {0} crta sobu prema njezinoj vrsti. Da biste sobu nacrtali drukčije, odaberite nešto pod „{1}”.</value>
+    <value>Skup pločica {0} crta sobu prema njezinu terenu i orijentiru. Da biste sobu nacrtali drukčije, odaberite nešto pod „{1}”.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Popis sadrži vrste iz legende, vrste soba na ovoj karti i vrste za koje {0} ima slike. Možete upisati i vrstu koje nema na popisu.</value>
@@ -12158,6 +12158,45 @@
   </data>
   <data name="NavMapRoomTypeAlike" xml:space="preserve">
     <value>Ista slika: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeGround" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapRoomTypeTown" xml:space="preserve">
+    <value>Grad</value>
+  </data>
+  <data name="NavMapRoomTypeIndoors" xml:space="preserve">
+    <value>Unutra</value>
+  </data>
+  <data name="NavMapRoomTypeWords" xml:space="preserve">
+    <value>Također: {0}</value>
+  </data>
+  <data name="NavMapRoomTypeNear" xml:space="preserve">
+    <value>Crta se kao {0}</value>
+  </data>
+  <data name="NavMapRoomTypePlain" xml:space="preserve">
+    <value>Nema slike u skupu {0}</value>
+  </data>
+  <data name="NavMapRoomTypeStandard" xml:space="preserve">
+    <value>Sadrži i standardne terene, označene s „{0}”, „{1}” ili „{2}”. Skup pločica bez slike za neki od njih koristi najsličniju koju ima.</value>
+  </data>
+  <data name="NavMapRoomLandmark" xml:space="preserve">
+    <value>Orijentir</value>
+  </data>
+  <data name="NavMapRoomLandmarkExample" xml:space="preserve">
+    <value>inn</value>
+  </data>
+  <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
+    <value>Orijentir je ono što stoji u sobi, na primjer gostionica ili hram. Crta se na terenu sobe. Ostavite polje praznim ako ga nema.</value>
+  </data>
+  <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
+    <value>Sadrži i standardne orijentire, označene s „{0}” ili „{1}”. Skup pločica bez slike za neki od njih koristi najsličniju koju ima. Ako nema ni nju, soba prikazuje samo svoj teren.</value>
+  </data>
+  <data name="NavMapPlanRoomLandmark" xml:space="preserve">
+    <value>Postavi orijentir za {0}: {1}</value>
+  </data>
+  <data name="NavMapPlanClearRoomLandmark" xml:space="preserve">
+    <value>Ukloni orijentir za {0}</value>
   </data>
   <data name="NavMapRoomTypeOnMap" xml:space="preserve">
     <value>Na ovoj karti</value>

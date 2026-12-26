@@ -1435,7 +1435,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = await EditTownAsync("land/overworld");
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 
-		await Assert.That(_api.PicturesAsked[^1]).Contains("left=-4").And.Contains("right=8").Because("a room is four tiles from the next, with four more past the last");
+		await Assert.That(_api.PicturesAsked[^1]).Contains("left=-5").And.Contains("right=9").Because("a room is four tiles from the next, with five more past the last");
 		await Assert.That(cut.FindAll(".map-room--town.map-room--pin")).Count().IsEqualTo(2);
 		await Assert.That(cut.FindAll("line.map-edge--street")).Count().IsEqualTo(1).Because("the picture shows that exit as a street");
 	}
@@ -1568,11 +1568,24 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = await EditRoadAsync("land/overworld");
 		var field = cut.FindComponent<MapRoomType>().FindComponent<MudAutocomplete<string>>();
 
-		await Assert.That((await field.Instance.SearchFunc!("", default)!).ToList()).IsEquivalentTo(["forest", "grass"]);
+		await Assert.That((await field.Instance.SearchFunc!("", default)!).ToList()).IsEquivalentTo(StandardTypes.All.Where(type => !type.Landmark).Select(type => type.Name));
 		await field.InvokeAsync(() => field.Instance.SelectOptionAsync("forest"));
 
 		await PressAsync(cut, "NavMapReview");
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&ENVIRONMENT #11=forest");
+	}
+
+	[Test]
+	public async Task ALandmarkIsChosenBesideTheTerrain()
+	{
+		var cut = await EditRoadAsync("land/overworld");
+		var field = cut.FindComponents<MapRoomType>().Single(type => type.Instance.Landmark).FindComponent<MudAutocomplete<string>>();
+
+		await Assert.That((await field.Instance.SearchFunc!("", default)!).ToList()).IsEquivalentTo(StandardTypes.All.Where(type => type.Landmark).Select(type => type.Name));
+		await field.InvokeAsync(() => field.Instance.SelectOptionAsync("inn"));
+
+		await PressAsync(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`LANDMARK #11=inn").And.DoesNotContain("&ENVIRONMENT");
 	}
 
 	[Test]
