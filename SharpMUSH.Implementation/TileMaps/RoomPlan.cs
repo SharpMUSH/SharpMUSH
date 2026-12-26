@@ -842,8 +842,9 @@ public sealed class RoomPlan
 				bool Clear(TileSet.Cover house)
 				{
 					var tall = (double)house.Height / _set.Side;
+					var half = house.Width > Narrow * _set.Side ? 1 : 0;
 					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
-						&& !Enumerable.Range(1, Math.Max(0, (int)Math.Ceiling(tall - 1))).Any(dy => _landmarks.Contains((atX, atY + dy)));
+						&& !Enumerable.Range(1, Math.Max(0, (int)Math.Ceiling(tall - 1))).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
 				}
 			}
 		}
