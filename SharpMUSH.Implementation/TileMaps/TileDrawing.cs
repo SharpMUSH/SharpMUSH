@@ -796,8 +796,8 @@ public abstract class TileDrawing
 				// Across a corner only where the two are not already joined around it.
 				if (i >= _d._lattice.Sides && (Leads(dx, 0) || Leads(0, dy))) continue;
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
-				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
-				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : 0.8f;
+				// Half way to another way, which comes the other half; nearly all the way into a place it leads to, and to its middle where it goes on behind it.
+				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : Passable(way, x, y, dx, dy) ? 1 : 0.8f;
 				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy));
 				joined++;
 			}
@@ -815,6 +815,9 @@ public abstract class TileDrawing
 			bool Leads(int dx, int dy) => Joins(way, x + dx, y + dy)
 				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is null && (slants || _d._set.Grounds[code].Layer == under));
 		}
+
+		/// <summary>Whether a way goes straight on behind the picture a step away, as a road does under a gate.</summary>
+		private bool Passable(int way, int x, int y, int dx, int dy) => Pictured(way, (x + dx, y + dy)) && Runs(way, x + 2 * dx, y + 2 * dy);
 
 		/// <param name="cut">Whether it stops at the edge between the two places, square, and does not go into the second.</param>
 		private void Segment(int cx, int cy, int dx, int dy, float part, int way, bool cut = false)
