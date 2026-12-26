@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 5;
+	private const int DrawingVersion = 6;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;

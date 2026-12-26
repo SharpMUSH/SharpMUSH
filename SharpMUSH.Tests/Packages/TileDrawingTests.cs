@@ -471,6 +471,22 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoadRunsOnUnderAGateBetweenTwoStretchesOfIt()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land")
+			.Replace("    ways:", "      - { id: gate, types: [gate], on: grass }\n    ways:").Replace("joins: [village], tiles: t/road.png, width: 8", "joins: [gate], tiles: t/road.png, width: 2"));
+
+		var through = Middle((x, y) => (x, y) switch { (0, 0) => "gate", (_, 0) => "road", _ => "grass" });
+		var ending = Middle((x, y) => (x, y) switch { (0, 0) => "gate", ( < 0, 0) => "road", _ => "grass" });
+
+		await Assert.That(through).Contains(TileMapFixture.Road);
+		await Assert.That(ending).DoesNotContain(TileMapFixture.Road);
+
+		// The column of pixels in the middle of the gate's place.
+		List<uint> Middle(Func<int, int, string?> land) => Shown(set, Draw(set, MapSpaces.Square, 0, -4, 1, 8, land: land), 1, 8).ToList();
+	}
+
+	[Test]
 	public async Task ARoadRunningPastTheCornerOfASquareSendsNothingIntoIt()
 	{
 		var set = await TileMapFixture.CompiledAsync();

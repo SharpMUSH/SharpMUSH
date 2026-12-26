@@ -76,6 +76,7 @@ Two version numbers matter:
   different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
   Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with
   `kinds:`, `clump:` and `scatter:`, and a pixel set can have 127 colours instead of 120 (package format 1.34).
+- On tile maps a road goes straight through a gate, or any other picture it leads to from both sides, with no gap in the middle.
 - Tile maps draw water under bridges, roads several places wide, and rivers that turn at a corner. Edit map has **Ground
   under it** for a place with a road, a bridge or a picture; it is the `ground` of the place's `render` data. A tile set
   can say which grounds meet without an edge between them (`joins:`), which edge a ground has towards another (`edges:`),
