@@ -1097,7 +1097,7 @@ public sealed partial class MapPlan(MapDto map)
 		Upsert(new(Scoped($"{HeightKey}{at}"), MapChangeKind.PlaceHeight, id, at,
 			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"height\":{given}}}}}",
 				height is not null ? $"json_query(worldcell({Land},{x},{y},{z},data),get,render,height)"
-					: $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"height\":{(Reality is null ? "" : "\"\"")}*))", height is not null ? written : Reality is null ? "0" : "1")])
+					: $"isnum(json_query(worldcell({Land},{x},{y},{z},data),get,render,height))", height is not null ? written : "0")])
 		{ Other = written, Reality = Reality });
 	}
 

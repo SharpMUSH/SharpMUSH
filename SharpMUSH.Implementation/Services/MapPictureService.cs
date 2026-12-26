@@ -479,11 +479,15 @@ public sealed partial class MapPictureService(
 			{
 				if (under >= 0) grid.Under[place] = under;
 				if (height != 0) grid.Heights[place] = height;
+				else grid.Heights.Remove(place);
 				grid[place.X, place.Y] = code;
 				unknown.Remove(place);
 				grid.Bare.Add(place);
 			}
 		}
+
+		// The rest may hold the ground of the map's edge, and a view that covers them would show what stands on it.
+		foreach (var place in unknown) if (grid[place.X, place.Y] >= 0) grid.Bare.Add(place);
 	}
 
 	/// <summary>

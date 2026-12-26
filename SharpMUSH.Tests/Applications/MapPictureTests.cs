@@ -968,6 +968,42 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task WhatStandsPastTheEdgeOfAMapDoesNotStandOnLandAViewerHasNotExplored()
+	{
+		var scene = await LayeredAsync(("rim", """{"kind":"edge","ground":"village","reach":2}"""));
+
+		var whole = await StandingAsync(scene, scene.Viewer);
+		scene.Land.SeenTo = 15;
+
+		await Assert.That(whole.Count).IsGreaterThan(0);
+		await Assert.That(await StandingAsync(scene, scene.Viewer)).IsEqualTo(whole);
+	}
+
+	[Test]
+	public async Task HighGroundPastTheEdgeOfAMapPutsNoCliffWhereExploringStopped()
+	{
+		async Task<TilePicture> DrawnAsync(string height)
+		{
+			var scene = await LayeredAsync(("rim", """{"kind":"edge","ground":"mountain","reach":2}"""));
+			scene.Land.SeenTo = 15;
+			var name = $"{WorldMapReader.LegendAttribute}`MOUNTAIN`HEIGHT";
+			scene.Attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), $"{WorldMapReader.LegendAttribute}`*`*", false, Arg.Any<IAttributeService.AttributePatternMode>())
+				.Returns(ValueTask.FromResult<SharpAttributesOrError>(new[] { new SharpAttribute("a", "a", "HEIGHT", [], null, name, null!, null!, null!) { Value = MarkupText.Plain(height) } }));
+			var listed = await ListAsync(scene, scene.Viewer, apart: true);
+			await Assert.That(listed.EdgeHeight).IsEqualTo(int.Parse(height));
+			listed = await ListAsync(scene, scene.Viewer);
+			return new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Name(listed.Pictures.Single(picture => (picture.X, picture.Y) == (0, -1))), default)).Expect<byte[]>()).Expect<TilePicture>();
+		}
+
+		var (level, high) = (await DrawnAsync("0"), await DrawnAsync("5"));
+
+		// The land they know goes to column 15. Three places in from the edge at the west and south, nothing of the high ground there shows.
+		const int west = 3 * 16, known = 16 * 16 + 8 - west;
+		await Assert.That(Enumerable.Range(0, MapPictureService.Side - 3 * 16).All(y =>
+			high.Pixels.AsSpan((y * high.Width + west) * 4, known * 4).SequenceEqual(level.Pixels.AsSpan((y * level.Width + west) * 4, known * 4)))).IsTrue();
+	}
+
+	[Test]
 	public async Task HighGroundPastWhatAViewerHasExploredIsNotGivenAway()
 	{
 		var scene = await SceneAsync();

@@ -178,12 +178,12 @@ For an example, see [world tile heights example].
 
 ## A hill with a road
 
-This makes a hill on the island of [world tiles example], with a road that climbs it. `down` is a type of the map's own, which the set draws as grass:
+This makes a hill on the island of [world tiles example], with a road that climbs it. `hilltop` is a type of the map's own, which the set draws as grass:
 
 ```sharp
-> @world/paint Isle/13,3:18,6=down
-> &MAP`LEGEND`DOWN`TILE Isle=grass
-> &MAP`LEGEND`DOWN`HEIGHT Isle=2
+> @world/paint Isle/13,3:18,6=hilltop
+> &MAP`LEGEND`HILLTOP`TILE Isle=grass
+> &MAP`LEGEND`HILLTOP`HEIGHT Isle=2
 > @world/paint Isle/11,4:15,4=road
 > @world/data/merge Isle/14,4={"render":{"height":1}}
 > @world/data/merge Isle/15,4={"render":{"height":2}}

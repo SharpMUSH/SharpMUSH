@@ -11537,12 +11537,12 @@
     <value>Donner au lieu {0} le sol qui l’entoure</value>
   </data>
   <data name="NavMapPlaceHeightNote" xml:space="preserve">
-    <value>La hauteur du sol de cet endroit. Laissez vide pour la hauteur de son terrain. Une route qui traverse une colline peut avoir la hauteur de la colline.</value>
+    <value>La hauteur du sol de ce lieu. Laissez vide pour la hauteur de son terrain. Une route qui traverse une colline peut avoir la hauteur de la colline.</value>
   </data>
   <data name="NavMapPlanPlaceHeight" xml:space="preserve">
-    <value>Mettre la hauteur du sol de l’endroit {0} à {1}</value>
+    <value>Mettre la hauteur du sol du lieu {0} à {1}</value>
   </data>
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
-    <value>Donner à l’endroit {0} la hauteur de son terrain</value>
+    <value>Donner au lieu {0} la hauteur de son terrain</value>
   </data>
 </root>

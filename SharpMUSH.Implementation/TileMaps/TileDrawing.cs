@@ -51,7 +51,8 @@ public abstract partial class TileDrawing
 	private protected TileDrawing(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
 		(_set, _lattice, _grid, _seed, _left, _top, _width, _height) = (set, lattice, grid, seed, left, top, width, height);
-		(_side, _pad, _corners) = (set.Side, set.Side + 2, lattice.Hex ? 3 : 4);
+		// A flower that reaches into the picture stands clear of cliffs, and the edge of the one it might touch is up to a tile further away.
+		(_side, _pad, _corners) = (set.Side, set.Side * (grid.Heights.Count > 0 ? 2 : 1) + 2, lattice.Hex ? 3 : 4);
 		(_w, _h, _x0, _y0) = (width + 2 * _pad, height + 2 * _pad, left - _pad, top - _pad);
 		_layer = new short[_w * _h];
 		_worn = !lattice.Hex && set.Layers.Any(layer => layer.Worn);

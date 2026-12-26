@@ -703,7 +703,7 @@ public class MapPlanTests
 		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
 		[
 			new MapStep("""@world/data/merge #50/3,2,0={"render":{"height":-1}}""", "json_query(worldcell(#50,3,2,0,data),get,render,height)", "-1"),
-			new MapStep("""@world/data/merge #50/4,4,0={"render":{"height":null}}""", """t(strmatch(worldcell(#50,4,4,0,data),*"height":*))""", "0"),
+			new MapStep("""@world/data/merge #50/4,4,0={"render":{"height":null}}""", "isnum(json_query(worldcell(#50,4,4,0,data),get,render,height))", "0"),
 		]);
 		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, null) { Height = "-1" }, new MapItemSpot(4, 4, "land/overworld/keep") { Height = "" }]);
 		var shown = plan.Preview(new(0, 0, 0, 9, 9, [path, hill], [], false)).Cells;

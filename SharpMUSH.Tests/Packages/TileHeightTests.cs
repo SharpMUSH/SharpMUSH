@@ -63,6 +63,28 @@ public class TileHeightTests
 	}
 
 	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	[Arguments(MapSpaces.PointyHex)]
+	public async Task TallFlowersNearACliffGoOnFromOnePictureToTheNext(string space)
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet("count: 12").Replace("t/blooms.png", "t/tall.png"));
+		var lattice = TileLattice.For(space, set.Side)!;
+		const int half = 192;
+		TilePicture Draw(int top, int height) => TileDrawing.Draw(set, lattice, Grid(set, lattice, 0, top, 2 * half, height, (_, _) => "grass", (x, y) => TileNoise.At(5, x, y, 1) % 4), 7, 0, top, 2 * half, height, false);
+		var whole = Draw(-half, 2 * half);
+
+		var differs = 0;
+		foreach (var top in new[] { -half, -half / 2, 0 })
+		{
+			var part = Draw(top, half);
+			for (var y = 0; y < half; y++)
+				if (!part.Pixels.AsSpan(y * part.Width * 4, half * 8).SequenceEqual(whole.Pixels.AsSpan((y + top + half) * whole.Width * 4, half * 8))) differs++;
+		}
+		await Assert.That(differs).IsEqualTo(0);
+	}
+
+	[Test]
 	public async Task ACliffFacesTheReaderBelowHighGroundAndGrowsWithItsHeight()
 	{
 		var set = await WithCliffAsync();
