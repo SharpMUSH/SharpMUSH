@@ -1511,6 +1511,21 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task TheLastChoiceForAStreetCountsFromEitherEnd()
+	{
+		var map = Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Yard", [1, 0, 0])) with { Exits = [Way("#20", "East", "#10", "#11"), Way("#21", "West", "#11", "#10")] };
+		var plan = new MapPlan(map);
+		plan.SetExitStreet("#20", "alley");
+
+		plan.SetExitStreet("#21", "avenue");
+		await Assert.That(map.Exits.Select(plan.StreetOf)).IsEquivalentTo(["avenue", "avenue"]);
+
+		plan.SetExitStreet("#21", "");
+		await Assert.That(map.Exits.Select(plan.StreetOf)).IsEquivalentTo(["", ""]);
+		await Assert.That(plan.Changes).IsEmpty();
+	}
+
+	[Test]
 	public async Task RoomsAreSetFurtherApart()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Spacing = 8 });

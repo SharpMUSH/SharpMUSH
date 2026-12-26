@@ -391,13 +391,15 @@ public sealed partial class MapPlan(MapDto map)
 
 	/// <summary>
 	/// Has a tile set draw <paramref name="exit"/> as the kind of street or path <paramref name="type"/>, such as an alley; empty text as its
-	/// ordinary one. The way back is drawn as the same street, so one that has a kind of its own gets this one too.
+	/// ordinary one. The way back is drawn as the same street, so one that has a kind of its own, or is given one in the plan, gets this one too.
 	/// </summary>
 	public void SetExitStreet(string exit, string type)
 	{
 		if (Map.Exits.FirstOrDefault(candidate => candidate.Id == exit) is not { } way) return;
 		Set(way);
-		foreach (var back in Map.Exits.Where(back => back.Editable && back.Environment is not null && back.Source == way.Destination && back.Destination == way.Source && back.Id != exit)) Set(back);
+		foreach (var back in Map.Exits.Where(back => back.Editable && back.Source == way.Destination && back.Destination == way.Source && back.Id != exit && HasKind(back))) Set(back);
+
+		bool HasKind(MapExitDto other) => other.Environment is not null || _changes.Any(change => change.Key == $"street:{other.Id}");
 
 		void Set(MapExitDto changed)
 		{
