@@ -193,7 +193,7 @@ In Edit map, select a room and choose under **Streets and paths** how each of it
 - `avenue`: wide
 - another street or path that the set draws, such as `river`. The list in Edit map has them all
 
-One street is drawn for an exit and the exit back, so one of the two is enough. An exit with none of these is an ordinary street, and so is one with a word the set does not know. Alleys and avenues are in the outdoor sets; indoors, all exits are drawn alike. For the length of a street, see [world tiles sizes].
+One street is drawn for an exit and the exit back, so one of the two is enough. An exit with none of these is an ordinary street, and so is one with a word the set does not know. Most outdoor sets have alleys and avenues; indoors, all exits are drawn alike. For the length of a street, see [world tiles sizes].
 
 A house beside a street has its front to that street, in the sets that have a picture of it from that side.
 
