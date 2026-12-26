@@ -37,7 +37,7 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
@@ -176,10 +176,19 @@ public partial class PackageManifestService
 				Ways = ways,
 				Palettes = palettes,
 				Light = Light(entry, path),
+				Beyond = Beyond(entry, path),
 				Sky = sky,
 				Rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways),
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
+		}
+
+		private int? Beyond(Dictionary<string, object?> entry, string path)
+		{
+			if (!entry.ContainsKey("beyond")) return null;
+			var colour = TileColours.Read(Text(entry, "beyond") ?? "");
+			if (colour is null) Error($"{path}.beyond", "'beyond' needs a colour such as \"#12101a\", in quotes.");
+			return colour;
 		}
 
 		/// <summary>How maps of rooms are drawn. Every type, ground and picture it names must be one the set has.</summary>

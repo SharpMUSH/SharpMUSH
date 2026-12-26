@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
+import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, SHADOW, SPRITE, STANDING, STRIPED, UNDER, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, outline, prism, program, rounded, roundness, shape, tube } from './shapes.js';
 
@@ -1024,9 +1024,9 @@ class Map3D {
 		if (shines && this.lit) this.lit.begin(width, height);
 		else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		gl.viewport(0, 0, width, height);
-		// Past the edge of a slanted map lies the sky, as dark as the land, unless the page shows a backdrop there.
+		// Past the edge of a slanted map lies the sky, as dark as the land, or the set's own colour, unless the page shows a backdrop there.
 		if (light && this.slanted && !chosen?.tiles?.over?.backdrop) {
-			const [red, green, blue] = light.haze.map((part, i) => part * tint[i]);
+			const [red, green, blue] = past(chosen?.tiles?.beyond ?? null, light).map((part, i) => part * tint[i]);
 			gl.clearColor(red, green, blue, 1);
 		} else gl.clearColor(0, 0, 0, 0);
 		gl.colorMask(true, true, true, true);

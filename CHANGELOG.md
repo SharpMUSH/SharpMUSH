@@ -153,6 +153,7 @@ Two version numbers matter:
   Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of
   rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
   Station and Dungeon draw doors between rooms as well, and Station has portholes. Cavern rooms hold several crystals, mushrooms or stones.
+  Behind a slanted map of a cave, a dungeon or space it is dark. A tile set names that colour with `beyond:`.
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
 - Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave

@@ -126,6 +126,15 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task ASetWithNoSkyNamesTheColourBehindItsSlantedMaps()
+	{
+		int? Beyond(string keys) => Parse(Manifest().Replace("\n    ground:", $"\n    {keys}ground:")).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single().Beyond;
+
+		await Assert.That((Beyond(""), Beyond("beyond: \"#12101a\"\n    "))).IsEqualTo((null, 0x12101a));
+		await Assert.That(Errors(Manifest().Replace("\n    ground:", "\n    beyond: cave\n    ground:")).Single()).Contains("'beyond' needs a colour such as");
+	}
+
+	[Test]
 	public async Task ShadowAndFloatAreNotUsedTogetherAndDepthIsANumberOrAPicture()
 	{
 		TileCoverSpec Trees(string keys) => Parse(Manifest().Replace("shadow: cast", keys)).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()

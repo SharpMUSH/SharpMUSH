@@ -32,6 +32,7 @@ tile_maps:
       - planet space space space fleet space space haze haze haze
     size: 32
     light: { glow: 55, blur: 20 }
+    beyond: "#05060f"
     ground:
       - { id: space, types: [space, void, water, plains, vacuum, deep-space], category: space, tiles: tiles/star-map/space.png, texture: true, frames: 2 }
       - { id: nebula, types: [cloud, forest, nebula], category: space, tags: [gas], tiles: tiles/star-map/nebula.png, texture: true, frames: 2, rim: tiles/star-map/thin.png }
@@ -72,6 +73,7 @@ tile_maps:
       - wall cargo cargo corridor hangar hangar corridor reactor reactor wall
     size: 32
     light: { glow: 40, blur: 15 }
+    beyond: "#05060f"
     ground:
       - { id: space, types: [space, void, vacuum, outside], category: space, tiles: tiles/station/space.png, texture: true }
       - id: floor

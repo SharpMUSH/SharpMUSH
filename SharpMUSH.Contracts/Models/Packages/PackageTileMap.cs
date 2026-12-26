@@ -44,6 +44,9 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>The light over the pictures in their own colours (<c>light:</c>); null for none.</summary>
 	public MapLightDto? Light { get; init; }
 
+	/// <summary>The colour behind a slanted map, past the edge of the land (<c>beyond:</c>, format 1.34), for a set with no sky, such as a cave; null for a sky.</summary>
+	public int? Beyond { get; init; }
+
 	/// <summary>What may fly or fall over the land (<c>sky:</c>): a map's sky effect names one.</summary>
 	public IReadOnlyList<TileSkySpec> Sky { get; init; } = [];
 

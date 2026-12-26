@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, past, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -28,6 +28,13 @@ test('a place\'s side faces its neighbour across that side', () => {
             near((to[1] - from[1]) / length, Math.sin(angle));
         }
     for (const kind of kinds) for (const side of ['u', 'd']) assert.equal(sideAngle(kind, side), null);
+});
+
+test('past the edge of a slanted map lies the sky, or the colour of a set with none', () => {
+    const light = { haze: [0.4, 0.5, 0.6] };
+    assert.deepEqual(past(null, light), light.haze);
+    assert.deepEqual(past(0xff0033, light), [1, 0, 0.2]);
+    assert.deepEqual(past(0, light), [0, 0, 0]);
 });
 
 test('spreading the levels moves each one further from the lowest, and closing them leaves a step', () => {

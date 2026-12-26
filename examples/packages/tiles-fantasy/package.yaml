@@ -480,6 +480,7 @@ tile_maps:
       - water water water rubble wall wall wall lava lava lava
     light: { glow: 45, blur: 25 }
     # Lowest first: where two meet, the later one stands over the earlier.
+    beyond: "#17141f"
     ground:
       - id: chasm
         types: [void, chasm, pit, abyss]
@@ -591,6 +592,7 @@ tile_maps:
       - water water wall wall path wall wall lava lava lava
     size: 32
     light: { glow: 40, blur: 25 }
+    beyond: "#100e14"
     ground:
       - { id: pit, types: [void, pit, chasm, abyss], category: ground, tags: [danger, underground], tiles: tiles/dungeon/pit.png, texture: true }
       - { id: lava, types: [lava, magma, fire], category: water, tags: [danger, underground], tiles: tiles/dungeon/lava.png, texture: true, frames: 4, liquid: true, foam: tiles/dungeon/lava-foam.png, light: { colour: "#ff7a30", strength: 60, reach: 1.5 } }
