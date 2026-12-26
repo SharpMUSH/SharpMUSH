@@ -178,6 +178,22 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task NoWideHouseStandsInFrontOfARoomsBuilding()
+	{
+		// The plain house is three places wide and nearly three tiles high. The building of a room is narrow, at a corner of its room, so the house covers it with one side.
+		var yaml = TileMapFixture.RoomsSet().Replace("    ways:", "      - { id: block, types: [block], on: grass, cover: [ { file: t/block.png } ] }\n    ways:").Replace("houses: [house]", "houses: [block]");
+		var map = Map([.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 4) select (x, y, 0, (x + y) % 2 == 0 ? "village" : (string?)null)],
+			[.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 3) select (y * 4 + x, y * 4 + x + 1), .. Enumerable.Range(0, 12).Select(at => (at, at + 4))]);
+		var places = Places(Plan(await TileMapFixture.CompiledAsync(yaml, ("t/block.png", TileMapFixture.Png(40, 44, (_, _) => TileMapFixture.House))), map));
+		HashSet<(int X, int Y)> buildings = [.. places.Where(place => place.Tile?.Contains("house") is true).Select(place => (place.X, place.Y))];
+		var blocks = places.Where(place => place.Tile?.Contains("block") is true).ToList();
+
+		await Assert.That(buildings).IsNotEmpty();
+		await Assert.That(blocks).IsNotEmpty();
+		await Assert.That(blocks.Where(at => Enumerable.Range(-1, 3).Any(dx => buildings.Contains((at.X + dx, at.Y + 1)) || buildings.Contains((at.X + dx, at.Y + 2))))).IsEmpty();
+	}
+
+	[Test]
 	public async Task HomesJoinedToATownBelongToIt()
 	{
 		var set = await SetAsync();
