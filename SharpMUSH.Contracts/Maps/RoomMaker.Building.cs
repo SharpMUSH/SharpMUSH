@@ -66,7 +66,7 @@ public sealed partial class RoomMaker
 		var floors = new List<Floor> { ground };
 		// The upper floors and the cellar have a room over or under the front door.
 		HashSet<(int X, int Y)> inner = [.. halls.Where(at => at.Y >= stairs.Y)];
-		for (var up = 1; up < Math.Clamp(_recipe.Floors, 1, RoomRecipe.MostFloors) && Free(Cell(stairs), _level + up); up++)
+		for (var up = 1; up < _recipe.Storeys && Free(Cell(stairs), _level + up); up++)
 			floors.Add(Lay(plan, inner, stairs, _level + up, purpose, false));
 		if (_recipe.Cellar && Free(Cell(stairs), _level - 1)) floors.Add(Cellar(Lay(plan, inner, stairs, _level - 1, purpose, false)));
 

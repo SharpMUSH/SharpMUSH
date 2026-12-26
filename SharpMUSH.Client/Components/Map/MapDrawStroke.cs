@@ -121,7 +121,9 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 		MapDrawShape.Path when !layout.IsGraph => _path,
 		MapDrawShape.Block => Rectangle(MapPlan.MostDug),
 		MapDrawShape.Frame => [_path[0], layout.PlaceAt(_at.X, _at.Y)],
-		MapDrawShape.Area => layout.IsHex ? Hexes() : Rectangle(MostPlaces),
+		MapDrawShape.Area or MapDrawShape.Places => layout.IsHex ? Hexes() : Rectangle(MostPlaces),
+		// It is pasted where the press ends. On a touch screen the copy is drawn while the finger moves, so the place can still be changed.
+		MapDrawShape.Paste => [layout.PlaceAt(_at.X, _at.Y)],
 		MapDrawShape.Brush => size == 1 ? [.. _path.Distinct()] : [.. _path.SelectMany(Wide).Distinct().Take(MostPlaces)],
 		MapDrawShape.Fill => ground is null ? [] : [.. ground.Area(_path[0])],
 		_ => [],
@@ -135,11 +137,11 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 			.OrderBy(room => room.Y).ThenBy(room => room.X).Select(room => room.Room.Id)]
 		: _rooms;
 
-	/// <summary>On a picture, where a room is dug: where the drag is, unless a room is there.</summary>
-	public (double X, double Y)? Point => layout.IsGraph && shape == MapDrawShape.Path && RoomAt(layout, level, _at.X, _at.Y) is null ? _at : null;
+	/// <summary>On a picture, where a room is dug or rooms are pasted: where the drag is. No room is dug where one is.</summary>
+	public (double X, double Y)? Point => layout.IsGraph && shape == MapDrawShape.Paste ? _at : layout.IsGraph && shape == MapDrawShape.Path && RoomAt(layout, level, _at.X, _at.Y) is null ? _at : null;
 
 	/// <summary>How the box or path measures, as columns and rows; null when it is one cell.</summary>
-	public (int Columns, int Rows)? Extent => shape is MapDrawShape.Block or MapDrawShape.Frame or MapDrawShape.Area && !layout.IsHex && layout.PlaceAt(_at.X, _at.Y) is var (toX, toY) && (toX, toY) != _path[0]
+	public (int Columns, int Rows)? Extent => shape is MapDrawShape.Block or MapDrawShape.Frame or MapDrawShape.Area or MapDrawShape.Places && !layout.IsHex && layout.PlaceAt(_at.X, _at.Y) is var (toX, toY) && (toX, toY) != _path[0]
 		? (Math.Abs(toX - _path[0].X) / Between + 1, Math.Abs(toY - _path[0].Y) / Between + 1)
 		: null;
 

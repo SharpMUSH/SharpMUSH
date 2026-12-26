@@ -60,8 +60,11 @@ public sealed record RoomRecipe(int Seed)
 	/// <summary>Whether a building has a cellar.</summary>
 	public bool Cellar { get; init; }
 
-	/// <summary>The number of floors of a building, with the cellar.</summary>
-	public int Levels => Floors + (Cellar ? 1 : 0);
+	/// <summary>The number of floors made without the cellar: <see cref="Floors"/>, from 1 to <see cref="MostFloors"/>.</summary>
+	public int Storeys => Math.Clamp(Floors, 1, MostFloors);
+
+	/// <summary>The number of floors made, with the cellar.</summary>
+	public int Levels => Storeys + (Cellar ? 1 : 0);
 
 	/// <summary>Whether a building may have a room larger than one cell.</summary>
 	public bool LargeRooms { get; init; } = true;

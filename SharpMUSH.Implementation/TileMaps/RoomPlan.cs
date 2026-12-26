@@ -489,7 +489,7 @@ public sealed class RoomPlan
 	/// <summary>
 	/// The place that has the ground of the room's own on an indoor map: the middle of the room. In a set with doors, a bed there
 	/// would stand in front of the door north of it, so it is against the middle of the north wall when no door is there, else a corner
-	/// with space for it, one at the south side when there is one. Null for a room with no ground of its own, or that leaves it to another.
+	/// with space for it, one at the south side when there is one, or at the north side for what stands at the wall. Null for a room with no ground of its own, or that leaves it to another.
 	/// </summary>
 	private (int X, int Y)? OwnAt(Room room)
 	{
@@ -497,6 +497,7 @@ public sealed class RoomPlan
 		if (_spec.Door is null || _outdoors.Contains(room.Land)) return (room.Left, room.Bottom);
 		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + 1, room.Left - 1) : (room.Left - 1, room.Right + 1);
 		(int X, int Y)[] spots = [((room.Left + room.Right) / 2, room.Top + 1), (one, room.Bottom - 1), (other, room.Bottom - 1), (one, room.Top + 1), (other, room.Top + 1)];
+		if (Purpose(room)?.Spec.Stands == TileStanding.Wall) spots = [spots[0], .. spots[3..], .. spots[1..3]];
 		return spots.Where(at => HasSpace(room, at.X, at.Y)).Append((room.Left, room.Bottom)).First();
 	}
 
@@ -533,6 +534,9 @@ public sealed class RoomPlan
 		(from y in Enumerable.Range(room.Bottom - 1, room.Top - room.Bottom + 3) from x in Enumerable.Range(room.Left - 1, room.Right - room.Left + 3) select (room, x, y))
 			.Concat(_between.Where(at => at.Value == room).Select(at => (room, at.Key.X, at.Key.Y)));
 
+	/// <summary>How many pieces a room has of furniture that leaves space for people (<c>stands:</c>).</summary>
+	private const int MostApart = 2;
+
 	/// <summary>Puts the furniture in the rooms of a house with doors: first what the room is for, then each other piece once, on a place with space for it and nothing right behind or in front of it.</summary>
 	private void Arrange()
 	{
@@ -551,11 +555,12 @@ public sealed class RoomPlan
 			if (cave && furniture != Purpose(room)) continue;
 			if (own is { } at && Purpose(room) is { } purpose) Place(at.X, at.Y, purpose, purpose == furniture ? placed++ : 0);
 			if (furniture is null) continue;
-			var spaces = whole.SelectMany(Places).Where(space => HasSpace(space.Room, space.X, space.Y))
+			var (stands, most) = (furniture.Spec.Stands, furniture.Spec.Stands == TileStanding.Anywhere ? furniture.Spec.Variants : MostApart);
+			var spaces = whole.SelectMany(Places).Where(space => HasSpace(space.Room, space.X, space.Y) && (stands != TileStanding.Wall || Floor(space.X, space.Y + 1) is null))
 				.OrderBy(space => TileNoise.At(_seed, space.X, space.Y, Piece));
 			foreach (var (_, x, y) in spaces)
 			{
-				if (placed == furniture.Spec.Variants * (cave ? 2 : 1) * whole.Count) break;
+				if (placed == most * (cave ? 2 : 1) * whole.Count) break;
 				if (Holds(x, y) || Holds(x, y + 1) || Holds(x, y - 1)) continue;
 				Place(x, y, furniture, placed++);
 			}

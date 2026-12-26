@@ -16,7 +16,9 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide
 	private const int TownSide = 9, BuildingSide = 5;
 
 	private IReadOnlyList<string> _keys = [];
-	private string? _reality;
+
+	/// <summary>What was made last, for the form to say while it is in the plan.</summary>
+	public MadeCount? Made { get; private set; }
 
 	public RoomRecipe Recipe { get; set; } = new(Next());
 
@@ -58,12 +60,12 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide
 	}
 
 	/// <summary>Leaves what was made last in the plan as it is: what is made next does not replace it.</summary>
-	private void Forget() => _keys = [];
+	private void Forget() => (_keys, Made) = ([], null);
 
 	/// <summary>Whether any of the rooms made last are still in <paramref name="plan"/>, so that new settings replace them.</summary>
 	public bool IsIn(MapPlan plan)
 	{
-		if (_reality != plan.Reality || !_keys.Any(plan.Digs)) Forget();
+		if (!_keys.Any(plan.Digs)) Forget();
 		return _keys.Count > 0;
 	}
 
@@ -88,8 +90,7 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide
 		if (made.Rooms.Count == 0) return null;
 		var before = plan.Builds;
 		_keys = plan.DigMade(drawn, made, Names(made, name, drawn.Map.Rooms.Select(room => room.Name).ToList()));
-		_reality = plan.Reality;
-		return new(made.Rooms.Count, plan.Builds - before - made.Rooms.Count, drawn.Rooms.Values.Any(room => !room.Region) && made.Joins.Count == 0);
+		return Made = new(made.Rooms.Count, plan.Builds - before - made.Rooms.Count, drawn.Rooms.Values.Any(room => !room.Region) && made.Joins.Count == 0);
 	}
 
 	/// <summary>The names of the made rooms: a street's rooms all have the street's name, corridors and stairs have no numbers, and other rooms of one kind get numbers when there are several.</summary>

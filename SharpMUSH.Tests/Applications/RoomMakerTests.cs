@@ -148,6 +148,7 @@ public class RoomMakerTests
 		await Assert.That(RoomMaker.Problem(building with { Floors = 3 }, Area(9, 8))).IsEqualTo(RoomAreaProblem.TooManyRooms);
 		await Assert.That(RoomMaker.Problem(building with { Floors = 2 }, Area(10, 10))).IsNull();
 		await Assert.That(RoomMaker.Problem(building with { Floors = 2, Cellar = true }, Area(10, 10))).IsEqualTo(RoomAreaProblem.TooManyRooms).Because("the cellar is a floor as well");
+		await Assert.That(RoomMaker.Problem(building with { Floors = 0 }, Area(16, 16))).IsEqualTo(RoomAreaProblem.TooManyRooms).Because("the ground floor is always made");
 		await Assert.That(RoomMaker.Problem(building, Area(1, 1))).IsNull();
 		await Assert.That(Make(new(1), Area(17, 16)).Rooms).IsEmpty();
 	}

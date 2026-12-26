@@ -1368,6 +1368,21 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task RoomsMadeInOneRealityAreReplacedInAnother()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var tool = new MapRoomsTool { Recipe = new(5) { Kind = RoomKinds.Building } };
+		tool.Show(plan, Drawn(plan), 0);
+		var made = tool.Make(plan, 0, room => room.Type)!;
+
+		plan.Turn(Grid(Room("#10", "Quay", [0, 0, 0])) with { Reality = "umbra" });
+
+		await Assert.That(tool.IsIn(plan)).IsTrue();
+		tool.Make(plan, 0, room => room.Type);
+		await Assert.That(plan.Preview().Rooms.Count).IsEqualTo(made.Rooms + 1);
+	}
+
+	[Test]
 	public async Task RoomsMadeAwayFromTheOthersAreReportedAsAlone()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));

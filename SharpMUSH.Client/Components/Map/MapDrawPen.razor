@@ -1,5 +1,4 @@
 @using System.Globalization
-@using System.Text
 @using SharpMUSH.Library.API
 
 @* The sheet over the map a builder draws rooms or terrain on, or chooses and joins rooms on: it takes every press while one of those
@@ -8,6 +7,31 @@
    paints from numbers. *@
 <svg class="map-draw" viewBox="@Num(Left) @Num(Top) @Num(Width) @Num(Height)" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-map-pen
      @onpointerdown="Down" @onpointermove="Move" @onpointerup="UpAsync" @onpointercancel="Cancel" @onpointerleave="Leave">
+    @if (_chosen.Length > 0)
+    {
+        <path class="map-draw-chosen" d="@_chosen" />
+    }
+    @if (_stampAt is var (stampX, stampY) && _stamp is not null)
+    {
+        <g class="map-draw-stamp @(_blocked ? "map-draw-stamp--blocked" : null)" transform="@($"translate({Num(stampX)} {Num(stampY)})")">
+            @foreach (var (tone, path) in _stamp.Lands)
+            {
+                <path class="map-draw-stamp-land" style="@tone" d="@path" />
+            }
+            @if (_stamp.Lines.Length > 0)
+            {
+                <path class="map-draw-stamp-line" d="@_stamp.Lines" />
+            }
+            @foreach (var (x, y, width, height, tone) in _stamp.Boxes)
+            {
+                <rect class="map-draw-stamp-room" style="@tone" x="@Num(x)" y="@Num(y)" width="@Num(width)" height="@Num(height)" rx="8" />
+            }
+            @if (_stamp.Walls.Length > 0)
+            {
+                <path class="map-draw-stamp-wall" d="@_stamp.Walls" />
+            }
+        </g>
+    }
     @if (_ground.Length > 0)
     {
         <path class="map-draw-ground @(_stroke is null ? "map-draw--next" : null)" d="@_ground" />
@@ -71,11 +95,29 @@
         if (!Tool.Dragging) Cancel();
         if (!ReferenceEquals(_spotsOf, Cells) || _spots is not null != Layout.HasWays)
             (_spots, _spotsOf) = (Layout.HasWays ? (Cells?.Cells ?? []).Select(cell => (cell.X, cell.Y)).ToHashSet() : null, Cells);
+        if (Tool.Shape != MapDrawShape.Paste || Tool.Copied is not { } copied) (_stamp, _stampAt) = (null, null);
+        else if (_stamp is null || !ReferenceEquals(_stamp.Of, copied)) _stamp = new(copied, Layout);
+        if (_chosenOf != (Tool.Chosen, Layout)) (_chosen, _chosenOf) = (Tool.Chosen.Count == 0 ? "" : MapStampDrawing.Path(Layout.Outline(Tool.Chosen)), (Tool.Chosen, Layout));
     }
 
     /// <summary>Where the places of a map of joined places are; null on every other map.</summary>
     private HashSet<(int X, int Y)>? _spots;
     private MapCellsDto? _spotsOf;
+
+    /// <summary>What was copied, drawn around (0, 0); null when another tool is in use.</summary>
+    private MapStampDrawing? _stamp;
+
+    /// <summary>Where it would be pasted, in drawing units.</summary>
+    private (double X, double Y)? _stampAt;
+
+    /// <summary>A room or place is in the way there.</summary>
+    private bool _blocked;
+    private HashSet<(int X, int Y)>? _taken;
+    private (MapLayout?, MapCellsDto?, int) _takenOf;
+
+    /// <summary>The outline of the chosen places.</summary>
+    private string _chosen = "";
+    private (IReadOnlySet<(int X, int Y)>?, MapLayout?) _chosenOf;
 
     private (double X, double Y) At(PointerEventArgs e) => (Left + e.OffsetX / Zoom, Top + e.OffsetY / Zoom);
 
@@ -140,7 +182,12 @@
     private void Show(MapDrawStroke stroke)
     {
         Clear();
-        if (Tool.Paints)
+        if (Tool.Shape == MapDrawShape.Paste)
+        {
+            ShowStamp(stroke);
+            return;
+        }
+        if (Tool.Paints || Tool.Shape == MapDrawShape.Places)
         {
             var places = stroke.Cells();
             _ground = places.Count <= MostShown ? Ground(places) : Outline(places);
@@ -186,6 +233,23 @@
         _label = stroke.Extent is var (columns, rows) ? $"{columns} × {rows}" : free.Count > 1 ? free.Count.ToString(CultureInfo.CurrentCulture) : null;
     }
 
+    /// <summary>Draws what was copied where it would be pasted, and whether something is in the way.</summary>
+    private void ShowStamp(MapDrawStroke stroke)
+    {
+        if (Tool.Copied is not { } copied) return;
+        if (stroke.Point is var (x, y))
+        {
+            _stampAt = MapPlan.Inside(copied, Layout, x, y);
+            return;
+        }
+        if (stroke.Cells() is not [var cell]) return;
+        _stampAt = Layout.PlaceCentre(cell.X, cell.Y) is var (atX, atY) && Layout.PlaceCentre(0, 0) is var (zeroX, zeroY) ? (atX - zeroX, atY - zeroY) : null;
+        if (Layout.Space is not null && !Layout.HasWays) return;
+        if (_taken is null || _takenOf != (Layout, Cells, Level))
+            (_taken, _takenOf) = (Layout.HasWays ? _spots : MapPlan.TakenCells(Layout, Level), (Layout, Cells, Level));
+        _blocked = _taken is { } taken && copied.Cells(cell.X, cell.Y).Any(taken.Contains);
+    }
+
     /// <summary>On a map of joined places: the places chosen or passed, the new ones, and the line that will join them.</summary>
     private void ShowSpots(MapDrawStroke stroke, IReadOnlySet<(int X, int Y)> spots)
     {
@@ -202,16 +266,7 @@
 
     private static string Points(IReadOnlyList<(double X, double Y)> points) => string.Join(' ', points.Select(point => $"{Num(point.X)},{Num(point.Y)}"));
 
-    private string Ground(IReadOnlyList<(int X, int Y)> places)
-    {
-        var path = new StringBuilder();
-        foreach (var (x, y) in places)
-        {
-            if (Layout.IsHex) path.Append('M').AppendJoin('L', Layout.HexCorners(x, y).Select(corner => $"{Num(corner.X)} {Num(corner.Y)}")).Append('z');
-            else if (Layout.PlaceBox(x, y) is var (left, top, width, height)) path.Append($"M{Num(left)} {Num(top)}h{Num(width)}v{Num(height)}h{Num(-width)}z");
-        }
-        return path.ToString();
-    }
+    private string Ground(IReadOnlyList<(int X, int Y)> places) => MapStampDrawing.Ground(Layout, places);
 
     /// <summary>The box around <paramref name="places"/>.</summary>
     private string Outline(IReadOnlyList<(int X, int Y)> places)
@@ -228,7 +283,7 @@
         Clear();
     }
 
-    private void Clear() => (_boxes, _ground, _line, _label) = ([], "", "", null);
+    private void Clear() => (_boxes, _ground, _line, _label, _stampAt, _blocked) = ([], "", "", null, null, false);
 
     private void Leave()
     {

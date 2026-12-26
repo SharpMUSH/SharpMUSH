@@ -86,7 +86,7 @@ else
             }
             <MudButton Variant="Variant.Outlined" OnClick="ToggleAsync">@Loc["NavMapPaletteClose"]</MudButton>
         </div>
-        <p class="@(_full || InPlan && _made is { Alone: true } ? "map-builder-warning" : "map-note")" role="status">@Said()</p>
+        <p class="@(_full || InPlan && Tool.Made is { Alone: true } ? "map-builder-warning" : "map-note")" role="status">@Said()</p>
     </div>
 }
 
@@ -110,8 +110,6 @@ else
     /// <summary>The map is to be zoomed so that all of it and the area show.</summary>
     [Parameter] public EventCallback OnFit { get; set; }
 
-    private MadeCount? _made;
-
     /// <summary>The last try found no free cell for the first room.</summary>
     private bool _full;
 
@@ -131,7 +129,7 @@ else
     private static string Count(long count) => count.ToString("N0", CultureInfo.CurrentCulture);
 
     private string? Said() => _full ? Loc["NavMapMakeFull"].Value
-        : !InPlan || _made is not { } made ? null
+        : !InPlan || Tool.Made is not { } made ? null
         : made.Alone ? $"{Loc["NavMapMakeMade", made.Rooms, made.Exits]} {Loc["NavMapMakeAlone"]}"
         : Loc["NavMapMakeMade", made.Rooms, made.Exits].Value;
 
@@ -182,8 +180,9 @@ else
             if (first)
             {
                 Tool.Streets = Loc["NavMapMakeStreetsList"];
-                // A tile set that draws the inside of a building has no pictures for a town.
-                if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && set.Grounds.Any(ground => ground.AroundRooms))
+                var before = Tool.Recipe;
+                // A tile set that draws the inside of a building has no pictures for a town. Settings changed or rooms made while the set was read stay.
+                if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && set.Grounds.Any(ground => ground.AroundRooms) && Tool.Recipe == before && !InPlan)
                     Tool.Turn(RoomKinds.Building);
             }
 
@@ -252,8 +251,7 @@ else
         // Settings that cannot be used leave what was made before in the plan.
         if (RoomMaker.Problem(Recipe, Tool.Area) is not null) return;
         var again = InPlan;
-        _made = Tool.Make(Plan, Level, Name);
-        _full = _made is null;
+        _full = Tool.Make(Plan, Level, Name) is null;
         await OnChanged.InvokeAsync();
         if (!again) await OnFit.InvokeAsync();
     }

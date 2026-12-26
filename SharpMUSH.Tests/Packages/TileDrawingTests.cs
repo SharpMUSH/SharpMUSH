@@ -471,6 +471,71 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoadRunsOnUnderAGateBetweenTwoStretchesOfIt()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land")
+			.Replace("    ways:", "      - { id: gate, types: [gate], on: grass }\n    ways:").Replace("joins: [village], tiles: t/road.png, width: 8 }", "joins: [gate], tiles: t/road.png, width: 2 }\n      - { id: street, types: [street], joins: [road], tiles: t/road.png, width: 2 }"));
+
+		var through = Middle((x, y) => (x, y) switch { (0, 0) => "gate", (_, 0) => "road", _ => "grass" });
+		var ending = Middle((x, y) => (x, y) switch { (0, 0) => "gate", ( < 0, 0) => "road", _ => "grass" });
+		// A street joins the road, but does not lead into a gate.
+		var other = Middle((x, y) => (x, y) switch { (0, 0) => "gate", ( < 0, 0) => "road", (_, 0) => "street", _ => "grass" });
+		// The road on the right goes by a pair of gates.
+		var beside = Middle((x, y) => (x, y) switch { (0, 0 or 1) => "gate", ( < 0, 0) or (1, 0 or 1) => "road", _ => "grass" });
+
+		await Assert.That(through).Contains(TileMapFixture.Road);
+		await Assert.That(ending).DoesNotContain(TileMapFixture.Road);
+		await Assert.That(other).DoesNotContain(TileMapFixture.Road);
+		await Assert.That(beside).DoesNotContain(TileMapFixture.Road);
+
+		// The column of pixels in the middle of the gate's place.
+		List<uint> Middle(Func<int, int, string?> land) => Shown(set, Draw(set, MapSpaces.Square, 0, -4, 1, 8, land: land), 1, 8).ToList();
+	}
+
+	[Test]
+	[Arguments("wall", new[] { "0,3", "1,3", "2,3", "3,3" })]
+	[Arguments("apart", new[] { "1,2" })]
+	public async Task FurnitureLeavesSpaceInAPaintedRoom(string stands, string[] places)
+	{
+		var set = await FurnishedAsync(stands);
+
+		await Assert.That(Furnished(set, (x, y) => x is >= 0 and < 4 && y is >= 0 and < 4 ? "village" : "mountain")).IsEquivalentTo(places);
+	}
+
+	[Test]
+	public async Task TablesThatStandApartKeepOffEveryWall()
+	{
+		var set = await FurnishedAsync("apart");
+
+		foreach (var left in (int[])[0, 1])
+		{
+			var tables = Furnished(set, (x, y) => x >= left && x < left + 5 && y is >= -1 and < 4 ? "village" : "mountain");
+			await Assert.That(tables).IsNotEmpty();
+			await Assert.That(tables.Where(at => at.StartsWith($"{left},") || at.StartsWith($"{left + 4},") || at.EndsWith(",3") || at.EndsWith(",-1"))).IsEmpty();
+		}
+	}
+
+	[Test]
+	public async Task NoFurnitureStandsBesideADoor()
+	{
+		var set = await FurnishedAsync("wall");
+
+		await Assert.That(Furnished(set, (x, y) => (x, y) is (1, 4) or (4, 3) ? "door" : x is >= 0 and < 4 && y is >= 0 and < 4 ? "village" : "mountain")).IsEquivalentTo(["0,3", "2,3"]);
+	}
+
+	/// <summary>A set in which the village is a room with houses for its furniture, and a door.</summary>
+	private static Task<TileSet> FurnishedAsync(string stands) => TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land")
+		.Replace("file: t/house.png, light: [[0, -4, 24]]", $"file: t/house.png, stands: {stands}")
+		.Replace("    ways:", "      - { id: door, types: [door], tags: [entrance], on: rock }\n    ways:"));
+
+	/// <summary>The places of a room, four by four, that a piece of furniture stands on.</summary>
+	private static IEnumerable<string> Furnished(TileSet set, Func<int, int, string?> land) =>
+		from x in Enumerable.Range(-1, 8)
+		from y in Enumerable.Range(-1, 6)
+		where Shown(set, Draw(set, MapSpaces.Square, x * 16 + 3, -y * 16 - 1, 2, 2, land: land), 2, 2).Contains(TileMapFixture.House)
+		select $"{x},{y}";
+
+	[Test]
 	public async Task ARoadRunningPastTheCornerOfASquareSendsNothingIntoIt()
 	{
 		var set = await TileMapFixture.CompiledAsync();
