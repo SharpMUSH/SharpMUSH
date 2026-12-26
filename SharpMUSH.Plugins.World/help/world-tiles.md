@@ -49,8 +49,8 @@ Output: ``Wilds/MAP`TILES - Set.``
 In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 
 - [world tile list]: the sets that come with the map
-- [world tiles example]: a small island from nothing
-- [world tile types], [world standard types], [world tile bridges]: land, roads
+- [world tiles example], [world tile bridges]: an island, roads and rivers
+- [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
