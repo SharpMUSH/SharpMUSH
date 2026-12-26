@@ -12222,4 +12222,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>{0} hely: a környező talaj</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Másolás és beillesztés</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Több hely kiválasztása</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Másolás</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Kivágás</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Beillesztés</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Helyeket csak akkor lehet kivágni vagy törölni, amikor a módosítások minden valóságra vonatkoznak.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>A másolat más fajta térképről származik, ezért erre nem illeszthető be.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>A másolat forgatása vagy tükrözése</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Forgatás jobbra</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Tükrözés balról jobbra</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Tükrözés fentről lefelé</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Beillesztés ide: {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Húzzon keretet a másolni, kivágni vagy törölni kívánt helyek köré, vagy kattintson egy helyre. A Shift lenyomásával a már kiválasztottakhoz adja őket. A Delete törli őket.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Kattintson a térképre a beillesztéshez. A másolat lecseréli az alatta lévő helyeket. Az R elforgatja, a H és a V tükrözi a másolatot, az Escape befejezi.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Kattintson a térképre, hogy a szobákat új szobákként illessze be oda. Az R elforgatja, a H és a V tükrözi a másolatot, az Escape befejezi.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Kattintson a képre, hogy a szobákat új szobákként illessze be oda. Az Escape befejezi.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Kattintson oda, ahol a térképen nincsenek helyek, hogy beillessze a másolatot. Az R elforgatja, a H és a V tükrözi a másolatot, az Escape befejezi.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Kiválasztott helyek: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>A térképen ott nincsenek helyek, ezért egy sincs kiválasztva.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>E helyek kiválasztása</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Másolt helyek: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Másolt szobák: {0}. A másolat tartalmazza a nevüket, típusukat, tábláikat és a köztük lévő kijáratokat, de a leírásukat nem.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Kivágott helyek: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Beillesztett helyek: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Beillesztett új szobák: {0}. Ki vannak választva, így együtt módosíthatja őket.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Ezek a helyek már megegyeznek a másolattal, ezért semmi sem változott.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>A másolat egy része a térkép betöltött részén kívülre kerülne, ezért semmi sem lett beillesztve. Kicsinyítse vagy mozgassa a térképet, amíg az egész másolat a nézetbe nem fér.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>A másolat alatt már van hely a térképen, ezért semmi sem lett beillesztve.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Egy másik szoba útban van, ezért semmi sem lett beillesztve.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Egyszerre legfeljebb {0} hely másolható, ezért semmi sem lett másolva.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Egyszerre legfeljebb {0} szoba másolható, ezért semmi sem lett másolva.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>{0} hely beillesztése</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Másolt helyek: {0}. A másolat nem tartalmazza a rajtuk álló szobákat, a zárt ajtók kulcsait és azt, amit csak softcode állít be.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Kivágott helyek: {0}. A másolat nem tartalmazza a rajtuk álló szobákat, a zárt ajtók kulcsait és azt, amit csak softcode állít be.</value>
+  </data>
 </root>
