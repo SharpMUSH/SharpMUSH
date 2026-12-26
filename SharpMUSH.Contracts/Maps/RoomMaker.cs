@@ -37,7 +37,7 @@ public sealed partial class RoomMaker
 	public static RoomAreaProblem? Problem(RoomRecipe recipe, LandArea area)
 	{
 		if (area.Width < 1 || area.Height < 1 || area.Width > MostSide || area.Height > MostSide || area.Count > MostCells) return RoomAreaProblem.TooLarge;
-		if (recipe.Kind == RoomKinds.Building) return area.Count * recipe.Floors > MostRooms ? RoomAreaProblem.TooManyRooms : null;
+		if (recipe.Kind == RoomKinds.Building) return area.Count * recipe.Levels > MostRooms ? RoomAreaProblem.TooManyRooms : null;
 		return area.Width < LeastTown || area.Height < LeastTown ? RoomAreaProblem.TooSmall : null;
 	}
 

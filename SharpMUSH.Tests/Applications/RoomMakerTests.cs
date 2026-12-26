@@ -35,7 +35,7 @@ public class RoomMakerTests
 	private static IEnumerable<RoomRecipe> Recipes(int seed) =>
 	[
 		.. TownShapes.All.Select(shape => new RoomRecipe(seed) { Shape = shape, Buildings = RoomMaker.TownBuildings, Shops = 5, Homes = 60 }),
-		.. RoomMaker.BuildingTypes.Select(type => new RoomRecipe(seed) { Kind = RoomKinds.Building, Building = type, Floors = 1 + seed % 3, Cellar = seed % 2 == 0 }),
+		.. RoomMaker.BuildingTypes.Select(type => new RoomRecipe(seed) { Kind = RoomKinds.Building, Building = type, Floors = 1 + seed % 3, Cellar = seed % 3 < 2 }),
 	];
 
 	[Test]
@@ -146,6 +146,8 @@ public class RoomMakerTests
 		await Assert.That(RoomMaker.Problem(new(1), Area(33, 3))).IsEqualTo(RoomAreaProblem.TooLarge);
 		await Assert.That(RoomMaker.Problem(new(1), Area(2, 9))).IsEqualTo(RoomAreaProblem.TooSmall);
 		await Assert.That(RoomMaker.Problem(building with { Floors = 3 }, Area(9, 8))).IsEqualTo(RoomAreaProblem.TooManyRooms);
+		await Assert.That(RoomMaker.Problem(building with { Floors = 2 }, Area(10, 10))).IsNull();
+		await Assert.That(RoomMaker.Problem(building with { Floors = 2, Cellar = true }, Area(10, 10))).IsEqualTo(RoomAreaProblem.TooManyRooms).Because("the cellar is a floor as well");
 		await Assert.That(RoomMaker.Problem(building, Area(1, 1))).IsNull();
 		await Assert.That(Make(new(1), Area(17, 16)).Rooms).IsEmpty();
 	}

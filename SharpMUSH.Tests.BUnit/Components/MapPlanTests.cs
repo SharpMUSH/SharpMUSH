@@ -1327,6 +1327,24 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task AnAreaDraggedOnTheMapMayHaveMoreCellsThanABlockOfRooms()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var drawn = Drawn(plan);
+		var stroke = new MapDrawStroke(drawn, 0, MapDrawShape.Frame, Middle(1), -Middle(1));
+		var tool = new MapRoomsTool();
+		tool.Show(plan, drawn, 0);
+
+		stroke.To(Middle(16), -Middle(16));
+		tool.Draw(stroke.Cells());
+
+		await Assert.That(stroke.Extent).IsEqualTo((16, 16));
+		await Assert.That((tool.Area.X, tool.Area.Y, tool.Area.Width, tool.Area.Height)).IsEqualTo((1, 1, 16, 16));
+
+		static double Middle(int cell) => (cell + 0.5) * MapLayout.Cell;
+	}
+
+	[Test]
 	public async Task MakingATownAgainReplacesItAndLeavesOtherRooms()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]) with { Environment = "city" }));

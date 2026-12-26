@@ -112,7 +112,7 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 		}
 	}
 
-	/// <summary>The cells or places taken in so far, each once unless a path comes back to it.</summary>
+	/// <summary>The cells or places taken in so far, each once unless a path comes back to it. For a frame, two opposite corners.</summary>
 	public IReadOnlyList<(int X, int Y)> Cells() => shape switch
 	{
 		MapDrawShape.Choose when spots is not null => Inside(),
@@ -120,6 +120,7 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 		MapDrawShape.Block when spots is not null => Rectangle(MapPlan.MostDug, apart),
 		MapDrawShape.Path when !layout.IsGraph => _path,
 		MapDrawShape.Block => Rectangle(MapPlan.MostDug),
+		MapDrawShape.Frame => [_path[0], layout.PlaceAt(_at.X, _at.Y)],
 		MapDrawShape.Area => layout.IsHex ? Hexes() : Rectangle(MostPlaces),
 		MapDrawShape.Brush => size == 1 ? [.. _path.Distinct()] : [.. _path.SelectMany(Wide).Distinct().Take(MostPlaces)],
 		MapDrawShape.Fill => ground is null ? [] : [.. ground.Area(_path[0])],
@@ -138,7 +139,7 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 	public (double X, double Y)? Point => layout.IsGraph && shape == MapDrawShape.Path && RoomAt(layout, level, _at.X, _at.Y) is null ? _at : null;
 
 	/// <summary>How the box or path measures, as columns and rows; null when it is one cell.</summary>
-	public (int Columns, int Rows)? Extent => shape is MapDrawShape.Block or MapDrawShape.Area && !layout.IsHex && layout.PlaceAt(_at.X, _at.Y) is var (toX, toY) && (toX, toY) != _path[0]
+	public (int Columns, int Rows)? Extent => shape is MapDrawShape.Block or MapDrawShape.Frame or MapDrawShape.Area && !layout.IsHex && layout.PlaceAt(_at.X, _at.Y) is var (toX, toY) && (toX, toY) != _path[0]
 		? (Math.Abs(toX - _path[0].X) / Between + 1, Math.Abs(toY - _path[0].Y) / Between + 1)
 		: null;
 

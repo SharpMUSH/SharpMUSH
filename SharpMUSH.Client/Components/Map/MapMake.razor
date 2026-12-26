@@ -124,7 +124,7 @@ else
     {
         RoomAreaProblem.TooLarge => Loc["NavMapMakeTooLarge", Count(Tool.Area.Count), RoomMaker.MostCells, RoomMaker.MostSide],
         RoomAreaProblem.TooSmall => Loc["NavMapMakeTooSmall", RoomMaker.LeastTown],
-        RoomAreaProblem.TooManyRooms => Loc["NavMapMakeTooMany", Recipe.Floors, Count(Tool.Area.Count * Recipe.Floors), RoomMaker.MostRooms],
+        RoomAreaProblem.TooManyRooms => Loc["NavMapMakeTooMany", Recipe.Levels, Count(Tool.Area.Count * Recipe.Levels), RoomMaker.MostRooms],
         _ => Loc["NavMapMakeCells", Count(Tool.Area.Count)],
     };
 

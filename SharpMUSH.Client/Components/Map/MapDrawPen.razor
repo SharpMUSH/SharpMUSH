@@ -147,6 +147,12 @@
             if (_stroke is not null) _label = stroke.Extent is var (across, up) ? $"{across} × {up}" : places.Count > 1 ? places.Count.ToString("N0", CultureInfo.CurrentCulture) : null;
             return;
         }
+        if (Tool.Shape == MapDrawShape.Frame)
+        {
+            _ground = Outline(stroke.Cells());
+            if (_stroke is not null) _label = stroke.Extent is var (wide, deep) ? $"{wide} × {deep}" : null;
+            return;
+        }
         if (_spots is not null)
         {
             ShowSpots(stroke, _spots);

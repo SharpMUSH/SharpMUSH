@@ -862,7 +862,7 @@
         if (Placing is null) return;
         _walls.Use(null);
         _draw.Use(null);
-        _box.Use(MapDrawShape.Block);
+        _box.Use(MapDrawShape.Frame);
         // The page draws the bar over the map first.
         await Task.Yield();
         try

@@ -55,7 +55,7 @@ public abstract class MapAreaTool(LandArea area)
 		StopPicking();
 	}
 
-	/// <summary>Uses the rectangle around the cells the builder drew over.</summary>
+	/// <summary>Uses the rectangle around <paramref name="cells"/>, such as two opposite corners.</summary>
 	public void Draw(IReadOnlyList<(int X, int Y)> cells)
 	{
 		if (cells.Count > 0) Move(LandArea.Between(Area.Space, (cells.Min(cell => cell.X), cells.Min(cell => cell.Y)), (cells.Max(cell => cell.X), cells.Max(cell => cell.Y))));

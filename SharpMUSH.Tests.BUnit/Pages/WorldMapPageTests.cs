@@ -2614,8 +2614,8 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Click(cut, "NavMapMakeDraw");
 		await Assert.That(cut.Find(".map-placing").TextContent).Contains("NavMapMakeDrag");
 		var pen = cut.FindComponent<MapDrawPen>().Instance;
-		await Assert.That(pen.Tool.Shape).IsEqualTo(MapDrawShape.Block);
-		await cut.InvokeAsync(() => pen.OnDrawn.InvokeAsync(new(MapDrawShape.Block, [(5, 1), (0, 1), (0, -4), (5, -4)], [], null, false, true)));
+		await Assert.That(pen.Tool.Shape).IsEqualTo(MapDrawShape.Frame);
+		await cut.InvokeAsync(() => pen.OnDrawn.InvokeAsync(new(MapDrawShape.Frame, [(5, 1), (0, -4)], [], null, false, true)));
 
 		var numbers = cut.FindAll(".map-land-numbers input").Select(input => input.GetAttribute("value")).ToArray();
 		await Assert.That(numbers).IsEquivalentTo(["0", "-4", "6", "6"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
