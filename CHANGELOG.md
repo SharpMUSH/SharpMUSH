@@ -69,6 +69,9 @@ Two version numbers matter:
   kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
+- The tile sets that come with the World map have new mountains, hills and grass, deserts with cactuses, bones and rocks, and
+  ruins of many pieces. What stands on wild land no longer stands in rows, and the edge of a `patch:` in a pixel set bends
+  within a tile, as it does in a smooth one.
 - The tile sets that come with the World map have more kinds of tree, bush, flower, mushroom and house, and houses face
   different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
   Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with

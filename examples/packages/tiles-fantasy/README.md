@@ -39,7 +39,7 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `village` | town, village, hamlet, settlement |
@@ -69,6 +69,7 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Painted Land
 
@@ -179,7 +180,7 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -200,6 +201,7 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Far Shores
 
@@ -219,7 +221,7 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 |---|---|
 | `void` | void, sky, abyss, nothing, astral, dream |
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods |
@@ -237,6 +239,7 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Skylands
 
@@ -257,7 +260,7 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
@@ -278,6 +281,7 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Light, weather and air
 

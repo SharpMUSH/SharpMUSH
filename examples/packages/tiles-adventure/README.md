@@ -41,7 +41,7 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | Drawn as | Terrain types |
 |---|---|
 | `water` | water, river, lake, sea, ocean, stream |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow |
 | `hills` | hills, hill, highland |
 | `forest` | light-forest, thicket |
@@ -60,6 +60,7 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Wasteland
 
@@ -119,7 +120,7 @@ On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope br
 | `sky` | air, sky, void, water, sea, ocean |
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall, lagoon |
-| `sand` | beach, sand, shore, desert |
+| `sand` | beach, sand, shore |
 | `grass` | field, grass, plains, plain, grassland, meadow, farm, clearing |
 | `hills` | hills, hill, highland |
 | `village` | village, hamlet, settlement, camp |
@@ -140,6 +141,7 @@ On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope br
 | `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 
 ## Light, weather and air
 

@@ -14,7 +14,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 public abstract class TileDrawing
 {
 	/// <summary>How far ragged edges stray, on land and on liquid.</summary>
-	private protected const float LandStray = 0.16f, LiquidStray = 0.10f;
+	private protected const float LandStray = 0.34f, LiquidStray = 0.10f;
 
 	/// <summary>How far apart the innermost and outermost stones of a worn edge are, in tiles.</summary>
 	private const float WornStray = 0.45f;
@@ -443,13 +443,21 @@ public abstract class TileDrawing
 
 	private protected int Floor(int pixels) => (int)Math.Floor((double)pixels / _side);
 
-	/// <summary>The tile a square of ground has: its number, or that of a patch's tile, as its complement.</summary>
-	/// <param name="patched">Whether a square in a patch has one of the patch's.</param>
-	private protected int Pick(int number, int tx, int ty, bool patched = true)
+	/// <summary>
+	/// How far inside a patch of its ground a pixel is, in noise, below 0 outside; none for a ground without patches. The noise is turned
+	/// against the tiles, so that no side of a patch runs along them.
+	/// </summary>
+	private protected float? InPatch(int number, int x, int y)
+	{
+		if (_set.Layers[number].Patch is not { } patch) return null;
+		var (across, down) = ((x * 0.8 - y * 0.6) / _side, (x * 0.6 + y * 0.8) / _side);
+		return TileNoise.PatchDepth(_seed, across, down, patch.Size, patch.Chance, TileNoise.Patch + 1000 * (number + 1)) + 0.22f * Ragged(x, y);
+	}
+
+	/// <summary>The number of the tile a square of ground has.</summary>
+	private protected int Pick(int number, int tx, int ty)
 	{
 		var layer = _set.Layers[number];
-		if (patched && layer.Patch is { } patch && TileNoise.InPatch(_seed, tx, ty, patch.Size, patch.Chance, TileNoise.Patch + 1000 * (number + 1)))
-			return ~Patch(number, tx, ty);
 		if (layer.Texture) return Laid(layer.Tiles, layer.Frames, tx, ty);
 		var chance = TileNoise.At(_seed, tx, ty, TileNoise.Tile);
 		if (layer.Weights.Length == 0) return chance % layer.Variants;

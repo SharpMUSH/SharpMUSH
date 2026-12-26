@@ -307,15 +307,25 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				}
 
 				var tx = Floor(x);
-				if (!tiles.TryGetValue((number, tx, ty), out var tile)) tiles[(number, tx, ty)] = tile = Pick(number, tx, ty);
-				var art = tile < 0 ? layer.PatchTiles! : layer.Tiles;
-				var (at0, inX) = (tile < 0 ? ~tile : tile, TileNoise.Mod(x, _side));
-				picture[at] = (byte)(tile < 0 ? Texel(art, at0, inX, inY) : Texel(art, at0, inX, inY, frame, layer.Frames));
+				var (patched, inX) = (Patched(number, x, y), TileNoise.Mod(x, _side));
+				var key = (patched ? ~number : number, tx, ty);
+				if (!tiles.TryGetValue(key, out var tile)) tiles[key] = tile = patched ? Patch(number, tx, ty) : Pick(number, tx, ty);
+				picture[at] = (byte)(patched ? Texel(layer.PatchTiles!, tile, inX, inY) : Texel(layer.Tiles, tile, inX, inY, frame, layer.Frames));
 				if (edges.Shadow[at]) picture[at] = _set.Shade[picture[at]];
 			}
 		}
 
 		return picture;
+	}
+
+	/// <summary>How far to either side of a patch's edge its dots go, in noise.</summary>
+	private const float PatchDots = 0.012f;
+
+	/// <summary>Whether a pixel is in a patch of its ground. A patch ends in a ragged line, a few dots of it beyond.</summary>
+	private bool Patched(int number, int x, int y)
+	{
+		if (InPatch(number, x, y) is not { } depth || depth <= -PatchDots) return false;
+		return depth >= PatchDots || (depth + PatchDots) / (2 * PatchDots) * 16 > Dither[(y & 3) * 4 + (x & 3)] + 0.5f;
 	}
 
 	// ---- roads, paths and bridges

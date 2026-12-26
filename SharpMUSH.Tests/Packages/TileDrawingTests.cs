@@ -574,16 +574,30 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task APatchEndsWithinATileRatherThanAlongIt()
+	{
+		const int side = 320, tile = 16;
+		var set = await TileMapFixture.CompiledAsync();
+		var shown = Shown(set, Draw(set, MapSpaces.Square, -tile / 2, -tile / 2, side, side, 7, (_, _) => "grass"), side, side).ToList();
+
+		// A tile all in a patch has 16 flowers.
+		var flowers = Enumerable.Range(0, side * side).Where(at => shown[at] == TileMapFixture.Flower).CountBy(at => (at % side / tile, at / side / tile)).Select(entry => entry.Value).ToList();
+
+		await Assert.That(flowers).Contains(16);
+		await Assert.That(flowers.Count(count => count is > 2 and < 14)).IsGreaterThan(5);
+	}
+
+	[Test]
 	public async Task ARingLeavesItsMiddleOpenAndIsOfOneKind()
 	{
 		const int side = 64;
 		var pictures = TileMapFixture.Pictures();
 		pictures["t/blooms.png"] = TileMapFixture.Png(2, 1, (x, _) => x == 0 ? TileMapFixture.Daisy : TileMapFixture.Poppy);
-		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.FloweringSet("count: 12, ring: true"));
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.FloweringSet("count: 12, ring: true").Replace("    ways:", "      - { id: lawn, types: [lawn], on: grass, scatter: [] }\n    ways:"));
 		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 		for (var seed = 0; seed < 20; seed++)
 		{
-			var shown = Shown(set, Draw(set, MapSpaces.Square, -24, -24, side, side, seed, (x, y) => (x, y) == (0, 0) ? "grass" : "mountain"), side, side).ToList();
+			var shown = Shown(set, Draw(set, MapSpaces.Square, -24, -24, side, side, seed, (x, y) => (x, y) == (0, 0) ? "grass" : "lawn"), side, side).ToList();
 			var caps = Enumerable.Range(0, side * side).Where(at => shown[at] is TileMapFixture.Daisy or TileMapFixture.Poppy).ToList();
 
 			await Assert.That(caps.Select(at => shown[at]).Distinct().Count()).IsEqualTo(1);
