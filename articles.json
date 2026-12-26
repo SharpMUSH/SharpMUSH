@@ -21166,6 +21166,34 @@
         ]
       },
       {
+        "id": "streets",
+        "lookup": "world tiles streets",
+        "heading": "Streets and paths",
+        "aliases": [
+          "world tile streets",
+          "alley",
+          "avenue"
+        ]
+      },
+      {
+        "id": "bends",
+        "lookup": "world tiles bends",
+        "heading": "Bends in streets and paths",
+        "aliases": [
+          "map\u0060streets",
+          "bending streets"
+        ]
+      },
+      {
+        "id": "sizes",
+        "lookup": "world tiles sizes",
+        "heading": "Distance and size of rooms",
+        "aliases": [
+          "map\u0060spacing",
+          "room sizes"
+        ]
+      },
+      {
         "id": "levels",
         "lookup": "world tiles levels",
         "heading": "A tile set for one level",
