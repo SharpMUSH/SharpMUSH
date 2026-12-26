@@ -112,6 +112,20 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task AGroundNamesWhatLiesOverItsTiles()
+	{
+		IReadOnlyList<TileOverlaySpec> Overlay(string keys) => Parse(Manifest(sets: OverlaidSet(keys))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()
+			.Grounds.Single(ground => ground.Id == "rock").Overlay;
+
+		await Assert.That(Overlay("{ tiles: t/moss.png }, { tiles: t/road.png, size: 2, chance: 0.5, edge: 1 }"))
+			.IsEquivalentTo([new TileOverlaySpec("t/moss.png", 4, 0.2, 0), new TileOverlaySpec("t/road.png", 2, 0.5, 1)]);
+		await Assert.That(Errors(Manifest(sets: OverlaidSet("{ size: 2 }"))).Single()).Contains("overlay[0].tiles");
+		await Assert.That(Errors(Manifest(sets: OverlaidSet("{ tiles: t/moss.png, edge: 2 }"))).Single()).Contains("'2' is not a number from 0 to 1.");
+		await Assert.That(Errors(Manifest(sets: OverlaidSet(string.Join(", ", Enumerable.Repeat("{ tiles: t/moss.png }", 9))))).Single()).Contains("8");
+		await Assert.That(Errors(Manifest(sets: Set("land", "Land").Replace("deep: t/deep.png", "deep: t/deep.png, overlay: [ { tiles: t/moss.png } ]"))).Single()).Contains("'overlay'");
+	}
+
+	[Test]
 	public async Task ShadowAndFloatAreNotUsedTogetherAndDepthIsANumberOrAPicture()
 	{
 		TileCoverSpec Trees(string keys) => Parse(Manifest().Replace("shadow: cast", keys)).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()

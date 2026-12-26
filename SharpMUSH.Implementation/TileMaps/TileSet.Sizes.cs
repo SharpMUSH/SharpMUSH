@@ -52,6 +52,7 @@ public sealed partial class TileSet
 			Foam = Strip(layer.Foam, layer.Frames),
 			PatchTiles = layer.PatchTiles is { } patch ? Half(patch, Side, Side) : null,
 			Patch = layer.Patch,
+			Overlays = [.. layer.Overlays.Select(overlay => overlay with { Tiles = Half(overlay.Tiles, Side, Side) })],
 			DeepOf = layer.DeepOf,
 			Deep = layer.Deep,
 		})];

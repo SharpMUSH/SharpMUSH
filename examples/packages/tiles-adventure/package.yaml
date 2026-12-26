@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.8.0
+version: 1.9.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -101,7 +101,7 @@ tile_maps:
         cover:
           - { file: tiles/lost-jungle/peaks.png, stray: 10, variants: 8, shadow: cast, depth: tiles/lost-jungle/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/lost-jungle/crags.png, stray: 9, variants: 8, shadow: cast, depth: tiles/lost-jungle/crags-depth.png, between: true, soft: 25 }
-      - { id: paving, types: [plaza, square, paving, causeway], category: ground, tags: [paved], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, worn: true, bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6, shadow: cast } ] }
+      - { id: paving, types: [plaza, square, paving, causeway], category: ground, tags: [paved], tiles: tiles/lost-jungle/paving.png, texture: true, straight: true, worn: true, overlay: [ { tiles: tiles/lost-jungle/paving-light.png, size: 5, chance: 0.3 }, { tiles: tiles/lost-jungle/paving-dark.png, size: 5, chance: 0.3 }, { tiles: tiles/lost-jungle/paving-moss.png, size: 2, chance: 0.08 }, { tiles: tiles/lost-jungle/paving-grass.png, size: 1, chance: 0.9, edge: 1 } ], bank: tiles/lost-jungle/quay.png, rim: tiles/lost-jungle/kerb.png, cover: [ { file: tiles/lost-jungle/ferns.png, variants: 2, chance: 0.12, stray: 6, shadow: cast } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/lost-jungle/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/lost-jungle/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/lost-jungle/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
@@ -189,7 +189,7 @@ tile_maps:
         cover:
           - { file: tiles/wasteland/peaks.png, stray: 10, variants: 8, shadow: cast, depth: tiles/wasteland/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/wasteland/crags.png, stray: 9, variants: 8, shadow: cast, depth: tiles/wasteland/crags-depth.png, between: true, soft: 25 }
-      - { id: slab, types: [paving, plaza, square, parking], category: ground, tags: [paved], tiles: tiles/wasteland/slab.png, texture: true, straight: true, worn: true, rim: tiles/wasteland/kerb.png, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.15, shadow: cast, depth: tiles/wasteland/wrecks-depth.png } ] }
+      - { id: slab, types: [paving, plaza, square, parking], category: ground, tags: [paved], tiles: tiles/wasteland/slab.png, texture: true, straight: true, worn: true, overlay: [ { tiles: tiles/wasteland/slab-light.png, size: 5, chance: 0.3 }, { tiles: tiles/wasteland/slab-dark.png, size: 5, chance: 0.3 }, { tiles: tiles/wasteland/slab-moss.png, size: 2, chance: 0.08 }, { tiles: tiles/wasteland/slab-grass.png, size: 1, chance: 0.9, edge: 1 } ], rim: tiles/wasteland/kerb.png, cover: [ { file: tiles/wasteland/wrecks.png, variants: 3, chance: 0.15, shadow: cast, depth: tiles/wasteland/wrecks-depth.png } ] }
       - { id: city, types: [city, downtown], category: buildings, tags: [city, ruined], on: slab, cover: [ { file: tiles/wasteland/towers.png, variants: 6, shadow: cast, depth: tiles/wasteland/towers-depth.png } ] }
       - { id: rubble, types: [ruins, ruin, rubble], category: monuments, tags: [ruined], on: slab, cover: [ { file: tiles/wasteland/rubble.png, stray: 7, variants: 3, shadow: cast, depth: tiles/wasteland/rubble-depth.png } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/wasteland/blooms.png, variants: 9, kinds: 3, count: 12 } ] }

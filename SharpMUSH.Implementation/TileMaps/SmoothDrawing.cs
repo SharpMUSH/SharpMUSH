@@ -23,12 +23,16 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	/// <summary>How far each pixel is from the line of the next layer above its own, in tiles; 1 where none is near.</summary>
 	private float[] _outside = [];
 
+	/// <summary>How far each pixel is from the edge that overlays lie along (<see cref="TileDrawing.FromEdge"/>).</summary>
+	private float[] _away = [];
+
 	/// <summary>The bank or cliff over each pixel, and how much of it shows.</summary>
 	private Vector4[] _faces = [];
 
 	private protected override TilePicture Run(bool apart)
 	{
 		Settle();
+		_away = FromEdge();
 		Face();
 		var ways = new Ways(this);
 		var standing = Standing(ways);
@@ -235,7 +239,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				{
 					if (layers[i] < 0) continue;
 					if (!faced && layers[i] > _layer[at]) (shown, faced) = (Over(shown, _faces[at]), true);
-					var colour = Ground(layers[i], _left + x, _top + y, frame, tiles);
+					var colour = Ground(layers[i], at, frame, tiles);
 					if (i == 0) shown = colour;
 					else
 					{
@@ -258,15 +262,29 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	}
 
 	/// <summary>A layer's own picture at a pixel of the map, its patches on it.</summary>
-	private Vector4 Ground(int number, int mapX, int mapY, int frame, Dictionary<(int, int, int), int> tiles)
+	private Vector4 Ground(int number, int at, int frame, Dictionary<(int, int, int), int> tiles)
 	{
 		var layer = _set.Layers[number];
-		var (x, y) = (mapX + _side / 2, mapY + _side / 2);
+		var (x, y) = (_x0 + at % _w + _side / 2, _y0 + at / _w + _side / 2);
 		var (tx, ty, inX, inY) = (Floor(x), Floor(y), TileNoise.Mod(x, _side), TileNoise.Mod(y, _side));
 		if (!tiles.TryGetValue((number, tx, ty), out var tile)) tiles[(number, tx, ty)] = tile = Pick(number, tx, ty);
 		var colour = Colour(Texel(layer.Tiles, tile, inX, inY, frame, layer.Frames));
-		if (layer.PatchTiles is not { } others || InPatch(number, x, y) is not { } depth || depth <= -PatchBand) return colour;
-		if (!tiles.TryGetValue((~number, tx, ty), out tile)) tiles[(~number, tx, ty)] = tile = Patch(number, tx, ty);
+		colour = Patched(number, colour, x, y, tiles);
+		for (var i = 0; i < layer.Overlays.Count; i++)
+		{
+			var over = Colour(Texel(layer.Overlays[i].Tiles, tile, inX, inY));
+			if (over.W > 0) colour = Over(colour, over with { W = over.W * Step(-PatchBand, PatchBand, Covered(number, i, x, y, _away.Length == 0 ? 0 : _away[at])) });
+		}
+
+		return colour;
+	}
+
+	/// <summary><paramref name="colour"/> with the layer's patch on it.</summary>
+	private Vector4 Patched(int number, Vector4 colour, int x, int y, Dictionary<(int, int, int), int> tiles)
+	{
+		if (_set.Layers[number].PatchTiles is not { } others || InPatch(number, x, y) is not { } depth || depth <= -PatchBand) return colour;
+		var (tx, ty, inX, inY) = (Floor(x), Floor(y), TileNoise.Mod(x, _side), TileNoise.Mod(y, _side));
+		if (!tiles.TryGetValue((~number, tx, ty), out var tile)) tiles[(~number, tx, ty)] = tile = Patch(number, tx, ty);
 		var patched = Colour(Texel(others, tile, inX, inY));
 		return Over(colour, patched with { W = patched.W * Step(-PatchBand, PatchBand, depth) });
 	}

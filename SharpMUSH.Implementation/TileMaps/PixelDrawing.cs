@@ -160,6 +160,9 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		/// <summary>A deep pixel that shows the shallow tile, so the two blend.</summary>
 		public readonly bool[] Shallow;
 
+		/// <summary>The palette number of what lies over the tiles; 0 where nothing does. Empty when nothing lies anywhere.</summary>
+		public readonly int[] Over;
+
 		/// <summary>A pixel in the shadow of straight ground above it.</summary>
 		public readonly bool[] Shadow;
 
@@ -167,6 +170,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		{
 			var (w, h, layers) = (d._w, d._h, d._set.Layers);
 			var count = w * h;
+			Over = d.Overlays();
 			(Face, Shore, Rim, Shallow, Shadow) = (new int[count], new byte[count], new int[count], new bool[count], new bool[count]);
 			var depth = new byte[count];
 			// The strip each pixel's rim comes from, and the column of it for a strip of one meeting; -1 for an ordinary rim.
@@ -271,6 +275,33 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		}
 	}
 
+	/// <summary>What lies over the tiles of each pixel, as palette numbers. The edge of a place it covers is speckled.</summary>
+	private int[] Overlays()
+	{
+		if (!Array.Exists(_layer, layer => layer >= 0 && _set.Layers[layer].Overlays.Count > 0)) return [];
+		var over = new int[_layer.Length];
+		var away = FromEdge();
+		var tiles = new Dictionary<(int, int, int), int>();
+		for (var at = 0; at < over.Length; at++)
+		{
+			if (_layer[at] < 0 || _set.Layers[_layer[at]].Overlays is not { Count: > 0 } overlays) continue;
+			var (number, x, y) = (_layer[at], _x0 + at % _w + _side / 2, _y0 + at / _w + _side / 2);
+			var (tx, ty) = (Floor(x), Floor(y));
+			if (!tiles.TryGetValue((number, tx, ty), out var tile)) tiles[(number, tx, ty)] = tile = Pick(number, tx, ty);
+			var speckle = (Dither[(y & 3) * 4 + (x & 3)] - 7.5f) / 16 * SpeckleBand;
+			for (var i = overlays.Count - 1; i >= 0 && over[at] == 0; i--)
+			{
+				var drawn = Texel(overlays[i].Tiles, tile, TileNoise.Mod(x, _side), TileNoise.Mod(y, _side));
+				if (drawn != 0 && Covered(number, i, x, y, away.Length == 0 ? 0 : away[at]) > speckle) over[at] = drawn;
+			}
+		}
+
+		return over;
+	}
+
+	/// <summary>How wide the speckled edge of an overlay is, in noise.</summary>
+	private const float SpeckleBand = 0.06f;
+
 	private ushort[] Ground(int frame, Edges edges)
 	{
 		var picture = new ushort[_w * _h];
@@ -311,6 +342,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				var key = (patched ? ~number : number, tx, ty);
 				if (!tiles.TryGetValue(key, out var tile)) tiles[key] = tile = patched ? Patch(number, tx, ty) : Pick(number, tx, ty);
 				picture[at] = (byte)(patched ? Texel(layer.PatchTiles!, tile, inX, inY) : Texel(layer.Tiles, tile, inX, inY, frame, layer.Frames));
+				if (edges.Over.Length > 0 && edges.Over[at] is > 0 and var over) picture[at] = (byte)over;
 				if (edges.Shadow[at]) picture[at] = _set.Shade[picture[at]];
 			}
 		}

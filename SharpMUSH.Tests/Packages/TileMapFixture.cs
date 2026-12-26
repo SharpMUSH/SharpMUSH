@@ -169,17 +169,25 @@ internal static class TileMapFixture
 			.Expect<PackageManifest>();
 
 	/// <summary><see cref="RoomsSet"/> with corridors between walls whose face is <paramref name="face"/> pixels high, on tiles of 16.</summary>
-	public static async Task<TileSet> WalledAsync(int face)
-	{
-		var yaml = Manifest(sets: RoomsSet(indoors: true)
-			.Replace("    ways:", "      - { id: wall, types: [wall], tiles: t/rock.png, cliff: t/face.png }\n    ways:")
-			.Replace("around: [water, grass]", "around: [wall, grass]"));
-		var pictures = new Dictionary<string, byte[]>(Pictures()) { ["t/face.png"] = Png(16, face, (_, _) => Bank) };
-		return TileSet.Compile((await LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
-	}
+	public static Task<TileSet> WalledAsync(int face) => CompiledAsync(RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: wall, types: [wall], tiles: t/rock.png, cliff: t/face.png }\n    ways:")
+		.Replace("around: [water, grass]", "around: [wall, grass]"), ("t/face.png", Png(16, face, (_, _) => Bank)));
 
-	public static async Task<TileSet> CompiledAsync(string? set = null) =>
-		TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), FloweringPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	/// <summary><see cref="Set"/> with the overlays <paramref name="keys"/> name on its mountains. <c>t/moss.png</c> is a picture for one, all of the colour <see cref="Bank"/>.</summary>
+	public static string OverlaidSet(string keys) => Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, overlay: [ {keys} ] }}");
+
+	/// <summary><see cref="OverlaidSet"/> with the picture its overlays use, <paramref name="side"/> pixels square.</summary>
+	public static Task<Result<TileSet>> OverlaidAsync(string keys, int side = 16) => ResultAsync(OverlaidSet(keys), ("t/moss.png", Png(side, side, (_, _) => Bank)));
+
+	public static async Task<TileSet> CompiledAsync(string? set = null, params (string File, byte[] Png)[] more) => (await ResultAsync(set, more)).Expect<TileSet>();
+
+	/// <summary>The set of <paramref name="set"/>, or what is wrong with it, with <paramref name="more"/> pictures than <see cref="Pictures"/>.</summary>
+	private static async Task<Result<TileSet>> ResultAsync(string? set, params (string File, byte[] Png)[] more)
+	{
+		var pictures = FloweringPictures();
+		foreach (var (file, png) in more) pictures[file] = png;
+		return TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), pictures)).PackagedTileMaps.Single(), new TilePictureCodec());
+	}
 
 	/// <summary><see cref="CompiledAsync"/> with a village that is one house where it is a single group of places, and nothing elsewhere.</summary>
 	public static async Task<TileSet> LandmarkAsync()

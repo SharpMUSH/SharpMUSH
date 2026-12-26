@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.8.0
+version: 1.9.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -112,6 +112,9 @@ tile_maps:
         tiles: tiles/overworld/paving.png
         straight: true
         worn: true
+        overlay:
+          - { tiles: tiles/overworld/paving-moss.png, size: 2, chance: 0.08 }
+          - { tiles: tiles/overworld/paving-grass.png, size: 1, chance: 0.9, edge: 1 }
         bank: tiles/overworld/quay.png
         rim: tiles/overworld/kerb-light.png
         rim_shade: tiles/overworld/kerb-dark.png
@@ -409,6 +412,11 @@ tile_maps:
         texture: true
         straight: true
         worn: true
+        overlay:
+          - { tiles: tiles/land/paving-light.webp, size: 5, chance: 0.3 }
+          - { tiles: tiles/land/paving-dark.webp, size: 5, chance: 0.3 }
+          - { tiles: tiles/land/paving-moss.webp, size: 2, chance: 0.08 }
+          - { tiles: tiles/land/paving-grass.webp, size: 1, chance: 0.9, edge: 1 }
         bank: tiles/land/quay.webp
         rim: tiles/land/kerb-light.png
         rim_shade: tiles/land/kerb-dark.png
@@ -686,6 +694,11 @@ tile_maps:
         texture: true
         straight: true
         worn: true
+        overlay:
+          - { tiles: tiles/blossom/paving-light.png, size: 5, chance: 0.3 }
+          - { tiles: tiles/blossom/paving-dark.png, size: 5, chance: 0.3 }
+          - { tiles: tiles/blossom/paving-moss.png, size: 2, chance: 0.08 }
+          - { tiles: tiles/blossom/paving-grass.png, size: 1, chance: 0.9, edge: 1 }
         bank: tiles/blossom/quay.png
         rim: tiles/blossom/kerb.png
         cover: [ { file: tiles/blossom/lantern.png, category: objects, tags: [street, stone], chance: 0.2, shadow: cast, light: [[0, -11, 50]] }, { file: tiles/blossom/cherry.png, variants: 3, frames: 4, chance: 0.1, shadow: cast } ]
@@ -780,7 +793,7 @@ tile_maps:
         cover:
           - { file: tiles/far-shores/peaks.png, stray: 10, variants: 8, shadow: cast, depth: tiles/far-shores/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/far-shores/crags.png, stray: 9, variants: 8, shadow: cast, depth: tiles/far-shores/crags-depth.png, between: true, soft: 25 }
-      - { id: paving, types: [paving, plaza, square, street], category: ground, tags: [paved], tiles: tiles/far-shores/paving.png, texture: true, straight: true, worn: true, bank: tiles/far-shores/drop.png, rim: tiles/far-shores/kerb.png }
+      - { id: paving, types: [paving, plaza, square, street], category: ground, tags: [paved], tiles: tiles/far-shores/paving.png, texture: true, straight: true, worn: true, overlay: [ { tiles: tiles/far-shores/paving-light.png, size: 5, chance: 0.3 }, { tiles: tiles/far-shores/paving-dark.png, size: 5, chance: 0.3 }, { tiles: tiles/far-shores/paving-moss.png, size: 2, chance: 0.08 }, { tiles: tiles/far-shores/paving-grass.png, size: 1, chance: 0.9, edge: 1 } ], bank: tiles/far-shores/drop.png, rim: tiles/far-shores/kerb.png }
       - { id: city, types: [city, town, market], category: homes, tags: [city], on: paving, cover: [ { file: tiles/far-shores/cottages.png, variants: 10, shadow: cast, depth: tiles/far-shores/cottages-depth.png, light: [[0, -8, 44]] } ] }
       - { id: island, types: [island, islands, floating], category: rocks, tags: [magic], on: void, cover: [ { file: tiles/far-shores/island.png, landmark: true, float: 0.75, depth: tiles/far-shores/island-depth.png }, { file: tiles/far-shores/islet.png, float: 0.4, depth: tiles/far-shores/islet-depth.png } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/far-shores/blooms.png, variants: 15, kinds: 5, count: 12 } ] }

@@ -153,6 +153,87 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task AnOverlayLiesOnPartOfItsGround()
+	{
+		var set = (await TileMapFixture.OverlaidAsync("{ tiles: t/moss.png, size: 3, chance: 0.3 }")).Expect<TileSet>();
+
+		var shown = Shown(set, Draw(set, MapSpaces.Square, 0, 0, 512, 512, land: (_, _) => "mountain"), 512, 512).ToList();
+
+		await Assert.That(shown.Count(colour => colour == TileMapFixture.Bank) / (512.0 * 512)).IsBetween(0.15, 0.45);
+		await Assert.That(shown.All(colour => colour is TileMapFixture.Bank or TileMapFixture.Rock)).IsTrue();
+	}
+
+	[Test]
+	public async Task AnOverlayWithAnEdgeLiesOnlyBesideOtherLand()
+	{
+		var set = (await TileMapFixture.OverlaidAsync("{ tiles: t/moss.png, size: 1, chance: 1, edge: 1 }")).Expect<TileSet>();
+		const int side = 512;
+
+		var drawn = Draw(set, MapSpaces.Square, 0, 0, side, side, land: (x, _) => x < 16 ? "mountain" : "forest");
+
+		var moss = (from y in Enumerable.Range(0, side) from x in Enumerable.Range(0, side) where set.Palettes[0].Colours[At(drawn, side, side, 0, x, y).Number] == (int)TileMapFixture.Bank select x).ToList();
+		await Assert.That(moss.Count).IsGreaterThan(side);
+		// The mountains end half a tile before the forest's first place, and the moss reaches a tile in from there.
+		await Assert.That((moss.Min(), moss.Max()) is ( > 14 * 16, < 16 * 16)).IsTrue().Because($"{moss.Min()} to {moss.Max()}");
+	}
+
+	[Test]
+	public async Task AnOverlayWithoutAChanceLiesNowhere()
+	{
+		var set = (await TileMapFixture.OverlaidAsync("{ tiles: t/moss.png, size: 1, chance: 0, edge: 1 }")).Expect<TileSet>();
+
+		var shown = Shown(set, Draw(set, MapSpaces.Square, 0, 0, 512, 512, land: (_, _) => "mountain"), 512, 512).ToList();
+
+		await Assert.That(shown.Count(colour => colour != TileMapFixture.Rock)).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task GroundsThatBothHaveAnOverlayAlongTheirEdgeShowItWhereTheyMeet()
+	{
+		static string Edge(string picture) => $"overlay: [ {{ tiles: t/{picture}.png, size: 1, chance: 1, edge: 1 }} ]";
+		var picture = TileMapFixture.Png(16, 16, (_, _) => TileMapFixture.Bank);
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, {Edge("moss")} }}\n      - {{ id: scree, types: [scree], tiles: t/rock.png, {Edge("road")} }}"), ("t/moss.png", picture));
+		const int side = 512;
+
+		var drawn = Draw(set, MapSpaces.Square, 0, 0, side, side, land: (x, _) => x < 16 ? "mountain" : "scree");
+
+		var moss = Across(TileMapFixture.Bank);
+		var gravel = Across(TileMapFixture.Road);
+		await Assert.That(Math.Min(moss.Count, gravel.Count)).IsGreaterThan(side).Because($"{moss.Count} on the mountains, {gravel.Count} on the scree");
+		// They meet half a tile before the scree's first place, and each reaches a tile in from there.
+		await Assert.That((moss.Min(), moss.Max()) is ( > 14 * 16, < 16 * 16)).IsTrue().Because($"{moss.Min()} to {moss.Max()}");
+		await Assert.That((gravel.Min(), gravel.Max()) is ( > 15 * 16 - 8, < 17 * 16)).IsTrue().Because($"{gravel.Min()} to {gravel.Max()}");
+
+		List<int> Across(uint colour) => (from y in Enumerable.Range(0, side) from x in Enumerable.Range(0, side) where set.Palettes[0].Colours[At(drawn, side, side, 0, x, y).Number] == (int)colour select x).ToList();
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.PointyHex)]
+	public async Task OverlaysMeetFromOnePictureToTheNext(string space)
+	{
+		var set = (await TileMapFixture.OverlaidAsync("{ tiles: t/moss.png, size: 3, chance: 0.3 }, { tiles: t/road.png, size: 1, chance: 0.9, edge: 1 }")).Expect<TileSet>();
+		const int half = 128;
+		Func<int, int, string?> land = (x, y) => (x / 3 + y / 4) % 2 == 0 ? "mountain" : "grass";
+		var whole = Draw(set, space, 0, 0, 2 * half, half, 7, land);
+
+		foreach (var left in new[] { 0, half })
+		{
+			var part = Draw(set, space, left, 0, half, half, 7, land);
+			var differs = (from y in Enumerable.Range(0, half) from x in Enumerable.Range(0, half) where At(part, half, half, 0, x, y) != At(whole, 2 * half, half, 0, x + left, y) select 1).Count();
+			await Assert.That(differs).IsEqualTo(0);
+		}
+	}
+
+	[Test]
+	public async Task AnOverlayIsAsLargeAsTheTilesBelowIt()
+	{
+		var error = (await TileMapFixture.OverlaidAsync("{ tiles: t/moss.png }", side: 32)).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("t/moss.png is 32 by 32; an overlay is as large as the ground's own tiles, 16 by 16.");
+	}
+
+	[Test]
 	public async Task LandNobodyPaintedIsSeeThrough()
 	{
 		var set = await TileMapFixture.CompiledAsync();

@@ -39,10 +39,11 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "scatter", "cover", "light");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
+	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
 	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
@@ -277,7 +278,7 @@ public partial class PackageManifestService
 					Error($"{path}.on", $"'{on}' is not a ground with tiles of its own, listed before this one.");
 				}
 
-				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch" }
+				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay" }
 					.Where(entry.ContainsKey))
 				{
 					Error($"{path}.{key}", $"A ground that is 'on' another has that one's tiles and edges. Remove '{key}'.");
@@ -285,7 +286,7 @@ public partial class PackageManifestService
 			}
 
 			var liquid = Switch(entry, "liquid", path);
-			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight", "worn", "joins", "edges" } : ["deep", "foam", "diagonal"])
+			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight", "worn", "joins", "edges", "overlay" } : ["deep", "foam", "diagonal"])
 			{
 				if (entry.ContainsKey(key)) Error($"{path}.{key}", $"'{key}' is for ground that {(liquid ? "is not" : "is")} 'liquid'.");
 			}
@@ -320,6 +321,7 @@ public partial class PackageManifestService
 				Edges = Edges(entry, path),
 				Diagonal = Switch(entry, "diagonal", path),
 				Patch = patch,
+				Overlay = List(entry, "overlay", $"{path}.overlay", KnownTileOverlayKeys, TileOverlaySpec.Most).Select(overlay => Overlay(overlay.Entry, overlay.Path)).ToList(),
 				Scatter = entry.ContainsKey("scatter") ? List(entry, "scatter", $"{path}.scatter", KnownTileScatterKeys, MaxTileCover).Select(scatter => Scatter(scatter.Entry, scatter.Path)).ToList() : null,
 				Light = Glow(entry, "light", path, KnownTileGlowKeys),
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
@@ -353,6 +355,9 @@ public partial class PackageManifestService
 
 		private TilePatchSpec Patch(Dictionary<string, object?> entry, string path) =>
 			new(Required(Picture(entry, "tiles", path), $"{path}.tiles"), Number(entry, "size", path, 4, 1, 32), Share(entry, path, 0.2));
+
+		private TileOverlaySpec Overlay(Dictionary<string, object?> entry, string path) =>
+			new(Required(Picture(entry, "tiles", path), $"{path}.tiles"), Number(entry, "size", path, 4, 1, 32), Share(entry, path, 0.2), Amount(entry, "edge", path, 0, 0, 1));
 
 		private TileCoverSpec Cover(Dictionary<string, object?> entry, string path) => new(Required(Picture(entry, "file", path), $"{path}.file"))
 		{

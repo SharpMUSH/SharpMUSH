@@ -475,6 +475,56 @@ public abstract class TileDrawing
 		return layer.Texture ? Laid(others, 1, tx, ty) : TileNoise.At(_seed, tx, ty, TileNoise.PatchTile) % (others.Width / _side);
 	}
 
+	/// <summary>
+	/// How far inside one of the places an overlay covers a point of its ground is, in noise; below 0 outside. <paramref name="away"/>
+	/// is how far the edge is, in pixels.
+	/// </summary>
+	private protected float Covered(int number, int overlay, int x, int y, float away)
+	{
+		var spec = _set.Layers[number].Overlays[overlay].Spec;
+		if (spec.Chance <= 0) return -1;
+		var share = spec.Edge <= 0 ? spec.Chance : spec.Chance * (1 - away / (spec.Edge * _side));
+		if (share <= 0) return -1;
+		return TileNoise.PatchDepth(_seed, (double)x / _side, (double)y / _side, spec.Size, share, TileNoise.Overlay + 1000 * (number + 1) + 100 * (overlay + 1)) + 0.22f * Ragged(x, y);
+	}
+
+	/// <summary>
+	/// How far each pixel of a ground with an overlay along its edge is from other dry ground, in pixels: exact up to a tile, which is as far
+	/// as an overlay reaches and less than the padding, so a picture agrees with the one beside it. Empty when no ground here has one.
+	/// </summary>
+	private protected float[] FromEdge()
+	{
+		var edged = _set.Layers.Select(layer => layer.Overlays.Any(overlay => overlay.Spec.Edge > 0)).ToArray();
+		if (!Array.Exists(_places, layer => layer >= 0 && edged[layer])) return [];
+		const float Straight = 1, Slant = 1.4142135f;
+		var away = new float[_layer.Length];
+		for (var at = 0; at < away.Length; at++)
+			away[at] = _layer[at] is >= 0 and var layer && !_set.Layers[layer].Liquid && !edged[layer] ? 0 : float.PositiveInfinity;
+		// Where two grounds that both have one meet, each is the edge of the other.
+		for (var y = 1; y < _h - 1; y++)
+			for (var x = 1; x < _w - 1; x++)
+				if (Meets(y * _w + x)) away[y * _w + x] = Straight;
+		for (var y = 1; y < _h; y++)
+			for (var x = 1; x < _w - 1; x++)
+				Near(y * _w + x, -1);
+		for (var y = _h - 2; y >= 0; y--)
+			for (var x = _w - 2; x > 0; x--)
+				Near(y * _w + x, 1);
+		return away;
+
+		bool Meets(int at) => _layer[at] is >= 0 and var layer && edged[layer]
+			&& (Other(at - 1, layer) || Other(at + 1, layer) || Other(at - _w, layer) || Other(at + _w, layer));
+
+		bool Other(int at, int layer) => _layer[at] is >= 0 and var other && other != layer && !_set.Layers[other].Liquid;
+
+		void Near(int at, int way)
+		{
+			var beside = Math.Min(away[at + way], away[at + way * _w]) + Straight;
+			var slanting = Math.Min(away[at + way * _w - 1], away[at + way * _w + 1]) + Slant;
+			away[at] = Math.Min(away[at], Math.Min(beside, slanting));
+		}
+	}
+
 	/// <summary>The tile of a picture that repeats over the land.</summary>
 	private int Laid(TileSet.Art art, int frames, int tx, int ty) =>
 		TileNoise.Mod(ty, art.Height / _side / frames) * (art.Width / _side) + TileNoise.Mod(tx, art.Width / _side);
