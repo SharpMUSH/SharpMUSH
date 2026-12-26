@@ -24,6 +24,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 &MAP`TILE here=<ground>
 ```
 
+The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
+
 ## Overworld
 
 Coasts, forests, hills and mountains with towns, castles and roads, in four seasons.
@@ -76,9 +78,16 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate, gate |
 | `wall-tower` | wall-tower, turret, watchtower |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Painted Land
 
@@ -120,8 +129,15 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate, gate |
 | `wall-tower` | wall-tower, turret, watchtower |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Cavern
 
@@ -235,8 +251,15 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate |
 | `wall-tower` | wall-tower, turret, watchtower |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Far Shores
 
@@ -287,8 +310,15 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate |
 | `wall-tower` | wall-tower, turret, watchtower |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Skylands
 
@@ -339,9 +369,16 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate |
 | `wall-tower` | wall-tower, turret, watchtower |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
 | `rainbow` | rainbow |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Light, weather and air
 

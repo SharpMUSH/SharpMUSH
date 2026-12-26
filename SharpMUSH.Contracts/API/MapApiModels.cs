@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Library.API;
 
 /// <summary>How a map is drawn: the values of a map object's <c>MAP`KIND</c>.</summary>
@@ -87,6 +89,12 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// <summary>How a tile set draws the places of <see cref="Space"/>; null for a map of rooms alone.</summary>
 	public MapTilesDto? Tiles { get; init; }
 
+	/// <summary>How many tiles a tile set draws from the middle of one room to the middle of the next on a map of rooms: its <c>MAP`SPACING</c>, one of <see cref="TileRoomsSpec.Spacings"/>.</summary>
+	public int Spacing { get; init; } = TileRoomsSpec.Spacing;
+
+	/// <summary>The shape of the streets of rooms with none of their own (<see cref="MapRoomDto.Streets"/>): the map's <c>MAP`STREETS</c>, one of <see cref="StreetShapes"/>. Straight when null.</summary>
+	public string? Streets { get; init; }
+
 	/// <summary>
 	/// For a viewer who <see cref="CanEdit"/>: the rooms this map's exits lead to that are on no map and that they
 	/// control, which they may add to it. Empty for anyone else.
@@ -152,6 +160,12 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 	/// as <c>TilePictureName</c> writes it; null when unset, or when the map has no tile set.
 	/// </summary>
 	public string? Tile { get; init; }
+
+	/// <summary>
+	/// The shape a tile set gives the streets and paths between this room and others of the same shape: its <c>MAP`STREETS</c>, one of
+	/// <see cref="StreetShapes"/>; null for the map's.
+	/// </summary>
+	public string? Streets { get; init; }
 
 	/// <summary>
 	/// The room's picture as the viewer may read it: its <c>IMAGE`BANNER</c>, else its <c>IMAGE</c>, as stored; null when
@@ -268,6 +282,9 @@ public sealed record MapExitDto(string Id, string Name, IReadOnlyList<string> Al
 
 	/// <summary>The viewer controls both the map and this exit, so may rename it or destroy it.</summary>
 	public bool Editable { get; init; }
+
+	/// <summary>The kind of way it is, from its own <c>ENVIRONMENT</c>, such as <c>alley</c>; null for the ordinary street of the tile set.</summary>
+	public string? Environment { get; init; }
 }
 
 /// <summary>Where the viewer stands, for a map list that opens on the map they are on.</summary>

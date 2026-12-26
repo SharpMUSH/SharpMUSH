@@ -4,6 +4,7 @@
 @using SharpMUSH.Library.Authorization
 @using SharpMUSH.Library.DiscriminatedUnions
 @using SharpMUSH.Library.Maps
+@using SharpMUSH.Library.Models.Packages
 @inject WikiAssetService Library
 @inject WorldMapService Api
 @inject IAuthorizationService Authorization
@@ -129,6 +130,16 @@
                     <div class="map-settings-sets" role="group" aria-label="@Loc["NavMapTilesOther"]">@SetTiles(_sets.Where(set => !set.SuitsGame), tiles)</div>
                 }
             }
+        }
+        @if (UsedSet is not null && Shown.Space is null && !Graph)
+        {
+            <MudSelect T="int" Value="Shown.Spacing" ValueChanged="SpacingAsync" Label="@Loc["NavMapSpacing"]" HelperText="@Loc["NavMapSpacingHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                @foreach (var apart in TileRoomsSpec.Spacings)
+                {
+                    <MudSelectItem T="int" Value="apart">@Loc["NavMapSpacingTiles", apart]</MudSelectItem>
+                }
+            </MudSelect>
+            <MapStreetShape Plan="Plan" Map="Shown" Tiles="Shown.Tiles!.At(Level)" Shelf="Shelf" OnChanged="OnChanged" />
         }
         @if (UsedSet is { } used)
         {
@@ -576,6 +587,12 @@
     {
         _palette = code ?? "";
         Plan.SetPalette(_palette);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SpacingAsync(int spacing)
+    {
+        Plan.SetSpacing(spacing);
         return OnChanged.InvokeAsync();
     }
 

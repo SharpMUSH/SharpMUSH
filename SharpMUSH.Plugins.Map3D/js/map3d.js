@@ -1146,6 +1146,13 @@ class Map3D {
 		return [0, 1].every(axis => [-1, 1].every(way => points.some(at => way * at[axis] <= at[2])));
 	}
 
+	/** Whether any of the tops of walls that a ground picture has are in view: they are higher than the ground, and lean. */
+	topsInView(m, y, { box: [x, z, w, d], tops }, walls) {
+		if (!walls || !tops?.length) return false;
+		const [east, up, south] = this.lean().map(part => part * walls.tall);
+		return this.inView(m, y + up, [x + east, z + south, w, d]);
+	}
+
 	/** The dyed picture with most of a level's land in it: one past the land's sides may hold nothing but the top of a tree. */
 	fullest({ box, tiles }) {
 		if (!box) return undefined;
@@ -1171,7 +1178,7 @@ class Map3D {
 			airs ||= tools.drifts(tiles.light);
 			const y = this.height(index), corner = frame => [frame % 2 * tiles.side, (frame >> 1) * tiles.side];
 			for (const picture of tiles.pictures) {
-				picture.seen = this.inView(m, y, picture.box);
+				picture.seen = this.inView(m, y, picture.box) || this.topsInView(m, y, picture, tiles.walls);
 				if (!picture.seen) continue;
 				moves ||= picture.frames > 1;
 				const stamp = picture.frames > 1 ? `${colours}:${step}` : colours;

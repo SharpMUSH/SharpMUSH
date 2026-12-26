@@ -40,11 +40,12 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall");
-	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
+	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
 	private static readonly IReadOnlySet<string> KnownTileWallPictureKeys = Keys("file", "depth", "light");
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge", "wall", "wall_width");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge", "wall", "wall_width", "facing");
+	private static readonly IReadOnlySet<string> KnownTileFacingKeys = Keys("north", "east", "west");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
@@ -221,7 +222,45 @@ public partial class PackageManifestService
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
 				Merge = Named("merge", land, "a type of ground this set draws"),
 				Wall = Wall(),
+				Facing = Facing(),
 			};
+
+			// The other sides of buildings, by the picture of each from the front.
+			Dictionary<string, TileFacingSpec> Facing()
+			{
+				var facing = new Dictionary<string, TileFacingSpec>(StringComparer.Ordinal);
+				if (entry.GetValueOrDefault("facing") is null) return facing;
+				if (layout == "indoors") Error($"{path}.facing", "'facing' is only for 'layout: streets'.");
+				if (entry["facing"] is not Dictionary<object, object> buildings)
+				{
+					Error($"{path}.facing", "'facing' lists buildings by picture, each with the pictures of its other sides.");
+					return facing;
+				}
+
+				foreach (var (name, given) in buildings)
+				{
+					var front = (name.ToString() ?? "").ToLowerInvariant();
+					var at = $"{path}.facing.{front}";
+					if (!pictures.Contains(front)) Error(at, $"'{front}' is not a picture that stands on one of the set's grounds.");
+					if (given is not Dictionary<object, object>)
+					{
+						Error(at, "Name the pictures of the building's other sides: 'north', 'east' and 'west'.");
+						continue;
+					}
+
+					var sides = Map(new() { ["sides"] = given }, "sides", at, KnownTileFacingKeys);
+					facing[front] = new(Side("north"), Side("east"), Side("west"));
+
+					string? Side(string key)
+					{
+						if (Text(sides, key)?.ToLowerInvariant() is not { } side) return null;
+						if (!pictures.Contains(side)) Error($"{at}.{key}", $"'{side}' is not a picture that stands on one of the set's grounds.");
+						return side;
+					}
+				}
+
+				return facing;
+			}
 
 			string? Wall()
 			{

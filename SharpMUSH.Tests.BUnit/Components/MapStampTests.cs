@@ -238,6 +238,24 @@ public class MapStampTests
 	}
 
 	[Test]
+	public async Task ASmallRoomAndTheShapeOfItsStreetsAreCopied()
+	{
+		var plan = new MapPlan(Town with { Rooms = [Room("#10", "Closet", [0, 0, 0]) with { Size = [0.25, 0.5], Streets = StreetShapes.Bending }] });
+		var layout = new MapLayout(plan.Preview());
+		var stamp = MapStamp.Copy(layout, 0, new HashSet<string> { "#10" })!;
+
+		await Assert.That(plan.PasteRooms(stamp, layout, 0, 0, 0)).IsNull().Because("a small room takes its whole cell");
+		var straight = plan.PasteRooms(stamp, layout, 3, 3, 0)!.Single();
+		var turned = plan.PasteRooms(stamp.Turned(MapTurn.Right), layout, 5, 5, 0)!.Single();
+
+		MapRoomDto Pasted(string key) => plan.Preview().Rooms.Single(room => room.Id == key);
+		await Assert.That(Pasted(straight).Size!).IsEquivalentTo([0.25, 0.5]);
+		await Assert.That(Pasted(turned).Size!).IsEquivalentTo([0.5, 0.25]);
+		await Assert.That(Pasted(straight).Streets).IsEqualTo(StreetShapes.Bending);
+		await Assert.That(Commands(plan).Count(command => command.Contains("MAP`STREETS"))).IsEqualTo(2);
+	}
+
+	[Test]
 	public async Task RoomsPastedOnAPictureStayInsideIt()
 	{
 		var map = Town with { Map = new("#61", "Isle", MapKinds.Graph, null), Backdrop = "/isle.webp", Size = [400, 300], Rooms = [Room("#10", "Ford", [100, 100]), Room("#11", "Mill", [160, 120])] };

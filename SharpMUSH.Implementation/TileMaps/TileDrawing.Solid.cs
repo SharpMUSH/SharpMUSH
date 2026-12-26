@@ -31,7 +31,7 @@ public abstract partial class TileDrawing
 			{
 				var from = y;
 				if (drawing.IsTop(x, y)) last = y;
-				if (drawing.IsTop(x, y - tall)) (from, hidden, floor) = (y - tall, 0, 0);
+				if (drawing.IsStanding(x, y - tall, tall)) (from, hidden, floor) = (y - tall, 0, 0);
 				else if (y - last >= tall) (hidden, floor) = (0, floor + 1);
 				else
 				{
@@ -92,7 +92,7 @@ public abstract partial class TileDrawing
 
 		return parts;
 
-		bool On(int x, int y) => drawing.IsTop(x, y - tall)
+		bool On(int x, int y) => drawing.IsStanding(x, y - tall, tall)
 			&& (edge is not { } land || left + x >= land.Left && left + x < land.Right && top + y >= land.Top && top + y < land.Bottom);
 		void Add(int x, int y, int wide, int deep, Facing facing) => parts.AddRange([left + x, top + y, wide, deep, (int)facing]);
 	}
@@ -107,6 +107,32 @@ public abstract partial class TileDrawing
 			while (at < length && holds(at)) at++;
 			yield return (from, at);
 		}
+	}
+
+	/// <summary>
+	/// How much more of the floor behind it a wall hides in the slanted view than on the flat map, as a part of its height. That view looks down at
+	/// 0.62 radians (`SLANT` in map3d.js), so a wall hides 1 / sin(0.62) of its height.
+	/// </summary>
+	private const float Hides = 0.72f;
+
+	/// <summary>
+	/// Whether the wall whose top a pixel shows is there in the 3D view. A wall that runs up the screen starts further south of an opening in that view,
+	/// so that it does not hide the path through the opening. A wall that crosses it there stays whole.
+	/// </summary>
+	private bool IsStanding(int x, int y, int tall)
+	{
+		if (!IsTop(x, y)) return false;
+		if (_parts.Length == 0) return true;
+		var (u, v) = _lattice.Place(_left + x + 0.5, _top + y + 0.5);
+		var (atX, atY) = ((int)Math.Floor(u + 0.5), (int)Math.Floor(v + 0.5));
+		var past = (atY - v + 0.5) * _side - (1 - Sill) * _side;
+		if (PartAt(atX, atY) != Part.Along)
+		{
+			if (PartAt(atX, atY + 1) != Part.Along || PartAt(atX - 1, atY) == Part.Wall || PartAt(atX + 1, atY) == Part.Wall) return true;
+			past += _side;
+		}
+
+		return past < 0 || past >= Hides * tall;
 	}
 
 	/// <summary>Whether a pixel of the picture, or one close to it, shows the top of a wall.</summary>

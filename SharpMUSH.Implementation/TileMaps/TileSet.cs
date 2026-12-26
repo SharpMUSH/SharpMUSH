@@ -198,21 +198,21 @@ public sealed partial class TileSet
 				.OrderByDescending(point => point.Row).ThenBy(point => point.Far).Select(point => point.Far).FirstOrDefault()
 			: 0;
 
-		/// <summary>The first and last column that are not empty in the first frame of a variant, counted from that variant's left side. (0, -1) when all of it is empty.</summary>
+		/// <summary>The first and last column that are not empty in some frame of a variant, counted from that variant's left side. (0, -1) when all of it is empty.</summary>
 		public (int First, int Last) Columns(int variant)
 		{
-			int[] columns = [.. Enumerable.Range(0, Width).Where(x => Enumerable.Range(0, Height).Any(y => Picture.At(variant * Width + x, y) != 0))];
+			int[] columns = [.. Enumerable.Range(0, Width).Where(x => Enumerable.Range(0, Picture.Height).Any(y => Picture.At(variant * Width + x, y) != 0))];
 			return columns.Length > 0 ? (columns[0], columns[^1]) : (0, -1);
 		}
 
 		/// <summary>
-		/// The columns and rows that are not empty in the first frame of a variant, counted from that variant's top left corner. The last column is before the
+		/// The columns and rows that are not empty in some frame of a variant, counted from that variant's top left corner. The last column is before the
 		/// first when all of it is empty.
 		/// </summary>
 		public (int Left, int Right, int Top, int Bottom) Solid(int variant)
 		{
 			var (left, right) = Columns(variant);
-			int[] rows = [.. Enumerable.Range(0, Height).Where(y => Enumerable.Range(left, Math.Max(0, right - left + 1)).Any(x => Picture.At(variant * Width + x, y) != 0))];
+			int[] rows = [.. Enumerable.Range(0, Height).Where(y => Enumerable.Range(left, Math.Max(0, right - left + 1)).Any(x => Enumerable.Range(0, Spec.Frames).Any(frame => Picture.At(variant * Width + x, frame * Height + y) != 0)))];
 			return rows.Length > 0 ? (left, right, rows[0], rows[^1]) : (0, -1, 0, -1);
 		}
 

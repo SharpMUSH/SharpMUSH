@@ -24,6 +24,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 &MAP`TILE here=<ground>
 ```
 
+The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
+
 ## City
 
 Streets with crossings and lamps, office towers, shops, houses, parks and a harbour.
@@ -70,7 +72,15 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, street, highway, avenue, path |
 | `road-bridge` | road, street, highway, avenue, path |
+| `tower-north` | tower-north |
+| `shop-north` | shop-north |
+| `road` | road, street, highway, path |
+| `road-bridge` | road, street, highway, path |
 | `rail` | rail, railway, tracks, train, tram |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Manor House
 
@@ -162,9 +172,14 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `tower-north` | tower-north |
 | `rail` | rail, railway, train, monorail, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge, skybridge |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Light, weather and air
 

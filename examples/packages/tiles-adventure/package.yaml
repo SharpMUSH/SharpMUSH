@@ -132,6 +132,38 @@ tile_maps:
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
+        tiles: tiles/lost-jungle/road.png
+        rim: tiles/lost-jungle/road-rim.png
+        width: 7
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
+        tiles: tiles/lost-jungle/road.png
+        rim: tiles/lost-jungle/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water, swamp]
+        joins: [road, bridge, alley, avenue, village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
+        tiles: tiles/lost-jungle/bridge.png
+        rim: tiles/lost-jungle/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water, swamp]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
+        tiles: tiles/lost-jungle/bridge.png
+        rim: tiles/lost-jungle/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     # A map of rooms: trails between clearings in the jungle, with a building in the clearing of each room that has one.
     rooms:
       wall: town-wall
@@ -243,10 +275,47 @@ tile_maps:
           pointy: { file: tiles/wasteland/town-wall-pointy.png, depth: tiles/wasteland/town-wall-pointy-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: house-north, types: [house-north], category: homes, on: cracked, cover: [ { file: tiles/wasteland/shacks-north.png, variants: 7, shadow: cast, stray: 2, light: [[8, -6, 40]], depth: tiles/wasteland/shacks-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: cracked, cover: [ { file: tiles/wasteland/shacks-east.png, variants: 7, shadow: cast, stray: 2, light: [[8, -6, 40]], depth: tiles/wasteland/shacks-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: cracked, cover: [ { file: tiles/wasteland/shacks-west.png, variants: 7, shadow: cast, stray: 2, light: [[8, -6, 40]], depth: tiles/wasteland/shacks-west-depth.png } ] }
     ways:
       - { id: road, types: [road, highway, street], joins: [slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, wide: true, turn: true }
       - { id: trail, types: [path, trail], joins: [village, slab, fort, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11, wide: true }
       - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        tiles: tiles/wasteland/road.png
+        rim: tiles/wasteland/road-rim.png
+        width: 11
+        wide: true
+        turn: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        tiles: tiles/wasteland/road.png
+        rim: tiles/wasteland/road-rim.png
+        width: 27
+        wide: true
+        turn: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water]
+        joins: [road, bridge, alley, avenue, slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        tiles: tiles/wasteland/bridge.png
+        rim: tiles/wasteland/bridge-rim.png
+        width: 11
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water]
+        joins: [road, bridge, alley, avenue, alley-bridge, slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        tiles: tiles/wasteland/bridge.png
+        rim: tiles/wasteland/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     # A map of rooms: streets of shacks on cracked ground, with a building or a wreck beside each room that has one.
     rooms:
       wall: town-wall
@@ -255,9 +324,12 @@ tile_maps:
       exit: road
       around: [wasteland, dead-forest]
       merge: [castle, fort, base, temple, church, shrine, chapel, library, hall, barracks, prison, stable]
-      buildings: [scrap, wrecks, pump, village, fort, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+      buildings: [scrap, wrecks, pump, village, fort, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]
       land: [hills, dead, craters]
       houses: [shacks]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        shacks: { north: shacks-north, east: shacks-east, west: shacks-west }
       corners: [wrecks, scrap]
     palettes:
       - { id: night, name: Night, colours: tiles/wasteland/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
@@ -336,9 +408,44 @@ tile_maps:
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: house-north, types: [house-north], category: homes, on: boards, cover: [ { file: tiles/sky-isles/shacks-north.png, variants: 6, shadow: cast, light: [[4, -14, 44]], depth: tiles/sky-isles/shacks-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: boards, cover: [ { file: tiles/sky-isles/shacks-east.png, variants: 6, shadow: cast, light: [[4, -14, 44]], depth: tiles/sky-isles/shacks-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: boards, cover: [ { file: tiles/sky-isles/shacks-west.png, variants: 6, shadow: cast, light: [[4, -14, 44]], depth: tiles/sky-isles/shacks-west-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse, inn, shop, smithy, library, hall, barracks, stable, prison, castle], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle]
+        tiles: tiles/sky-isles/road.png
+        rim: tiles/sky-isles/road-rim.png
+        width: 8
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle]
+        tiles: tiles/sky-isles/road.png
+        rim: tiles/sky-isles/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [sky, cloud, water]
+        joins: [road, bridge, alley, avenue, village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle]
+        tiles: tiles/sky-isles/bridge.png
+        rim: tiles/sky-isles/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [sky, cloud, water]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle]
+        tiles: tiles/sky-isles/bridge.png
+        rim: tiles/sky-isles/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     rooms:
       wall: town-wall
       layout: streets
@@ -346,9 +453,12 @@ tile_maps:
       exit: road
       around: [sky, cloud]
       merge: [temple, castle, pyramid, shrine, library, hall, barracks, fort, prison, stable]
-      buildings: [village, wreck, treasure, lighthouse, volcano, temple, idol, shanty, inn, shop, smithy, library, hall, barracks, stable, prison, castle]
+      buildings: [village, wreck, treasure, lighthouse, volcano, temple, idol, shanty, inn, shop, smithy, library, hall, barracks, stable, prison, castle, house-north, house-east, house-west]
       land: [hills]
       houses: [shacks]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        shacks: { north: shacks-north, east: shacks-east, west: shacks-west }
       afloat: [sloop, islet]
     palettes:
       - { id: night, name: Night, colours: tiles/sky-isles/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
