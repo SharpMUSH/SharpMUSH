@@ -489,7 +489,7 @@ public sealed class RoomPlan
 	/// <summary>
 	/// The place that has the ground of the room's own on an indoor map: the middle of the room. In a set with doors, a bed there
 	/// would stand in front of the door north of it, so it is against the middle of the north wall when no door is there, else a corner
-	/// with space for it, one at the south side when there is one. Null for a room with no ground of its own, or that leaves it to another.
+	/// with space for it, one at the south side when there is one, or at the north side for what stands at the wall. Null for a room with no ground of its own, or that leaves it to another.
 	/// </summary>
 	private (int X, int Y)? OwnAt(Room room)
 	{
@@ -497,6 +497,7 @@ public sealed class RoomPlan
 		if (_spec.Door is null || _outdoors.Contains(room.Land)) return (room.Left, room.Bottom);
 		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + 1, room.Left - 1) : (room.Left - 1, room.Right + 1);
 		(int X, int Y)[] spots = [((room.Left + room.Right) / 2, room.Top + 1), (one, room.Bottom - 1), (other, room.Bottom - 1), (one, room.Top + 1), (other, room.Top + 1)];
+		if (Purpose(room)?.Spec.Stands == TileStanding.Wall) spots = [spots[0], .. spots[3..], .. spots[1..3]];
 		return spots.Where(at => HasSpace(room, at.X, at.Y)).Append((room.Left, room.Bottom)).First();
 	}
 

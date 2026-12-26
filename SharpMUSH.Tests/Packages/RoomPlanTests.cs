@@ -373,8 +373,8 @@ public class RoomPlanTests
 		await Assert.That(Enumerable.Range(2 * Cell, Cell + 1).Select(x => plan.At(x, 0).Type).Distinct().Single()).IsEqualTo("road");
 	}
 
-	private static async Task<TileSet> HouseAsync(string? stands = null) => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
-		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
+	private static async Task<TileSet> HouseAsync(string? stands = null, string? bed = null) => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png" + (bed is null ? "" : ", stands: " + bed) + " } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
 		.Replace("t/trees.png, variants: 2, frames: 2 }", stands is null ? "t/trees.png, variants: 2, frames: 2 }" : "t/trees.png, variants: 2, frames: 2, stands: " + stands + " }")
 		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, front_door: trees, windows: [house]"));
 
@@ -545,6 +545,21 @@ public class RoomPlanTests
 			await Assert.That(pieces.Count).IsEqualTo(2);
 			await Assert.That(pieces.Any(piece => (piece.X, piece.Y) is (0, _))).IsFalse().Because("the middle and the way to the door stay clear");
 			if (stands == "wall") await Assert.That(pieces.All(piece => piece.Y == 1)).IsTrue();
+		}
+	}
+
+	[Test]
+	[Arguments(null, -1)]
+	[Arguments("wall", 1)]
+	public async Task ABedForTheWallStandsThereBesideADoorInIt(string? stands, int row)
+	{
+		var set = await HouseAsync(bed: stands);
+		for (var seed = 0; seed < 20; seed++)
+		{
+			var plan = Plan(set, Map([(0, 0, 0, "bedroom"), (0, 1, 0, null)], (0, 1)), seed: seed);
+
+			await Assert.That(Places(plan).Any(place => place.Tile is not null && place.Y == -1 && Math.Abs(place.X) <= 1)).IsEqualTo(row == -1);
+			await Assert.That(Places(plan).Any(place => place.Tile is not null && place.Y == row && Math.Abs(place.X) == 1)).IsTrue();
 		}
 	}
 
