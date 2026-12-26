@@ -36,6 +36,9 @@ public sealed class RoomPlan
 		/// <summary>Whether the room's terrain says what <see cref="Land"/> is, so that the ground around it does not change it.</summary>
 		public bool Terrain { get; init; }
 
+		/// <summary>Whether <see cref="Building"/> is a home or another building, and not a statue, a wreck or a monument.</summary>
+		public bool Housed { get; init; }
+
 		public int Left => X * Spacing;
 		public int Bottom => Y * Spacing;
 		public int Right => (X + Width - 1) * Spacing;
@@ -200,7 +203,7 @@ public sealed class RoomPlan
 		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null);
 		var under = Ground(other => other.Id == ground.On) ?? _built;
 		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null);
-		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look)));
+		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look))) with { Housed = ground.Category is "homes" or "buildings" };
 
 		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building);
 	}
@@ -213,23 +216,61 @@ public sealed class RoomPlan
 		&& (ground.Types.Contains(_spec.Around[0]) || _spec.Around.Any(ground.Types.Contains) && StandardTypes.Of(type)?.Words.Any(ground.Types.Contains) != true);
 
 	/// <summary>
-	/// Gives a building in the middle of a town the ground of the town, where its own ground is another: with most of the
-	/// rooms around it in the town, and at least two of them streets.
+	/// Gives the rooms of a town the ground of the town where their own is another: what stands in the middle of it, with most of
+	/// the rooms around it in the town and at least two of them streets, and every home or building joined to it, one next to the
+	/// other. Three such rooms or more side by side are a town of their own. A room that names its terrain keeps it.
 	/// </summary>
 	private void Pave()
 	{
-		var inTown = _rooms.Where(room => room is { Building: not null, Terrain: false } && room.Land != _built).Where(room =>
+		Pave(_rooms.Where(room => room is { Building: not null, Terrain: false } && room.Land != _built).Where(room =>
 		{
-			var around = _rooms.Where(other => other != room && other.X <= room.X + room.Width && other.X + other.Width >= room.X && other.Y <= room.Y + room.Height && other.Y + other.Height >= room.Y).ToList();
+			var around = Around(room, 1).ToList();
 			return around.Count(other => other.Land == _built) >= 2 && around.Count(other => other.Land == _built || other.Building is not null) >= 5;
-		}).ToHashSet();
+		}).ToHashSet());
+
+		var left = _rooms.Where(room => room is { Housed: true, Terrain: false } && room.Land != _built).ToHashSet();
+		while (left.Count > 0)
+		{
+			var town = new HashSet<Room>();
+			var (joined, next) = (false, new Queue<Room>([left.First()]));
+			while (next.TryDequeue(out var room))
+			{
+				if (!left.Remove(room)) continue;
+				town.Add(room);
+				foreach (var beside in Around(room, 0))
+				{
+					joined |= beside.Land == _built;
+					if (left.Contains(beside)) next.Enqueue(beside);
+				}
+			}
+
+			if (joined || town.Count >= 3) Pave(town);
+		}
+	}
+
+	private void Pave(HashSet<Room> rooms)
+	{
 		for (var i = 0; i < _rooms.Count; i++)
 		{
-			if (!inTown.Contains(_rooms[i])) continue;
-			var (before, after) = (_rooms[i], _rooms[i] with { Land = _built });
-			_rooms[i] = after;
-			foreach (var cell in _cells.Where(entry => entry.Value == before).Select(entry => entry.Key).ToList()) _cells[cell] = after;
+			if (!rooms.Contains(_rooms[i])) continue;
+			var room = _rooms[i] = _rooms[i] with { Land = _built };
+			foreach (var cell in CellsOf(room).Where(cell => _cells[cell].Id == room.Id)) _cells[cell] = room;
 		}
+	}
+
+	private static IEnumerable<(int X, int Y)> CellsOf(Room room) =>
+		from y in Enumerable.Range(room.Y, room.Height) from x in Enumerable.Range(room.X, room.Width) select (x, y);
+
+	/// <summary>The other rooms beside a room, on its four sides and, with a <paramref name="corner"/> of 1, at its corners.</summary>
+	private IEnumerable<Room> Around(Room room, int corner)
+	{
+		var found = new HashSet<string> { room.Id };
+		for (var y = room.Y - 1; y <= room.Y + room.Height; y++)
+			for (var x = room.X - 1; x <= room.X + room.Width; x++)
+			{
+				var outside = (x < room.X || x >= room.X + room.Width ? 1 : 0) + (y < room.Y || y >= room.Y + room.Height ? 1 : 0);
+				if (outside > 0 && outside <= 1 + corner && _cells.TryGetValue((x, y), out var other) && found.Add(other.Id)) yield return other;
+			}
 	}
 
 	/// <summary>The first terrain type of the ground that <paramref name="which"/> picks; null when it has none.</summary>
@@ -390,13 +431,13 @@ public sealed class RoomPlan
 					if (Outside(x + dx, y + dy) != _built) return true;
 			return false;
 		}
+	}
 
-		// Whether the plot a place is on has a room of the town beside it.
-		bool Belongs(int x, int y)
-		{
-			var (left, bottom) = ((int)Math.Floor((double)x / Spacing), (int)Math.Floor((double)y / Spacing));
-			return Enumerable.Range(0, 4).Any(at => _cells.TryGetValue((left + at % 2, bottom + at / 2), out var room) && room.Land == _built);
-		}
+	/// <summary>Whether the plot a place is on has a room of the town beside it.</summary>
+	private bool Belongs(int x, int y)
+	{
+		var (left, bottom) = ((int)Math.Floor((double)x / Spacing), (int)Math.Floor((double)y / Spacing));
+		return Enumerable.Range(0, 4).Any(at => _cells.TryGetValue((left + at % 2, bottom + at / 2), out var room) && room.Land == _built);
 	}
 
 	/// <summary>The plots beside a room, three places square between four cells, by the cell at their south-west corner: those on its north side first.</summary>
@@ -469,13 +510,14 @@ public sealed class RoomPlan
 
 	/// <summary>
 	/// Plain houses along the streets, on what is left of each plot beside a built room: two rows in the middle of the town,
-	/// and at its edge one row with a garden behind.
+	/// and at its edge one row with a garden behind. A home or a building away from any town has a few around it too, on the
+	/// open land. None stands on the land of a room beside the town.
 	/// </summary>
 	private void Fill()
 	{
 		var (houses, gardens) = (Pictures(_spec.Houses), Pictures(_spec.Gardens));
 		if (houses.Count == 0) return;
-		var plots = _rooms.Where(room => room.Land == _built || room.Building is not null && room.Land == _open).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
+		var plots = _rooms.Where(room => room.Land == _built || room.Housed && room.Land == _open && !Around(room, 1).Any(beside => beside.Land == _built)).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
 		foreach (var (x, y) in plots)
 		{
 			var (left, bottom) = (x * Spacing, y * Spacing);
@@ -514,6 +556,8 @@ public sealed class RoomPlan
 				if (look == last) look = (look + 1) % cover.Spec.Variants;
 				last = look;
 				// Only the place it stands on has to be free: the roofs in front may cover part of it.
+				// The land of a room beside the town stays clear of the houses of the town.
+				if (Belongs(atX, atY) && Near(atX, atY).Any(room => room.Land != _built)) return;
 				if (!Free(atX, atY) || cover.Width > Narrow * _set.Side && !(Free(atX - 1, atY) && Free(atX + 1, atY))) return;
 				_standing[(atX, atY)] = Named(cover, look).Name;
 				for (var dx = cover.Width > Narrow * _set.Side ? -1 : 0; dx <= (cover.Width > Narrow * _set.Side ? 1 : 0); dx++) _taken.Add((atX + dx, atY));

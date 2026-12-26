@@ -82,7 +82,7 @@ internal static class TileMapFixture
 	/// <see cref="Set"/> with rules for maps of rooms: a town on rock with roads over grass, or with <paramref name="indoors"/> floors of
 	/// rock, water for its walls and grass outside.
 	/// </summary>
-	public static string RoomsSet(bool indoors = false) => Set("land", "Land") + (indoors
+	public static string RoomsSet(bool indoors = false) => Set("land", "Land").Replace("types: [village]", "types: [village]\n        category: homes") + (indoors
 		? "\n    rooms: { layout: indoors, room: mountain, exit: mountain, around: [water, grass] }"
 		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
 

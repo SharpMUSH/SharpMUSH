@@ -254,7 +254,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
-      buildings: [home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse]
+      buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse]
       land: [hills]
       houses: [cottages]
       gardens: [vegetables, wheat]

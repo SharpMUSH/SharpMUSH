@@ -227,6 +227,9 @@ public class BundledPackagesTests
 				await Assert.That(set.Rooms).IsNotNull().Because($"{descriptor.PackageId}/{set.Id} must draw maps of rooms too");
 				await Assert.That(RoomPlanTests.Undrawn(ready.Expect<TileSet>())).IsEmpty().Because($"{descriptor.PackageId}/{set.Id}");
 				await Assert.That(RoomPlanTests.Misplaced(ready.Expect<TileSet>())).IsEmpty().Because($"{descriptor.PackageId}/{set.Id} draws these on other ground than the room's terrain");
+				if (set.Rooms is { Indoors: false } rooms)
+					await Assert.That(set.Grounds.Where(ground => ground.Category == "homes").Select(ground => ground.Id).Except(rooms.Buildings)).IsEmpty()
+						.Because($"{descriptor.PackageId}/{set.Id} must list its homes under `buildings`, or they stand in the middle of the street, off the paving");
 				genres.UnionWith(set.Genres);
 				await Assert.That(set.Grounds.Where(ground => ground.Category is null).Select(ground => ground.Id)).IsEmpty().Because($"every ground of {descriptor.PackageId}/{set.Id} names its category");
 				await Assert.That(PicturesWithoutCategory(set)).IsEmpty().Because($"every picture of {descriptor.PackageId}/{set.Id} has a category");

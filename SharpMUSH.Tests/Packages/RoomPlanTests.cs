@@ -146,6 +146,32 @@ public class RoomPlanTests
 		static bool Paved(RoomPlan plan, int x, int y) => plan.At(x, y).Type is "mountain" or "road";
 	}
 
+	[Test]
+	public async Task HomesJoinedToATownBelongToIt()
+	{
+		var set = await SetAsync();
+		// Homes one after another from a street into the grass, and a room of grass with a house on it at the other end.
+		var map = Map([(0, 0, 0, null), (1, 0, 0, "village"), (2, 0, 0, "village"), (-1, 0, 0, "grass"), (5, 0, 0, "village")], (0, 1), (1, 2), (3, 0));
+		map = map with { Rooms = [.. map.Rooms.Select(room => room.Environment == "grass" ? room with { Landmark = "village" } : room)] };
+		for (var seed = 1; seed <= 6; seed++)
+		{
+			var plan = Plan(set, map, seed: seed);
+			var houses = Places(plan).Where(place => place.Tile?.Contains("house") is true).ToList();
+			await Assert.That(plan.At(2 * Cell + 1, 0).Type).IsEqualTo("mountain").Because("the paving goes on to the last home");
+			await Assert.That(plan.At(5 * Cell + 1, 0).Type).IsEqualTo("grass").Because("a home away from the town stands on the open land");
+			await Assert.That(houses.Count(house => house.X < 4 * Cell && plan.At(house.X, house.Y).Type == "grass")).IsEqualTo(1)
+				.Because("only the house of the room that names its terrain stands on grass");
+		}
+	}
+
+	[Test]
+	public async Task ThreeHomesSideBySideAreATown()
+	{
+		var set = await SetAsync();
+		await Assert.That(Plan(set, Map([(0, 0, 0, "village"), (1, 0, 0, "village")], (0, 1))).At(1, 1).Type).IsEqualTo("grass");
+		await Assert.That(Plan(set, Map([(0, 0, 0, "village"), (1, 0, 0, "village"), (1, 1, 0, "village")], (0, 1), (1, 2))).At(1, 1).Type).IsEqualTo("mountain");
+	}
+
 	/// <summary>The land around the rooms goes by one of its ground's types, which need not be the first the set lists.</summary>
 	[Test]
 	public async Task TheOrderOfAGroundsTypesChangesNothing()
