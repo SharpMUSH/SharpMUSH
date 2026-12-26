@@ -41,7 +41,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "roof", "below", "merge");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
@@ -218,8 +218,6 @@ public partial class PackageManifestService
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
 				StairsUp = Stairs("stairs_up"),
 				StairsDown = Stairs("stairs_down"),
-				Roof = Indoors("roof") ? One("roof", land) : null,
-				Below = Indoors("below") ? One("below", land) : null,
 				Merge = Named("merge", land, "a type of ground this set draws"),
 			};
 
@@ -250,7 +248,7 @@ public partial class PackageManifestService
 				return name;
 			}
 
-			// Whether the key is there. Only a set that draws rooms with walls between them has doors, windows and floors above each other.
+			// Whether the key is there. Only a set that draws rooms with walls between them has doors and windows.
 			bool Indoors(string key)
 			{
 				if (entry.GetValueOrDefault(key) is null) return false;

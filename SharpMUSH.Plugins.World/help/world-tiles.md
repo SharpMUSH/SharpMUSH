@@ -13,7 +13,7 @@
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
-    {"id": "floors", "heading": "Floors and roofs", "lookup": "world tiles floors", "aliases": ["world floors", "world roofs"]},
+    {"id": "floors", "heading": "Floors", "lookup": "world tiles floors", "aliases": ["world floors"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
@@ -54,7 +54,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
-- [world tiles stairs], [world tiles floors]: stairs, cellars and roofs
+- [world tiles stairs], [world tiles floors]: stairs and floors
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
@@ -215,15 +215,18 @@ In the portal, the stairs have a button with an arrow. It shows the other level 
 
 See also: [world tiles floors]
 
-## Floors and roofs
+## Floors
 
-A floor is a level of a map of rooms. The tile sets for indoor rooms, `manor-house`, `station`, `cavern` and `dungeon`, draw what is around each one:
+A floor is a level of a map. Where an upper floor has no rooms, it is transparent:
 
-- The ground floor is level 0, or the lowest level when that is above 0. If a level under 0 has an outdoor room, such as a garden, that level is the ground floor.
-- Under the ground floor, the rooms are in solid rock or wall.
-- Above the ground floor, `manor-house` and `station` draw the roofs of the lower floors, and `manor-house` the garden far below.
+- The flat map, the Map card and `mapimage()` show the floor under it there, darker. Up to three lower floors show, each darker than the one above it.
+- The 3D and 2.5D views draw every level, so the lower ones show around and between the rooms.
 
-A lower floor shows its roof only where the upper floor has no room. A level can have a tile set of its own: see [world tiles levels].
+On a map of rooms, the ground floor is level 0, or the lowest level when that is above 0. If a level under 0 has an outdoor room in an indoor tile set, such as a garden, that level is the ground floor. It has the land of its tile set around it. Under it, the rooms of `manor-house`, `station`, `cavern` and `dungeon` are in solid rock or wall.
+
+On a painted map, every level above 0 is transparent where nothing is painted. An `edge` effect puts ground there: see [world tile edge].
+
+A level can have a tile set of its own: see [world tiles levels].
 
 On a painted map, the terrain types `stairs-up` and `stairs-down` draw the stairs. `dungeon` has one type, `stairs`, and `star-map` has none.
 

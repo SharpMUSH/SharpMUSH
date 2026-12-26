@@ -4,8 +4,9 @@
 
 @* A map's places as its tile set draws them, on a canvas behind the map's own drawing (js/map/pictures.js). It covers
    the part of the figure in view. The figure is given data-pictured once they are drawn, which takes the plain fills away;
-   a picture that never comes leaves the map drawn plain. *@
-<canvas class="map-pictures" aria-hidden="true" @ref="_canvas"></canvas>
+   a picture that never comes leaves the map drawn plain. The pictures of a floor under the one on show go behind it, darker,
+   and leave the plain fills alone. *@
+<canvas class="map-pictures @(Under > 0 ? "map-pictures--under" : null)" style="@(Under > 0 ? $"--under: {Under};" : null)" aria-hidden="true" @ref="_canvas"></canvas>
 
 @code {
     [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
@@ -21,6 +22,9 @@
 
     /// <summary>Pixels per drawing unit.</summary>
     [Parameter] public double Zoom { get; set; }
+
+    /// <summary>How many floors these are seen through; 0 for the level on show.</summary>
+    [Parameter] public int Under { get; set; }
 
     /// <summary>The game has dropped a picture it listed: the list is read again.</summary>
     [Parameter] public EventCallback OnGone { get; set; }
@@ -40,7 +44,7 @@
             try
             {
                 _module = await JS.InvokeAsync<IJSObjectReference?>("import", "./js/map/pictures.js");
-                if (_module is not null) _drawing = await _module.InvokeAsync<IJSObjectReference?>("mount", _canvas, _self);
+                if (_module is not null) _drawing = await _module.InvokeAsync<IJSObjectReference?>("mount", _canvas, _self, Under > 0);
             }
             catch (Exception ex) when (ex is JSException or JSDisconnectedException)
             {

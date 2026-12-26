@@ -123,6 +123,15 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>On a map of rooms, the exits from this level to others, one up and one down for each room at most.</summary>
 	public IReadOnlyList<MapStairDto> Stairs { get; init; } = [];
 
+	/// <summary>
+	/// The pictures of the floor under this one over the same places, for a flat view to draw beneath: a floor above the ground shows it wherever
+	/// it has nothing of its own. Null when nothing shows, and for a view that draws every level.
+	/// </summary>
+	public MapPicturesDto? Under { get; init; }
+
+	/// <summary>How many floors show under one at most.</summary>
+	public const int MaxUnder = 3;
+
 	/// <summary>Whether the pictures hold colours, for the browser to grade by the palette, instead of palette numbers.</summary>
 	public bool Smooth { get; init; }
 

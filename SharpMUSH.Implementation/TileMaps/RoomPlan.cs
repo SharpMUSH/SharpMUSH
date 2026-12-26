@@ -117,12 +117,15 @@ public sealed class RoomPlan
 	/// <summary>The box of places the level takes.</summary>
 	public (int Left, int Bottom, int Right, int Top) Box { get; private set; }
 
-	/// <summary>The type of the ground past the edge of the level.</summary>
-	public string Edge { get; }
+	/// <summary>The type of the ground past the edge of the level; null on a floor above the ground, which has none.</summary>
+	public string? Edge { get; }
+
+	/// <summary>The floor under this one, which shows where this one has nothing; null on the ground floor and under it.</summary>
+	public int? Under { get; }
 
 	/// <summary>
-	/// The box of places the level's own rooms take. <see cref="Box"/> is larger on an upper floor whose set draws roofs: it holds the
-	/// roofs of the floors below too.
+	/// The box of places the level's own rooms take. <see cref="Box"/> is larger on an upper floor when the floors under it are larger,
+	/// because they show around it.
 	/// </summary>
 	public (int Left, int Bottom, int Right, int Top) Own { get; }
 
@@ -205,8 +208,8 @@ public sealed class RoomPlan
 	/// <summary>The places that stairs stand on.</summary>
 	private readonly HashSet<(int X, int Y)> _climbed = [];
 
-	/// <summary>The floors below this one, from the nearest down to the ground floor, when the set draws their roofs; none for the ground floor and those under it.</summary>
-	private readonly List<RoomPlan> _beneath = [];
+	/// <summary>Whether the level is above the ground floor. Such a floor has no land around it: the places with none of its own are empty.</summary>
+	private bool Raised => _level > _building.Ground;
 
 	/// <summary>Whether a room of the level is on open land.</summary>
 	private bool HasOpen => _rooms.Any(room => _outdoors.Contains(room.Land));
@@ -258,14 +261,14 @@ public sealed class RoomPlan
 		: this(Building.Of(map, set, key, legend, seed, without), level)
 	{
 		if (_rooms.Count == 0) return;
+		Edge = Raised ? null : _spec.Indoors && _level == _building.Ground ? _spec.Around[^1] : _spec.Around[0];
+		Under = Raised ? LookDown() : null;
 		if (!_spec.Indoors)
 		{
 			Build();
 			return;
 		}
 
-		Edge = Sky();
-		if (_level > _building.Ground && _spec.Roof is not null) LookDown();
 		foreach (var climb in Climbs()) Climb(climb);
 		Furnish();
 		Doors();
@@ -274,21 +277,18 @@ public sealed class RoomPlan
 
 	// ---- floors above and below
 
-	/// <summary>The type of the ground around the building, as it looks from this level: solid rock or wall under the ground floor.</summary>
-	private string Sky() => _level < _building.Ground ? _spec.Around[0] : _level > _building.Ground ? _spec.Below ?? _spec.Around[^1] : _spec.Around[^1];
-
-	/// <summary>Finds the floors below, and widens the picture to all of their roofs when one picture of a level can hold that many places.</summary>
-	private void LookDown()
+	/// <summary>
+	/// The nearest floor below, down to the ground floor. Widens the picture to all of the floors below when one picture of a level can
+	/// hold that many places.
+	/// </summary>
+	private int? LookDown()
 	{
-		_beneath.AddRange(_building.Rooms.Select(rooms => rooms.Key).Where(level => level >= _building.Ground && level < _level).OrderDescending().Select(_building.On));
-		var all = _beneath.Select(plan => plan.Own).Append(Own).ToList();
+		var beneath = _building.Rooms.Select(rooms => rooms.Key).Where(level => level >= _building.Ground && level < _level).OrderDescending().ToList();
+		var all = beneath.Select(level => _building.On(level).Own).Append(Own).ToList();
 		var whole = (Left: all.Min(box => box.Left), Bottom: all.Min(box => box.Bottom), Right: all.Max(box => box.Right), Top: all.Max(box => box.Top));
 		if (whole.Right - whole.Left < MapCellsDto.MaxSide && whole.Top - whole.Bottom < MapCellsDto.MaxSide) Box = whole;
+		return beneath is [var nearest, ..] ? nearest : null;
 	}
-
-	/// <summary>Whether a place is a room, a corridor or a wall of this level, and so has a roof over it.</summary>
-	private bool IsRoofed(int x, int y) => x > Own.Left && x < Own.Right && y > Own.Bottom && y < Own.Top && !_paths.Contains((x, y)) && InBuilding(x, y)
-		&& (Floor(x, y) is not { } room || !_outdoors.Contains(room.Land));
 
 	/// <summary>The exits to other levels: for each room, the first that leads down and the first that leads up.</summary>
 	private IEnumerable<(Room From, MapExitDto Exit, bool Up)> Climbs()
@@ -361,12 +361,13 @@ public sealed class RoomPlan
 			: CompassPlaces.StoredCell(room);
 	}
 
-	/// <summary>The place at <paramref name="x"/>, <paramref name="y"/>, inside <see cref="Box"/>.</summary>
-	public MapCellDto At(int x, int y) => new(x, y, Type(x, y))
+	/// <summary>The place at <paramref name="x"/>, <paramref name="y"/>, inside <see cref="Box"/>; null where a floor above the ground has nothing. A place with no type has a picture and no ground.</summary>
+	public MapCellDto? At(int x, int y)
 	{
-		Id = RoomAt(x, y)?.Id,
-		Tile = _standing.TryGetValue((x, y), out var picture) ? picture.ToString() : null,
-	};
+		var picture = _standing.GetValueOrDefault((x, y))?.ToString();
+		var type = Type(x, y);
+		return type is null && (picture is null || !_spec.Indoors) ? null : new(x, y, type ?? "") { Id = RoomAt(x, y)?.Id, Tile = picture };
+	}
 
 	/// <summary>
 	/// Whether nothing stands on a place inside a room, whatever its ground has: its middle, the way to each exit, and some
@@ -600,22 +601,23 @@ public sealed class RoomPlan
 
 	// ---- the ground
 
-	private string Type(int x, int y)
+	/// <summary>The terrain type of a place; null for none.</summary>
+	private string? Type(int x, int y)
 	{
 		if (_spec.Indoors) return Inside(x, y);
 		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id)) return own;
 		return _streets.Contains((x, y)) ? _spec.Exit : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
 	}
 
-	private string Inside(int x, int y)
+	private string? Inside(int x, int y)
 	{
 		var room = Floor(x, y);
 		if (room?.Own is { } own && OwnAt(room) == (x, y)) return own;
 		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
 		if (room is not null) return room.Land;
 		if (Corridor(x, y)) return _spec.Exit;
-		if (_spec.Around.Count == 1 || InBuilding(x, y)) return _spec.Around[0];
-		return _beneath.Any(floor => floor.IsRoofed(x, y)) ? _spec.Roof! : Sky();
+		if (InBuilding(x, y)) return _spec.Around[0];
+		return Raised ? null : _level < _building.Ground ? _spec.Around[0] : _spec.Around[^1];
 	}
 
 	/// <summary>Whether a place is in an indoor room or a corridor, or in the wall around one.</summary>
@@ -636,24 +638,27 @@ public sealed class RoomPlan
 
 	/// <summary>
 	/// The land at a place no street crosses: that of the room it is nearest to. Between two, built ground comes before
-	/// open land, and open lands meet along a ragged line.
+	/// open land, and open lands meet along a ragged line. A floor above the ground has only the land of its rooms.
 	/// </summary>
-	private string Outside(int x, int y)
+	private string? Outside(int x, int y)
 	{
 		var near = Near(x, y).ToList();
 		if (near.Count > 0)
 		{
 			var lands = near.Select(room => room.Land).Distinct(StringComparer.Ordinal).ToList();
 			if (lands.Contains(_built)) return _built;
-			if (near.Count < Owners(x, y)) lands.Add(_spec.Around[0]);
+			if (near.Count < Owners(x, y) && !Raised) lands.Add(_spec.Around[0]);
 			return lands.Count == 1 || TileNoise.InPatch(_seed, x, y, 3, 0.5, Shared) ? lands[0] : lands[1];
 		}
 
+		if (Raised) return null;
 		return _spec.Around.Count > 1 && !_rooms.Any(room => room.Holds(x, y, Spacing + 1)) && TileNoise.InPatch(_seed, x, y, 5, 0.4, Woods) ? _spec.Around[1] : _spec.Around[0];
 	}
 
+	private bool IsWet(int x, int y) => Outside(x, y) is { } land && _liquids.Contains(land);
+
 	/// <summary>The land of the rooms nearest a place, leaving out those of the town.</summary>
-	private string Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? _spec.Around[0];
+	private string? Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? (Raised ? null : _spec.Around[0]);
 
 	/// <summary>The cells a place on one axis belongs to: the nearest, or both when it is midway.</summary>
 	private static (int First, int Last) Cells(int at)
@@ -829,7 +834,7 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>Whether a place is on the open land around an indoor map, and not in a room, a corridor or a wall.</summary>
-	private bool IsOpen(int x, int y) => _spec.Around.Count > 1 && (_paths.Contains((x, y)) || Inside(x, y) is var type && (type == _spec.Around[1] || type == _spec.Roof || type == _spec.Below || _outdoors.Contains(type)));
+	private bool IsOpen(int x, int y) => _spec.Around.Count > 1 && (_paths.Contains((x, y)) || Inside(x, y) is var type && (type is null || type == _spec.Around[1] || _outdoors.Contains(type)));
 
 	private void Build()
 	{
@@ -872,7 +877,7 @@ public sealed class RoomPlan
 			var half = _set.Covers.FirstOrDefault(cover => TileSet.PictureOf(cover) == name.Picture) is { } cover && cover.Width > Narrow * _set.Side ? 2 : 1;
 			for (var dy = -1; dy <= 1; dy++)
 				for (var dx = -half; dx <= half; dx++)
-					if (!_liquids.Contains(Outside(x + dx, y + dy)) && RoomAt(x + dx, y + dy) is null && (own is not null || !_yards.ContainsKey((x + dx, y + dy)))) _yards[(x + dx, y + dy)] = own ?? _built;
+					if (!IsWet(x + dx, y + dy) && RoomAt(x + dx, y + dy) is null && (own is not null || !_yards.ContainsKey((x + dx, y + dy)))) _yards[(x + dx, y + dy)] = own ?? _built;
 		}
 
 		foreach (var room in _rooms.Where(room => room.Land == _built))
@@ -942,7 +947,7 @@ public sealed class RoomPlan
 		{
 			var (x, y) = spots[i];
 			if (TileNoise.Share(_seed, x, y, Afloat) > (i == 0 ? 0.8 : 0.3)) continue;
-			if (!Enumerable.Range(-1, 3).All(dx => !_streets.Contains((x + dx, y)) && !_taken.Contains((x + dx, y)) && _liquids.Contains(Outside(x + dx, y)))) continue;
+			if (!Enumerable.Range(-1, 3).All(dx => !_streets.Contains((x + dx, y)) && !_taken.Contains((x + dx, y)) && IsWet(x + dx, y))) continue;
 			var chance = TileNoise.At(_seed, x, y, Afloat + 100);
 			_standing[(x, y)] = Named(afloat[chance % afloat.Count], chance / afloat.Count).Name;
 			_taken.Add((x, y));
@@ -966,7 +971,7 @@ public sealed class RoomPlan
 	private bool Fits(int x, int y, Standing picture) => Footprint(x, y, picture).All(at => Free(at.X, at.Y));
 
 	/// <summary>Whether a place is dry, off the street and holds nothing.</summary>
-	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_taken.Contains((x, y)) && !_liquids.Contains(Outside(x, y)) && RoomAt(x, y)?.Own is null;
+	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_taken.Contains((x, y)) && !IsWet(x, y) && RoomAt(x, y)?.Own is null;
 
 	private bool Put(int x, int y, Standing picture)
 	{
@@ -1112,7 +1117,10 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 	/// <inheritdoc cref="RoomPlan.Edge"/>
 	public string? Edge => _plan?.Edge;
 
-	/// <summary><paramref name="window"/>, or all that is drawn of the level when the window holds all of the level's own rooms: on an upper floor, the roofs around it too.</summary>
+	/// <inheritdoc cref="RoomPlan.Under"/>
+	public int? Under => _plan?.Under;
+
+	/// <summary><paramref name="window"/>, or all that is drawn of the level when the window holds all of the level's own rooms: on an upper floor, what shows of the floors under it too.</summary>
 	public MapWindow Whole(MapWindow window) => _plan is { Own: var own, Box: var box } && window.Left <= own.Left && window.Bottom <= own.Bottom && window.Right >= own.Right && window.Top >= own.Top
 		? new(window.Level, Math.Min(window.Left, box.Left), Math.Min(window.Bottom, box.Bottom), Math.Max(window.Right, box.Right), Math.Max(window.Top, box.Top)) : window;
 
@@ -1135,7 +1143,8 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 		if (_plan is { Box: var (left, bottom, right, top) } plan && window.Level == _level)
 		{
 			for (var y = Math.Min(top, window.Top); y >= Math.Max(bottom, window.Bottom); y--)
-				for (var x = Math.Max(left, window.Left); x <= Math.Min(right, window.Right); x++) cells.Add(plan.At(x, y));
+				for (var x = Math.Max(left, window.Left); x <= Math.Min(right, window.Right); x++)
+					if (plan.At(x, y) is { } place) cells.Add(place);
 		}
 
 		return new(new MapCellsDto(window.Level, window.Left, window.Bottom, window.Right, window.Top, cells, [], false));

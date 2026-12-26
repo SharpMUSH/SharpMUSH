@@ -1616,6 +1616,12 @@
                     continue;
                 }
                 if (shown.Palette == palette) continue;
+                if (shown.Under is not null)
+                {
+                    // The floors that show through may be in other colours too.
+                    await ReadPicturesAsync(again: true);
+                    continue;
+                }
                 _pictures = shown with { Palette = palette };
                 StateHasChanged();
             }

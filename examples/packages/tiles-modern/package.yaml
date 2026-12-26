@@ -166,8 +166,6 @@ tile_maps:
       - { id: maze, types: [forest, hedge, maze], category: plants, on: lawn, cover: [ { file: tiles/manor-house/hedge.png, variants: 2, shadow: cast, depth: tiles/manor-house/hedge-depth.png } ] }
       - { id: fountain, types: [water, pond, fountain], category: monuments, tags: [stone], on: lawn, cover: [ { file: tiles/manor-house/fountain.png, frames: 4, shadow: cast, depth: tiles/manor-house/fountain-depth.png } ] }
       - { id: rosebed, types: [flowers, conservatory, greenhouse], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/manor-house/roses.png, variants: 3, shadow: cast, depth: tiles/manor-house/roses-depth.png } ] }
-      - { id: below, types: [below], category: ground, tags: [outdoors], tiles: tiles/manor-house/below.png, texture: true }
-      - { id: roof, types: [roof, rooftop], category: ground, tags: [outdoors], tiles: tiles/manor-house/roof.png, texture: true, straight: true, cliff: tiles/manor-house/face.png, rim: tiles/manor-house/skirt.png }
       - id: floor
         types: [hall, hallway, corridor, passage, room, foyer, gallery]
         category: ground
@@ -204,8 +202,6 @@ tile_maps:
       around: [wall, garden]
       stairs_up: stairs
       stairs_down: steps-down
-      roof: roof
-      below: below
       merge: [garden, park, maze, fountain, water, flowers, conservatory, greenhouse, hall, corridor, gallery, parlour, parlor, lounge, drawing-room, sitting-room, library, kitchen, cellar, basement, crypt, dining, dining-room, ballroom, banquet, smoking-room]
       door: door
       side_door: door-side

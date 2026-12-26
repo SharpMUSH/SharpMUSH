@@ -109,8 +109,6 @@ On a map of rooms: rooms are the rooms of the house, joined by doors and hallway
 | `wall` | rock, mountain, wall |
 | `gravel` | path, drive, road, trail |
 | `runner` | path, drive, road, trail |
-| `below` | below |
-| `roof` | roof, rooftop |
 | `steps-down` | stairs-down, downstairs |
 
 ## Skyline

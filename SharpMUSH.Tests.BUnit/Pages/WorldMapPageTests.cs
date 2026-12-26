@@ -281,6 +281,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>Holds the wilds' pictures back until it completes, once a test sets it.</summary>
 	public IReadOnlyList<int>? PicturesReach { get; set; }
+
+	/// <summary>The floor that shows through the pictures; null for none.</summary>
+	public MapPicturesDto? PicturesUnder { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
 	/// <summary>Holds the preview of a marker back until it completes, once a test sets it.</summary>
@@ -412,7 +415,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			return Json(new MapPicturesDto("land/overworld", level, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")])
-			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Stairs = StairsOf?.Invoke(level) ?? [] });
+			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Stairs = StairsOf?.Invoke(level) ?? [], Under = PicturesUnder });
 		}
 		if (path == "api/maps/59/effects")
 		{
@@ -1432,6 +1435,24 @@ public class WorldMapPageTests : TrackingBunitContext
 			.Because("the map's own settings are the game's to read");
 		await Assert.That(cut.FindAll(".map-box")).IsNotEmpty().And.All(box => box.ClassList.Contains("map-box--pictured"))
 			.Because("a filled room would hide the picture of its place");
+	}
+
+	[Test]
+	public async Task TheFloorsUnderALevelAreDrawnBehindItAndNotReadOut()
+	{
+		Arrange();
+		_api.WildsTiles = Tiles("land/overworld");
+		MapPicturesDto Floor(int level, MapPicturesDto? under) => new("land/overworld", level, MapPicturesDto.PictureSide, 1,
+			[new("day", "Day", "000000ffffff", null)], "day", [], [new(0, 0, $"/api/map-pictures/{level}.webp")])
+		{ Under = under };
+		_api.PicturesUnder = Floor(-1, Floor(-2, null));
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+
+		var canvases = cut.FindAll("canvas.map-pictures");
+
+		await Assert.That(canvases.Select(canvas => canvas.GetAttribute("style") ?? "")).IsEquivalentTo(["--under: 2;", "--under: 1;", ""], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("the lowest is drawn first");
+		await Assert.That(canvases).All(canvas => canvas.GetAttribute("aria-hidden") == "true");
 	}
 
 	[Test]

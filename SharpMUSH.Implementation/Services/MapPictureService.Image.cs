@@ -51,7 +51,7 @@ public sealed partial class MapPictureService
 	/// <param name="reality">The reality to draw it in, as <see cref="WorldMapReader.ReadAsync"/> takes it.</param>
 	public async Task<Result<string>> ImageAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapImageSpec spec, string? reality, CancellationToken ct)
 	{
-		if (await TiledAsync(reader, viewer, number, default, spec.Centre.Z, reality, ct, spec.ChangeRoom is null ? null : RoomsAsync) is not var (map, found)) return new Error<string>(NoTileSet);
+		if (await TiledAsync(reader, viewer, number, default, spec.Centre.Z, reality, ct, Changing(spec, spec.Centre.Z)) is not var (map, found)) return new Error<string>(NoTileSet);
 		var set = spec.Tile > 0 ? found.At(spec.Tile) : found;
 		if (TileLattice.For(map.Space.Kind, set.Side) is not { } lattice) return new Error<string>(NoTileSet);
 
@@ -74,19 +74,16 @@ public sealed partial class MapPictureService
 
 		var seed = map.Seed;
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"|image|{area}|{spec.Moving}|{colours.Colours}|{colours.Lit}|{string.Join('|', colours.Pages.Select(page => $"{page.Page}:{page.Colours}:{page.Lit}"))}"));
-		if (unseen.Count > 0) contents = [.. contents, .. Encoding.UTF8.GetBytes($"|unseen|{string.Join(' ', unseen.Order().Select(place => $"{place.X},{place.Y}"))}")];
-		var address = List([.. Contents(new(with, lattice, grid, seed, 0, 0, false, null)), .. contents],
-			() => Coloured(TileDrawing.Draw(with, lattice, grid, seed, area.Left, area.Top, area.Width, area.Height), area, with, colours, spec.Moving, lattice, unseen));
+			$"|image|{area}|{spec.Moving}|{Named(colours)}{Named(unseen)}"));
+		var under = await UnderAsync(reader, viewer, number, spec, map, level, set.Side, area, reality, 0, ct);
+		var address = List([.. Contents(new(with, lattice, grid, seed, 0, 0, false, null)), .. contents, .. under?.Contents ?? []],
+			() =>
+			{
+				var drawn = TileDrawing.Draw(with, lattice, grid, seed, area.Left, area.Top, area.Width, area.Height);
+				return Coloured(drawn, area, with, spec.Moving, frame => Framed(drawn, frame, area, with, colours, lattice, unseen, null, under));
+			});
 		Forget();
 		return address;
-
-		// The picture can lie to one side of its centre at the end of the map, so rooms up to its whole size away may be in it.
-		ValueTask<RoomMapSource> RoomsAsync(RoomMapSource rooms, TileSet set)
-		{
-			const int cell = TileRoomsSpec.Spacing;
-			return rooms.ChangedAsync((spec.Centre.X / cell, spec.Centre.Y / cell), spec.Centre.Z, Math.Max(spec.Width, spec.Height) / (set.Side * cell) + 2, spec.ChangeRoom!);
-		}
 
 		// Places outside the picture change what is drawn at its sides, so they are read too, but the attribute does not run for them.
 		async ValueTask<MapCellDto?> Changed(MapCellDto place)
@@ -96,6 +93,57 @@ public sealed partial class MapPictureService
 			var shown = inside && spec.Change is { } change ? await change(place) : place;
 			return spec.Mark is { } mark && place.X == spec.Centre.X && place.Y == spec.Centre.Y ? (shown ?? place) with { Tile = mark, TileSize = null } : shown;
 		}
+	}
+
+	/// <summary>How much of its light a floor keeps when it is seen through the one above it. The World map's flat view has the same number (<c>MapCanvas.razor.css</c>).</summary>
+	private const double UnderLight = 0.55;
+
+	/// <summary>A floor under the one a picture is of, in its colours.</summary>
+	/// <param name="Contents">Everything that decides how it comes out.</param>
+	/// <param name="Frame">Draws one of its frames; a number past the last starts over.</param>
+	private sealed record Floor(byte[] Contents, Func<int, TilePicture> Frame);
+
+	/// <summary>The colours of a palette, as part of what names a picture.</summary>
+	private static string Named(MapPaletteDto colours) => $"{colours.Colours}|{colours.Lit}|{string.Join('|', colours.Pages.Select(page => $"{page.Page}:{page.Colours}:{page.Lit}"))}";
+
+	/// <summary>The places left empty, as part of what names a picture.</summary>
+	private static string Named(IReadOnlySet<(int X, int Y)> unseen) => unseen.Count == 0 ? "" : $"|unseen|{string.Join(' ', unseen.Order().Select(place => $"{place.X},{place.Y}"))}";
+
+	/// <summary>Has the attribute of a picture change the rooms of <paramref name="level"/>; null when it has none for rooms.</summary>
+	private static Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? Changing(MapImageSpec spec, int level)
+	{
+		if (spec.ChangeRoom is not { } change) return null;
+		const int cell = TileRoomsSpec.Spacing;
+		// The picture can lie to one side of its centre at the end of the map, so rooms up to its whole size away may be in it.
+		return (rooms, set) => rooms.ChangedAsync((spec.Centre.X / cell, spec.Centre.Y / cell), level, Math.Max(spec.Width, spec.Height) / (set.Side * cell) + 2, change);
+	}
+
+	/// <summary>
+	/// The floor that shows through the empty places of <paramref name="above"/> in a picture, with those that show through its own. Null for none, for one
+	/// drawn at another size, and when an attribute changes the places of a painted map: it is given no level, so it can't hide places of another one.
+	/// </summary>
+	private async Task<Floor?> UnderAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapImageSpec spec, TiledMap over, int above, int side, Area area, string? reality, int depth, CancellationToken ct)
+	{
+		if (depth == MapPicturesDto.MaxUnder || spec.Change is not null || FloorUnder(over, above) is not { } level
+			|| await TiledAsync(reader, viewer, number, default, level, reality, ct, Changing(spec, level)) is not var (map, found)) return null;
+		var set = found.At(side);
+		if (set.Side != side || TileLattice.For(map.Space.Kind, side) is not { } lattice) return null;
+
+		var lending = new MapLending(map, set, tiles, ct);
+		var effects = await EffectsAsync(map, level, viewer, ct);
+		var fill = Filled(map, set, lattice, EdgeOf(map, effects));
+		var (land, _, unseen) = await LandAsync(map, set, lattice, lending, viewer, level, area, fill, ct);
+		if (land is null || Part(land, set, lending.Set, lattice, area) is not var (with, grid)) return null;
+
+		var palettes = Palettes(map, set, lending.Pages);
+		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
+		var colours = palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) ?? palettes[0];
+		if (spec.Palette is null) colours = MapNight.Over(colours, palettes, MapEffects.Of(effects, set, lattice, [], [], [], () => "", _ => null));
+		var under = await UnderAsync(reader, viewer, number, spec, map, level, side, area, reality, depth + 1, ct);
+		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"|under|{level}|{fill}|{Named(colours)}{Named(unseen)}|"));
+		var drawn = new Lazy<TilePicture>(() => TileDrawing.Draw(with, lattice, grid, map.Seed, area.Left, area.Top, area.Width, area.Height));
+		return new([.. contents, .. Contents(new(with, lattice, grid, map.Seed, 0, 0, false, null)), .. under?.Contents ?? []],
+			frame => Framed(drawn.Value, frame, area, with, colours, lattice, unseen, fill, under));
 	}
 
 	/// <summary>Whether any drawn place that is not <paramref name="unseen"/> is in the picture itself. The grid also has places beside the picture.</summary>
@@ -119,23 +167,38 @@ public sealed partial class MapPictureService
 		return new(Math.Clamp(centre.X - width / 2, whole.Left, whole.Right - width), Math.Clamp(centre.Y - height / 2, whole.Top, whole.Bottom - height), width, height);
 	}
 
-	/// <summary>A drawn rectangle in its colours as WebP: its first frame, or every one. The <paramref name="unseen"/> places are left empty.</summary>
-	private byte[] Coloured(TilePicture drawn, Area area, TileSet set, MapPaletteDto palette, bool moving, TileLattice lattice, IReadOnlySet<(int X, int Y)> unseen)
+	/// <summary>A drawn rectangle in its colours as WebP: its first frame, or every one.</summary>
+	private byte[] Coloured(TilePicture drawn, Area area, TileSet set, bool moving, Func<int, TilePicture> frame)
+	{
+		var frames = moving ? Math.Min(set.Frames, Frames(drawn, area)) : 1;
+		return frames > 1
+			? tiles.Write([.. Enumerable.Range(0, frames).Select(frame)], set.Smooth ? SmoothFrame : PixelFrame, set.Smooth)
+			: tiles.Write(frame(0), set.Smooth);
+	}
+
+	private static int Frames(TilePicture drawn, Area area) => drawn.Width / area.Width * (drawn.Height / area.Height);
+
+	/// <summary>
+	/// One frame of a drawn rectangle in its colours. The <paramref name="unseen"/> places are left empty, and so is what is past
+	/// <paramref name="fill"/>. The floor <paramref name="under"/> it shows through the empty ones, darker.
+	/// </summary>
+	private static TilePicture Framed(TilePicture drawn, int frame, Area area, TileSet set, MapPaletteDto palette, TileLattice lattice, IReadOnlySet<(int X, int Y)> unseen, Fill? fill, Floor? under)
 	{
 		var pages = palette.Pages.Select(page => (page.Page, page.Colours, page.Lit)).Append((Page: 0, palette.Colours, palette.Lit))
 			.ToDictionary(page => page.Page, page => (TileColours.Split(page.Colours), page.Lit is null ? null : TileColours.Split(page.Lit)));
-		var empty = unseen.Count == 0 ? [] : Enumerable.Range(0, area.Width * area.Height)
-			.Where(pixel => unseen.Contains(lattice.At(area.Left + pixel % area.Width, area.Top + pixel / area.Width))).ToArray();
-		TilePicture Frame(int frame)
+		var picture = TileDrawing.Colour(drawn, area.Width, area.Height, frame % Math.Min(set.Frames, Frames(drawn, area)), set.Smooth, page => pages[page]);
+		var beneath = under?.Frame(frame).Pixels;
+		for (var pixel = 0; pixel < area.Width * area.Height; pixel++)
 		{
-			var picture = TileDrawing.Colour(drawn, area.Width, area.Height, frame, set.Smooth, page => pages[page]);
-			foreach (var pixel in empty) picture.Pixels.AsSpan(pixel * 4, 4).Clear();
-			return picture;
+			var (x, y) = (area.Left + pixel % area.Width, area.Top + pixel / area.Width);
+			var colour = picture.Pixels.AsSpan(pixel * 4, 4);
+			if (unseen.Count > 0 && unseen.Contains(lattice.At(x, y)) || fill?.Holds(x, y) == false) colour.Clear();
+			if (colour[3] > 0 || beneath is null) continue;
+			var seen = beneath.AsSpan(pixel * 4, 4);
+			for (var channel = 0; channel < 3; channel++) colour[channel] = (byte)(seen[channel] * UnderLight);
+			colour[3] = seen[3];
 		}
 
-		var frames = moving ? Math.Min(set.Frames, drawn.Width / area.Width * (drawn.Height / area.Height)) : 1;
-		return frames > 1
-			? tiles.Write([.. Enumerable.Range(0, frames).Select(Frame)], set.Smooth ? SmoothFrame : PixelFrame, set.Smooth)
-			: tiles.Write(Frame(0), set.Smooth);
+		return picture;
 	}
 }

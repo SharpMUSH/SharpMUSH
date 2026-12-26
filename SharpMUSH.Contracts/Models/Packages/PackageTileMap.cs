@@ -126,15 +126,6 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	public string? StairsDown { get; init; }
 
 	/// <summary>
-	/// The terrain type drawn over the rooms of the floors below where a floor above the ground has no room of its own (<c>roof:</c>).
-	/// Only for a set drawn indoors, as is <see cref="Below"/>; null to draw <see cref="Below"/> there too.
-	/// </summary>
-	public string? Roof { get; init; }
-
-	/// <summary>The terrain type around a floor above the ground, the land as it looks from up there (<c>below:</c>); null for the land around the ground floor.</summary>
-	public string? Below { get; init; }
-
-	/// <summary>
 	/// The types of room that several rooms side by side share (<c>merge:</c>): joined by exits, they are drawn as one large room,
 	/// or have one building between them. Rooms of any other type each have their own. A standard type stands for the other words for it too.
 	/// </summary>

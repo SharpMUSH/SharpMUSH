@@ -93,7 +93,6 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | `porthole` | porthole, window |
 | `wall` | mountain, rock, wall, bulkhead, hull |
 | `strip` | path, road, tube, conduit |
-| `roof` | roof, rooftop |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
 

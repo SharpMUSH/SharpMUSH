@@ -164,11 +164,12 @@ Two version numbers matter:
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
 - Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
-  with a button on the World map and the Map card that shows the other level and selects the room there. Manor House and
-  Station draw the roofs of the floors below an upper floor, Manor House shows the garden far below it, and rooms under the
-  ground floor are in solid rock or wall. All the sets that come with the World map have stairs except Star Map, where the
-  button is in the corner of the room. A tile set names the pictures and grounds with `stairs_up`, `stairs_down`, `roof` and
-  `below` under `rooms:` (package format 1.34). See `help world tiles stairs`.
+  with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
+  transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, darker, and
+  the 3D view shows the levels below. Painted levels above 0 are transparent where nothing is painted. Rooms under the ground
+  floor are in solid rock or wall. All the sets that come with the World map have stairs except Star Map, where the
+  button is in the corner of the room. A tile set names the pictures with `stairs_up` and `stairs_down` under
+  `rooms:` (package format 1.34). See `help world tiles stairs`.
 - Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave
   below. In Edit map, choose the level under Tile set for. It is stored in ``MAP`LEVEL`<level>`TILES`` on the map. See
   `help world tiles levels`.

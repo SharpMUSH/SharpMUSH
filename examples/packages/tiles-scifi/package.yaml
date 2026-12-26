@@ -76,7 +76,6 @@ tile_maps:
     beyond: "#05060f"
     ground:
       - { id: space, types: [space, void, vacuum, outside], category: space, tiles: tiles/station/space.png, texture: true }
-      - { id: roof, types: [roof, rooftop], category: ground, tags: [metal], tiles: tiles/station/roof.png, texture: true, straight: true, bank: tiles/station/face.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png }
       - id: floor
         types: [corridor, passage, room, hall, plaza, street, deck, concourse]
         category: ground
@@ -120,7 +119,6 @@ tile_maps:
       around: [wall, space]
       stairs_up: steps-up
       stairs_down: steps-down
-      roof: roof
       merge: [corridor, hall, deck, concourse, lounge, medbay, infirmary, hospital, lab, laboratory, science, workshop, engineering, engine, maintenance, garden, farm, hydroponics, park, arboretum, observation, foyer, bridge, command, control, operations, reactor, cargo, storage, warehouse, mess, restaurant, bar, club, casino, promenade, hangar, bay, landing]
       door: door
       side_door: door-side
