@@ -139,6 +139,7 @@
                     <MudSelectItem T="int" Value="apart">@Loc["NavMapSpacingTiles", apart]</MudSelectItem>
                 }
             </MudSelect>
+            <MapStreetShape Plan="Plan" Map="Shown" Tiles="Shown.Tiles!.At(Level)" Shelf="Shelf" OnChanged="OnChanged" />
         }
         @if (UsedSet is { } used)
         {

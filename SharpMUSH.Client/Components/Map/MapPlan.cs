@@ -82,6 +82,7 @@ public enum MapChangeKind
 	RoomTile,
 	RoomType,
 	RoomLandmark,
+	RoomStreets,
 	RoomSign,
 	Join,
 	RenameExit,
@@ -328,6 +329,22 @@ public sealed partial class MapPlan(MapDto map)
 	}
 
 	/// <summary>
+	/// Has a tile set draw the streets and paths of <paramref name="room"/>, or of a room the plan digs, in <paramref name="shape"/>, one of
+	/// <see cref="StreetShapes"/>. Empty text gives them the shape the map has.
+	/// </summary>
+	public void SetRoomStreets(string room, string shape)
+	{
+		if (_dug.TryGetValue(room, out var dug))
+		{
+			Redig(room, dug with { Streets = NullIfEmpty(shape) });
+			return;
+		}
+		_changes.RemoveAll(change => change.Key == $"streets:{room}");
+		if ((Room(room)?.Streets ?? "") == shape) return;
+		Upsert(new($"streets:{room}", MapChangeKind.RoomStreets, room, Name(room), [Set(room, MapAttributes.Streets, shape)]) { Other = shape });
+	}
+
+	/// <summary>
 	/// Hangs a sign on <paramref name="room"/> that says what it offers, with an icon and a <c>tone()</c> colour, each empty for none.
 	/// With neither <paramref name="label"/> nor <paramref name="icon"/> the sign is taken away.
 	/// </summary>
@@ -351,17 +368,22 @@ public sealed partial class MapPlan(MapDto map)
 
 	/// <summary>
 	/// What the changed rooms and exits are drawn as, as a JSON object: the ground or picture of each by dbref, where empty text lets the terrain and
-	/// landmark decide, and its terrain and landmark, or the kind of street of an exit, by the dbref with <see cref="MapRoomKeys"/>. An empty string when none changes.
+	/// landmark decide, and its terrain and landmark, the shape of its streets, or the kind of street of an exit, by the dbref with <see cref="MapRoomKeys"/>. The shape of the map's streets is
+	/// there too. An empty string when none changes.
 	/// </summary>
-	public string RoomTiles() => _changes.Where(change => RoomKey(change) is not null).ToDictionary(change => RoomKey(change)!, change => change.Other!) is { Count: > 0 } changed
-		? JsonSerializer.Serialize(changed)
-		: "";
+	public string RoomTiles()
+	{
+		var changed = _changes.Where(change => RoomKey(change) is not null).ToDictionary(change => RoomKey(change)!, change => change.Other!);
+		if (PlannedStreets() is var streets && streets != Map.Streets) changed[MapRoomKeys.Streets] = streets ?? "";
+		return changed.Count > 0 ? JsonSerializer.Serialize(changed) : "";
+	}
 
 	private static string? RoomKey(MapChange change) => change.Kind switch
 	{
 		MapChangeKind.RoomTile => change.Room,
 		MapChangeKind.RoomType or MapChangeKind.ExitStreet => change.Room + MapRoomKeys.Terrain,
 		MapChangeKind.RoomLandmark => change.Room + MapRoomKeys.Landmark,
+		MapChangeKind.RoomStreets => change.Room + MapRoomKeys.Streets,
 		_ => null,
 	};
 
@@ -708,6 +730,11 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>How many tiles there are from one room of a map of rooms to the next: one of <see cref="TileRoomsSpec.Spacings"/>.</summary>
 	public void SetSpacing(int spacing) =>
 		SetMap("spacing", MapAttributes.Spacing, spacing == TileRoomsSpec.Spacing ? Cleared("") : spacing.ToString(CultureInfo.InvariantCulture));
+
+	/// <summary>The shape of the streets and paths of every room that has none of its own: one of <see cref="StreetShapes"/>.</summary>
+	public void SetStreets(string shape) => SetMap("streets", MapAttributes.Streets, shape == StreetShapes.Straight ? Cleared("") : shape);
+
+	private string? PlannedStreets() => Changed("map:streets") is { } streets ? StreetShapes.Read(Own(Value(streets))) : Map.Streets;
 
 	/// <summary>The tile set of a map that is drawn plain whatever the map around it uses.</summary>
 	public const string NoTiles = MapTilesDto.Plain;
@@ -1330,6 +1357,7 @@ public sealed partial class MapPlan(MapDto map)
 			Legend = PlannedLegend(),
 			Tiles = PlannedTiles(),
 			Spacing = Changed("map:spacing") is { } spacing ? int.TryParse(Own(Value(spacing)), CultureInfo.InvariantCulture, out var apart) ? apart : TileRoomsSpec.Spacing : Map.Spacing,
+			Streets = PlannedStreets(),
 			Sight = Map.Sight is { } sight
 				? new(Changed("map:sight:wall") is { } wall ? NullIfEmpty(Own(Value(wall))) : sight.Wall,
 					Changed("map:sight:lock") is { } locked ? NullIfEmpty(Own(Value(locked))) : sight.Lock)
@@ -1489,6 +1517,7 @@ public sealed partial class MapPlan(MapDto map)
 		}
 		if (room.Environment is { } type) steps.Add(Set(self, TypeAttribute, type));
 		if (room.Landmark is { } landmark) steps.Add(Set(self, MapAttributes.Landmark, landmark));
+		if (room.Streets is { } streets) steps.Add(Set(self, MapAttributes.Streets, streets));
 		if (from is not null)
 		{
 			var source = _dug.ContainsKey(from) ? Token(from) : from;
@@ -1556,6 +1585,7 @@ public sealed partial class MapPlan(MapDto map)
 				MapChangeKind.Unplace => room with { Position = null },
 				MapChangeKind.RoomType => room with { Environment = NullIfEmpty(change.Other!.ToLowerInvariant()) },
 				MapChangeKind.RoomLandmark => room with { Landmark = NullIfEmpty(change.Other!.ToLowerInvariant()) },
+				MapChangeKind.RoomStreets => room with { Streets = NullIfEmpty(change.Other!) },
 				MapChangeKind.RoomTile => room with { Tile = NullIfEmpty(change.Other!) },
 				MapChangeKind.RoomSign => room with { Marks = [.. change.Sign is { } sign ? [sign] : Array.Empty<MapMarkDto>(), .. room.Marks.Where(mark => mark.Package is not null)] },
 				MapChangeKind.Size => room with { Size = Values(change, ["MAP`SIZE`W", "MAP`SIZE`H"]) is [> 0, > 0, ..] size ? size : null },
@@ -1697,6 +1727,9 @@ public static class MapAttributes
 
 	/// <summary>How many tiles apart rooms are, on the map.</summary>
 	public const string Spacing = "MAP`SPACING";
+
+	/// <summary>Whether streets and paths are straight or bend, on a room or on the map.</summary>
+	public const string Streets = "MAP`STREETS";
 
 	/// <summary>The settings the map's land was last made with (<see cref="LandRecipe"/>).</summary>
 	public const string Land = "MAP`SEED`LAND";

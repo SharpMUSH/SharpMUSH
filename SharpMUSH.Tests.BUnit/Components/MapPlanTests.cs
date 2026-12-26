@@ -1540,6 +1540,29 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task StreetsBendOnTheWholeMapOrFromOneRoom()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Yard", [1, 0, 0]) with { Streets = "straight" }));
+		var pier = plan.Dig("Pier", 2, 0, 0, "#11", "East;e", null);
+
+		plan.SetStreets("bending");
+		plan.SetRoomStreets("#10", "bending");
+		plan.SetRoomStreets("#11", "");
+		plan.SetRoomStreets(pier, "bending");
+
+		await Assert.That(plan.Changes.Where(change => change.Kind != MapChangeKind.Dig).SelectMany(Commands)).IsEquivalentTo(["&MAP`STREETS #50=bending", "&MAP`STREETS #10=bending", "&MAP`STREETS #11="]);
+		await Assert.That(plan.Changes[0].Steps.Select(step => step.Command)).Contains($"&MAP`STREETS {{{pier}}}=bending");
+		await Assert.That(plan.RoomTiles()).IsEqualTo("{\"#10/streets\":\"bending\",\"#11/streets\":\"\",\"/streets\":\"bending\"}");
+		await Assert.That(plan.Preview().Streets).IsEqualTo("bending");
+		await Assert.That(plan.Preview().Rooms.Select(room => room.Streets)).IsEquivalentTo(["bending", null, (string?)"bending"]);
+
+		plan.SetStreets("straight");
+		plan.SetRoomStreets("#10", "");
+		plan.SetRoomStreets("#11", "straight");
+		await Assert.That(plan.RoomTiles()).IsEqualTo("").Because("the rooms are as they were, and a map is straight when nothing is set");
+	}
+
+	[Test]
 	public async Task ARoomMayBeAPartOfACellAndStandsInItsMiddle()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Cupboard", [2, 1, 0])));

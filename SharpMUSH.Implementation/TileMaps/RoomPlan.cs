@@ -20,7 +20,7 @@ public sealed class RoomPlan
 	private const int Furthest = 500_000;
 
 	/// <summary>A number for each kind of random choice, different from those of <see cref="TileNoise"/>, so that one choice does not affect another.</summary>
-	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51, Loose = 52;
+	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51, Loose = 52, Bending = 53;
 
 	/// <summary>How many places the paving of a town goes on beside a street where the blocks are large.</summary>
 	private const int Paving = 2;
@@ -48,6 +48,9 @@ public sealed class RoomPlan
 
 		/// <summary>What the room shares with a room beside it that has the same, when an exit joins them; null for a room that shares nothing.</summary>
 		public string? Shared { get; init; }
+
+		/// <summary>Whether the streets to rooms that have this too are drawn with bends.</summary>
+		public bool Bends { get; init; }
 
 		public bool Merges(Room other) => Shared is not null && (Shared, Land, Own) == (other.Shared, other.Land, other.Own);
 
@@ -90,6 +93,12 @@ public sealed class RoomPlan
 	/// <summary>The terrain type of each place of a street whose exit names a kind of its own, such as an alley.</summary>
 	private readonly Dictionary<(int X, int Y), string> _kinds = [];
 	private readonly HashSet<(int X, int Y)> _paths = [];
+
+	/// <summary>The places where a street with bends is off the straight line between its two rooms.</summary>
+	private readonly HashSet<(int X, int Y)> _bent = [];
+
+	/// <summary>The places that a street with bends passes over a corner of, from one place to the next.</summary>
+	private readonly HashSet<(int X, int Y)> _corners = [];
 	private readonly Dictionary<(int X, int Y), TilePictureName> _standing = [];
 	private readonly HashSet<(int X, int Y)> _taken = [];
 
@@ -152,7 +161,7 @@ public sealed class RoomPlan
 		{
 			if ((places is null ? CompassPlaces.StoredCell(room) : places.Cells[room.Id]) is not { } cell || cell.Z != level || Math.Abs(cell.X) > Furthest || Math.Abs(cell.Y) > Furthest) continue;
 			if (without?.Contains(room.Id) == true) continue;
-			var drawn = Drawn(room, legend, cell.X, cell.Y);
+			var drawn = Drawn(room, legend, cell.X, cell.Y) with { Bends = Wide && !_spec.Indoors && (room.Streets ?? map.Streets) == StreetShapes.Bending };
 			_rooms.Add(drawn);
 			for (var y = 0; y < drawn.Height; y++)
 				for (var x = 0; x < drawn.Width; x++) _cells.TryAdd((drawn.X + x, drawn.Y + y), drawn);
@@ -165,14 +174,21 @@ public sealed class RoomPlan
 		var byId = _rooms.ToDictionary(room => room.Id);
 		// An exit and its way back are one street: with a kind of its own on only one of them, that is what both are drawn as.
 		var kinds = map.Exits.Where(exit => Street(exit) is not null).ToLookup(exit => Ends(exit), Street);
+		var bending = new List<(Room From, Room To, string? Kind)>();
 		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
 			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
 				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells))
 			{
-				Join(from, to, Street(exit) ?? kinds[Ends(exit)].FirstOrDefault());
+				var kind = Street(exit) ?? kinds[Ends(exit)].FirstOrDefault();
+				if (from.Bends && to.Bends) bending.Add((from, to, kind));
+				else Join(from, to, kind);
 				Merge(from, to);
 			}
 
+		// The straight streets come first, so that the others can keep clear of them.
+		foreach (var (from, to, kind) in bending.GroupBy(street => string.CompareOrdinal(street.From.Id, street.To.Id) < 0 ? (street.From.Id, street.To.Id) : (street.To.Id, street.From.Id))
+			.Select(ways => ways.MaxBy(way => Width(way.Kind ?? _spec.Exit))))
+			Join(from, to, kind);
 		Mend();
 		_without.UnionWith(_merged.Values.Distinct().SelectMany(rooms => rooms.Except([Main(rooms)])).Select(room => room.Id));
 		if (_spec.Indoors) Furnish();
@@ -382,11 +398,31 @@ public sealed class RoomPlan
 		// Between two rooms in the open there is no corridor.
 		var places = _outdoors.Contains(from.Land) && _outdoors.Contains(to.Land) ? _paths : _streets;
 		Add(x, y);
+		if (from.Bends && to.Bends && (x == toX || y == toY)) Bend();
 		while ((x, y) != (toX, toY))
 		{
 			if (_spec.Indoors && x != toX && y != toY) places.Add((x + Math.Sign(toX - x), y));
 			(x, y) = (x + Math.Sign(toX - x), y + Math.Sign(toY - y));
 			Add(x, y);
+		}
+
+		// Goes on to the other room with bends, one cell of the map at a time. It is back on the straight line at the end of each.
+		void Bend()
+		{
+			var (stepX, stepY) = (Math.Sign(toX - x), Math.Sign(toY - y));
+			while ((x, y) != (toX, toY))
+			{
+				var last = (X: x, Y: y);
+				foreach (var (at, aside) in Bends(x, y, stepX, stepY))
+				{
+					Add(at.X, at.Y);
+					if (aside) _bent.Add(at);
+					if (at.X != last.X && at.Y != last.Y) _corners.UnionWith([(at.X, last.Y), (last.X, at.Y)]);
+					last = at;
+				}
+
+				(x, y) = (x + _spacing * stepX, y + _spacing * stepY);
+			}
 		}
 
 		// Where streets of several kinds meet, the widest of them goes on through the others.
@@ -395,6 +431,33 @@ public sealed class RoomPlan
 			var type = kind ?? _spec.Exit;
 			if (places.Add((x, y)) || Width(type) > Width(_kinds.GetValueOrDefault((x, y), _spec.Exit))) _kinds[(x, y)] = type;
 		}
+	}
+
+	/// <summary>How far aside of the straight line a street of one cell is, at each place between its two ends, for each shape it may have.</summary>
+	private static readonly Dictionary<int, int[][]> Shapes = new()
+	{
+		[6] = [[0, 1, 1, 0, 0], [0, 0, 1, 1, 0], [0, 1, 1, 1, 0]],
+		[8] = [[0, 1, 1, 0, -1, -1, 0], [0, 0, 1, 1, 1, 0, 0], [0, 1, 1, 1, 1, 0, 0], [0, 1, 2, 2, 1, 0, 0], [0, 0, 1, 2, 2, 1, 0]],
+	};
+
+	/// <summary>
+	/// The places of a street with bends from <paramref name="x"/>, <paramref name="y"/> over one cell of the map, and whether each is aside
+	/// of the straight line. No bend comes beside another street, because the two would look like a crossing. Where none has space, the street is straight.
+	/// </summary>
+	private IEnumerable<((int X, int Y) At, bool Aside)> Bends(int x, int y, int stepX, int stepY)
+	{
+		var chance = TileNoise.At(_seed, 2 * x + _spacing * stepX, 2 * y + _spacing * stepY, Bending);
+		var shapes = Shapes[_spacing];
+		return Enumerable.Range(0, 2 * shapes.Length)
+			.Select(turn => Places(shapes[(chance / 2 + turn / 2) % shapes.Length], (chance + turn) % 2 == 0 ? 1 : -1))
+			.Append(Places(new int[_spacing - 1], 1))
+			.First(places => !places.Any(place => place.Aside && Beside(place.At)));
+
+		List<((int X, int Y) At, bool Aside)> Places(int[] shape, int side) =>
+			[.. shape.Append(0).Select((aside, i) => ((x + (i + 1) * stepX + side * aside * stepY, y + (i + 1) * stepY + side * aside * stepX), aside != 0))];
+
+		bool Beside((int X, int Y) at) =>
+			(from dx in Enumerable.Range(-1, 3) from dy in Enumerable.Range(-1, 3) select (at.X + dx, at.Y + dy)).Any(_streets.Contains);
 	}
 
 	/// <summary>
@@ -807,7 +870,11 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>Whether a street runs along the south side of the plot at cell <paramref name="x"/>, <paramref name="y"/>.</summary>
-	private bool Street(int x, int y) => _streets.Contains((x * _spacing + _spacing / 2, y * _spacing));
+	private bool Street(int x, int y) => Runs(x * _spacing + _spacing / 2, y * _spacing, 0, 1);
+
+	/// <summary>Whether a street runs by a place halfway between two rooms, or aside of it in the direction given, where it bends.</summary>
+	private bool Runs(int x, int y, int asideX, int asideY) => _streets.Contains((x, y))
+		|| _bent.Count > 0 && new[] { -2, -1, 1, 2 }.Any(aside => _bent.Contains((x + aside * asideX, y + aside * asideY)));
 
 	private (int X, int Y)? Corner(Room room, Standing picture)
 	{
@@ -847,7 +914,7 @@ public sealed class RoomPlan
 	private bool Fits(int x, int y, Standing picture) => Footprint(x, y, picture).All(at => Free(at.X, at.Y));
 
 	/// <summary>Whether a place is dry, off the street and holds nothing.</summary>
-	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_taken.Contains((x, y)) && !_liquids.Contains(Outside(x, y)) && RoomAt(x, y)?.Own is null;
+	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_corners.Contains((x, y)) && !_taken.Contains((x, y)) && !_liquids.Contains(Outside(x, y)) && RoomAt(x, y)?.Own is null;
 
 	private bool Put(int x, int y, Standing picture)
 	{
@@ -889,7 +956,7 @@ public sealed class RoomPlan
 		{
 			var (left, bottom) = (x * _spacing, y * _spacing);
 			var (below, above) = (Street(x, y), Street(x, y + 1));
-			if (!below && !above && !_streets.Contains((left, bottom + _spacing / 2)) && !_streets.Contains((left + _spacing, bottom + _spacing / 2))) continue;
+			if (!below && !above && !Runs(left, bottom + _spacing / 2, 1, 0) && !Runs(left + _spacing, bottom + _spacing / 2, 1, 0)) continue;
 			var around = new[] { (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1) }.Count(_cells.ContainsKey);
 			var inner = around >= 3 || Paved(left, bottom) >= 5;
 			var last = -1;
@@ -923,12 +990,16 @@ public sealed class RoomPlan
 			void Surround()
 			{
 				var end = _spacing - 1;
-				for (var up = 1; up <= end; up += 2)
+				// Beside a street that bends, the houses follow it, so any place may have one. The place where the straight street would be is the block's too.
+				var bent = _bent.Any(at => at.X >= left - 2 && at.X <= left + _spacing + 2 && at.Y >= bottom - 2 && at.Y <= bottom + _spacing + 2);
+				var (start, step) = bent ? (0, 1) : (1, 2);
+				for (var up = start; up <= end; up += step)
 				{
-					for (var across = 1; across <= end; across += 2)
+					for (var across = start; across <= end; across += step)
 					{
 						var (atX, atY) = (left + across, bottom + up);
-						if (up > 1 && up < end && across > 1 && across < end || !Beside(atX, atY)) continue;
+						if (bent ? Crowded(atX, atY) : up > 1 && up < end && across > 1 && across < end) continue;
+						if (!Beside(atX, atY)) continue;
 						// About one place in six at the edge of the town, or away from it, has no house.
 						var chance = TileNoise.At(_seed, atX, atY, HouseKind);
 						if (!inner && TileNoise.Share(_seed, atX, atY, Single) < 0.17) continue;
@@ -944,7 +1015,9 @@ public sealed class RoomPlan
 				if (kind % 3 > 0 && Enumerable.Range(middle.X - 1, 3).All(at => Free(at, middle.Y) && Free(at, middle.Y + 1))) Put(middle.X, middle.Y, Named(gardens[kind / 3 % gardens.Count], kind / 7));
 			}
 
-			bool Beside(int atX, int atY) => _streets.Contains((atX, atY - 1)) || _streets.Contains((atX, atY + 1)) || _streets.Contains((atX - 1, atY)) || _streets.Contains((atX + 1, atY));
+			bool Crowded(int atX, int atY) => (from dx in Enumerable.Range(-1, 3) from dy in Enumerable.Range(-1, 3) select (atX + dx, atY + dy)).Any(_standing.ContainsKey);
+
+			bool Beside(int atX, int atY) => new[] { (atX, atY - 1), (atX, atY + 1), (atX - 1, atY), (atX + 1, atY) }.Any(at => _streets.Contains(at) || _corners.Contains(at));
 
 			void Place(int atX, int atY, TileSet.Cover chosen)
 			{
@@ -971,6 +1044,8 @@ public sealed class RoomPlan
 					// In the slanted view, a house of about three tiles or more covers what stands across the street behind it too.
 					var reach = Math.Max(tall > 2.9 ? _spacing : 0, (int)Math.Ceiling(tall - 1));
 					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
+						// A street that bends behind the house stays in sight.
+						&& (_bent.Count == 0 || !Enumerable.Range(1, (int)Math.Ceiling(tall - 1)).Any(dy => _bent.Contains((atX, atY + dy)) || _corners.Contains((atX, atY + dy))))
 						&& !Enumerable.Range(1, reach).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
 				}
 			}
@@ -998,7 +1073,7 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 	/// <summary>
 	/// The same map with each room <paramref name="tiles"/> names drawn as the ground or picture given there. Empty text lets the room's
 	/// terrain and landmark decide. <see cref="MapRoomKeys.Terrain"/> and <see cref="MapRoomKeys.Landmark"/> after the room give it another of those,
-	/// and the first after an exit makes it another kind of street.
+	/// and the first after an exit makes it another kind of street. <see cref="MapRoomKeys.Streets"/> after the room, or alone for the whole map, gives the shape of streets.
 	/// </summary>
 	/// <param name="spacing">How many tiles apart the rooms are; null, or none of <see cref="TileRoomsSpec.Spacings"/>, for the map's own.</param>
 	public RoomMapSource Drawn(IReadOnlyDictionary<string, string> tiles, int? spacing = null)
@@ -1010,9 +1085,11 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 				Tile = Given(room.Id, room.Tile),
 				Environment = Given(room.Id + MapRoomKeys.Terrain, room.Environment),
 				Landmark = Given(room.Id + MapRoomKeys.Landmark, room.Landmark),
+				Streets = StreetShapes.Read(Given(room.Id + MapRoomKeys.Streets, room.Streets)),
 			})],
 			Exits = [.. rooms.Exits.Select(exit => exit with { Environment = Given(exit.Id + MapRoomKeys.Terrain, exit.Environment) })],
 			Spacing = spacing is { } apart && TileRoomsSpec.Spacings.Contains(apart) ? apart : rooms.Spacing,
+			Streets = StreetShapes.Read(Given(MapRoomKeys.Streets, rooms.Streets)),
 		});
 
 		string? Given(string key, string? stored) =>

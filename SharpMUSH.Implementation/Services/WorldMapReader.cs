@@ -65,6 +65,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 	/// <summary>How many tiles apart a tile set draws the rooms of a map of rooms (<see cref="MapDto.Spacing"/>).</summary>
 	public const string SpacingAttribute = "MAP`SPACING";
 
+	/// <summary>Whether a tile set draws the streets between rooms straight or with bends (<see cref="StreetShapes"/>), on a room or for the whole map.</summary>
+	public const string StreetsAttribute = "MAP`STREETS";
+
 	/// <summary>The settings the map's land was last made with (<see cref="LandRecipe"/>).</summary>
 	public const string LandAttribute = "MAP`SEED`LAND";
 
@@ -212,6 +215,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 					: null,
 				Landmark = await OwnValueAsync(room, room, LandmarkAttribute) is { Length: > 0 } landmark ? landmark.Trim().ToLowerInvariant() : null,
 				Tile = land is null && await OwnValueAsync(room, room, TileAttribute) is { Length: > 0 } tile ? tile.Trim().ToLowerInvariant() : null,
+				Streets = land is null ? StreetShapes.Read(await OwnValueAsync(room, room, StreetsAttribute)) : null,
 				Picture = placesOnly ? null : await PictureAsync(viewer, room),
 				Marks = !placesOnly && await MarkAsync(room) is { } mark ? [mark] : [],
 			}));
@@ -287,6 +291,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			Backdrop = await OwnSettingAsync(map, BackdropAttribute, shown) is { Length: > 0 } backdrop ? backdrop : null,
 			Tiles = placesOnly || summary.Kind == MapKinds.Graph && land is null ? null : await TileSettingsAsync(map, land is null, shown, Edited(shown, perceived), canEdit, ct),
 			Spacing = land is null ? Spacing(await OwnSettingAsync(map, SpacingAttribute, shown)) : TileRoomsSpec.Spacing,
+			Streets = land is null ? StreetShapes.Read(await OwnSettingAsync(map, StreetsAttribute, shown)) : null,
 			Space = land is null ? null : await ReachAsync(land, perceived, ct),
 			Realities = perceived.Count < 2 ? [] : await RealityNamesAsync(map, perceived, ct),
 			Reality = Edited(shown, perceived),
@@ -1158,6 +1163,7 @@ public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionar
 		Set = own.Contains(WorldMapReader.TilesAttribute) || own.Contains(WorldMapReader.LevelTiles(level)) ? null : Set,
 		Seed = own.Contains(WorldMapReader.SeedAttribute) ? null : Seed,
 		Spacing = own.Contains(WorldMapReader.SpacingAttribute) ? null : Spacing,
+		Rooms = own.Contains(WorldMapReader.StreetsAttribute) ? Rooms?.Where(room => room.Key != MapRoomKeys.Streets).ToDictionary() : Rooms,
 		Pictures = Pictures?.Where(picture => !own.Contains($"{WorldMapReader.PicturesAttribute}`{picture.Key.ToUpperInvariant()}")).ToDictionary(),
 		Types = Types?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`TILE")).ToDictionary(),
 	};

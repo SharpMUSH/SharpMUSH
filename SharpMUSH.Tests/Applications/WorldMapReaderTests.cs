@@ -860,6 +860,21 @@ public class WorldMapReaderTests
 	}
 
 	[Test]
+	[Arguments("Bending", "bending")]
+	[Arguments("straight", "straight")]
+	[Arguments("wavy", null)]
+	[Arguments(null, null)]
+	public async Task AMapAndARoomSayWhetherStreetsBend(string? value, string? shape)
+	{
+		Room(10, "Quay", Map(50, "Harbour", MapKinds.Coordinates));
+		if (value is not null) _values[(50, "MAP`STREETS")] = _values[(10, "MAP`STREETS")] = value;
+
+		var map = (await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>();
+
+		await Assert.That((map.Streets, map.Rooms.Single().Streets)).IsEqualTo((shape, shape));
+	}
+
+	[Test]
 	[Arguments("6", 6)]
 	[Arguments("8", 8)]
 	[Arguments("5", 4)]

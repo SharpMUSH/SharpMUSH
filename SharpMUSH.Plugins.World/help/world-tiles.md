@@ -13,6 +13,7 @@
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "streets", "heading": "Streets and paths", "lookup": "world tiles streets", "aliases": ["world tile streets", "alley", "avenue"]},
+    {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
@@ -54,9 +55,11 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles streets]: towns and paths
+- [world tiles bends], [world tiles sizes]: shape and distance
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects], [world tile night], [world tile time]: light
+- [world fog], [world weather], [world sky]: the air
 - [world tiles levels], [world tiles 3d], [world tile sets]: more
 
 ## Sets that come with the map
@@ -193,7 +196,7 @@ In Edit map, select a room and choose under **Streets and paths** how each of it
 - `avenue`: wide
 - another street or path that the set draws, such as `river`. The list in Edit map has them all
 
-One street is drawn for an exit and the exit back, so one of the two is enough. An exit with none of these is an ordinary street, and so is one with a word the set does not know. Most outdoor sets have alleys and avenues; indoors, all exits are drawn alike. For the length of a street, see [world tiles sizes].
+One street is drawn for an exit and the exit back, so one of the two is enough. An exit with none of these is an ordinary street, and so is one with a word the set does not know. Most outdoor sets have alleys and avenues; indoors, all exits are drawn alike. See [world tiles bends] for bends, and [world tiles sizes] for the length of a street.
 
 A house beside a street has its front to that street, in the sets that have a picture of it from that side.
 
@@ -206,6 +209,30 @@ Output:
 ```
 North/ENVIRONMENT - Set.
 East/ENVIRONMENT - Set.
+```
+
+## Bends in streets and paths
+
+Streets and paths are straight unless you choose bends. `` MAP`STREETS `` is `bending` or `straight`:
+
+- on the map, for all of its rooms
+- on a room, for the streets to and from that room, whatever the map has
+
+A street bends when the rooms at both of its ends have `bending`. Give it to the rooms of a forest, and the paths between them bend while the streets of the town beside it stay straight. Rooms must be 6 or 8 tiles apart ([world tiles sizes]). At 4, all streets are straight. So are streets that go diagonally, such as northeast, and corridors indoors.
+
+In the portal it is **Shape of streets and paths**. The map's settings have it for the whole map. In Edit map, select one room or several to choose for that part of the map.
+
+```sharp
+> &MAP`SPACING Bellhaven=8
+> &MAP`STREETS Clearing=bending
+> &MAP`STREETS Old Oak=bending
+```
+
+Output:
+```
+Bellhaven/MAP`SPACING - Set.
+Clearing/MAP`STREETS - Set.
+Old Oak/MAP`STREETS - Set.
 ```
 
 ## Distance and size of rooms

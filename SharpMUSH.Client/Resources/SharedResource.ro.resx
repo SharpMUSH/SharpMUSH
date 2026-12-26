@@ -12222,4 +12222,58 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Dă locului {0} solul din jur</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Străzi și poteci</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Fiecare ieșire spre altă cameră este desenată ca o stradă sau o potecă. Drumul înapoi este desenat ca aceeași stradă sau potecă.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Obișnuită</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Desenează ieșirea {0} ca: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Desenează ieșirea {0} ca o stradă sau o potecă obișnuită</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Distanța dintre camere</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Cu mai multe dale de la o cameră la alta, rămâne mai mult teren între străzi pentru case, grădini sau copaci. În interior, camerele sunt mai mari.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} dale</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>În interior, o lățime sau o înălțime sub 1 dă o cameră mică, de exemplu 0.5 pentru o debara.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Forma străzilor și a potecilor</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>O stradă sau o potecă are curbe când camerele de la ambele capete au „Cu curbe”. Este nevoie de 6 sau 8 dale între camere.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Pentru toată harta. Pentru a alege doar pentru o parte, selectați camerele ei. Curbele au nevoie de 6 sau 8 dale între camere.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Ca harta ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Drepte</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Cu curbe</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Desenează străzile și potecile din {0} cu curbe</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Desenează străzile și potecile din {0} drepte</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Desenează străzile și potecile din {0} ca pe hartă</value>
+  </data>
 </root>

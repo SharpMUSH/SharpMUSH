@@ -4,4 +4,7 @@ namespace SharpMUSH.Library.Maps;
 public static class MapRoomKeys
 {
 	public const string Terrain = "/terrain", Landmark = "/landmark";
+
+	/// <summary>The shape of the streets of the room before it; of the whole map when no room is.</summary>
+	public const string Streets = "/streets";
 }

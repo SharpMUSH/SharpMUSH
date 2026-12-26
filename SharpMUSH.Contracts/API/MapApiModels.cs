@@ -92,6 +92,9 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 	/// <summary>How many tiles a tile set draws from the middle of one room to the middle of the next on a map of rooms: its <c>MAP`SPACING</c>, one of <see cref="TileRoomsSpec.Spacings"/>.</summary>
 	public int Spacing { get; init; } = TileRoomsSpec.Spacing;
 
+	/// <summary>The shape of the streets of rooms with none of their own (<see cref="MapRoomDto.Streets"/>): the map's <c>MAP`STREETS</c>, one of <see cref="StreetShapes"/>. Straight when null.</summary>
+	public string? Streets { get; init; }
+
 	/// <summary>
 	/// For a viewer who <see cref="CanEdit"/>: the rooms this map's exits lead to that are on no map and that they
 	/// control, which they may add to it. Empty for anyone else.
@@ -157,6 +160,12 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 	/// as <c>TilePictureName</c> writes it; null when unset, or when the map has no tile set.
 	/// </summary>
 	public string? Tile { get; init; }
+
+	/// <summary>
+	/// The shape a tile set gives the streets and paths between this room and others of the same shape: its <c>MAP`STREETS</c>, one of
+	/// <see cref="StreetShapes"/>; null for the map's.
+	/// </summary>
+	public string? Streets { get; init; }
 
 	/// <summary>
 	/// The room's picture as the viewer may read it: its <c>IMAGE`BANNER</c>, else its <c>IMAGE</c>, as stored; null when

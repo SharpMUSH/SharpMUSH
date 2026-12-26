@@ -17940,4 +17940,31 @@
   <data name="NavMapSmallRooms" xml:space="preserve">
     <value>Indoors, a width or height below 1 makes a small room, such as 0.5 for a closet.</value>
   </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Shape of streets and paths</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>A street or path bends when the rooms at both of its ends have Bending. This needs 6 or 8 tiles between rooms.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>For the whole map. To choose for a part of it, select its rooms. Bending needs 6 or 8 tiles between rooms.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>As the map ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Straight</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Bending</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Draw the streets and paths of {0} with bends</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Draw the streets and paths of {0} straight</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Draw the streets and paths of {0} as the map has them</value>
+  </data>
 </root>

@@ -12222,4 +12222,58 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Plaats {0} de grond eromheen geven</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Straten en paden</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Elke uitgang naar een andere kamer wordt getekend als een straat of een pad. De weg terug wordt als dezelfde getekend.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Gewoon</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Uitgang {0} tekenen als: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Uitgang {0} tekenen als een gewone straat of een gewoon pad</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Afstand tussen kamers</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Met meer tegels van de ene kamer naar de volgende is er tussen de straten meer land voor huizen, tuinen of bomen. Binnen zijn de kamers groter.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} tegels</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Binnen geeft een breedte of hoogte onder 1 een kleine kamer, zoals 0.5 voor een kast.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Vorm van straten en paden</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Een straat of pad heeft bochten als de kamers aan beide uiteinden ‘Met bochten’ hebben. Daarvoor zijn 6 of 8 tegels tussen de kamers nodig.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Voor de hele kaart. Selecteer kamers om voor een deel van de kaart te kiezen. Voor bochten zijn 6 of 8 tegels tussen de kamers nodig.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Zoals de kaart ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Recht</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Met bochten</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>De straten en paden van {0} met bochten tekenen</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>De straten en paden van {0} recht tekenen</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>De straten en paden van {0} tekenen zoals op de kaart</value>
+  </data>
 </root>

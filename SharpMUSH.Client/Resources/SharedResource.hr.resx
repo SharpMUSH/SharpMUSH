@@ -12222,4 +12222,58 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Mjestu {0} daj okolno tlo</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Ulice i staze</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Svaki izlaz u drugu sobu crta se kao ulica ili staza. Put natrag crta se kao ista ulica ili staza.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Obična</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Crtaj izlaz {0} kao: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Crtaj izlaz {0} kao običnu ulicu ili stazu</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Udaljenost između soba</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>S više pločica od jedne sobe do druge ima više zemljišta između ulica za kuće, vrtove ili drveće. U zatvorenom su sobe veće.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>Pločice: {0}</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>U zatvorenom širina ili visina manja od 1 daje malu sobu, na primjer 0.5 za ostavu.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Oblik ulica i staza</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Ulica ili staza ima zavoje kad sobe na oba njezina kraja imaju „Sa zavojima”. Za to treba 6 ili 8 pločica između soba.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Za cijelu kartu. Za izbor samo na dijelu karte odaberite njegove sobe. Zavoji trebaju 6 ili 8 pločica između soba.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Kao karta ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Ravno</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Sa zavojima</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Crtaj ulice i staze sobe {0} sa zavojima</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Crtaj ulice i staze sobe {0} ravno</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Crtaj ulice i staze sobe {0} kao na karti</value>
+  </data>
 </root>

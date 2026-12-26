@@ -1661,6 +1661,39 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`SPACING #50=6");
 	}
 
+	[Test]
+	public async Task ABuilderChoosesBendsForARoomAndSeesThemBeforeApplying()
+	{
+		_api.TileSets = [Streets(aroundRooms: false)];
+		var cut = await EditRoadAsync("land/overworld");
+		cut.WaitForAssertion(() => cut.FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>());
+
+		var choice = cut.FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>();
+		await Assert.That(choice.Instance.Value).IsEqualTo("").Because("the room has the shape the map has");
+		await cut.InvokeAsync(() => choice.Instance.ValueChanged.InvokeAsync(StreetShapes.Bending));
+
+		cut.WaitForState(() => _api.PicturesAsked[^1].Contains("streets"));
+		await Click(cut, "NavMapReview");
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("=bending").And.Contains("NavMapPlanRoomStreetsBending");
+	}
+
+	[Test]
+	public async Task ABuilderChoosesBendsForTheWholeMap()
+	{
+		_api.TileSets = [Streets(aroundRooms: false)];
+		var cut = await EditTownAsync("land/overworld");
+		await PressAsync(cut, "NavMapEdit");
+		await TabAsync(cut, "Map");
+		cut.WaitForAssertion(() => cut.FindComponent<MapSettings>().FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>());
+
+		var choice = cut.FindComponent<MapSettings>().FindComponent<MapStreetShape>().FindComponent<MudSelect<string>>();
+		await Assert.That(choice.Instance.Value).IsEqualTo(StreetShapes.Straight);
+		await cut.InvokeAsync(() => choice.Instance.ValueChanged.InvokeAsync(StreetShapes.Bending));
+		await Click(cut, "NavMapReview");
+
+		await Assert.That(cut.Find(".map-review").TextContent).Contains("&MAP`STREETS #50=bending");
+	}
+
 	private static TileMapSummaryDto Streets(bool aroundRooms) => WorldMapApiHandler.Overworld with
 	{
 		Grounds = [new("grass", ["grass"]) { AroundRooms = aroundRooms }, new("road", ["road"]) { Way = true }, new("alley", ["alley"]) { Way = true }],

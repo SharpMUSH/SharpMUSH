@@ -135,6 +135,7 @@ public sealed partial class MapPlan
 			if (dug.Size is [var width, var height, ..] && stored?.Size?.SequenceEqual([width, height]) != true) plan.Size(room, width, height);
 			if (dug.Environment is { } type) plan.SetRoomType(room, type);
 			if (dug.Landmark is { } landmark) plan.SetRoomLandmark(room, landmark);
+			if (dug.Streets is { } streets) plan.SetRoomStreets(room, streets);
 			if (from is not null)
 			{
 				var (source, ways) = (Real(from), map.Exits);

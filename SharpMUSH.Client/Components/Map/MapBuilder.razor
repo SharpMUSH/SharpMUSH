@@ -745,6 +745,7 @@
                 @Exits(room)
                 @if (Layout.Space is null && !Layout.IsGraph && Layout.Map.Tiles?.At(room.Level) is { Set: not null } streets)
                 {
+                    <MapStreetShape Plan="Plan" Map="Layout.Map" Rooms="[room.Room]" Tiles="streets" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
                     <MapStreets Plan="Plan" Exits="StreetsOf(room)" Tiles="streets" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
                 }
                 @Join(room)
