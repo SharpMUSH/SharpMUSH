@@ -115,6 +115,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 
 	/// <summary>The pictures of windows in the walls between a room and the open land around the house (<c>windows:</c>).</summary>
 	public IReadOnlyList<string> Windows { get; init; } = [];
+
+	/// <summary>
+	/// The types of room that several rooms side by side share (<c>merge:</c>): joined by exits, they are drawn as one large room,
+	/// or have one building between them. Rooms of any other type each have their own. A standard type stands for the other words for it too.
+	/// </summary>
+	public IReadOnlyList<string> Merge { get; init; } = [];
 }
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>

@@ -41,7 +41,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
@@ -215,6 +215,7 @@ public partial class PackageManifestService
 				SideDoor = Picture("side_door"),
 				FrontDoor = Picture("front_door"),
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
+				Merge = Named("merge", land, "a type of ground this set draws"),
 			};
 
 			string One(string key, HashSet<string> known)

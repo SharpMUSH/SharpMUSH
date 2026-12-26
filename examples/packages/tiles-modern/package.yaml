@@ -127,6 +127,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      merge: [temple, church, chapel, cathedral, library, hall, hospital, school, university, museum, factory]
       buildings: [suburb, city, shops, works, church, hospital, school, hall]
       land: [hills]
       houses: [towers, shops]
@@ -186,6 +187,7 @@ tile_maps:
       room: hall
       exit: hallway
       around: [wall, garden]
+      merge: [garden, park, maze, fountain, water, flowers, conservatory, greenhouse, hall, corridor, gallery, parlour, parlor, lounge, drawing-room, sitting-room, library, kitchen, cellar, basement, crypt, dining, dining-room, ballroom, banquet, smoking-room]
       door: door
       side_door: door-side
       front_door: front-door
@@ -256,6 +258,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [factory, works, airport]
       buildings: [homes, city, downtown, bar, signs, helipad, airport, station, mast, works]
       land: [hills]
       houses: [towers]

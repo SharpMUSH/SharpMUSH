@@ -42,6 +42,11 @@ public sealed class RoomPlan
 		/// <summary>Whether <see cref="Building"/> is a home or another building, and not a statue, a wreck or a monument.</summary>
 		public bool Housed { get; init; }
 
+		/// <summary>What the room shares with a room beside it that has the same, when an exit joins them; null for a room that shares nothing.</summary>
+		public string? Shared { get; init; }
+
+		public bool Merges(Room other) => Shared is not null && (Shared, Land, Own) == (other.Shared, other.Land, other.Own);
+
 		public int Left => X * Spacing;
 		public int Bottom => Y * Spacing;
 		public int Right => (X + Width - 1) * Spacing;
@@ -82,6 +87,15 @@ public sealed class RoomPlan
 
 	/// <summary>The places at the edge of the town, away from its streets and houses, where the paving stops short.</summary>
 	private readonly HashSet<(int X, int Y)> _fringe = [];
+
+	/// <summary>The places between two rooms that are one large room, where the wall would be, by one of the two.</summary>
+	private readonly Dictionary<(int X, int Y), Room> _between = [];
+
+	/// <summary>The rooms that share a large room or a building with the room of this id, itself among them. A room that shares nothing is not here.</summary>
+	private readonly Dictionary<string, List<Room>> _merged = [];
+
+	/// <summary>The rooms that leave what the rooms merged with them share, such as a throne or a building, to one of those.</summary>
+	private readonly HashSet<string> _without = [];
 	private readonly HashSet<string> _liquids;
 	private readonly HashSet<string> _outdoors;
 	private readonly IReadOnlyDictionary<string, string> _legend;
@@ -131,7 +145,14 @@ public sealed class RoomPlan
 		var byId = _rooms.ToDictionary(room => room.Id);
 		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
 			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
-				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells)) Join(from, to);
+				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells))
+			{
+				Join(from, to);
+				Merge(from, to);
+			}
+
+		Mend();
+		_without.UnionWith(_merged.Values.Distinct().SelectMany(rooms => rooms.Except([Main(rooms)])).Select(room => room.Id));
 		if (_spec.Indoors) Furnish();
 		else Build();
 		// An exit from an indoor room to an outdoor one continues outside as a path.
@@ -169,10 +190,10 @@ public sealed class RoomPlan
 	public bool Cleared(int x, int y)
 	{
 		if (!_spec.Indoors) return false;
-		var room = Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1));
-		if (room is { Own: not null } && OwnAt(room) == (x, y)) return false;
+		var room = Floor(x, y);
+		if (room is not null && OwnAt(room) == (x, y)) return false;
 		if (_spec.Door is not null && (Corridor(x, y) || room is not null && !_outdoors.Contains(room.Land) && (Furniture(room) is not null || !HasSpace(room, x, y)))) return true;
-		return room is not null && (_streets.Contains((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
+		return room is not null && (_streets.Contains((x, y)) || _between.ContainsKey((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
 	}
 
 	/// <summary>
@@ -229,13 +250,21 @@ public sealed class RoomPlan
 		var ground = _set.Spec.Grounds[code];
 		if (ground.Types.Count == 0) return Of(_built, null, null);
 		if (_spec.Indoors && asked is null && Outside(ground, type)) return Of(_built, null, null);
-		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null);
+		var shared = !Merges(ground, type) ? null : ground.Liquid ? ground.Id : Standard(type);
+		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null) with { Shared = shared };
 		var under = Ground(other => other.Id == ground.On) ?? _built;
-		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null);
-		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look))) with { Housed = ground.Category is "homes" or "buildings" };
+		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null) with { Shared = shared };
+		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look))) with { Housed = ground.Category is "homes" or "buildings", Shared = shared };
 
 		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building);
 	}
+
+	/// <summary>Whether rooms of a type drawn as <paramref name="ground"/> merge: the set names the type, or another word for it that has the same ground.</summary>
+	private bool Merges(TileGroundSpec ground, string type) =>
+		_spec.Merge.Contains(type) || _spec.Merge.Any(word => ground.Types.Contains(word) && Standard(word) == Standard(type));
+
+	/// <summary>The standard type <paramref name="type"/> is a word for, or itself.</summary>
+	private static string Standard(string type) => StandardTypes.Of(type)?.Name ?? type;
 
 	/// <summary>
 	/// Whether <paramref name="ground"/> is the rock, wall or open space around an indoor map, and only the nearest the set has to
@@ -334,20 +363,70 @@ public sealed class RoomPlan
 		}
 	}
 
+	/// <summary>Makes two rooms side by side one large room, or gives them one building, when the set says rooms of their type share it.</summary>
+	private void Merge(Room from, Room to)
+	{
+		if (from.Id == to.Id || !from.Merges(to)) return;
+		var (left, right) = from.X <= to.X ? (from, to) : (to, from);
+		var (low, high) = from.Y <= to.Y ? (from, to) : (to, from);
+		var (bottom, top) = (Math.Max(from.Bottom, to.Bottom), Math.Min(from.Top, to.Top));
+		var (first, last) = (Math.Max(from.Left, to.Left), Math.Min(from.Right, to.Right));
+		if (right.Left - left.Right == Spacing && bottom <= top) Open(left.Right + 2, left.Right + 2, bottom - 1, top + 1);
+		else if (high.Bottom - low.Top == Spacing && first <= last) Open(first - 1, last + 1, low.Top + 2, low.Top + 2);
+		else return;
+
+		var (one, other) = (Together(from), Together(to));
+		if (one == other) return;
+		one.AddRange(other);
+		foreach (var room in other) _merged[room.Id] = one;
+
+		List<Room> Together(Room room) => _merged.TryGetValue(room.Id, out var rooms) ? rooms : _merged[room.Id] = [room];
+
+		void Open(int fromX, int toX, int fromY, int toY)
+		{
+			for (var y = fromY; y <= toY; y++)
+				for (var x = fromX; x <= toX; x++) _between.TryAdd((x, y), from);
+		}
+	}
+
+	/// <summary>Takes away the piece of wall left where four rooms of one large room meet.</summary>
+	private void Mend()
+	{
+		foreach (var ((x, y), room) in _between.ToList())
+			foreach (var (atX, atY) in new[] { (x, y + 1), (x + 1, y) })
+				if (!IsFloor(atX, atY) && IsFloor(atX, atY + 1) && IsFloor(atX, atY - 1) && IsFloor(atX + 1, atY) && IsFloor(atX - 1, atY)) _between[(atX, atY)] = room;
+
+		bool IsFloor(int x, int y) => _between.ContainsKey((x, y));
+	}
+
+	/// <summary>The rooms drawn as one with <paramref name="room"/>, itself among them.</summary>
+	private IReadOnlyList<Room> Whole(Room room) => _merged.TryGetValue(room.Id, out var rooms) ? rooms : [room];
+
+	/// <summary>The one of the rooms drawn as one that has what they share: of the northernmost, the nearest to the middle.</summary>
+	private static Room Main(List<Room> rooms)
+	{
+		var middle = rooms.Min(each => each.Left) + rooms.Max(each => each.Right);
+		return rooms.OrderByDescending(each => each.Top).ThenBy(each => Math.Abs(each.Left + each.Right - middle)).ThenBy(each => each.X).First();
+	}
+
+	/// <summary>The room of an indoor map whose floor a place is; null for a wall, a corridor or the land outside.</summary>
+	private Room? Floor(int x, int y) => Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) ?? _between.GetValueOrDefault((x, y));
+
 	// ---- the ground
 
 	private string Type(int x, int y)
 	{
 		if (_spec.Indoors) return Inside(x, y);
-		if (RoomAt(x, y)?.Own is { } own) return own;
+		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id)) return own;
 		return _streets.Contains((x, y)) ? _spec.Exit : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
 	}
 
 	private string Inside(int x, int y)
 	{
-		if (Near(x, y).FirstOrDefault(room => room.Own is not null && OwnAt(room) == (x, y))?.Own is { } own) return own;
+		var room = Floor(x, y);
+		if (room?.Own is { } own && OwnAt(room) == (x, y)) return own;
 		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
-		if (Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) is { } room) return room.Land;
+		if (room is not null) return room.Land;
 		if (Corridor(x, y)) return _spec.Exit;
 		if (_spec.Around.Count == 1) return _spec.Around[0];
 		for (var dy = -1; dy <= 1; dy++)
@@ -407,10 +486,11 @@ public sealed class RoomPlan
 	/// <summary>
 	/// The place that has the ground of the room's own on an indoor map: the middle of the room. In a set with doors, a bed there
 	/// would stand in front of the door north of it, so it is against the middle of the north wall when no door is there, else a corner
-	/// with space for it, one at the south side when there is one.
+	/// with space for it, one at the south side when there is one. Null for a room with no ground of its own, or that leaves it to another.
 	/// </summary>
-	private (int X, int Y) OwnAt(Room room)
+	private (int X, int Y)? OwnAt(Room room)
 	{
+		if (room.Own is null || _without.Contains(room.Id)) return null;
 		if (_spec.Door is null || _outdoors.Contains(room.Land)) return (room.Left, room.Bottom);
 		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + 1, room.Left - 1) : (room.Left - 1, room.Right + 1);
 		(int X, int Y)[] spots = [((room.Left + room.Right) / 2, room.Top + 1), (one, room.Bottom - 1), (other, room.Bottom - 1), (one, room.Top + 1), (other, room.Top + 1)];
@@ -421,7 +501,7 @@ public sealed class RoomPlan
 	/// Whether something can stand at a place inside a room of a house with doors: not in the middle or on the way to an exit, and not
 	/// south of either, because furniture is higher than one place and would cover them.
 	/// </summary>
-	private bool HasSpace(Room room, int x, int y) => !Taken(x, y) && (y == room.Top + 1 || !Taken(x, y + 1)) && !(y < room.Bottom && x >= room.Left && x <= room.Right);
+	private bool HasSpace(Room room, int x, int y) => !Taken(x, y) && (Floor(x, y + 1) is null || !Taken(x, y + 1)) && !(y < room.Bottom && x >= room.Left && x <= room.Right);
 
 	private bool Taken(int x, int y) => _streets.Contains((x, y)) || Near(x, y).Any(room => room.Holds(x, y));
 
@@ -445,29 +525,34 @@ public sealed class RoomPlan
 		float Off(float most, int way) => (float)(2 * TileNoise.Share(_seed, x, y, Loose + 100 * way) - 1) * most;
 	}
 
+	/// <summary>The places of the floor of a room, with those between it and a room it is one with.</summary>
+	private IEnumerable<(Room Room, int X, int Y)> Places(Room room) =>
+		(from y in Enumerable.Range(room.Bottom - 1, room.Top - room.Bottom + 3) from x in Enumerable.Range(room.Left - 1, room.Right - room.Left + 3) select (room, x, y))
+			.Concat(_between.Where(at => at.Value == room).Select(at => (room, at.Key.X, at.Key.Y)));
+
 	/// <summary>Puts the furniture in the rooms of a house with doors: first what the room is for, then each other piece once, on a place with space for it and nothing right behind or in front of it.</summary>
 	private void Arrange()
 	{
 		// What stands outside a front door, such as a fountain, moves away from it far enough to show the door.
 		foreach (var room in _rooms.Where(room => _outdoors.Contains(room.Land) && _standing.ContainsKey((room.Left, room.Top + 1))))
-			if (Purpose(room) is { } purpose && _standing.TryAdd(OwnAt(room), Named(purpose, TileNoise.At(_seed, room.X, room.Y, Piece)).Name)) _off[OwnAt(room)] = (0, 0.5f);
+			if (OwnAt(room) is { } at && Purpose(room) is { } purpose && _standing.TryAdd(at, Named(purpose, TileNoise.At(_seed, room.X, room.Y, Piece)).Name)) _off[at] = (0, 0.5f);
 
-		foreach (var room in _rooms.Where(room => !_outdoors.Contains(room.Land)))
+		// Rooms that are one large room are furnished together.
+		foreach (var room in _rooms.Where(room => !_outdoors.Contains(room.Land) && !_without.Contains(room.Id)))
 		{
-			var own = room.Own is null ? ((int X, int Y)?)null : OwnAt(room);
+			var whole = Whole(room);
+			var own = OwnAt(room);
 			var (furniture, first, placed) = (Furniture(room), TileNoise.At(_seed, room.X, room.Y, Piece), 0);
 			// The rooms of a set without doors are caves: what fills their floor grows there by itself, and the rest lies about in greater number.
 			var cave = _spec.Door is null;
 			if (cave && furniture != Purpose(room)) continue;
 			if (own is { } at && Purpose(room) is { } purpose) Place(at.X, at.Y, purpose, purpose == furniture ? placed++ : 0);
 			if (furniture is null) continue;
-			var spaces = Enumerable.Range(room.Bottom - 1, room.Top - room.Bottom + 3)
-				.SelectMany(y => Enumerable.Range(room.Left - 1, room.Right - room.Left + 3).Select(x => (X: x, Y: y)))
-				.Where(space => HasSpace(room, space.X, space.Y))
+			var spaces = whole.SelectMany(Places).Where(space => HasSpace(space.Room, space.X, space.Y))
 				.OrderBy(space => TileNoise.At(_seed, space.X, space.Y, Piece));
-			foreach (var (x, y) in spaces)
+			foreach (var (_, x, y) in spaces)
 			{
-				if (placed == furniture.Spec.Variants * (cave ? 2 : 1)) break;
+				if (placed == furniture.Spec.Variants * (cave ? 2 : 1) * whole.Count) break;
 				if (Holds(x, y) || Holds(x, y + 1) || Holds(x, y - 1)) continue;
 				Place(x, y, furniture, placed++);
 			}
@@ -478,7 +563,7 @@ public sealed class RoomPlan
 			void Place(int x, int y, TileSet.Cover cover, int step)
 			{
 				_standing[(x, y)] = Named(cover, first % cover.Spec.Variants + step).Name;
-				if (y == room.Top + 1) _off[(x, y)] = (0, _ahead);
+				if (Floor(x, y + 1) is null) _off[(x, y)] = (0, _ahead);
 				else if (cave) _off[(x, y)] = Astray(x, y);
 			}
 		}
@@ -519,7 +604,7 @@ public sealed class RoomPlan
 		{
 			// A room full of furniture gives up one piece of it for a window, however wide the room is.
 			var (full, given) = (Furniture(room) is not null, false);
-			var own = room.Own is null ? ((int X, int Y)?)null : OwnAt(room);
+			var own = OwnAt(room);
 			var only = TileNoise.At(_seed, room.X, room.Y, Window) % 2 * 2 - 1;
 			for (var x = room.Left - 1; x <= room.Right + 1; x += 2)
 			{
@@ -534,7 +619,7 @@ public sealed class RoomPlan
 		}
 
 		// Whether a corridor crosses the wall here on its way straight out of the room, and does not turn inside the wall.
-		bool Opens(int x, int y, int outX, int outY) => _streets.Contains((x, y)) && _streets.Contains((x - outX, y - outY)) && _streets.Contains((x + outX, y + outY))
+		bool Opens(int x, int y, int outX, int outY) => _streets.Contains((x, y)) && !_between.ContainsKey((x, y)) && _streets.Contains((x - outX, y - outY)) && _streets.Contains((x + outX, y + outY))
 			&& !_streets.Contains((x + outY, y + outX)) && !_streets.Contains((x - outY, y - outX));
 
 		void Hang(int x, int y, TileSet.Cover? cover)
@@ -557,7 +642,7 @@ public sealed class RoomPlan
 	private void Build()
 	{
 		// Rooms with the fewest free plots choose first.
-		var plots = _rooms.Where(room => room.Building is not null).Select(room => (Room: room, Plots: Plots(room).ToList())).ToList();
+		var plots = _rooms.Where(room => room.Building is not null && !_without.Contains(room.Id)).Select(room => (Room: room, Plots: PlotsOf(Whole(room)))).ToList();
 		foreach (var (room, around) in plots.OrderBy(entry => entry.Plots.Count(plot => Fits(plot.X * Spacing + 2, plot.Y * Spacing + 1, entry.Room.Building!))))
 			if (Stand(room, room.Building!, around) is { } at && room.Terrain) _grounded[at] = room;
 
@@ -625,6 +710,9 @@ public sealed class RoomPlan
 		foreach (var y in new[] { room.Y + room.Height - 1, room.Y - 1 })
 			for (var x = room.X + room.Width - 1; x >= room.X - 1; x--) yield return (x, y);
 	}
+
+	/// <summary>The plots beside any of <paramref name="rooms"/>, which have one building: those beside most of them first.</summary>
+	private static List<(int X, int Y)> PlotsOf(IReadOnlyList<Room> rooms) => [.. rooms.SelectMany(Plots).GroupBy(plot => plot).OrderByDescending(plot => plot.Count()).Select(plot => plot.Key)];
 
 	/// <summary>Stands a room's building beside it, or in the middle of a large room. Gives where, or null when there is no space for it.</summary>
 	private (int X, int Y)? Stand(Room room, Standing picture, List<(int X, int Y)> plots)

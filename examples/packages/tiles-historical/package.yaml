@@ -127,6 +127,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      merge: [temple, church, library, hall, barracks, castle, fort, prison, stable, arena]
       buildings: [ruins, village, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
       land: [hills, cypress]
       houses: [villas]
@@ -239,6 +240,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable, factory, works]
       buildings: [village, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills]
       houses: [terraces]
@@ -334,6 +336,7 @@ tile_maps:
       room: mud
       exit: trench
       around: [mud, field]
+      merge: [fort, base]
       buildings: [tanks, bunker, gun, camp, ruins, village, parked, hangar]
       land: [hills, crater]
       corners: [wire]
@@ -401,6 +404,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [temple, church, chapel, abbey, monastery, library, castle, observatory, factory, works, airport]
       buildings: [village, mill, city, chapel, tower, dock, hangar, observatory, monastery]
       land: [hills]
       houses: [chalets]

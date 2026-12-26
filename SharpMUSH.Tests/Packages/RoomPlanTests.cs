@@ -409,6 +409,47 @@ public class RoomPlanTests
 		}
 	}
 
+	private static async Task<TileSet> MergingAsync() => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: throne, types: [throne, court], on: rock, cover: [ { file: t/house.png } ] }\n    ways:")
+		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, merge: [throne, forest]"));
+
+	[Test]
+	public async Task RoomsOfOneTypeThatAnExitJoinsAreOneRoom()
+	{
+		var set = await MergingAsync();
+		var plan = Plan(set, Map([(0, 0, 0, "throne"), (1, 0, 0, "throne"), (0, 1, 0, "throne"), (1, 1, 0, "throne")], (0, 1), (0, 2), (1, 3), (2, 3)));
+
+		var floor = Enumerable.Range(-1, Cell + 3).SelectMany(y => Enumerable.Range(-1, Cell + 3).Select(x => plan.At(x, y))).ToList();
+		await Assert.That(floor.Any(place => place.Type is "water" or "grass")).IsFalse().Because("no wall is left, also not where the four meet");
+		await Assert.That(floor.Count(place => place.Type == "throne")).IsEqualTo(1).Because("they have one throne between them");
+		await Assert.That(Hung(plan).ContainsKey((2, 0))).IsFalse().Because("no door hangs where there is no wall");
+		await Assert.That((plan.At(-2, 0).Type, plan.At(Cell + 2, 0).Type)).IsEqualTo(("water", "water"));
+	}
+
+	[Test]
+	[Arguments("throne", "throne", false)]
+	[Arguments("throne", "court", true)]
+	[Arguments("mountain", "mountain", true)]
+	[Arguments(null, null, true)]
+	public async Task OtherRoomsKeepTheWallBetweenThem(string? one, string? other, bool exit)
+	{
+		var plan = Plan(await MergingAsync(), Map([(0, 0, 0, one), (1, 0, 0, other)], exit ? [(0, 1)] : []));
+
+		await Assert.That((plan.At(2, 1).Type, plan.At(2, -1).Type)).IsEqualTo(("water", "water"));
+	}
+
+	[Test]
+	public async Task MergedRoomsOfATownHaveOneBuilding()
+	{
+		var town = TileMapFixture.RoomsSet().Replace("houses: [house]", "houses: []");
+		var map = Map([(0, 0, 0, "village"), (1, 0, 0, "village")], (0, 1));
+
+		await Assert.That(Buildings(await TileMapFixture.CompiledAsync(town.Replace("houses: []", "houses: [], merge: [village]")))).IsEqualTo(1);
+		await Assert.That(Buildings(await TileMapFixture.CompiledAsync(town))).IsEqualTo(2);
+
+		int Buildings(TileSet set) => Places(Plan(set, map)).Count(place => place.Tile?.Contains("house") is true);
+	}
+
 	[Test]
 	public async Task ARoomHasEachPieceOfFurnitureOnceAndNoneInTheWay()
 	{

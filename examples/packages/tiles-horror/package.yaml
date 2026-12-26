@@ -122,6 +122,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, dead-forest]
+      merge: [church, chapel, cathedral, abbey, library, hall, barracks, castle, estate, asylum, prison, stable]
       buildings: [crypt, village, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
       land: [hills, dead-wood, graveyard]
       houses: [cottages]
@@ -188,6 +189,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [temple, church, chapel, hall, castle, fort]
       buildings: [village, graves, city, church, castle, ruins, altar]
       land: [hills]
       houses: [cottages]

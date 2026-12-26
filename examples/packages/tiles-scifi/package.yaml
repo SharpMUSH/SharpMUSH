@@ -115,6 +115,7 @@ tile_maps:
       room: corridor
       exit: corridor
       around: [wall, space]
+      merge: [corridor, hall, deck, concourse, lounge, medbay, infirmary, hospital, lab, laboratory, science, workshop, engineering, engine, maintenance, garden, farm, hydroponics, park, arboretum, observation, foyer, bridge, command, control, operations, reactor, cargo, storage, warehouse, mess, restaurant, bar, club, casino, promenade, hangar, bay, landing]
       door: door
       side_door: door-side
       windows: [porthole]
@@ -205,6 +206,7 @@ tile_maps:
       room: paving
       exit: road
       around: [sand, scrub]
+      merge: [castle, fort, base, spaceport]
       buildings: [wreck, village, city, port, base]
       land: [hills, mesa, crystals]
       houses: [domes]
@@ -262,6 +264,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [wasteland]
+      merge: [hall, factory, works, airport]
       buildings: [city, slum, bar, market, corp, pad, works]
       houses: [towers, slums, bars]
       corners: [lamp]
@@ -327,6 +330,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [temple, hall, castle, observatory, factory, works, airport, spaceport]
       buildings: [homes, city, capital, biodome, pad, dish, reactor]
       land: [hills]
       houses: [pods]

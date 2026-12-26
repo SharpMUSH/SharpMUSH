@@ -280,6 +280,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
+      merge: [temple, church, chapel, hall]
       buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse]
       land: [hills]
       houses: [cottages]
@@ -456,6 +457,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
+      merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
       buildings: [village, town, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills]
       houses: [houses, plots]
@@ -577,6 +579,7 @@ tile_maps:
       room: cave
       exit: tunnel
       around: [rock]
+      merge: [water, lava, void, pit, chasm, abyss, crystals, mushrooms, fungus, stalagmites]
     sky:
       - { id: bat, name: Bats, file: tiles/cavern/bat.png, frames: 4, motion: flutter, speed: 2.4, height: 1.6 }
       - { id: drop, name: Dripping water, file: tiles/cavern/drop.png, motion: fall, speed: 6, height: 5 }
@@ -625,6 +628,7 @@ tile_maps:
       room: floor
       exit: corridor
       around: [wall]
+      merge: [water, lava, void, pit, chasm, abyss, moss, garden, hall, corridor, mushrooms, fungus, treasury, vault, crypt, tomb, throne, court, altar, temple, armoury, library, laboratory]
       door: doorway
       side_door: doorway-side
     palettes:
@@ -740,6 +744,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
+      merge: [temple, church, monastery, library, hall, barracks, castle, prison, stable]
       buildings: [village, shrine, gate, pagoda, castle, city, inn, shop, smithy, library, hall, barracks, stable, prison]
       land: [hills, cherry, maple, bamboo]
       houses: [houses]
@@ -844,6 +849,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, mushroom]
+      merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
       buildings: [door, stairs, watcher, village, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills, mushrooms, spires]
       houses: [cottages]
@@ -909,6 +915,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [temple, church, library, hall, castle, fort]
       buildings: [village, mill, nest, tower, city, temple, castle, gate]
       land: [hills]
       houses: [homes]

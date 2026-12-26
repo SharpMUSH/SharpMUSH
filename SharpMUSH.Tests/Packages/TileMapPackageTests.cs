@@ -104,6 +104,7 @@ public class TileMapPackageTests
 	[Arguments("{ room", "{ layout: indoors, door: gate, room", "rooms.door: 'gate' is not a picture that stands on one of the set's grounds.")]
 	[Arguments("{ room", "{ side_door: house, room", "'side_door' is only for 'layout: indoors'.")]
 	[Arguments("{ room", "{ windows: [house], room", "'windows' is only for 'layout: indoors'.")]
+	[Arguments("{ room", "{ merge: [inn], room", "'inn' is not a type of ground this set draws.")]
 	public async Task AMistakeInTheRulesForRoomsIsNamed(string good, string bad, string message)
 	{
 		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));
