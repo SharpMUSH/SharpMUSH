@@ -692,6 +692,32 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task APlaceMayHaveAHeightOfItsOwn()
+	{
+		var (path, hill) = (new MapCellDto(3, 2, "grass"), new MapCellDto(4, 4, "grass") { Height = 2, Tile = "land/overworld/keep" });
+		var plan = Places(path, hill);
+
+		plan.PlaceHeight(path, 0, -1);
+		plan.PlaceHeight(hill, 0, null);
+
+		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
+		[
+			new MapStep("""@world/data/merge #50/3,2,0={"render":{"height":-1}}""", "json_query(worldcell(#50,3,2,0,data),get,render,height)", "-1"),
+			new MapStep("""@world/data/merge #50/4,4,0={"render":{"height":null}}""", """t(strmatch(worldcell(#50,4,4,0,data),*"height":*))""", "0"),
+		]);
+		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, null) { Height = "-1" }, new MapItemSpot(4, 4, "land/overworld/keep") { Height = "" }]);
+		var shown = plan.Preview(new(0, 0, 0, 9, 9, [path, hill], [], false)).Cells;
+		await Assert.That((shown[0].Height, shown[1].Height, shown[1].Tile)).IsEqualTo((-1, null, "land/overworld/keep"));
+
+		plan.PlaceHeight(hill, 0, 2);
+		await Assert.That(plan.Changes.Count).IsEqualTo(1).Because("that is what the place has already");
+		plan.Keep();
+		plan.PlaceHeight(path, 0, 6);
+		plan.Undo();
+		await Assert.That(plan.Items(0)).Contains(new MapItemSpot(3, 2, null) { Height = "-1" });
+	}
+
+	[Test]
 	public async Task AnItemTakesThePlacesNameWithIt()
 	{
 		var keep = new MapCellDto(4, 4, "grass") { Tile = "land/overworld/keep", TileSize = 2, Name = "High Keep" };
@@ -1154,6 +1180,18 @@ public class MapPlanTests
 		await Assert.That(Seen(3)).IsEqualTo("1 2 3 4");
 		plan.Side(4, 0, 0, "w", MapWallKinds.Wall, "");
 		await Assert.That((Seen(3), Seen(4))).IsEqualTo(("1 2 3", "4"));
+	}
+
+	[Test]
+	public async Task WhatIsSeenFollowsTheHeightAPlanGivesAPlace()
+	{
+		var plan = new MapPlan(Vale());
+		var cells = new MapCellsDto(0, 0, 0, 3, 0, [new(0, 0, "grass"), new(1, 0, "grass"), new(2, 0, "grass") { Height = 0 }, new(3, 0, "grass")], [], false);
+		bool Seen() => MapSightPreview.From(plan.Preview(), MapSpaces.Square, plan.Preview(cells), 0, 0, 4).Contains((3, 0));
+
+		await Assert.That(Seen()).IsTrue();
+		plan.PlaceHeight(cells.Cells[1], 0, 4);
+		await Assert.That(Seen()).IsFalse().Because("a hill stands between them");
 	}
 
 	private static MapWallBrush Brush(string key) => MapWallBrush.For("umbra").Single(brush => brush.Key == key);

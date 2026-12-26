@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, past, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -60,6 +60,21 @@ test('the other levels are whole until they are made transparent, and never quit
     assert.equal(seen(0), 1);
     assert.ok(seen(0.5) < 0.6);
     assert.ok(seen(1) > 0 && seen(1) < 0.1);
+});
+
+test('ground is drawn as high over the lowest as its height says, and level ground stays level', () => {
+    const hills = relief([0, 2, 5, 2, 0], headroom(1, 0, 0));
+    assert.deepEqual([hills.lowest, hills.lifts.length], [0, 3]);
+    hills.lifts.forEach((lift, i) => near(lift, [5, 2, 0][i] * hills.rise));
+    assert.deepEqual(relief([7, 9], 3).lifts, relief([-1, 1], 3).lifts, 'only the differences are drawn');
+    for (const level of [[], [4], [4, 4]]) assert.deepEqual([relief(level, 3).rise, relief(level, 3).lifts], [0, [0]]);
+});
+
+test('the highest ground of a level stays under the level above it, however high it is and however far they are spread', () => {
+    const gap = fullGap(3, 12);
+    for (let spread = 0; spread <= 1; spread += 0.05)
+        assert.ok(relief([0, 1000], headroom(3, spread, gap)).lifts[0] < levelHeight(1, spread, gap), `spread ${spread}`);
+    assert.ok(relief([0, 1000], headroom(1, 0, 0)).lifts[0] <= 3 + 1e-9, 'one level has no other over it, but a mountain still fits in the view');
 });
 
 test('a way out of a room begins where the room ends, whichever side it leaves by', () => {

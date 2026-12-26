@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
+import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, CLIFF, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, cliffInk, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, outline, prism, program, rounded, roundness, shape, tube } from './shapes.js';
 
@@ -21,12 +21,6 @@ const ROOM = 0.2;
 /** The height of the cover over unexplored land: enough to hide the ground under it from any slant. */
 const COVER = 0.03;
 const WALL = 0.26;
-
-/** How high ground is for each step of a terrain's height, and the most the highest ground is over the lowest on one level. */
-const RISE = 0.35, HIGHEST = 3;
-
-/** How much of the space up to the next level raised ground may take, and how far the levels are spread from which that space counts. */
-const HEADROOM = 0.6, OPEN = 0.2;
 
 /** How wide the stone is that marks a room on a drawn street. */
 const STONE = 0.16;
@@ -518,15 +512,11 @@ class Map3D {
 		const cells = level.cells?.cells ?? [], palette = level.cells?.palette ?? [], heights = new Set();
 		if (this.kind !== 'graph') for (let i = 2; i < cells.length; i += 4) heights.add(palette[cells[i]].height);
 		if (level.tiles?.edge) heights.add(level.tiles.edgeHeight);
-		const lowest = Math.min(...heights), range = heights.size > 1 ? Math.max(...heights) - lowest : 0;
-		level.lowest = lowest;
-		level.rise = range ? Math.min(RISE, this.headroom / range) : 0;
-		level.lifts = range ? [...heights].map(height => (height - lowest) * level.rise).sort((a, b) => b - a) : [0];
-		level.sorted = null;
+		Object.assign(level, relief(heights, this.headroom), { sorted: null });
 	}
 
 	/** How high over the lowest the highest ground of a level may be drawn, so that it stays under the level above. */
-	get headroom() { return this.levels.length < 2 ? HIGHEST : Math.min(HIGHEST, HEADROOM * (STEP + (this.spread_ < OPEN ? 0 : OPEN * this.gap))); }
+	get headroom() { return headroom(this.levels.length, this.spread_, this.gap); }
 
 	/** Draws the levels again once the space between them has another height. */
 	resettle() {

@@ -162,10 +162,13 @@ public sealed class MapPictureTests : IDisposable
 			});
 		}
 
+		/// <summary>The height place (12, 12) has of its own.</summary>
+		public int? Raised { get; set; }
+
 		private MapCellsDto Whole(AnySharpObject viewer, MapWindow window) => new(window.Level, window.Left, window.Bottom, window.Right, window.Top,
 				[.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
 					from x in Enumerable.Range(window.Left, (int)window.Width)
-					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : (x, y) == (10, 10) && UnderRoad is not null ? "road" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null, Ground = (x, y) == (10, 10) ? UnderRoad : null }], [], false);
+					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : (x, y) == (10, 10) && UnderRoad is not null ? "road" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null, Ground = (x, y) == (10, 10) ? UnderRoad : null, Height = (x, y) == (12, 12) ? Raised : null }], [], false);
 	}
 
 	private sealed class Scene
@@ -694,6 +697,42 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task HighGroundChangesOnlyThePicturesNearItAndABuilderSeesItFirst()
+	{
+		var scene = await SceneAsync();
+		async Task<IReadOnlyList<string>> NamesAsync(AnySharpObject viewer, int? height, MapLook look = default)
+		{
+			scene.Land.Raised = height;
+			return [.. (await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, 0, 0, 69, 69), 0, look, false, default)).Expect<MapPicturesDto>().Pictures.Select(Name).Order(StringComparer.Ordinal)];
+		}
+
+		var level = await NamesAsync(scene.Builder, null);
+		var raised = await NamesAsync(scene.Builder, 3);
+		var tried = new MapLook(null, null, Items: [new(12, 12, null) { Height = "3" }]);
+
+		await Assert.That(level.Except(raised).Count()).IsEqualTo(1);
+		await Assert.That(await NamesAsync(scene.Builder, 0)).IsEquivalentTo(level);
+		await Assert.That(await NamesAsync(scene.Builder, null, tried)).IsEquivalentTo(raised);
+		await Assert.That(await NamesAsync(scene.Builder, 3, tried with { Items = [new(12, 12, null) { Height = "" }] })).IsEquivalentTo(level).Because("its type decides again");
+		await Assert.That(await NamesAsync(scene.Viewer, null, tried)).IsEquivalentTo(await NamesAsync(scene.Viewer, null));
+	}
+
+	[Test]
+	public async Task LandThatIsAllOfOneHeightHasThePicturesOfLevelLand()
+	{
+		var scene = await SceneAsync();
+		async Task<MapPicturesDto> AtAsync(string height, bool apart = false) => (await scene.Pictures.ListAsync(scene.Reader, scene.Builder, 50, new MapWindow(0, 0, 0, 69, 69), 0,
+			new(null, null, Heights: new Dictionary<string, string> { ["Grass"] = height, ["village"] = height, ["ooc"] = height }), apart, default)).Expect<MapPicturesDto>();
+
+		await Assert.That((await AtAsync("4")).Pictures.Select(Name)).IsEquivalentTo((await AtAsync("0")).Pictures.Select(Name));
+		var high = await AtAsync("4", apart: true);
+		await Assert.That(high.Cliffs!.Types.Keys).Contains("grass").And.Contains("village");
+		await Assert.That(high.Standing!.Heights!.Distinct()).IsEquivalentTo([4]);
+		var flat = await AtAsync("0", apart: true);
+		await Assert.That((flat.Cliffs, flat.Standing!.Heights)).IsEqualTo((null, null));
+	}
+
+	[Test]
 	public async Task OnlyABuilderSeesPlannedLand()
 	{
 		var scene = await SceneAsync();
@@ -926,6 +965,20 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(Enumerable.Range(0, stopped.Height).All(y =>
 			stopped.Pixels.AsSpan(y * stopped.Width * 4, edge * 4).SequenceEqual(all.Pixels.AsSpan(y * all.Width * 4, edge * 4)))).IsTrue()
 			.Because("the last land they know is drawn as if it went on, not as a shore");
+	}
+
+	[Test]
+	public async Task HighGroundPastWhatAViewerHasExploredIsNotGivenAway()
+	{
+		var scene = await SceneAsync();
+		scene.Land.SeenTo = 9;
+		async Task<IReadOnlyList<string>> NamesAsync(int? height)
+		{
+			scene.Land.Raised = height;
+			return [.. (await ListAsync(scene, scene.Viewer)).Pictures.Select(Name)];
+		}
+
+		await Assert.That(await NamesAsync(9)).IsEquivalentTo(await NamesAsync(null));
 	}
 
 	[Test]
