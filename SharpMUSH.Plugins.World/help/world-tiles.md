@@ -186,7 +186,7 @@ For an example, see [world tile heights example].
 A road slopes where it goes from a place of one height to a place of another. The ground slopes with it on both sides, and the cliff gets lower towards the road, with a gap where the road goes through. This works in every direction, up and down, on square and hex maps, in the flat, 2.5D and 3D views.
 
 - Give the places of the road the height of the hill they are on. A road is a type of its own, with a height of 0 unless you set another. On a hill, a road of height 0 is drawn as a trench
-- The road climbs on the lower ground, before it reaches the hill. A difference of 1 or 2 takes one place, and a larger one takes two. For a gentle slope, let the height rise by 1 from place to place
+- The road climbs on the lower ground, before it reaches the hill. A difference of 1 or 2 takes one place, and a larger one takes two if the road is straight and level there. For a gentle slope, let the height rise by 1 from place to place
 - Where the road turns or meets another just before the hill, the slope goes from the middle of that place to the middle of the next
 - A road that leads to a village or another landmark, or to a bridge, climbs before it. The landmark and the bridge stay level
 

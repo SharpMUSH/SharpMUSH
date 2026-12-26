@@ -765,9 +765,11 @@ public abstract partial class TileDrawing
 				if (!Steps(from, (dx, dy)) || both && (dx < 0 || dx == 0 && dy < 0)) continue;
 				var corner = !_d._lattice.Hex && dx != 0 && dy != 0;
 				var reach = _d._lattice.Hex ? HexReach : corner ? CornerReach : SquareReach;
-				var half = _d._set.Ways[_drawn[from]].Spec.Width / 2f / _d._side;
+				var half = Math.Min(Width(from), both ? Width(to) : int.MaxValue) / 2f / _d._side;
 				var climbs = Climbs(from, (dx, dy));
 				yield return new(from, to, climbs.Start, climbs.Length, half, reach, GoesOn(true), GoesOn(false), _d._lattice.Hex);
+
+				int Width((int X, int Y) place) => _d._set.Ways[_drawn[place]].Spec.Width;
 
 				bool GoesOn(bool left) => _d._lattice.Hex ? Filled(from, (dx, dy), left)
 					: left ? Lane((-dy, dx)) : Lane((dy, -dx));
@@ -931,6 +933,7 @@ public abstract partial class TileDrawing
 			var broad = narrower.Count < steps.Count ? steps.Except(narrower).ToList() : steps;
 			// Where it ends at a narrower one that goes past, it ends straight, level with the far side of that.
 			var end = broad.Count == 1 && broad.Count < steps.Count ? narrower.Max(step => _d._set.Ways[_drawn[(x + step.X, y + step.Y)]].Spec.Width) / 2f : (float?)null;
+			foreach (var step in steps) _leads.Add((x, y, step.X, step.Y));
 			foreach (var (dx, dy) in broad)
 			{
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
@@ -944,7 +947,6 @@ public abstract partial class TileDrawing
 				// Half way to another way, which comes the other half; nearly all the way into a place it leads to, and to its middle where it goes on behind it.
 				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : Passable(way, x, y, dx, dy) ? 1 : 0.8f;
 				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy), end: end);
-				_leads.Add((x, y, dx, dy));
 				joined++;
 			}
 

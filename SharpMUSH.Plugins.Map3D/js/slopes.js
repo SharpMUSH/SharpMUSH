@@ -45,6 +45,7 @@ const widestHalf = 0.75;
  * @param first Whether the point is on the ground of the first place, and `second` of the second.
  */
 function slopeOver(slope, along, across, first, second) {
+	if (along < Math.min(0, slope.start) - 0.0001 || along > Math.max(1, slope.start + slope.climb) + 0.0001) return [0, 0];
 	const done = clamp((along - slope.start) / slope.climb, 0, 1), away = Math.abs(across);
 	if (across < 0 ? slope.left : slope.right) {
 		if (!slope.hex) return [away < 0.5001 ? 1 : 0, done];

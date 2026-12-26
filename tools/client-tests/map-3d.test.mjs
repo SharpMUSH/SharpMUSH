@@ -213,3 +213,14 @@ test('ground beside a climbing road has no step but at a cliff, which is lower t
         }
     }
 });
+
+test('a slanting road moves the ground beside it, and not that of places past its ends', () => {
+    for (const [start, high] of [[-1, (x, y) => x === 1 && y === 1], [0, (x, y) => x === 0 && y === -1 || x > 0 && y > 0]]) {
+        const lift = (x, y) => high(x, y) ? 2 : 0, at = ground('square', [0, 0, 1, 1, start, 2, 150, 0], lift);
+        for (const place of start < 0 ? [[2, 1], [1, 2]] : [[2, 1], [1, 2], [0, -1], [-1, 0]]) {
+            const [cx, cz] = placeCentre('square', ...place);
+            for (const dx of [-0.49, 0, 0.49]) for (const dz of [-0.49, 0, 0.49])
+                if (Math.hypot(cx + dx - 1, cz + dz + 1) > 0.05) near(at(place, cx + dx, cz + dz), lift(...place));
+        }
+    }
+});

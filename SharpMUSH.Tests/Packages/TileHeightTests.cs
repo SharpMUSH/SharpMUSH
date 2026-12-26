@@ -301,4 +301,44 @@ public class TileHeightTests
 		foreach (var x in new[] { -2, 0, 2 }) await Assert.That(Rows(through, x)).IsEqualTo(0).Because("the road goes on from the low ground to the high");
 		if (space == MapSpaces.Square) await Assert.That(Rows(through, 24)).IsEqualTo(Rows(closed, 24)).Because("the cliff is whole again a place further on");
 	}
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	[Arguments(MapSpaces.PointyHex)]
+	public async Task ARoadClimbsAlongTheEdgeOfTheMap(string space)
+	{
+		// Only the places of the roads are on the map, so there is none beside any slope.
+		var set = await WithCliffAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		var grid = Grid(set, lattice, -160, -160, 320, 320, (_, _) => "grass", (_, _) => 0);
+		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++) for (var x = grid.Left; x < grid.Left + grid.Width; x++) grid[x, y] = -1;
+		foreach (var (dx, dy) in lattice.Around)
+		{
+			for (var at = 1; at < 5; at++)
+			{
+				grid[at * dx, at * dy] = set.Code("road");
+				grid.Heights[(at * dx, at * dy)] = at * at % 5;
+			}
+		}
+
+		var picture = TileDrawing.Draw(set, lattice, grid, 1, -160, -160, 320, 320);
+
+		var past = lattice.Centre(6, 0);
+		await Assert.That(Colour(set, picture, 160 + past.X, 160 + past.Y)).IsEqualTo((uint)set.Palettes[0].Colours[0]).Because("nothing is drawn past the road");
+	}
+
+	[Test]
+	public async Task ANarrowRoadClimbsToAWiderKindAndTheOtherWayRound()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("- { id: road, types: [road]", "- { id: lane, types: [alley], joins: [road], tiles: t/road.png, width: 4 }\n      - { id: road, types: [road]").Replace("joins: [village], tiles: t/road.png, width: 8", "joins: [village, lane], tiles: t/road.png, width: 8"));
+		var lattice = TileLattice.Square(set.Side);
+		foreach (var (lane, road) in new[] { (0, 2), (2, 0) })
+		{
+			var grid = Grid(set, lattice, -160, -160, 320, 320, (x, y) => x == 1 ? "road" : y == 0 && x < 1 ? "alley" : "grass", (x, _) => x > 0 ? road : lane);
+			var slope = TileDrawing.Slopes(set, lattice, grid, 1, -160, -160, 320, 320).Single();
+			await Assert.That((slope.From, slope.To, slope.Half)).IsEqualTo(((0, 0), (1, 0), 2f / set.Side));
+			await Assert.That((slope.Start, slope.Length)).IsEqualTo(lane < road ? (-0.5f, 1f) : (0f, 1f)).Because("the wider road goes on both ways where they meet");
+		}
+	}
 }

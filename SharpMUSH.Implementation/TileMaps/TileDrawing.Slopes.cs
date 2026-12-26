@@ -106,7 +106,7 @@ public abstract partial class TileDrawing
 			{
 				var (x, y, at) = (px + 1 - x0, py + 1 - y0, py * _w + px);
 				var (along, across) = ((x * ux + y * uy) / length, (y * ux - x * uy) / _side);
-				if (along < start || along > end) continue;
+				if (_layer[at] < 0 || along < start || along > end) continue;
 				var (follows, done) = slope.At(along, across);
 				if (follows <= 0) continue;
 				_gap[at] = Math.Max(_gap[at], follows);
