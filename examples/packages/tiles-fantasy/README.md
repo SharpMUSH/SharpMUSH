@@ -170,6 +170,8 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `stairs` | stairs, entrance, exit |
 | `door` | door, gate |
 | `portal` | portal, teleporter, rift |
+| `doorway` | doorway |
+| `side-door` | side-door |
 | `wall` | rock, stone, mountain, wall |
 | `bridge` | path, road, trail, bridge |
 | `runner` | path, road, trail |

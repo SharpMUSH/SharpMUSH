@@ -368,6 +368,48 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ABedStandsAgainstTheNorthWallWhenNoDoorIsThere()
+	{
+		var plan = Plan(await HouseAsync(), Map([(0, 0, 0, "bedroom"), (1, 0, 0, null)], (0, 1)));
+		var bed = Places(plan).Single(place => place.Type == "bedroom");
+
+		await Assert.That((bed.X, bed.Y)).IsEqualTo((0, 1));
+	}
+
+	[Test]
+	public async Task ACaveHasMoreThanOneOfWhatItIsForAndItsWaysStayClear()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+			.Replace("    ways:", "      - { id: gems, types: [gems], on: rock, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:"));
+		for (var seed = 0; seed < 10; seed++)
+		{
+			var plan = Plan(set, Map([(0, 0, 0, "gems"), (1, 0, 0, null)], (0, 1)), seed: seed);
+			var gems = Places(plan).Where(place => place.Tile?.Contains("trees") is true).ToList();
+
+			await Assert.That(gems.Count).IsBetween(2, 4);
+			await Assert.That(gems.Any(gem => (gem.X, gem.Y) is (0, 0))).IsTrue().Because("the room is known by what is in its middle");
+			await Assert.That(gems.Any(gem => (gem.X, gem.Y) is (0, -1) or (1, 0) or (1, -1))).IsFalse();
+			await Assert.That(gems.Where(gem => gem.Y < 1).All(gem => plan.Off(gem.X, gem.Y) != default)).IsTrue().Because("they lie about, not in rows");
+		}
+	}
+
+	[Test]
+	public async Task ARoomOnAPlainFloorHasEachPictureOfWhatItIsForOnce()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+			.Replace("    ways:", "      - { id: crypt, types: [crypt], on: rock, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
+			.Replace("around: [water, grass]", "around: [water, grass], door: house"));
+		for (var seed = 0; seed < 10; seed++)
+		{
+			var tombs = Places(Plan(set, Map([(0, 0, 0, "crypt"), (1, 0, 0, null)], (0, 1)), seed: seed)).Where(place => place.Tile?.Contains("trees") is true)
+				.Select(place => (place.X, place.Y, TilePictureName.Read(place.Tile)!.Variant)).ToList();
+
+			await Assert.That(tombs.Select(tomb => tomb.Variant).Order()).IsEquivalentTo([1, 2]);
+			await Assert.That(tombs.Any(tomb => (tomb.X, tomb.Y) is (0, 0) or (0, -1) or (1, 0) or (1, -1))).IsFalse().Because("the middle and the way out stay clear");
+		}
+	}
+
+	[Test]
 	public async Task ARoomHasEachPieceOfFurnitureOnceAndNoneInTheWay()
 	{
 		var set = await HouseAsync();

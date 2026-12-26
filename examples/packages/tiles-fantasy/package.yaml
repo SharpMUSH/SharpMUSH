@@ -611,6 +611,8 @@ tile_maps:
       - { id: stairs, types: [stairs, entrance, exit], category: objects, tags: [entrance, stone], on: floor, cover: [ { file: tiles/dungeon/steps.png, variants: 2, shadow: cast, depth: tiles/dungeon/steps-depth.png, light: [[0, -10, 44]] } ] }
       - { id: door, types: [door, gate], category: objects, tags: [entrance, wooden], on: floor, cover: [ { file: tiles/dungeon/door.png, shadow: cast, depth: tiles/dungeon/door-depth.png } ] }
       - { id: portal, types: [portal, teleporter, rift], category: objects, tags: [entrance, magic], on: hall, cover: [ { file: tiles/dungeon/portal.png, frames: 4, shadow: cast, depth: tiles/dungeon/portal-depth.png, light: [[0, -18, 80]], flame: { colour: "#a070ff", strength: 90, flicker: 12 } } ] }
+      - { id: doorway, types: [doorway], category: objects, tags: [entrance, wooden, stone], on: floor, cover: [ { file: tiles/dungeon/doorway.png } ] }
+      - { id: side-door, types: [side-door], category: objects, tags: [entrance, wooden, stone], on: floor, cover: [ { file: tiles/dungeon/doorway-side.png, depth: tiles/dungeon/doorway-side-depth.png } ] }
       - { id: wall, types: [rock, stone, mountain, wall], category: rocks, tags: [underground, stone], tiles: tiles/dungeon/wall.png, texture: true, straight: true, cliff: tiles/dungeon/face.png, bank: tiles/dungeon/face.png, rim: tiles/dungeon/wall-rim.png }
     ways:
       - { id: bridge, types: [path, road, trail, bridge], over: [pit, lava, water], tiles: tiles/dungeon/bridge.png, rim: tiles/dungeon/bridge-rim.png, width: 14, wide: true, turn: true }
@@ -621,6 +623,8 @@ tile_maps:
       room: floor
       exit: corridor
       around: [wall]
+      door: doorway
+      side_door: doorway-side
     palettes:
       - { id: torchlight, name: Torchlight, night: true, light: { glow: 65, blur: 30 } }
       - { id: frozen, name: Frozen halls, grade: { hue: -30, saturation: -25, brightness: 14, shadows: "#182c48", highlights: "#e8f8ff" }, light: { mist: 20, blur: 25 } }
