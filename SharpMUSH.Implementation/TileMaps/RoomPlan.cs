@@ -76,6 +76,9 @@ public sealed class RoomPlan
 	private readonly Dictionary<(int X, int Y), TilePictureName> _standing = [];
 	private readonly HashSet<(int X, int Y)> _taken = [];
 
+	/// <summary>The places the foot of a room's own building is on.</summary>
+	private readonly HashSet<(int X, int Y)> _landmarks = [];
+
 	/// <summary>How far from the middle of its place a picture stands, where it does not stand there.</summary>
 	private readonly Dictionary<(int X, int Y), (float Across, float Down)> _off = [];
 
@@ -644,7 +647,11 @@ public sealed class RoomPlan
 		// Rooms with the fewest free plots choose first.
 		var plots = _rooms.Where(room => room.Building is not null && !_without.Contains(room.Id)).Select(room => (Room: room, Plots: PlotsOf(Whole(room)))).ToList();
 		foreach (var (room, around) in plots.OrderBy(entry => entry.Plots.Count(plot => Fits(plot.X * Spacing + 2, plot.Y * Spacing + 1, entry.Room.Building!))))
-			if (Stand(room, room.Building!, around) is { } at && room.Terrain) _grounded[at] = room;
+			if (Stand(room, room.Building!, around) is { } at)
+			{
+				_landmarks.UnionWith(Footprint(at.X, at.Y, room.Building!).Where(place => place.Y == at.Y));
+				if (room.Terrain) _grounded[at] = room;
+			}
 
 		var (corners, afloat) = (Pictures(_spec.Corners), Pictures(_spec.Afloat));
 		foreach (var room in _rooms)
@@ -816,7 +823,7 @@ public sealed class RoomPlan
 
 			void Place(int atX, int atY, TileSet.Cover chosen)
 			{
-				// A tower stands only where it hides no street and no other building, and a lower house takes its place.
+				// A tower stands only where it hides no street, no other house and no part of a room's own building. Elsewhere a lower house takes its place.
 				var from = houses.IndexOf(chosen);
 				if (Enumerable.Range(0, houses.Count).Select(step => houses[(from + step) % houses.Count]).FirstOrDefault(house => Clear(house)) is not { } cover) return;
 				var look = TileNoise.At(_seed, atX, atY, HouseLook) % cover.Spec.Variants;
@@ -832,7 +839,13 @@ public sealed class RoomPlan
 				for (var dx = cover.Width > Narrow * _set.Side ? -1 : 0; dx <= (cover.Width > Narrow * _set.Side ? 1 : 0); dx++) _taken.Add((atX + dx, atY));
 				for (var dy = 1; dy <= Hidden((double)cover.Height / _set.Side); dy++) _taken.Add((atX, atY + dy));
 
-				bool Clear(TileSet.Cover house) => Enumerable.Range(1, Hidden((double)house.Height / _set.Side)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)));
+				bool Clear(TileSet.Cover house)
+				{
+					var tall = (double)house.Height / _set.Side;
+					var half = house.Width > Narrow * _set.Side ? 1 : 0;
+					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
+						&& !Enumerable.Range(1, Math.Max(0, (int)Math.Ceiling(tall - 1))).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
+				}
 			}
 		}
 

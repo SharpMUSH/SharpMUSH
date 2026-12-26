@@ -154,12 +154,22 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `airfield` | plaza, square, paving, airfield, runway |
 | `parked` | plane, planes, aircraft |
 | `hangar` | hangar, warehouse, depot |
-| `trench` | trench, trenches, dugout |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, market, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `temple` | temple, church, shrine, chapel |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `trench` | trench, trenches, dugout |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail |
 
 ## Air Age
 

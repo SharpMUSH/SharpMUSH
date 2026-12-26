@@ -56,11 +56,21 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | `volcano` | volcano, crater |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, causeway |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, market, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail |
 
 ## Wasteland
 
@@ -95,11 +105,21 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `slab` | paving, plaza, square, parking |
 | `city` | city, downtown |
 | `rubble` | ruins, ruin, rubble |
-| `road` | street, road, highway |
-| `trail` | path, trail |
-| `bridge` | street, road, highway, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, market, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `temple` | temple, church, shrine, chapel |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `road` | road, highway, street |
+| `trail` | path, trail |
+| `bridge` | road, highway, street, path, trail |
 
 ## Sky Isles
 
