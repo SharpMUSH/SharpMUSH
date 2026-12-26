@@ -144,6 +144,8 @@ Two version numbers matter:
   a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
   A home or another building joined to the streets of a town belongs to the town, unless its room names a terrain. Every
   house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge.
+  Grass grows between its stones along the edge, moss lies on it in places, and some of it is lighter or darker than the rest.
+  A tile set lists such pictures for a ground under `overlay:`.
   Manor House draws a door for each exit, windows to the garden, and garden paths that lead to the doors, level with its hallways.
   Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of
   rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
