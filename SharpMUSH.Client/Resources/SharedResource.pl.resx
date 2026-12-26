@@ -11962,7 +11962,7 @@
     <value>Teren</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>ulica</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Teren pokoju to podłoże w tym miejscu, na przykład ulica lub las. Legenda mapy nadaje każdemu terenowi kolor i ikonę.</value>
@@ -12184,13 +12184,13 @@
     <value>Punkt orientacyjny</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>karczma</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Punkt orientacyjny to coś, co stoi w pokoju, na przykład karczma lub świątynia. Jest rysowany na terenie pokoju. Zostaw pole puste, jeśli go nie ma.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Zawiera też standardowe punkty orientacyjne, oznaczone „{0}” lub „{1}”. Zestaw kafelków bez obrazka dla któregoś z nich używa najbliższego, jaki ma.</value>
+    <value>Zawiera też standardowe punkty orientacyjne, oznaczone „{0}” lub „{1}”. Zestaw kafelków bez obrazka dla któregoś z nich używa najbliższego, jaki ma. Jeśli takiego też nie ma, pokój pokazuje tylko swój teren.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Ustaw punkt orientacyjny {0} na {1}</value>

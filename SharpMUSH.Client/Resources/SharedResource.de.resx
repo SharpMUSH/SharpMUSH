@@ -11962,7 +11962,7 @@
     <value>Gelände</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>straße</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Das Gelände eines Raums ist der Boden dort, zum Beispiel eine Straße oder ein Wald. Die Legende der Karte gibt jedem Gelände eine Farbe und ein Symbol.</value>
@@ -12184,13 +12184,13 @@
     <value>Wahrzeichen</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>gasthaus</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Ein Wahrzeichen ist das, was im Raum steht, zum Beispiel ein Gasthaus oder ein Tempel. Es wird auf dem Gelände des Raums gezeichnet. Lassen Sie das Feld leer, wenn es keines gibt.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Sie enthält auch die Standardwahrzeichen mit der Angabe „{0}“ oder „{1}“. Ein Kachelsatz ohne passendes Bild verwendet das ähnlichste, das er hat.</value>
+    <value>Sie enthält auch die Standardwahrzeichen mit der Angabe „{0}“ oder „{1}“. Ein Kachelsatz ohne passendes Bild verwendet das ähnlichste, das er hat. Hat er auch das nicht, zeigt der Raum nur sein Gelände.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Wahrzeichen von {0} auf {1} setzen</value>

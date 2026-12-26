@@ -17881,7 +17881,7 @@
     <value>A landmark is what stands in the room, such as an inn or a temple. It is drawn on the room's terrain. Leave it empty when there is none.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>It also has the standard landmarks, marked “{0}” or “{1}”. A tile set without a picture for one uses the nearest it has.</value>
+    <value>It also has the standard landmarks, marked “{0}” or “{1}”. A tile set without a picture for one uses the nearest it has. If it has none near, the room shows only its terrain.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Set the landmark of {0} to {1}</value>

@@ -154,7 +154,7 @@ objects:
         [setq(mudforge_ground,u(me/FUN`GMCP`SETTING,ENVIRONMENT))][squish(iter(%0,if(strlen(setr(mudforge_kind,u(me/FUN`MUDFORGE`KIND,%i0))),u(me/FUN`MUDFORGE`NUMBER,%i0)%,"%q<mudforge_kind>"),,%r),%r)]
       # %0 a room: its kind, from MUDFORGE`DRAW if it has one, else from its landmark, else from its terrain; empty for none.
       FUN`MUDFORGE`KIND: |-
-        if(hasattrval(%0,MUDFORGE`DRAW),grab(v(DATA`MUDFORGE`KINDS),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)),after(grab(v(DATA`MUDFORGE`KIND`WORDS),[lcstr(squish(stripansi(get(%0/[if(hasattrval(%0,MAP`LANDMARK),MAP`LANDMARK,%q<mudforge_ground>)]))))]:*),:))
+        if(hasattrval(%0,MUDFORGE`DRAW),setinter(v(DATA`MUDFORGE`KINDS),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)),after(grab(v(DATA`MUDFORGE`KIND`WORDS),[edit(lcstr(squish(stripansi(get(%0/[if(hasattrval(%0,MAP`LANDMARK),MAP`LANDMARK,%q<mudforge_ground>)])))),*,,?,)]:*),:))
       # %0 a player: a line with the doors of the room they are in, 0 when there are none or the doors setting is
       # off, which clears those the connection was sent before. Of several exits on one side the easiest to pass counts, since each side has room for one state.
       FUN`MUDFORGE`DOORS: |-

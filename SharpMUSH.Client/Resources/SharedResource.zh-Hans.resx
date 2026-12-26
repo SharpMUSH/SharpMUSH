@@ -11962,7 +11962,7 @@
     <value>地形</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>街道</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>房间的地形是那里的地面，例如街道或森林。地图的图例为每种地形指定颜色和图标。</value>
@@ -12184,13 +12184,13 @@
     <value>地标</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>旅店</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>地标是房间里的事物，例如旅店或神庙。它绘制在房间的地形上。没有地标时请留空。</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>列表还包含标有“{0}”或“{1}”的标准地标。没有对应图片的图块集会使用最接近的图片。</value>
+    <value>列表还包含标有“{0}”或“{1}”的标准地标。没有对应图片的图块集会使用最接近的图片。如果也没有接近的图片，房间只显示其地形。</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>将 {0} 的地标设为 {1}</value>

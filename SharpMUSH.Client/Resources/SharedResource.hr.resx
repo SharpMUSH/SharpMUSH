@@ -11962,7 +11962,7 @@
     <value>Teren</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>ulica</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Teren sobe je tlo na tom mjestu, na primjer ulica ili šuma. Legenda karte svakom terenu daje boju i ikonu.</value>
@@ -12184,13 +12184,13 @@
     <value>Orijentir</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>gostionica</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Orijentir je ono što stoji u sobi, na primjer gostionica ili hram. Crta se na terenu sobe. Ostavite polje praznim ako ga nema.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Sadrži i standardne orijentire, označene s „{0}” ili „{1}”. Skup pločica bez slike za neki od njih koristi najsličniju koju ima.</value>
+    <value>Sadrži i standardne orijentire, označene s „{0}” ili „{1}”. Skup pločica bez slike za neki od njih koristi najsličniju koju ima. Ako nema ni nju, soba prikazuje samo svoj teren.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Postavi orijentir za {0}: {1}</value>

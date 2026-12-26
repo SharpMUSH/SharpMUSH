@@ -82,8 +82,8 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `forest` | forest, wood, woods |
 | `village` | village, hamlet, settlement |
 | `rock` | mountain, mountains, peak, rock |
-| `paving` | plaza, square, paving, street, market |
-| `city` | city, town, houses, slum |
+| `paving` | plaza, square, paving, street |
+| `city` | city, town, market, houses, slum |
 | `works` | factory, works, industry, foundry, mill, gasworks |
 | `clock` | tower, hall, palace, clock |
 | `station` | station, terminus, depot |

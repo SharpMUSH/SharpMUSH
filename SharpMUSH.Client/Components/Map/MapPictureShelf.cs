@@ -84,7 +84,7 @@ public sealed class MapPictureShelf(WorldMapService api)
 	/// <summary>The grounds and ways of <paramref name="set"/>, each named by its id alone.</summary>
 	public static MapPictureGroup Grounds(TileMapSummaryDto set, string name) => new(GroundsKey, name, [.. set.Grounds.Select((ground, index) =>
 		new MapPictureChoice(ground.Id, MapNames.Words(ground.Id), set.GroundPictures,
-			new(ground.Id, index * TileGroundDto.PictureSide, 0, TileGroundDto.PictureSide, TileGroundDto.PictureSide, 1, 1, ground.Types) { Category = ground.Category, Tags = ground.Tags },
+			new(ground.Id, index * TileGroundDto.PictureSide, 0, TileGroundDto.PictureSide, TileGroundDto.PictureSide, 1, 1, ground.Types) { Category = ground.Category, Tags = ground.Tags, Way = ground.Way },
 			set.Grounds.Count * TileGroundDto.PictureSide, TileGroundDto.PictureSide, set.Smooth))]);
 
 	/// <summary>
@@ -113,7 +113,7 @@ public sealed class MapPictureShelf(WorldMapService api)
 
 	/// <summary>The type whose ground <paramref name="type"/> is drawn with: itself when the set has it, else the nearest. Null when the set has none.</summary>
 	public static string? DrawnAs(MapPictureGroup grounds, string type) => OfType(grounds, type) is not null ? type
-		: StandardTypes.DrawnAs(type, word => OfType(grounds, word) is { Cut.Category: not TileCategories.Roads }, word => OfType(grounds, word) is not null);
+		: StandardTypes.DrawnAs(type, word => OfType(grounds, word) is { Cut.Way: false }, word => OfType(grounds, word) is not null);
 
 	private static MapPictureChoice? OfType(MapPictureGroup grounds, string type) =>
 		grounds.Pictures.FirstOrDefault(ground => ground.Cut!.Types.Contains(type, StringComparer.OrdinalIgnoreCase));

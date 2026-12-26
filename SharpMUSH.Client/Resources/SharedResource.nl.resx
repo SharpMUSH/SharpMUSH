@@ -11962,7 +11962,7 @@
     <value>Terrein</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>straat</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Het terrein van een kamer is de grond daar, bijvoorbeeld een straat of een bos. De legenda van de kaart geeft elk terrein een kleur en een pictogram.</value>
@@ -12184,13 +12184,13 @@
     <value>Herkenningspunt</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>herberg</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Een herkenningspunt is wat er in de kamer staat, bijvoorbeeld een herberg of een tempel. Het wordt op het terrein van de kamer getekend. Laat het veld leeg als er geen is.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>De lijst bevat ook de standaardherkenningspunten, gemarkeerd met ‘{0}’ of ‘{1}’. Een tegelset zonder afbeelding voor een ervan gebruikt de afbeelding die er het meest op lijkt.</value>
+    <value>De lijst bevat ook de standaardherkenningspunten, gemarkeerd met ‘{0}’ of ‘{1}’. Een tegelset zonder afbeelding voor een ervan gebruikt de afbeelding die er het meest op lijkt. Is die er ook niet, dan toont de kamer alleen haar terrein.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Herkenningspunt van {0} instellen op {1}</value>

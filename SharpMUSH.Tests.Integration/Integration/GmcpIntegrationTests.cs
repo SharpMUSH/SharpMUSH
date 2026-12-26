@@ -1166,6 +1166,13 @@ public class GmcpIntegrationTests
 			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
 				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},"inn"]]}""").Because("what staff say a room is drawn as wins over its landmark");
 
+			await God($"&MUDFORGE`DRAW {smithy}=*");
+			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
+				.IsEqualTo($$"""{"kinds":[[{{smithy.Number}},""]]}""").Because("a wildcard is not a kind");
+			await God($"&MUDFORGE`DRAW {smithy}");
+			await God($"&MAP`LANDMARK {smithy}=f*");
+			await Assert.That(await Think($"u({client}/FUN`MUDFORGE`KIND,{smithy})")).IsEqualTo(string.Empty);
+
 			var stopped = await watch.SentWhile(async () =>
 			{
 				await RangeAsync(looker, """{"x":0,"y":0}""");

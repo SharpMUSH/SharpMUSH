@@ -118,8 +118,8 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `wreck` | ruins, ruin, wreck, wreckage |
 | `village` | village, hamlet, settlement, homestead |
 | `rock` | mountain, mountains, peak, rock |
-| `paving` | paving, plaza, square, market |
-| `city` | city, town, colony |
+| `paving` | paving, plaza, square |
+| `city` | city, town, market, colony |
 | `port` | harbour, port, spaceport, starport, landing |
 | `base` | castle, base, fort, garrison, outpost |
 | `road` | street, road, path, trail |

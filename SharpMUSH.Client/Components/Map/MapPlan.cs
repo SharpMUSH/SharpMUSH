@@ -316,7 +316,7 @@ public sealed partial class MapPlan(MapDto map)
 			return;
 		}
 		_changes.RemoveAll(change => change.Key == $"landmark:{room}");
-		if (string.Equals(Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Landmark ?? "", landmark, StringComparison.OrdinalIgnoreCase)) return;
+		if (string.Equals(Room(room)?.Landmark ?? "", landmark, StringComparison.OrdinalIgnoreCase)) return;
 		Upsert(new($"landmark:{room}", MapChangeKind.RoomLandmark, room, Name(room), [Set(room, MapAttributes.Landmark, landmark)]) { Other = landmark });
 	}
 
@@ -342,10 +342,21 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>The words written on <paramref name="sign"/>. One with none of its own is called by its icon's name, which is not written on it.</summary>
 	public static string Words(MapMarkDto? sign) => sign is null || sign.Label == sign.Icon ? "" : sign.Label;
 
-	/// <summary>The planned ground or picture of each changed room, as a JSON object by dbref. Empty text lets the room's type decide. An empty string when no room changes.</summary>
-	public string RoomTiles() => _changes.Where(change => change.Kind == MapChangeKind.RoomTile).ToDictionary(change => change.Room, change => change.Other!) is { Count: > 0 } changed
+	/// <summary>
+	/// What the changed rooms are drawn as, as a JSON object: the ground or picture of each by dbref, where empty text lets the terrain and
+	/// landmark decide, and its terrain and landmark by the dbref with <see cref="MapRoomKeys"/>. An empty string when no room changes.
+	/// </summary>
+	public string RoomTiles() => _changes.Where(change => RoomKey(change) is not null).ToDictionary(change => RoomKey(change)!, change => change.Other!) is { Count: > 0 } changed
 		? JsonSerializer.Serialize(changed)
 		: "";
+
+	private static string? RoomKey(MapChange change) => change.Kind switch
+	{
+		MapChangeKind.RoomTile => change.Room,
+		MapChangeKind.RoomType => change.Room + MapRoomKeys.Terrain,
+		MapChangeKind.RoomLandmark => change.Room + MapRoomKeys.Landmark,
+		_ => null,
+	};
 
 	/// <summary>
 	/// Opens an exit <paramref name="names"/> from <paramref name="from"/>, a room on the map, to <paramref name="to"/>,

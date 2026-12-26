@@ -11962,7 +11962,7 @@
     <value>Teren</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>stradă</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Terenul unei camere este solul de acolo, de exemplu o stradă sau o pădure. Legenda hărții dă fiecărui teren o culoare și o pictogramă.</value>
@@ -12184,13 +12184,13 @@
     <value>Reper</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>han</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Un reper este ceea ce se află în cameră, de exemplu un han sau un templu. Este desenat pe terenul camerei. Lăsați câmpul gol dacă nu există niciunul.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Conține și reperele standard, marcate cu „{0}” sau „{1}”. Un set de dale fără imagine pentru unul dintre ele o folosește pe cea mai apropiată pe care o are.</value>
+    <value>Conține și reperele standard, marcate cu „{0}” sau „{1}”. Un set de dale fără imagine pentru unul dintre ele o folosește pe cea mai apropiată pe care o are. Dacă nu are nici una apropiată, camera își arată doar terenul.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Schimbă reperul pentru {0} în {1}</value>

@@ -11962,7 +11962,7 @@
     <value>Terræn</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>gade</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Et rums terræn er underlaget der, for eksempel en gade eller en skov. Kortets signatur giver hvert terræn en farve og et ikon.</value>
@@ -12184,13 +12184,13 @@
     <value>Kendemærke</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>kro</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Et kendemærke er det, der står i rummet, for eksempel en kro eller et tempel. Det tegnes oven på rummets terræn. Lad feltet være tomt, hvis der ikke er noget.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Den har også standardkendemærkerne, mærket “{0}” eller “{1}”. Et feltsæt uden et billede til et af dem bruger det nærmeste, det har.</value>
+    <value>Den har også standardkendemærkerne, mærket “{0}” eller “{1}”. Et feltsæt uden et billede til et af dem bruger det nærmeste, det har. Har det heller ikke det, vises kun rummets terræn.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Sæt kendemærket for {0} til {1}</value>

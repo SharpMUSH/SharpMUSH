@@ -11962,7 +11962,7 @@
     <value>Terräng</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>gata</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Rummets terräng är marken där, till exempel en gata eller en skog. Kartans teckenförklaring ger varje terräng en färg och en ikon.</value>
@@ -12184,13 +12184,13 @@
     <value>Landmärke</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>värdshus</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Ett landmärke är det som står i rummet, till exempel ett värdshus eller ett tempel. Det ritas ovanpå rummets terräng. Lämna fältet tomt om det inte finns något.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Den har också standardlandmärkena, märkta ”{0}” eller ”{1}”. En rutuppsättning utan bild för ett av dem använder den närmaste den har.</value>
+    <value>Den har också standardlandmärkena, märkta ”{0}” eller ”{1}”. En rutuppsättning utan bild för ett av dem använder den närmaste den har. Har den ingen sådan heller visas bara rummets terräng.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Sätt landmärket för {0} till {1}</value>

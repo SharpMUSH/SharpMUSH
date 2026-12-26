@@ -49,8 +49,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 
 - [world tile list]: the sets that come with the map
 - [world tiles example]: a small island from nothing
-- [world tile types]: which picture a terrain type gets
-- [world standard types]: the types every tile set can draw
+- [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
@@ -139,7 +138,7 @@ A set with no picture for a word uses the nearest it has: a `smithy` is drawn as
 On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set draws a town, a cave or a building around the rooms:
 
 - An exit named for its direction, such as `North` or `East;e`, is drawn as a street or a corridor. Other exits stay lines over the picture.
-- A room is drawn as its terrain with its landmark on it: see [world standard types]. A building stands beside the street. A landmark in `` ENVIRONMENT `` is drawn too, on the ground the set has for it.
+- A room is drawn as its terrain with its landmark on it: see [world standard types]. A building stands beside the street, on the town's paving unless the room names a terrain. A landmark in `` ENVIRONMENT `` is drawn too, on the ground the set has for it.
 - A room with neither, or with words that are not standard ones and that the set does not list, is a plain street corner or an empty room.
 - The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
 

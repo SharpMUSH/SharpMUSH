@@ -116,13 +116,14 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	private MapRoomTypeChoice AsRoom(MapRoomTypeChoice choice, MapPictureGroup grounds)
 	{
 		if (MapPictureShelf.DrawnAs(grounds, choice.Type) is not { } word) return choice with { Plain = true };
-		if (Same(word, choice.Type) || StandardTypes.Of(word) is not { } near || near == StandardTypes.Of(choice.Type)) return choice;
 		var ground = set?.Grounds.FirstOrDefault(ground => ground.Id == choice.Picture?.Name);
-		// Only the terrain is drawn for a landmark that the set has no landmark near.
-		var terrain = landmarks && !near.Landmark && ground is not null && TileCategories.IsTerrain(ground.Category);
-		return terrain || ground is { AroundRooms: true }
-			? choice with { Picture = null, Plain = true }
-			: choice with { DrawnAs = near.Name };
+		var near = StandardTypes.Of(word);
+		// Only the room's terrain is drawn for a landmark that the set has no landmark near. Indoors its floor may be the landmark, such as a kitchen's.
+		var indoors = set?.Grounds.Any(around => around.AroundRooms) is true;
+		var noLandmark = near?.Landmark is false || !indoors && ground?.Category != TileCategories.Other;
+		if (landmarks && noLandmark && ground is not null && TileCategories.IsTerrain(ground.Category)) return choice with { Picture = null, Plain = true };
+		if (Same(word, choice.Type) || near is null || near == StandardTypes.Of(choice.Type)) return choice;
+		return ground is { AroundRooms: true } ? choice with { Picture = null, Plain = true } : choice with { DrawnAs = near.Name };
 	}
 
 	private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);

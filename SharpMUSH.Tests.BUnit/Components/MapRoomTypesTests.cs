@@ -48,6 +48,16 @@ public class MapRoomTypesTests
 	}
 
 	[Test]
+	public async Task ALandmarkThatIsOnlyGroundInTheSetHasNoPicture()
+	{
+		var harbours = Set with { Grounds = [.. Set.Grounds.Where(ground => !ground.Types.Contains("harbour")), new("sea", ["water", "harbour"]) { Category = "water" }] };
+
+		var harbour = Types(harbours, landmarks: true).Matching("harbour")[0];
+
+		await Assert.That((harbour.Plain, harbour.Picture)).IsEqualTo((true, null)).Because("the room shows its terrain, not the sea");
+	}
+
+	[Test]
 	public async Task EachIsShownAsTheMapDrawsIt()
 	{
 		var pictures = Types(Set, landmarks: true).Matching("").ToDictionary(choice => choice.Type, choice => choice.Picture?.Name);

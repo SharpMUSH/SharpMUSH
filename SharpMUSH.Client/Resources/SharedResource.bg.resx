@@ -11962,7 +11962,7 @@
     <value>Терен</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>улица</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Теренът на стаята е земята там, например улица или гора. Легендата на картата дава на всеки терен цвят и икона.</value>
@@ -12184,13 +12184,13 @@
     <value>Забележителност</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>хан</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Забележителността е това, което стои в стаята, например хан или храм. Рисува се върху терена на стаята. Оставете полето празно, ако няма такава.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>В него са и стандартните забележителности, отбелязани с „{0}“ или „{1}“. Набор плочки без изображение за някоя от тях използва най-близкото, което има.</value>
+    <value>В него са и стандартните забележителности, отбелязани с „{0}“ или „{1}“. Набор плочки без изображение за някоя от тях използва най-близкото, което има. Ако няма и такова, стаята показва само терена си.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Задай забележителност на {0}: {1}</value>

@@ -11962,7 +11962,7 @@
     <value>Terep</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>utca</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>A szoba terepe az ottani talaj, például utca vagy erdő. A térkép jelmagyarázata minden terepnek színt és ikont ad.</value>
@@ -12184,13 +12184,13 @@
     <value>Tereptárgy</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>fogadó</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>A tereptárgy az, ami a szobában áll, például fogadó vagy templom. A szoba terepére rajzoljuk. Hagyja üresen, ha nincs ilyen.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>A szabványos tereptárgyak is benne vannak, „{0}” vagy „{1}” jelöléssel. Ha egy csempekészletnek nincs képe valamelyikhez, a legközelebbit használja.</value>
+    <value>A szabványos tereptárgyak is benne vannak, „{0}” vagy „{1}” jelöléssel. Ha egy csempekészletnek nincs képe valamelyikhez, a legközelebbit használja. Ha olyan sincs, a szoba csak a terepét mutatja.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>{0} tereptárgyának beállítása: {1}</value>

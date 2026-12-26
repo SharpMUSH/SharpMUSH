@@ -11962,7 +11962,7 @@
     <value>Terreno</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>calle</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>El terreno de una sala es el suelo que hay allí, por ejemplo una calle o un bosque. La leyenda del mapa da a cada terreno un color y un icono.</value>
@@ -12184,13 +12184,13 @@
     <value>Punto de referencia</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>posada</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Un punto de referencia es lo que hay en la sala, por ejemplo una posada o un templo. Se dibuja sobre el terreno de la sala. Déjelo vacío si no hay ninguno.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>También tiene los puntos de referencia estándar, marcados como «{0}» o «{1}». Un juego de teselas sin imagen para uno usa la más parecida que tenga.</value>
+    <value>También tiene los puntos de referencia estándar, marcados como «{0}» o «{1}». Un juego de teselas sin imagen para uno usa la más parecida que tenga. Si tampoco la hay, la sala muestra solo su terreno.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Cambiar el punto de referencia de {0} a {1}</value>

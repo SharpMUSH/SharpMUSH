@@ -581,14 +581,30 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 	private int _level;
 	private IReadOnlySet<string>? _without;
 
+	public MapDto Rooms => rooms;
+
 	/// <summary>The space of a map that is not laid out.</summary>
 	public static MapSpaceDto Nowhere { get; } = new(MapSpaces.Square, 0, 0, -1, -1, []);
 
-	/// <summary>The same map with each room of <paramref name="tiles"/> drawn as the ground or picture given there. Empty text lets the room's type decide.</summary>
-	public RoomMapSource Drawn(IReadOnlyDictionary<string, string> tiles) => new(rooms with
+	/// <summary>
+	/// The same map with each room <paramref name="tiles"/> names drawn as the ground or picture given there. Empty text lets the room's
+	/// terrain and landmark decide. <see cref="MapRoomKeys.Terrain"/> and <see cref="MapRoomKeys.Landmark"/> after the room give it another of those.
+	/// </summary>
+	public RoomMapSource Drawn(IReadOnlyDictionary<string, string> tiles)
 	{
-		Rooms = [.. rooms.Rooms.Select(room => tiles.TryGetValue(room.Id, out var tile) ? room with { Tile = string.IsNullOrWhiteSpace(tile) ? null : tile.Trim().ToLowerInvariant() } : room)],
-	});
+		return new(rooms with
+		{
+			Rooms = [.. rooms.Rooms.Select(room => room with
+			{
+				Tile = Given(room.Id, room.Tile),
+				Environment = Given(room.Id + MapRoomKeys.Terrain, room.Environment),
+				Landmark = Given(room.Id + MapRoomKeys.Landmark, room.Landmark),
+			})],
+		});
+
+		string? Given(string key, string? stored) =>
+			!tiles.TryGetValue(key, out var given) ? stored : string.IsNullOrWhiteSpace(given) ? null : given.Trim().ToLowerInvariant();
+	}
 
 	/// <summary>
 	/// The same map with each room of <paramref name="level"/> that is at most <paramref name="reach"/> cells from

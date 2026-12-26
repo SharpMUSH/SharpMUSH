@@ -1450,6 +1450,7 @@ public class MapPlanTests
 
 		await Assert.That(Commands(plan.Changes.Single(change => change.Kind == MapChangeKind.RoomType))).IsEquivalentTo(["&ENVIRONMENT #10=street"]);
 		await Assert.That(Commands(plan.Changes.Single(change => change.Kind == MapChangeKind.RoomLandmark))).IsEquivalentTo(["&MAP`LANDMARK #10=Inn"]);
+		await Assert.That(plan.RoomTiles()).IsEqualTo("{\"#10/terrain\":\"street\",\"#10/landmark\":\"Inn\"}").Because("the map picture shows them before they are applied");
 		await Assert.That(plan.Preview().Rooms.Select(room => (room.Environment, room.Landmark))).IsEquivalentTo([("street", "inn"), ("dock", (string?)"tower")]);
 		await Assert.That(plan.Changes[0].Steps.Select(step => step.Command)).Contains($"&ENVIRONMENT {{{pier}}}=dock").And.Contains($"&MAP`LANDMARK {{{pier}}}=tower");
 

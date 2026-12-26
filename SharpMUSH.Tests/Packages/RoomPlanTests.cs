@@ -222,6 +222,18 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ABuilderTriesOutATerrainAndALandmark()
+	{
+		var map = Map([(0, 0, 0, "grass"), (1, 0, 0, "village")], (0, 1));
+		MapDto Tried(Dictionary<string, string> rooms) => new RoomMapSource(map).Drawn(rooms).Rooms;
+
+		var rooms = Tried(new() { [Id(0) + "/terrain"] = "Forest", [Id(0) + "/landmark"] = "Village", [Id(1) + "/terrain"] = "", [Id(1)] = "rock" }).Rooms;
+
+		await Assert.That((rooms[0].Environment, rooms[0].Landmark, rooms[0].Tile)).IsEqualTo(("forest", "village", null));
+		await Assert.That((rooms[1].Environment, rooms[1].Landmark, rooms[1].Tile)).IsEqualTo((null, null, "rock"));
+	}
+
+	[Test]
 	public async Task ALandmarkIndoorsIsDrawnByItsFloor()
 	{
 		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, kitchen]"));

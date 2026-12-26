@@ -11962,7 +11962,7 @@
     <value>Terreng</value>
   </data>
   <data name="NavMapRoomTypeExample" xml:space="preserve">
-    <value>gate</value>
+    <value>street</value>
   </data>
   <data name="NavMapRoomTypeHelp" xml:space="preserve">
     <value>Terrenget til et rom er underlaget der, for eksempel en gate eller en skog. Tegnforklaringen til kartet gir hvert terreng en farge og et ikon.</value>
@@ -12184,13 +12184,13 @@
     <value>Landemerke</value>
   </data>
   <data name="NavMapRoomLandmarkExample" xml:space="preserve">
-    <value>vertshus</value>
+    <value>inn</value>
   </data>
   <data name="NavMapRoomLandmarkHelp" xml:space="preserve">
     <value>Et landemerke er det som står i rommet, for eksempel et vertshus eller et tempel. Det tegnes oppå terrenget til rommet. La feltet stå tomt hvis det ikke er noe.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Den har også standardlandemerkene, merket «{0}» eller «{1}». Et flissett uten et bilde til et av dem bruker det nærmeste det har.</value>
+    <value>Den har også standardlandemerkene, merket «{0}» eller «{1}». Et flissett uten et bilde til et av dem bruker det nærmeste det har. Har det heller ikke det, vises bare rommets terreng.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Sett landemerket til {0} til {1}</value>
