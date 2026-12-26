@@ -872,7 +872,8 @@ public abstract partial class TileDrawing
 	// ---- what stands on the ground
 
 	/// <summary>A picture standing on a place, its bottom middle at X, Y.</summary>
-	private protected readonly record struct Thing(TileSet.Cover Cover, int Variant, int X, int Y, int Phase);
+	/// <param name="Height">The height of the place it belongs to, from which it may stand a little to the side.</param>
+	private protected readonly record struct Thing(TileSet.Cover Cover, int Variant, int X, int Y, int Phase, int Height);
 
 	/// <summary>Everything standing in or near the picture, furthest back first.</summary>
 	private protected List<Thing> Standing(Ways ways)
@@ -1028,7 +1029,7 @@ public abstract partial class TileDrawing
 			things.Add(new(what, VariantOf(what.Spec.Variants, what.Spec.Kinds, what.Spec.Clump, code, number, (bx, by), TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number)),
 				bx + Stray(what, ox, oy, 0), by + Stray(what, ox, oy, 1),
 				// Neighbours move one after another, as wind goes through them.
-				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4)));
+				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4), HeightAt(x, y)));
 	}
 
 	/// <summary>What a place is, or -1 for one that an item stands on or that is drawn as ground alone.</summary>

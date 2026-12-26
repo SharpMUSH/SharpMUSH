@@ -38,8 +38,12 @@ public abstract partial class TileDrawing
 	/// <summary>How dark the shadow of a cliff is on each pixel, 0 to 1. Empty when all the ground is level.</summary>
 	private protected float[] _dusk = [];
 
-	/// <summary>How high the ground a thing stands on is. Its foot is on the row above its position.</summary>
-	private int HeightUnder(Thing thing) => _grid.Lowest + (_tall?[Math.Clamp(thing.Y - 1 - _y0, 0, _h - 1) * _w + Math.Clamp(thing.X - _x0, 0, _w - 1)] ?? 0);
+	/// <summary>How high the ground a thing stands on is: that of the place its foot is on, or past the end of the land that of the place it belongs to.</summary>
+	private int HeightUnder(Thing thing)
+	{
+		var (x, y) = _lattice.At(thing.X, thing.Y - 1);
+		return _grid.Lowest + (_grid[x, y] >= 0 ? HeightAt(x, y) : thing.Height);
+	}
 
 	private int HeightAt(int x, int y) => _grid.Heights.GetValueOrDefault((x, y));
 
