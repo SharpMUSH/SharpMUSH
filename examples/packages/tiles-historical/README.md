@@ -200,21 +200,29 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `hangar` | workshop, hangar, airport, works, factory |
 | `rock` | mountain, mountains, peak, rock |
 | `monastery` | temple, castle, monastery, abbey |
-| `observatory` | library, observatory, dome, laboratory |
+| `observatory` | observatory, dome, laboratory |
 | `paving` | paving, plaza, square, street, market, floor |
-| `city` | city, town, home, house, shop, inn, tavern, hotel |
+| `city` | city, town, home, house |
 | `chapel` | chapel, church, shrine |
 | `tower` | tower, spire, monument, landmark |
 | `dock` | harbour, dock, port, pier, station, mast |
 | `ship` | ship, ships, airship, zeppelin |
 | `balloon` | balloon, balloons, island, islands, islet |
 | `plane` | plane, planes, biplane, aircraft |
-| `cable` | cable, rail, railway, train, tram |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `cable` | cable, rail, railway, train, tram |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

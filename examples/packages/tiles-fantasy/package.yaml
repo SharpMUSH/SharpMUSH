@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.11.0
+version: 1.12.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -250,10 +250,16 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/overworld/blooms.png, variants: 15, kinds: 5, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/overworld/bush.png, variants: 10, kinds: 5, category: plants, frames: 4, chance: 0.85, stray: 7, shadow: cast } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/overworld/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 6 } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/overworld/library.png, shadow: cast, depth: tiles/overworld/library-depth.png, light: [[0, -8, 34]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/overworld/barracks.png, shadow: cast, depth: tiles/overworld/barracks-depth.png, light: [[0, -6, 34]] } ] }
+      - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/overworld/tower.png, shadow: cast, depth: tiles/overworld/tower-depth.png, light: [[0, -45, 24]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/overworld/stable.png, shadow: cast, depth: tiles/overworld/stable-depth.png, light: [[0, -4, 20]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/overworld/prison.png, shadow: cast, depth: tiles/overworld/prison-depth.png, light: [[0, -8, 22]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/overworld/castle.png, shadow: cast, depth: tiles/overworld/castle-depth.png, light: [[0, -10, 44]] } ] }
     ways:
       - id: road
         types: [road, path, trail]
-        joins: [village, paving]
+        joins: [village, paving, library, barracks, tower, stable, prison, castle]
         tiles: tiles/overworld/road.png
         rim: tiles/overworld/road-rim.png
         width: 8
@@ -268,7 +274,7 @@ tile_maps:
       - id: bridge
         types: [road, path, trail]
         over: [water]
-        joins: [village, paving]
+        joins: [village, paving, library, barracks, tower, stable, prison, castle]
         tiles: tiles/overworld/bridge.png
         rim: tiles/overworld/bridge-rim.png
         width: 8
@@ -280,8 +286,8 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
-      merge: [temple, church, chapel, hall]
-      buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse]
+      merge: [temple, church, chapel, hall, shrine, library, barracks, castle, fort, prison, stable]
+      buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse, library, barracks, tower, stable, prison, castle]
       land: [hills]
       houses: [cottages]
       gardens: [vegetables, wheat]
@@ -896,27 +902,35 @@ tile_maps:
       - { id: nest, types: [nest, lair, den, eyrie], category: objects, tags: [danger], on: grass, cover: [ { file: tiles/skylands/nest.png, depth: tiles/skylands/nest-depth.png, shadow: cast } ] }
       - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone], tiles: tiles/skylands/rock.png, texture: true, bank: tiles/skylands/hang-stone.png, cliff: tiles/skylands/cliff.png, scatter: [ { file: tiles/skylands/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/skylands/peaks.png, stray: 10, depth: tiles/skylands/peaks-depth.png, variants: 8, shadow: cast, group: true, soft: 25 }, { file: tiles/skylands/crags.png, stray: 9, depth: tiles/skylands/crags-depth.png, variants: 8, shadow: cast, between: true, soft: 25 } ] }
       - { id: paving, types: [paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/skylands/paving.png, texture: true, straight: true, bank: tiles/skylands/hang-marble.png, cliff: tiles/skylands/kerb.png, rim: tiles/skylands/kerb.png }
-      - { id: city, types: [city, town, home, house, shop, inn, tavern], category: homes, tags: [city], on: paving, cover: [ { file: tiles/skylands/homes.png, depth: tiles/skylands/homes-depth.png, variants: 15, shadow: cast, light: [[0, -6, 44]] } ] }
-      - { id: tower, types: [tower, spire, library, wizard], category: buildings, tags: [magic, stone], on: paving, cover: [ { file: tiles/skylands/spire.png, depth: tiles/skylands/spire-depth.png, shadow: cast, light: [[0, -28, 60]] } ] }
+      - { id: city, types: [city, town, home, house], category: homes, tags: [city], on: paving, cover: [ { file: tiles/skylands/homes.png, depth: tiles/skylands/homes-depth.png, variants: 15, shadow: cast, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire, wizard], category: buildings, tags: [magic, stone], on: paving, cover: [ { file: tiles/skylands/spire.png, depth: tiles/skylands/spire-depth.png, shadow: cast, light: [[0, -28, 60]] } ] }
       - { id: temple, types: [temple, shrine, church, oracle], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/skylands/great-temple.png, depth: tiles/skylands/great-temple-depth.png, landmark: true, shadow: cast, light: [[0, -14, 80]] }, { file: tiles/skylands/temple.png, depth: tiles/skylands/temple-depth.png, shadow: cast, light: [[0, -8, 50]] } ] }
-      - { id: castle, types: [castle, fort, keep, palace, hall], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/skylands/castle.png, depth: tiles/skylands/castle-depth.png, landmark: true, shadow: cast, light: [[0, -12, 80], [-30, -16, 50], [30, -16, 50]] }, { file: tiles/skylands/keep.png, depth: tiles/skylands/keep-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
+      - { id: castle, types: [castle, fort, keep, palace], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/skylands/castle.png, depth: tiles/skylands/castle-depth.png, landmark: true, shadow: cast, light: [[0, -12, 80], [-30, -16, 50], [30, -16, 50]] }, { file: tiles/skylands/keep.png, depth: tiles/skylands/keep-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
       - { id: gate, types: [gate, portal, door, rift], category: objects, tags: [entrance, magic], on: paving, cover: [ { file: tiles/skylands/ring.png, depth: tiles/skylands/ring-depth.png, frames: 4, shadow: cast, light: [[0, -20, 60]], flame: { colour: "#8ad8ff", strength: 60, flicker: 10 } } ] }
       - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air, magic], on: sky, cover: [ { file: tiles/skylands/island.png, depth: tiles/skylands/island-depth.png, landmark: true }, { file: tiles/skylands/islet.png, depth: tiles/skylands/islet-depth.png, variants: 2 } ] }
       - { id: ship, types: [harbour, port, dock, ship, ships, airship, boat], category: vehicles, tags: [air, wooden], on: sky, cover: [ { file: tiles/skylands/ship.png, depth: tiles/skylands/ship-depth.png, frames: 2, landmark: true, light: [[-24, -34, 40]] }, { file: tiles/skylands/sloop.png, depth: tiles/skylands/sloop-depth.png } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/skylands/blooms.png, variants: 18, kinds: 6, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/skylands/bush.png, variants: 10, kinds: 5, depth: tiles/skylands/bush-depth.png, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/skylands/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/skylands/inn.png, shadow: cast, depth: tiles/skylands/inn-depth.png, light: [[0, -6, 48]] } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/skylands/shop.png, shadow: cast, depth: tiles/skylands/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/skylands/smithy.png, shadow: cast, depth: tiles/skylands/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#f0ecf0", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/skylands/library.png, shadow: cast, depth: tiles/skylands/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, town-hall, manor], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/skylands/hall.png, shadow: cast, depth: tiles/skylands/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/skylands/barracks.png, shadow: cast, depth: tiles/skylands/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/skylands/stable.png, shadow: cast, depth: tiles/skylands/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/skylands/prison.png, shadow: cast, depth: tiles/skylands/prison-depth.png, light: [[0, -8, 30]] } ] }
     ways:
       - { id: rainbow, types: [rainbow], joins: [paving, city, temple, castle, gate, village, tower], tiles: tiles/skylands/rainbow.png, rim: tiles/skylands/rainbow-rim.png, width: 18, turn: true }
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, temple, castle, gate, tower, mill, nest], tiles: tiles/skylands/road.png, rim: tiles/skylands/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/skylands/road.png, rim: tiles/skylands/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [sky, cloud]
-      merge: [temple, church, library, hall, castle, fort]
-      buildings: [village, mill, nest, tower, city, temple, castle, gate]
+      merge: [temple, church, library, hall, castle, fort, shrine, barracks, prison, stable]
+      buildings: [village, mill, nest, tower, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison]
       land: [hills]
       houses: [homes]
       afloat: [sloop]

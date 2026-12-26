@@ -151,17 +151,26 @@ On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope br
 | `rock` | mountain, mountains, peak, rock |
 | `volcano` | lava, volcano, crater |
 | `paving` | paving, plaza, square, floor |
-| `temple` | temple, ruins, ruin, dungeon, castle, pyramid |
+| `temple` | temple, ruins, ruin, dungeon, pyramid |
 | `idol` | shrine, idol, statue, altar |
 | `boards` | harbour, dock, port, pier, market, street, boardwalk |
-| `shanty` | city, town, home, house, shop, inn, tavern, shanty |
+| `shanty` | city, town, home, house, shanty |
 | `island` | island, islands, floating, islet |
 | `ship` | ship, ships, airship, boat, pirate, pirates |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

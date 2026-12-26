@@ -210,20 +210,31 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `grating` | mine, grating, factory, works, refinery |
 | `deck` | paving, plaza, square, street, market, floor, deck, platform |
 | `homes` | village, hamlet, settlement, home, house, colony, habitat |
-| `city` | city, town, shop, inn, tavern, office |
-| `capital` | hall, palace, temple, castle, tower, capital, headquarters |
+| `city` | city, town, office |
+| `capital` | capital, headquarters |
 | `biodome` | farm, biodome, dome, greenhouse, hydroponics |
 | `pad` | harbour, port, dock, pad, landing, spaceport, airport |
 | `dish` | dish, antenna, radio, sensor, observatory |
 | `reactor` | reactor, generator, power, portal, gate |
 | `aerostat` | aerostat, balloon, island, islands, islet, station |
 | `ship` | ship, ships, shuttle, skiff, airship |
-| `tube` | tube, rail, railway, train, tram |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `temple` | temple, church, shrine, chapel |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `tube` | tube, rail, railway, train, tram |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

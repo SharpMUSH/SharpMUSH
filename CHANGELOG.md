@@ -149,7 +149,9 @@ Two version numbers matter:
   Painted Land, Blossom Valley, Gothic Moor, Middle Sea, Far Shores and Steamworks each have pictures of their own for
   an inn, a shop, a smithy, a temple, a library, a hall, a castle, barracks, a tower, a stable and a prison.
   Wasteland, Lost Jungle, Frontier, Front Line, City and Neon City have most of these buildings too, each in its own style.
+  So do Storm Sky, Sky Isles, Skylands, Air Age, Cloud Colony and Skyline, and Overworld has all eleven.
   A high-rise never stands right in front of the building of a room.
+  A room's tall tower, such as Overworld's lighthouse, stands between two streets too.
   The plain houses of a town stand a little off the straight line, each its own way.
   Manor House draws a door for each exit, windows to the garden, and garden paths that lead to the doors, level with its hallways.
   Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of

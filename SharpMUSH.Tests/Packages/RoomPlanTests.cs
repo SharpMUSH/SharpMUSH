@@ -194,6 +194,18 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ATallTowerStandsBetweenTheStreets()
+	{
+		// Nearly five tiles high, which is more than the three places between two streets.
+		var yaml = TileMapFixture.RoomsSet().Replace("    ways:", "      - { id: tower, types: [tower], on: grass, cover: [ { file: t/tower.png } ] }\n    ways:").Replace("buildings: [", "buildings: [tower, ");
+		var map = Map([.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 4) select (x, y, 0, (x, y) == (1, 1) ? "tower" : (string?)null)],
+			[.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 3) select (y * 4 + x, y * 4 + x + 1), .. Enumerable.Range(0, 12).Select(at => (at, at + 4))]);
+		var places = Places(Plan(await TileMapFixture.CompiledAsync(yaml, ("t/tower.png", TileMapFixture.Png(16, 79, (_, _) => TileMapFixture.House))), map));
+
+		await Assert.That(places.Count(place => place.Tile?.Contains("tower") is true)).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task HomesJoinedToATownBelongToIt()
 	{
 		var set = await SetAsync();

@@ -759,10 +759,13 @@ public sealed class RoomPlan
 		}
 	}
 
-	/// <summary>The places a picture takes up: those its foot is on, and those its front hides.</summary>
+	/// <summary>
+	/// The places a picture takes up: those its foot is on, and those its front hides. Never deeper than the three places between
+	/// two streets, so that the tallest tower still finds a place among them.
+	/// </summary>
 	private static IEnumerable<(int X, int Y)> Footprint(int x, int y, Standing picture)
 	{
-		var (half, deep) = picture.Wide > Narrow ? (1, picture.Tall > 2.6 ? 3 : 2) : (0, 1 + Hidden(picture.Tall));
+		var (half, deep) = picture.Wide > Narrow ? (1, picture.Tall > 2.6 ? 3 : 2) : (0, Math.Min(1 + Hidden(picture.Tall), Spacing - 1));
 		for (var dy = 0; dy < deep; dy++)
 			for (var dx = -half; dx <= half; dx++) yield return (x + dx, y + dy);
 	}
