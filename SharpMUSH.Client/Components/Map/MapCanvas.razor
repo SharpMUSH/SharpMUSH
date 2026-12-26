@@ -27,7 +27,7 @@
         {
             @foreach (var floor in Enumerable.Reverse(_under))
             {
-                <MapPictures @key="floor.Pictures.Level" Under="floor.Depth" Layout="Layout" Pictures="floor.Pictures" Palette="floor.Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
+                <MapPictures @key="floor.Pictures.Level" Under="true" Layout="Layout" Pictures="floor.Pictures" Palette="floor.Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
             }
             <MapPictures Layout="Layout" Pictures="Pictures!" Palette="Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
         }
@@ -664,7 +664,7 @@
     private IReadOnlySet<string> _pictured = new HashSet<string>();
 
     /// <summary>The floors that show through the level's empty places, in their colours, the nearest first. Weather and creatures are drawn on the level itself alone.</summary>
-    private readonly List<(MapPicturesDto Pictures, MapPaletteDto Palette, int Depth)> _under = [];
+    private readonly List<(MapPicturesDto Pictures, MapPaletteDto Palette)> _under = [];
 
     /// <summary>The pictures that draw rooms and the streets between them, by column and row. A large map has them only around the view.</summary>
     private HashSet<(int X, int Y)> _town = [];
@@ -840,7 +840,7 @@
         _pictured = (_places.Count > 0 || _town.Count > 0) && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
         _under.Clear();
         for (var floor = Pictures is { Under: { } first } over && over.Level == Level ? first : null; floor is not null; floor = floor.Under)
-            _under.Add((floor with { Effects = null }, MapNight.Shown(floor), _under.Count + 1));
+            _under.Add((floor with { Effects = null }, MapNight.Shown(floor)));
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
             .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));

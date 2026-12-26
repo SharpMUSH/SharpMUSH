@@ -660,6 +660,20 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task OnlyTheFillAroundTheRoomsOfACellarIsRock()
+	{
+		var set = await FloorsAsync();
+		var map = Map([(0, 0, 0, null), (0, 0, -1, null), (1, 0, -1, null)], (0, 1), (1, 2));
+		var (cellar, ground) = (Plan(set, map, -1), Plan(set, map));
+
+		await Assert.That(cellar.IsRock(0, 0)).IsFalse().Because("a room");
+		await Assert.That(cellar.IsRock(2, 0)).IsFalse().Because("the way between two rooms");
+		await Assert.That(cellar.IsRock(-2, 0)).IsFalse().Because("the wall of a room");
+		await Assert.That((cellar.IsRock(-3, 0), cellar.At(-3, 0)?.Type)).IsEqualTo((true, "water"));
+		await Assert.That(ground.IsRock(-3, 0)).IsFalse().Because("the land around the house");
+	}
+
+	[Test]
 	public async Task TheOuterWallOfAnUpperFloorHasWindowsOverTheEmptyPlaces()
 	{
 		var plan = Plan(await FloorsAsync(", windows: [house]"), Map([(0, 0, 0, null), (0, 0, 1, null)], (0, 1)), 1);

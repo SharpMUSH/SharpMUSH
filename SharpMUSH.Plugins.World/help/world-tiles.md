@@ -219,10 +219,10 @@ See also: [world tiles floors]
 
 A floor is a level of a map. Where an upper floor has no rooms, it is transparent:
 
-- The flat map, the Map card and `mapimage()` show the floor under it there, darker. Up to three lower floors show, each darker than the one above it.
+- The flat map, the Map card and `mapimage()` show the floor under it there. Up to three lower floors show.
 - The 3D and 2.5D views draw every level, so the lower ones show around and between the rooms.
 
-On a map of rooms, the ground floor is level 0, or the lowest level when that is above 0. If a level under 0 has an outdoor room in an indoor tile set, such as a garden, that level is the ground floor. It has the land of its tile set around it. Under it, the rooms of `manor-house`, `station`, `cavern` and `dungeon` are in solid rock or wall.
+On a map of rooms, the ground floor is level 0, or the lowest level when that is above 0. If a level under 0 has an outdoor room in an indoor tile set, such as a garden, that level is the ground floor. It has the land of its tile set around it. Under it, the rooms of `manor-house`, `station`, `cavern` and `dungeon` are in solid rock or wall. The 3D and 2.5D views leave that rock out, so that it does not darken the ground floor.
 
 On a painted map, every level above 0 is transparent where nothing is painted. An `edge` effect puts ground there: see [world tile edge].
 

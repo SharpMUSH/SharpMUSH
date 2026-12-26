@@ -95,9 +95,6 @@ public sealed partial class MapPictureService
 		}
 	}
 
-	/// <summary>How much of its light a floor keeps when it is seen through the one above it. The World map's flat view has the same number (<c>MapCanvas.razor.css</c>).</summary>
-	private const double UnderLight = 0.55;
-
 	/// <summary>A floor under the one a picture is of, in its colours.</summary>
 	/// <param name="Contents">Everything that decides how it comes out.</param>
 	/// <param name="Frame">Draws one of its frames; a number past the last starts over.</param>
@@ -180,7 +177,7 @@ public sealed partial class MapPictureService
 
 	/// <summary>
 	/// One frame of a drawn rectangle in its colours. The <paramref name="unseen"/> places are left empty, and so is what is past
-	/// <paramref name="fill"/>. The floor <paramref name="under"/> it shows through the empty ones, darker.
+	/// <paramref name="fill"/>. The floor <paramref name="under"/> it shows through the empty ones, in its own colours.
 	/// </summary>
 	private static TilePicture Framed(TilePicture drawn, int frame, Area area, TileSet set, MapPaletteDto palette, TileLattice lattice, IReadOnlySet<(int X, int Y)> unseen, Fill? fill, Floor? under)
 	{
@@ -194,9 +191,7 @@ public sealed partial class MapPictureService
 			var colour = picture.Pixels.AsSpan(pixel * 4, 4);
 			if (unseen.Count > 0 && unseen.Contains(lattice.At(x, y)) || fill?.Holds(x, y) == false) colour.Clear();
 			if (colour[3] > 0 || beneath is null) continue;
-			var seen = beneath.AsSpan(pixel * 4, 4);
-			for (var channel = 0; channel < 3; channel++) colour[channel] = (byte)(seen[channel] * UnderLight);
-			colour[3] = seen[3];
+			beneath.AsSpan(pixel * 4, 4).CopyTo(colour);
 		}
 
 		return picture;

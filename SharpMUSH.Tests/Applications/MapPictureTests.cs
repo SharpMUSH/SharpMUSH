@@ -280,7 +280,7 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
-	public async Task APictureOfAFloorShowsTheOneUnderItDarker()
+	public async Task APictureOfAFloorShowsTheOneUnderItInItsOwnColours()
 	{
 		var scene = await SceneAsync();
 		scene.Land.Upper = 2;
@@ -294,7 +294,7 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That((upper.Width, upper.Height)).IsEqualTo((ground.Width, ground.Height));
 		await Assert.That((int)upper.Pixels[at + 3]).IsEqualTo(255);
 		for (var channel = 0; channel < 3; channel++)
-			await Assert.That((double)upper.Pixels[at + channel]).IsEqualTo(ground.Pixels[at + channel] * 0.55).Within(6);
+			await Assert.That((int)upper.Pixels[at + channel]).IsEqualTo(ground.Pixels[at + channel]).Within(6);
 	}
 
 	[Test]

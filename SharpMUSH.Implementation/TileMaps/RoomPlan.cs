@@ -620,6 +620,12 @@ public sealed class RoomPlan
 		return Raised ? null : _level < _building.Ground ? _spec.Around[0] : _spec.Around[^1];
 	}
 
+	/// <summary>Whether the level is an indoor one under the ground floor.</summary>
+	public bool IsBuried => _spec.Indoors && _level < _building.Ground;
+
+	/// <summary>Whether a place is only the rock or wall that fills an indoor level under the ground floor, away from its rooms, corridors and paths.</summary>
+	public bool IsRock(int x, int y) => IsBuried && !_paths.Contains((x, y)) && Floor(x, y) is null && !InBuilding(x, y);
+
 	/// <summary>Whether a place is in an indoor room or a corridor, or in the wall around one.</summary>
 	private bool InBuilding(int x, int y)
 	{
@@ -1114,6 +1120,12 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 
 	/// <inheritdoc cref="RoomPlan.Cleared"/>
 	public bool Cleared(int x, int y) => _plan?.Cleared(x, y) ?? false;
+
+	/// <inheritdoc cref="RoomPlan.IsBuried"/>
+	public bool IsBuried => _plan?.IsBuried ?? false;
+
+	/// <inheritdoc cref="RoomPlan.IsRock"/>
+	public bool IsRock(int x, int y) => _plan?.IsRock(x, y) ?? false;
 
 	/// <inheritdoc cref="RoomPlan.Stairs"/>
 	public IReadOnlyList<RoomPlan.Stair> Stairs => _plan?.Stairs ?? [];

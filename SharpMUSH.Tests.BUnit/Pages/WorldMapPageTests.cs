@@ -1451,7 +1451,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		var canvases = cut.FindAll("canvas.map-pictures");
 
-		await Assert.That(canvases.Select(canvas => canvas.GetAttribute("style") ?? "")).IsEquivalentTo(["--under: 2;", "--under: 1;", ""], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("the lowest is drawn first");
+		await Assert.That(cut.FindComponents<MapPictures>().Select(floor => (floor.Instance.Pictures.Level, floor.Instance.Under))).IsEquivalentTo([(-2, true), (-1, true), (0, false)], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("the lowest is drawn first");
 		await Assert.That(canvases).All(canvas => canvas.GetAttribute("aria-hidden") == "true");
 	}
 

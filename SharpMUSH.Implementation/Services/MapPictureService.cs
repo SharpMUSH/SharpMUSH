@@ -124,7 +124,9 @@ public sealed partial class MapPictureService(
 		var rooms = map.Land.Source as RoomMapSource;
 		window = rooms?.Whole(window) ?? window;
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
-		var edge = map.TriedEdge is not { } tried ? EdgeOf(map, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
+		// Where every level is drawn, the rock around the rooms of a cellar would show through the ground floor as a dark square.
+		var hollow = apart && rooms is { IsBuried: true };
+		var edge = map.TriedEdge is not { } tried ? hollow ? MapEdge.Of(effects) : EdgeOf(map, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
@@ -135,7 +137,7 @@ public sealed partial class MapPictureService(
 		var things = new List<TileThing>();
 		var given = new Given();
 		// Nothing covers the unexplored land of a floor seen through another, so none is drawn there.
-		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct, onward: over == 0);
+		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct, hollow ? place => new(rooms!.IsRock(place.X, place.Y) ? null : place) : null, onward: over == 0);
 		var composed = lending.Set;
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{

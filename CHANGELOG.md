@@ -168,8 +168,8 @@ Two version numbers matter:
   are hidden until the changes are applied. See `help world tiles rooms`.
 - Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
   with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
-  transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, darker, and
-  the 3D view shows the levels below. Painted levels above 0 are transparent where nothing is painted. Rooms under the ground
+  transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, and the 3D
+  view shows the levels below. Painted levels above 0 are transparent where nothing is painted. Rooms under the ground
   floor are in solid rock or wall. All the sets that come with the World map have stairs except Star Map, where the
   button is in the corner of the room. A tile set names the pictures with `stairs_up` and `stairs_down` under
   `rooms:` (package format 1.34). See `help world tiles stairs`.

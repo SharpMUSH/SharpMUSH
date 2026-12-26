@@ -2,8 +2,3 @@
 	position: absolute;
 	pointer-events: none;
 }
-
-/* A floor seen through the one on show: each floor between keeps this much of its light, as in mapimage(). */
-.map-pictures--under {
-	filter: brightness(pow(0.55, var(--under)));
-}
