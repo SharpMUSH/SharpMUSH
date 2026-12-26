@@ -1406,10 +1406,14 @@
             </div>
             <div class="map-builder-row">
                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FormatPaint" Disabled="@(!PaintTypeValid || PaintTooLarge)" OnClick="PaintAsync">@Loc[_paintType.Trim().Length == 0 ? "NavMapWallsopen" : "NavMapPaint"]</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="() => OnChooseArea.InvokeAsync((_paintX, _paintY, _paintX2, _paintY2))">@Loc["NavMapCopyNumbers"]</MudButton>
             </div>
             </MapFold>
         </section>
     };
+
+    /// <summary>The places from one corner to the other are to be chosen, to copy, cut or erase them.</summary>
+    [Parameter] public EventCallback<(int X, int Y, int ToX, int ToY)> OnChooseArea { get; set; }
 
     private static readonly IReadOnlyList<MapDrawShape> PaintShapes = [MapDrawShape.Brush, MapDrawShape.Area, MapDrawShape.Fill];
     private static readonly IReadOnlyList<int> BrushSizes = [1, 3, 5, 9];

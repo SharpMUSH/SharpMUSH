@@ -12231,4 +12231,106 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>Nadaj miejscu {0} wysokość jego terenu</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Kopiowanie i wklejanie</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Wybierz kilka miejsc</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Kopiuj</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Wytnij</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Wklej</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Miejsca można wycinać i usuwać tylko wtedy, gdy zmiany dotyczą wszystkich rzeczywistości.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>To, co kopiujesz, pochodzi z innego rodzaju mapy, więc nie można tego tu wkleić.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Obróć lub odbij kopię</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Obróć w prawo</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Odbij od lewej do prawej</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Odbij z góry na dół</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Wklej w {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Przeciągnij ramkę wokół miejsc, które chcesz skopiować, wyciąć lub usunąć, albo kliknij jedno miejsce. Przytrzymaj Shift, aby dodać je do już wybranych. Delete je usuwa.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Kliknij mapę, aby wkleić. Kopia zastępuje miejsca pod nią. R obraca kopię, H i V ją odbijają, a Escape kończy.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Kliknij mapę, aby wkleić tam pokoje jako nowe pokoje. R obraca kopię, H i V ją odbijają, a Escape kończy.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Kliknij obraz, aby wkleić tam pokoje jako nowe pokoje. Escape kończy.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Kliknij tam, gdzie na mapie nie ma miejsc, aby wkleić kopię. R obraca kopię, H i V ją odbijają, a Escape kończy.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Wybrane miejsca: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Na mapie nie ma tam miejsc, więc nic nie jest wybrane.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Wybierz te miejsca</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Skopiowane miejsca: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Skopiowane pokoje: {0}. Kopia zawiera ich nazwy, rodzaje i znaki oraz wyjścia między nimi, ale nie zawiera opisów.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Wycięte miejsca: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Wklejone miejsca: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Wklejone nowe pokoje: {0}. Są wybrane, więc możesz je razem zmieniać.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Te miejsca są już takie same jak kopia, więc nic się nie zmieniło.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Część kopii znalazłaby się poza wczytaną częścią mapy, więc nic nie wklejono. Oddal lub przesuń mapę, aż cała kopia zmieści się w widoku.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>Na mapie jest już miejsce pod kopią, więc nic nie wklejono.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Inny pokój stoi na drodze, więc nic nie wklejono.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Naraz można skopiować najwyżej {0} miejsc, więc nic nie skopiowano.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Naraz można skopiować najwyżej {0} pokoi, więc nic nie skopiowano.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Wklej miejsca: {0}</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Skopiowane miejsca: {0}. Kopia nie zawiera pokoi stojących na nich, kluczy do zamkniętych drzwi ani tego, co ustawia tylko softcode.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Wycięte miejsca: {0}. Kopia nie zawiera pokoi stojących na nich, kluczy do zamkniętych drzwi ani tego, co ustawia tylko softcode.</value>
+  </data>
 </root>

@@ -76,6 +76,9 @@ Two version numbers matter:
   different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
   Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with
   `kinds:`, `clump:` and `scatter:`, and a pixel set can have 127 colours instead of 120 (package format 1.34).
+- The furniture of a tile set can stand along the back wall of a room (`stands: wall`) or apart (`stands: apart`), so that
+  rooms keep open floor for people (package format 1.34).
+- On tile maps a road goes straight through a gate, or any other picture it leads to from both sides, with no gap in the middle.
 - Tile maps draw water under bridges, roads several places wide, and rivers that turn at a corner. Edit map has **Ground
   under it** for a place with a road, a bridge or a picture; it is the `ground` of the place's `render` data. A tile set
   can say which grounds meet without an edge between them (`joins:`), which edge a ground has towards another (`edges:`),
@@ -104,9 +107,10 @@ Two version numbers matter:
   `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit
   map has all of this too. See `help world explored`.
 - Maps with a tile set show how high the ground is. Where two places have different heights, the set draws a cliff between
-  them and a shadow beside it, and the 3D view raises the ground with everything that stands on it. A place can have a
-  height of its own, for a road that climbs a hill or a single rock: set Ground height under Selection in Edit map, or
-  `height` in the `render` data of the place. It also counts for what people can see. See `help world tile heights`.
+  them and a shadow beside it, and the 3D view raises the ground with everything that stands on it. Roads slope from one
+  height to the next, with a gap in the cliff, on square and hex maps. A place can have a height of its own, for a road on
+  a hill or a single rock: set Ground height under Selection in Edit map, or `height` in the `render` data of the place.
+  Copy and paste in Edit map keep it. It also counts for what people can see. See `help world tile heights`.
 - Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
   default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
   `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from
@@ -201,6 +205,11 @@ Two version numbers matter:
   without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. Edit map lists
   them first, then the words of the map's own tile set, and says what a word is drawn as when the set has no picture for it.
   See `help world standard types`.
+- Edit map can copy, cut and paste. On a painted map a copy has the places with their names, items and walls; on a map of joined
+  places, the places and the ways between them; on a map of rooms, new rooms with the same names, terrain, signs and exits.
+  While you paste, the map shows where the copy will go, and buttons or the keys R, H and V turn and flip it: exits named
+  for a direction, such as `North;n`, get the name of the direction they then lead in. A copy can be pasted on another map of
+  the same kind. Ctrl+C, Ctrl+X and Ctrl+V work too. Rooms copied do not bring their descriptions.
 
 ### Changed
 

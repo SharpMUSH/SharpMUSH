@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
 import { STEP, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { groundAt, slopesOver } from '../../SharpMUSH.Plugins.Map3D/js/slopes.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -166,4 +167,49 @@ test('a colour whose hues lie either side of 0 is not split', () => {
     const mixed = Array.from({ length: 40 }, (_, i) => pink(i)).flat();
     const hue = Number(/ ([\d.]+)\)$/.exec(pictureColour(mixed))[1]);
     assert.ok(hue < 20 || hue > 340, `${hue} is not pink`);
+});
+
+/** The height of the ground of a place at a point, with the numbers of the slopes on the map and how high each place is. */
+const ground = (kind, numbers, lift) => {
+    const over = slopesOver(kind, numbers);
+    return (place, x, z) => over.has(place.join()) ? groundAt(over.get(place.join()), place, lift, x, z) : lift(...place);
+};
+
+test('a road climbs from the low place to the edge of the high one, and the ground beside it is level again further out', () => {
+    for (const [kind, reach] of [['square', 0.5], ['hex', 0.43], ['pointy-hex', 0.43]]) {
+        const at = ground(kind, [0, 0, 0, 1, -1, 2, 150, 0], (x, y) => y > 0 ? 4 : 0);
+        const [[x, z], [ex, ez]] = [placeCentre(kind, 0, 0), placeCentre(kind, 0, 1)], [dx, dz] = [ex - x, ez - z];
+        const on = (place, along, across = 0) => at(place, x + dx * along - dz * across, z + dz * along + dx * across);
+        near(on([0, 0], -0.5), 0);
+        near(on([0, 0], 0), 2);
+        near(on([0, 0], 0, 0.14), 2);
+        near(on([0, 0], 0.5), 4);
+        near(on([0, 1], 0.5), 4);
+        near(on([0, 1], 1), 4);
+        near(on([0, 0], 0, reach + 0.001), 0);
+        assert.ok(on([0, 0], 0, 0.3) > 0 && on([0, 0], 0, 0.3) < 2, 'the bank is between the road and the low ground');
+    }
+});
+
+test('ground beside a climbing road has no step but at a cliff, which is lower the nearer it is to the road', () => {
+    const cases = [
+        ['square', [0, 0, 0, 1, -3, 4, 150, 0], y => y > 0 ? 4 : 0],
+        ['square', [0, 0, 1, 1, 0, 2, 150, 0], y => y > 0 ? 4 : 0],
+        ['hex', [0, 0, 0, 1, -3, 4, 150, 0], y => y > 0 ? 4 : 0],
+        // Two lanes of a road that go up together.
+        ['hex', [0, 0, 0, 1, 0, 2, 150, 2, 1, 0, 0, 1, 0, 2, 150, 3, 1, 0, 1, 1, 0, 2, 150, 1], y => y > 0 ? 4 : 0],
+        ['pointy-hex', [0, 0, 0, 1, 0, 2, 150, 2, 1, 0, 0, 1, 0, 2, 150, 3, 1, 0, 1, 1, 0, 2, 150, 1], y => y > 0 ? 4 : 0],
+    ];
+    for (const [kind, numbers, tall] of cases) {
+        const lift = (_, y) => tall(y), at = ground(kind, numbers, lift);
+        for (let x = -1.5; x < 2.5; x += 0.0131) for (let z = -2; z < 3; z += 0.0127) {
+            const place = placeAt(kind, x, z), here = at(place, x, z);
+            assert.ok(here > -1e-3 && here < 4 + 1e-3, `${kind} is ${here} high at ${x},${z}`);
+            for (const [ox, oz] of [[x + 0.01, z], [x, z + 0.01]]) {
+                const other = placeAt(kind, ox, oz), there = at(other, ox, oz);
+                if (lift(...other) === lift(...place)) assert.ok(Math.abs(there - here) < 0.35, `${kind} goes from ${here} to ${there} at ${x},${z}`);
+                else assert.ok((there - here) * Math.sign(lift(...other) - lift(...place)) > -0.35, `the high side of the cliff is the higher at ${x},${z}`);
+            }
+        }
+    }
 });

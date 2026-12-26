@@ -156,4 +156,149 @@ public class TileHeightTests
 
 		await Assert.That(Draw(3).Pixels.AsSpan().SequenceEqual(Draw(0).Pixels)).IsFalse();
 	}
+
+	/// <summary>A network of roads over land of any height, with a bridge, villages and stretches several places wide.</summary>
+	private static string Travelled(int x, int y) => TileNoise.Mod(x, 5) == 0 || TileNoise.Mod(y, 6) < 2 && x > -3 || x == y || x == 1 - y ? "road" : (x, y) is ( < -3, 3) ? "water" : TileNoise.At(9, x, y, 2) % 9 == 0 ? "village" : "grass";
+
+	private static int Uneven(int x, int y) => TileNoise.At(3, TileNoise.Mod(x, 100) / 2, TileNoise.Mod(y, 100) / 2, 1) % 5 - 1;
+
+	/// <summary>The set of <see cref="WithCliffAsync"/> with roads that fill the ground between their lanes.</summary>
+	private static Task<TileSet> WithWideRoadsAsync() => TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }", "tiles: t/rock.png, cliff: t/cliff.png }")
+		.Replace("tiles: t/road.png, width: 8", "tiles: t/road.png, width: 8, wide: true"), ("t/cliff.png", TileMapFixture.Png(16, 6, (_, y) => y < 3 ? Edge : Foot)));
+
+	[Test]
+	[Arguments(MapSpaces.Square, false)]
+	[Arguments(MapSpaces.Hex, false)]
+	[Arguments(MapSpaces.PointyHex, false)]
+	[Arguments(MapSpaces.Square, true)]
+	[Arguments(MapSpaces.Hex, true)]
+	public async Task RoadsThatClimbGoOnFromOnePictureToTheNext(string space, bool apart)
+	{
+		var set = await WithWideRoadsAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		const int half = 160;
+		TileGrid Ground(int left, int top, int side) => Grid(set, lattice, left, top, side, side, Travelled, Uneven);
+		var whole = TileDrawing.Draw(set, lattice, Ground(-half, -half, 2 * half), 7, -half, -half, 2 * half, 2 * half, apart);
+		var all = TileDrawing.Slopes(set, lattice, Ground(-half, -half, 2 * half), 7, -half, -half, 2 * half, 2 * half).ToHashSet();
+		await Assert.That(all.Count).IsGreaterThan(50);
+
+		var differs = 0;
+		var listed = new HashSet<TileSlope>();
+		foreach (var (left, top) in new[] { (-half, -half), (0, -half), (-half, 0), (0, 0) })
+		{
+			var part = TileDrawing.Draw(set, lattice, Ground(left, top, half), 7, left, top, half, half, apart);
+			listed.UnionWith(TileDrawing.Slopes(set, lattice, Ground(left, top, half), 7, left, top, half, half));
+			for (var y = 0; y < half; y++)
+				if (!part.Pixels.AsSpan(y * part.Width * 4, half * 4).SequenceEqual(whole.Pixels.AsSpan(((y + top + half) * whole.Width + left + half) * 4, half * 4))) differs++;
+		}
+		await Assert.That(differs).IsEqualTo(0);
+		await Assert.That(listed).IsEquivalentTo(all).Because("the pictures on both sides of a border list the same slopes across it");
+	}
+
+	/// <summary>The slopes on a map of grass with roads at the places given, each with its height.</summary>
+	private static async Task<List<TileSlope>> SlopesAsync(string space, Func<int, int, int> heights, Func<int, int, string> land, Action<TileGrid>? change = null)
+	{
+		var set = await WithWideRoadsAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		var grid = Grid(set, lattice, -160, -160, 320, 320, land, heights);
+		change?.Invoke(grid);
+		return [.. TileDrawing.Slopes(set, lattice, grid, 1, -160, -160, 320, 320)];
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	[Arguments(MapSpaces.PointyHex)]
+	public async Task ARoadClimbsUpToTheHigherGroundFromEverySide(string space)
+	{
+		foreach (var (dx, dy) in TileLattice.For(space, 16)!.Around)
+		{
+			// A road straight through the middle, along one direction, that goes up at the step from (0, 0).
+			bool On(int x, int y) => x * dy == y * dx && (dx == 0 || x % dx == 0) && (dy == 0 || y % dy == 0);
+			int Along(int x, int y) => dx != 0 ? x / dx : y / dy;
+			async Task<TileSlope> OneAsync(int height) => (await SlopesAsync(space, (x, y) => On(x, y) && Along(x, y) > 0 ? height : 0, (x, y) => On(x, y) ? "road" : "grass")).Single();
+
+			foreach (var (height, long_) in new[] { (1, 1f), (2, 1f), (3, 2f), (50, 2f) })
+			{
+				var slope = await OneAsync(height);
+				var up = slope.From == (0, 0);
+				await Assert.That((up ? slope.To : slope.From, up ? slope.From : slope.To)).IsEqualTo(((dx, dy), (0, 0)));
+				await Assert.That(slope.Length).IsEqualTo(long_);
+				await Assert.That(up ? slope.Start + slope.Length : 1 - slope.Start).IsEqualTo(0.5f).Because($"it is at the top at the edge of the high ground, going {dx},{dy}");
+			}
+
+			// Down into a pit, the road is at the foot at the same distance on the lower side.
+			var down = await OneAsync(-3);
+			await Assert.That((down.From == (0, 0) ? down.Start : 1 - down.Start - down.Length, down.Length)).IsEqualTo((0.5f, 2f));
+		}
+	}
+
+	[Test]
+	public async Task ARoadThatBendsOrMeetsAnotherClimbsFromOneMiddleToTheNext()
+	{
+		static int East(int x, int y) => x > 0 ? 4 : 0;
+		async Task<(float, float)> AcrossAsync(Func<int, int, bool> road) =>
+			(await SlopesAsync(MapSpaces.Square, East, (x, y) => road(x, y) ? "road" : "grass")).Single(slope => slope is { From: (0, 0), To: (1, 0) }) is var slope ? (slope.Start, slope.Length) : default;
+
+		await Assert.That(await AcrossAsync((x, y) => y == 0)).IsEqualTo((-1.5f, 2f));
+		await Assert.That(await AcrossAsync((x, y) => y == 0 && x >= 0 || x == 0 && y > 0)).IsEqualTo((0f, 1f));
+		await Assert.That(await AcrossAsync((x, y) => y == 0 || x == -1)).IsEqualTo((-0.5f, 1f)).Because("one place before the crossing is left");
+		await Assert.That(await AcrossAsync((x, y) => y == 0 && x >= 0)).IsEqualTo((-0.5f, 1f)).Because("the road starts there");
+	}
+
+	[Test]
+	public async Task RoadsDownTwoSidesOfAValleyShareIt()
+	{
+		async Task<List<(float, float)>> ValleyAsync(int wide) => [.. (await SlopesAsync(MapSpaces.Square, (x, _) => x > 0 && x <= wide ? 0 : 9, (_, y) => y == 0 ? "road" : "grass")).OrderBy(slope => slope.From.X).Select(slope => (slope.Start, slope.Length))];
+
+		await Assert.That(await ValleyAsync(1)).IsEquivalentTo([(0f, 1f), (0f, 1f)]).Because("one place is too short for two slopes before the middle");
+		await Assert.That(await ValleyAsync(2)).IsEquivalentTo([(0.5f, 1f), (-0.5f, 1f)]);
+		await Assert.That(await ValleyAsync(4)).IsEquivalentTo([(0.5f, 2f), (-1.5f, 2f)]);
+	}
+
+	[Test]
+	public async Task WhatARoadLeadsToAndABridgeStayLevel()
+	{
+		var village = (await SlopesAsync(MapSpaces.Square, (x, _) => x > 0 ? 0 : 2, (x, y) => y != 0 ? "grass" : x == 1 ? "village" : "road")).Single(slope => slope.To == (1, 0));
+		await Assert.That((village.From, village.Start, village.Length)).IsEqualTo(((0, 0), -0.5f, 1f));
+
+		var bridge = (await SlopesAsync(MapSpaces.Square, (x, _) => x == 1 ? 0 : 2, (x, y) => y == 0 ? "road" : x == 1 ? "water" : "grass")).OrderBy(slope => slope.From.X).ToList();
+		await Assert.That(bridge.Select(slope => (slope.Start, slope.Length))).IsEquivalentTo([(-0.5f, 1f), (0.5f, 1f)]);
+	}
+
+	[Test]
+	public async Task NoRoadClimbsToUnexploredLandOrOnLevelGround()
+	{
+		static string Road(int x, int y) => y == 0 ? "road" : "grass";
+		await Assert.That((await SlopesAsync(MapSpaces.Square, (_, _) => 3, Road)).Count).IsEqualTo(0);
+		await Assert.That((await SlopesAsync(MapSpaces.Square, (x, _) => x > 0 ? 3 : 0, Road, grid => grid.Bare.Add((1, 0)))).Count).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task TheLanesOfAWideRoadClimbTogether()
+	{
+		var square = (await SlopesAsync(MapSpaces.Square, (_, y) => y > 0 ? 2 : 0, (x, _) => x is 0 or 1 ? "road" : "grass")).OrderBy(slope => slope.From.X).ToList();
+		await Assert.That(square.Select(slope => (slope.From.X, slope.Left, slope.Right))).IsEquivalentTo([(0, false, true), (1, true, false)]);
+		await Assert.That(square[0].At(0, 0.49f)).IsEqualTo(square[0].At(0, 0));
+
+		var hex = await SlopesAsync(MapSpaces.Hex, (_, y) => y > 0 ? 2 : 0, (x, _) => x is 0 or 1 ? "road" : "grass");
+		await Assert.That(hex.All(slope => (slope.Start, slope.Length) == (0, 1))).IsTrue();
+		await Assert.That(hex.Count(slope => slope.Left && slope.Right)).IsEqualTo(1).Because("the way from one lane to the other has road on both sides");
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	public async Task ACliffHasAGapWhereARoadGoesThroughItAndGetsLowerTowardsIt(string space)
+	{
+		var set = await WithCliffAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		TilePicture Draw(bool road) => TileDrawing.Draw(set, lattice, Grid(set, lattice, -64, -64, 128, 128, (x, _) => road && x == 0 ? "road" : "grass", (_, y) => y > 0 ? 6 : 0), 1, -64, -64, 128, 128);
+		var (through, closed) = (Draw(true), Draw(false));
+		int Rows(TilePicture picture, int x) => Enumerable.Range(0, 128).Count(y => Colour(set, picture, 64 + x, y) is Edge or Foot);
+
+		await Assert.That(Rows(closed, 0)).IsGreaterThan(3);
+		foreach (var x in new[] { -2, 0, 2 }) await Assert.That(Rows(through, x)).IsEqualTo(0).Because("the road goes on from the low ground to the high");
+		if (space == MapSpaces.Square) await Assert.That(Rows(through, 24)).IsEqualTo(Rows(closed, 24)).Because("the cliff is whole again a place further on");
+	}
 }

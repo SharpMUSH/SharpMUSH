@@ -1,0 +1,62 @@
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The buttons that copy and paste, in each bar of tools over the map while it is edited. While something is being pasted, they turn and flip
+   it too. *@
+<div class="map-tools-group" role="group" aria-label="@Loc["NavMapCopyTools"]">
+    @if (OnChoose.HasDelegate)
+    {
+        <MapToolButton Icon="@MapDrawIcons.Shape(MapDrawShape.Places)" Label="@Loc["NavMapCopyPlaces"]" Pressed="@(Tool.Shape == MapDrawShape.Places)" OnClick="OnChoose" />
+    }
+    <MapToolButton Icon="@Icons.Material.Outlined.ContentCopy" Label="@Loc["NavMapCopy"]" About="Ctrl+C" Disabled="@(!CanCopy)" OnClick="OnCopy" />
+    @if (OnCut.HasDelegate)
+    {
+        <MapToolButton Icon="@Icons.Material.Outlined.ContentCut" Label="@Loc["NavMapCut"]" About="@(CutProblem ?? "Ctrl+X")" Disabled="@(!CanCopy || CutProblem is not null)" OnClick="OnCut" />
+    }
+    <MapToolButton Icon="@Icons.Material.Outlined.ContentPaste" Label="@Loc["NavMapPaste"]" About="@(Tool.Copied is null || Fits ? "Ctrl+V" : Loc["NavMapPasteOther"].Value)" Pressed="Pasting" Disabled="@(!Fits)" OnClick="OnPaste" />
+</div>
+@if (Pasting && Tool.Copied is { Turns: true })
+{
+    <div class="map-tools-group" role="group" aria-label="@Loc["NavMapPasteTurns"]">
+        <MapToolButton Icon="@MapDrawIcons.Turn" Label="@Loc["NavMapPasteTurn"]" About="R" OnClick="() => OnTurn.InvokeAsync(MapTurn.Right)" />
+        <MapToolButton Icon="@MapDrawIcons.FlipAcross" Label="@Loc["NavMapPasteFlipAcross"]" About="H" OnClick="() => OnTurn.InvokeAsync(MapTurn.FlipAcross)" />
+        <MapToolButton Icon="@MapDrawIcons.FlipDown" Label="@Loc["NavMapPasteFlipDown"]" About="V" OnClick="() => OnTurn.InvokeAsync(MapTurn.FlipDown)" />
+    </div>
+}
+@if (Fits && At is var (x, y))
+{
+    <CapsuleButton OnClick="() => OnPasteAt.InvokeAsync((x, y))">@Loc["NavMapPasteAt", x, y]</CapsuleButton>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapDrawTool Tool { get; set; } = default!;
+
+    /// <summary>What can be pasted on the map on show (<see cref="MapStamp.Kind"/>).</summary>
+    [Parameter, EditorRequired] public string Kind { get; set; } = "";
+
+    /// <summary>Something that can be copied is chosen.</summary>
+    [Parameter] public bool CanCopy { get; set; }
+
+    /// <summary>Why nothing can be cut; null when it can.</summary>
+    [Parameter] public string? CutProblem { get; set; }
+
+    /// <summary>The place or cell chosen, on which the keyboard pastes; null for none.</summary>
+    [Parameter] public (double X, double Y)? At { get; set; }
+
+    /// <summary>Starts choosing places on the map, or stops. Without it there is no button for that: the bar has its own.</summary>
+    [Parameter] public EventCallback OnChoose { get; set; }
+    [Parameter] public EventCallback OnCopy { get; set; }
+
+    /// <summary>Without it nothing is cut on this map.</summary>
+    [Parameter] public EventCallback OnCut { get; set; }
+
+    /// <summary>Starts pasting on the map, or stops.</summary>
+    [Parameter] public EventCallback OnPaste { get; set; }
+    [Parameter] public EventCallback<(double X, double Y)> OnPasteAt { get; set; }
+
+    /// <summary>What is pasted is to be turned or flipped; the turn is for the space it is laid out in.</summary>
+    [Parameter] public EventCallback<Func<string, MapTurn>> OnTurn { get; set; }
+
+    private bool Pasting => Tool.Shape == MapDrawShape.Paste;
+
+    private bool Fits => Tool.Copied?.Kind == Kind;
+}

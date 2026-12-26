@@ -11,9 +11,9 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	private protected override TilePicture Run(bool apart)
 	{
 		Settle();
-		Raise();
-		var frames = new ushort[_set.Frames][];
 		var ways = new Ways(this);
+		Raise(ways);
+		var frames = new ushort[_set.Frames][];
 		var standing = Standing(ways);
 		var scattered = Scattered(ways);
 		var light = new byte[_width * _height];

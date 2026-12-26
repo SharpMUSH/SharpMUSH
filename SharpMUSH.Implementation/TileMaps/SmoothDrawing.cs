@@ -32,10 +32,10 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	private protected override TilePicture Run(bool apart)
 	{
 		Settle();
-		Raise();
+		var ways = new Ways(this);
+		Raise(ways);
 		_away = FromEdge();
 		Face();
-		var ways = new Ways(this);
 		var standing = Standing(ways);
 		var scattered = Scattered(ways);
 		var light = Light(standing);

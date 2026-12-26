@@ -162,13 +162,16 @@ public sealed class MapPictureTests : IDisposable
 			});
 		}
 
+		/// <summary>Whether a road goes from (10, 12) to (14, 12).</summary>
+		public bool Road { get; set; }
+
 		/// <summary>The height place (12, 12) has of its own.</summary>
 		public int? Raised { get; set; }
 
 		private MapCellsDto Whole(AnySharpObject viewer, MapWindow window) => new(window.Level, window.Left, window.Bottom, window.Right, window.Top,
 				[.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
 					from x in Enumerable.Range(window.Left, (int)window.Width)
-					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : (x, y) == (10, 10) && UnderRoad is not null ? "road" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null, Ground = (x, y) == (10, 10) ? UnderRoad : null, Height = (x, y) == (12, 12) ? Raised : null }], [], false);
+					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : (x, y) == (10, 10) && UnderRoad is not null || Road && y == 12 && x is >= 10 and <= 14 ? "road" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null, Ground = (x, y) == (10, 10) ? UnderRoad : null, Height = (x, y) == (12, 12) ? Raised : null }], [], false);
 	}
 
 	private sealed class Scene
@@ -730,6 +733,19 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(high.Standing!.Heights!.Distinct()).IsEquivalentTo([4]);
 		var flat = await AtAsync("0", apart: true);
 		await Assert.That((flat.Cliffs, flat.Standing!.Heights)).IsEqualTo((null, null));
+	}
+
+	[Test]
+	public async Task RoadsThatClimbAreListedForAViewThatRaisesTheGround()
+	{
+		var scene = await SceneAsync();
+		scene.Land.Road = true;
+		scene.Land.Raised = 3;
+
+		// From the start of the road to the top, and down again: from two places before the edge of the high one, and for two after it.
+		await Assert.That((await ListAsync(scene, scene.Builder, apart: true)).Cliffs!.Slopes!.Chunk(8).Select(slope => string.Join(' ', slope.Take(6).Append(slope[7]))))
+			.IsEquivalentTo(["11 12 12 12 -3 4 0", "12 12 13 12 1 4 0"]);
+		await Assert.That((await ListAsync(scene, scene.Builder)).Cliffs).IsNull().Because("the flat map has them in its pictures");
 	}
 
 	[Test]

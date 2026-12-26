@@ -156,7 +156,7 @@ else
         MapChangeKind.Place or MapChangeKind.Unplace or MapChangeKind.Size => "Places",
         MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
         MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
-        MapChangeKind.Paint or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceGround or MapChangeKind.PlaceHeight or MapChangeKind.PlaceRoom
+        MapChangeKind.Paint or MapChangeKind.Paste or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceGround or MapChangeKind.PlaceHeight or MapChangeKind.PlaceRoom
             or MapChangeKind.MovePlaces or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
         _ => "Map",
     };
@@ -185,6 +185,7 @@ else
         { Kind: MapChangeKind.RoomSign, Other.Length: 0 } => Loc["NavMapPlanClearRoomSign", change.Name],
         { Kind: MapChangeKind.Paint, Name.Length: 0 } => Loc["NavMapPlanErase", change.Other ?? ""],
         { Kind: MapChangeKind.NamePlace, Other: null } => Loc["NavMapPlanResetSetting", $"{Loc["NavMapPlaceName"].Value} ({change.Name})"],
+        { Kind: MapChangeKind.Paste } => Loc["NavMapPlanPaste", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],

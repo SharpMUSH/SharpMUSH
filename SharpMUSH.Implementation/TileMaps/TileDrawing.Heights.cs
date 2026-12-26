@@ -105,16 +105,20 @@ public abstract partial class TileDrawing
 	/// <summary>How far down the picture a cliff goes, in pixels, where the ground above it is <paramref name="higher"/> than that below.</summary>
 	private int Cliff(int higher) => Math.Max(2, (int)Math.Round(_side * (LeastCliff + (MostCliff - LeastCliff) * (higher - 1) / (higher - 1 + HalfCliff))));
 
+	/// <summary>How far down a cliff goes that starts at pixel <paramref name="edge"/> of the higher ground: less beside a road through it, and not at all on the road.</summary>
+	private int Cliff(int higher, int edge) => _gap.Length == 0 ? Cliff(higher) : (int)MathF.Round(Cliff(higher) * (1 - _gap[edge]));
+
 	private int Beside(int cliff) => Math.Max(1, (int)Math.Round(cliff * SideCliff));
 
 	/// <summary>
 	/// Works out the cliffs and their shadows. The cliff on the lower side of high ground faces the reader and hides part of the ground below
 	/// it. Those at its left and right are narrow, and behind it only a dark line shows.
 	/// </summary>
-	private protected void Raise()
+	private protected void Raise(Ways ways)
 	{
 		if (_tall is null) return;
 		(_cliff, _dusk) = (new int[_layer.Length], new float[_layer.Length]);
+		Slope(ways);
 		int[] heights = [.. _tall.Where((_, at) => _layer[at] >= 0).Distinct().Order()];
 		if (heights.Length < 2) return;
 		var line = Math.Max(1, _side / 16);
@@ -124,7 +128,7 @@ public abstract partial class TileDrawing
 		{
 			Along(x, _w, _h, (at, from, higher) =>
 			{
-				var cliff = Cliff(higher);
+				var cliff = Cliff(higher, at - from * _w);
 				if (from > cliff) return false;
 				if (_upright) _dusk[at] = CliffDusk * (1 - (float)from / cliff);
 				else _cliff[at] = Face(at - from * _w, _x0 + at % _w, from - 1, cliff);
@@ -132,7 +136,7 @@ public abstract partial class TileDrawing
 			});
 			Along(x + (_h - 1) * _w, -_w, _h, (at, from, _) =>
 			{
-				if (from > line || _upright || _cliff[at] != 0) return false;
+				if (from > line || _upright || _cliff[at] != 0 || _gap.Length > 0 && _gap[at + from * _w] > 0.5f) return false;
 				_dusk[at] = CliffDusk;
 				return true;
 			});
@@ -142,7 +146,8 @@ public abstract partial class TileDrawing
 		{
 			Along(y * _w, 1, _w, (at, from, higher) =>
 			{
-				var cliff = Cliff(higher);
+				var cliff = Cliff(higher, at - from);
+				if (cliff == 0) return false;
 				var wide = _upright ? 0 : Beside(cliff);
 				if (_cliff[at] != 0 || from > wide + cliff * CliffShadow) return false;
 				if (from <= wide) _cliff[at] = _set.Shaded(Face(at - from, _y0 + at / _w, from - 1, wide));
@@ -151,7 +156,9 @@ public abstract partial class TileDrawing
 			});
 			Along(y * _w + _w - 1, -1, _w, (at, from, higher) =>
 			{
-				var wide = Beside(Cliff(higher));
+				var cliff = Cliff(higher, at + from);
+				if (cliff == 0) return false;
+				var wide = Beside(cliff);
 				if (_upright || _cliff[at] != 0 || from > wide) return false;
 				_cliff[at] = Face(at + from, _y0 + at / _w, from - 1, wide);
 				return true;

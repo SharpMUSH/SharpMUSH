@@ -180,7 +180,15 @@ public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cut
 /// <summary>The sides of high ground, as strips that repeat from left to right.</summary>
 /// <param name="Address">Where the sheet with the strips is served; its pixels are as those of the pictures.</param>
 /// <param name="Types">The number in <paramref name="Cuts"/> of the strip under each terrain type.</param>
-public sealed record MapCliffsDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyDictionary<string, int> Types);
+public sealed record MapCliffsDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyDictionary<string, int> Types)
+{
+	/// <summary>
+	/// The roads that slope between two places of different heights, eight numbers for each: the x and y of both places; where it starts to climb or
+	/// go down and for how long, in halves of the way from the middle of the first place to that of the second, less than 0 for before the first; half
+	/// its width in thousandths of a tile; and where the same slope goes on beside it, 1 for the left, 2 for the right and 3 for both. Null when there are none.
+	/// </summary>
+	public IReadOnlyList<int>? Slopes { get; init; }
+}
 
 /// <summary>A picture on a sheet, in pixels: its variants are side by side from its corner, each with its frames below it.</summary>
 public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Frames)

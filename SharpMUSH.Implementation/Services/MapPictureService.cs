@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 5;
+	private const int DrawingVersion = 6;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -127,6 +127,7 @@ public sealed partial class MapPictureService(
 		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
 		var things = new List<TileThing>();
+		var slopes = new HashSet<TileSlope>();
 		var given = new Given();
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct);
 		var composed = lending.Set;
@@ -137,7 +138,12 @@ public sealed partial class MapPictureService(
 				if (fill?.Touches(x, y) == false || Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is not var (with, grid)) continue;
 				var recipe = new Recipe(with, lattice, grid, map.Seed, x, y, apart, fill);
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
-				if (apart) things.AddRange(TileDrawing.Things(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
+				if (apart)
+				{
+					things.AddRange(TileDrawing.Things(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
+					slopes.UnionWith(TileDrawing.Slopes(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side));
+				}
+
 				given.Add(recipe);
 			}
 		}
@@ -153,7 +159,7 @@ public sealed partial class MapPictureService(
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
-			Cliffs = apart && land is { Heights.Count: > 0 } ? Cliffs(set, places) : null,
+			Cliffs = apart && land is { Heights.Count: > 0 } ? Cliffs(set, places, slopes) : null,
 			EdgeHeight = fill?.Height ?? 0,
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
@@ -259,8 +265,12 @@ public sealed partial class MapPictureService(
 		};
 	}
 
-	private MapCliffsDto Cliffs(TileSet set, IReadOnlyList<EffectPlace> places) => new(Sheet(set, set.CliffSheet, "cliffs"), set.CliffSheet.Cuts,
-		places.DistinctBy(place => place.Type).ToDictionary(place => place.Type, place => set.CliffUnder(place.Code)));
+	private MapCliffsDto Cliffs(TileSet set, IReadOnlyList<EffectPlace> places, IReadOnlyCollection<TileSlope> slopes) => new(Sheet(set, set.CliffSheet, "cliffs"), set.CliffSheet.Cuts,
+		places.DistinctBy(place => place.Type).ToDictionary(place => place.Type, place => set.CliffUnder(place.Code)))
+	{
+		Slopes = slopes.Count == 0 ? null : [.. slopes.OrderBy(slope => (slope.From, slope.To)).SelectMany(slope =>
+			(int[])[slope.From.X, slope.From.Y, slope.To.X, slope.To.Y, (int)(2 * slope.Start), (int)(2 * slope.Length), (int)Math.Round(slope.Half * 1000), (slope.Left ? 1 : 0) + (slope.Right ? 2 : 0)])],
+	};
 
 	/// <summary>The address one of a set's sheets is served at.</summary>
 	private string Sheet(TileSet set, TileSheet sheet, string name) =>
@@ -487,7 +497,7 @@ public sealed partial class MapPictureService(
 		}
 
 		// The rest may hold the ground of the map's edge, and a view that covers them would show what stands on it.
-		foreach (var place in unknown) if (grid[place.X, place.Y] >= 0) grid.Bare.Add(place);
+		grid.Bare.UnionWith(unknown.Where(place => grid[place.X, place.Y] >= 0));
 	}
 
 	/// <summary>

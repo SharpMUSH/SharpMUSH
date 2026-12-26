@@ -161,7 +161,7 @@ layout(location=0) in vec3 p; layout(location=3) in vec4 lift; layout(location=4
 uniform mat4 view; uniform float y; uniform vec4 box; uniform float side; out vec2 at; out vec2 place;
 void main() {
 	place = lift.xz + p.xz * size.xz; at = (place - box.xy) / box.zw * side;
-	gl_Position = view * vec4(place.x, y + lift.y + 0.002, place.y, 1.0);
+	gl_Position = view * vec4(place.x, y + lift.y + p.y * size.y + 0.002, place.y, 1.0);
 }`;
 
 const CRISP = `
@@ -184,24 +184,25 @@ void main() {
 	pixel = vec4(layered(aired(c.rgb / c.a, on, soft), on, soft, lamp, 0.0), 1.0) * c.a * alpha;
 }`;
 
-// A side of high ground, in the strip its tile set has for cliffs: `foot` is its middle, `wall` its length, its height and the way it faces, `cut` the
-// strip on its sheet in pixels, and `grain` how many of those there are to a place.
+// A side of high ground, in the strip its tile set has for cliffs: `foot` is its middle, `wall` its length, its height at one end and the way it faces, `cut`
+// the strip on its sheet in pixels, and `grain` how many of those there are to a place. At the other end the foot is `foot.w` higher and the side `wall.w` higher.
 export const CLIFF = `#version 300 es
 layout(location=0) in vec3 p;
 layout(location=3) in vec4 foot; layout(location=4) in vec4 wall; layout(location=5) in vec4 cut;
-uniform mat4 view; uniform float y, grain; out vec2 along; flat out float tall, light; flat out vec4 part; flat out vec2 vFoot;
+uniform mat4 view; uniform float y, grain; out vec2 along; out float tall; flat out float light; flat out vec4 part; flat out vec2 vFoot;
 void main() {
 	float c = cos(wall.z), s = sin(wall.z), down = p.z + 0.5;
 	vec2 side = vec2(-s, c), at = foot.xz + side * p.x * wall.x;
-	along = vec2(dot(at, side), down * wall.y) * grain; tall = wall.y * grain; part = cut; vFoot = foot.xz * 16.0;
+	float end = p.x + 0.5, high = wall.y + wall.w * end;
+	along = vec2(dot(at, side), down * high) * grain; tall = high * grain; part = cut; vFoot = foot.xz * 16.0;
 	// The south side is lit, those to the east and north are not.
 	light = 0.8 + 0.2 * s - 0.08 * c;
-	gl_Position = view * vec4(at.x, y + foot.y + (1.0 - down) * wall.y, at.y, 1.0);
+	gl_Position = view * vec4(at.x, y + foot.y + foot.w * end + (1.0 - down) * high, at.y, 1.0);
 }`;
 
 // The top and the foot of the strip stay as they are, and its middle is repeated or left out to fit.
 export const cliffInk = air => `#version 300 es
-precision highp float; precision highp int; in vec2 along; flat in float tall, light; flat in vec4 part; flat in vec2 vFoot;
+precision highp float; precision highp int; in vec2 along; in float tall; flat in float light; flat in vec4 part; flat in vec2 vFoot;
 uniform sampler2D picture; uniform float alpha; out vec4 pixel;
 ${air}
 uniform float smoothed;

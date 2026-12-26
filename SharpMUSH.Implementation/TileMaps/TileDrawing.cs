@@ -570,6 +570,9 @@ public abstract partial class TileDrawing
 		private readonly List<(int X, int Y)> _owners = [];
 		private readonly int[] _owner = [];
 
+		/// <summary>The places that have a way with the step from each to a place it runs to.</summary>
+		private readonly HashSet<(int X, int Y, int StepX, int StepY)> _leads = [];
+
 		/// <summary>How far each pixel, padding included, is from the middle of a way; null when none is near.</summary>
 		public float[]? Distance { get; }
 
@@ -583,7 +586,9 @@ public abstract partial class TileDrawing
 		{
 			_d = d;
 			if (d._set.Ways.Count == 0) return;
-			var (left, bottom, right, top) = d._lattice.Box(d._x0 - 2 * d._side, d._y0 - 2 * d._side, d._w + 4 * d._side, d._h + 4 * d._side);
+			// Where a road climbs depends on the road a few places on.
+			var beyond = (d._grid.Heights.Count > 0 ? 3 + MostPlaces : 2) * d._side;
+			var (left, bottom, right, top) = d._lattice.Box(d._x0 - beyond, d._y0 - beyond, d._w + 2 * beyond, d._h + 2 * beyond);
 			for (var y = bottom; y <= top; y++)
 				for (var x = left; x <= right; x++)
 					if (Which(x, y) is >= 0 and var way) _drawn[(x, y)] = way;
@@ -745,6 +750,112 @@ public abstract partial class TileDrawing
 		/// <summary>The column of a strip that runs along an edge which faces <paramref name="across"/>, <paramref name="down"/>.</summary>
 		private int Along(float across, float down, int x, int y) => _d.Along(across, down, x, y);
 
+		/// <summary>Whether a pixel is on a way.</summary>
+		public bool On(int at) => Distance is { } distance && distance[at] <= _d._set.Ways[Way[at]].Spec.Width / 2f;
+
+		/// <summary>The ways that go from one height to another. None goes to land that is only drawn to cover what has not been explored.</summary>
+		public IEnumerable<TileSlope> Slopes()
+		{
+			foreach (var (x, y, dx, dy) in _leads)
+			{
+				var (from, to) = ((x, y), (X: x + dx, Y: y + dy));
+				var both = _drawn.ContainsKey(to);
+				// A way between two places that have it is met from both.
+				if (!Steps(from, (dx, dy)) || both && (dx < 0 || dx == 0 && dy < 0)) continue;
+				var corner = !_d._lattice.Hex && dx != 0 && dy != 0;
+				var reach = _d._lattice.Hex ? HexReach : corner ? CornerReach : SquareReach;
+				var half = _d._set.Ways[_drawn[from]].Spec.Width / 2f / _d._side;
+				var climbs = Climbs(from, (dx, dy));
+				yield return new(from, to, climbs.Start, climbs.Length, half, reach, GoesOn(true), GoesOn(false), _d._lattice.Hex);
+
+				bool GoesOn(bool left) => _d._lattice.Hex ? Filled(from, (dx, dy), left)
+					: left ? Lane((-dy, dx)) : Lane((dy, -dx));
+
+				bool Lane((int X, int Y) side) => Broad(from, (dx, dy), side) && Climbs((x + side.X, y + side.Y), (dx, dy)) == climbs;
+			}
+		}
+
+		/// <summary>Whether a way goes from a place to one a step away that has another height, and is met there when that is a way too.</summary>
+		private bool Steps((int X, int Y) from, (int X, int Y) step)
+		{
+			var to = (X: from.X + step.X, Y: from.Y + step.Y);
+			return _leads.Contains((from.X, from.Y, step.X, step.Y)) && (!_drawn.ContainsKey(to) || _leads.Contains((to.X, to.Y, -step.X, -step.Y)))
+				&& _d._grid[to.X, to.Y] >= 0 && !_d._grid.Bare.Contains(from) && !_d._grid.Bare.Contains(to) && _d.HeightAt(from.X, from.Y) != _d.HeightAt(to.X, to.Y);
+		}
+
+		/// <summary>
+		/// Where the way between two places climbs or goes down (<see cref="TileSlope.Start"/>, <see cref="TileSlope.Length"/>): up to the edge of the
+		/// higher ground, over the last places before it that the way goes straight through. After a bend or a crossing it climbs from one middle to the
+		/// other. What a road leads to stays level, and so does a bridge, so the road climbs on its own side of those.
+		/// </summary>
+		private (float Start, float Length) Climbs((int X, int Y) from, (int X, int Y) step)
+		{
+			var (to, back) = ((X: from.X + step.X, Y: from.Y + step.Y), (-step.X, -step.Y));
+			var first = First(from, step);
+			var places = first ? Run(from, step) : Run(to, back);
+			if (places > 0) return (first ? 0.5f - places : 0.5f, places);
+			return Bridge(from) == (!_drawn.ContainsKey(to) || Bridge(to)) ? (0, 1) : (first ? 0 : 0.5f, 0.5f);
+		}
+
+		/// <summary>Whether the way between two places climbs or goes down in the first of them: the lower one, unless that stays level.</summary>
+		private bool First((int X, int Y) from, (int X, int Y) step)
+		{
+			var to = (X: from.X + step.X, Y: from.Y + step.Y);
+			var stays = !_drawn.ContainsKey(to) || Bridge(to);
+			return Bridge(from) == stays ? _d.HeightAt(from.X, from.Y) < _d.HeightAt(to.X, to.Y) : stays;
+		}
+
+		/// <summary>
+		/// In how many places before a step the way climbs or goes down, as many as the difference in height asks for: those it goes straight through
+		/// at one height. Where it comes to another such step at the other end of them, each has half. 0 where the way bends or meets others.
+		/// </summary>
+		private int Run((int X, int Y) place, (int X, int Y) step)
+		{
+			var tall = _d.HeightAt(place.X, place.Y);
+			var wanted = Math.Clamp((Math.Abs(_d.HeightAt(place.X + step.X, place.Y + step.Y) - tall) + RiseInPlace - 1) / RiseInPlace, 1, MostPlaces);
+			(int X, int Y) back = (-step.X, -step.Y);
+			for (var straight = 0; straight < 2 * MostPlaces; straight++)
+			{
+				if (!_drawn.ContainsKey(place) || _d.HeightAt(place.X, place.Y) != tall || !Through(place, step)) return Math.Min(wanted, straight);
+				if (Steps(place, back) && First(place, back)) return Math.Min(wanted, (straight + 1) / 2);
+				if (!_leads.Contains((place.X, place.Y, back.X, back.Y))) return Math.Min(wanted, straight + 1);
+				place = (place.X + back.X, place.Y + back.Y);
+			}
+
+			return wanted;
+		}
+
+		/// <summary>Whether a way goes straight through a place, or starts there, with no other beside it but its own other lanes.</summary>
+		private bool Through((int X, int Y) place, (int X, int Y) step) => _d._lattice.Around.All(way => way == step || way == (-step.X, -step.Y)
+			|| !_leads.Contains((place.X, place.Y, way.X, way.Y)) || Beside(place, step, way));
+
+		/// <summary>Whether a wide way takes the same step one place to the <paramref name="side"/>, between places of the same heights.</summary>
+		private bool Broad((int X, int Y) from, (int X, int Y) step, (int X, int Y) side) =>
+			Beside(from, step, side) && Beside((from.X + step.X, from.Y + step.Y), step, side) && Steps((from.X + side.X, from.Y + side.Y), step);
+
+		/// <summary>Whether a wide way on a hex map has the place beside a step too, so that it covers the ground between the three. All three are drawn as ways, and none is a bridge.</summary>
+		private bool Filled((int X, int Y) from, (int X, int Y) step, bool left)
+		{
+			(int X, int Y) side = left ? (-step.Y, step.X + step.Y) : (step.X + step.Y, -step.X);
+			var (to, third) = ((X: from.X + step.X, Y: from.Y + step.Y), (X: from.X + side.X, Y: from.Y + side.Y));
+			return Wide(from) && Wide(to) && Wide(third) && Meet(from, to) && Meet(to, third) && Meet(third, from);
+
+			bool Wide((int X, int Y) at) => _drawn.TryGetValue(at, out var way) && _d._set.Ways[way].Spec.Wide && !Bridge(at) && !_d._grid.Bare.Contains(at);
+		}
+
+		/// <summary>Whether a place and the one to its <paramref name="side"/> are lanes of one wide way that runs along <paramref name="step"/>.</summary>
+		private bool Beside((int X, int Y) place, (int X, int Y) step, (int X, int Y) side)
+		{
+			var beside = (X: place.X + side.X, Y: place.Y + side.Y);
+			return !_d._lattice.Hex && step.X * side.X + step.Y * side.Y == 0 && Wide(place) && Wide(beside) && Bridge(place) == Bridge(beside)
+				&& _leads.Contains((place.X, place.Y, side.X, side.Y)) && (_leads.Contains((beside.X, beside.Y, step.X, step.Y)) || _leads.Contains((beside.X, beside.Y, -step.X, -step.Y)))
+				&& _d.HeightAt(place.X, place.Y) == _d.HeightAt(beside.X, beside.Y);
+
+			bool Wide((int X, int Y) at) => _drawn.TryGetValue(at, out var way) && _d._set.Ways[way].Spec.Wide;
+		}
+
+		private bool Bridge((int X, int Y) place) => _drawn.ContainsKey(place) && _d.BaseLayer(place.X, place.Y) is >= 0 and var under && _d._set.Layers[under].Liquid;
+
 		public bool At(int x, int y) => _drawn.ContainsKey((x, y)) || Which(x, y) >= 0;
 
 		/// <summary>The way a place is drawn as: the one of its kind for the ground it crosses, else one for any; -1 when it is no way.</summary>
@@ -818,9 +929,10 @@ public abstract partial class TileDrawing
 				// Across a corner only where the two are not already joined around it.
 				if (i >= _d._lattice.Sides && (Leads(dx, 0) || Leads(0, dy))) continue;
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
-				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
-				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : 0.8f;
+				// Half way to another way, which comes the other half; nearly all the way into a place it leads to, and to its middle where it goes on behind it.
+				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : Passable(way, x, y, dx, dy) ? 1 : 0.8f;
 				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy));
+				_leads.Add((x, y, dx, dy));
 				joined++;
 			}
 
@@ -837,6 +949,10 @@ public abstract partial class TileDrawing
 			bool Leads(int dx, int dy) => Joins(way, x + dx, y + dy)
 				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is null && (slants || _d._set.Grounds[code].Layer == under));
 		}
+
+		/// <summary>Whether a way goes straight on behind the picture a step away, as a road does under a gate: the way on the far side leads into the picture too.</summary>
+		private bool Passable(int way, int x, int y, int dx, int dy) =>
+			Pictured(way, (x + dx, y + dy)) && Runs(way, x + 2 * dx, y + 2 * dy) && Pictured(Which(x + 2 * dx, y + 2 * dy), (x + dx, y + dy));
 
 		/// <param name="cut">Whether it stops at the edge between the two places, square, and does not go into the second.</param>
 		private void Segment(int cx, int cy, int dx, int dy, float part, int way, bool cut = false)
@@ -1066,7 +1182,30 @@ public abstract partial class TileDrawing
 
 	private bool Stands(TileSet.Cover cover, int number, int code, int x, int y) =>
 		(cover.Spec.Chance >= 1 || TileNoise.Share(_seed, x, y, TileNoise.Cover + number) < cover.Spec.Chance)
-			&& InClump(cover.Spec.Clump, code, number, _lattice.Centre(x, y));
+			&& InClump(cover.Spec.Clump, code, number, _lattice.Centre(x, y)) && HasPlace(cover.Spec.Stands, code, x, y);
+
+	/// <summary>Whether a place is one that a picture stands on: any, one at the back of a room with no way in beside it, or one apart from the others and from the wall.</summary>
+	private bool HasPlace(TileStanding stands, int code, int x, int y)
+	{
+		return stands switch
+		{
+			TileStanding.Wall => _grid[x, y + 1] != code && !_lattice.Around.Take(_lattice.Sides).Any(side => IsEntrance(_grid[x + side.X, y + side.Y])),
+			TileStanding.Apart => InRow(0, -1, y) && InRow(1, 0, x),
+			_ => true,
+		};
+
+		// One step in from the edge of the room, then every other step; in a room one place deep, that place.
+		bool InRow(int stepX, int stepY, int at)
+		{
+			if (!IsRoom(1)) return !IsRoom(-1);
+			if (!IsRoom(2)) return true;
+			return IsRoom(3) && TileNoise.Mod(at, 2) == 0;
+
+			bool IsRoom(int steps) => _grid[x - steps * stepX, y - steps * stepY] == code;
+		}
+
+		bool IsEntrance(int other) => other >= 0 && other < _set.Grounds.Count && _set.Spec.Grounds[other].Tags.Contains("entrance");
+	}
 
 	/// <summary>The number that sets the clumps and kinds of one picture of a ground apart from those of every other. Small things are numbered after what stands.</summary>
 	private static int Own(int code, int number) => 100 * code + 3 * number;

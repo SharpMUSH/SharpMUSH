@@ -2317,6 +2317,136 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-review strong")[1].TextContent).StartsWith("NavMapPlanPaintPlaces(");
 	}
 
+	private static Task KeyAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string key, bool held = false) =>
+		cut.Find(".map-sheet").KeyDownAsync(new KeyboardEventArgs { Key = key, CtrlKey = held });
+
+	private static string Hint(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => cut.Find(".map-tools-hint").TextContent;
+
+	private static bool CanPress(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll(".map-tool").Single(button => button.GetAttribute("aria-label") == label) is { } tool && !tool.HasAttribute("disabled");
+
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> EditWildsAsync()
+	{
+		Arrange();
+		_api.WildsEditable = true;
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-room--place"));
+		await Press(cut, "NavMapEdit");
+		return cut;
+	}
+
+	private static MapCellDto? PlaceAt(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, int x, int y) =>
+		cut.FindComponent<MapCanvas>().Instance.Cells!.Cells.FirstOrDefault(cell => (cell.X, cell.Y) == (x, y));
+
+	[Test]
+	public async Task PlacesChosenWithABoxAreCopiedTurnedAndPasted()
+	{
+		var cut = await EditWildsAsync();
+		await Assert.That(CanPress(cut, "NavMapCopy")).IsFalse();
+		await Assert.That(CanPress(cut, "NavMapPaste")).IsFalse();
+
+		await Tool(cut, "NavMapCopyPlaces");
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPaintHintPlaces");
+		await DrawAsync(cut, (8, 8), (9, 9));
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapCopyChosenNone");
+		await DrawAsync(cut, (0, 0), (0, 2));
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapCopyChosen(2)").Because("the map has two places in the box");
+		await Assert.That(cut.FindAll(".map-draw-chosen").Count).IsEqualTo(1);
+		await DrawAsync(cut, (1, 0), (1, 0), shift: true);
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapCopyChosen(3)");
+		await DrawAsync(cut, (1, 0), (1, 0), shift: true);
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapCopyChosen(2)");
+
+		await KeyAsync(cut, "c", held: true);
+		await Assert.That(Hint(cut)).StartsWith("NavMapCopiedPartial(2)").Because("the copy has not the key of the locked side");
+		await KeyAsync(cut, "v", held: true);
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPaintHintPaste");
+		await cut.Find(".map-draw").TriggerEventAsync("onpointermove", new PointerEventArgs { OffsetX = 200, OffsetY = 200, PointerType = "mouse" });
+		await Assert.That(cut.FindAll(".map-draw-stamp").Count).IsEqualTo(1).Because("the copy follows the pointer before it is pasted");
+		await KeyAsync(cut, "r");
+		await DrawAsync(cut, (5, 5), (5, 5));
+
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPasted(2)");
+		var pasted = cut.FindComponent<MapCanvas>().Instance.Cells!.Cells.Where(cell => cell.X > 2).ToList();
+		await Assert.That(pasted.Select(cell => cell.Y).Distinct().Count()).IsEqualTo(1).Because("the column is a row once turned");
+		await Assert.That(pasted.Select(cell => cell.Name)).Contains("Old Mill");
+		await DrawAsync(cut, (5, 5), (5, 5));
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPasteSame");
+
+		await KeyAsync(cut, "z", held: true);
+		await Assert.That(cut.FindComponent<MapCanvas>().Instance.Cells!.Cells.Any(cell => cell.X > 2)).IsFalse().Because("a paste is one step back");
+		await KeyAsync(cut, "y", held: true);
+		await KeyAsync(cut, "Escape");
+		await Assert.That(cut.FindAll(".map-draw")).IsEmpty();
+		await Press(cut, "NavMapReview");
+		await Assert.That(cut.FindAll(".map-review strong")[0].TextContent).IsEqualTo("NavMapPlanPaste(2)");
+	}
+
+	[Test]
+	public async Task PlacesAreCutAndErasedWithTheirWalls()
+	{
+		var cut = await EditWildsAsync();
+		await Tool(cut, "NavMapCopyPlaces");
+		await DrawAsync(cut, (0, 0), (0, 2));
+
+		await KeyAsync(cut, "x", held: true);
+
+		await Assert.That(Hint(cut)).StartsWith("NavMapCutPartial(2)");
+		await Assert.That(PlaceAt(cut, 0, 0)).IsNull();
+		await Assert.That(PlaceAt(cut, 1, 0)).IsNotNull();
+		await Assert.That(cut.FindComponent<MapCanvas>().Instance.Cells!.Walls.Where(wall => wall.Side is not ("u" or "d"))).IsEmpty();
+		await KeyAsync(cut, "z", held: true);
+		await Assert.That(PlaceAt(cut, 0, 0)).IsNotNull();
+
+		await DrawAsync(cut, (1, 0), (1, 0));
+		await KeyAsync(cut, "Delete");
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapSpotsErased(1)");
+		await Assert.That(PlaceAt(cut, 1, 0)).IsNull();
+		await Assert.That(CanPress(cut, "NavMapPaste")).IsTrue().Because("what was cut is still there to paste");
+	}
+
+	[Test]
+	public async Task RoomsAreCopiedAndPastedAsNewRoomsWhereNoneStand()
+	{
+		var cut = await EditWorksAsync();
+		var before = RoomNames(cut);
+		var first = cut.FindComponent<MapCanvas>().Instance.Layout.Rooms.Values.First(room => room is { Placed: true, Region: false } && room.Level == cut.FindComponent<MapCanvas>().Instance.Level);
+		await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnSelect.InvokeAsync(first.Room.Id));
+
+		await Tool(cut, "NavMapCopy");
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapCopiedRooms(1)");
+		await Assert.That(cut.FindAll(".map-tool").Any(button => button.GetAttribute("aria-label") == "NavMapCut")).IsFalse();
+		await Tool(cut, "NavMapPaste");
+		var (x, y, _) = cut.FindComponent<MapCanvas>().Instance.Layout.Spot(first);
+		await DrawAsync(cut, ((int)x, (int)y), ((int)x, (int)y));
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPasteBlockedRoom");
+		await Assert.That(RoomNames(cut)).IsEquivalentTo(before);
+
+		await DrawAsync(cut, (6, 6), (6, 6));
+
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPastedRooms(1)");
+		await Assert.That(RoomNames(cut).Count(name => name == first.Room.Name)).IsEqualTo(2);
+	}
+
+	[Test]
+	public async Task JoinedPlacesAreCopiedAndPastedWhereNoneIs()
+	{
+		var cut = await EditDownsAsync();
+		await Tool(cut, "NavMapSpotsChoose");
+		await DrawAsync(cut, (0, 0), (3, 0));
+		await KeyAsync(cut, "c", held: true);
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapCopied(2)");
+		await KeyAsync(cut, "v", held: true);
+
+		await DrawAsync(cut, (2, 0), (2, 0));
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPasteBlocked");
+		await DrawAsync(cut, (2, 6), (2, 6));
+
+		await Assert.That(Hint(cut)).IsEqualTo("NavMapPasted(2)");
+		await Assert.That(ChosenPlaces(cut).Count()).IsEqualTo(2);
+		await Assert.That(cut.FindComponent<MapCanvas>().Instance.Cells!.Links.Count(link => link.Y == 6)).IsEqualTo(2);
+	}
+
 	[Test]
 	public async Task TheGroundIsDrawnAgainOnlyWhenItChanges()
 	{

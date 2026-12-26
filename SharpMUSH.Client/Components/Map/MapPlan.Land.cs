@@ -53,7 +53,7 @@ public sealed partial class MapPlan
 		{
 			Other = places.Count.ToString(CultureInfo.InvariantCulture),
 			Reality = Reality,
-			Painted = [.. places.Values.CountBy(painted => painted).OrderByDescending(painted => painted.Value).ThenBy(painted => painted.Key, StringComparer.Ordinal).Select(painted => (painted.Key, painted.Value))],
+			Painted = Counted(places.Values),
 		});
 		return key;
 	}

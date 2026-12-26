@@ -8,7 +8,8 @@
 import { colourOf } from './colours.js';
 import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, CLIFF, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, cliffInk, groundInk, spriteInk } from './shaders.js';
-import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, tube } from './shapes.js';
+import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, surface, tube } from './shapes.js';
+import { groundAt, pieces, sideParts, slopesOver } from './slopes.js';
 
 const UNIT = 96;
 
@@ -531,6 +532,7 @@ class Map3D {
 		if (this.kind !== 'graph') for (let i = 2; i < cells.length; i += 4) heights.add(palette[cells[i]].height);
 		if (level.tiles?.edge) heights.add(level.tiles.edgeHeight);
 		Object.assign(level, relief(heights, this.headroom), { sorted: null });
+		level.slopes = slopesOver(this.kind, level.rise ? level.tiles?.cliffs?.slopes : null);
 	}
 
 	/** How high over the lowest the highest ground of a level may be drawn, so that it stays under the level above. */
@@ -558,7 +560,19 @@ class Map3D {
 		return at !== undefined ? this.raised(level, level.cells.palette[level.cells.cells[at + 2]].height) : level.tiles?.edge ? this.raised(level, level.tiles.edgeHeight) : 0;
 	}
 
-	liftAt(level, x, z) { return level.rise ? this.liftOf(level, ...placeAt(this.kind, x, z)) : 0; }
+	liftAt(level, x, z) { return level.rise ? this.groundOf(level, ...placeAt(this.kind, x, z), x, z) : 0; }
+
+	/** How far over it the ground of a place is at a point of it: the place's own height, or on and beside a road that climbs that of the slope. */
+	groundOf(level, x, y, px, pz) {
+		const lift = this.liftOf(level, x, y), slopes = this.laid(level) && level.slopes.get(`${x},${y}`);
+		return slopes ? groundAt(slopes, [x, y], (x, y) => this.liftOf(level, x, y), px, pz) : lift;
+	}
+
+	/** How much higher the ground at a point is than the rest of its place, because of a road that climbs there. */
+	slopeAt(level, x, z) {
+		const place = level.slopes.size > 0 ? placeAt(this.kind, x, z) : [];
+		return level.slopes.has(place.join()) ? this.groundOf(level, ...place, x, z) - this.liftOf(level, ...place) : 0;
+	}
 
 	/** Notes what stands so near a level's sides that its top may be past them. */
 	overhang(level) {
@@ -773,7 +787,7 @@ class Map3D {
 			for (let i = 0; i < cells.cells.length; i += 4) {
 				const [x, z] = placeCentre(kind, cells.cells[i], cells.cells[i + 1]);
 				const { ground, mark, icon } = look[cells.cells[i + 2]], flags = cells.cells[i + 3], lift = this.raised(level, cells.palette[cells.cells[i + 2]].height);
-				places.push(x, lift, z, 0, size, -1, size, flags & 1 ? STRIPED : kind === 'graph' ? STANDING : PLAIN, ...ground, 1);
+				places.push(x, this.lowest(level, cells.cells[i], cells.cells[i + 1], lift), z, 0, size, -1, size, flags & 1 ? STRIPED : kind === 'graph' ? STANDING : PLAIN, ...ground, 1);
 				// A room standing on the place carries the icon instead.
 				if (icon && !(flags & 2)) decals.push(x, lift + 0.006, z, 0.46 * size, ...icon, ...mark, 0.8);
 			}
@@ -833,7 +847,7 @@ class Map3D {
 	 * them. Ground past the edge that is higher than the lowest place is raised in the same way, and then every place is.
 	 */
 	buildRelief(level, places, decks) {
-		const { gl, kind } = this, { cells, rise, tiles } = level, tops = [], strips = [], sides = [];
+		const { gl, kind } = this, { cells, rise, tiles } = level, tops = [], strips = [], sides = [], sloped = [];
 		const plain = [PLAIN, ...this.ground(null), 1];
 		level.whole = true;
 		this.liftSmoke(level);
@@ -843,7 +857,8 @@ class Map3D {
 			level.whole = sea === 0;
 			for (let i = 0; i < cells.cells.length; i += 4) {
 				const [x, y] = [cells.cells[i], cells.cells[i + 1]], [cx, cz] = placeCentre(kind, x, y), look = cells.palette[cells.cells[i + 2]], lift = this.raised(level, look.height);
-				if (lift > 0 || !level.whole) cap(tops, cx, lift, cz);
+				if (level.slopes.has(`${x},${y}`)) sloped.push([cx, cz, this.surface(level, x, y)]);
+				else if (lift > 0 || !level.whole) cap(tops, cx, lift, cz);
 				if (rock) this.cliffs(sides, level, x, y, lift, rock.cuts[rock.types[look.type] ?? 0]);
 			}
 			if (!level.whole) {
@@ -869,15 +884,32 @@ class Map3D {
 			}
 		}
 		// The raised places under each picture stand together, so that it is laid on those alone. One across a border is there for both.
-		const sorted = [];
-		if (tops.length > 0) for (const picture of tiles.pictures) {
-			const [left, top, w, d] = picture.box, from = sorted.length;
-			for (const one of tops) if (one[0] > left - 0.6 && one[0] < left + w + 0.6 && one[2] > top - 0.6 && one[2] < top + d + 0.6) sorted.push(one);
+		const sorted = [], points = [];
+		if (tops.length + sloped.length > 0) for (const picture of tiles.pictures) {
+			const [left, top, w, d] = picture.box, from = sorted.length, first = points.length / 3;
+			const under = (x, z) => x > left - 0.6 && x < left + w + 0.6 && z > top - 0.6 && z < top + d + 0.6;
+			for (const one of tops) if (under(one[0], one[2])) sorted.push(one);
+			for (const [x, z, corners] of sloped) if (under(x, z)) for (const part of corners) points.push(part);
 			picture.raised = { from, many: sorted.length - from };
+			picture.sloped = { first, many: points.length / 3 - first };
 		}
 		level.tops = instances(gl, this.shapes[`${kind}-top`] ?? this.shapes.flat, sorted.flat(), level.tops);
+		level.sloped = surface(gl, points, level.sloped);
 		level.strips = instances(gl, this.shapes.flat, strips.flat(), level.strips);
 		level.cliffs = instances(gl, this.shapes.flat, sides, level.cliffs);
+	}
+
+	/** The ground of a place with a slope, as triangles: three numbers for each corner. */
+	surface(level, x, y) {
+		const found = [];
+		for (const [px, pz] of pieces(outline(this.kind), ...placeCentre(this.kind, x, y))) found.push(px, this.groundOf(level, x, y, px, pz), pz);
+		return found;
+	}
+
+	/** How high the lowest ground of a place is. */
+	lowest(level, x, y, lift) {
+		if (!this.laid(level) || !level.slopes.has(`${x},${y}`)) return lift;
+		return this.surface(level, x, y).reduce((low, part, i) => i % 3 === 1 ? Math.min(low, part) : low, lift);
 	}
 
 	/** Smoke starts as much higher as the ground under what it rises from. A puff is twelve numbers: where it rises from, how high over that it starts, and more. */
@@ -906,8 +938,18 @@ class Map3D {
 		for (const { angle, foot: [fx, fz], beside: [bx, by] } of this.around(x, y)) {
 			// Explored land goes on where the character has not been.
 			if (level.found.has(`${x},${y}`) && level.unknown.has(`${bx},${by}`)) continue;
-			const under = this.liftOf(level, bx, by);
-			if (under < lift) sides.push(fx, under, fz, 0, this.six ? 0.5 : 1, lift - under, angle, 0, cut.left, cut.top, cut.width, cut.height);
+			const under = this.liftOf(level, bx, by), long = this.six ? 0.5 : 1, strip = [cut.left, cut.top, cut.width, cut.height];
+			if (!level.slopes.has(`${x},${y}`) && !level.slopes.has(`${bx},${by}`)) {
+				if (under < lift) sides.push(fx, under, fz, 0, long, lift - under, angle, 0, ...strip);
+				continue;
+			}
+			// Beside a road that climbs, the two grounds come together, so the side is drawn in parts that get lower.
+			const ends = sideParts([fx, fz], [-Math.sin(angle), Math.cos(angle)], long, this.six > 0)
+				.map(([px, pz]) => [px, pz, this.groundOf(level, bx, by, px, pz), this.groundOf(level, x, y, px, pz)]);
+			for (let i = 1; i < ends.length; i++) {
+				const [[ax, az, low, high], [ex, ez, nextLow, nextHigh]] = [ends[i - 1], ends[i]], [here, next] = [Math.max(0, high - low), Math.max(0, nextHigh - nextLow)];
+				if (here + next > 0.002) sides.push((ax + ex) / 2, low, (az + ez) / 2, nextLow - low, long / (ends.length - 1), here, angle, next - here, ...strip);
+			}
 		}
 	}
 
@@ -1408,6 +1450,12 @@ class Map3D {
 	renderGround(level, m, alpha) {
 		if (level.whole !== false) this.layGround(level, m, alpha, 'ground', () => this.gl.drawArrays(this.gl.TRIANGLES, 0, this.shapes.flat.count), this.shapes.flat.bare);
 		if (level.tops?.many) this.layGround(level, m, alpha, 'raised', ({ raised }) => paintSome(this.gl, level.tops, raised.from, raised.many), level.tops.array);
+		if (level.sloped?.count) {
+			// The boxes under other places hide what is behind them. Under a slope the box is lower than the ground.
+			this.gl.depthMask(true);
+			this.layGround(level, m, alpha, 'raised', ({ sloped }) => this.gl.drawArraysInstanced(this.gl.TRIANGLES, sloped.first, sloped.many, 1), level.sloped.array);
+			this.gl.depthMask(false);
+		}
 		if (level.strips?.many) this.layGround(level, m, alpha, 'raised', () => paintSome(this.gl, level.strips, 0, level.strips.many), level.strips.array);
 		if (!level.cliffs?.many || !level.tiles.rock?.cloth) return;
 		const { gl, tiles } = { gl: this.gl, tiles: level.tiles }, p = this.use('cliff', m);
@@ -1457,7 +1505,7 @@ class Map3D {
 		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
 			level.sorted = yaw;
 			const [ax, , az] = this.away(), far = thing => thing[0] * ax + thing[2] * az + thing[14];
-			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flatMap(([x, height, ...rest]) => [x, this.raised(level, height), ...rest]), level.things, 3);
+			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flatMap(([x, height, z, ...rest]) => [x, this.raised(level, height) + this.slopeAt(level, x, z), z, ...rest]), level.things, 3);
 		}
 		this.sprites(level, m, alpha, tiles.standing.cloths, level.things);
 	}
@@ -1804,7 +1852,7 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tops = level.strips = level.cliffs = level.tiles = null;
+			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tops = level.sloped = level.strips = level.cliffs = level.tiles = null;
 			this.detail = 0;
 			if (!this.scene) return;
 			this.loadPicture();

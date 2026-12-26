@@ -134,3 +134,16 @@ export function paintSome(gl, { buffer, count }, from, many) {
 	startAt(gl, 12, from);
 	gl.drawArraysInstanced(gl.TRIANGLES, 0, count, many);
 }
+
+/**
+ * Triangles that are drawn once, as `instances` that keep one buffer for them and one for the copy. `points` are where their corners are, three
+ * numbers for each.
+ */
+export function surface(gl, points, before) {
+	const data = new Float32Array(points.length / 3 * 11);
+	for (let i = 0; i < points.length; i += 3) data.set(points.slice(i, i + 3), i / 3 * 11);
+	const buffer = before?.corners ?? gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+	return { ...instances(gl, { buffer, count: points.length / 3 }, [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], before), corners: buffer };
+}
