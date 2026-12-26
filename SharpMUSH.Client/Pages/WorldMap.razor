@@ -220,7 +220,7 @@
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
-                                               Draw="@(Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
+                                               Draw="@(DrawingArea ? _box : Rooming || Joining || Walling && _draw.Shape is not null ? DrawTool : null)" OnDraw="DrawAsync" Places="_places" OnAddPlace="AddToPlaces" MovePlace="@(_editing ? MovePlaceAsync : null)" From="JoinFrom" Group="_group" OnAdd="AddToGroupAsync" OnMoveGroup="MoveGroupAsync" />
                                     <div class="map-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
                                         <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)"
                                                        OnClick="() => ZoomBy(ZoomStep)" />
@@ -241,7 +241,7 @@
                                 <div class="map-work-side">
                                     <KitCard Class="map-room-panel">
                                         <MapBuilder @ref="_builder" Plan="_plan" Layout="Shown" Level="_level" Selected="@_selected" Group="_group" Draw="_draw" Cell="_cell" Choices="_choices" Cells="ShownCells()"
-                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Places="_places" OnMovePlaces="MovePlacesAsync" OnErasePlaces="ErasePlacesAsync" OnAddPlace="AddPlaceHereAsync" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
+                                            Character="@CharacterId" OnPlacing="PlacingAsync" OnFit="() => _fit = true" OnReview="StateHasChanged" OnChoosePlace="ChoosePlace" Places="_places" OnMovePlaces="MovePlacesAsync" OnErasePlaces="ErasePlacesAsync" OnAddPlace="AddPlaceHereAsync" Maps="@(_maps ?? [])" Palettes="@(_pictures?.Palettes ?? [])"
                                             OnTry="palette => _tried = palette" OnTryEffect="TryEffectAsync" OnSight="radius => _sight = radius" OnSeen="ShowSeenAsync" SeenBy="@_seenBy" SeenProblem="@_seenProblem" OnChanged="PlanChangedAsync" OnChoose="Choose" OnChooseArea="ChooseAreaAsync" OnApplied="AppliedAsync" />
                                     </KitCard>
                                 </div>
@@ -492,6 +492,11 @@
 
     private readonly MapDrawTool _draw = new();
 
+    /// <summary>Draws the area for a new town or building.</summary>
+    private readonly MapDrawTool _box = new();
+
+    private bool DrawingArea => _editing && _builder is { DrawsArea: true };
+
     /// <summary>The drawing tools, on the map, level and reality on show.</summary>
     private MapDrawTool DrawTool => _draw.On(Shown.Map.Map.Id, _level, Reality);
 
@@ -502,13 +507,18 @@
     private string? _drawNote;
 
     /// <summary>The room tools are over the map: it is being edited, and it is a map of rooms.</summary>
-    private bool Rooming => _editing && _plan is not null && Shown.Space is null && _builder is not { Reviewing: true };
+    private bool Rooming => _editing && _plan is not null && Shown.Space is null && Placing is null && _builder is not { Reviewing: true };
 
     /// <summary>Something was drawn with a tool: rooms are dug, joined or chosen, or terrain is painted.</summary>
     private async Task DrawAsync(MapDrawn drawn)
     {
         if (_plan is null) return;
         _drawNote = null;
+        if (DrawingArea)
+        {
+            await _builder!.AreaDrawnAsync(drawn.Cells);
+            return;
+        }
         if (drawn.Shape == MapDrawShape.Paste)
         {
             if (drawn.Point is { } point) await PasteAsync(point);
@@ -981,8 +991,8 @@
         var held = e.CtrlKey || e.MetaKey;
         switch (e.Key)
         {
-            case "Escape" when _draw.Dragging || _walls.Dragging:
-                (_draw.Dragging, _walls.Dragging) = (false, false);
+            case "Escape" when _draw.Dragging || _walls.Dragging || _box.Dragging:
+                (_draw.Dragging, _walls.Dragging, _box.Dragging) = (false, false, false);
                 return Task.CompletedTask;
             case "Escape" when _walls.Selected.Count > 0:
                 _walls.Selected.Clear();
@@ -1051,6 +1061,7 @@
         if (Placing is null) return;
         _walls.Use(null);
         _draw.Use(null);
+        _box.Use(MapDrawShape.Frame);
         // The page draws the bar over the map first.
         await Task.Yield();
         try
