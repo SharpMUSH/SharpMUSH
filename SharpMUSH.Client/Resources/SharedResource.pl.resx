@@ -12378,4 +12378,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>Wycięte miejsca: {0}. Kopia nie zawiera pokoi stojących na nich, kluczy do zamkniętych drzwi ani tego, co ustawia tylko softcode.</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>Tworzenie</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>Utwórz miasto lub budynek</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>Kopie pokoje miasta z ulicami, sklepami i domami albo pokoje jednego budynku. Nowe pokoje łączą się z pokojami obok obszaru. Mapa zmieni się dopiero, gdy zastosujesz plan.</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>Pola: {0}</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>Obszar ma {0} pól. Może mieć najwyżej {1} pól i najwyżej {2} w jednym kierunku. Wybierz mniejszy obszar.</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>Miasto potrzebuje co najmniej {0} pól w każdym kierunku. Wybierz większy obszar.</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>Budynek na tym obszarze z liczbą pięter {0} mógłby mieć {1} pokoi. Naraz można utworzyć najwyżej {2} pokoi. Wybierz mniej pięter albo mniejszy obszar.</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>Miasto</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>Budynek</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>Ulice</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>Skrzyżowanie</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>Równe kwartały</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>Kręte</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>Ulica okrężna</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>Nazwy ulic</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>Oddzielone przecinkami. Główna ulica dostaje pierwszą nazwę.</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>Ulica Główna, Ulica Targowa, Ulica Kościelna, Ulica Młyńska, Ulica Mostowa, Ulica Studzienna, Ulica Garbarska, Ulica Ogrodowa</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>Budynki specjalne, po jednym</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>Sklepy</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>Domy</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>Rodzaj budynku</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>Piętra</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>Z piwnicą</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>To samo ziarno i te same ustawienia zawsze dają te same pokoje.</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>Utwórz miasto</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>Utwórz budynek</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>W planie: pokoje {0}, wyjścia {1}. Jeśli zmienisz obszar lub ustawienie, zostaną utworzone ponownie.</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>Żadne wyjście z innych pokojów mapy do nich nie prowadzi, bo obszar nie leży obok pokoju, który możesz zmieniać.</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>Nic nie utworzono: tam, gdzie miałoby się zacząć, są już pokoje. Wybierz inny obszar.</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>Rynek</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>Ulica</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>Wejście</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>Korytarz</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>Schody</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>Pokój</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>Ratusz</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>Sala</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>Karczma</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>Świątynia</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>Kuźnia</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>Biblioteka</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>Stajnia</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>Koszary</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>Wieża</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>Zamek</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>Sklep</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>Dom</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>Kuchnia</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>Sypialnia</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>Łazienka</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>Piwnica</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>Cela</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>Więzienie</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>Inny budynek</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Narysuj obszar na mapie</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Przeciągnij po obszarze na mapie.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Zachowaj i utwórz kolejne</value>
+  </data>
 </root>

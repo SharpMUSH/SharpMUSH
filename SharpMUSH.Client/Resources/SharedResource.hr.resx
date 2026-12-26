@@ -12378,4 +12378,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>Izrezana mjesta: {0}. Kopija ne sadrži sobe koje stoje na njima, ključeve zaključanih vrata ni ono što postavlja samo softcode.</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>Stvaranje</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>Stvori grad ili zgradu</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>Kopa sobe grada s ulicama, trgovinama i kućama ili sobe jedne zgrade. Nove sobe spajaju se sa sobama uz područje. Karta se mijenja tek kad primijenite plan.</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>Polja: {0}</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>Područje ima {0} polja. Može imati najviše {1} polja i najviše {2} u jednom smjeru. Odaberite manje područje.</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>Grad treba najmanje {0} polja u svakom smjeru. Odaberite veće područje.</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>Zgrada na ovom području s brojem katova {0} mogla bi imati {1} soba. Odjednom se može stvoriti najviše {2} soba. Odaberite manje katova ili manje područje.</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>Grad</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>Zgrada</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>Ulice</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>Raskrižje</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>Pravilni blokovi</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>Vijugave</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>Kružna ulica</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>Nazivi ulica</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>Odvojeni zarezima. Glavna ulica dobiva prvi naziv.</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>Glavna ulica, Tržna ulica, Crkvena ulica, Mlinska ulica, Ulica kod mosta, Ulica kod zdenca, Kožarska ulica, Vrtna ulica</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>Posebne zgrade, po jedna od svake</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>Trgovine</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>Kuće</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>Vrsta zgrade</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>Katovi</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>S podrumom</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>Isto sjeme i iste postavke uvijek stvaraju iste sobe.</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>Stvori grad</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>Stvori zgradu</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>U planu: sobe {0}, izlazi {1}. Ako promijenite područje ili postavku, stvaraju se ponovno.</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>Nijedan izlaz iz drugih soba karte ne vodi do njih jer područje nije uz sobu koju smijete mijenjati.</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>Ništa nije stvoreno: ondje gdje bi počelo već su sobe. Odaberite drugo područje.</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>Tržnica</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>Ulica</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>Ulaz</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>Hodnik</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>Stubište</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>Soba</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>Gradska vijećnica</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>Dvorana</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>Gostionica</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>Hram</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>Kovačnica</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>Knjižnica</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>Konjušnica</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>Vojarna</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>Toranj</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>Dvorac</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>Luka</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>Trgovina</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>Kuća</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>Kuhinja</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>Spavaća soba</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>Kupaonica</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>Podrum</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>Ćelija</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>Zatvor</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>Druga zgrada</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Nacrtaj područje na karti</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Povucite preko područja na karti.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Zadrži i stvori još</value>
+  </data>
 </root>

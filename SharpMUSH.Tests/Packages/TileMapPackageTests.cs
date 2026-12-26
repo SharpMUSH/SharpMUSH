@@ -149,6 +149,7 @@ public class TileMapPackageTests
 	[Arguments("types: [wall],", "types: [wall], tiles: t/rock.png,", "A wall has only the pictures in 'wall'. Remove 'tiles'.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { wall: rock,", "'rock' is not a ground of this set with a 'wall' of its own.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { wall: gate,", "'gate' is not a ground of this set with a 'wall' of its own.")]
+	[Arguments("types: [wall],", "", "'wall' needs 'types' to stand around a town.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall: wall,", "'wall' is only for 'layout: streets'.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { wall_width: 6,", "'wall_width' is only for 'layout: indoors'.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall_width: 17,", "'17' is not a whole number from 0 to 16.")]
@@ -160,6 +161,20 @@ public class TileMapPackageTests
 		var errors = Errors(Manifest(sets: set.Replace(good, bad)));
 
 		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
+	public async Task ASetOfOnlyWallsIsAMistake()
+	{
+		var errors = Errors(Manifest(sets: """
+			tile_maps:
+			  - id: walls
+			    name: Walls
+			    ground:
+			      - { id: wall, types: [wall], wall: { file: t/wall.png } }
+			"""));
+
+		await Assert.That(errors.Any(error => error.Contains("A set needs a ground with 'tiles' for its walls to stand on."))).IsTrue().Because(string.Join("\n", errors));
 	}
 
 	[Test]

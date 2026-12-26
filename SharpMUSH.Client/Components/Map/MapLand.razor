@@ -181,7 +181,7 @@ else
 
     private Task AnotherAsync()
     {
-        Tool.Recipe = Recipe with { Seed = MapLandTool.Next() };
+        Tool.Recipe = Recipe with { Seed = MapAreaTool.Next() };
         return MakeAsync();
     }
 
