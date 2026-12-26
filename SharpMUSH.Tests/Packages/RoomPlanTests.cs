@@ -313,7 +313,7 @@ public class RoomPlanTests
 	}
 
 	private static async Task<TileSet> HouseAsync() => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
-		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n    ways:")
+		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
 		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, front_door: trees, windows: [house]"));
 
 	/// <summary>The pictures on the places of a plan that have one, by place.</summary>
@@ -351,6 +351,33 @@ public class RoomPlanTests
 
 		await Assert.That((Math.Abs(bed.X), bed.Y)).IsEqualTo((1, -1));
 		await Assert.That((plan.Cleared(bed.X, bed.Y), plan.At(0, 0).Type)).IsEqualTo((false, "mountain"));
+	}
+
+	[Test]
+	public async Task ARoomHasEachPieceOfFurnitureOnceAndNoneInTheWay()
+	{
+		var set = await HouseAsync();
+		// A den with a room to its east; dens that differ in seed have their furniture elsewhere.
+		for (var seed = 0; seed < 20; seed++)
+		{
+			var plan = Plan(set, Map([(0, 0, 0, "den"), (1, 0, 0, null)], (0, 1)), seed: seed);
+			var pieces = Places(plan).Where(place => place.Tile is not null && Math.Abs(place.X) <= 1 && Math.Abs(place.Y) <= 1)
+				.Select(place => (place.X, place.Y, Name: TilePictureName.Read(place.Tile)!)).Where(piece => piece.Name.Picture == "trees").ToList();
+
+			await Assert.That(pieces.Select(piece => piece.Name.Variant).Order()).IsEquivalentTo([1, 2]);
+			await Assert.That(pieces.Any(piece => (piece.X, piece.Y) is (0, 0) or (0, -1) or (1, 0) or (1, -1))).IsFalse()
+				.Because("nothing covers the middle of the room or the way out to the east");
+			await Assert.That(pieces.Any(piece => pieces.Any(other => other.X == piece.X && other.Y == piece.Y + 1))).IsFalse();
+			await Assert.That(plan.Cleared(-1, -1)).IsTrue().Because("the ground adds no furniture of its own");
+		}
+	}
+
+	[Test]
+	public async Task WhatStandsInTheGardenStaysWhenThePathToTheHouseReachesIt()
+	{
+		var plan = Plan(await HouseAsync(), Map([(0, 0, 0, null), (0, -1, 0, "village")], (0, 1)));
+
+		await Assert.That((plan.At(0, -Cell).Type, plan.Cleared(0, -Cell))).IsEqualTo(("village", false));
 	}
 
 	[Test]

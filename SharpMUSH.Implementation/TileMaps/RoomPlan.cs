@@ -22,7 +22,7 @@ public sealed class RoomPlan
 	private const int Furthest = 500_000;
 
 	/// <summary>A number for each kind of random choice, different from those of <see cref="TileNoise"/>, so that one choice does not affect another.</summary>
-	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50;
+	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51;
 
 	/// <summary>A picture wider than this many tiles takes three places beside a street, and one no wider takes one.</summary>
 	private const double Narrow = 1.75;
@@ -128,6 +128,7 @@ public sealed class RoomPlan
 		// An exit from an indoor room to an outdoor one continues outside as a path.
 		_paths.UnionWith(_streets.Where(at => Near(at.X, at.Y).Any(room => _outdoors.Contains(room.Land) && room.Holds(at.X, at.Y, 1))));
 		if (_spec.Indoors) Doors();
+		if (_spec.Indoors && _spec.Door is not null) Arrange();
 	}
 
 	/// <summary>
@@ -154,10 +155,16 @@ public sealed class RoomPlan
 	/// <summary>
 	/// Whether nothing stands on a place inside a room, whatever its ground has: its middle, the way to each exit, and some
 	/// of the places along its south side, so that a store room or a library is not full from wall to wall. In a set with doors
-	/// nothing stands in a corridor either.
+	/// the corridors are clear too, and a room's furniture is what <see cref="Arrange"/> put there.
 	/// </summary>
-	public bool Cleared(int x, int y) => _spec.Indoors && _spec.Door is not null && Corridor(x, y) || _spec.Indoors && Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1)) is { } room
-		&& (_streets.Contains((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5) && !(room.Own is not null && OwnAt(room) == (x, y));
+	public bool Cleared(int x, int y)
+	{
+		if (!_spec.Indoors) return false;
+		var room = Near(x, y).FirstOrDefault(room => room.Holds(x, y, 1));
+		if (room is { Own: not null } && OwnAt(room) == (x, y)) return false;
+		if (_spec.Door is not null && (Corridor(x, y) || room is not null && !_outdoors.Contains(room.Land) && (Furniture(room) is not null || !HasSpace(room, x, y)))) return true;
+		return room is not null && (_streets.Contains((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
+	}
 
 	/// <summary>The room whose south-west corner a place is.</summary>
 	private Room? RoomAt(int x, int y) => TileNoise.Mod(x, Spacing) == 0 && TileNoise.Mod(y, Spacing) == 0
@@ -384,14 +391,49 @@ public sealed class RoomPlan
 
 	/// <summary>
 	/// The place that has the ground of the room's own on an indoor map: the middle of the room. In a set with doors, a bed there
-	/// would stand in front of the door north of it, so it is a southern corner no corridor cuts across.
+	/// would stand in front of the door north of it, so it is a corner with space for it, one at the south side when there is one.
 	/// </summary>
 	private (int X, int Y) OwnAt(Room room)
 	{
 		if (_spec.Door is null || _outdoors.Contains(room.Land)) return (room.Left, room.Bottom);
-		var side = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? 1 : 0;
-		(int X, int Y)[] corners = [(room.Left - 1, room.Bottom - 1), (room.Right + 1, room.Bottom - 1)];
-		return !_streets.Contains(corners[side]) ? corners[side] : !_streets.Contains(corners[1 - side]) ? corners[1 - side] : (room.Left, room.Bottom);
+		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + 1, room.Left - 1) : (room.Left - 1, room.Right + 1);
+		(int X, int Y)[] corners = [(one, room.Bottom - 1), (other, room.Bottom - 1), (one, room.Top + 1), (other, room.Top + 1)];
+		return corners.Where(at => HasSpace(room, at.X, at.Y)).Append((room.Left, room.Bottom)).First();
+	}
+
+	/// <summary>
+	/// Whether something can stand at a place inside a room of a house with doors: not in the middle or on the way to an exit, and not
+	/// south of either, because furniture is higher than one place and would cover them.
+	/// </summary>
+	private bool HasSpace(Room room, int x, int y) => !Taken(x, y) && (y == room.Top + 1 || !Taken(x, y + 1)) && !(y < room.Bottom && x >= room.Left && x <= room.Right);
+
+	private bool Taken(int x, int y) => _streets.Contains((x, y)) || Near(x, y).Any(room => room.Holds(x, y));
+
+	/// <summary>The pictures that fill a room of this kind, such as the shelves of a library; null for a room with none, or with only a few pieces here and there.</summary>
+	private TileSet.Cover? Furniture(Room room) =>
+		_set.Grounds[_set.Code(room.Land, null)].Cover.FirstOrDefault(cover => cover.Spec is { Chance: >= 1, Group: false });
+
+	/// <summary>Puts the furniture in the rooms of a house with doors: each piece once, on a place with space for it and nothing right behind or in front of it.</summary>
+	private void Arrange()
+	{
+		foreach (var room in _rooms.Where(room => !_outdoors.Contains(room.Land)))
+		{
+			if (Furniture(room) is not { } furniture) continue;
+			var own = room.Own is null ? ((int X, int Y)?)null : OwnAt(room);
+			var spaces = Enumerable.Range(room.Bottom - 1, room.Top - room.Bottom + 3)
+				.SelectMany(y => Enumerable.Range(room.Left - 1, room.Right - room.Left + 3).Select(x => (X: x, Y: y)))
+				.Where(at => HasSpace(room, at.X, at.Y))
+				.OrderBy(at => TileNoise.At(_seed, at.X, at.Y, Piece));
+			var (first, placed) = (TileNoise.At(_seed, room.X, room.Y, Piece), 0);
+			foreach (var (x, y) in spaces)
+			{
+				if (placed == furniture.Spec.Variants) break;
+				if (Holds(x, y) || Holds(x, y + 1) || Holds(x, y - 1)) continue;
+				_standing[(x, y)] = Named(furniture, first % furniture.Spec.Variants + placed++).Name;
+			}
+
+			bool Holds(int x, int y) => (x, y) == own || _standing.ContainsKey((x, y));
+		}
 	}
 
 	/// <summary>A picture chosen for a room stands in the middle of it.</summary>
@@ -428,11 +470,12 @@ public sealed class RoomPlan
 		foreach (var room in _rooms.Where(room => !_outdoors.Contains(room.Land)))
 		{
 			// A room full of furniture gives up one piece of it for a window, not two.
-			var full = _set.Grounds[_set.Code(room.Land, null)].Cover.Any(cover => cover.Spec.Chance >= 1);
+			var full = Furniture(room) is not null;
+			var own = room.Own is null ? ((int X, int Y)?)null : OwnAt(room);
 			var only = TileNoise.At(_seed, room.X, room.Y, Window) % 2 * 2 - 1;
 			for (var x = room.Left - 1; x <= room.Right + 1; x += 2)
 			{
-				if (IsOpen(x, room.Top + 3) && (!full || TileNoise.Mod(x - room.Left + 1, Spacing) - 1 == only)) Glaze(x, room.Top + 1);
+				if (IsOpen(x, room.Top + 3) && (x, room.Top + 1) != own && (!full || TileNoise.Mod(x - room.Left + 1, Spacing) - 1 == only)) Glaze(x, room.Top + 1);
 				if (IsOpen(x, room.Bottom - 3) && !_paths.Contains((x, room.Bottom - 3))) Glaze(x, room.Bottom - 3);
 			}
 		}
