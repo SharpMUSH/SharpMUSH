@@ -196,7 +196,7 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 4. Pick Make the town or Make the building. The rooms show on the map. When you change the area or a setting, they are made again.
 5. Pick Review and apply. The rooms are dug when you apply.
 
-- A town's first street goes on from a street beside the area, and a building's front door opens on one. Rooms that are in the area already stay.
+- One of a town's streets goes on from a street beside the area, and a building's front door opens on one. Rooms that are in the area already stay.
 - Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
 - Another seed gives other streets and buildings with the same settings.
 - An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200.
