@@ -482,6 +482,7 @@ public abstract class TileDrawing
 	private protected float Covered(int number, int overlay, int x, int y, float away)
 	{
 		var spec = _set.Layers[number].Overlays[overlay].Spec;
+		if (spec.Chance <= 0) return -1;
 		var share = spec.Edge <= 0 ? spec.Chance : spec.Chance * (1 - away / (spec.Edge * _side));
 		if (share <= 0) return -1;
 		return TileNoise.PatchDepth(_seed, (double)x / _side, (double)y / _side, spec.Size, share, TileNoise.Overlay + 1000 * (number + 1) + 100 * (overlay + 1)) + 0.22f * Ragged(x, y);

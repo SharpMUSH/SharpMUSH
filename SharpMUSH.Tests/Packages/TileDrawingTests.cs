@@ -178,18 +178,33 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task AnOverlayWithoutAChanceLiesNowhere()
+	{
+		var set = (await TileMapFixture.OverlaidAsync("{ tiles: t/moss.png, size: 1, chance: 0, edge: 1 }")).Expect<TileSet>();
+
+		var shown = Shown(set, Draw(set, MapSpaces.Square, 0, 0, 512, 512, land: (_, _) => "mountain"), 512, 512).ToList();
+
+		await Assert.That(shown.Count(colour => colour != TileMapFixture.Rock)).IsEqualTo(0);
+	}
+
+	[Test]
 	public async Task GroundsThatBothHaveAnOverlayAlongTheirEdgeShowItWhereTheyMeet()
 	{
-		const string edge = "overlay: [ { tiles: t/moss.png, size: 1, chance: 1, edge: 1 } ]";
-		var moss = TileMapFixture.Png(16, 16, (_, _) => TileMapFixture.Bank);
-		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, {edge} }}\n      - {{ id: scree, types: [scree], tiles: t/rock.png, {edge} }}"), ("t/moss.png", moss));
+		static string Edge(string picture) => $"overlay: [ {{ tiles: t/{picture}.png, size: 1, chance: 1, edge: 1 }} ]";
+		var picture = TileMapFixture.Png(16, 16, (_, _) => TileMapFixture.Bank);
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, {Edge("moss")} }}\n      - {{ id: scree, types: [scree], tiles: t/rock.png, {Edge("road")} }}"), ("t/moss.png", picture));
 		const int side = 512;
 
 		var drawn = Draw(set, MapSpaces.Square, 0, 0, side, side, land: (x, _) => x < 16 ? "mountain" : "scree");
 
-		var covered = (from y in Enumerable.Range(0, side) from x in Enumerable.Range(0, side) where set.Palettes[0].Colours[At(drawn, side, side, 0, x, y).Number] == (int)TileMapFixture.Bank select x).ToList();
-		await Assert.That(covered.Count).IsGreaterThan(2 * side);
-		await Assert.That((covered.Min(), covered.Max()) is ( > 14 * 16, < 17 * 16)).IsTrue().Because($"{covered.Min()} to {covered.Max()}");
+		var moss = Across(TileMapFixture.Bank);
+		var gravel = Across(TileMapFixture.Road);
+		await Assert.That(Math.Min(moss.Count, gravel.Count)).IsGreaterThan(side).Because($"{moss.Count} on the mountains, {gravel.Count} on the scree");
+		// They meet half a tile before the scree's first place, and each reaches a tile in from there.
+		await Assert.That((moss.Min(), moss.Max()) is ( > 14 * 16, < 16 * 16)).IsTrue().Because($"{moss.Min()} to {moss.Max()}");
+		await Assert.That((gravel.Min(), gravel.Max()) is ( > 15 * 16 - 8, < 17 * 16)).IsTrue().Because($"{gravel.Min()} to {gravel.Max()}");
+
+		List<int> Across(uint colour) => (from y in Enumerable.Range(0, side) from x in Enumerable.Range(0, side) where set.Palettes[0].Colours[At(drawn, side, side, 0, x, y).Number] == (int)colour select x).ToList();
 	}
 
 	[Test]
