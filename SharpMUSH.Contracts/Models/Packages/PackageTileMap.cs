@@ -274,13 +274,16 @@ public sealed record TileWallSpec
 	/// </summary>
 	public const int HexPieces = 11;
 
+	/// <summary>How many looks a wall may have besides its first.</summary>
+	public const int MostLooks = 3;
+
 	/// <summary>The id of the ground whose wall this is a part of (<c>of:</c>); null for a wall of its own.</summary>
 	public string? Of { get; init; }
 
 	/// <summary>What each place of the ground is (<c>part:</c>).</summary>
 	public TileWallPart Part { get; init; }
 
-	/// <summary>How many sets of pictures the wall has, one picked for each place (<c>looks:</c>).</summary>
+	/// <summary>How many looks the wall has, one picked for each place: its own picture and the ones in <c>looks:</c>, which are the first of its pictures.</summary>
 	public int Looks { get; init; } = 1;
 
 	/// <summary>How many places there are from one tower to the next on a straight stretch (<c>every:</c> of <c>tower:</c>); 0 for none.</summary>

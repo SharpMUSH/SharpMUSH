@@ -66,14 +66,16 @@ public abstract partial class TileDrawing
 			if (d._lattice.Hex)
 			{
 				// A set with no pictures for these hexes has a tower at each place.
-				if (Hex(wall) is not { } six) return [Piece(Picture(wall, wall.Spec.Tower) ?? wall.Ground.Cover[0], 0)];
+				if (Hex(wall) is not { } six) return [Piece(Picture(wall, wall.Spec.Tower) ?? Look(), 0)];
 				return Six(wall, x, y).Select(part => Piece(six, part.Number, part.Order));
 			}
 
 			var sides = Sides(wall, x, y);
 			if (wall.Part == TileWallPart.Gate && Picture(wall, wall.Spec.Gate) is { } gate) return [Piece(gate, (sides & 5) != 0 && (sides & 10) == 0 ? 1 : 0)];
 			if (Picture(wall, wall.Spec.Tower) is { } tower && IsTower(wall, x, y, sides)) return [Piece(tower, sides)];
-			return [Piece(wall.Ground.Cover[0], TileNoise.At(d._seed, x, y, TileNoise.Variant) % wall.Spec.Looks * TileWallSpec.Pieces + sides)];
+			return [Piece(Look(), sides)];
+
+			TileSet.Cover Look() => wall.Ground.Cover[TileNoise.At(d._seed, x, y, TileNoise.Variant) % wall.Spec.Looks];
 
 			Thing Piece(TileSet.Cover cover, int number, int order = 0) => new(cover, number, cx, foot, 0) { Order = order };
 		}

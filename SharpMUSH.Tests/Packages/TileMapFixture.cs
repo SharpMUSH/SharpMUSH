@@ -186,9 +186,9 @@ internal static class TileMapFixture
 		""")
 		.Replace("rooms: {", "rooms: { wall: wall,");
 
-	/// <summary>The set of <see cref="WalledTown"/>. Each picture of its wall is in a colour of its own, and those for hex maps in a row of their own too.</summary>
-	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "", int looks = 1) => CompiledAsync(WalledTown(keys, tower),
-		("t/wall.png", Pieces(TileWallSpec.Pieces * looks, Wall)), ("t/tower.png", Pieces(TileWallSpec.Pieces, Tower)), ("t/gate.png", Pieces(TileWallSpec.GatePieces, Gate)),
+	/// <summary>The set of <see cref="WalledTown"/>. Each picture of its wall is in a colour of its own, those in <c>t/wall2.png</c> numbered on from the first, and those for hex maps in a row of their own too.</summary>
+	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "") => CompiledAsync(WalledTown(keys, tower),
+		("t/wall.png", Pieces(TileWallSpec.Pieces, Wall)), ("t/wall2.png", Pieces(TileWallSpec.Pieces, Wall + TileWallSpec.Pieces * Step)), ("t/tower.png", Pieces(TileWallSpec.Pieces, Tower)), ("t/gate.png", Pieces(TileWallSpec.GatePieces, Gate)),
 		("t/hex.png", Png(16 * TileWallSpec.HexPieces, TileWallSpec.HexPieces, (x, y) => x / 16 == y ? Hex + (uint)y * Step : null)));
 
 	private static byte[] Pieces(int count, uint first) => Png(16 * count, 16, (x, _) => first + (uint)(x / 16) * Step);

@@ -367,8 +367,9 @@ public partial class PackageManifestService
 			}
 
 			if (entry.ContainsKey("part")) Error($"{path}.part", "'part' is for a part of another wall, which 'of' names.");
-			var looks = Number(entry, "looks", path, 1, 1, 4);
-			var pictures = new List<TileCoverSpec> { Piece(entry, path, TileWallSpec.Pieces * looks) };
+			var pictures = new List<TileCoverSpec> { Piece(entry, path, TileWallSpec.Pieces) };
+			pictures.AddRange(List(entry, "looks", $"{path}.looks", KnownTileWallPictureKeys, TileWallSpec.MostLooks).Select(look => Piece(look.Entry, look.Path, TileWallSpec.Pieces)));
+			var looks = pictures.Count;
 			var tower = Named("tower", KnownTileTowerKeys, TileWallSpec.Pieces);
 			return (new()
 			{

@@ -133,7 +133,7 @@ public class TileWallTests
 	[Test]
 	public async Task AWallWithMoreLooksHasOneOfThemAtEachPlace()
 	{
-		var pieces = Pieces(await WalledTownAsync(", looks: 2", looks: 2), [new string('#', 30)]).Single().Split(' ')[1..^1];
+		var pieces = Pieces(await WalledTownAsync(", looks: [ { file: t/wall2.png } ]"), [new string('#', 30)]).Single().Split(' ')[1..^1];
 
 		await Assert.That(pieces.Distinct().Order()).IsEquivalentTo(["w10", "w26"]);
 	}
