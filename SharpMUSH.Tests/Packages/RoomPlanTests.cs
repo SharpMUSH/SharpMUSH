@@ -644,10 +644,11 @@ public class RoomPlanTests
 
 	[Test]
 	[Arguments(4, 0.5, 1)]
-	[Arguments(6, 0.5, 1)]
+	[Arguments(6, 0.5, 3)]
 	[Arguments(6, 1.0, 5)]
 	[Arguments(8, 0.25, 1)]
 	[Arguments(8, 0.5, 3)]
+	[Arguments(8, 0.75, 5)]
 	[Arguments(8, 1.0, 7)]
 	public async Task ASmallRoomHasASmallFloor(int spacing, double size, int across)
 	{

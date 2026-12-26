@@ -280,8 +280,9 @@ public sealed class RoomPlan
 
 		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building, _spacing, Reach(0), Reach(1));
 
-		// A room of one cell or more leaves one place for the wall between it and the next. A smaller one leaves more.
-		int Reach(int axis) => Math.Max(0, (int)(Math.Min(1, room.Size is { Length: > 1 } size ? size[axis] : 1) * _spacing / 2) - 1);
+		// A room of one cell or more leaves one place for the wall between it and the next. A smaller one has its share of those places, to the
+		// nearest odd number, so that it keeps a middle for its exits.
+		int Reach(int axis) => (int)Math.Round((Math.Min(1, room.Size is { Length: > 1 } size ? size[axis] : 1) * (_spacing - 1) - 1) / 2, MidpointRounding.AwayFromZero);
 	}
 
 	/// <summary>Whether rooms of a type drawn as <paramref name="ground"/> merge: the set names the type, or another word for it that has the same ground.</summary>
