@@ -125,12 +125,22 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `paving` | paving, plaza, square |
 | `city` | city, town, market, colony |
 | `port` | harbour, port, spaceport, starport, landing |
-| `base` | castle, base, fort, garrison, outpost |
-| `road` | street, road, path, trail |
-| `bridge` | street, road, path, trail |
+| `base` | castle, base, fort, outpost |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `temple` | temple, church, shrine, chapel |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `road` | road, path, trail, street |
+| `bridge` | road, path, trail, street |
 
 ## Neon City
 
@@ -159,10 +169,18 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `corp` | tower, hall, palace, government, corporation, corp |
 | `pad` | port, pad, landing, airport |
 | `works` | docks, factory, works, industry, plant |
-| `road` | street, road, highway, avenue, path, trail |
-| `bridge` | street, road, highway, avenue, path, trail |
-| `rail` | rail, train, tram, metro |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
+| `inn` | inn, tavern, pub, hotel |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `temple` | temple, church, shrine, chapel |
+| `barracks` | barracks, guard, garrison, police |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `road` | road, street, highway, avenue, path, trail |
+| `bridge` | road, street, highway, avenue, path, trail |
+| `rail` | rail, train, tram, metro |
 
 ## Cloud Colony
 

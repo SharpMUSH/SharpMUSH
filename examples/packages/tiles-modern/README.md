@@ -53,13 +53,21 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `works` | docks, dock, factory, warehouse, industry, industrial, plant |
 | `church` | temple, church, chapel, cathedral |
 | `hospital` | hospital, clinic |
-| `school` | library, school, university, museum |
-| `hall` | hall, government, courthouse, bank, police |
-| `road` | street, road, highway, avenue, path |
-| `road-bridge` | street, road, highway, avenue, path |
-| `rail` | rail, railway, tracks, train, tram |
+| `school` | school, university, museum |
+| `hall` | hall, government, courthouse, bank |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `inn` | inn, tavern, pub, hotel |
+| `smithy` | smithy, forge, blacksmith, workshop, repairs |
+| `library` | library, archive, study |
+| `barracks` | barracks, guard, garrison, police, fire-station |
+| `tower` | tower, spire, lookout, broadcast |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `road` | road, street, highway, avenue, path |
+| `road-bridge` | road, street, highway, avenue, path |
+| `rail` | rail, railway, tracks, train, tram |
 
 ## Manor House
 

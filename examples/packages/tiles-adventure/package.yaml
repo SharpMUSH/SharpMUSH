@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.10.0
+version: 1.11.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -105,17 +105,27 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/lost-jungle/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/lost-jungle/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/lost-jungle/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: grass, cover: [ { file: tiles/lost-jungle/inn.png, shadow: cast, depth: tiles/lost-jungle/inn-depth.png, light: [[0, -6, 48]], smoke: { at: [[-12, -56]], colour: "#c8ccc0", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, market, shops], category: buildings, tags: [trade], on: grass, cover: [ { file: tiles/lost-jungle/shop.png, shadow: cast, depth: tiles/lost-jungle/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: grass, cover: [ { file: tiles/lost-jungle/smithy.png, shadow: cast, depth: tiles/lost-jungle/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#c8ccc0", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: grass, cover: [ { file: tiles/lost-jungle/library.png, shadow: cast, depth: tiles/lost-jungle/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city], on: grass, cover: [ { file: tiles/lost-jungle/hall.png, shadow: cast, depth: tiles/lost-jungle/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/lost-jungle/barracks.png, shadow: cast, depth: tiles/lost-jungle/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/lost-jungle/tower.png, shadow: cast, depth: tiles/lost-jungle/tower-depth.png, light: [[0, -36, 40]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: grass, cover: [ { file: tiles/lost-jungle/stable.png, shadow: cast, depth: tiles/lost-jungle/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/lost-jungle/prison.png, shadow: cast, depth: tiles/lost-jungle/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: grass, cover: [ { file: tiles/lost-jungle/castle.png, shadow: cast, depth: tiles/lost-jungle/castle-depth.png, light: [[0, -10, 60]] } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, camp, pyramid, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/lost-jungle/road.png, rim: tiles/lost-jungle/road-rim.png, width: 11, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water, swamp], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/lost-jungle/bridge.png, rim: tiles/lost-jungle/bridge-rim.png, width: 11, wide: true, turn: true }
     # A map of rooms: trails between clearings in the jungle, with a building in the clearing of each room that has one.
     rooms:
       layout: streets
       room: grass
       exit: path
       around: [jungle, forest]
-      merge: [temple, pyramid]
-      buildings: [ruins, idol, pyramid, village, camp]
+      merge: [temple, pyramid, library, hall, barracks, castle, fort, prison, stable]
+      buildings: [ruins, idol, pyramid, village, camp, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
       land: [hills, palms]
     palettes:
       - { id: night, name: Night, colours: tiles/lost-jungle/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
@@ -195,18 +205,28 @@ tile_maps:
       - { id: rubble, types: [ruins, ruin, rubble], category: monuments, tags: [ruined], on: slab, cover: [ { file: tiles/wasteland/rubble.png, stray: 7, variants: 3, shadow: cast, depth: tiles/wasteland/rubble-depth.png } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/wasteland/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/wasteland/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: cracked, cover: [ { file: tiles/wasteland/inn.png, shadow: cast, depth: tiles/wasteland/inn-depth.png, light: [[0, -6, 48]], smoke: { at: [[-12, -56]], colour: "#6a625c", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, market, shops], category: buildings, tags: [trade], on: cracked, cover: [ { file: tiles/wasteland/shop.png, shadow: cast, depth: tiles/wasteland/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: cracked, cover: [ { file: tiles/wasteland/smithy.png, shadow: cast, depth: tiles/wasteland/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#6a625c", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: cracked, cover: [ { file: tiles/wasteland/library.png, shadow: cast, depth: tiles/wasteland/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city], on: cracked, cover: [ { file: tiles/wasteland/hall.png, shadow: cast, depth: tiles/wasteland/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred], on: cracked, cover: [ { file: tiles/wasteland/temple.png, shadow: cast, depth: tiles/wasteland/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/barracks.png, shadow: cast, depth: tiles/wasteland/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/tower.png, shadow: cast, depth: tiles/wasteland/tower-depth.png, light: [[0, -36, 40]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: cracked, cover: [ { file: tiles/wasteland/stable.png, shadow: cast, depth: tiles/wasteland/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/prison.png, shadow: cast, depth: tiles/wasteland/prison-depth.png, light: [[0, -8, 30]] } ] }
     ways:
-      - { id: road, types: [road, highway, street], joins: [slab, city, rubble], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, wide: true, turn: true }
-      - { id: trail, types: [path, trail], joins: [village, slab, fort], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11, wide: true }
-      - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, wide: true, turn: true }
+      - { id: road, types: [road, highway, street], joins: [slab, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/road.png, rim: tiles/wasteland/road-rim.png, width: 17, wide: true, turn: true }
+      - { id: trail, types: [path, trail], joins: [village, slab, fort, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/trail.png, rim: tiles/wasteland/trail-rim.png, width: 11, wide: true }
+      - { id: bridge, types: [road, highway, street, path, trail], over: [water], joins: [slab, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/wasteland/bridge.png, rim: tiles/wasteland/bridge-rim.png, width: 17, wide: true, turn: true }
     # A map of rooms: streets of shacks on cracked ground, with a building or a wreck beside each room that has one.
     rooms:
       layout: streets
       room: wasteland
       exit: road
       around: [wasteland, dead-forest]
-      merge: [castle, fort, base]
-      buildings: [scrap, wrecks, pump, village, fort, city, rubble]
+      merge: [castle, fort, base, temple, church, shrine, chapel, library, hall, barracks, prison, stable]
+      buildings: [scrap, wrecks, pump, village, fort, city, rubble, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
       land: [hills, dead, craters]
       houses: [shacks]
       corners: [wrecks, scrap]

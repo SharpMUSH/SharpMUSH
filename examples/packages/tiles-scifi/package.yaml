@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.9.0
+version: 1.10.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -193,21 +193,31 @@ tile_maps:
       - { id: paving, types: [paving, plaza, square], category: ground, tags: [paved], tiles: tiles/frontier/paving.png, texture: true, straight: true, bank: tiles/frontier/quay.png, rim: tiles/frontier/kerb.png, cover: [ { file: tiles/frontier/domes.png, variants: 11, chance: 0.08, shadow: cast, depth: tiles/frontier/domes-depth.png } ] }
       - { id: city, types: [city, town, market, colony], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/frontier/blocks.png, variants: 6, shadow: cast, depth: tiles/frontier/blocks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: port, types: [harbour, port, spaceport, starport, landing], category: buildings, tags: [air, entrance], on: paving, cover: [ { file: tiles/frontier/port.png, landmark: true, shadow: cast, depth: tiles/frontier/port-depth.png }, { file: tiles/frontier/pad.png, shadow: cast, depth: tiles/frontier/pad-depth.png } ] }
-      - { id: base, types: [castle, base, fort, garrison, outpost], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/base.png, landmark: true, shadow: cast, depth: tiles/frontier/base-depth.png, light: [[0, -18, 60]] }, { file: tiles/frontier/post.png, shadow: cast, depth: tiles/frontier/post-depth.png, light: [[0, -18, 60]] } ] }
+      - { id: base, types: [castle, base, fort, outpost], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/base.png, landmark: true, shadow: cast, depth: tiles/frontier/base-depth.png, light: [[0, -18, 60]] }, { file: tiles/frontier/post.png, shadow: cast, depth: tiles/frontier/post-depth.png, light: [[0, -18, 60]] } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/frontier/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/frontier/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/frontier/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/frontier/inn.png, shadow: cast, depth: tiles/frontier/inn-depth.png, light: [[0, -6, 48]] } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/frontier/shop.png, shadow: cast, depth: tiles/frontier/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/frontier/smithy.png, shadow: cast, depth: tiles/frontier/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#c8b8a8", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/frontier/library.png, shadow: cast, depth: tiles/frontier/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/frontier/hall.png, shadow: cast, depth: tiles/frontier/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred], on: paving, cover: [ { file: tiles/frontier/temple.png, shadow: cast, depth: tiles/frontier/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/barracks.png, shadow: cast, depth: tiles/frontier/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/tower.png, shadow: cast, depth: tiles/frontier/tower-depth.png, light: [[0, -46, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/frontier/stable.png, shadow: cast, depth: tiles/frontier/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/prison.png, shadow: cast, depth: tiles/frontier/prison-depth.png, light: [[0, -8, 30]] } ] }
     ways:
-      - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
       room: paving
       exit: road
       around: [sand, scrub]
-      merge: [castle, fort, base, spaceport]
-      buildings: [wreck, village, city, port, base]
+      merge: [castle, fort, base, spaceport, temple, church, shrine, chapel, library, hall, barracks, prison, stable]
+      buildings: [wreck, village, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
       land: [hills, mesa, crystals]
       houses: [domes]
       gardens: [spires]
@@ -254,9 +264,17 @@ tile_maps:
       - { id: pad, types: [port, pad, landing, airport], category: objects, tags: [air], on: paving, cover: [ { file: tiles/neon-city/pad.png, shadow: cast, depth: tiles/neon-city/pad-depth.png, light: [[0, -10, 44]], flame: { colour: "#f8d048", strength: 45, flicker: 10 } } ] }
       - { id: works, types: [docks, factory, works, industry, plant], category: buildings, tags: [industry], on: paving, cover: [ { file: tiles/neon-city/works.png, shadow: cast, depth: tiles/neon-city/works-depth.png, light: [[-9, -42, 40]], flame: { colour: "#ff8a48", strength: 50, flicker: 20 }, smoke: { at: [[-9, -62]], colour: "#9a90b8", strength: 55, size: 1.2, rise: 2.4 } } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: park, scatter: [ { file: tiles/neon-city/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/neon-city/inn.png, shadow: cast, depth: tiles/neon-city/inn-depth.png, light: [[0, -6, 48]], flame: { colour: "#ff5fa8", strength: 60, flicker: 8 } } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/neon-city/smithy.png, shadow: cast, depth: tiles/neon-city/smithy-depth.png, light: [[-10, -4, 44]], flame: { colour: "#ff8a48", strength: 60, flicker: 8 }, smoke: { at: [[-12, -52]], colour: "#9a90b8", strength: 50, size: 0.8, rise: 1.8 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/neon-city/library.png, shadow: cast, depth: tiles/neon-city/library-depth.png, light: [[0, -8, 44]], flame: { colour: "#5fd8f0", strength: 55, flicker: 8 } } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred], on: paving, cover: [ { file: tiles/neon-city/temple.png, shadow: cast, depth: tiles/neon-city/temple-depth.png, light: [[0, -8, 50]], flame: { colour: "#ffb060", strength: 60, flicker: 8 } } ] }
+      - { id: barracks, types: [barracks, guard, garrison, police], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/neon-city/barracks.png, shadow: cast, depth: tiles/neon-city/barracks-depth.png, light: [[0, -6, 44]], flame: { colour: "#5fd8f0", strength: 50, flicker: 8 } } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/neon-city/stable.png, shadow: cast, depth: tiles/neon-city/stable-depth.png, light: [[0, -4, 30]], flame: { colour: "#60f090", strength: 50, flicker: 8 } } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/neon-city/prison.png, shadow: cast, depth: tiles/neon-city/prison-depth.png, light: [[0, -8, 30]], flame: { colour: "#ff5fa8", strength: 45, flicker: 8 } } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/neon-city/castle.png, shadow: cast, depth: tiles/neon-city/castle-depth.png, light: [[0, -10, 60]], flame: { colour: "#9a6cff", strength: 55, flicker: 8 } } ] }
     ways:
-      - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
-      - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
+      - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
+      - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, train, tram, metro], tiles: tiles/neon-city/rail.png, rim: tiles/neon-city/rail-rim.png, width: 16, turn: true }
     # A map of rooms: streets between towers, with a building beside each room that has one.
     rooms:
@@ -264,8 +282,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [wasteland]
-      merge: [hall, factory, works, airport]
-      buildings: [city, slum, bar, market, corp, pad, works]
+      merge: [hall, factory, works, airport, temple, church, shrine, chapel, library, barracks, castle, fort, prison, stable]
+      buildings: [city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle]
       houses: [towers, slums, bars]
       corners: [lamp]
     palettes:
