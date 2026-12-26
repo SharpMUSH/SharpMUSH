@@ -91,6 +91,11 @@ tile_maps:
         texture: true
         straight: true
         worn: true
+        overlay:
+          - { tiles: tiles/middle-sea/paving-light.png, size: 5, chance: 0.3 }
+          - { tiles: tiles/middle-sea/paving-dark.png, size: 5, chance: 0.3 }
+          - { tiles: tiles/middle-sea/paving-moss.png, size: 2, chance: 0.08 }
+          - { tiles: tiles/middle-sea/paving-grass.png, size: 1, chance: 0.9, edge: 1 }
         bank: tiles/middle-sea/quay.png
         rim: tiles/middle-sea/kerb-light.png
         rim_shade: tiles/middle-sea/kerb-dark.png

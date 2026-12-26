@@ -7,7 +7,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 internal static class TileNoise
 {
 	/// <summary>What a chance decides: two that ask about the same place get answers of their own.</summary>
-	internal const int Tile = 1, Patch = 2, PatchTile = 3, Variant = 4, Phase = 5, Edge = 7, Stray = 8, Worn = 9, Cover = 16;
+	internal const int Tile = 1, Patch = 2, PatchTile = 3, Variant = 4, Phase = 5, Edge = 7, Stray = 8, Worn = 9, Overlay = 12, Cover = 16;
 
 	/// <summary>What decides the clumps, the kinds and the small things of a ground: the first for its first picture, and one more for each after that.</summary>
 	internal const int Clump = 20000, Kind = 30000, Scatter = 40000;

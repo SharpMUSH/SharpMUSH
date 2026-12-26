@@ -204,6 +204,9 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// </summary>
 	public IReadOnlyList<TileScatterSpec>? Scatter { get; init; }
 
+	/// <summary>Pictures laid over its tiles in places, each on the one before it, such as moss on paving (<c>overlay:</c>).</summary>
+	public IReadOnlyList<TileOverlaySpec> Overlay { get; init; } = [];
+
 	/// <summary>The light each of its places gives off, as lava does (<c>light:</c>); null for none.</summary>
 	public TileGlowSpec? Light { get; init; }
 
@@ -256,6 +259,17 @@ public sealed record TileScatterSpec(string File)
 
 	/// <summary>Whether they stand in a circle, as mushrooms do, instead of anywhere in that part of the place.</summary>
 	public bool Ring { get; init; }
+}
+
+/// <summary>A picture laid over the tiles of a ground in places.</summary>
+/// <param name="Tiles">As large as the ground's own <c>tiles</c>, each of its tiles lying over the one in the same place there. Its see-through parts show the ground.</param>
+/// <param name="Size">About how many tiles across one of the places it covers is.</param>
+/// <param name="Chance">The share of the ground it covers, 0 to 1; with an <paramref name="Edge"/>, the share right beside the edge.</param>
+/// <param name="Edge">How many tiles in from the edge beside other dry ground it reaches, thinning out on the way; 0 for all of the ground.</param>
+public sealed record TileOverlaySpec(string Tiles, int Size, double Chance, double Edge)
+{
+	/// <summary>The most a ground may have.</summary>
+	public const int Most = 8;
 }
 
 /// <summary>A picture that stands on places, its bottom middle on the ground.</summary>

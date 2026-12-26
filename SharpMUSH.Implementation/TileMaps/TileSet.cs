@@ -101,7 +101,7 @@ public sealed partial class TileSet
 		{
 			var layer = Layers[ground.Layer];
 			var deep = layer.Deep < 0 ? null : Layers[layer.Deep].Tiles;
-			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. layer.Edges.Values.SelectMany(edge => (Art?[])[edge.Rim, edge.Shade]), .. ground.Cover.Select(cover => cover.Picture), .. ground.Scatter.Select(scatter => scatter.Picture)];
+			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. layer.Edges.Values.SelectMany(edge => (Art?[])[edge.Rim, edge.Shade]), .. layer.Overlays.Select(overlay => overlay.Tiles), .. ground.Cover.Select(cover => cover.Picture), .. ground.Scatter.Select(scatter => scatter.Picture)];
 		}
 	}
 
@@ -146,6 +146,9 @@ public sealed partial class TileSet
 		public Art? PatchTiles { get; init; }
 		public TilePatchSpec? Patch { get; init; }
 
+		/// <summary>What lies over its tiles in places, lowest first.</summary>
+		public IReadOnlyList<Overlay> Overlays { get; init; } = [];
+
 		/// <summary>The layer a deep middle belongs to; -1 for ground of its own.</summary>
 		public int DeepOf { get; init; } = -1;
 
@@ -164,6 +167,9 @@ public sealed partial class TileSet
 
 	/// <summary>A rim for one meeting, and the one for its right and lower sides.</summary>
 	internal sealed record Edge(Art Rim, Art Shade);
+
+	/// <summary>A picture laid over a layer's tiles in places, as large as one frame of them.</summary>
+	internal sealed record Overlay(TileOverlaySpec Spec, Art Tiles);
 
 	/// <summary>One of the set's grounds: the layer it is drawn as, what stands on it, and the small things that lie on it.</summary>
 	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover, IReadOnlyList<Scatter> Scatter);
@@ -279,6 +285,7 @@ public sealed partial class TileSet
 					Foam = Strip(ground.Foam, ground.Frames),
 					Patch = ground.Patch,
 					PatchTiles = ground.Patch is { } patch ? Tiles(patch.Tiles, 1, ground.Texture) : null,
+					Overlays = [.. ground.Overlay.Select(overlay => new Overlay(overlay, Over(overlay.Tiles, tiles, ground.Frames)))],
 					Deep = deep,
 				});
 			}
@@ -472,6 +479,16 @@ public sealed partial class TileSet
 
 			if (art.Pixels.Any(pixel => spec.Smooth ? pixel >>> 24 < 255 : pixel == 0)) Problems.Add($"{file} has see-through pixels; ground has none.");
 			return art;
+		}
+
+		/// <summary>An overlay's picture, which has a tile for each of the ground's.</summary>
+		private Art Over(string file, Art tiles, int frames)
+		{
+			var art = Drawn(file);
+			var (width, height) = (tiles.Width, tiles.Height / frames);
+			if ((art.Width, art.Height) == (width, height)) return art;
+			Problems.Add($"{file} is {art.Width} by {art.Height}; an overlay is as large as the ground's own tiles, {width} by {height}{(frames > 1 ? " for one frame" : "")}.");
+			return new(width, height, new int[width * height]);
 		}
 
 		private int Count(Art tiles, int frames) => tiles.Width / _side * (tiles.Height / _side / frames);
