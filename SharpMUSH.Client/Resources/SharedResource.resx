@@ -17959,7 +17959,7 @@
     <value>Street names</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Separated by commas. The longest street gets the first name.</value>
+    <value>Separated by commas. The main street gets the first name.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>High Street, Market Street, Church Lane, Mill Lane, Bridge Street, Well Lane, Tanner Lane, Garden Lane</value>
@@ -18077,5 +18077,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Other building</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Draw the area on the map</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Drag over the area on the map.</value>
   </data>
 </root>

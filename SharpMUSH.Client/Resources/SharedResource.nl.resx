@@ -12268,7 +12268,7 @@
     <value>Straatnamen</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Gescheiden door komma’s. De langste straat krijgt de eerste naam.</value>
+    <value>Gescheiden door komma’s. De hoofdstraat krijgt de eerste naam.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Hoofdstraat, Marktstraat, Kerksteeg, Molensteeg, Brugstraat, Putsteeg, Looierssteeg, Tuinsteeg</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Ander gebouw</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Gebied op de kaart tekenen</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Sleep over het gebied op de kaart.</value>
   </data>
 </root>

@@ -36,7 +36,7 @@
                     break;
                 case MakeTab:
                     <section class="map-builder-section" aria-labelledby="map-make-title">
-                        <MapMake Plan="Plan" Tool="_make" Layout="Layout" Level="Level" Shelf="Shelf" OnArea="OnPlacing" OnChanged="() => OnChanged.InvokeAsync(null)" />
+                        <MapMake Plan="Plan" Tool="_make" Layout="Layout" Level="Level" Shelf="Shelf" OnArea="OnPlacing" OnFit="OnFit" OnChanged="() => OnChanged.InvokeAsync(null)" />
                     </section>
                     break;
                 case SeenTab:
@@ -127,6 +127,9 @@
 
     /// <summary>Raised when <see cref="Placing"/> or <see cref="Area"/> changes.</summary>
     [Parameter] public EventCallback OnPlacing { get; set; }
+
+    /// <summary>The map is to be zoomed so that all of it and <see cref="Area"/> show.</summary>
+    [Parameter] public EventCallback OnFit { get; set; }
 
     /// <summary>A place was chosen from a list here.</summary>
     [Parameter] public EventCallback<(int X, int Y)> OnChoosePlace { get; set; }
@@ -1049,6 +1052,16 @@
 
     private bool Picking => AreaTool is { Picking: true };
 
+    /// <summary>The next drag on the map is over the area for a new town or building.</summary>
+    public bool DrawsArea => _make.Picking && !_reviewing;
+
+    /// <summary>Uses the cells the builder drew over as <see cref="Area"/>.</summary>
+    public Task AreaDrawnAsync(IReadOnlyList<(int X, int Y)> cells)
+    {
+        _make.Draw(cells);
+        return OnPlacing.InvokeAsync();
+    }
+
     /// <summary>The next click on the map places a picture or a moved item, or sets a corner of <see cref="Area"/>.</summary>
     public bool Placing => (_tool.Placing || Picking) && !_reviewing;
 
@@ -1070,7 +1083,7 @@
     }
 
     /// <summary>What the page says over the map while <see cref="Placing"/>.</summary>
-    public string PlacingText => AreaTool is { Picking: true } area ? Loc[area.HasCorner ? "NavMapLandCornerOther" : "NavMapLandCorner"].Value : _tool.Problem ?? (_tool.From is { } from
+    public string PlacingText => DrawsArea ? Loc["NavMapMakeDrag"].Value : AreaTool is { Picking: true } area ? Loc[area.HasCorner ? "NavMapLandCornerOther" : "NavMapLandCorner"].Value : _tool.Problem ?? (_tool.From is { } from
         ? Loc["NavMapItemMoving", from.Name ?? MapNames.Picture(from.Tile!, LevelTiles)].Value
         : Loc["NavMapItemPlacing", MapNames.Picture(_tool.Tile ?? "", LevelTiles)].Value);
 

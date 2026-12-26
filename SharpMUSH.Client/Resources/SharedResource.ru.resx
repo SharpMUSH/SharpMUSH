@@ -12268,7 +12268,7 @@
     <value>Названия улиц</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Через запятую. Самая длинная улица получает первое название.</value>
+    <value>Через запятую. Главная улица получает первое название.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Главная улица, Рыночная улица, Церковный переулок, Мельничный переулок, Мостовая улица, Колодезный переулок, Кожевенный переулок, Садовый переулок</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Другое здание</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Нарисовать область на карте</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Проведите по области на карте.</value>
   </data>
 </root>

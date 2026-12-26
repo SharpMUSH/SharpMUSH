@@ -12268,7 +12268,7 @@
     <value>Gatunamn</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Avgränsade med kommatecken. Den längsta gatan får det första namnet.</value>
+    <value>Avgränsade med kommatecken. Huvudgatan får det första namnet.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Storgatan, Torggatan, Kyrkogränd, Kvarngränd, Brogatan, Brunnsgränd, Garvargränd, Trädgårdsgränd</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Annan byggnad</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Rita området på kartan</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Dra över området på kartan.</value>
   </data>
 </root>

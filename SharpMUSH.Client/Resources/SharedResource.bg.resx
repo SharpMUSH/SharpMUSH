@@ -12268,7 +12268,7 @@
     <value>Имена на улиците</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Разделени със запетаи. Най-дългата улица получава първото име.</value>
+    <value>Разделени със запетаи. Главната улица получава първото име.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Главна улица, Пазарна улица, Църковна улица, Мелничарска улица, Мостова улица, Кладенчова улица, Кожарска улица, Градинска улица</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Друга сграда</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Начертай областта на картата</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Плъзнете върху областта на картата.</value>
   </data>
 </root>

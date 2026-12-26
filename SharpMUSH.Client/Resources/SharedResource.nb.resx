@@ -12268,7 +12268,7 @@
     <value>Gatenavn</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Skilt med komma. Den lengste gaten får det første navnet.</value>
+    <value>Skilt med komma. Hovedgaten får det første navnet.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Storgata, Torggata, Kirkesmuget, Møllesmuget, Brugata, Brønnsmuget, Garversmuget, Hagesmuget</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Annen bygning</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Tegn området på kartet</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Dra over området på kartet.</value>
   </data>
 </root>

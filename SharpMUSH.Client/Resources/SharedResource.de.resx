@@ -12268,7 +12268,7 @@
     <value>Straßennamen</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Durch Kommas getrennt. Die längste Straße bekommt den ersten Namen.</value>
+    <value>Durch Kommas getrennt. Die Hauptstraße bekommt den ersten Namen.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Hauptstraße, Marktstraße, Kirchgasse, Mühlgasse, Brückenstraße, Brunnengasse, Gerbergasse, Gartengasse</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Anderes Gebäude</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Bereich auf der Karte ziehen</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Ziehen Sie auf der Karte über den Bereich.</value>
   </data>
 </root>

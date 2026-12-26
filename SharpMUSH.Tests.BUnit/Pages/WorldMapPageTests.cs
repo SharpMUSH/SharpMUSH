@@ -2589,16 +2589,19 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task ACornerOfTheAreaCanBeAFreeCellOrARoom()
+	public async Task DraggingOverTheMapSetsTheArea()
 	{
 		var cut = await MakeAsync();
-		await Click(cut, "NavMapLandChoose");
-		await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnSelect.InvokeAsync("#11"));
-		await PlaceAsync(cut, 5, -4);
+		await Click(cut, "NavMapMakeDraw");
+		await Assert.That(cut.Find(".map-placing").TextContent).Contains("NavMapMakeDrag");
+		var pen = cut.FindComponent<MapDrawPen>().Instance;
+		await Assert.That(pen.Tool.Shape).IsEqualTo(MapDrawShape.Block);
+		await cut.InvokeAsync(() => pen.OnDrawn.InvokeAsync(new(MapDrawShape.Block, [(5, 1), (0, 1), (0, -4), (5, -4)], [], null, false, true)));
 
 		var numbers = cut.FindAll(".map-land-numbers input").Select(input => input.GetAttribute("value")).ToArray();
 		await Assert.That(numbers).IsEquivalentTo(["0", "-4", "6", "6"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
-		await Assert.That(cut.Find("#map-tab-Make").GetAttribute("aria-selected")).IsEqualTo("true").Because("choosing a corner chooses no room");
+		await Assert.That(cut.FindAll(".map-placing")).IsEmpty();
+		await Assert.That(cut.Find("#map-tab-Make").GetAttribute("aria-selected")).IsEqualTo("true");
 	}
 
 	[Test]

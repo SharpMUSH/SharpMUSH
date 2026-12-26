@@ -12268,7 +12268,7 @@
     <value>Nombres de las calles</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Separados por comas. La calle más larga recibe el primer nombre.</value>
+    <value>Separados por comas. La calle principal recibe el primer nombre.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Calle Mayor, Calle del Mercado, Calle de la Iglesia, Calle del Molino, Calle del Puente, Calle del Pozo, Calle de los Curtidores, Calle del Jardín</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Otro edificio</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Dibujar la zona en el mapa</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Arrastre sobre la zona en el mapa.</value>
   </data>
 </root>

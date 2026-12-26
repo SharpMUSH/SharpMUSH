@@ -12268,7 +12268,7 @@
     <value>Gadenavne</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Adskilt med kommaer. Den længste gade får det første navn.</value>
+    <value>Adskilt med kommaer. Hovedgaden får det første navn.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Storegade, Torvegade, Kirkestræde, Møllestræde, Brogade, Brøndstræde, Garverstræde, Havestræde</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Anden bygning</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Tegn området på kortet</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Træk hen over området på kortet.</value>
   </data>
 </root>

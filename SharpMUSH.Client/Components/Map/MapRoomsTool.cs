@@ -20,7 +20,7 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2
 
 	public RoomRecipe Recipe { get; set; } = new(Next());
 
-	/// <summary>The names of the streets, separated by commas, the first for the longest street.</summary>
+	/// <summary>The names of the streets, separated by commas, the first for the main street.</summary>
 	public string Streets { get; set; } = "";
 
 	/// <summary>Opens the form. Unless something made is still in the plan, the area is beside the rooms of the level, to the east.</summary>
@@ -34,6 +34,9 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -Side / 2
 		var edge = (joinable.Count > 0 ? joinable : rooms).MaxBy(room => (room.Key.X, room.Value.Street)).Key;
 		Move(Area with { X = edge.X + 1, Y = edge.Y - Area.Height / 2 });
 	}
+
+	/// <summary>The area to outline on the map. It stays while another is being drawn over it.</summary>
+	public override LandArea? Outline => Open ? Area : null;
 
 	private protected override void Forget() => _keys = [];
 

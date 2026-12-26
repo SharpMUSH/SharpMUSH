@@ -12268,7 +12268,7 @@
     <value>Utcanevek</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Vesszővel elválasztva. A leghosszabb utca kapja az első nevet.</value>
+    <value>Vesszővel elválasztva. A főutca kapja az első nevet.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Fő utca, Piac utca, Templom köz, Malom köz, Híd utca, Kút köz, Tímár köz, Kert köz</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Más épület</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Terület rajzolása a térképen</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Húzza végig az egeret vagy az ujját a területen a térképen.</value>
   </data>
 </root>

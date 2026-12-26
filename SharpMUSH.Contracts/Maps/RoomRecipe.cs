@@ -94,7 +94,7 @@ public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string
 	/// <summary>How many cells high it is on the map.</summary>
 	public int Height { get; init; } = 1;
 
-	/// <summary>Which street a street room is part of, from 0 for the longest.</summary>
+	/// <summary>Which street a street room is part of, from 0 for the main street.</summary>
 	public int Street { get; init; }
 }
 

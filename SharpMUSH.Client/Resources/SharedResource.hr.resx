@@ -12268,7 +12268,7 @@
     <value>Nazivi ulica</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Odvojeni zarezima. Najduža ulica dobiva prvi naziv.</value>
+    <value>Odvojeni zarezima. Glavna ulica dobiva prvi naziv.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Glavna ulica, Tržna ulica, Crkvena ulica, Mlinska ulica, Ulica kod mosta, Ulica kod zdenca, Kožarska ulica, Vrtna ulica</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Druga zgrada</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Nacrtaj područje na karti</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Povucite preko područja na karti.</value>
   </data>
 </root>

@@ -12268,7 +12268,7 @@
     <value>街道名称</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>用逗号分隔。最长的街道使用第一个名称。</value>
+    <value>用逗号分隔。主街使用第一个名称。</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>大街, 市场街, 教堂巷, 磨坊巷, 桥街, 水井巷, 皮匠巷, 花园巷</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>其他建筑</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>在地图上绘制区域</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>在地图上拖过该区域。</value>
   </data>
 </root>

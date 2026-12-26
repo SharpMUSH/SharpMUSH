@@ -32,7 +32,7 @@ else
             @Number(Loc["NavMapHeight"], Tool.Area.Height, height => Tool.Area with { Height = Math.Max(1, height) })
         </div>
         <div class="map-builder-row">
-            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="PickAsync">@Loc["NavMapLandChoose"]</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="PickAsync">@Loc["NavMapMakeDraw"]</MudButton>
         </div>
         <p class="@(problem is null ? "map-note" : "map-builder-warning")">@Room(problem)</p>
 
@@ -101,10 +101,13 @@ else
     /// <summary>The tile sets of the game, to see whether the level's set draws rooms inside a building.</summary>
     [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
 
-    /// <summary>Raised when the area changes, or when choosing its corners starts or stops.</summary>
+    /// <summary>Raised when the area changes, or when choosing it on the map starts or stops.</summary>
     [Parameter] public EventCallback OnArea { get; set; }
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The map is to be zoomed so that all of it and the area show.</summary>
+    [Parameter] public EventCallback OnFit { get; set; }
 
     private MadeCount? _made;
 
@@ -182,6 +185,8 @@ else
                 if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && set.Grounds.Any(ground => ground.AroundRooms))
                     Tool.Recipe = Recipe with { Kind = RoomKinds.Building };
             }
+
+            await OnFit.InvokeAsync();
         }
 
         await OnArea.InvokeAsync();
@@ -222,13 +227,15 @@ else
         return MakeAsync();
     }
 
-    private Task MakeAsync()
+    private async Task MakeAsync()
     {
         // Settings that cannot be used leave what was made before in the plan.
-        if (RoomMaker.Problem(Recipe, Tool.Area) is not null) return Task.CompletedTask;
+        if (RoomMaker.Problem(Recipe, Tool.Area) is not null) return;
+        var again = InPlan;
         _made = Tool.Make(Plan, Level, Name);
         _full = _made is null;
-        return OnChanged.InvokeAsync();
+        await OnChanged.InvokeAsync();
+        if (!again) await OnFit.InvokeAsync();
     }
 
     private Task TakeOutAsync()

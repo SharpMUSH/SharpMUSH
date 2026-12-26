@@ -12268,7 +12268,7 @@
     <value>Numele străzilor</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Separate prin virgule. Strada cea mai lungă primește primul nume.</value>
+    <value>Separate prin virgule. Strada principală primește primul nume.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Strada Mare, Strada Pieței, Strada Bisericii, Strada Morii, Strada Podului, Strada Fântânii, Strada Tăbăcarilor, Strada Grădinii</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Altă clădire</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Desenează zona pe hartă</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Trageți peste zona de pe hartă.</value>
   </data>
 </root>

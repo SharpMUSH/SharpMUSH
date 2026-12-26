@@ -34,7 +34,7 @@ public sealed partial class RoomMaker
 		LeadOut();
 		var square = _streets.MinBy(at => (Math.Abs(at.X - middle.X) + Math.Abs(at.Y - middle.Y), at.Y, at.X));
 
-		var names = StreetNames();
+		var names = StreetNames(square);
 		var rooms = new List<MadeRoom>();
 		var index = new Dictionary<(int X, int Y), int>();
 		foreach (var at in _streets.OrderBy(at => at.Y).ThenBy(at => at.X))
@@ -224,9 +224,9 @@ public sealed partial class RoomMaker
 
 	/// <summary>
 	/// The number of the street each street cell is part of. A street is a straight row of cells, and goes on around a corner where nothing else
-	/// joins it. The longest is 0.
+	/// joins it. Those that cross at the square come first, and longer ones before shorter ones.
 	/// </summary>
-	private Dictionary<(int X, int Y), int> StreetNames()
+	private Dictionary<(int X, int Y), int> StreetNames((int X, int Y) square)
 	{
 		var rows = _streets.Where(at => !_streets.Contains((at.X - 1, at.Y))).Select(at => Row(at, 1, 0))
 			.Concat(_streets.Where(at => !_streets.Contains((at.X, at.Y - 1))).Select(at => Row(at, 0, 1)))
@@ -247,7 +247,8 @@ public sealed partial class RoomMaker
 			foreach (var at in street.Where(entry => entry.Value == drop || entry.Key == corner).Select(entry => entry.Key).ToList()) street[at] = keep;
 		}
 
-		var order = street.Values.CountBy(value => value).OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key).Select((entry, place) => (entry.Key, place)).ToDictionary();
+		var main = Beside(square).Append(square).Where(street.ContainsKey).Select(at => street[at]).ToHashSet();
+		var order = street.Values.CountBy(value => value).OrderByDescending(entry => main.Contains(entry.Key)).ThenByDescending(entry => entry.Value).ThenBy(entry => entry.Key).Select((entry, place) => (entry.Key, place)).ToDictionary();
 		return street.ToDictionary(entry => entry.Key, entry => order[entry.Value]);
 
 		List<(int X, int Y)> Row((int X, int Y) at, int east, int north)

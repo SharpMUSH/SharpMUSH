@@ -12268,7 +12268,7 @@
     <value>Nomes das ruas</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Separados por vírgulas. A rua mais longa recebe o primeiro nome.</value>
+    <value>Separados por vírgulas. A rua principal recebe o primeiro nome.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Rua Direita, Rua do Mercado, Rua da Igreja, Rua do Moinho, Rua da Ponte, Rua do Poço, Rua dos Curtidores, Rua do Jardim</value>
@@ -12386,5 +12386,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Outro edifício</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Desenhar a área no mapa</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Arraste sobre a área no mapa.</value>
   </data>
 </root>

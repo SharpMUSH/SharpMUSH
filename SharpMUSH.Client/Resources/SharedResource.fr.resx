@@ -11582,7 +11582,7 @@
     <value>Noms des rues</value>
   </data>
   <data name="NavMapMakeStreetsHelp" xml:space="preserve">
-    <value>Séparés par des virgules. La rue la plus longue reçoit le premier nom.</value>
+    <value>Séparés par des virgules. La rue principale reçoit le premier nom.</value>
   </data>
   <data name="NavMapMakeStreetsList" xml:space="preserve">
     <value>Grande Rue, Rue du Marché, Rue de l’Église, Rue du Moulin, Rue du Pont, Rue du Puits, Rue des Tanneurs, Rue des Jardins</value>
@@ -11700,5 +11700,11 @@
   </data>
   <data name="NavMapMadebuilding" xml:space="preserve">
     <value>Autre bâtiment</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Tracer la zone sur la carte</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Faites glisser sur la zone de la carte.</value>
   </data>
 </root>
