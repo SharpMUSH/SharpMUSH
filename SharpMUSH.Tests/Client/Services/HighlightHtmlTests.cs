@@ -98,12 +98,12 @@ public class HighlightHtmlTests
 		var text = HighlightHtml.TextOf(html);
 		var rule = new HighlightRule("r", "^Ann", HighlightMatch.Regex) with { Target = HighlightTarget.Match };
 
-		var hit = new HighlightMatcher([rule]).Match(text, TerminalLineComm.None).Expect<HighlightHit>();
+		var hit = HighlightMatching.Unhurried(rule).Match(text, TerminalLineComm.None).Expect<HighlightHit>();
 		var marked = HighlightHtml.Apply(html, text, hit).Expect<string>();
 
 		await Assert.That(text).IsEqualTo("Ann waves.");
 		await Assert.That(marked).StartsWith("<b title=\"Bob\"><span class=\"terminal-mark");
-		await Assert.That(new HighlightMatcher([new HighlightRule("r", "Bob", HighlightMatch.Contains)])
+		await Assert.That(HighlightMatching.Unhurried(new HighlightRule("r", "Bob", HighlightMatch.Contains))
 			.Match(text, TerminalLineComm.None) is HighlightHit).IsFalse();
 	}
 
@@ -114,7 +114,7 @@ public class HighlightHtmlTests
 		var text = HighlightHtml.TextOf(html);
 		var rule = new HighlightRule("r", "3", HighlightMatch.Contains) with { Target = HighlightTarget.Match };
 
-		var hit = new HighlightMatcher([rule]).Match(text, TerminalLineComm.None).Expect<HighlightHit>();
+		var hit = HighlightMatching.Unhurried(rule).Match(text, TerminalLineComm.None).Expect<HighlightHit>();
 		var marked = HighlightHtml.Apply(html, text, hit).Expect<string>();
 
 		await Assert.That(text).IsEqualTo("Roll: 2 < 3 ok <3");

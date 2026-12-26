@@ -72,10 +72,11 @@ public sealed class HighlightMatcher
 
 	private readonly (HighlightRule Rule, Regex Regex)[] _rules;
 
-	public HighlightMatcher(IEnumerable<HighlightRule> rules) =>
+	/// <param name="matchTimeout">How long one rule may spend on one line; <see cref="MatchTimeout"/> when left out.</param>
+	public HighlightMatcher(IEnumerable<HighlightRule> rules, TimeSpan? matchTimeout = null) =>
 		_rules = rules
 			.Where(rule => rule is { Enabled: true, HasEffect: true } && Validate(rule) is NotFound)
-			.SelectMany(rule => Compile(rule) is Regex regex ? [(rule, regex)] : Array.Empty<(HighlightRule, Regex)>())
+			.SelectMany(rule => Compile(rule, matchTimeout ?? MatchTimeout) is Regex regex ? [(rule, regex)] : Array.Empty<(HighlightRule, Regex)>())
 			.ToArray();
 
 	/// <summary>True when no rule can match anything.</summary>
@@ -159,7 +160,7 @@ public sealed class HighlightMatcher
 		if (string.IsNullOrWhiteSpace(rule.Pattern)) return HighlightProblem.Empty;
 		if (rule.Pattern.Length > HighlightRule.MaxPatternLength) return HighlightProblem.TooLong;
 		if (rule.Rewrite?.Length > HighlightRule.MaxRewriteLength) return HighlightProblem.RewriteTooLong;
-		if (Compile(rule) is not Regex regex) return HighlightProblem.NotARegex;
+		if (Compile(rule, MatchTimeout) is not Regex regex) return HighlightProblem.NotARegex;
 		return rule.Target == HighlightTarget.Group && !HasGroup(regex, rule.Group) ? HighlightProblem.NoSuchGroup : new NotFound();
 	}
 
@@ -199,7 +200,7 @@ public sealed class HighlightMatcher
 		}
 	}
 
-	private static Result<Regex> Compile(HighlightRule rule)
+	private static Result<Regex> Compile(HighlightRule rule, TimeSpan matchTimeout)
 	{
 		if (string.IsNullOrWhiteSpace(rule.Pattern) || rule.Pattern.Length > HighlightRule.MaxPatternLength)
 			return new Error<string>("No pattern.");
@@ -214,7 +215,7 @@ public sealed class HighlightMatcher
 		};
 		try
 		{
-			return new Regex(source, options, MatchTimeout);
+			return new Regex(source, options, matchTimeout);
 		}
 		catch (ArgumentException ex)
 		{

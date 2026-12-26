@@ -13,7 +13,7 @@ public class HighlightMatcherTests
 		new(pattern, pattern, match, caseSensitive, lines, colour, sound, notify, enabled);
 
 	private static Found<HighlightHit> Match(HighlightRule rule, string text, TerminalLineComm comm = TerminalLineComm.None) =>
-		new HighlightMatcher([rule]).Match(text, comm);
+		HighlightMatching.Unhurried(rule).Match(text, comm);
 
 	[Test]
 	[Arguments("Ann waves.", true)]
@@ -90,12 +90,10 @@ public class HighlightMatcherTests
 	[Test]
 	public async Task The_first_colour_and_sound_win_and_any_rule_can_notify()
 	{
-		var matcher = new HighlightMatcher(
-		[
+		var matcher = HighlightMatching.Unhurried(
 			Rule("Ann", colour: HighlightColour.Danger),
 			Rule("waves", colour: HighlightColour.Info, sound: nameof(HighlightSound.Ping)),
-			Rule("Ann", colour: HighlightColour.None, sound: nameof(HighlightSound.Knock), notify: true)
-		]);
+			Rule("Ann", colour: HighlightColour.None, sound: nameof(HighlightSound.Knock), notify: true));
 
 		var hit = matcher.Match("Ann waves.", TerminalLineComm.None).Expect<HighlightHit>();
 
@@ -136,7 +134,9 @@ public class HighlightMatcherTests
 		var rule = Rule("(a+)+$", HighlightMatch.Regex);
 		var line = new string('a', 5000) + "!";
 
-		await Assert.That(Match(rule, line) is HighlightHit).IsFalse();
+		// The portal's own limit, not a test's longer one. It holds up the page's only thread, so it stays short.
+		await Assert.That(HighlightMatcher.MatchTimeout).IsLessThanOrEqualTo(TimeSpan.FromMilliseconds(50));
+		await Assert.That(new HighlightMatcher([rule]).Match(line, TerminalLineComm.None) is HighlightHit).IsFalse();
 	}
 
 	[Test]
@@ -182,7 +182,7 @@ public class HighlightMatcherTests
 	}
 
 	private static HighlightHit Hit(string line, params HighlightRule[] rules) =>
-		new HighlightMatcher(rules).Match(line, TerminalLineComm.None).Expect<HighlightHit>();
+		HighlightMatching.Unhurried(rules).Match(line, TerminalLineComm.None).Expect<HighlightHit>();
 
 	private static (int Start, int Length)[] Places(HighlightHit hit) => [.. hit.Marks.Select(m => (m.Start, m.Length))];
 
@@ -267,11 +267,9 @@ public class HighlightMatcherTests
 	[Test]
 	public async Task Skip_later_rules_stops_at_the_first_rule_that_matches()
 	{
-		var matcher = new HighlightMatcher(
-		[
+		var matcher = HighlightMatching.Unhurried(
 			Rule("Bob", colour: HighlightColour.None) with { Stop = true },
-			Rule("waves", sound: nameof(HighlightSound.Ping))
-		]);
+			Rule("waves", sound: nameof(HighlightSound.Ping)));
 
 		var stopped = matcher.Match("Bob waves.", TerminalLineComm.None).Expect<HighlightHit>();
 		await Assert.That(stopped.Sound).IsEqualTo(nameof(HighlightSound.None));
@@ -308,7 +306,7 @@ public class HighlightMatcherTests
 	public async Task A_stored_rule_that_fails_validation_is_left_out_and_the_others_kept()
 	{
 		var tooLong = Rule("Ann") with { Rewrite = new string('x', HighlightRule.MaxRewriteLength + 1) };
-		var matcher = new HighlightMatcher([tooLong, Rule("Bob")]);
+		var matcher = HighlightMatching.Unhurried(tooLong, Rule("Bob"));
 
 		await Assert.That(matcher.Match("Ann waves.", TerminalLineComm.None) is HighlightHit).IsFalse();
 		await Assert.That(matcher.Match("Bob waves.", TerminalLineComm.None) is HighlightHit).IsTrue();
