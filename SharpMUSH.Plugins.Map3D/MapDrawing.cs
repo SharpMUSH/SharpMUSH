@@ -50,8 +50,8 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 	/// <summary>The colour past the edge of a slanted map, for a set with no sky; null for a sky.</summary>
 	public int? Beyond { get; init; }
 
-	/// <summary>The rooms that roofs hide. The room a building's door leads to stands for the others, and is not among them.</summary>
-	public IReadOnlyList<string> Roofed { get; init; } = [];
+	/// <summary>The rooms that roofs hide, each with the room its building's door leads to, which stands for the others and is not among them.</summary>
+	public IReadOnlyDictionary<string, string> Roofed { get; init; } = new Dictionary<string, string>();
 
 	/// <summary>The roofs of the buildings, as <see cref="MapBuildingDto.Roofs"/> has them, one after another.</summary>
 	public IReadOnlyList<int> Roofs { get; init; } = [];
@@ -242,7 +242,8 @@ public static class MapDrawing
 	{
 		CellTiles = read.Pictures.CellTiles,
 		Beyond = read.Pictures.Beyond,
-		Roofed = [.. read.Pictures.Buildings.Where(building => !building.Open).SelectMany(building => building.Rooms.Where(room => room != building.Entrance))],
+		Roofed = read.Pictures.Buildings.Where(building => !building.Open)
+			.SelectMany(building => building.Rooms.Where(room => room != building.Entrance).Select(room => (Room: room, building.Entrance))).ToDictionary(hidden => hidden.Room, hidden => hidden.Entrance),
 		Roofs = [.. read.Pictures.Buildings.SelectMany(building => building.Roofs)],
 	};
 

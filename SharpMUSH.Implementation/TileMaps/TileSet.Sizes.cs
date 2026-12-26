@@ -9,7 +9,16 @@ public sealed partial class TileSet
 	public TileSet At(int detail) => Halves && Side / 2 >= detail ? _half.Value.At(detail) : this;
 
 	/// <summary>Whether half this size keeps the middle of every place on a whole pixel.</summary>
-	private bool Halves => Side % 16 == 0 && Side / 2 >= LeastSide;
+	private bool Halves => CanHalve(Side);
+
+	private static bool CanHalve(int side) => side % 16 == 0 && side / 2 >= LeastSide;
+
+	/// <summary>The sizes of tile <see cref="At"/> gives, largest first.</summary>
+	private IEnumerable<int> Sizes()
+	{
+		yield return Side;
+		for (var side = Side; CanHalve(side);) yield return side /= 2;
+	}
 
 	/// <summary>How far outside a picture a place of <paramref name="set"/> may reach into it: its edges, and what stands on it.</summary>
 	private static int ReachOf(TileSet set)

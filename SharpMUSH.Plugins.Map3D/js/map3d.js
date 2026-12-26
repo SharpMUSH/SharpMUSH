@@ -210,7 +210,7 @@ class Map3D {
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing);
 		const frames = sheet => sheet.width / side * (sheet.height / side);
 		const made = {
-			...given, types: new Set(given.types), roofed: new Set(given.roofed),
+			...given, types: new Set(given.types), roofed: new Map(Object.entries(given.roofed)),
 			pictures: sheets.filter(one => one.bitmap).map(one => {
 				const sheet = dyer.sheet(one.bitmap);
 				one.bitmap.close();
@@ -327,7 +327,7 @@ class Map3D {
 	/** The solid buildings of a level, by the side of them their parts are on, as the numbers the shader reads. The last eight are the edges that a roof cuts off, the tilt, nothing, and the lamp light at the corners. */
 	solid({ standing: { cuts, things }, roofs, cellTiles, x, y, across, down }, over) {
 		const { parts, chimneys } = solid(cuts, things, roofs ?? []);
-		if (over?.plumes.length > 0) this.smoking(over.plumes, 1 / cellTiles, over.plumes, chimneys.map(({ x: middle, z, wide, at }) => ({
+		if (over?.plumes.length > 0) this.smoking(over.plumes, 1 / cellTiles, chimneys.map(({ x: middle, z, wide, at }) => ({
 			left: (x + (middle - wide / 2) * across) / UNIT, right: (x + (middle + wide / 2) * across) / UNIT, z: (y + z * down) / UNIT, at: [(x + at[0] * across) / UNIT, (y + at[1] * down) / UNIT, at[2] * down / UNIT],
 		})));
 		return Object.entries(SIDES).map(([side, ways]) => ({
@@ -439,6 +439,12 @@ class Map3D {
 
 	/** The rooms of a level to see: not those under a roof, but for the one its door leads to. */
 	inSight(level) { return this.laid(level) && level.tiles.roofed.size > 0 ? level.rooms.filter(room => !level.tiles.roofed.has(room.id)) : level.rooms; }
+
+	/** How many people the name of a room counts: those in all of its building when its roof is on. */
+	peopleAt(level, { id, people }) {
+		if (!this.laid(level)) return people;
+		return level.rooms.reduce((all, other) => level.tiles.roofed.get(other.id) === id ? all + other.people : all, people);
+	}
 
 	/** Whether the ground under a room is a picture of a tile set. */
 	pictured(level, room) {
@@ -1561,7 +1567,7 @@ class Map3D {
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
 			for (const [room, on] of first(this.inSight(level), room => room.id === chosen.room)) {
 				if (hidden([room.cx, y + ROOM, room.cz])) continue;
-				const text = room.people ? `${room.name} · ${room.people}` : room.name;
+				const people = this.peopleAt(level, room), text = people ? `${room.name} · ${people}` : room.name;
 				if (this.drawnRooms(level) && !on && this.byRoom.get(room.id)?.room !== pin?.room && this.crowded(m, level, room)) continue;
 				// The marker stands on the reader's own room, and a room's building behind it, so the name goes below.
 				if (this.drawnRooms(level) || marked && this.byRoom.get(room.id)?.room === pin.room) add(room.id, text, on ? `${look} m3d-label--chosen` : look, this.project(m, room.cx, y + ROOM, room.cz), [-0.5, 0.6]);

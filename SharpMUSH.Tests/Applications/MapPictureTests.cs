@@ -381,6 +381,21 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	[Arguments(16, 16, true)]
+	[Arguments(16, 32, true)]
+	[Arguments(16, 24, false)]
+	[Arguments(32, 16, false)]
+	[Arguments(48, 96, true)]
+	[Arguments(64, 80, false)]
+	public async Task ASetDrawsTheRoomsOfAnotherWhenItsTilesCanBeAsSmall(int outside, int inside, bool suits)
+	{
+		var (streets, rooms) = (await TileMapFixture.InsideAsync(outside), await TileMapFixture.InsideAsync(inside));
+
+		await Assert.That(streets.Suits(rooms)).IsEqualTo(suits);
+		foreach (var detail in new[] { 128, 32, 16 }.Where(_ => suits)) await Assert.That(rooms.At(streets.At(detail).Side).Side).IsEqualTo(streets.At(detail).Side);
+	}
+
+	[Test]
 	public async Task FurnitureOfAnOpenBuildingStandsOnTheSameSheetAsTheHouses()
 	{
 		var scene = await TownAsync();

@@ -184,7 +184,7 @@ public sealed partial class TileSet
 	internal string? InsideOf(string key) => Spec.Rooms?.Inside is not { } named ? null : named.Contains('/') ? named : $"{key[..key.LastIndexOf('/')]}/{named}";
 
 	/// <summary>Whether the pictures of <paramref name="inside"/> can lie over this set's own, as the rooms of its buildings.</summary>
-	internal bool Suits(TileSet inside) => inside.Spec.Rooms is { Indoors: true } && inside.Smooth == Smooth && inside.Side >= Side;
+	internal bool Suits(TileSet inside) => inside.Spec.Rooms is { Indoors: true } && inside.Smooth == Smooth && Sizes().All(inside.Sizes().Contains);
 
 	/// <summary>What a picture is called: its file's name without the folder and ending.</summary>
 	internal static string PictureOf(Cover cover) => Path.GetFileNameWithoutExtension(cover.Spec.File).ToLowerInvariant();

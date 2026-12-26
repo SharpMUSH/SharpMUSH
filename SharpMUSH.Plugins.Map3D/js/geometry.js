@@ -208,7 +208,7 @@ export function solid(cuts, things, roofs) {
 		const tiled = near?.find(one => one.x > roof.left + width && one.x < roof.right - width) ?? near?.[0] ?? piece;
 		const covering = tiled.cut.left + tiled.variant * width, highest = tiled.cut.top + tiled.cut.height - eaves - deep;
 		// A building of one picture has its chimney painted over the roof, which there is as it is to the west of it.
-		const [hidden, , broad] = tiled === piece && chimney?.[variant].slice(-4) || [];
+		const [hidden, , broad] = /** @type {number[]} */ (tiled === piece && chimney?.[variant].slice(-4) || []);
 		const strips = broad ? [[0, hidden, 0], [hidden, broad, Math.max(0, hidden - broad)], [hidden + broad, width - hidden - broad, hidden + broad]] : [[0, width, 0]];
 		for (const [far, close] of halves) {
 			const [first, last] = [far - (far === roof.top && !behind ? over : 0), close + (close === roof.bottom && !before ? over : 0)];
@@ -265,7 +265,7 @@ export function solid(cuts, things, roofs) {
 			for (let i = 0; i < boxes.length; i += 4) {
 				const [from, down, across, tall] = boxes.slice(i, i + 4), middle = x - width / 2 + from + across / 2, up = foot + lowest + last - down - tall;
 				const part = { left: cut.left + variant * width + from, width: across, top: cut.top + down, height: tall };
-				for (const [side, dx, dz] of [['south', 0, 1], ['north', 0, -1], ['east', 1, 0], ['west', -1, 0]])
+				for (const [side, dx, dz] of /** @type {[string, number, number][]} */ ([['south', 0, 1], ['north', 0, -1], ['east', 1, 0], ['west', -1, 0]]))
 					add(side, { x: middle + dx * across / 2, up, z: roof.ridge + dz * across / 2, w: across, h: tall }, part);
 				if (i > 0) continue;
 				add('roof', { x: middle, up: up + tall, z: roof.ridge + across / 2, w: across, h: across }, part);

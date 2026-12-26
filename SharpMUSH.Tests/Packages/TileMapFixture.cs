@@ -160,6 +160,19 @@ internal static class TileMapFixture
 		      - { id: night, name: Night, night: true }
 		""";
 
+	/// <summary>A smooth set for the insides of buildings, <paramref name="size"/> pixels to a tile.</summary>
+	public static Task<TileSet> InsideAsync(int size) => CompiledAsync($$"""
+		  - id: halls
+		    name: Halls
+		    scale: room
+		    style: smooth
+		    size: {{size}}
+		    ground:
+		      - { id: floor, types: [inside], tiles: s/floor.png, texture: true }
+		      - { id: wall, types: [wall], tiles: s/floor.png, texture: true }
+		    rooms: { layout: indoors, room: inside, exit: inside, around: [wall] }
+		""", ("s/floor.png", Png(size, size, (_, _) => Floor)));
+
 	/// <summary>Pictures of <see cref="SmoothSet"/>.</summary>
 	public static Dictionary<string, byte[]> SmoothPictures() => new()
 	{
