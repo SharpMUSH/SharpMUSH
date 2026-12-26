@@ -1,7 +1,7 @@
 format: "1.25"
 package: gmcp
 title: "GMCP"
-version: 1.1.4
+version: 1.1.5
 authors: [SharpMUSH]
 description: "Sends MUD clients such as Mudlet the standard GMCP modules: Room (a mapper and who is here), Comm (channel lines and pages for a chat window), Char.Items (an inventory window), Char (name, gauges and status) and Char.Commands (the commands a player's context offers, and words for tab completion). Client-specific add-ons, such as gmcp-mudlet, build on it."
 license: MIT
@@ -35,7 +35,8 @@ requires_server: ">=1.1.2"
 #   Char.Commands.Get  client to server, no body: asks for both again
 #
 # Room: num, each exit's room and each item's id are dbref numbers, which never change while the object
-# exists. hash names the place for a mapper that keys rooms by it (Mudlet's Carto): a room standing in for a
+# exists. Room Zero, #0, is sent as 2147483647, the highest number a mapper takes: Mudlet and MudForge draw no
+# room below 1. hash names the place for a mapper that keys rooms by it (Mudlet's Carto): a room standing in for a
 # place on a stored map carries the place's id in MAP`PLACE, any other room is its objid. exits is exitmap():
 # the exits the player can see, as look shows them, so this package never works out exit visibility itself; a
 # room on a world map adds the ways its zone lends it (the zone's ZONE`EXITS). coords is left out for a room
@@ -133,10 +134,20 @@ objects:
       # %0 a viewer, %1 a player: whether the viewer is someone else who sees the player.
       FUN`GMCP`ROOM`WITNESS: |-
         cand(not(strmatch(num(%0),num(%1))),u(me/FUN`GMCP`SEEN,%1,%0))
+      # %0 a room: the number a client knows it by, its dbref's. Room Zero is 2147483647: a mapper takes none below 1.
+      FUN`GMCP`ROOM`NUMBER: |-
+        if(strmatch(num(%0),#0),2147483647,u(me/FUN`GMCP`NUMBER,%0))
+      # The value 0 in a JSON object of numbers: after a quote that is not part of a name, before a comma or the end.
+      DATA`PATTERN`GMCP`ROOMZERO: |-
+        (?<=[^\\]"):0(?=[,}])
+      # %0 a room, %1 the viewer: its exits as FUN`GMCP`ROOM`WAYS has them, an exit to Room Zero with the number
+      # FUN`GMCP`ROOM`NUMBER gives it.
+      FUN`GMCP`ROOM`EXITS: |-
+        regeditall(u(me/FUN`GMCP`ROOM`WAYS,%0,%1),v(DATA`PATTERN`GMCP`ROOMZERO),:2147483647)
       # %0 a room, %1 the viewer: exitmap(), then each way the room's zone lends it (the zone's ZONE`EXITS, as a
       # world map sets it) to the room its ZONE`EXITS`TO names, or -2 while none stands there, as exitmap() gives
       # a variable exit.
-      FUN`GMCP`ROOM`EXITS: |-
+      FUN`GMCP`ROOM`WAYS: |-
         setq(gmcp_room,%0)[if(hasattr(zone(%0),ZONE`EXITS),fold(me/FUN`GMCP`ROOM`ZONEWAY,u(zone(%0)/ZONE`EXITS,%0,%1),exitmap(%0,%1)),exitmap(%0,%1))]
       # %0 the exits so far, %1 a way on the zone of the room in %q<gmcp_room>: %0 with the way added.
       FUN`GMCP`ROOM`ZONEWAY: |-
@@ -161,7 +172,7 @@ objects:
         {"num":0,"hash":"","name":"","area":"","environment":"","exits":null}
       # Room.Info: %0 the room, %1 the viewer. exitmap() lists the exits the viewer sees there.
       FUN`GMCP`ROOM`INFO: |-
-        json_mod(json_fill(v(DATA`TEMPLATE`GMCP`ROOM`INFO),/num,u(me/FUN`GMCP`NUMBER,%0),/hash,u(me/FUN`GMCP`ROOM`HASH,%0),/name,name(%0),/area,u(me/FUN`GMCP`ROOM`AREA,%0),/environment,u(me/FUN`GMCP`ROOM`ENVIRONMENT,%0),/exits,u(me/FUN`GMCP`ROOM`EXITS,%0,%1)),patch,json(object,coords,if(strlen(setr(gmcp_coords,u(me/FUN`GMCP`ROOM`COORDINATES,%0))),json(string,%q<gmcp_coords>),null)))
+        json_mod(json_fill(v(DATA`TEMPLATE`GMCP`ROOM`INFO),/num,u(me/FUN`GMCP`ROOM`NUMBER,%0),/hash,u(me/FUN`GMCP`ROOM`HASH,%0),/name,name(%0),/area,u(me/FUN`GMCP`ROOM`AREA,%0),/environment,u(me/FUN`GMCP`ROOM`ENVIRONMENT,%0),/exits,u(me/FUN`GMCP`ROOM`EXITS,%0,%1)),patch,json(object,coords,if(strlen(setr(gmcp_coords,u(me/FUN`GMCP`ROOM`COORDINATES,%0))),json(string,%q<gmcp_coords>),null)))
       # Room.Players: %0 the room, %1 the viewer. Everyone connected there the viewer sees, the viewer too.
       FUN`GMCP`ROOM`PLAYERS: |-
         json_array(iter(filterbool(me/FUN`GMCP`SEEN,u(me/FUN`GMCP`ROOM`PRESENT,%0),,,%1),u(me/FUN`GMCP`NAMES,%i0),,%r),%r)

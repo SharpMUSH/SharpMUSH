@@ -29,7 +29,8 @@ What a single client adds of its own is an add-on on top of this package:
 | Commands | `Char.Commands.List` | `[{"label":"Join the scene here","line":"+join 12","ready":true,"urgent":false,"system":"scenes","info":"Scene 12 is running in this room."}]` | On connect, when the client sends `Char.Commands.Get`, and whenever the player's context stack changes (`` PLAYER`CONTEXT ``) |
 | Commands | `Char.Commands.Words` | `["+join","look","page","say"]` | On connect, and when the client sends `Char.Commands.Get` |
 
-- `num`, each exit's room and each item's `id` are dbref numbers: stable while the object exists.
+- `num`, each exit's room and each item's `id` are dbref numbers: stable while the object exists. Room Zero is
+  sent as 2147483647, because a mapper takes no room below 1.
 - `hash` is the place a room stands for on a stored map (its `` MAP`PLACE ``), or else its objid, so a mapper that keys rooms by it, as Carto does, keeps one room per place.
 - `exits` is `exitmap(<room>, <player>)`: the exits the player sees, as `look` shows them, plus the ways a world map's zone lends the room (`` ZONE`EXITS ``).
 - `Room.Players` lists the connected players the viewer sees, the viewer included. A DARK player or thing is seen only by itself and by someone who may see everything.

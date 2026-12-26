@@ -875,6 +875,18 @@
       <Link>BundledPackages\gmcp-beip-config.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-beip-config.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-mudforge\package.yaml">
+      <Link>BundledPackages\gmcp-mudforge.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudforge.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-mudforge-help\package.yaml">
+      <Link>BundledPackages\gmcp-mudforge-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudforge-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\gmcp-mudforge-config\package.yaml">
+      <Link>BundledPackages\gmcp-mudforge-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.gmcp-mudforge-config.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\alts\package.yaml">
       <Link>BundledPackages\alts.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.alts.package.yaml</LogicalName>

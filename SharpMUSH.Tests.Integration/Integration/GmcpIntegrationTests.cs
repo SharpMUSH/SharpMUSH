@@ -248,8 +248,9 @@ public class GmcpIntegrationTests
 		sent.Where(f => f.Module == module).Select(f => f.Data).ToList();
 
 	private static JsonObject Single(List<(string Module, JsonNode? Data)> sent, string module) =>
-		Frames(sent, module).Single() as JsonObject
-		?? throw new InvalidOperationException($"{module} was not an object");
+		Frames(sent, module) is [JsonObject only]
+			? only
+			: throw new InvalidOperationException($"{module} was not sent once, as an object, among: {string.Join(' ', sent.Select(f => f.Module))}");
 
 	private static string[] Names(JsonNode? players) =>
 		players is JsonArray array ? array.Select(p => p!["name"]!.GetValue<string>()).ToArray() : [];
@@ -1012,6 +1013,257 @@ public class GmcpIntegrationTests
 			await UninstallGmcpAsync();
 		}
 	}
+
+	#region MudForge
+
+	/// <summary>What MudForge draws rooms by starts at 1, so Room Zero goes by the highest number, as a room and as an exit's end.</summary>
+	[Test]
+	public async Task GmcpRoom_RoomZeroHasANumberAMapperTakes()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			var room = await Dig("GzRoom");
+			await God($"@open Out;o=#0,,{room}");
+			await God($"@open 0\":0;z={room},,{room}");
+			var walker = await ClientAsync("GzWalker", room, "Room 1");
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var arrived = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, walker.DbRef, walker.Number, "1", walker.Handle.ToString()).AsTask(),
+				walker.Handle);
+			var exits = Single(arrived[walker.Handle], "Room.Info")["exits"]!.AsObject();
+			await Assert.That(exits["Out"]!.GetValue<int>()).IsEqualTo(int.MaxValue);
+			await Assert.That(exits.Where(e => e.Key != "Out").Select(e => e.Value!.GetValue<int>())).IsEquivalentTo([room.Number])
+				.Because("an exit whose name looks like the end of a value keeps its name and number");
+
+			var moved = await watch.SentWhile(() => Run(walker, "out"), walker.Handle);
+			await Assert.That(Single(moved[walker.Handle], "Room.Info")["num"]!.GetValue<int>()).IsEqualTo(int.MaxValue);
+		}
+		finally
+		{
+			await UninstallGmcpAsync();
+		}
+	}
+
+	private Task RangeAsync(Client who, string range) =>
+		Events.TriggerEventAsync(SharpEvents.SocketGmcp, who.DbRef, who.Handle.ToString(), "MudForge.Map.Range", range, who.Number).AsTask();
+
+	private static List<(string Module, JsonNode? Data)> Map(List<(string Module, JsonNode? Data)> sent) =>
+		sent.Where(f => f.Module.StartsWith("MudForge.Map.", StringComparison.Ordinal)).ToList();
+
+	/// <summary>
+	/// gmcp-mudforge: a connection is sent nothing until it asks, then everything around the player, then only what
+	/// changes: who came, walked on or left, the doors of each room, and nothing again once it stops the map.
+	/// </summary>
+	[Test]
+	public async Task MudForgeClient_IsSentTheMapItAskedFor_ThenOnlyWhatChanged()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-mudforge");
+			var square = await Dig("MfSquare");
+			var smithy = await Dig("MfSmithy");
+			var vault = await Dig("MfVault");
+			var elsewhere = await Dig("MfElsewhere");
+			await God($"@open North;n={smithy},South;s,{square}");
+			await God($"@open East;e={vault},West;w,{square}");
+			await God($"@lock [filter(#lambda/strmatch\\(name\\(\\%0\\)\\,East\\),lexits({square}))]=#1");
+			await God($"&MUDFORGE`DRAW {smithy}=smithy");
+			await God($"&ENVIRONMENT {square}=docks");
+			await God($"&WEATHER {smithy}=storm 4");
+			await God($"&ICTIME {square}=12:00");
+			await God($"&ICTIME {smithy}=12:00");
+			await God("+config gmcp-mudforge/terrains=docks=water|Old Road=field");
+			var smith = (await Think($"create({TestIsolationHelpers.GenerateUniqueName("MfSmith")})")).Split(':')[0];
+			await God($"&MUDFORGE`DRAW {smith}=humanoid");
+			await God($"&MUDFORGE`MARKS {smith}=shop");
+			await God($"@tel {smith}={smithy}");
+			var hammer = (await Think($"create({TestIsolationHelpers.GenerateUniqueName("MfHammer")})")).Split(':')[0];
+			await God($"@tel {hammer}={smithy}");
+
+			var looker = await ClientAsync("MfLooker", square, "Char 1 Room 1 Comm 1 Group 1 Client.Media 1 Client.Package 1");
+			var other = await ClientAsync("MfOther", smithy);
+			await God($"&RACE {looker.Number}=Elf");
+			await God($"&CLASS {looker.Number}=Mage");
+			await God($"&RACE {other.Number}=Vampire");
+			var smithId = int.Parse(smith[1..]);
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var connected = await watch.SentWhile(
+				() => Events.TriggerEventAsync(SharpEvents.PlayerConnect, looker.DbRef, looker.Number, "1", looker.Handle.ToString()).AsTask(),
+				looker.Handle);
+			await Assert.That(Map(connected[looker.Handle])).IsEmpty().Because("nothing is sent before the client asks");
+			var self = Single(connected[looker.Handle], "Char.Base");
+			await Assert.That(self["race"]!.GetValue<string>()).IsEqualTo("elf");
+			await Assert.That(self["class"]!.GetValue<string>()).IsEqualTo("mage");
+
+			var asked = await watch.SentWhile(() => RangeAsync(looker, """{"x":40,"y":2}"""), looker.Handle, other.Handle);
+			await Assert.That(Map(asked[other.Handle])).IsEmpty();
+			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.Terrains").ToJsonString()).IsEqualTo("""{"docks":"water","Old Road":"field"}""");
+			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.Env").ToJsonString()).IsEqualTo("""{"hour":12,"sky":0,"wind":1}""");
+			var view = Single(asked[looker.Handle], "MudForge.Map.View");
+			await Assert.That(view["range"]!.ToJsonString()).IsEqualTo("[6,2]").Because("the range setting is the most a client is given");
+			await Assert.That(view["kinds"]!.ToJsonString()).IsEqualTo($"""[[{smithy.Number},"smithy"]]""");
+			await Assert.That(view["doors"]!.ToJsonString()).IsEqualTo($"[[{square.Number},12]]").Because("the east exit refuses the player: 3 on the east side");
+			var ents = view["ents"]!.AsArray().ToDictionary(e => e![0]!.GetValue<int>(), e => e!.AsArray());
+			await Assert.That(ents.Keys).IsEquivalentTo([smithId, other.DbRef.Number])
+				.Because("neither the player nor a thing without a drawing is on the map");
+			await Assert.That(ents[smithId][2]!.GetValue<int>()).IsEqualTo(9);
+			await Assert.That(ents[smithId][5]!.GetValue<string>()).IsEqualTo("humanoid");
+			await Assert.That(ents[other.DbRef.Number].Count).IsEqualTo(5)
+				.Because("a race the player may not read on someone is not sent");
+
+			async Task<string> UpdateAsync(Func<Task> action)
+			{
+				var sent = await watch.SentWhile(action, looker.Handle);
+				return string.Join("\n", Frames(sent[looker.Handle], "MudForge.Map.Update").Select(u => u!.ToJsonString()));
+			}
+
+			var id = other.DbRef.Number;
+			await Assert.That(await UpdateAsync(() => Run(other, "south"))).IsEqualTo($$"""{"move":[[{{id}},{{square.Number}},32]]}""");
+			await Assert.That(await UpdateAsync(() => God($"@tel {other.Number}={elsewhere}"))).IsEqualTo($$"""{"del":[{{id}}]}""");
+			await Assert.That(await UpdateAsync(() => God($"@tel {other.Number}={smithy}"))).IsEqualTo($$"""{"add":[[{{id}},{{smithy.Number}},32,0,"{{other.Name}}"]]}""");
+			await Assert.That(await UpdateAsync(async () =>
+			{
+				await God($"@set {other.Number}=UNFINDABLE");
+				await Run(other, "south");
+			})).IsEqualTo($$"""{"move":[[{{id}},{{square.Number}},32]]}""").Because("someone in the same room is seen there");
+			await Assert.That(await UpdateAsync(() => Run(other, "north"))).IsEqualTo($$"""{"del":[{{id}}]}""")
+				.Because("someone who cannot be found is not on the map of another room");
+			await Assert.That(await UpdateAsync(() => God($"@tel {hammer}={square}"))).IsEmpty();
+
+			// The player's own step: the hour and weather there, who that brings into sight, and the room's doors.
+			var step = await watch.SentWhile(() => Run(looker, "north"), looker.Handle);
+			var order = step[looker.Handle].Select(f => f.Module).Where(m => m is "Room.Info" or "MudForge.Map.Env" or "MudForge.Map.Update").ToList();
+			await Assert.That(order).IsEquivalentTo(["Room.Info", "MudForge.Map.Env", "MudForge.Map.Update"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+			await Assert.That(Single(step[looker.Handle], "MudForge.Map.Env").ToJsonString()).IsEqualTo("""{"hour":12,"sky":3,"wind":4}""");
+			await Assert.That(Single(step[looker.Handle], "MudForge.Map.Update").ToJsonString())
+				.IsEqualTo($$"""{"add":[[{{id}},{{smithy.Number}},32,0,"{{other.Name}}"]],"doors":[[{{smithy.Number}},0]]}""");
+
+			// A room's own time lights it, and changes the map at once.
+			var night = await watch.SentWhile(() => God($"&ICTIME {smithy}=21:30"), looker.Handle);
+			await Assert.That(Single(night[looker.Handle], "MudForge.Map.Env")["hour"]!.GetValue<int>()).IsEqualTo(21);
+
+			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
+			// The minute's look over the feeds sends what no event told.
+			await God($"&MUDFORGE`DRAW {smithy}");
+			await God($"&MUDFORGE`DRAW {square}=hall");
+			await Assert.That(await UpdateAsync(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}")))
+				.IsEqualTo($$"""{"kinds":[[{{square.Number}},"hall"],[{{smithy.Number}},""]]}""");
+
+			var stopped = await watch.SentWhile(async () =>
+			{
+				await RangeAsync(looker, """{"x":0,"y":0}""");
+				await Run(other, "south");
+				await Run(looker, "south");
+			}, looker.Handle);
+			await Assert.That(Map(stopped[looker.Handle])).IsEmpty();
+			await Assert.That(await Think($"lattr({client}/FEED`**)")).IsEmpty();
+
+			foreach (var nonsense in new[] { "\"x\"", "{\"x\":-3,\"y\":4}", "{\"x\":3}", "" })
+			{
+				var ignored = await watch.SentWhile(() => RangeAsync(looker, nonsense), looker.Handle);
+				await Assert.That(Map(ignored[looker.Handle])).IsEmpty().Because($"{nonsense} asks for nothing");
+			}
+
+			// A connection that closes is forgotten.
+			await RangeAsync(looker, """{"x":3,"y":3}""");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({client}/FEED`*)")).IsNotEmpty();
+			await Events.TriggerEventAsync(SharpEvents.PlayerDisconnect, looker.DbRef, looker.Number, "0", "0", "quit",
+				"127.0.0.1", looker.Handle.ToString(), "1", "0", "0/0/0");
+			await WebAppFactoryArg.QueueBarrierAsync();
+			await Assert.That(await Think($"lattr({client}/FEED`**)")).IsEmpty();
+		}
+		finally
+		{
+			await God("+config gmcp-mudforge/terrains=");
+			await UninstallAsync("gmcp-mudforge");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	/// <summary>
+	/// Each side of a room has space for one door, so two locked exits north are one locked door there and none east;
+	/// staff turning the doors setting off takes the doors off a map that is open.
+	/// </summary>
+	[Test]
+	public async Task MudForgeClient_ASideHasOneDoor_AndTurningDoorsOffClearsIt()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-mudforge");
+			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
+			var room = await Dig("MgRoom");
+			var beyond = await Dig("MgBeyond");
+			await God($"@tel me=#{room.Number}");
+			await God($"@open Gate;n={beyond}");
+			await God($"@open Shop;n={beyond}");
+			await God("@lock Gate=#1");
+			await God("@lock Shop=#1");
+			await God("@tel me=#0");
+			var looker = await ClientAsync("MgLooker", room, "Char 1 Room 1");
+			var number = room.Number;
+
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			var asked = await watch.SentWhile(() => RangeAsync(looker, """{"x":3,"y":3}"""), looker.Handle);
+			await Assert.That(Single(asked[looker.Handle], "MudForge.Map.View")["doors"]!.ToJsonString()).IsEqualTo($"[[{number},3]]");
+
+			await God($"&DATA`CONFIG`DOORS {client}=0");
+			var off = await watch.SentWhile(() => God($"@trigger #9/TRIG`MUDFORGE`LOOKOVER={looker.Handle}"), looker.Handle);
+			await Assert.That(Single(off[looker.Handle], "MudForge.Map.Update")["doors"]!.ToJsonString()).IsEqualTo($"[[{number},0]]");
+		}
+		finally
+		{
+			await UninstallAsync("gmcp-mudforge");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	/// <summary>The people setting: here keeps other rooms' people off the map, and none keeps everyone off.</summary>
+	[Test]
+	public async Task MudForgeClient_ThePeopleSettingSaysWhoIsShown()
+	{
+		try
+		{
+			await ApplyAsync("gmcp");
+			await ApplyAsync("gmcp-mudforge");
+			var client = (await PackageObject("gmcp-mudforge", "client")).Split(':')[0];
+			var room = await Dig("MpRoom");
+			var next = await Dig("MpNext");
+			await God($"@open North;n={next},South;s,{room}");
+			var looker = await ClientAsync("MpLooker", room, "Char 1 Room 1");
+			var beside = await ClientAsync("MpBeside", room);
+			var away = await ClientAsync("MpAway", next);
+			await using var watch = await GmcpWatch.OpenAsync(this);
+			foreach (var (people, shown) in new[]
+			{
+				("near", new[] { beside.DbRef.Number, away.DbRef.Number }),
+				("here", [beside.DbRef.Number]),
+				("none", [])
+			})
+			{
+				await God($"&DATA`CONFIG`PEOPLE {client}={people}");
+				var sent = await watch.SentWhile(() => RangeAsync(looker, """{"x":3,"y":3}"""), looker.Handle);
+				await Assert.That(Single(sent[looker.Handle], "MudForge.Map.View")["ents"]!.AsArray().Select(e => e![0]!.GetValue<int>()))
+					.IsEquivalentTo(shown).Because(people);
+			}
+
+			await Assert.That(await Think($"u({client}/CHECK`TERRAINS,docks=water|garden=field)")).IsEmpty();
+			await Assert.That(await Think($"u({client}/CHECK`TERRAINS,docks=water|garden=lawn)")).Contains("no terrain 'lawn'");
+			await Assert.That(await Think($"u({client}/CHECK`TERRAINS,docks)")).Contains("environment=terrain");
+		}
+		finally
+		{
+			await UninstallAsync("gmcp-mudforge");
+			await UninstallGmcpAsync();
+		}
+	}
+
+	#endregion
 
 	/// <summary>The oob() help's editor example: opening Mudlet's editor marks the connection, and saving sets NOTES.</summary>
 	[Test]

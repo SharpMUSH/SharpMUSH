@@ -1,0 +1,495 @@
+format: "1.28"
+package: gmcp-mudforge
+title: "GMCP for MudForge"
+version: 1.0.0
+authors: [SharpMUSH]
+description: "A gmcp add-on for MudForge's graphical map: the people and creatures in the rooms around a player, locked and closed doors, kinds of building, and the hour and weather (MudForge.Map), and the player's own figure (Char.Base)."
+license: MIT
+homepage: https://github.com/SharpMUSH/SharpMUSH
+keywords: [gmcp, mudforge, map, mapper]
+category: MUD clients
+requires_server: ">=1.3"
+
+# An add-on to gmcp, whose Room.Info draws the rooms of MudForge's graphical map and moves the player on it. This
+# package adds what MudForge asks for on top (https://mudforge.org/rpg-mapper.html):
+#
+#   MudForge.Map.Range     {"x":9,"y":6}    client to server: how many rooms around it shows; both 0 stops
+#   MudForge.Map.Terrains  {"docks":"water"}
+#   MudForge.Map.Env       {"hour":14,"sky":2,"wind":1}
+#   MudForge.Map.View      {"range":[6,6],"ents":[[77,1001,32,0,"Wren","elf/ranger"],[501,1002,5,0,"a grey wolf","wolf"]],
+#                           "doors":[[1001,3]],"kinds":[[1003,"smithy"]]}
+#   MudForge.Map.Update    {"del":[501],"add":[[502,1002,1,0,"a dog","animal"]],"move":[[77,1002,32]]}
+#   Char.Base              {"name":"Wren","race":"elf","class":"ranger"}
+#
+# MudForge does not name MudForge.Map in Core.Supports: its Range is what asks, so nothing is sent before one, and a
+# connection that asked is a feed. Each Range is answered with Terrains, Env and a View of everything; after that
+# an Update carries what changed. A Range that comes before login is not answered: MudForge asks again when it is
+# sent Char.Base, on connect.
+#
+# Rooms: those the player's exits lead to, as Room.Info lists them for this player, up to the range setting in steps.
+# An entity is [id, room, flags, level, name, drawing]: id and room are dbref numbers (Room Zero's as gmcp sends it),
+# and the level is always 0. A connected player is one, and a thing with a MUDFORGE`DRAW attribute.
+#
+# Who is shown follows the portal's World map: someone in another room only when loc() finds them for this player
+# and they have not hidden from WHO. DARK and reality layers apply everywhere, as in Room.Players.
+#
+# What staff set on objects, in the attribute tree MUDFORGE:
+#
+#   MUDFORGE`DRAW    a thing: its drawing, such as wolf; it puts the thing on the map
+#                    a player: their figure, race/class, in place of the race and class settings
+#                    a room: the kind of building, such as smithy
+#                    an exit: open, closed, locked or none, in place of what its lock says
+#   MUDFORGE`MARKS   a thing: any of aggressive, shop, miniboss, boss and superboss
+#
+# Feeds: MudForge Client holds FEED`<descriptor>, the player's dbref, with what the connection was last sent
+# below it: RANGE, ROOMS, ENTS, KINDS, DOORS and ENV. ENTS, KINDS and DOORS are lines, each a JSON array
+# without its brackets, so a line that changed is found with setdiff(). Closing the connection, a Range of 0 and
+# the server's start clear them; MudForge asks again by itself when it has heard nothing for 45 seconds.
+#
+# When: a player or a drawn thing that moves, connects, leaves or is renamed changes the feeds whose rooms it is in.
+# Once a minute each feed is looked over again, for what no event tells: a new hour, a new lock, a changed attribute.
+#
+# The hour is timeofday() of the room the player is in: the room's own time, else the time package's in-character
+# time, else the server's clock.
+#
+# Two objects, as in gmcp-beip. The event handler carries the handlers and the FUN`MUDFORGE`* functions, running as
+# the event handler, a wizard. MudForge Client carries the settings, the feeds and the help.
+depends:
+  - package: gmcp
+    version: ">=1.1.5"
+    source:
+      repo: https://github.com/SharpMUSH/SharpMUSH
+      path: examples/packages/gmcp/
+      branch: main
+
+attributes:
+  MUDFORGE:
+    flags: [no_command]
+
+objects:
+  - ref: handler
+    target: "{{$event_handler}}"
+    attributes:
+      # %0 a setting's name: its value, from MudForge Client.
+      FUN`MUDFORGE`SETTING: |-
+        get({{client}}/DATA`CONFIG`%0)
+      # %0 a descriptor, %1 a leaf of its feed: what is kept there.
+      FUN`MUDFORGE`KEPT: |-
+        get({{client}}/FEED`%0`%1)
+      # %0 a descriptor, %1 a leaf, %2 a value: keeps it, or clears the leaf when it is empty.
+      FUN`MUDFORGE`KEEP: |-
+        if(strlen(%2),attrib_set({{client}}/FEED`%0`%1,%2),attrib_set({{client}}/FEED`%0`%1))
+      # %0 a descriptor: ends its feed.
+      FUN`MUDFORGE`FORGET: |-
+        iter(lattr({{client}}/FEED`%0`*) FEED`%0,attrib_set({{client}}/%i0),,@@())
+      # %0 a room: the number Room.Info gives it.
+      FUN`MUDFORGE`NUMBER: |-
+        u(me/FUN`GMCP`ROOM`NUMBER,%0)
+      # %0 rooms, as dbrefs: their numbers.
+      FUN`MUDFORGE`NUMBERS: |-
+        squish(edit(edit(%b%0%b,%b#0%b,%b[u(me/FUN`MUDFORGE`NUMBER,#0)]%b),#,))
+      # %0 an object, %1 a leaf of MUDFORGE: its words, in lower case.
+      FUN`MUDFORGE`WORDS: |-
+        lcstr(squish(stripansi(get(%0/MUDFORGE`%1))))
+
+      # ── Rooms ────────────────────────────────────────────────────────────
+      # %0 a player, %1 a number of steps: the rooms around them, theirs first, at most 200.
+      FUN`MUDFORGE`ROOMS: |-
+        [setq(mudforge_seen,num(loc(%0)),mudforge_ring,num(loc(%0)))][null(iter(lnum(1,%1),if(cand(words(%q<mudforge_ring>),lt(words(%q<mudforge_seen>),200)),u(me/FUN`MUDFORGE`RING,%0))))]%q<mudforge_seen>
+      # %0 a player: one step further out: the rooms the last ones lead to that are not in the list yet, as many as 200
+      # leave room for. A walk with graph_reach() would go on through every room in range first.
+      FUN`MUDFORGE`RING: |-
+        [setq(mudforge_ring,extract(setdiff(squish(iter(%q<mudforge_ring>,u(me/FUN`MUDFORGE`LINKS,%i0,%0))),%q<mudforge_seen>),1,sub(200,words(%q<mudforge_seen>))))][setq(mudforge_seen,squish(%q<mudforge_seen> %q<mudforge_ring>))]
+      # %0 a room, %1 the player: the rooms its exits lead to, as Room.Info lists them. The two edits
+      # read the numbers out of {"East":39,"Portal":-2}: #39, and nothing for an exit that leads nowhere known.
+      FUN`MUDFORGE`LINKS: |-
+        squish(regeditall(u(me/FUN`GMCP`ROOM`WAYS,%0,%1),v(DATA`PATTERN`MUDFORGE`EXIT),%b[lit(#)]$1,v(DATA`PATTERN`MUDFORGE`REST),))
+      # An exit with a room's number, which is $1. \x7b and \x7d are the braces.
+      DATA`PATTERN`MUDFORGE`EXIT: |-
+        [\x7b,]"(?:[^"\\]|\\.)*":(\d+)
+      # What is left: an exit with a number below 0, and the braces.
+      DATA`PATTERN`MUDFORGE`REST: |-
+        [\x7b,]"(?:[^"\\]|\\.)*":-\d+|[\x7b\x7d]
+
+      # ── People and creatures ─────────────────────────────────────────────
+      # %0 a player, %1 rooms: a line for each person and creature in them the player may know of, the nearest 150.
+      FUN`MUDFORGE`ENTS: |-
+        squish(iter(extract(squish(iter(%1,u(me/FUN`MUDFORGE`FOUND,%i0))),1,150),if(u(me/FUN`MUDFORGE`SHOWN,%i0,%0,num(loc(%i0))),u(me/FUN`MUDFORGE`ENT,%i0,%0,num(loc(%i0)))),,%r),%r)
+      # %0 a room: the connected players and the drawn things in it. Only the 40 things
+      # and 2000 players that came last are looked at, which keeps 200 full rooms within function_invocation_limit.
+      FUN`MUDFORGE`FOUND: |-
+        [edit(graball(iter(extract(lcon(%0,player),1,2000),=[hasflag(%i0,CONNECTED)]=%i0),=1=*),=1=,)] [edit(graball(iter(extract(lcon(%0,thing),1,40),=[hasattrval(%i0,MUDFORGE`DRAW)]=%i0),=1=*),=1=,)]
+      # %0 an object, %1 the player looking, %2 the room it is in: whether it is on their map.
+      # chkreality() answers for God only to God, so God is taken as perceived.
+      FUN`MUDFORGE`SHOWN: |-
+        cand(not(strmatch(num(%0),num(%1))),switch(type(%0),PLAYER,u(me/FUN`MUDFORGE`KNOWN,%0,%1,%2),THING,hasattrval(%0,MUDFORGE`DRAW),0),u(me/FUN`GMCP`SEEN,%0,%1),comp(chkreality(%1,%0),0))
+      # %0 a player, %1 the player looking, %2 the room %0 is in: whether %1 may know that they are there.
+      FUN`MUDFORGE`KNOWN: |-
+        cand(u(me/FUN`GMCP`VIEWER,%0),switch(u(me/FUN`MUDFORGE`SETTING,PEOPLE),none,0,here,strmatch(num(loc(%1)),num(%2)),cor(strmatch(num(loc(%1)),num(%2)),cand(cor(not(hidden(%0)),visible(%1,%0)),isdbref(objeval(%1,loc(%0)))))))
+      # %0 an object, %1 the player looking, %2 its room: its line.
+      FUN`MUDFORGE`ENT: |-
+        after(num(%0),#)%,[u(me/FUN`MUDFORGE`NUMBER,%2)]%,[u(me/FUN`MUDFORGE`FLAGS,%0)]%,0%,[json(string,left(stripansi(name(%0)),64))][if(strlen(setr(mudforge_icon,if(hastype(%0,player),u(me/FUN`MUDFORGE`FIGURE,%0,%1),u(me/FUN`MUDFORGE`WORDS,%0,DRAW)))),%,[json(string,left(%q<mudforge_icon>,64))])]
+      # %0 an object: 32 for a player, else 1 for a creature and what MUDFORGE`MARKS adds. The largest rank wins.
+      FUN`MUDFORGE`FLAGS: |-
+        if(hastype(%0,player),32,if(not(hasattrval(%0,MUDFORGE`MARKS)),1,[setq(mudforge_marks,u(me/FUN`MUDFORGE`WORDS,%0,MARKS))][add(1,if(member(%q<mudforge_marks>,aggressive),4,0),if(member(%q<mudforge_marks>,shop),8,0),cond(member(%q<mudforge_marks>,superboss),192,member(%q<mudforge_marks>,boss),128,member(%q<mudforge_marks>,miniboss),64,0))]))
+      # %0 a player, %1 the player looking: %0's figure, race/class, or nothing. A race or class %1 may not read on
+      # %0 is left out, and MudForge then draws a human or a warrior.
+      FUN`MUDFORGE`FIGURE: |-
+        strfirstof(u(me/FUN`MUDFORGE`WORDS,%0,DRAW),if(comp(setr(mudforge_figure,lcstr(u(me/FUN`MUDFORGE`TRAIT,%0,%1,RACE)/[u(me/FUN`MUDFORGE`TRAIT,%0,%1,CLASS)])),/),%q<mudforge_figure>))
+      # %0 a player, %1 the player looking, %2 RACE or CLASS: the attribute that setting names, when %1 may read it.
+      FUN`MUDFORGE`TRAIT: |-
+        if(cand(strlen(setr(mudforge_trait,u(me/FUN`MUDFORGE`SETTING,%2))),visible(%1,%0/%q<mudforge_trait>)),stripansi(get(%0/%q<mudforge_trait>)))
+      # Char.Base: %0 the player.
+      FUN`MUDFORGE`BASE: |-
+        [setq(mudforge_own,u(me/FUN`MUDFORGE`FIGURE,%0,%0))][json(object,name,json(string,stripansi(name(%0))),race,json(string,first(%q<mudforge_own>,/)),class,json(string,rest(%q<mudforge_own>,/)))]
+
+      # ── Rooms' kinds and doors ───────────────────────────────────────────
+      DATA`MUDFORGE`KINDS: |-
+        home inn shop smithy temple library barracks stable kitchen bedroom bath cellar hall generic empty
+      # %0 rooms: a line for each that has a kind.
+      FUN`MUDFORGE`KINDS: |-
+        squish(iter(filterbool(me/FUN`MUDFORGE`HASDRAW,%0),if(member(v(DATA`MUDFORGE`KINDS),setr(mudforge_kind,u(me/FUN`MUDFORGE`WORDS,%i0,DRAW))),u(me/FUN`MUDFORGE`NUMBER,%i0)%,"%q<mudforge_kind>"),,%r),%r)
+      FUN`MUDFORGE`HASDRAW: |-
+        hasattrval(%0,MUDFORGE`DRAW)
+      # %0 a player: a line with the doors of the room they are in, 0 when there are none or the doors setting is
+      # off, which clears those the connection was sent before. Of several exits on one side the easiest to pass counts, since each side has room for one state.
+      FUN`MUDFORGE`DOORS: |-
+        u(me/FUN`MUDFORGE`NUMBER,loc(%0))%,[if(u(me/FUN`MUDFORGE`SETTING,DOORS),[setq(mudforge_sides,iter(objeval(%0,lvexits(loc(%0))),u(me/FUN`MUDFORGE`DOOR,%i0,%0)))][lmath(add,iter(1 4 16 64 256 1024,mul(%i0,first(sort(edit(graball(%q<mudforge_sides>,%i0:*),%i0:,)) 0))))],0)]
+      # %0 an exit, %1 the player: its side and state, 0 none, 1 open, 2 closed, 3 locked; nothing for one that goes no such way. An exit without a
+      # state of its own is locked when its lock refuses the player.
+      FUN`MUDFORGE`DOOR: |-
+        if(setr(mudforge_side,u(me/FUN`MUDFORGE`SIDE,%0)),%q<mudforge_side>:[switch(u(me/FUN`MUDFORGE`WORDS,%0,DRAW),open,1,closed,2,locked,3,none,0,if(elock(%0,%1),0,3))])
+      # %0 an exit: what a door on its side counts from, by its names; 0 for one that goes no such way.
+      FUN`MUDFORGE`SIDE: |-
+        first(squish(iter(lcstr(fullname(%0)),switch(%i0,north,1,n,1,east,4,e,4,south,16,s,16,west,64,w,64,up,256,u,256,down,1024,d,1024,),;)) 0)
+
+      # ── Hour and weather ─────────────────────────────────────────────────
+      # %0 a room: its weather, a word and the wind from 0 to 5: the attribute the weather setting names on the room,
+      # else on its zone.
+      FUN`MUDFORGE`WEATHER: |-
+        if(strlen(setr(mudforge_weather,u(me/FUN`MUDFORGE`SETTING,WEATHER))),lcstr(squish(stripansi(strfirstof(get(%0/%q<mudforge_weather>),if(isdbref(zone(%0)),get(zone(%0)/%q<mudforge_weather>)))))))
+      # MudForge.Map.Env: %0 a room. The words are those of the World map's weather, and cloudy.
+      FUN`MUDFORGE`ENV: |-
+        [setq(mudforge_words,u(me/FUN`MUDFORGE`WEATHER,%0))][json(object,hour,json(number,add(0,first(timeofday(%0),:))),sky,json(number,switch(first(%q<mudforge_words>),cloudy,1,rain,2,storm,3,hail,3,snow,4,fog,5,0)),wind,json(number,if(isint(setr(mudforge_wind,first(rest(%q<mudforge_words>)))),bound(%q<mudforge_wind>,0,5),1)))]
+      # %0 a descriptor, %1 its player: Env, when it is not what the connection was last sent.
+      FUN`MUDFORGE`SENDENV: |-
+        if(comp(setr(mudforge_env,u(me/FUN`MUDFORGE`ENV,loc(%1))),u(me/FUN`MUDFORGE`KEPT,%0,ENV)),null(oob(%0,MudForge.Map.Env,%q<mudforge_env>))[u(me/FUN`MUDFORGE`KEEP,%0,ENV,%q<mudforge_env>)])
+      # ── What is sent ─────────────────────────────────────────────────────
+      # %0 lines: a JSON array holding an array for each.
+      FUN`MUDFORGE`ARRAY: |-
+        json_array(iter(%0,%[%i0%],%r,%r),%r)
+      # The same, or null when there are none, so a merge leaves the key out.
+      FUN`MUDFORGE`ANY: |-
+        if(strlen(%0),u(me/FUN`MUDFORGE`ARRAY,%0),null)
+      # %0 lines: what each is about, the number it starts with.
+      FUN`MUDFORGE`IDS: |-
+        iter(%0,first(%i0,%,),%r,%b)
+      # %0 a descriptor, %1 its player, %2 1 for a player who only moved: works out what is around them, in
+      # mudforge_rooms, mudforge_ents, mudforge_kinds and mudforge_doors.
+      FUN`MUDFORGE`LOOK: |-
+        setqm(mudforge_rooms,u(me/FUN`MUDFORGE`ROOMS,%1,max(first(u(me/FUN`MUDFORGE`KEPT,%0,RANGE)),rest(u(me/FUN`MUDFORGE`KEPT,%0,RANGE)))),
+        mudforge_ents,if(%2,u(me/FUN`MUDFORGE`STEP,%0,%1,u(me/FUN`MUDFORGE`KEPT,%0,ROOMS)),u(me/FUN`MUDFORGE`ENTS,%1,%q<mudforge_rooms>)),
+        mudforge_kinds,u(me/FUN`MUDFORGE`KINDS,%q<mudforge_rooms>),
+        mudforge_doors,u(me/FUN`MUDFORGE`DOORS,%1))
+      # %0 a descriptor, %1 its player, who moved, %2 the rooms that were around them, the one they left first: the
+      # lines of the rooms in %q<mudforge_rooms>. Those kept are still right, but for the rooms that came into range
+      # and the two the player left and reached, where being in the room decides who is seen.
+      FUN`MUDFORGE`STEP: |-
+        [setq(mudforge_fresh,setinter(%q<mudforge_rooms>,setunion(setdiff(%q<mudforge_rooms>,%2),first(%2) [first(%q<mudforge_rooms>)])))][setq(mudforge_stay,u(me/FUN`MUDFORGE`NUMBERS,setdiff(%q<mudforge_rooms>,%q<mudforge_fresh>)))][extract(squish(iter(u(me/FUN`MUDFORGE`KEPT,%0,ENTS),if(member(%q<mudforge_stay>,elements(%i0,2,%,)),%i0),%r,%r)%r[u(me/FUN`MUDFORGE`ENTS,%1,%q<mudforge_fresh>)],%r),1,150,%r)]
+      # %0 a descriptor: keeps what FUN`MUDFORGE`LOOK worked out as what the connection was last sent.
+      FUN`MUDFORGE`KEEPALL: |-
+        [u(me/FUN`MUDFORGE`KEEP,%0,ROOMS,%q<mudforge_rooms>)][u(me/FUN`MUDFORGE`KEEP,%0,ENTS,%q<mudforge_ents>)][u(me/FUN`MUDFORGE`KEEP,%0,KINDS,%q<mudforge_kinds>)][u(me/FUN`MUDFORGE`KEEP,%0,DOORS,%q<mudforge_doors>)]
+      # %0 a descriptor, %1 its player: everything, as the answer to a Range.
+      FUN`MUDFORGE`VIEW: |-
+        [u(me/FUN`MUDFORGE`LOOK,%0,%1)][null(oob(%0,MudForge.Map.Terrains,u(me/FUN`MUDFORGE`TERRAINS)))][u(me/FUN`MUDFORGE`SENDENV,%0,%1)][null(oob(%0,MudForge.Map.View,json(object,range,json_array(u(me/FUN`MUDFORGE`KEPT,%0,RANGE)),ents,u(me/FUN`MUDFORGE`ARRAY,%q<mudforge_ents>),doors,u(me/FUN`MUDFORGE`ARRAY,%q<mudforge_doors>),kinds,u(me/FUN`MUDFORGE`ARRAY,%q<mudforge_kinds>))))][u(me/FUN`MUDFORGE`KEEPALL,%0)]
+      # %0 a descriptor, %1 its player, %2 1 for a player who only moved: what changed since the connection was last
+      # sent something, or nothing.
+      FUN`MUDFORGE`CHANGES: |-
+        [u(me/FUN`MUDFORGE`LOOK,%0,%1,%2)][setqm(mudforge_was,u(me/FUN`MUDFORGE`KEPT,%0,ENTS),
+        mudforge_new,setdiff(%q<mudforge_ents>,%q<mudforge_was>,%r,,%r),
+        mudforge_moved,iter(%q<mudforge_new>,if(u(me/FUN`MUDFORGE`SAME,%i0,grab(%q<mudforge_was>,first(%i0,%,)%,*,%r)),%i0),%r,%r),
+        mudforge_moved,squish(%q<mudforge_moved>,%r),
+        mudforge_update,json_mod(json(object),patch,json(object,del,if(words(setr(mudforge_gone,setdiff(u(me/FUN`MUDFORGE`IDS,%q<mudforge_was>),u(me/FUN`MUDFORGE`IDS,%q<mudforge_ents>)))),json_array(%q<mudforge_gone>),null),add,u(me/FUN`MUDFORGE`ANY,setdiff(%q<mudforge_new>,%q<mudforge_moved>,%r,,%r)),move,u(me/FUN`MUDFORGE`ANY,iter(%q<mudforge_moved>,elements(%i0,1 2 3,%,),%r,%r)),doors,u(me/FUN`MUDFORGE`ANY,if(comp(%q<mudforge_doors>,u(me/FUN`MUDFORGE`KEPT,%0,DOORS)),%q<mudforge_doors>)),kinds,u(me/FUN`MUDFORGE`ANY,u(me/FUN`MUDFORGE`NEWKINDS,u(me/FUN`MUDFORGE`KEPT,%0,KINDS))))))][if(comp(%q<mudforge_update>,json(object)),null(oob(%0,MudForge.Map.Update,%q<mudforge_update>)))][u(me/FUN`MUDFORGE`KEEPALL,%0)]
+      # %0 and %1 two lines of one entity: whether only its room or flags differ, so that it walks there.
+      FUN`MUDFORGE`SAME: |-
+        cand(strlen(%1),not(comp(ldelete(%0,2 3,%,),ldelete(%1,2 3,%,))))
+      # %0 the kinds the connection was last sent: the lines to send now. A room still in range that lost its kind is
+      # sent an empty one.
+      FUN`MUDFORGE`NEWKINDS: |-
+        squish(setdiff(%q<mudforge_kinds>,%0,%r,,%r)%r[iter(setinter(setdiff(u(me/FUN`MUDFORGE`IDS,%0),u(me/FUN`MUDFORGE`IDS,%q<mudforge_kinds>)),u(me/FUN`MUDFORGE`NUMBERS,%q<mudforge_rooms>)),%i0%,"",,%r)],%r)
+      # MudForge.Map.Terrains, from the terrains setting.
+      FUN`MUDFORGE`TERRAINS: |-
+        fold(me/FUN`MUDFORGE`TERRAIN,u(me/FUN`MUDFORGE`SETTING,TERRAINS),json(object),|)
+      # fold(): %0 the table so far, %1 <environment>=<terrain>.
+      FUN`MUDFORGE`TERRAIN: |-
+        json_mod(%0,patch,json(object,trim(before(%1,=)),json(string,lcstr(trim(after(%1,=))))))
+
+      # ── Feeds ────────────────────────────────────────────────────────────
+      # The descriptors that asked for the map.
+      FUN`MUDFORGE`FEEDS: |-
+        iter(lattr({{client}}/FEED`*),after(%i0,`))
+      # %0 a descriptor: whose feed it is.
+      FUN`MUDFORGE`PLAYER: |-
+        get({{client}}/FEED`%0)
+      # %0 a descriptor, %1 its player, %2 what MudForge asked, {"x":9,"y":6}: starts the feed again and answers.
+      # Both 0 stops it, and anything else that is not two whole numbers is not answered.
+      FUN`MUDFORGE`RANGE: |-
+        [setqm(mudforge_x,json_query(%2,get,x),mudforge_y,json_query(%2,get,y),mudforge_most,u(me/FUN`MUDFORGE`SETTING,RANGE))][if(cand(isint(%q<mudforge_x>),isint(%q<mudforge_y>)),u(me/FUN`MUDFORGE`FORGET,%0)[if(cand(gte(%q<mudforge_x>,0),gte(%q<mudforge_y>,0),gt(add(%q<mudforge_x>,%q<mudforge_y>),0)),null(attrib_set({{client}}/FEED`%0,num(%1)))[u(me/FUN`MUDFORGE`KEEP,%0,RANGE,min(%q<mudforge_x>,%q<mudforge_most>) [min(%q<mudforge_y>,%q<mudforge_most>)])][u(me/FUN`MUDFORGE`VIEW,%0,%1)])])]
+      # %0 an object, %1 rooms: the other feeds that show one of them are sent what changed about it.
+      FUN`MUDFORGE`TELL: |-
+        null(iter(u(me/FUN`MUDFORGE`FEEDS),if(cand(comp(u(me/FUN`MUDFORGE`PLAYER,%i0),num(%0)),words(setinter(%1,u(me/FUN`MUDFORGE`KEPT,%i0,ROOMS)))),u(me/FUN`MUDFORGE`CHANGED,%i0,u(me/FUN`MUDFORGE`PLAYER,%i0),%0))))
+      # %0 a descriptor, %1 its player, %2 an object: its new line, against the one the connection was last sent.
+      FUN`MUDFORGE`CHANGED: |-
+        [setqm(mudforge_ents,u(me/FUN`MUDFORGE`KEPT,%0,ENTS),
+        mudforge_was,grab(%q<mudforge_ents>,after(num(%2),#)%,*,%r),
+        mudforge_new,if(cand(member(u(me/FUN`MUDFORGE`KEPT,%0,ROOMS),num(loc(%2))),u(me/FUN`MUDFORGE`SHOWN,%2,%1,loc(%2))),u(me/FUN`MUDFORGE`ENT,%2,%1,loc(%2))))][if(comp(%q<mudforge_was>,%q<mudforge_new>),null(oob(%0,MudForge.Map.Update,cond(not(strlen(%q<mudforge_new>)),json(object,del,json_array(after(num(%2),#))),u(me/FUN`MUDFORGE`SAME,%q<mudforge_new>,%q<mudforge_was>),json(object,move,u(me/FUN`MUDFORGE`ARRAY,elements(%q<mudforge_new>,1 2 3,%,))),json(object,add,u(me/FUN`MUDFORGE`ARRAY,%q<mudforge_new>)))))[u(me/FUN`MUDFORGE`KEEP,%0,ENTS,squish(setdiff(%q<mudforge_ents>,%q<mudforge_was>,%r,,%r)%r%q<mudforge_new>,%r))])]
+      # %0 a player: their own feeds are sent what is around them where they are now.
+      FUN`MUDFORGE`ARRIVE: |-
+        null(iter(u(me/FUN`MUDFORGE`FEEDS),if(strmatch(u(me/FUN`MUDFORGE`PLAYER,%i0),num(%0)),u(me/FUN`MUDFORGE`SENDENV,%i0,%0)[u(me/FUN`MUDFORGE`CHANGES,%i0,%0,1)])))
+      # %0 an object: whether a feed may show it.
+      FUN`MUDFORGE`DRAWN: |-
+        cor(u(me/FUN`GMCP`VIEWER,%0),cand(hastype(%0,thing),hasattrval(%0,MUDFORGE`DRAW)))
+      # Once a minute while there are feeds: each is looked over in a queue entry of its own. %0 the time it was
+      # queued for, which TIMER on MudForge Client holds, so that only one of these ever waits.
+      TRIG`MUDFORGE`MINUTE: |-
+        @assert strmatch(get({{client}}/TIMER),%0); think attrib_set({{client}}/TIMER); @assert words(u(me/FUN`MUDFORGE`FEEDS)); @dolist u(me/FUN`MUDFORGE`FEEDS)=@trigger me/TRIG`MUDFORGE`LOOKOVER=%i0; @include me/INC`MUDFORGE`TIMER
+      # %0 a descriptor. A connection that is gone is forgotten.
+      TRIG`MUDFORGE`LOOKOVER: |-
+        think setq(mudforge_who,u(me/FUN`MUDFORGE`PLAYER,%0)); @assert member(ports(%q<mudforge_who>),%0)={think u(me/FUN`MUDFORGE`FORGET,%0)}; think u(me/FUN`MUDFORGE`SENDENV,%0,%q<mudforge_who>)[u(me/FUN`MUDFORGE`CHANGES,%0,%q<mudforge_who>)]
+      # Queues the next minute, unless one is waiting. One that is overdue was lost, so another is queued.
+      INC`MUDFORGE`TIMER: |-
+        @assert gt(secs(),add(strfirstof(get({{client}}/TIMER),0),30)); think setq(mudforge_due,add(secs(),60))[attrib_set({{client}}/TIMER,%q<mudforge_due>)]; @wait 60=@trigger me/TRIG`MUDFORGE`MINUTE=%q<mudforge_due>
+
+      # ── The handlers ─────────────────────────────────────────────────────
+      # gmcp calls this whenever it sends Char: %0 where to send, %1 the player, %2 which of name, vitals and status.
+      # Char.Base also makes MudForge ask for the map again.
+      HOOK`GMCP`CHAR`MUDFORGE: |-
+        if(member(%2,name),null(oob(%0,Char.Base,u(me/FUN`MUDFORGE`BASE,%1),supported)))
+      # The client asks for the map, or stops it.
+      SOCKET`GMCP`GMCPMUDFORGE: |-
+        @assert cand(strmatch(%<package>,MudForge.Map.Range),strlen(%<player>)); think u(me/FUN`MUDFORGE`RANGE,%<descriptor>,%<player>,%<message>); @assert words(u(me/FUN`MUDFORGE`FEEDS)); @include me/INC`MUDFORGE`TIMER
+      # Runs after gmcp's own handler, which sends the player their new room first.
+      OBJECT`MOVE`GMCPMUDFORGE: |-
+        @assert cand(words(u(me/FUN`MUDFORGE`FEEDS)),u(me/FUN`MUDFORGE`DRAWN,%<objid>)); think u(me/FUN`MUDFORGE`ARRIVE,%<objid>)[u(me/FUN`MUDFORGE`TELL,%<objid>,num(%<origin>) [num(%<destination>)])]
+      PLAYER`CONNECT`GMCPMUDFORGE: |-
+        @assert eq(%<connections>,1); think u(me/FUN`MUDFORGE`TELL,%<objid>,num(loc(%<objid>)))
+      PLAYER`DISCONNECT`GMCPMUDFORGE: |-
+        think u(me/FUN`MUDFORGE`FORGET,%<descriptor>); @assert eq(%<connections>,0); think u(me/FUN`MUDFORGE`TELL,%<objid>,num(loc(%<objid>)))
+      # A room was given a time of its own, or lost it, or a parent of rooms was: Env to every feed it changes.
+      WATCH`ICTIME`GMCPMUDFORGE: |-
+        think null(iter(u(me/FUN`MUDFORGE`FEEDS),u(me/FUN`MUDFORGE`SENDENV,%i0,u(me/FUN`MUDFORGE`PLAYER,%i0))))
+      OBJECT`RENAME`GMCPMUDFORGE: |-
+        @assert u(me/FUN`MUDFORGE`DRAWN,%<objid>); think u(me/FUN`MUDFORGE`TELL,%<objid>,num(loc(%<objid>)))
+
+  - ref: client
+    type: thing
+    name: MudForge Client
+    flags: [no_command]
+    attributes:
+      # What each connection was last sent. A connection outlives the server's restart, but what it was sent is not
+      # known then: it asks again.
+      FEED:
+        value: ""
+        flags: [wizard, no_command]
+      TIMER:
+        value: ""
+        flags: [wizard, no_command]
+      STARTUP: |-
+        @dolist lattr(me/FEED`**) TIMER=think attrib_set(me/%i0)
+
+      # ── Settings: +config gmcp-mudforge ─────────────────────────────────
+      DATA`CONFIG:
+        value: |-
+          What the game shows on MudForge's graphical map.
+        flags: [no_command]
+      DATA`CONFIG`LABEL: |-
+        MudForge client
+      DATA`CONFIG`PEOPLE: |-
+        near
+      DATA`CONFIG`PEOPLE`TYPE: |-
+        choice
+      DATA`CONFIG`PEOPLE`CHOICES: |-
+        near here none
+      DATA`CONFIG`PEOPLE`DEFAULT: |-
+        near
+      DATA`CONFIG`PEOPLE`DESCRIPTION: |-
+        Which other players are on the map: near for those in the rooms around, unless they are hidden or cannot be found, here for those in the same room, none for nobody.
+      DATA`CONFIG`PEOPLE`LABEL: |-
+        Other players
+      DATA`CONFIG`PEOPLE`EXAMPLE: |-
+        here
+      DATA`CONFIG`RANGE: |-
+        6
+      DATA`CONFIG`RANGE`TYPE: |-
+        integer
+      DATA`CONFIG`RANGE`DEFAULT: |-
+        6
+      DATA`CONFIG`RANGE`MIN: |-
+        1
+      DATA`CONFIG`RANGE`MAX: |-
+        12
+      DATA`CONFIG`RANGE`DESCRIPTION: |-
+        How many rooms away people and creatures are shown, counted in exits. MudForge may ask for less.
+      DATA`CONFIG`RANGE`LABEL: |-
+        Range
+      DATA`CONFIG`RANGE`EXAMPLE: |-
+        4
+      DATA`CONFIG`DOORS: |-
+        1
+      DATA`CONFIG`DOORS`TYPE: |-
+        boolean
+      DATA`CONFIG`DOORS`DEFAULT: |-
+        1
+      DATA`CONFIG`DOORS`DESCRIPTION: |-
+        Whether an exit whose lock refuses the player is drawn as a locked door in the room they are in.
+      DATA`CONFIG`DOORS`LABEL: |-
+        Doors
+      DATA`CONFIG`DOORS`EXAMPLE: |-
+        off
+      DATA`CONFIG`RACE: |-
+        RACE
+      DATA`CONFIG`RACE`TYPE: |-
+        text
+      DATA`CONFIG`RACE`DEFAULT: |-
+        RACE
+      DATA`CONFIG`RACE`PATTERN: |-
+        ^[^ ]*$
+      DATA`CONFIG`RACE`DESCRIPTION: |-
+        The player attribute with the race a figure is drawn in, such as elf. Others see it only when they may read the attribute.
+      DATA`CONFIG`RACE`LABEL: |-
+        Race attribute
+      DATA`CONFIG`RACE`EXAMPLE: |-
+        SPECIES
+      DATA`CONFIG`CLASS: |-
+        CLASS
+      DATA`CONFIG`CLASS`TYPE: |-
+        text
+      DATA`CONFIG`CLASS`DEFAULT: |-
+        CLASS
+      DATA`CONFIG`CLASS`PATTERN: |-
+        ^[^ ]*$
+      DATA`CONFIG`CLASS`DESCRIPTION: |-
+        The player attribute with the class a figure is drawn in, such as mage. Others see it only when they may read the attribute.
+      DATA`CONFIG`CLASS`LABEL: |-
+        Class attribute
+      DATA`CONFIG`CLASS`EXAMPLE: |-
+        PROFESSION
+      DATA`CONFIG`WEATHER: |-
+        WEATHER
+      DATA`CONFIG`WEATHER`TYPE: |-
+        text
+      DATA`CONFIG`WEATHER`DEFAULT: |-
+        WEATHER
+      DATA`CONFIG`WEATHER`PATTERN: |-
+        ^[^ ]*$
+      DATA`CONFIG`WEATHER`DESCRIPTION: |-
+        The attribute with the weather, on a room or on its zone: clear, cloudy, rain, storm, hail, snow or fog, and after it the wind from 0 to 5.
+      DATA`CONFIG`WEATHER`LABEL: |-
+        Weather attribute
+      DATA`CONFIG`WEATHER`EXAMPLE: |-
+        SKY
+      DATA`CONFIG`TERRAINS: ""
+      DATA`CONFIG`TERRAINS`TYPE: |-
+        list
+      DATA`CONFIG`TERRAINS`DEFAULT: ""
+      DATA`CONFIG`TERRAINS`DELIMITER: |-
+        |
+      DATA`CONFIG`TERRAINS`MAX: |-
+        256
+      DATA`CONFIG`TERRAINS`CHECK: |-
+        CHECK`TERRAINS
+      DATA`CONFIG`TERRAINS`DESCRIPTION: |-
+        What ground MudForge draws for the game's own environment words, each as environment=terrain. A map that is open keeps its ground until it is opened again.
+      DATA`CONFIG`TERRAINS`LABEL: |-
+        Terrains
+      DATA`CONFIG`TERRAINS`EXAMPLE: |-
+        docks=water|garden=field
+      # The terrains MudForge draws.
+      DATA`TERRAINS: |-
+        inside building metal city town ruins field hill hills plateau wasteland beach forest lightforest darkforest thickforest jungle taiga swamp marsh mire water river stream swim noswim ocean underwater desert dunes sandy tundra ice mountain rock cave underground catacomb sewer shadow crystal lava air cloud
+      # +config's CHECK for terrains (%0 the entries): what is wrong with the first bad one, or nothing.
+      CHECK`TERRAINS: |-
+        first(squish(iter(%0,u(me/FUN`TERRAIN`ERROR,%i0),|,|),|),|)
+      # %0 an entry: what is wrong with it, or nothing.
+      FUN`TERRAIN`ERROR: |-
+        cond(not(cand(strlen(trim(before(%0,=))),strmatch(%0,*=*))),Write each as environment=terrain%, such as docks=water.,not(member(v(DATA`TERRAINS),lcstr(trim(after(%0,=))))),MudForge has no terrain '[trim(after(%0,=))]'. +help mudforge terrains lists them.)
+
+      # ---- help -----------------------------------------------------------
+      HELP: |-
+        MudForge: people, creatures, doors and weather on its graphical map.
+      SEE: |-
+        Cross-references. One leaf per topic; subtopics come from the tree, not from here.
+      SEE`MUDFORGE: |-
+        gmcp|gmcp room
+      HELP`MUDFORGE: |-
+        **MudForge** is a client that draws the game as a tile map. Turn on its Graphical RPG mode and walk: each room you enter is added.
+
+        On the map you see:
+
+        - **People** around you, by name. Someone who is hidden, or whom you could not find with `+where`, is not shown in other rooms.
+        - **Creatures and shops** the game's staff put there.
+        - **Doors** on the exits of your room that are locked to you.
+        - **Buildings**, and the **hour and weather** where you are.
+
+        Your figure is drawn in your race and class. Another player sees them only if they may read those attributes on you; otherwise your figure is a human warrior.
+
+        Staff choose what is shown: `+config gmcp-mudforge`.
+      HELP`MUDFORGE`SETUP: |-
+        A room's ground, such as `forest`, `city` or `water`, comes from an attribute on the room. `+config gmcp/environment` says which attribute. If your game uses words MudForge does not know, see `+help mudforge terrains`.
+
+        Creatures, buildings and doors are drawn from the attribute ``MUDFORGE`DRAW``: `+help mudforge draw`.
+
+        The weather is the attribute `WEATHER` on a room, or on its zone for every room in it: `clear`, `cloudy`, `rain`, `storm`, `hail`, `snow` or `fog`. A number after it is the wind, 0 to 5.
+
+        ```sharp
+        > &WEATHER Harbour=rain 3
+        ```
+
+        Output: `Harbour/WEATHER - Set.`
+
+        The hour is the real time by the server's clock. With the `time` package installed it is the in-character time that `+time` shows. A room whose attribute `ICTIME` holds a time, such as `23:30`, is drawn at that time instead.
+
+        When you change a room, a lock or an attribute, open maps show it within a minute.
+      LOCK`MUDFORGE`TERRAINS: |-
+        perm^config.admin
+      HELP`MUDFORGE`TERRAINS: |-
+        When a room's ground is a word MudForge does not know, it guesses from the word, and if it cannot guess it draws the room indoors. To choose the ground for a word of your own, write `word=terrain`, with `|` between entries:
+
+        ```sharp
+        > +config gmcp-mudforge/terrains=docks=water|old road=field
+        ```
+
+        These are the terrains it draws:
+
+        - Indoors: `inside building metal`
+        - Towns: `city town ruins`
+        - Open land: `field hill hills plateau wasteland beach`
+        - Woods: `forest lightforest darkforest thickforest jungle taiga`
+        - Wet land: `swamp marsh mire`
+        - Water: `water river stream swim noswim ocean underwater`
+        - Sand and cold: `desert dunes sandy tundra ice`
+        - Rock: `mountain rock lava`
+        - Below ground: `cave underground catacomb sewer shadow crystal`
+        - Sky: `air cloud`
+      HELP`MUDFORGE`DRAW: |-
+        ``MUDFORGE`DRAW`` says how an object is drawn:
+
+        - **A thing**: `wolf`, `goblin` or another creature MudForge has a drawing for, or a kind: `humanoid`, `animal`, `beast`, `insect`, `reptile`, `undead`, `fungoid` or `elf`. Also `trainer`, `healer` and `questgiver`. A thing without the attribute is not on the map.
+        - **A room**: `home`, `inn`, `shop`, `smithy`, `temple`, `library`, `barracks`, `stable`, `kitchen`, `bedroom`, `bath`, `cellar`, `hall`, `generic` or `empty`, for a room drawn indoors.
+        - **An exit** north, east, south, west, up or down: `open`, `closed`, `locked` or `none`. Without it, an exit is a locked door when its lock refuses the player.
+        - **A player**: their figure, such as `elf/mage`, in place of the race and class on their sheet.
+
+        ``MUDFORGE`MARKS`` marks a thing: `aggressive`, `shop`, `miniboss`, `boss` or `superboss`.
+
+        ```sharp
+        > &MUDFORGE`DRAW Old Nan=humanoid
+        > &MUDFORGE`MARKS Old Nan=shop
+        > &MUDFORGE`DRAW Nan's Kitchen=kitchen
+        ```
+
+        Output:
+        ```
+        Old Nan/MUDFORGE`DRAW - Set.
+        Old Nan/MUDFORGE`MARKS - Set.
+        Nan's Kitchen/MUDFORGE`DRAW - Set.
+        ```
