@@ -44,6 +44,9 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>The light over the pictures in their own colours (<c>light:</c>); null for none.</summary>
 	public MapLightDto? Light { get; init; }
 
+	/// <summary>The colour behind a slanted map, past the edge of the land (<c>beyond:</c>, format 1.34), for a set with no sky, such as a cave; null for a sky.</summary>
+	public int? Beyond { get; init; }
+
 	/// <summary>What may fly or fall over the land (<c>sky:</c>): a map's sky effect names one.</summary>
 	public IReadOnlyList<TileSkySpec> Sky { get; init; } = [];
 
@@ -112,6 +115,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 
 	/// <summary>The pictures of windows in the walls between a room and the open land around the house (<c>windows:</c>).</summary>
 	public IReadOnlyList<string> Windows { get; init; } = [];
+
+	/// <summary>
+	/// The types of room that several rooms side by side share (<c>merge:</c>): joined by exits, they are drawn as one large room,
+	/// or have one building between them. Rooms of any other type each have their own. A standard type stands for the other words for it too.
+	/// </summary>
+	public IReadOnlyList<string> Merge { get; init; } = [];
 }
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>

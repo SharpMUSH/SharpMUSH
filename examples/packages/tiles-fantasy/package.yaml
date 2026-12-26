@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.10.0
+version: 1.11.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -280,6 +280,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
+      merge: [temple, church, chapel, hall]
       buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse]
       land: [hills]
       houses: [cottages]
@@ -456,6 +457,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
+      merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
       buildings: [village, town, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills]
       houses: [houses, plots]
@@ -480,6 +482,7 @@ tile_maps:
       - water water water rubble wall wall wall lava lava lava
     light: { glow: 45, blur: 25 }
     # Lowest first: where two meet, the later one stands over the earlier.
+    beyond: "#17141f"
     ground:
       - id: chasm
         types: [void, chasm, pit, abyss]
@@ -576,6 +579,7 @@ tile_maps:
       room: cave
       exit: tunnel
       around: [rock]
+      merge: [water, lava, void, pit, chasm, abyss, crystals, mushrooms, fungus, stalagmites]
     sky:
       - { id: bat, name: Bats, file: tiles/cavern/bat.png, frames: 4, motion: flutter, speed: 2.4, height: 1.6 }
       - { id: drop, name: Dripping water, file: tiles/cavern/drop.png, motion: fall, speed: 6, height: 5 }
@@ -591,6 +595,7 @@ tile_maps:
       - water water wall wall path wall wall lava lava lava
     size: 32
     light: { glow: 40, blur: 25 }
+    beyond: "#100e14"
     ground:
       - { id: pit, types: [void, pit, chasm, abyss], category: ground, tags: [danger, underground], tiles: tiles/dungeon/pit.png, texture: true }
       - { id: lava, types: [lava, magma, fire], category: water, tags: [danger, underground], tiles: tiles/dungeon/lava.png, texture: true, frames: 4, liquid: true, foam: tiles/dungeon/lava-foam.png, light: { colour: "#ff7a30", strength: 60, reach: 1.5 } }
@@ -611,6 +616,8 @@ tile_maps:
       - { id: stairs, types: [stairs, entrance, exit], category: objects, tags: [entrance, stone], on: floor, cover: [ { file: tiles/dungeon/steps.png, variants: 2, shadow: cast, depth: tiles/dungeon/steps-depth.png, light: [[0, -10, 44]] } ] }
       - { id: door, types: [door, gate], category: objects, tags: [entrance, wooden], on: floor, cover: [ { file: tiles/dungeon/door.png, shadow: cast, depth: tiles/dungeon/door-depth.png } ] }
       - { id: portal, types: [portal, teleporter, rift], category: objects, tags: [entrance, magic], on: hall, cover: [ { file: tiles/dungeon/portal.png, frames: 4, shadow: cast, depth: tiles/dungeon/portal-depth.png, light: [[0, -18, 80]], flame: { colour: "#a070ff", strength: 90, flicker: 12 } } ] }
+      - { id: doorway, types: [doorway], category: objects, tags: [entrance, wooden, stone], on: floor, cover: [ { file: tiles/dungeon/doorway.png } ] }
+      - { id: side-door, types: [side-door], category: objects, tags: [entrance, wooden, stone], on: floor, cover: [ { file: tiles/dungeon/doorway-side.png, depth: tiles/dungeon/doorway-side-depth.png } ] }
       - { id: wall, types: [rock, stone, mountain, wall], category: rocks, tags: [underground, stone], tiles: tiles/dungeon/wall.png, texture: true, straight: true, cliff: tiles/dungeon/face.png, bank: tiles/dungeon/face.png, rim: tiles/dungeon/wall-rim.png }
     ways:
       - { id: bridge, types: [path, road, trail, bridge], over: [pit, lava, water], tiles: tiles/dungeon/bridge.png, rim: tiles/dungeon/bridge-rim.png, width: 14, wide: true, turn: true }
@@ -621,6 +628,9 @@ tile_maps:
       room: floor
       exit: corridor
       around: [wall]
+      merge: [water, lava, void, pit, chasm, abyss, moss, garden, hall, corridor, mushrooms, fungus, treasury, vault, crypt, tomb, throne, court, altar, temple, armoury, library, laboratory]
+      door: doorway
+      side_door: doorway-side
     palettes:
       - { id: torchlight, name: Torchlight, night: true, light: { glow: 65, blur: 30 } }
       - { id: frozen, name: Frozen halls, grade: { hue: -30, saturation: -25, brightness: 14, shadows: "#182c48", highlights: "#e8f8ff" }, light: { mist: 20, blur: 25 } }
@@ -734,6 +744,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
+      merge: [temple, church, monastery, library, hall, barracks, castle, prison, stable]
       buildings: [village, shrine, gate, pagoda, castle, city, inn, shop, smithy, library, hall, barracks, stable, prison]
       land: [hills, cherry, maple, bamboo]
       houses: [houses]
@@ -838,6 +849,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, mushroom]
+      merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
       buildings: [door, stairs, watcher, village, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills, mushrooms, spires]
       houses: [cottages]
@@ -903,6 +915,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [temple, church, library, hall, castle, fort]
       buildings: [village, mill, nest, tower, city, temple, castle, gate]
       land: [hills]
       houses: [homes]

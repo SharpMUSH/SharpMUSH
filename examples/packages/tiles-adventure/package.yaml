@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.9.0
+version: 1.10.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -114,6 +114,7 @@ tile_maps:
       room: grass
       exit: path
       around: [jungle, forest]
+      merge: [temple, pyramid]
       buildings: [ruins, idol, pyramid, village, camp]
       land: [hills, palms]
     palettes:
@@ -204,6 +205,7 @@ tile_maps:
       room: wasteland
       exit: road
       around: [wasteland, dead-forest]
+      merge: [castle, fort, base]
       buildings: [scrap, wrecks, pump, village, fort, city, rubble]
       land: [hills, dead, craters]
       houses: [shacks]
@@ -270,6 +272,7 @@ tile_maps:
       room: market
       exit: road
       around: [sky, cloud]
+      merge: [temple, castle, pyramid]
       buildings: [village, wreck, treasure, lighthouse, volcano, temple, idol, shanty]
       land: [hills]
       houses: [shacks]

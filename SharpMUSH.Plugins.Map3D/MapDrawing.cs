@@ -43,6 +43,9 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 {
 	/// <summary>Whether they draw a map of rooms, with a street for each exit.</summary>
 	public bool Rooms { get; init; }
+
+	/// <summary>The colour past the edge of a slanted map, for a set with no sky; null for a sky.</summary>
+	public int? Beyond { get; init; }
 }
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
@@ -229,6 +232,7 @@ public static class MapDrawing
 		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing, read.Pictures.Effects, read.Pictures.Edge)
 	{
 		Rooms = read.Pictures.CellTiles > 1,
+		Beyond = read.Pictures.Beyond,
 	};
 
 	/// <summary>The palette to show the pictures in, for this reader: the one the map asks for, as its night effects change it.</summary>

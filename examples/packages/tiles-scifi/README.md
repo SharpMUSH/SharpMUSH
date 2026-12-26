@@ -78,6 +78,7 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | `laboratory` | lab, laboratory, science |
 | `machine` | workshop, engineering, engine, maintenance, industrial |
 | `garden` | farm, garden, hydroponics, park, arboretum |
+| `blue-deck` | observation, foyer |
 | `bridge` | bridge, command, control, operations |
 | `reactor` | reactor, core, power |
 | `cargo` | cargo, storage, warehouse, hold |
@@ -87,6 +88,9 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | `lift` | lift, elevator, transporter, teleporter |
 | `brig` | prison, brig, cell, jail |
 | `hangar` | hangar, bay, shuttle, landing |
+| `door` | door, doorway, hatch |
+| `side-door` | side-door |
+| `porthole` | porthole, window |
 | `wall` | mountain, rock, wall, bulkhead, hull |
 | `strip` | path, road, tube, conduit |
 

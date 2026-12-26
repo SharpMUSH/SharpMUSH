@@ -37,11 +37,11 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
@@ -176,10 +176,19 @@ public partial class PackageManifestService
 				Ways = ways,
 				Palettes = palettes,
 				Light = Light(entry, path),
+				Beyond = Beyond(entry, path),
 				Sky = sky,
 				Rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways),
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
+		}
+
+		private int? Beyond(Dictionary<string, object?> entry, string path)
+		{
+			if (!entry.ContainsKey("beyond")) return null;
+			var colour = TileColours.Read(Text(entry, "beyond") ?? "");
+			if (colour is null) Error($"{path}.beyond", "'beyond' needs a colour such as \"#12101a\", in quotes.");
+			return colour;
 		}
 
 		/// <summary>How maps of rooms are drawn. Every type, ground and picture it names must be one the set has.</summary>
@@ -206,6 +215,7 @@ public partial class PackageManifestService
 				SideDoor = Picture("side_door"),
 				FrontDoor = Picture("front_door"),
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
+				Merge = Named("merge", land, "a type of ground this set draws"),
 			};
 
 			string One(string key, HashSet<string> known)

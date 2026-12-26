@@ -151,6 +151,7 @@ public sealed partial class MapPictureService(
 			Size = set.Side,
 			CellTiles = map.Land.Source is RoomMapSource ? TileRoomsSpec.Spacing : 1,
 			Smooth = set.Smooth,
+			Beyond = set.Spec.Beyond,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,

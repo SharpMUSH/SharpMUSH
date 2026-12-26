@@ -58,6 +58,9 @@ export const levelHeight = (index, spread, gap) => index * (STEP + spread * gap)
 /** How much of a level above the chosen one shows: a ghost while the levels are closed, all of it once spread. */
 export const ghost = spread => mix(0.14, 1, smooth(0.12, 0.45, spread));
 
+/** The colour past the edge of a slanted map, each part from 0 to 1: the set's own, a number, or the sky in this light. */
+export const past = (beyond, light) => beyond === null ? light.haze : [16, 8, 0].map(shift => (beyond >> shift & 255) / 255);
+
 /** How much of a level that is not the chosen one shows at a transparency from 0 to 1: at the most, a trace of it is left. */
 export const seen = clear => mix(1, 0.08, clear);
 

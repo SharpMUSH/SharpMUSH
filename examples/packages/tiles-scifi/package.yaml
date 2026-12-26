@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.8.0
+version: 1.9.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -32,6 +32,7 @@ tile_maps:
       - planet space space space fleet space space haze haze haze
     size: 32
     light: { glow: 55, blur: 20 }
+    beyond: "#05060f"
     ground:
       - { id: space, types: [space, void, water, plains, vacuum, deep-space], category: space, tiles: tiles/star-map/space.png, texture: true, frames: 2 }
       - { id: nebula, types: [cloud, forest, nebula], category: space, tags: [gas], tiles: tiles/star-map/nebula.png, texture: true, frames: 2, rim: tiles/star-map/thin.png }
@@ -72,6 +73,7 @@ tile_maps:
       - wall cargo cargo corridor hangar hangar corridor reactor reactor wall
     size: 32
     light: { glow: 40, blur: 15 }
+    beyond: "#05060f"
     ground:
       - { id: space, types: [space, void, vacuum, outside], category: space, tiles: tiles/station/space.png, texture: true }
       - id: floor
@@ -91,7 +93,8 @@ tile_maps:
       - { id: laboratory, types: [lab, laboratory, science], category: furniture, tags: [learning], on: clean, cover: [ { file: tiles/station/lab.png, variants: 2, shadow: cast, depth: tiles/station/lab-depth.png, light: [[0, -4, 48]] } ] }
       - { id: machine, types: [workshop, engineering, engine, maintenance, industrial], category: objects, tags: [industry, metal], tiles: tiles/station/grate.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/engine.png, variants: 2, shadow: cast, depth: tiles/station/engine-depth.png, light: [[0, -8, 48]] } ] }
       - { id: garden, types: [farm, garden, hydroponics, park, arboretum], category: plants, tags: [farm], tiles: tiles/station/soil.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/plants.png, variants: 3, shadow: cast, light: [[0, -14, 48]] } ] }
-      - { id: bridge, types: [bridge, command, control, operations], category: furniture, tags: [military, seats], on: carpeted, cover: [ { file: tiles/station/bridge.png, landmark: true, shadow: cast, depth: tiles/station/bridge-depth.png, light: [[0, -44, 90]], flame: { colour: "#58d8f0", strength: 60, flicker: 6 } }, { file: tiles/station/desk.png, variants: 3, shadow: cast, depth: tiles/station/desk-depth.png, light: [[0, -14, 48]] } ] }
+      - { id: blue-deck, types: [observation, foyer], category: ground, tags: [indoors], tiles: tiles/station/carpet.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png }
+      - { id: bridge, types: [bridge, command, control, operations], category: furniture, tags: [military, seats], on: blue-deck, cover: [ { file: tiles/station/bridge.png, landmark: true, shadow: cast, depth: tiles/station/bridge-depth.png, light: [[0, -44, 90]], flame: { colour: "#58d8f0", strength: 60, flicker: 6 } }, { file: tiles/station/desk.png, variants: 3, shadow: cast, depth: tiles/station/desk-depth.png, light: [[0, -14, 48]] } ] }
       - { id: reactor, types: [reactor, core, power], category: objects, tags: [industry, danger], on: machine, cover: [ { file: tiles/station/core.png, frames: 4, landmark: true, shadow: cast, depth: tiles/station/core-depth.png, light: [[0, -44, 96]], flame: { colour: "#58d8f0", strength: 90, flicker: 14 } }, { file: tiles/station/engine.png, variants: 2, shadow: cast, depth: tiles/station/engine-depth.png, light: [[0, -8, 48]] } ] }
       - { id: cargo, types: [cargo, storage, warehouse, hold], category: objects, tags: [storage], on: floor, cover: [ { file: tiles/station/crates.png, variants: 3, chance: 0.8, shadow: cast, depth: tiles/station/crates-depth.png, stray: 2 } ] }
       - { id: mess, types: [mess, restaurant, cafe, galley], category: furniture, tags: [food, seats], on: floor, cover: [ { file: tiles/station/table.png, variants: 3, shadow: cast, depth: tiles/station/table-depth.png } ] }
@@ -100,6 +103,9 @@ tile_maps:
       - { id: lift, types: [lift, elevator, transporter, teleporter], category: objects, tags: [entrance], on: floor, cover: [ { file: tiles/station/lift.png, shadow: cast, depth: tiles/station/lift-depth.png, light: [[0, -6, 44]], flame: { colour: "#58d8f0", strength: 60, flicker: 8 } } ] }
       - { id: brig, types: [prison, brig, cell, jail], category: furniture, tags: [crime], on: machine, cover: [ { file: tiles/station/cell.png, shadow: cast, depth: tiles/station/cell-depth.png, light: [[0, -6, 44]], flame: { colour: "#f86050", strength: 50, flicker: 8 } } ] }
       - { id: hangar, types: [hangar, bay, shuttle, landing], category: vehicles, tags: [spaceship], on: floor, cover: [ { file: tiles/station/shuttle.png, landmark: true, shadow: cast, depth: tiles/station/shuttle-depth.png, light: [[0, -20, 80]] }, { file: tiles/station/pod.png, shadow: cast, depth: tiles/station/pod-depth.png, light: [[0, -10, 40]] } ] }
+      - { id: door, types: [door, doorway, hatch], category: objects, tags: [entrance, indoors, metal], on: floor, cover: [ { file: tiles/station/door.png, light: [[0, -28, 30]] } ] }
+      - { id: side-door, types: [side-door], category: objects, tags: [entrance, indoors, metal], on: floor, cover: [ { file: tiles/station/door-side.png, depth: tiles/station/door-side-depth.png } ] }
+      - { id: porthole, types: [porthole, window], category: objects, tags: [indoors, metal], on: floor, cover: [ { file: tiles/station/porthole.png } ] }
       - { id: wall, types: [mountain, rock, wall, bulkhead, hull], category: ground, tags: [indoors, metal], tiles: tiles/station/wall.png, texture: true, straight: true, cliff: tiles/station/face.png, bank: tiles/station/face.png, rim: tiles/station/rim-light.png }
     ways:
       - { id: strip, types: [path, road, tube, conduit], joins: [bridge, reactor, airlock, lift], tiles: tiles/station/strip.png, rim: tiles/station/strip-rim.png, width: 12, turn: true }
@@ -109,6 +115,10 @@ tile_maps:
       room: corridor
       exit: corridor
       around: [wall, space]
+      merge: [corridor, hall, deck, concourse, lounge, medbay, infirmary, hospital, lab, laboratory, science, workshop, engineering, engine, maintenance, garden, farm, hydroponics, park, arboretum, observation, foyer, bridge, command, control, operations, reactor, cargo, storage, warehouse, mess, restaurant, bar, club, casino, promenade, hangar, bay, landing]
+      door: door
+      side_door: door-side
+      windows: [porthole]
     palettes:
       - { id: alert, name: Red alert, grade: { saturation: -45, brightness: -18, contrast: 10, shadows: "#4a0810", highlights: "#ffb0a0" }, light: { glow: 60, blur: 15 } }
       - { id: power-down, name: Power down, night: true, light: { glow: 45, blur: 20 } }
@@ -196,6 +206,7 @@ tile_maps:
       room: paving
       exit: road
       around: [sand, scrub]
+      merge: [castle, fort, base, spaceport]
       buildings: [wreck, village, city, port, base]
       land: [hills, mesa, crystals]
       houses: [domes]
@@ -253,6 +264,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [wasteland]
+      merge: [hall, factory, works, airport]
       buildings: [city, slum, bar, market, corp, pad, works]
       houses: [towers, slums, bars]
       corners: [lamp]
@@ -318,6 +330,7 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      merge: [temple, hall, castle, observatory, factory, works, airport, spaceport]
       buildings: [homes, city, capital, biodome, pad, dish, reactor]
       land: [hills]
       houses: [pods]

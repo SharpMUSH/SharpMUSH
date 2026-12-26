@@ -104,6 +104,7 @@ public class TileMapPackageTests
 	[Arguments("{ room", "{ layout: indoors, door: gate, room", "rooms.door: 'gate' is not a picture that stands on one of the set's grounds.")]
 	[Arguments("{ room", "{ side_door: house, room", "'side_door' is only for 'layout: indoors'.")]
 	[Arguments("{ room", "{ windows: [house], room", "'windows' is only for 'layout: indoors'.")]
+	[Arguments("{ room", "{ merge: [inn], room", "'inn' is not a type of ground this set draws.")]
 	public async Task AMistakeInTheRulesForRoomsIsNamed(string good, string bad, string message)
 	{
 		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));
@@ -123,6 +124,15 @@ public class TileMapPackageTests
 		await Assert.That(Errors(Manifest(sets: OverlaidSet("{ tiles: t/moss.png, edge: 2 }"))).Single()).Contains("'2' is not a number from 0 to 1.");
 		await Assert.That(Errors(Manifest(sets: OverlaidSet(string.Join(", ", Enumerable.Repeat("{ tiles: t/moss.png }", 9))))).Single()).Contains("8");
 		await Assert.That(Errors(Manifest(sets: Set("land", "Land").Replace("deep: t/deep.png", "deep: t/deep.png, overlay: [ { tiles: t/moss.png } ]"))).Single()).Contains("'overlay'");
+	}
+
+	[Test]
+	public async Task ASetWithNoSkyNamesTheColourBehindItsSlantedMaps()
+	{
+		int? Beyond(string keys) => Parse(Manifest().Replace("\n    ground:", $"\n    {keys}ground:")).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single().Beyond;
+
+		await Assert.That((Beyond(""), Beyond("beyond: \"#12101a\"\n    "))).IsEqualTo((null, 0x12101a));
+		await Assert.That(Errors(Manifest().Replace("\n    ground:", "\n    beyond: cave\n    ground:")).Single()).Contains("'beyond' needs a colour such as");
 	}
 
 	[Test]

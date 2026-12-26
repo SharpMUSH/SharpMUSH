@@ -123,6 +123,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>Whether the pictures hold colours, for the browser to grade by the palette, instead of palette numbers.</summary>
 	public bool Smooth { get; init; }
 
+	/// <summary>The colour behind the map where it is seen at a slant, for a set with no sky; null for a sky.</summary>
+	public int? Beyond { get; init; }
+
 	/// <summary><see cref="Side"/> of every picture.</summary>
 	public const int PictureSide = 512;
 

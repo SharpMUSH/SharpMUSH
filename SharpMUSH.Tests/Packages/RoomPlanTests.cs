@@ -368,6 +368,103 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ABedStandsAgainstTheNorthWallWhenNoDoorIsThere()
+	{
+		var plan = Plan(await HouseAsync(), Map([(0, 0, 0, "bedroom"), (1, 0, 0, null)], (0, 1)));
+		var bed = Places(plan).Single(place => place.Type == "bedroom");
+
+		await Assert.That((bed.X, bed.Y)).IsEqualTo((0, 1));
+	}
+
+	[Test]
+	public async Task ACaveHasMoreThanOneOfWhatItIsForAndItsWaysStayClear()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+			.Replace("    ways:", "      - { id: gems, types: [gems], on: rock, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:"));
+		for (var seed = 0; seed < 10; seed++)
+		{
+			var plan = Plan(set, Map([(0, 0, 0, "gems"), (1, 0, 0, null)], (0, 1)), seed: seed);
+			var gems = Places(plan).Where(place => place.Tile?.Contains("trees") is true).ToList();
+
+			await Assert.That(gems.Count).IsBetween(2, 4);
+			await Assert.That(gems.Any(gem => (gem.X, gem.Y) is (0, 0))).IsTrue().Because("the room is known by what is in its middle");
+			await Assert.That(gems.Any(gem => (gem.X, gem.Y) is (0, -1) or (1, 0) or (1, -1))).IsFalse();
+			await Assert.That(gems.Where(gem => gem.Y < 1).All(gem => plan.Off(gem.X, gem.Y) != default)).IsTrue().Because("they lie about, not in rows");
+		}
+	}
+
+	[Test]
+	public async Task ARoomOnAPlainFloorHasEachPictureOfWhatItIsForOnce()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+			.Replace("    ways:", "      - { id: crypt, types: [crypt], on: rock, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
+			.Replace("around: [water, grass]", "around: [water, grass], door: house"));
+		for (var seed = 0; seed < 10; seed++)
+		{
+			var tombs = Places(Plan(set, Map([(0, 0, 0, "crypt"), (1, 0, 0, null)], (0, 1)), seed: seed)).Where(place => place.Tile?.Contains("trees") is true)
+				.Select(place => (place.X, place.Y, TilePictureName.Read(place.Tile)!.Variant)).ToList();
+
+			await Assert.That(tombs.Select(tomb => tomb.Variant).Order()).IsEquivalentTo([1, 2]);
+			await Assert.That(tombs.Any(tomb => (tomb.X, tomb.Y) is (0, 0) or (0, -1) or (1, 0) or (1, -1))).IsFalse().Because("the middle and the way out stay clear");
+		}
+	}
+
+	private static async Task<TileSet> MergingAsync() => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: throne, types: [throne, court], on: rock, cover: [ { file: t/house.png } ] }\n    ways:")
+		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, merge: [throne, forest]"));
+
+	[Test]
+	public async Task RoomsOfOneTypeThatAnExitJoinsAreOneRoom()
+	{
+		var set = await MergingAsync();
+		var plan = Plan(set, Map([(0, 0, 0, "throne"), (1, 0, 0, "throne"), (0, 1, 0, "throne"), (1, 1, 0, "throne")], (0, 1), (0, 2), (1, 3), (2, 3)));
+
+		var floor = Enumerable.Range(-1, Cell + 3).SelectMany(y => Enumerable.Range(-1, Cell + 3).Select(x => plan.At(x, y))).ToList();
+		await Assert.That(floor.Any(place => place.Type is "water" or "grass")).IsFalse().Because("no wall is left, also not where the four meet");
+		await Assert.That(floor.Count(place => place.Type == "throne")).IsEqualTo(1).Because("they have one throne between them");
+		await Assert.That(Hung(plan).ContainsKey((2, 0))).IsFalse().Because("no door hangs where there is no wall");
+		await Assert.That((plan.At(-2, 0).Type, plan.At(Cell + 2, 0).Type)).IsEqualTo(("water", "water"));
+	}
+
+	[Test]
+	[Arguments("throne", "throne", false)]
+	[Arguments("throne", "court", true)]
+	[Arguments("mountain", "mountain", true)]
+	[Arguments(null, null, true)]
+	public async Task OtherRoomsKeepTheWallBetweenThem(string? one, string? other, bool exit)
+	{
+		var plan = Plan(await MergingAsync(), Map([(0, 0, 0, one), (1, 0, 0, other)], exit ? [(0, 1)] : []));
+
+		await Assert.That((plan.At(2, 1).Type, plan.At(2, -1).Type)).IsEqualTo(("water", "water"));
+	}
+
+	[Test]
+	public async Task MergedRoomsOfATownHaveOneBuilding()
+	{
+		var town = TileMapFixture.RoomsSet().Replace("houses: [house]", "houses: []");
+		var map = Map([(0, 0, 0, "village"), (1, 0, 0, "village")], (0, 1));
+
+		await Assert.That(Buildings(await TileMapFixture.CompiledAsync(town.Replace("houses: []", "houses: [], merge: [village]")))).IsEqualTo(1);
+		await Assert.That(Buildings(await TileMapFixture.CompiledAsync(town))).IsEqualTo(2);
+
+		int Buildings(TileSet set) => Places(Plan(set, map)).Count(place => place.Tile?.Contains("house") is true);
+	}
+
+	[Test]
+	public async Task TheOrderOfRoomsAndExitsDoesNotMoveWhatMergedRoomsShare()
+	{
+		var town = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet().Replace("houses: [house]", "houses: [], merge: [village]"),
+			("t/house.png", TileMapFixture.Png(32, 32, (_, _) => TileMapFixture.House)));
+		foreach (var (set, type) in new[] { (town, "village"), (await MergingAsync(), "throne") })
+		{
+			var row = Map([(0, 0, 0, type), (1, 0, 0, type), (2, 0, 0, type)], (0, 1), (1, 2));
+			var square = Map([(0, 0, 0, type), (1, 0, 0, type), (0, 1, 0, type), (1, 1, 0, type)], (0, 1), (0, 2), (1, 3), (2, 3));
+			foreach (var map in new[] { row, square })
+				await Assert.That(Places(Plan(set, map with { Rooms = [.. map.Rooms.Reverse()], Exits = [.. map.Exits.Reverse()] }))).IsEquivalentTo(Places(Plan(set, map)));
+		}
+	}
+
+	[Test]
 	public async Task ARoomHasEachPieceOfFurnitureOnceAndNoneInTheWay()
 	{
 		var set = await HouseAsync();
