@@ -11,6 +11,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	private protected override TilePicture Run(bool apart)
 	{
 		Settle();
+		Raise();
 		var frames = new ushort[_set.Frames][];
 		var ways = new Ways(this);
 		var standing = Standing(ways);
@@ -80,6 +81,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			for (var px = 0; px < _w; px++)
 			{
 				var (fu, fv) = Edge(px, py, kinds, shares);
+				if (_tall is not null) _tall[py * _w + px] = _level;
 				var lowest = kinds[0];
 				var same = true;
 				for (var k = 1; k < kinds.Length; k++)
@@ -188,19 +190,25 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 					var at = y * w + x;
 					var layer = d._layer[at];
 					if (layer < 0) continue;
+					if (d._cliff.Length > 0 && d._cliff[at] != 0)
+					{
+						Face[at] = d._cliff[at];
+						continue;
+					}
+
 					var wet = layers[layer].Liquid;
 					for (var down = 1; down <= d._side; down++)
 					{
 						var above = d._layer[at - down * w];
 						if (above <= layer || layers[above].Liquid) continue;
-						if (d._set.Joined(layer, above)) break;
+						if (d._set.Joined(layer, above) || !d.Level(at, at - down * w)) break;
 						var strip = wet ? layers[above].Bank ?? layers[above].Cliff : layers[above].Cliff;
 						if (strip is not null && down <= strip.Height)
 							Face[at] = strip.At(TileNoise.Mod(d._x0 + x, strip.Width), down - 1);
 						break;
 					}
 
-					Shadow[at] = !wet && Face[at] == 0 && d._layer[at - w] > layer && layers[d._layer[at - w]].Straight && !d._set.Joined(layer, d._layer[at - w]);
+					Shadow[at] = !wet && Face[at] == 0 && d._layer[at - w] > layer && layers[d._layer[at - w]].Straight && !d._set.Joined(layer, d._layer[at - w]) && d.Level(at, at - w);
 				}
 			}
 

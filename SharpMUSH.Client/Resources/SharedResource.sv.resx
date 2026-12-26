@@ -12222,4 +12222,13 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Ge plats {0} marken runt omkring</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Hur hög marken på den här platsen är. Lämna tomt för terrängens höjd. En väg över en kulle kan vara lika hög som kullen.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Sätt markens höjd på plats {0} till {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Ge plats {0} terrängens höjd</value>
+  </data>
 </root>

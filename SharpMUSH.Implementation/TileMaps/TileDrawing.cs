@@ -11,7 +11,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// What stands where, and where ways run, is settled here; <see cref="PixelDrawing"/> and <see cref="SmoothDrawing"/> each
 /// paint it in their own style.
 /// </remarks>
-public abstract class TileDrawing
+public abstract partial class TileDrawing
 {
 	/// <summary>How far ragged edges stray, on land and on liquid.</summary>
 	private protected const float LandStray = 0.34f, LiquidStray = 0.10f;
@@ -60,6 +60,10 @@ public abstract class TileDrawing
 		(_placesLeft, _placesBottom, _placesAcross) = (box.Left - 1, box.Bottom - 1, box.Right - box.Left + 3);
 		_places = new int[_placesAcross * (box.Top - box.Bottom + 3)];
 		for (var i = 0; i < _places.Length; i++) _places[i] = LayerAt(_placesLeft + i % _placesAcross, _placesBottom + i / _placesAcross);
+		if (grid.Heights.Count == 0) return;
+		_heights = new int[_places.Length];
+		for (var i = 0; i < _heights.Length; i++) _heights[i] = HeightAt(_placesLeft + i % _placesAcross, _placesBottom + i / _placesAcross);
+		_tall = new int[_layer.Length];
 	}
 
 	private static TileDrawing Of(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height) => set.Smooth
@@ -74,7 +78,13 @@ public abstract class TileDrawing
 	/// </summary>
 	/// <param name="apart">Leaves out what stands on the ground, but not its shadows and light: <see cref="Things"/> gives it.</param>
 	public static TilePicture Draw(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height, bool apart = false) =>
-		Of(set, lattice, grid, seed, left, top, width, height).Run(apart);
+		Of(set, lattice, grid, seed, left, top, width, height).Painted(apart);
+
+	private TilePicture Painted(bool apart)
+	{
+		_upright = apart;
+		return Run(apart);
+	}
 
 	private protected abstract TilePicture Run(bool apart);
 
@@ -84,7 +94,7 @@ public abstract class TileDrawing
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		var standing = drawing.Standing(new Ways(drawing));
 		return standing.Where(thing => thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height)
-			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y)));
+			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y), drawing.HeightUnder(thing)));
 	}
 
 	/// <summary>
@@ -263,9 +273,9 @@ public abstract class TileDrawing
 		var (i, j) = ((int)Math.Floor(u), (int)Math.Floor(v));
 		var (fu, fv) = ((float)(u - i), (float)(v - j));
 		var at = (j - _placesBottom) * _placesAcross + i - _placesLeft;
+		var near = fu + fv < 1;
 		if (_lattice.Hex)
 		{
-			var near = fu + fv < 1;
 			kinds[0] = near ? _places[at] : _places[at + _placesAcross + 1];
 			kinds[1] = _places[at + 1];
 			kinds[2] = _places[at + _placesAcross];
@@ -280,7 +290,18 @@ public abstract class TileDrawing
 			if (_diagonal) Run(i, j, kinds, shares);
 		}
 
+		if (_heights is null)
+		{
+			End(kinds, shares);
+			return (fu, fv);
+		}
+
+		Span<int> heights = stackalloc int[kinds.Length];
+		(heights[0], heights[1], heights[2]) = (_heights[_lattice.Hex && !near ? at + _placesAcross + 1 : at], _heights[at + 1], _heights[at + _placesAcross]);
+		if (!_lattice.Hex) heights[3] = _heights[at + _placesAcross + 1];
+		for (var k = 0; k < kinds.Length; k++) if (kinds[k] < 0) heights[k] = Nowhere;
 		End(kinds, shares);
+		if (kinds[0] >= 0) _level = Terrace(px, py, kinds, shares, heights);
 		return (fu, fv);
 	}
 
@@ -888,6 +909,9 @@ public abstract class TileDrawing
 			else if (cover.Spec.Casts) Cast(cover, footX, footY, thing.Variant);
 		}
 
+		if (_dusk.Length > 0)
+			for (var at = 0; at < shaded.Length; at++) shaded[at] = Math.Max(shaded[at], _dusk[(at / width + _pad - around) * _w + at % width + _pad - around]);
+
 		return shaded;
 
 		void Cast(TileSet.Cover cover, int footX, int footY, int variant)
@@ -1135,7 +1159,7 @@ public abstract class TileDrawing
 			{
 				for (var at = y * _w + px - half; at <= y * _w + px + half; at += Math.Max(1, half))
 				{
-					if (_layer[at] != ground.Layer) return false;
+					if (_layer[at] != ground.Layer || (_cliff.Length > 0 && _cliff[at] != 0)) return false;
 					if (ways.Distance is { } distance && distance[at] < float.MaxValue && distance[at] <= _set.Ways[ways.Way[at]].Spec.Width / 2f + Scaled(2)) return false;
 				}
 
@@ -1179,12 +1203,12 @@ public abstract class TileDrawing
 		}
 
 		foreach (var (dx, dy) in group)
-			if (Bare(first.X + dx, first.Y + dy) != code) return null;
+			if (Bare(first.X + dx, first.Y + dy) != code || HeightAt(first.X + dx, first.Y + dy) != HeightAt(first.X, first.Y)) return null;
 		return Stands(cover, number, code, first.X, first.Y) ? first : null;
 
 		// Whether a group is this ground and no place that touches a side of it is.
 		bool Alone(int left, int bottom) =>
-			group.All(at => Bare(left + at.X, bottom + at.Y) == code
+			group.All(at => Bare(left + at.X, bottom + at.Y) == code && HeightAt(left + at.X, bottom + at.Y) == HeightAt(left, bottom)
 				&& _lattice.Around.Take(_lattice.Sides).All(side =>
 					group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[left + at.X + side.X, bottom + at.Y + side.Y] != code));
 	}

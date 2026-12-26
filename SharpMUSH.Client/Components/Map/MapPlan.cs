@@ -101,6 +101,7 @@ public enum MapChangeKind
 	NamePlace,
 	HidePlace,
 	PlaceGround,
+	PlaceHeight,
 	MovePlaces,
 	PlaceRoom,
 	Link,
@@ -1072,6 +1073,34 @@ public sealed partial class MapPlan(MapDto map)
 		{ Other = ground, Reality = Reality });
 	}
 
+	private const string HeightKey = "height:";
+
+	private readonly Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> _raised = new();
+
+	/// <summary>Gives <paramref name="place"/> of level <paramref name="z"/> a height of its own; null leaves it as high as its terrain type.</summary>
+	public void PlaceHeight(MapCellDto place, int z, int? height)
+	{
+		var id = Map.Map.Id;
+		var (x, y) = (place.X, place.Y);
+		var at = Place(x, y, z);
+		var stored = StoredAt(x, y, z);
+		if (stored is not null && stored.Height == height)
+		{
+			_changes.RemoveAll(change => change.Key == Scoped($"{HeightKey}{at}"));
+			return;
+		}
+
+		var written = HeightText(height);
+		_raised[(Reality, x, y, z)] = new(x, y, (stored ?? place).Tile, (stored ?? place).TileSize ?? 1) { Height = written };
+		// In one reality a null leaves the ordinary height to count, so taking it away is written out.
+		var given = height is null ? Reality is null ? "null" : "\"\"" : written;
+		Upsert(new(Scoped($"{HeightKey}{at}"), MapChangeKind.PlaceHeight, id, at,
+			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"height\":{given}}}}}",
+				height is not null ? $"json_query(worldcell({Land},{x},{y},{z},data),get,render,height)"
+					: $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"height\":{(Reality is null ? "" : "\"\"")}*))", height is not null ? written : Reality is null ? "0" : "1")])
+		{ Other = written, Reality = Reality });
+	}
+
 	/// <summary>
 	/// Moves what stands on one place to another on the same level, with the name of the place it leaves when the one it
 	/// goes to has none.
@@ -1086,12 +1115,14 @@ public sealed partial class MapPlan(MapDto map)
 		NamePlace(from.X, from.Y, z, "");
 	}
 
-	/// <summary>What the plan leaves standing on the places of level <paramref name="z"/> that it changes, and the ground it puts under them.</summary>
+	/// <summary>What the plan leaves standing on the places of level <paramref name="z"/> that it changes, the ground it puts under them, and their heights.</summary>
 	public IReadOnlyList<MapItemSpot> Items(int z)
 	{
 		var spots = Planned(_items, ItemKey).ToDictionary(spot => (spot.X, spot.Y));
 		foreach (var under in Planned(_unders, UnderKey))
 			spots[(under.X, under.Y)] = spots.TryGetValue((under.X, under.Y), out var item) ? item with { Under = under.Under } : under;
+		foreach (var raised in Planned(_raised, HeightKey))
+			spots[(raised.X, raised.Y)] = spots.TryGetValue((raised.X, raised.Y), out var item) ? item with { Height = raised.Height } : raised;
 		return [.. spots.Values];
 
 		IEnumerable<MapItemSpot> Planned(Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> given, string key) =>
@@ -1132,7 +1163,7 @@ public sealed partial class MapPlan(MapDto map)
 
 		MapCellDto Shown(MapCellDto cell)
 		{
-			if (items.TryGetValue((cell.X, cell.Y), out var item)) cell = cell with { Tile = item.Tile, TileSize = item.Tile is null || item.Size == 1 ? null : item.Size, Ground = item.Under is null ? cell.Ground : NullIfEmpty(item.Under) };
+			if (items.TryGetValue((cell.X, cell.Y), out var item)) cell = cell with { Tile = item.Tile, TileSize = item.Tile is null || item.Size == 1 ? null : item.Size, Ground = item.Under is null ? cell.Ground : NullIfEmpty(item.Under), Height = item.Height is null ? cell.Height : HeightOf(item.Height) };
 			return names.TryGetValue(Place(cell.X, cell.Y, cells.Level), out var name) ? cell with { Name = NullIfEmpty(name) } : cell;
 		}
 	}

@@ -18,6 +18,12 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>How far to the right of the middle of its place, and below it, an item stands, in tiles.</summary>
 	public Dictionary<(int X, int Y), (float Across, float Down)> Off { get; } = [];
 
+	/// <summary>How high the ground of single places is; 0 for one that is not listed. Only the differences between places show.</summary>
+	public Dictionary<(int X, int Y), int> Heights { get; } = [];
+
+	/// <summary>What has been taken off every one of <see cref="Heights"/>, so that level ground is drawn the same at any height.</summary>
+	public int Lowest { get; set; }
+
 	public static TileGrid Empty(int left, int bottom, int right, int top)
 	{
 		var codes = new short[(right - left + 1) * (top - bottom + 1)];

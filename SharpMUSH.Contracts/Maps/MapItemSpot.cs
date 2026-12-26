@@ -10,19 +10,22 @@ public sealed record MapItemSpot(int X, int Y, string? Tile, double Size = 1)
 	/// <summary>The terrain type or ground the plan puts under what is on the place; empty for what is around it, null for no change.</summary>
 	public string? Under { get; init; }
 
+	/// <summary>The height the plan gives the place, as a number; empty for that of its terrain type, null for no change.</summary>
+	public string? Height { get; init; }
+
 	/// <summary>The most a picture may be enlarged, and the least.</summary>
 	public const double LeastSize = 0.25, MostSize = 4;
 
 	/// <summary>The longest text the game takes for the items it shows before they are on the map.</summary>
 	public const int LongestText = 5000;
 
-	/// <summary>The spots as one address may carry them: <c>12,4=tiles-scifi/frontier/wreck*2;3,9=;5,2=^water</c>. Those past <see cref="LongestText"/> are left out.</summary>
+	/// <summary>The spots as one address may carry them: <c>12,4=tiles-scifi/frontier/wreck*2;3,9=;5,2=^water;6,2=~3</c>. Those past <see cref="LongestText"/> are left out.</summary>
 	public static string Write(IEnumerable<MapItemSpot> spots)
 	{
 		var written = new System.Text.StringBuilder();
 		foreach (var spot in spots)
 		{
-			var text = string.Create(CultureInfo.InvariantCulture, $"{spot.X},{spot.Y}={spot.Tile}{(spot.Tile is null || spot.Size == 1 ? "" : string.Create(CultureInfo.InvariantCulture, $"*{spot.Size}"))}{(spot.Under is null ? "" : $"^{spot.Under}")}");
+			var text = string.Create(CultureInfo.InvariantCulture, $"{spot.X},{spot.Y}={spot.Tile}{(spot.Tile is null || spot.Size == 1 ? "" : string.Create(CultureInfo.InvariantCulture, $"*{spot.Size}"))}{(spot.Under is null ? "" : $"^{spot.Under}")}{(spot.Height is null ? "" : $"~{spot.Height}")}");
 			if (written.Length + text.Length + 1 > LongestText) break;
 			if (written.Length > 0) written.Append(';');
 			written.Append(text);
@@ -43,9 +46,11 @@ public sealed record MapItemSpot(int X, int Y, string? Tile, double Size = 1)
 				|| !int.TryParse(across, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var x)
 				|| !int.TryParse(up, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var y)) return null;
 			var name = written[(equals + 1)..];
+			var height = name.IndexOf('~') is >= 0 and var level ? name[(level + 1)..] : null;
+			if (height is not null) name = name[..^(height.Length + 1)];
 			var under = name.IndexOf('^') is >= 0 and var mark ? name[(mark + 1)..] : null;
 			if (under is not null) name = name[..^(under.Length + 1)];
-			return name.Length == 0 ? new(x, y, null) { Under = under } : ReadPicture(name) is var (tile, size) ? new(x, y, tile, size) { Under = under } : null;
+			return name.Length == 0 ? new(x, y, null) { Under = under, Height = height } : ReadPicture(name) is var (tile, size) ? new(x, y, tile, size) { Under = under, Height = height } : null;
 		}
 	}
 

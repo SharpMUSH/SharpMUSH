@@ -12222,4 +12222,13 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Ort {0} den Boden ringsum geben</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Wie hoch der Boden dieses Ortes ist. Leer lassen für die Höhe seines Geländes. Eine Straße über einen Hügel kann so hoch sein wie der Hügel.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Höhe des Bodens von Ort {0} auf {1} setzen</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Ort {0} die Höhe seines Geländes geben</value>
+  </data>
 </root>

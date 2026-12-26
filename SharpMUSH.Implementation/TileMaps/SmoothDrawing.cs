@@ -32,6 +32,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	private protected override TilePicture Run(bool apart)
 	{
 		Settle();
+		Raise();
 		_away = FromEdge();
 		Face();
 		var ways = new Ways(this);
@@ -163,6 +164,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		for (var at = 0; at < _layer.Length; at++)
 		{
 			var count = Meet(at % _w, at / _w, layers, inside);
+			if (_tall is not null) _tall[at] = _level;
 			var shown = 0;
 			for (var i = 1; i < count; i++) if (inside[i] > 0) shown = i;
 			(_layer[at], _inside[at], _outside[at]) = ((short)layers[shown], inside[shown], shown + 1 < count ? -inside[shown + 1] : 1);
@@ -184,11 +186,18 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				var layer = _layer[at];
 				if (layer < 0) continue;
 				last[layer] = y;
+				if (_cliff.Length > 0 && _cliff[at] != 0)
+				{
+					faces[at] = Colour(_cliff[at]);
+					continue;
+				}
+
 				var nearest = -1;
 				for (var above = layer + 1; above < last.Length; above++)
 					if (!layers[above].Liquid && (nearest < 0 || last[above] > last[nearest])) nearest = above;
 				if (nearest < 0 || _set.Joined(layer, nearest)) continue;
 				var down = y - last[nearest];
+				if (down > _side || !Level(at, at - down * _w)) continue;
 				var strip = layers[layer].Liquid ? layers[nearest].Bank ?? layers[nearest].Cliff : layers[nearest].Cliff;
 				if (strip is not null && down <= strip.Height) faces[at] = Colour(strip.At(TileNoise.Mod(_x0 + x, strip.Width), down - 1));
 				else if (layers[nearest].Straight && !layers[layer].Liquid && down * 8 <= _side)

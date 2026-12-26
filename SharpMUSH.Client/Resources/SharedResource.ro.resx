@@ -12222,4 +12222,13 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Dă locului {0} solul din jur</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Înălțimea solului din acest loc. Lasă gol pentru înălțimea terenului. Un drum peste un deal poate avea înălțimea dealului.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Setează înălțimea solului din locul {0} la {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Dă locului {0} înălțimea terenului său</value>
+  </data>
 </root>

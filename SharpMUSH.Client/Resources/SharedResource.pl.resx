@@ -12222,4 +12222,13 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Daj miejscu {0} podłoże z otoczenia</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Wysokość gruntu w tym miejscu. Zostaw puste, aby użyć wysokości terenu. Droga przez wzgórze może mieć wysokość wzgórza.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Ustaw wysokość gruntu miejsca {0} na {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Nadaj miejscu {0} wysokość jego terenu</value>
+  </data>
 </root>

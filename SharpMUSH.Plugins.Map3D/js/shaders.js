@@ -20,7 +20,8 @@ void main() {
 	vec2 local = dot(bend, bend) > 0.0 ? sign(p.xz) * (0.5 * size.xz - round) + bend * round : p.xz * size.xz;
 	vec2 flat2 = vec2(c * local.x - s * local.y, s * local.x + c * local.y) + at.xz;
 	bool slab = size.y < 0.0;
-	float base = slab ? at.y - thick : at.y, tall = slab ? thick : size.y;
+	// Raised ground goes down to the underside of its level.
+	float base = slab ? -thick : at.y, tall = slab ? thick + at.y : size.y;
 	vec3 turned = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
 	float light = n.y > 0.5 ? 1.0 : 0.68 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
 	vColour = vec4(colour.rgb * light, colour.a * alpha); vLight = light;
@@ -154,6 +155,15 @@ void main() {
 	gl_Position = view * vec4(place.x, y + 0.002, place.y, 1.0);
 }`;
 
+// The same on raised places, each drawn by itself: `at` is its middle and how high it is, `size` its width and depth.
+export const RAISED = `#version 300 es
+layout(location=0) in vec3 p; layout(location=3) in vec4 lift; layout(location=4) in vec4 size;
+uniform mat4 view; uniform float y; uniform vec4 box; uniform float side; out vec2 at; out vec2 place;
+void main() {
+	place = lift.xz + p.xz * size.xz; at = (place - box.xy) / box.zw * side;
+	gl_Position = view * vec4(place.x, y + lift.y + 0.002, place.y, 1.0);
+}`;
+
 const CRISP = `
 uniform float smoothed;
 vec2 crisp(vec2 p, vec2 size) {
@@ -163,15 +173,46 @@ vec2 crisp(vec2 p, vec2 size) {
 	return (first + clamp((p - first - 0.5) / max(step1, vec2(0.0001)) + 0.5, 0.0, 1.0)) / size;
 }`;
 
-export const groundInk = air => `#version 300 es
+export const groundInk = (air, raised = false) => `#version 300 es
 precision highp float; precision highp int; in vec2 at; in vec2 place; uniform sampler2D picture, lit; uniform float side, alpha, lamplit; out vec4 pixel;
 ${air}${CRISP}
 void main() {
 	float soft = max(smoothed, step(1.0, fwidth(at.x)));
 	vec2 on = place * 16.0, from = crisp(at, vec2(side));
 	vec4 lamp = lampAt(on, soft), c = mix(texture(picture, from), texture(lit, from), lamplit * lamp.a);
-	if (c.a < 0.004) discard;
+	if (c.a < 0.004${raised ? ' || at.x < 0.0 || at.y < 0.0 || at.x >= side || at.y >= side' : ''}) discard;
 	pixel = vec4(layered(aired(c.rgb / c.a, on, soft), on, soft, lamp, 0.0), 1.0) * c.a * alpha;
+}`;
+
+// A side of high ground, in the strip its tile set has for cliffs: `foot` is its middle, `wall` its length, its height and the way it faces, `cut` the
+// strip on its sheet in pixels, and `grain` how many of those there are to a place.
+export const CLIFF = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 wall; layout(location=5) in vec4 cut;
+uniform mat4 view; uniform float y, grain; out vec2 along; flat out float tall, light; flat out vec4 part; flat out vec2 vFoot;
+void main() {
+	float c = cos(wall.z), s = sin(wall.z), down = p.z + 0.5;
+	vec2 side = vec2(-s, c), at = foot.xz + side * p.x * wall.x;
+	along = vec2(dot(at, side), down * wall.y) * grain; tall = wall.y * grain; part = cut; vFoot = foot.xz * 16.0;
+	// The south side is lit, those to the east and north are not.
+	light = 0.8 + 0.2 * s - 0.08 * c;
+	gl_Position = view * vec4(at.x, y + foot.y + (1.0 - down) * wall.y, at.y, 1.0);
+}`;
+
+// The top and the foot of the strip stay as they are, and its middle is repeated or left out to fit.
+export const cliffInk = air => `#version 300 es
+precision highp float; precision highp int; in vec2 along; flat in float tall, light; flat in vec4 part; flat in vec2 vFoot;
+uniform sampler2D picture; uniform float alpha; out vec4 pixel;
+${air}
+uniform float smoothed;
+void main() {
+	float rows = min(tall, part.w), top = 0.5 * rows, row = along.y;
+	if (row > tall - top) row = part.w - (tall - row);
+	else if (row > top) row = 0.25 * part.w + mod(row - top, 0.5 * part.w);
+	vec2 inside = vec2(mod(along.x, part.z), clamp(row, 0.0, part.w - 0.5));
+	vec4 c = textureLod(picture, (part.xy + clamp(floor(inside) + 0.5, vec2(0.5), part.zw - 0.5)) / vec2(textureSize(picture, 0)), 0.0);
+	if (c.a < 0.5) discard;
+	pixel = vec4(layered(aired(c.rgb / c.a * light, vFoot, 1.0), vFoot, 1.0, lampAt(vFoot, 1.0), 0.0), 1.0) * alpha;
 }`;
 
 // What stands on that ground or is in the air over it, facing the camera from its foot: `size` is its width and height in places, how many frames it

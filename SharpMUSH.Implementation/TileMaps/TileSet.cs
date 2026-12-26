@@ -74,10 +74,42 @@ public sealed partial class TileSet
 	internal byte[] Shade { get; private init; } = new byte[PageSize];
 
 	/// <summary>Takes a pixel of an object's picture, from this set or a borrowed one, and gives the darker pixel used in shadow.</summary>
-	private int Shaded(int pixel) => Smooth ? pixel & 0xff << 24 | TileColours.Shaded(pixel & 0xffffff)
+	internal int Shaded(int pixel) => Smooth ? pixel & 0xff << 24 | TileColours.Shaded(pixel & 0xffffff)
 		: pixel < PageSize ? Shade[pixel]
 		: Loans.FirstOrDefault(loan => loan.Page == pixel / PageSize) is { } loan ? pixel / PageSize * PageSize + loan.Shade(pixel % PageSize)
 		: pixel;
+
+	/// <summary>How high a strip must be to be drawn as the cliff between places of different heights, in tiles.</summary>
+	private const double LeastFace = 0.25;
+
+	/// <summary>How much of that strip must be solid.</summary>
+	private const double SolidFace = 0.85;
+
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<int, Art> _faces = [];
+
+	/// <summary>
+	/// The strip drawn as a cliff under ground of a layer that is higher than the ground beside it: its own cliff, or the wall of a quay for paving that
+	/// has one, or the first cliff the set has. In a set with none of them it is the ground itself in shadow.
+	/// </summary>
+	internal Art FaceOf(int layer) => _faces.GetOrAdd(layer, of =>
+	{
+		bool Stands(Art? strip) => strip is not null && strip.Height >= Side * LeastFace && strip.Pixels.Count(pixel => Smooth ? pixel >>> 24 > 127 : pixel != 0) >= strip.Pixels.Length * SolidFace;
+		return new[] { Layers[of].Cliff, Layers[of].Straight ? Layers[of].Bank : null }.Concat(Layers.Select(other => other.Cliff)).FirstOrDefault(Stands)
+			?? Dark(Layers[of].Tiles);
+
+		Art Dark(Art tiles) => new(Side, Side, [.. Enumerable.Range(0, Side * Side).Select(at => Shaded(Shaded(tiles.At(at % Side, at / Side))))]);
+	});
+
+	private TileSheet? _cliffSheet;
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<Art, Cover> _strips = [];
+
+	/// <summary>The strips of <see cref="FaceOf"/> on one sheet, for a view that raises the ground.</summary>
+	public TileSheet CliffSheet => _cliffSheet ??= new(Enumerable.Range(0, Layers.Count).Select(Strip), Side, Shaded);
+
+	/// <summary>The number on <see cref="CliffSheet"/> of the strip under a place, by its <see cref="Code"/>.</summary>
+	public int CliffUnder(int code) => CliffSheet.Number(Strip(code >= 0 && code < Grounds.Count ? Grounds[code].Layer : Open));
+
+	private Cover Strip(int layer) => _strips.GetOrAdd(FaceOf(layer), strip => new(new("cliff"), strip));
 
 	/// <summary>
 	/// What a place of terrain <paramref name="type"/> is drawn as: a ground's number, or past the last of them a kind of

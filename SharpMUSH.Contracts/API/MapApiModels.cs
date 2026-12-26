@@ -467,6 +467,9 @@ public sealed record MapCellDto(int X, int Y, string Type)
 	/// </summary>
 	public string? Ground { get; init; }
 
+	/// <summary>How high the place's ground is, where it is not as high as its terrain type's; null for as high as that.</summary>
+	public int? Height { get; init; }
+
 	/// <summary>What the place is called on the map overriding the legend's label; null to use the legend's.</summary>
 	public string? Label { get; init; }
 

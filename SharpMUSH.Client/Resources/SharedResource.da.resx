@@ -12222,4 +12222,13 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Giv sted {0} samme jord som omkring det</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Hvor høj jorden på dette sted er. Lad feltet være tomt for terrænets højde. En vej over en bakke kan være lige så høj som bakken.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Sæt jordens højde på sted {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Giv sted {0} terrænets højde</value>
+  </data>
 </root>
