@@ -63,7 +63,6 @@
 /* Nothing can be pasted here: something is in the way. */
 .map-draw-stamp--blocked {
 	--stamp-line: var(--danger);
-	opacity: 0.6;
 }
 
 .map-draw-stamp > * {
@@ -76,6 +75,11 @@
 .map-draw-stamp-room {
 	fill: var(--room-tone, var(--accent));
 	fill-opacity: 0.55;
+}
+
+.map-draw-stamp--blocked > .map-draw-stamp-land,
+.map-draw-stamp--blocked > .map-draw-stamp-room {
+	fill: var(--danger);
 }
 
 .map-draw-stamp-line,
