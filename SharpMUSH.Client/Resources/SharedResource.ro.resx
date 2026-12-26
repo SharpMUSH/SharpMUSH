@@ -12190,7 +12190,7 @@
     <value>Un reper este ceea ce se află în cameră, de exemplu un han sau un templu. Este desenat pe terenul camerei. Lăsați câmpul gol dacă nu există niciunul.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Conține și reperele standard, marcate cu „{0}” sau „{1}”. Un set de dale fără imagine pentru unul dintre ele o folosește pe cea mai apropiată pe care o are. Dacă nu are nici una apropiată, camera își arată doar terenul.</value>
+    <value>Conține și reperele standard, marcate cu „{0}”, „{1}” sau „{2}”. Un set de dale fără imagine pentru unul dintre ele o folosește pe cea mai apropiată pe care o are. Dacă nu are nici una apropiată, camera își arată doar terenul.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Schimbă reperul pentru {0} în {1}</value>
@@ -12430,7 +12430,7 @@
     <value>Strada Mare, Strada Pieței, Strada Bisericii, Strada Morii, Strada Podului, Strada Fântânii, Strada Tăbăcarilor, Strada Grădinii</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Clădiri speciale, câte una din fiecare</value>
+    <value>Clădiri speciale</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Magazine</value>
@@ -12551,5 +12551,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Păstrează și creează altele</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>Școală</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Teatru</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Arenă</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Cimitir</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Vindecător</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Moară</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Tabără</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Avanpost</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Magazie</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Armurărie</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Sală de mese</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Salon</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Sală de clasă</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Salon de bolnavi</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Scenă</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Cameră de control</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Reactor</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Ecluză de aer</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Spital</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Secție de poliție</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Stație de pompieri</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Birou</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Club de noapte</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Muzeu</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Fabrică</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Depozit</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garaj</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Gară</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Aeroport</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Port spațial</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laborator</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Seră</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Buncăr</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Depozit de fier vechi</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antenă</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Bloc de locuințe</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Apartament</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Navă spațială</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Tipul orașului</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Stabilește străzile, clădirile speciale, magazinele și casele. După aceea poți schimba fiecare dintre ele.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Târg</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Sat de agricultori</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Oraș-port</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Oraș minier</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Oraș-garnizoană</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Oraș universitar</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Sat bântuit</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Oraș modern</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Centrul orașului</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Cartier industrial</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Bază militară</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Tabără de expediție</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Așezare din pustiu</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Cartier de neon</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Colonie spațială</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Adaugă o clădire</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Alege orice reper sau scrie unul propriu. Adaugă-l de două ori ca să se construiască două. Primele din listă primesc loc primele.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>În mijlocul pieței</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Ce se află în piața principală, de exemplu o fântână, o statuie sau un ceas. Lasă gol pentru o piață liberă.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Modern</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>fântână</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>Elimină {0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Strada Principală, Bulevardul Parcului, Strada Gării, Strada Întâi, Strada a Doua, Strada a Treia, Strada Lacului, Strada Grădinii</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Pasajul Principal, Calea de Tranzit, Sectorul Unu, Sectorul Doi, Sectorul Trei, Strada Docului, Strada Energiei, Aleea Releului</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Piața Centrală</value>
   </data>
 </root>

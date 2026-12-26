@@ -39,6 +39,12 @@ else
         <h4 class="map-builder-subtitle">@Loc["NavMapLandWhat"]</h4>
         @if (Town)
         {
+            <MudSelect T="string" Value="Tool.Town" ValueChanged="ChooseAsync" Label="@Loc["NavMapTownKind"]" HelperText="@Loc["NavMapTownKindHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense">
+                @foreach (var kind in TownKinds.All)
+                {
+                    <MudSelectItem T="string" Value="kind.Id">@Loc[$"NavMapTownKind{kind.Id}"]</MudSelectItem>
+                }
+            </MudSelect>
             <MudSelect T="string" Value="Recipe.Shape" ValueChanged="shape => SetAsync(Recipe with { Shape = shape })" Label="@Loc["NavMapMakeShape"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                 @foreach (var shape in TownShapes.All)
                 {
@@ -48,11 +54,21 @@ else
             <MudTextField T="string" Value="Tool.Streets" ValueChanged="NameStreetsAsync" Label="@Loc["NavMapMakeStreets"]" HelperText="@Loc["NavMapMakeStreetsHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             <fieldset class="map-make-choices">
                 <legend>@Loc["NavMapMakeSpecial"]</legend>
-                @foreach (var building in RoomMaker.TownBuildings)
+                @foreach (var (at, building) in Recipe.Buildings.Index())
                 {
-                    <MudCheckBox T="bool" Value="Recipe.Buildings.Contains(building)" ValueChanged="wanted => BuildAsync(building, wanted)" Label="@Name(building, true)" Dense="true" />
+                    <button @key="(at, building)" type="button" class="map-make-chip" title="@Loc["NavMapMakeSpecialRemove", Name(building, true)]" aria-label="@Loc["NavMapMakeSpecialRemove", Name(building, true)]"
+                            @onclick="() => SetAsync(Recipe with { Buildings = [.. Recipe.Buildings.Where((_, other) => other != at)] })">
+                        @Name(building, true) <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" />
+                    </button>
                 }
             </fieldset>
+            @if (Recipe.Buildings.Count < RoomRecipe.MostSpecial)
+            {
+                <MapRoomType Landmark="true" Value="" ValueChanged="AddAsync" Layout="Layout" Tiles="Layout.Map.Tiles?.At(Level)" Shelf="Shelf"
+                             Id="map-make-special" Label="@Loc["NavMapMakeSpecialAdd"]" About="@Loc["NavMapMakeSpecialHelp"]" />
+            }
+            <MapRoomType Landmark="true" Value="@Recipe.Centre" ValueChanged="centre => SetAsync(Recipe with { Centre = centre })" Layout="Layout" Tiles="Layout.Map.Tiles?.At(Level)" Shelf="Shelf"
+                         Id="map-make-centre" Label="@Loc["NavMapMakeCentre"]" About="@Loc["NavMapMakeCentreHelp"]" Placeholder="@Loc["NavMapMakeCentreExample"]" />
             @Slider("NavMapMakeShops", "shops", Recipe.Shops, value => Recipe with { Shops = value }, RoomRecipe.MostShops)
             @Slider("NavMapMakeHomes", "homes", Recipe.Homes, value => Recipe with { Homes = value }, 100)
         }
@@ -62,7 +78,7 @@ else
                 <MudSelect T="string" Value="Recipe.Building" ValueChanged="building => SetAsync(Recipe with { Building = building })" Label="@Loc["NavMapMakeBuilding"]" Variant="Variant.Outlined" Margin="Margin.Dense">
                     @foreach (var building in RoomMaker.BuildingTypes)
                     {
-                        <MudSelectItem T="string" Value="building">@(building == "prison" ? Loc["NavMapMadePrison"] : Name(building, false))</MudSelectItem>
+                        <MudSelectItem T="string" Value="building">@BuildingName(building)</MudSelectItem>
                     }
                 </MudSelect>
                 <MudNumericField T="int" Value="Recipe.Floors" ValueChanged="floors => SetAsync(Recipe with { Floors = floors })" Min="1" Max="RoomRecipe.MostFloors" Label="@Loc["NavMapMakeFloors"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
@@ -136,7 +152,7 @@ else
     /// <summary>The name a made room gets.</summary>
     private string Name(MadeRoom room) => room.Part switch
     {
-        MadeRoomPart.Square => Loc["NavMapMadeSquare"],
+        MadeRoomPart.Square => Loc[TownKinds.All.First(kind => kind.Id == Tool.Town).Age == TownAge.Older ? "NavMapMadeSquare" : "NavMapMadePlaza"],
         MadeRoomPart.Street => Loc["NavMapMadeStreet"],
         MadeRoomPart.Entrance => Loc["NavMapMadeEntrance"],
         MadeRoomPart.Corridor => Loc["NavMapMadeCorridor"],
@@ -144,13 +160,19 @@ else
         _ => Name(room.Type, Town),
     };
 
+    private string BuildingName(string type) => type == "prison" ? Loc["NavMapMadePrison"] : Named(type);
+
     private string Name(string type, bool town) => type switch
     {
         "hall" when town => Loc["NavMapMadeTownHall"],
         "inside" => Loc["NavMapMadeRoom"],
-        "prison" => Loc["NavMapMadeCell"],
-        _ => Loc[$"NavMapMade{type}"],
+        "prison" => town ? Loc["NavMapMadePrison"] : Loc["NavMapMadeCell"],
+        "home" when !town && Recipe.Building == "apartments" => Loc["NavMapMadeFlat"],
+        _ => Named(type),
     };
+
+    /// <summary>The name for a type in the reader's language; for one the portal does not know, the type itself.</summary>
+    private string Named(string type) => Loc[$"NavMapMade{type}"] is { ResourceNotFound: false } known ? known.Value : $"{char.ToUpperInvariant(type[0])}{type[1..].Replace('-', ' ')}";
 
     private RenderFragment Number(string label, int value, Func<int, LandArea> moved) => __builder =>
     {
@@ -179,11 +201,15 @@ else
             Tool.Show(Plan, Layout, Level);
             if (first)
             {
-                Tool.Streets = Loc["NavMapMakeStreetsList"];
+                Choose(TownKinds.For([]), null);
                 var before = Tool.Recipe;
-                // A tile set that draws the inside of a building has no pictures for a town. Settings changed or rooms made while the set was read stay.
-                if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && set.Grounds.Any(ground => ground.AroundRooms) && Tool.Recipe == before && !InPlan)
-                    Tool.Turn(RoomKinds.Building);
+                // Settings changed or rooms made while the tile set was read stay as they are.
+                if (Layout.Map.Tiles?.At(Level).Set is { } key && await Shelf.SetAsync(key) is { } set && Tool.Recipe == before && !InPlan)
+                {
+                    Choose(TownKinds.For(set.Genres), set);
+                    // A tile set that draws the inside of a building has no pictures for a town.
+                    if (set.Grounds.Any(ground => ground.AroundRooms)) Tool.Turn(RoomKinds.Building);
+                }
             }
 
             await OnFit.InvokeAsync();
@@ -231,8 +257,20 @@ else
         return InPlan ? MakeAsync() : Task.CompletedTask;
     }
 
-    private Task BuildAsync(string building, bool wanted) =>
-        SetAsync(Recipe with { Buildings = [.. RoomMaker.TownBuildings.Where(other => other == building ? wanted : Recipe.Buildings.Contains(other))] });
+    private void Choose(TownKind town, TileMapSummaryDto? set) => Tool.Choose(town, Loc[town.Age switch
+    {
+        TownAge.Modern => "NavMapMakeStreetsListModern",
+        TownAge.Future => "NavMapMakeStreetsListFuture",
+        _ => "NavMapMakeStreetsList",
+    }], set);
+
+    private async Task ChooseAsync(string town)
+    {
+        Choose(TownKinds.All.First(kind => kind.Id == town), Layout.Map.Tiles?.At(Level).Set is { } key ? await Shelf.SetAsync(key) : null);
+        await SetAsync(Recipe);
+    }
+
+    private Task AddAsync(string building) => building.Length == 0 ? Task.CompletedTask : SetAsync(Recipe with { Buildings = [.. Recipe.Buildings, building] });
 
     private Task NameStreetsAsync(string names)
     {

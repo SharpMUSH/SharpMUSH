@@ -63,6 +63,7 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 				Rooms = stored.Set.Rooms is not null,
 				Smooth = set.Smooth,
 				GroundPictures = $"/api/tile-maps/{stored.Key}/grounds.webp?v={set.Version[..12]}",
+				Genres = stored.Set.Genres,
 				SuitsGame = genres is not null && stored.Set.Genres.Intersect(genres, StringComparer.OrdinalIgnoreCase).Any(),
 			});
 		}
