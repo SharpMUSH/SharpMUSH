@@ -12,6 +12,7 @@
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
+    {"id": "high-ground-example", "heading": "A hill with a road", "lookup": "world tile heights example"},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
@@ -51,11 +52,12 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 
 - [world tile list]: the sets that come with the map
 - [world tiles example], [world tile bridges]: an island, and roads
+- [world tile heights], [world tile heights example]: hills and cliffs
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
-- [world tile effects]: torches, fog, darkness, weather and birds
+- [world tile effects], [world fog], [world weather]: light and weather
 - [world tile night], [world tile time]: night and daylight
 - [world tiles 3d], [world tile sets]: the 3D view, and making a set
 
@@ -168,7 +170,15 @@ Where two places have different heights, the tile set draws a cliff between them
 
 Heights also decide what people can see: see [world sight heights].
 
-This example makes a hill on the island of [world tiles example], with a road that climbs it. `down` is a type of the map's own, which the set draws as grass:
+In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
+
+The cliff is the picture the tile set has for the edge of its mountains. A set with none draws the ground itself, darker. Maps of rooms are drawn level.
+
+For an example, see [world tile heights example].
+
+## A hill with a road
+
+This makes a hill on the island of [world tiles example], with a road that climbs it. `down` is a type of the map's own, which the set draws as grass:
 
 ```sharp
 > @world/paint Isle/13,3:18,6=down
@@ -181,10 +191,6 @@ This example makes a hill on the island of [world tiles example], with a road th
 ```
 
 Output of the last line: 0 0 1 2
-
-In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
-
-The cliff is the picture the tile set has for the edge of its mountains. A set with none draws the ground itself, darker. Maps of rooms are drawn level.
 
 ## Maps of rooms
 
