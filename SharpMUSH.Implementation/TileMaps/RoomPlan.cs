@@ -22,7 +22,10 @@ public sealed class RoomPlan
 	private const int Furthest = 500_000;
 
 	/// <summary>A number for each kind of random choice, different from those of <see cref="TileNoise"/>, so that one choice does not affect another.</summary>
-	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51;
+	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51, Loose = 52;
+
+	/// <summary>How far a plain house stands from the middle of its place at most, in tiles. It stays clear of the street in front of it.</summary>
+	private const float LooseAcross = 0.24f, LooseDown = 0.15f;
 
 	/// <summary>A picture wider than this many tiles takes three places beside a street, and one no wider takes one.</summary>
 	private const double Narrow = 1.75;
@@ -67,6 +70,9 @@ public sealed class RoomPlan
 	private readonly HashSet<(int X, int Y)> _paths = [];
 	private readonly Dictionary<(int X, int Y), TilePictureName> _standing = [];
 	private readonly HashSet<(int X, int Y)> _taken = [];
+
+	/// <summary>How far from the middle of its place a picture stands, where it does not stand there.</summary>
+	private readonly Dictionary<(int X, int Y), (float Across, float Down)> _off = [];
 
 	/// <summary>The ground around a building where it is not that of the nearest room: the town's paving, or the terrain of the building's own room.</summary>
 	private readonly Dictionary<(int X, int Y), string> _yards = [];
@@ -165,6 +171,12 @@ public sealed class RoomPlan
 		if (_spec.Door is not null && (Corridor(x, y) || room is not null && !_outdoors.Contains(room.Land) && (Furniture(room) is not null || !HasSpace(room, x, y)))) return true;
 		return room is not null && (_streets.Contains((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
 	}
+
+	/// <summary>
+	/// How far to the right of the middle of its place, and below it, a picture stands, in tiles. The plain houses of a town
+	/// each stand a little out of line; a room's own building does not.
+	/// </summary>
+	public (float Across, float Down) Off(int x, int y) => _off.GetValueOrDefault((x, y));
 
 	/// <summary>The room whose south-west corner a place is.</summary>
 	private Room? RoomAt(int x, int y) => TileNoise.Mod(x, Spacing) == 0 && TileNoise.Mod(y, Spacing) == 0
@@ -691,8 +703,11 @@ public sealed class RoomPlan
 				if (Belongs(atX, atY) && Near(atX, atY).Any(room => room.Land != _built)) return;
 				if (!Free(atX, atY) || cover.Width > Narrow * _set.Side && !(Free(atX - 1, atY) && Free(atX + 1, atY))) return;
 				_standing[(atX, atY)] = Named(cover, look).Name;
+				_off[(atX, atY)] = (Shift(LooseAcross, 0), Shift(LooseDown, 1));
 				for (var dx = cover.Width > Narrow * _set.Side ? -1 : 0; dx <= (cover.Width > Narrow * _set.Side ? 1 : 0); dx++) _taken.Add((atX + dx, atY));
 				for (var dy = 1; dy <= Hidden((double)cover.Height / _set.Side); dy++) _taken.Add((atX, atY + dy));
+
+				float Shift(float most, int way) => (float)(2 * TileNoise.Share(_seed, atX, atY, Loose + 100 * way) - 1) * most;
 
 				bool Clear(TileSet.Cover house) => Enumerable.Range(1, Hidden((double)house.Height / _set.Side)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)));
 			}
@@ -759,6 +774,9 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 
 	/// <inheritdoc cref="RoomPlan.Cleared"/>
 	public bool Cleared(int x, int y) => _plan?.Cleared(x, y) ?? false;
+
+	/// <inheritdoc cref="RoomPlan.Off"/>
+	public (float Across, float Down) Off(int x, int y) => _plan?.Off(x, y) ?? default;
 
 	/// <summary>The same map with the places of <paramref name="level"/>, and the space they take.</summary>
 	public (RoomMapSource Source, MapSpaceDto Space) On(int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed)

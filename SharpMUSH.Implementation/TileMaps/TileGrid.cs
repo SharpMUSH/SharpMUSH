@@ -15,6 +15,9 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>The places drawn as ground alone, with nothing standing on them.</summary>
 	public HashSet<(int X, int Y)> Bare { get; } = [];
 
+	/// <summary>How far to the right of the middle of its place, and below it, an item stands, in tiles.</summary>
+	public Dictionary<(int X, int Y), (float Across, float Down)> Off { get; } = [];
+
 	public static TileGrid Empty(int left, int bottom, int right, int top)
 	{
 		var codes = new short[(right - left + 1) * (top - bottom + 1)];

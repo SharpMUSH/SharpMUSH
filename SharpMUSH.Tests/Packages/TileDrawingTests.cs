@@ -390,6 +390,22 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task AnItemStandsAsFarOffTheMiddleAsTheGridSays()
+	{
+		var own = await TileMapFixture.SmoothAsync();
+		var set = own.With([own.Lend(new("small-land/land", "house"), own, 1, 1, item: true).Expect<TileLoan>()]);
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, -set.Side, -set.Side, 4 * set.Side, 2 * set.Side);
+		foreach (var x in new[] { 0, 1 }) (grid[x, 0], grid.Items[(x, 0)]) = (set.Code("grass"), 0);
+		grid.Off[(1, 0)] = (0.25f, -0.125f);
+
+		var things = TileDrawing.Things(set, lattice, grid, 3, -set.Side, -set.Side, 4 * set.Side, 2 * set.Side)
+			.Where(thing => thing.Cut == set.Sheet.Number(set.Loans[0].Covers[0])).OrderBy(thing => thing.X).ToList();
+
+		await Assert.That((things.Count, things[1].X - things[0].X, things[1].Y - things[0].Y)).IsEqualTo((2, set.Side * 5 / 4, -set.Side / 8));
+	}
+
+	[Test]
 	public async Task WhatStandsOnTheGroundMayComeApartFromIt()
 	{
 		var set = await TileMapFixture.SmoothAsync();

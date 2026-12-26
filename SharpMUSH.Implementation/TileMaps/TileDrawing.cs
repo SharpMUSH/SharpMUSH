@@ -967,7 +967,8 @@ public abstract class TileDrawing
 		var code = Bare(x, y);
 		if (_grid.Items.TryGetValue((x, y), out var item) && _grid[x, y] >= 0)
 		{
-			Add(_set.Loans[item].Covers[0], 0, x, y, cx, cy + Scaled(7));
+			var (across, down) = _grid.Off.GetValueOrDefault((x, y));
+			Add(_set.Loans[item].Covers[0], 0, x, y, cx + (int)Math.Round(across * _side), cy + Scaled(7) + (int)Math.Round(down * _side));
 			return;
 		}
 

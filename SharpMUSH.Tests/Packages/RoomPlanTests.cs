@@ -147,6 +147,20 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ThePlainHousesStandOutOfLineAndARoomsBuildingInItsPlace()
+	{
+		var map = Map([(0, 0, 0, null), (1, 0, 0, "village"), (2, 0, 0, null)], (0, 1), (1, 2));
+		var set = await SetAsync();
+		var plan = Plan(set, map);
+
+		var standing = Places(plan).Where(place => place.Tile is not null).ToList();
+		var off = standing.Select(place => plan.Off(place.X, place.Y)).ToList();
+		await Assert.That(off.Count(by => by == default)).IsEqualTo(1).Because("only the room's own building is in the middle of its place");
+		await Assert.That(off.Distinct().Count()).IsGreaterThan(3).Because("each house goes its own way");
+		await Assert.That(off.All(by => Math.Abs(by.Across) < 0.25 && Math.Abs(by.Down) < 0.16)).IsTrue().Because("none reaches the street");
+	}
+
+	[Test]
 	public async Task HomesJoinedToATownBelongToIt()
 	{
 		var set = await SetAsync();
