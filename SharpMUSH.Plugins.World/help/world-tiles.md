@@ -52,7 +52,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tile list]: the sets that come with the map
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
-- [world tiles rooms], [world towns], [world tiles levels]: towns, and levels
+- [world tiles rooms], [world towns], [world tiles levels]: towns
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
