@@ -451,6 +451,20 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task TheOrderOfRoomsAndExitsDoesNotMoveWhatMergedRoomsShare()
+	{
+		var town = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet().Replace("houses: [house]", "houses: [], merge: [village]"),
+			("t/house.png", TileMapFixture.Png(32, 32, (_, _) => TileMapFixture.House)));
+		foreach (var (set, type) in new[] { (town, "village"), (await MergingAsync(), "throne") })
+		{
+			var row = Map([(0, 0, 0, type), (1, 0, 0, type), (2, 0, 0, type)], (0, 1), (1, 2));
+			var square = Map([(0, 0, 0, type), (1, 0, 0, type), (0, 1, 0, type), (1, 1, 0, type)], (0, 1), (0, 2), (1, 3), (2, 3));
+			foreach (var map in new[] { row, square })
+				await Assert.That(Places(Plan(set, map with { Rooms = [.. map.Rooms.Reverse()], Exits = [.. map.Exits.Reverse()] }))).IsEquivalentTo(Places(Plan(set, map)));
+		}
+	}
+
+	[Test]
 	public async Task ARoomHasEachPieceOfFurnitureOnceAndNoneInTheWay()
 	{
 		var set = await HouseAsync();

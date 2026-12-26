@@ -711,8 +711,9 @@ public sealed class RoomPlan
 			for (var x = room.X + room.Width - 1; x >= room.X - 1; x--) yield return (x, y);
 	}
 
-	/// <summary>The plots beside any of <paramref name="rooms"/>, which have one building: those beside most of them first.</summary>
-	private static List<(int X, int Y)> PlotsOf(IReadOnlyList<Room> rooms) => [.. rooms.SelectMany(Plots).GroupBy(plot => plot).OrderByDescending(plot => plot.Count()).Select(plot => plot.Key)];
+	/// <summary>The plots beside any of <paramref name="rooms"/>, which have one building: those beside most of them first, then as <see cref="Plots"/> has them.</summary>
+	private static List<(int X, int Y)> PlotsOf(IReadOnlyList<Room> rooms) => [.. rooms.SelectMany(Plots).GroupBy(plot => plot).OrderByDescending(plot => plot.Count())
+		.ThenByDescending(plot => plot.Key.Y).ThenByDescending(plot => plot.Key.X).Select(plot => plot.Key)];
 
 	/// <summary>Stands a room's building beside it, or in the middle of a large room. Gives where, or null when there is no space for it.</summary>
 	private (int X, int Y)? Stand(Room room, Standing picture, List<(int X, int Y)> plots)
