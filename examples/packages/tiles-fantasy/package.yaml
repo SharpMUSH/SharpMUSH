@@ -390,8 +390,8 @@ tile_maps:
         texture: true
         soft: 45
         cover:
-          - { file: tiles/land/peaks.webp, variants: 4, stray: 18, soft: 60, group: true, shadow: cast, depth: 0.47 }
-          - { file: tiles/land/crags.webp, variants: 3, stray: 18, soft: 60, between: true, shadow: cast, depth: 0.22 }
+          - { file: tiles/land/peaks.webp, variants: 8, stray: 30, soft: 60, group: true, shadow: cast, depth: 0.47 }
+          - { file: tiles/land/crags.webp, variants: 6, stray: 32, soft: 60, between: true, shadow: cast, depth: 0.22 }
       - id: cliffs
         types: [cliff, cliffs, plateau, mesa]
         category: rocks
