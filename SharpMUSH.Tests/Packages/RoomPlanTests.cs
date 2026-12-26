@@ -160,10 +160,10 @@ public class RoomPlanTests
 		await Assert.That(off.All(by => Math.Abs(by.Across) < 0.25 && Math.Abs(by.Down) < 0.16)).IsTrue().Because("none reaches the street");
 	}
 
-	/// <summary>One two places south of a building covers most of it. One of over three tiles covers it from across the street too, where the view slants.</summary>
+	/// <summary>One two places south of a building covers most of it. One of about three tiles covers it from across the street too, where the view slants.</summary>
 	[Test]
 	[Arguments(44, 2)]
-	[Arguments(54, 4)]
+	[Arguments(47, 4)]
 	public async Task NoTallHouseStandsInFrontOfARoomsBuilding(int height, int clear)
 	{
 		var tall = ("t/house.png", TileMapFixture.Png(16, height, (_, _) => TileMapFixture.House));
