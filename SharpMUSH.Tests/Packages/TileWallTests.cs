@@ -255,18 +255,86 @@ public class TileWallTests
 		}
 	}
 
-	[Test]
-	public async Task TheFacesOfTheWallsAreListedWithTheLineTheyStandOn()
+	private static readonly (int Left, int Top, int Width, int Height) Around = (-48, -128, 240, 176);
+
+	/// <summary>The parts of the walls around <see cref="House"/> that face one way: their left, top, width and depth.</summary>
+	private static async Task<List<(int Left, int Top, int Width, int Depth)>> SolidsAsync(int facing, (int, int, int, int)? edge = null)
 	{
 		var set = await HouseAsync(6);
 		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
-		var box = (Left: -48, Top: -128, Width: 240, Height: 176);
+		return [.. TileDrawing.Solids(set, lattice, Places(set, lattice, House, Around), 3, Around.Left, Around.Top, Around.Width, Around.Height, edge)
+			.Chunk(5).Where(part => part[4] == facing).Select(part => (part[0], part[1], part[2], part[3]))];
+	}
 
-		var faces = TileDrawing.Faces(set, lattice, Places(set, lattice, House, box), 3, box.Left, box.Top, box.Width, box.Height).Chunk(5).ToList();
+	[Test]
+	public async Task AWallIsSolidOnItsOwnPartOfTheFloor()
+	{
+		var set = await HouseAsync(6);
+		var face = set.Sheet.Wall!.Height;
+		var top = Draw(set, House, of: Around).Where(Top).Select(at => (X: at % Around.Width + Around.Left, Y: at / Around.Width + Around.Top)).ToHashSet();
 
-		await Assert.That(faces.All(face => face[4] == face[1] + face[3])).IsTrue();
-		// The wall south of the rooms, whose places are at 0. The other is north of them, four places up.
-		await Assert.That(faces.Where(face => face[1] == 3).Sum(face => face[2])).IsEqualTo(8 * 16 + 6);
-		await Assert.That(faces.Count(face => face[1] == 3 - 4 * 16)).IsGreaterThan(0);
+		var parts = await SolidsAsync(0);
+		var floor = parts.SelectMany(part => from x in Enumerable.Range(part.Left, part.Width) from y in Enumerable.Range(part.Top, part.Depth) select (X: x, Y: y)).ToList();
+
+		await Assert.That(floor.Distinct().Count()).IsEqualTo(floor.Count).Because("no part lies over another");
+		await Assert.That(floor.Select(at => (at.X, Y: at.Y - face)).Where(at => at.Y >= Around.Top).ToHashSet().SetEquals(top.Where(at => at.Y + face < Around.Top + Around.Height))).IsTrue()
+			.Because("the flat map shows the top of a wall as far up the screen as the wall is high");
+	}
+
+	[Test]
+	public async Task AWallHasASideWhereverItEnds()
+	{
+		var tops = await SolidsAsync(0);
+		bool On(int x, int y) => tops.Any(part => x >= part.Left && x < part.Left + part.Width && y >= part.Top && y < part.Top + part.Depth);
+
+		foreach (var (facing, dx, dy) in new[] { (1, 0, -1), (2, 1, 0), (3, 0, 1), (4, -1, 0) })
+		{
+			var sides = await SolidsAsync(facing);
+			await Assert.That(sides).IsNotEmpty();
+			foreach (var (left, top, width, depth) in sides)
+			{
+				await Assert.That(dx == 0 ? depth : width).IsEqualTo(0);
+				// A pixel of the wall next to the middle of the side, and the one next to that outside it.
+				var (x, y) = (left + width / 2 - (dx > 0 ? 1 : 0), top + depth / 2 - (dy > 0 ? 1 : 0));
+				await Assert.That((On(x, y), x + dx >= Around.Left && y + dy >= Around.Top && On(x + dx, y + dy))).IsEqualTo((true, false));
+			}
+		}
+	}
+
+	[Test]
+	public async Task AWallEndsWhereTheLandDoes()
+	{
+		var edge = (Left: -8, Top: -64, Right: 40, Bottom: 0);
+		var south = await SolidsAsync(3, edge);
+
+		await Assert.That((await SolidsAsync(0, edge)).All(part => part.Left >= -8 && part.Top >= -64 && part.Left + part.Width <= 40 && part.Top + part.Depth <= 0)).IsTrue();
+		await Assert.That(south.Any(part => part.Top == 0)).IsTrue().Because("a wall that the edge cuts through has a side there");
+	}
+
+	[Test]
+	public async Task ThePictureForSolidWallsHasTheirTopsOnTheFloorAndNoFaces()
+	{
+		var set = await HouseAsync(6);
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var tops = await SolidsAsync(0);
+		var sheet = TileDrawing.Draw(set, lattice, Places(set, lattice, House, Around), 3, Around.Left, Around.Top, Around.Width, Around.Height, apart: true);
+		var colours = set.Palettes[0].Colours;
+		var drawn = (from y in Enumerable.Range(0, Around.Height)
+								 from x in Enumerable.Range(0, Around.Width)
+								 select (Colour: (uint)colours[sheet.Pixels[(y * sheet.Width + x) * 4]], X: x + Around.Left, Y: y + Around.Top)).ToList();
+
+		await Assert.That(drawn.Any(pixel => pixel.Colour == Face)).IsFalse();
+		await Assert.That(drawn.Count(pixel => pixel.Colour == Top)).IsEqualTo(tops.Sum(part => part.Width * part.Depth));
+		await Assert.That(drawn.Where(pixel => pixel.Colour == Top).All(pixel => tops.Any(part => pixel.X >= part.Left && pixel.X < part.Left + part.Width && pixel.Y >= part.Top && pixel.Y < part.Top + part.Depth))).IsTrue();
+	}
+
+	[Test]
+	public async Task OnlyThePiecesOfATownsWallJoin()
+	{
+		var set = await WalledTownAsync();
+
+		var joined = set.Covers.Where(cover => set.Sheet.Cuts[set.Sheet.Number(cover)].Joins).Select(cover => cover.Spec.File).ToHashSet();
+
+		await Assert.That(joined).IsEquivalentTo(["t/wall.png", "t/tower.png", "t/gate.png", "t/hex.png"]);
 	}
 }

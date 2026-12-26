@@ -78,67 +78,16 @@ public abstract partial class TileDrawing
 	/// <see cref="SmoothDrawing.Unlit"/> less the lamp light that reaches it, or 0 where nothing is drawn, and a picture in
 	/// which nothing moves has one frame.
 	/// </summary>
-	/// <param name="apart">Leaves out what stands on the ground, but not its shadows and light: <see cref="Things"/> gives it.</param>
+	/// <param name="apart">Leaves out what stands on the ground, but not its shadows and light: <see cref="Things"/> gives it. The walls between rooms are where <see cref="Solids"/> has them.</param>
 	public static TilePicture Draw(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height, bool apart = false) =>
-		Of(set, lattice, grid, seed, left, top, width, height).Run(apart);
+		apart && Tall(set, lattice) is > 0 and var tall
+			? Lowered(set, lattice, grid, seed, left, top, width, height, tall)
+			: Of(set, lattice, grid, seed, left, top, width, height).Run(apart);
 
 	private protected abstract TilePicture Run(bool apart);
 
 	/// <summary>Works out which layer each pixel shows.</summary>
 	private protected abstract void Settle();
-
-	/// <summary>
-	/// The faces of the walls of an indoor set inside a rectangle, which the ground's picture shows flat: five numbers for each part, in pixels of the
-	/// map. They are its left, top, width and height in the picture, and the line below it where the wall meets the floor.
-	/// </summary>
-	public static IReadOnlyList<int> Faces(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
-	{
-		if (set.Spec.Rooms is not { Indoors: true } rooms || set.Code(rooms.Around[0], null) is not (>= 0 and var code) || code >= set.Grounds.Count
-			|| set.Layers[set.Grounds[code].Layer].Cliff is not { } face) return [];
-		var (wall, drawing) = (set.Grounds[code].Layer, Of(set, lattice, grid, seed, left, top, width, height));
-		if (!drawing._places.Contains(wall)) return [];
-		drawing.Settle();
-		return drawing.FacesOf(wall, face.Height);
-	}
-
-	private List<int> FacesOf(int wall, int tall)
-	{
-		var parts = new List<int>();
-		// The part that the column before is in, by the line it stands on.
-		var open = new Dictionary<int, (int Left, int Top, int Bottom)>();
-		for (var x = 0; x <= _width; x++)
-		{
-			var here = x < _width ? Column(x + _pad) : [];
-			foreach (var (foot, part) in open.ToList())
-			{
-				if (here.Remove((part.Top, part.Bottom, foot))) continue;
-				parts.AddRange([_left + part.Left, _top + part.Top, x - part.Left, part.Bottom - part.Top, _top + foot]);
-				open.Remove(foot);
-			}
-
-			foreach (var (from, to, foot) in here) open[foot] = (x, from, to);
-		}
-
-		return parts;
-
-		// The parts of the faces in one column of the picture.
-		List<(int Top, int Bottom, int Foot)> Column(int x)
-		{
-			var faces = new List<(int, int, int)>();
-			for (var y = 1; y < _h; y++)
-			{
-				if (_layer[(y - 1) * _w + x] != wall || !Below(y)) continue;
-				var from = y;
-				while (y < _h && y - from < tall && Below(y)) y++;
-				var (first, last) = (Math.Max(from - _pad, 0), Math.Min(y - _pad, _height));
-				if (first < last) faces.Add((first, last, y - _pad));
-			}
-
-			return faces;
-
-			bool Below(int y) => _layer[y * _w + x] is >= 0 and var layer && layer < wall && !_set.Layers[layer].Liquid && !_set.Joined(layer, wall);
-		}
-	}
 
 	/// <summary>What stands on the ground inside a rectangle, each thing listed by the one rectangle its foot is in.</summary>
 	public static IEnumerable<TileThing> Things(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)

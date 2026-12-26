@@ -579,7 +579,7 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
-	public async Task TheFacesOfWallsAreListedForTheViewerWhoSeesTheRoomBetweenThem()
+	public async Task TheSidesOfWallsAreListedForTheViewerWhoSeesTheRoomBetweenThem()
 	{
 		var scene = await SceneAsync();
 		await scene.Tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap
@@ -589,15 +589,17 @@ public sealed class MapPictureTests : IDisposable
 		}]);
 		scene.Land.Beyond = "wall";
 
-		var faces = (await ListAsync(scene, scene.Builder, apart: true)).Walls!.Chunk(5).ToList();
-		var others = (await ListAsync(scene, scene.Viewer, apart: true)).Walls?.Chunk(5).ToList() ?? [];
+		var given = (await ListAsync(scene, scene.Builder, apart: true)).Standing!;
+		var sides = given.Walls!.Chunk(5).Where(part => part[4] == 3).ToList();
+		var others = (await ListAsync(scene, scene.Viewer, apart: true)).Standing?.Walls?.Chunk(5).Where(part => part[4] == 3).ToList() ?? [];
 
-		// The one room is a place at 60, 60 with wall around it, and the wall has another face at the south end of the land.
-		var room = faces.Where(face => face[1] < -58 * 16).ToList();
-		await Assert.That(room.All(face => face[3] == 8 && face[4] == -61 * 16 + 3 + 8)).IsTrue();
-		await Assert.That(room.Sum(face => face[2])).IsEqualTo(16 + 2 * 5).Because("the room reaches up to the thin walls beside it");
-		await Assert.That(others.Where(face => face[1] < -58 * 16)).IsEmpty().Because("this viewer is not told of the room");
-		await Assert.That((await ListAsync(scene, scene.Builder)).Walls).IsNull();
+		// The one room is a place at 60, 60 with wall around it, and the wall has another side at the south end of the land.
+		var room = sides.Where(side => side[1] < -58 * 16).ToList();
+		await Assert.That(given.Wall!.Height).IsEqualTo(8);
+		await Assert.That(room.All(side => side[1] == -61 * 16 + 3 + 8)).IsTrue();
+		await Assert.That(room.Sum(side => side[2])).IsEqualTo(16 + 2 * 5).Because("the room reaches up to the thin walls beside it");
+		await Assert.That(others.Where(side => side[1] < -58 * 16)).IsEmpty().Because("this viewer is not told of the room");
+		await Assert.That((await ListAsync(scene, scene.Builder)).Standing).IsNull();
 	}
 
 	// ── Items ───────────────────────────────────────────────────────────────

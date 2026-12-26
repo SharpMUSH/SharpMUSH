@@ -5,6 +5,13 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// <summary>The grounds whose places join into a wall.</summary>
 public sealed partial class TileSet
 {
+	/// <summary>The face of the walls between the rooms of an indoor set; null for a set of the outdoors, or one whose walls have none.</summary>
+	internal Art? RoomWall => Spec.Rooms is { Indoors: true } rooms && Code(rooms.Around[0], null) is >= 0 and var code && code < Grounds.Count ? Layers[Grounds[code].Layer].Cliff : null;
+
+	/// <summary>Whether a picture is a piece of a wall whose places join.</summary>
+	internal bool IsPiece(Cover cover) => Grounds.Zip(Spec.Grounds).Any(ground => ground.Second.Wall is not null && ground.First.Cover.Contains(cover))
+		|| Loans.Any(loan => loan.Wall is not null && loan.Covers.Contains(cover));
+
 	/// <summary>A place's part in a wall.</summary>
 	/// <param name="Family">Names the wall: places with the same one join.</param>
 	/// <param name="Ground">The ground that has the pictures of the wall.</param>

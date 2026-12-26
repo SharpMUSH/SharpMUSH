@@ -98,7 +98,7 @@ public sealed partial class TileSet
 		foreach (var (type, code) in _codes) set._codes[type] = code;
 		foreach (var (id, code) in _ids) set._ids[id] = code;
 		set.Frames = Math.Max(Frames, loans.SelectMany(loan => loan.Covers).Select(cover => cover.Spec.Frames).DefaultIfEmpty(1).Max());
-		set.Sheet = new(set.Covers, Side, set.Shaded);
+		set.Sheet = new(set.Covers, Side, set.Shaded, set.RoomWall, set.IsPiece);
 		set.Reach = ReachOf(set);
 		return set;
 	}

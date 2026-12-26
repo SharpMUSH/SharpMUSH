@@ -132,13 +132,6 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>What stands on the ground, when it was asked for apart from it; null when it is in the pictures.</summary>
 	public MapStandingDto? Standing { get; init; }
 
-	/// <summary>
-	/// The faces of the walls of an indoor map, when what stands on the ground was asked for apart from it: five numbers for each part, in the same
-	/// pixels as <see cref="Edge"/>. They are its left, top, width and height in the pictures, which show it flat, and the line below it where the wall
-	/// meets the floor. Null for none.
-	/// </summary>
-	public IReadOnlyList<int>? Walls { get; init; }
-
 	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
 	public MapEffectsDto? Effects { get; init; }
 
@@ -172,7 +165,18 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 /// the point its bottom middle stands on, in pixels east and south of the corner of picture 0, 0, and four times the lamp
 /// light there, 0 to 4, plus the frame it starts on, plus 32 for each pixel of its height that is its length along the floor of a room.
 /// </param>
-public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things);
+public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things)
+{
+	/// <summary>
+	/// The walls between the rooms of an indoor map, for a view that stands them up: five numbers for each part, in the same pixels as
+	/// <paramref name="Things"/>. They are its left, top, width and depth on the floor, and what it is: 0 for the top of a wall, whose picture is on that
+	/// part of the ground, and 1 to 4 for the side that faces north, east, south or west, which has no depth or no width. Null for none.
+	/// </summary>
+	public IReadOnlyList<int>? Walls { get; init; }
+
+	/// <summary>The picture that repeats along the sides of the walls, as high as they are; null when there are no walls.</summary>
+	public MapCutDto? Wall { get; init; }
+}
 
 /// <summary>A picture on a sheet, in pixels: its variants are side by side from its corner, each with its frames below it.</summary>
 public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Frames)
@@ -184,6 +188,9 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 	/// picture. Null for a flat picture.
 	/// </summary>
 	public IReadOnlyList<IReadOnlyList<int>>? Slices { get; init; }
+
+	/// <summary>Whether it joins the pictures on the places beside it, as a town's wall does. It then does not turn to face the reader.</summary>
+	public bool Joins { get; init; }
 }
 
 /// <summary>One picture and where it goes.</summary>

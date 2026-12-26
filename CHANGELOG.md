@@ -161,8 +161,8 @@ Two version numbers matter:
   rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
   Station and Dungeon draw doors between rooms as well, and Station has portholes. Their walls and those of
   Manor House are thin: the floor runs up to them, doors to the north and south hang on the wall, and a way to the east or west
-  is an opening in it. Nothing in a room is drawn over the top of a wall, and in 2.5D the walls stand up. A tile set says how
-  wide its walls are with `wall_width:`. Cavern rooms hold several crystals, mushrooms or stones.
+  is an opening in it. Nothing in a room is drawn over the top of a wall. In 2.5D and 3D each wall is a solid
+  block with a top and four sides, and doors and windows lie flat on it. A tile set says how wide its walls are with `wall_width:`. Cavern rooms hold several crystals, mushrooms or stones.
   Rooms of the same type that an exit joins are one large room: two libraries are one long library, and three waters one lake.
   Two temple or castle rooms of a town share one building. Bedrooms, cells, shops and homes stay apart. A tile set lists the
   types that do this under `merge:`.

@@ -154,16 +154,13 @@ void main() {
 	gl_Position = view * vec4(place.x, y + 0.002, place.y, 1.0);
 }`;
 
-// The face of a wall, cut from the ground's picture and stood up on the line where it meets the floor, leaning as `up` does: `wall` is that part of the
-// ground, its left, top, width and height in places, and `foot` how far south the line is.
-export const FACE = `#version 300 es
-layout(location=0) in vec3 p; layout(location=3) in vec4 wall; layout(location=4) in vec4 foot;
-uniform mat4 view; uniform float y, side; uniform vec4 box; uniform vec3 up; out vec2 at, place; out float vHeight;
+// The top of a wall: a part of the ground's picture, its left, top, width and depth in places, lifted as high as the wall is, leaning as `up` does.
+export const WALL_TOP = `#version 300 es
+layout(location=0) in vec3 p; layout(location=3) in vec4 wall;
+uniform mat4 view; uniform float y, side, tall; uniform vec4 box; uniform vec3 up; out vec2 at, place; out float vHeight;
 void main() {
-	vec2 flat_ = wall.xy + (p.xz + 0.5) * wall.zw;
-	float high = foot.x - flat_.y;
-	at = (flat_ - box.xy) / box.zw * side; place = vec2(flat_.x, foot.x); vHeight = high * 16.0;
-	gl_Position = view * vec4(vec3(flat_.x, y + 0.003, foot.x) + up * high, 1.0);
+	place = wall.xy + (p.xz + 0.5) * wall.zw; at = (place - box.xy) / box.zw * side; vHeight = tall * 16.0;
+	gl_Position = view * vec4(vec3(place.x, y + 0.003, place.y) + up * tall, 1.0);
 }`;
 
 const CRISP = `
@@ -191,20 +188,37 @@ void main() {
 export const SPRITE = `#version 300 es
 layout(location=0) in vec3 p;
 layout(location=3) in vec4 foot; layout(location=4) in vec4 size; layout(location=5) in vec4 cut; layout(location=8) in vec4 off;
-uniform mat4 view; uniform float y, frame; uniform vec3 right, up, back;
-out vec2 at, next; out float vHeight; flat out vec4 part, partNext; flat out float vLamps; flat out vec2 vFoot;
+uniform mat4 view; uniform float y, frame, turned; uniform vec3 right, up, back;
+out vec2 at, next; out float vHeight; flat out vec4 part, partNext; flat out float vLamps, vShade; flat out vec2 vFoot;
 void main() {
-	vec2 way = p.xz + 0.5;
+	vec2 way = p.xz + 0.5; vShade = 1.0;
 	float phase = floor(foot.w / 8.0), first = mod(frame + phase, size.z), second = mod(frame + phase + 1.0, size.z);
 	part = cut + vec4(0.0, first * size.w, 0.0, 0.0); partNext = cut + vec4(0.0, second * size.w, 0.0, 0.0);
 	at = part.xy + way * cut.zw; next = partNext.xy + way * cut.zw;
 	vLamps = mod(foot.w, 8.0) / 4.0; vFoot = foot.xz * 16.0; vHeight = (foot.y + off.y + (1.0 - way.y) * size.y) * 16.0;
-	float high = (1.0 - way.y) * size.y;
-	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + back * (off.z + high * off.w) + right * (off.x + p.x * size.x) + up * (off.y + high * (1.0 - off.w)), 1.0);
+	float high = (1.0 - way.y) * size.y, lying = max(off.w, 0.0);
+	// How far what does not face the camera is turned.
+	float turn = off.w < -1.5 ? turned : 0.0;
+	vec3 along = off.w < 0.0 ? vec3(cos(turn), 0.0, -sin(turn)) : right, behind = off.w < 0.0 ? vec3(-sin(turn), 0.0, -cos(turn)) : back;
+	gl_Position = view * vec4(vec3(foot.x, y + 0.004 + foot.y, foot.z) + behind * (off.z + high * lying) + along * (off.x + p.x * size.x) + up * (off.y + high * (1.0 - lying)), 1.0);
+}`;
+
+// A part of a wall's side: `wall` is where it starts on the floor and how far it goes east and south, `is` how high it is and how light, and `cut` its
+// part of the sheet.
+export const WALL_SIDE = `#version 300 es
+layout(location=0) in vec3 p; layout(location=3) in vec4 wall; layout(location=4) in vec4 is; layout(location=5) in vec4 cut;
+uniform mat4 view; uniform float y; uniform vec3 up;
+out vec2 at, next; out float vHeight; flat out vec4 part, partNext; flat out float vLamps, vShade; flat out vec2 vFoot;
+void main() {
+	vec2 way = p.xz + 0.5, on = wall.xy + way.x * wall.zw;
+	part = partNext = cut; at = next = cut.xy + way * cut.zw;
+	float high = (1.0 - way.y) * is.x;
+	vLamps = 0.0; vShade = is.y; vFoot = (wall.xy + 0.5 * wall.zw) * 16.0; vHeight = high * 16.0;
+	gl_Position = view * vec4(vec3(on.x, y + 0.003, on.y) + up * high, 1.0);
 }`;
 
 export const spriteInk = air => `#version 300 es
-precision highp float; precision highp int; in vec2 at, next; in float vHeight; flat in vec4 part, partNext; flat in float vLamps; flat in vec2 vFoot;
+precision highp float; precision highp int; in vec2 at, next; in float vHeight; flat in vec4 part, partNext; flat in float vLamps, vShade; flat in vec2 vFoot;
 uniform sampler2D picture, lit; uniform float alpha, melt; out vec4 pixel;
 ${air}${CRISP}
 vec4 seen(vec2 p, vec4 part, float lamps) {
@@ -220,5 +234,5 @@ void main() {
 	vec4 c = mix(seen(at, part, lamps), seen(next, partNext, lamps), melt);
 	float cover = smoothed > 0.5 ? c.a : clamp((c.a - 0.5) / max(fwidth(c.a), 0.004) + 0.5, 0.0, 1.0);
 	if (cover < 0.02) discard;
-	pixel = vec4(layered(aired(c.rgb / max(c.a, 0.004), vFoot, 1.0), vFoot, 1.0, lamp, vHeight), 1.0) * cover * alpha;
+	pixel = vec4(layered(aired(vShade * c.rgb / max(c.a, 0.004), vFoot, 1.0), vFoot, 1.0, lamp, vHeight), 1.0) * cover * alpha;
 }`;
