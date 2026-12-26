@@ -157,9 +157,13 @@ tile_maps:
       - { id: hearth, types: [hearth, fireplace, smoking-room], category: furniture, on: rug, cover: [ { file: tiles/manor-house/hearth.png, frames: 4, shadow: cast, depth: tiles/manor-house/hearth-depth.png, light: [[0, -2, 80]], flame: { colour: "#ff9a48", strength: 45, flicker: 35 } } ] }
       - { id: dining, types: [dining, dining-room, ballroom, banquet], category: furniture, tags: [food, seats], on: rug, cover: [ { file: tiles/manor-house/dining.png, landmark: true, shadow: cast, depth: tiles/manor-house/dining-depth.png, light: [[0, -22, 80]], flame: { colour: "#ffb860", strength: 26, flicker: 20 } }, { file: tiles/manor-house/table.png, shadow: cast, depth: tiles/manor-house/table-depth.png, light: [[0, -10, 52]] } ] }
       - { id: stairs, types: [stairs, staircase, stairway], category: objects, tags: [entrance], on: floor, cover: [ { file: tiles/manor-house/great-stairs.png, landmark: true, shadow: cast, depth: tiles/manor-house/great-stairs-depth.png, light: [[0, -30, 70]] }, { file: tiles/manor-house/stairs.png, shadow: cast, depth: tiles/manor-house/stairs-depth.png, light: [[0, -10, 40]] } ] }
+      - { id: door, types: [door, doorway], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/manor-house/door.png } ] }
+      - { id: side-door, types: [side-door], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/manor-house/door-side.png } ] }
+      - { id: front-door, types: [front-door, entrance, porch], category: objects, tags: [entrance], on: lawn, cover: [ { file: tiles/manor-house/front-door.png, light: [[0, -18, 40]] } ] }
+      - { id: window, types: [window], category: objects, tags: [indoors], on: floor, cover: [ { file: tiles/manor-house/window.png, variants: 2, light: [[0, -14, 34]] } ] }
       - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/manor-house/wall.png, texture: true, straight: true, cliff: tiles/manor-house/face.png, bank: tiles/manor-house/face.png, rim: tiles/manor-house/wall-rim.png }
     ways:
-      - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14, wide: true }
+      - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, maze, rosebed, front-door, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14, wide: true }
       - { id: runner, types: [path, drive, road, trail], joins: [stairs, dining, study, hearth, floor], tiles: tiles/manor-house/runner.png, rim: tiles/manor-house/runner-rim.png, width: 14, turn: true }
     # A map of rooms: a floor for each room, furnished for its use, and a hallway for each exit.
     rooms:
@@ -167,6 +171,10 @@ tile_maps:
       room: hall
       exit: hallway
       around: [wall, garden]
+      door: door
+      side_door: door-side
+      front_door: front-door
+      windows: [window]
     palettes:
       - { id: evening, name: Evening, colours: tiles/manor-house/windows.png, night: true, light: { glow: 60, blur: 30 } }
       - { id: sepia, name: Old photograph, grade: { saturation: -80, shadows: "#2a1c14", highlights: "#f8e4c0", contrast: 8 }, light: { blur: 20 } }

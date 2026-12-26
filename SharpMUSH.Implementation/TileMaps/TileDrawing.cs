@@ -729,7 +729,7 @@ public abstract class TileDrawing
 			// A road that crosses paving, or goes on across a corner, does not turn off to the paving beside it.
 			var under = _d.BaseLayer(x, y);
 			var slants = _d._lattice.Around.Skip(_d._lattice.Sides).Any(step => _d._set.IsWay(_d._grid[x + step.X, y + step.Y]) && Joins(way, x + step.X, y + step.Y)
-				&& !_d._set.IsWay(_d._grid[x + step.X, y]) && !_d._set.IsWay(_d._grid[x, y + step.Y]));
+				&& !Turns(x + step.X, y) && !Turns(x, y + step.Y));
 			var joined = 0;
 			for (var i = 0; i < _d._lattice.Around.Count; i++)
 			{
@@ -740,17 +740,26 @@ public abstract class TileDrawing
 				var (tx, ty) = _d._lattice.Centre(dx, dy);
 				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
 				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : 0.8f;
-				Segment(cx, cy, tx, ty, part, way);
+				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy));
 				joined++;
 			}
 
 			if (joined == 0) Segment(cx, cy, 1, 0, 0, way);
 
+			// Whether the way goes around a corner by this place: over it, or into what stands on it.
+			bool Turns(int atX, int atY) => _d._grid[atX, atY] is >= 0 and var code
+				&& (_d._set.IsWay(code) || code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is not null && Joins(way, atX, atY));
+
+			// Whether a way for some grounds only, such as a garden path, comes to the straight edge of another, such as the floor of a house.
+			bool EndsAt(int atX, int atY) => _d._set.Ways[way].Over is { Count: > 0 } over && _d._grid[atX, atY] is >= 0 and var code && code < _d._set.Grounds.Count
+				&& _d._set.Spec.Grounds[code] is { On: null, Straight: true } && !over.Contains(_d._set.Grounds[code].Layer);
+
 			bool Leads(int dx, int dy) => Joins(way, x + dx, y + dy)
 				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is null && (slants || _d._set.Grounds[code].Layer == under));
 		}
 
-		private void Segment(int cx, int cy, int dx, int dy, float part, int way)
+		/// <param name="cut">Whether it stops at the edge between the two places, square, and does not go into the second.</param>
+		private void Segment(int cx, int cy, int dx, int dy, float part, int way, bool cut = false)
 		{
 			var length = MathF.Sqrt(dx * dx + dy * dy);
 			var (ux, uy) = (dx / length, dy / length);
@@ -764,7 +773,9 @@ public abstract class TileDrawing
 				for (var px = Math.Max(0, left); px < Math.Min(_d._w, right); px++)
 				{
 					var (x, y) = (_d._x0 + px + 0.5f, _d._y0 + py + 0.5f);
-					var along = Math.Clamp((x - cx) * ux + (y - cy) * uy, 0, length * part);
+					var ahead = (x - cx) * ux + (y - cy) * uy;
+					if (cut && ahead > length / 2) continue;
+					var along = Math.Clamp(ahead, 0, length * part);
 					var (ox, oy) = (x - cx - along * ux, y - cy - along * uy);
 					var distance = MathF.Sqrt(ox * ox + oy * oy);
 					var at = py * _d._w + px;

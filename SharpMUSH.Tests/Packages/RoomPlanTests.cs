@@ -297,6 +297,47 @@ public class RoomPlanTests
 		await Assert.That(Enumerable.Range(2 * Cell, Cell + 1).Select(x => plan.At(x, 0).Type).Distinct().Single()).IsEqualTo("road");
 	}
 
+	private static async Task<TileSet> HouseAsync() => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n    ways:")
+		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, front_door: trees, windows: [house]"));
+
+	/// <summary>The pictures on the places of a plan that have one, by place.</summary>
+	private static Dictionary<(int X, int Y), string> Hung(RoomPlan plan) =>
+		Places(plan).Where(place => place.Tile is not null).ToDictionary(place => (place.X, place.Y), place => TilePictureName.Read(place.Tile)!.Picture);
+
+	[Test]
+	public async Task AHouseHasADoorInEachWallACorridorCrossesAndWindowsToTheGarden()
+	{
+		// A room with one to its east, one to its north and the garden to its south.
+		var plan = Plan(await HouseAsync(), Map([(0, 0, 0, null), (1, 0, 0, null), (0, 1, 0, null), (0, -1, 0, "grass")], (0, 1), (0, 2), (0, 3)));
+		var hung = Hung(plan);
+
+		await Assert.That((hung[(0, 1)], hung[(2, 0)], hung[(0, -3)])).IsEqualTo(("house", "trees", "trees")).Because("doors stand north, east and south of the room");
+		(int X, int Y)[] windows = [(-1, Cell + 1), (1, Cell + 1), (Cell - 1, 1), (Cell + 1, 1), (-1, -3), (1, -3), (Cell - 1, -3), (Cell + 1, -3)];
+		await Assert.That(hung.Keys.Except([(0, 1), (2, 0), (0, -3)]).Order()).IsEquivalentTo(windows.Order());
+		await Assert.That(windows.All(at => hung[at] == "house")).IsTrue();
+		await Assert.That((plan.Cleared(0, 2), plan.Cleared(2, 0))).IsEqualTo((true, true)).Because("nothing stands in a doorway");
+	}
+
+	[Test]
+	public async Task ACorridorThatTurnsInTheWallHasNoDoor()
+	{
+		var plan = Plan(await HouseAsync(), Map([(0, 0, 0, null), (1, 1, 0, null)], (0, 1)));
+
+		await Assert.That(Hung(plan).Values).DoesNotContain("trees");
+	}
+
+	[Test]
+	public async Task InAHouseWithDoorsTheBedStandsInACornerAndNotInFrontOfADoor()
+	{
+		var map = Map([(0, 0, 0, "bedroom"), (0, 1, 0, null)], (0, 1));
+		var plan = Plan(await HouseAsync(), map);
+		var bed = Places(plan).Single(place => place.Type == "bedroom");
+
+		await Assert.That((Math.Abs(bed.X), bed.Y)).IsEqualTo((1, -1));
+		await Assert.That((plan.Cleared(bed.X, bed.Y), plan.At(0, 0).Type)).IsEqualTo((false, "mountain"));
+	}
+
 	[Test]
 	public async Task TheMiddleOfAPictureIsARoomOrACell()
 	{

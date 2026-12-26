@@ -86,7 +86,7 @@ public class TileMapPackageTests
 		var rooms = town.Manifest.PackagedTileMaps.Single().Rooms!;
 		await Assert.That((rooms.Indoors, rooms.Room, rooms.Exit, string.Join(' ', rooms.Around), rooms.Buildings.Single(), rooms.Houses.Single()))
 			.IsEqualTo((false, "mountain", "road", "grass forest", "village", "house"));
-		await Assert.That(house.Indoors).IsTrue();
+		await Assert.That((house.Indoors, house.Door, house.SideDoor, house.FrontDoor, house.Windows.Count)).IsEqualTo((true, null, null, null, 0));
 		await Assert.That(Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single().Rooms).IsNull();
 	}
 
@@ -97,6 +97,9 @@ public class TileMapPackageTests
 	[Arguments("around: [grass, forest]", "around: []", "'around' needs one or two terrain types.")]
 	[Arguments("buildings: [village]", "buildings: [house]", "'house' is not a ground of this set.")]
 	[Arguments("houses: [house]", "houses: [shed]", "'shed' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ layout: indoors, door: gate, room", "rooms.door: 'gate' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ side_door: house, room", "'side_door' is only for 'layout: indoors'.")]
+	[Arguments("{ room", "{ windows: [house], room", "'windows' is only for 'layout: indoors'.")]
 	public async Task AMistakeInTheRulesForRoomsIsNamed(string good, string bad, string message)
 	{
 		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));
