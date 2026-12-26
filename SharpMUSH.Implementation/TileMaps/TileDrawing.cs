@@ -808,8 +808,8 @@ public abstract class TileDrawing
 					continue;
 				}
 
-				// Half way to another way, which comes the other half; nearly all the way into a place it leads to.
-				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : 0.8f;
+				// Half way to another way, which comes the other half; nearly all the way into a place it leads to, and to its middle where it goes on behind it.
+				var part = _d._set.IsWay(_d._grid[x + dx, y + dy]) ? 0.5f : Passable(way, x, y, dx, dy) ? 1 : 0.8f;
 				Segment(cx, cy, tx, ty, part, way, EndsAt(x + dx, y + dy), end: end);
 				joined++;
 			}
@@ -845,6 +845,10 @@ public abstract class TileDrawing
 			// The narrower way opens the edge of the wider one and stops there.
 			return Distance[at] < half - (wide.Rim?.Height ?? 0) || (Distance[at] <= half + _d._side / 8f && distance > _d._set.Ways[way].Spec.Width / 2f);
 		}
+
+		/// <summary>Whether a way goes straight on behind the picture a step away, as a road does under a gate: the way on the far side leads into the picture too.</summary>
+		private bool Passable(int way, int x, int y, int dx, int dy) =>
+			Pictured(way, (x + dx, y + dy)) && Runs(way, x + 2 * dx, y + 2 * dy) && Pictured(Which(x + 2 * dx, y + 2 * dy), (x + dx, y + dy));
 
 		/// <param name="cut">Whether it stops at the edge between the two places, square, and does not go into the second.</param>
 		/// <param name="into">Whether it runs into a wider way, as far as the inner side of its edge.</param>
@@ -1074,7 +1078,30 @@ public abstract class TileDrawing
 
 	private bool Stands(TileSet.Cover cover, int number, int code, int x, int y) =>
 		(cover.Spec.Chance >= 1 || TileNoise.Share(_seed, x, y, TileNoise.Cover + number) < cover.Spec.Chance)
-			&& InClump(cover.Spec.Clump, code, number, _lattice.Centre(x, y));
+			&& InClump(cover.Spec.Clump, code, number, _lattice.Centre(x, y)) && HasPlace(cover.Spec.Stands, code, x, y);
+
+	/// <summary>Whether a place is one that a picture stands on: any, one at the back of a room with no way in beside it, or one apart from the others and from the wall.</summary>
+	private bool HasPlace(TileStanding stands, int code, int x, int y)
+	{
+		return stands switch
+		{
+			TileStanding.Wall => _grid[x, y + 1] != code && !_lattice.Around.Take(_lattice.Sides).Any(side => IsEntrance(_grid[x + side.X, y + side.Y])),
+			TileStanding.Apart => InRow(0, -1, y) && InRow(1, 0, x),
+			_ => true,
+		};
+
+		// One step in from the edge of the room, then every other step; in a room one place deep, that place.
+		bool InRow(int stepX, int stepY, int at)
+		{
+			if (!IsRoom(1)) return !IsRoom(-1);
+			if (!IsRoom(2)) return true;
+			return IsRoom(3) && TileNoise.Mod(at, 2) == 0;
+
+			bool IsRoom(int steps) => _grid[x - steps * stepX, y - steps * stepY] == code;
+		}
+
+		bool IsEntrance(int other) => other >= 0 && other < _set.Grounds.Count && _set.Spec.Grounds[other].Tags.Contains("entrance");
+	}
 
 	/// <summary>The number that sets the clumps and kinds of one picture of a ground apart from those of every other. Small things are numbered after what stands.</summary>
 	private static int Own(int code, int number) => 100 * code + 3 * number;
