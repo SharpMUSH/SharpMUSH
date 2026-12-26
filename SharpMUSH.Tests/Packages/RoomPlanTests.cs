@@ -375,8 +375,8 @@ public class RoomPlanTests
 		await Assert.That(Enumerable.Range(2 * Cell, Cell + 1).Select(x => plan.At(x, 0)?.Type).Distinct().Single()).IsEqualTo("road");
 	}
 
-	private static async Task<TileSet> HouseAsync(string? stands = null) => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
-		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
+	private static async Task<TileSet> HouseAsync(string? stands = null, string? bed = null) => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png" + (bed is null ? "" : ", stands: " + bed) + " } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
 		.Replace("t/trees.png, variants: 2, frames: 2 }", stands is null ? "t/trees.png, variants: 2, frames: 2 }" : "t/trees.png, variants: 2, frames: 2, stands: " + stands + " }")
 		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, front_door: trees, windows: [house]"));
 
@@ -547,6 +547,21 @@ public class RoomPlanTests
 			await Assert.That(pieces.Count).IsEqualTo(2);
 			await Assert.That(pieces.Any(piece => (piece.X, piece.Y) is (0, _))).IsFalse().Because("the middle and the way to the door stay clear");
 			if (stands == "wall") await Assert.That(pieces.All(piece => piece.Y == 1)).IsTrue();
+		}
+	}
+
+	[Test]
+	[Arguments(null, -1)]
+	[Arguments("wall", 1)]
+	public async Task ABedForTheWallStandsThereBesideADoorInIt(string? stands, int row)
+	{
+		var set = await HouseAsync(bed: stands);
+		for (var seed = 0; seed < 20; seed++)
+		{
+			var plan = Plan(set, Map([(0, 0, 0, "bedroom"), (0, 1, 0, null)], (0, 1)), seed: seed);
+
+			await Assert.That(Places(plan).Any(place => place.Tile is not null && place.Y == -1 && Math.Abs(place.X) <= 1)).IsEqualTo(row == -1);
+			await Assert.That(Places(plan).Any(place => place.Tile is not null && place.Y == row && Math.Abs(place.X) == 1)).IsTrue();
 		}
 	}
 
@@ -737,5 +752,247 @@ public class RoomPlanTests
 		var turned = map with { Rooms = [.. map.Rooms.Reverse()], Exits = [.. map.Exits.Reverse()] };
 
 		await Assert.That(Places(Plan(set, turned, 1)).Select(place => place.ToString())).IsEquivalentTo(Places(Plan(set, map, 1)).Select(place => place.ToString()));
+	}
+
+	/// <summary>A set of streets with alleys and avenues, and pictures of its house from behind and from the side.</summary>
+	private static Task<TileSet> StreetsAsync(string facing = "") => TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet()
+		.Replace("    ways:", """
+			      - { id: turned, types: [house-north], on: grass, cover: [ { file: t/house-north.png }, { file: t/house-west.png, chance: 0.5 } ] }
+			    ways:
+			      - { id: alley, types: [alley], tiles: t/road.png, width: 4 }
+			      - { id: avenue, types: [avenue], tiles: t/road.png, width: 14 }
+			""")
+		.Replace("houses: [house]", $"houses: [house]{facing}"),
+		("t/house-north.png", TileMapFixture.Png(12, 14, (_, _) => 0x404040)), ("t/house-west.png", TileMapFixture.Png(12, 14, (_, _) => 0x505050)));
+
+	/// <summary><paramref name="map"/> with a kind of its own for some of its exits, by their number.</summary>
+	private static MapDto Streets(MapDto map, params (int Exit, string Type)[] kinds) => map with
+	{
+		Exits = [.. map.Exits.Select((exit, at) => exit with { Environment = kinds.FirstOrDefault(kind => kind.Exit == at).Type })],
+	};
+
+	[Test]
+	[Arguments(0)]
+	[Arguments(1)]
+	public async Task AnExitIsDrawnAsItsOwnKindOfStreetAndSoIsTheWayBack(int exit)
+	{
+		var plan = Plan(await StreetsAsync(), Streets(Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, null)], (0, 1), (1, 2)), (exit, "alley")));
+
+		await Assert.That(Enumerable.Range(0, 2 * Cell + 1).Select(x => plan.At(x, 0)?.Type ?? ""))
+			.IsEquivalentTo(["alley", "alley", "alley", "alley", "road", "road", "road", "road", "road"], TUnit.Assertions.Enums.CollectionOrdering.Matching)
+			.Because("the room between the two is on the wider street");
+	}
+
+	[Test]
+	public async Task AnExitMayBeACanalAndAnyOtherTerrainLeavesItAStreet()
+	{
+		var map = Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, null)], (0, 1), (1, 2));
+
+		var plan = Plan(await StreetsAsync(), Streets(map, (0, "sea"), (2, "forest")));
+
+		await Assert.That((plan.At(2, 0)?.Type, plan.At(Cell, 0)?.Type, plan.At(Cell + 2, 0)?.Type)).IsEqualTo(("water", "road", "road"));
+	}
+
+	[Test]
+	[Arguments(6)]
+	[Arguments(8)]
+	public async Task RoomsAreAsFarApartAsTheMapSays(int spacing)
+	{
+		var map = Map([(0, 0, 0, null), (1, 0, 0, null)], (0, 1)) with { Spacing = spacing };
+
+		var plan = Plan(await StreetsAsync(), map);
+
+		await Assert.That((plan.At(0, 0)?.Id, plan.At(spacing, 0)?.Id)).IsEqualTo((Id(0), Id(1)));
+		await Assert.That(Enumerable.Range(0, spacing + 1).Select(x => plan.At(x, 0)?.Type)).All(type => type == "road");
+		await Assert.That(plan.Box.Right).IsEqualTo(spacing + TileRoomsSpec.Beyond);
+		await Assert.That(RoomPlan.Centre(map, MapCentre.OfRoom(Id(1)))).IsEqualTo((spacing, 0, 0));
+	}
+
+	[Test]
+	public async Task ALargeBlockHasHousesAroundItAndOpenLandInTheMiddle()
+	{
+		const int spacing = 8;
+		var plan = Plan(await StreetsAsync(), Map([(0, 0, 0, null), (1, 0, 0, null), (0, 1, 0, null), (1, 1, 0, null)], (0, 1), (0, 2), (1, 3), (2, 3)) with { Spacing = spacing });
+
+		var block = Places(plan).Where(place => place is { X: > 0 and < spacing, Y: > 0 and < spacing }).ToList();
+		await Assert.That(plan.At(spacing / 2, spacing / 2)?.Type).IsEqualTo("grass");
+		await Assert.That(block.Where(place => place.X is 1 or 2 or 6 or 7 || place.Y is 1 or 2 or 6 or 7)).All(place => place.Type == "mountain").Because("the paving goes along the streets");
+		var houses = block.Where(place => place.Tile is not null).ToList();
+		await Assert.That(houses).IsNotEmpty();
+		await Assert.That(houses).All(place => place.X is 1 or 7 || place.Y is 1 or 7);
+	}
+
+	[Test]
+	public async Task ALargeBlockOfAnUpperFloorIsEmptyInTheMiddle()
+	{
+		const int spacing = 8;
+		var plan = Plan(await StreetsAsync(), Map([(0, 0, 1, null), (1, 0, 1, null), (0, 1, 1, null), (1, 1, 1, null), (0, 0, 0, null)], (0, 1), (0, 2), (1, 3), (2, 3)) with { Spacing = spacing }, 1);
+
+		await Assert.That(plan.At(spacing / 2, spacing / 2)).IsNull().Because("the floor under it shows there");
+		await Assert.That(plan.At(1, 1)?.Type).IsEqualTo("mountain").Because("the paving goes along the streets");
+	}
+
+	[Test]
+	[Arguments(4)]
+	[Arguments(6)]
+	[Arguments(8)]
+	public async Task StairsStandInTheSamePlaceOnBothFloorsAtEveryDistance(int spacing)
+	{
+		var set = await FloorsAsync();
+		var map = Map([(1, 0, 0, null), (1, 0, 1, null)], (0, 1), (1, 0)) with { Spacing = spacing };
+		var upper = Plan(set, map, 1);
+		var (below, above) = (Plan(set, map).Stairs.Single(), upper.Stairs.Single());
+
+		await Assert.That(below.At).IsNotNull();
+		await Assert.That(above.At).IsEqualTo(below.At);
+		await Assert.That(upper.At(spacing - spacing / 2, 0)?.Type).IsEqualTo("water").Because("the wall of the room");
+		await Assert.That(upper.At(spacing - spacing / 2 - 1, 0)).IsNull().Because("the floor under it shows past the wall");
+	}
+
+	[Test]
+	public async Task AHouseHasItsFrontToTheNearestStreet()
+	{
+		const int spacing = 8;
+		var set = await StreetsAsync(", facing: { house: { north: house-north, west: house-west } }");
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (0, 1, 0, null), (1, 1, 0, null)], (0, 1), (0, 2), (1, 3), (2, 3)) with { Spacing = spacing });
+
+		var houses = Places(plan).Where(place => place is { X: > 0 and < spacing, Y: > 0 and < spacing, Tile: not null }).ToList();
+		string Picture(MapCellDto place) => TilePictureName.Read(place.Tile)!.Picture;
+
+		await Assert.That(houses.Where(place => place.Y == 1)).IsNotEmpty().And.All(place => Picture(place) == "house").Because("the street is south of them");
+		await Assert.That(houses.Where(place => place.Y == spacing - 1)).IsNotEmpty().And.All(place => Picture(place) == "house-north");
+		await Assert.That(houses.Where(place => place is { X: 1, Y: > 2 and < spacing - 2 })).All(place => Picture(place) == "house-west");
+		await Assert.That(houses.Where(place => place is { X: spacing - 1, Y: > 2 and < spacing - 2 })).All(place => Picture(place) == "house").Because("the set has no picture with the front to the east");
+	}
+
+	[Test]
+	[Arguments(4, 0.5, 1)]
+	[Arguments(6, 0.5, 3)]
+	[Arguments(6, 1.0, 5)]
+	[Arguments(8, 0.25, 1)]
+	[Arguments(8, 0.5, 3)]
+	[Arguments(8, 0.75, 5)]
+	[Arguments(8, 1.0, 7)]
+	public async Task ASmallRoomHasASmallFloor(int spacing, double size, int across)
+	{
+		var map = Map([(0, 0, 0, null)]);
+
+		var plan = Plan(await SetAsync(indoors: true), map with { Spacing = spacing, Rooms = [map.Rooms[0] with { Size = [size, 1] }] });
+
+		var floor = Places(plan).Where(place => place.Type == "mountain").ToList();
+		await Assert.That(floor.Where(place => place.Y == 0).Select(place => place.X)).IsEquivalentTo(Enumerable.Range(-(across / 2), across));
+		await Assert.That(floor.Count(place => place.X == 0)).IsEqualTo(spacing - 1).Because("its height is that of a whole room");
+	}
+
+	[Test]
+	public async Task ABuilderTriesOutAKindOfStreetAndADistance()
+	{
+		var map = Map([(0, 0, 0, null), (1, 0, 0, null)], (0, 1));
+
+		var tried = new RoomMapSource(map).Drawn(new Dictionary<string, string> { ["#500:1/terrain"] = "Alley" }, 6).Rooms;
+
+		await Assert.That(tried.Exits.Select(exit => exit.Environment)).IsEquivalentTo([(string?)"alley", null]);
+		await Assert.That(tried.Spacing).IsEqualTo(6);
+		await Assert.That(new RoomMapSource(map).Drawn(new Dictionary<string, string>(), 5).Rooms.Spacing).IsEqualTo(Cell).Because("5 is not a distance the map can have");
+	}
+
+	/// <summary>Four rooms around one block, with streets on its four sides.</summary>
+	private static MapDto Block(int spacing) =>
+		Map([(0, 0, 0, null), (1, 0, 0, null), (0, 1, 0, null), (1, 1, 0, null)], (0, 1), (0, 2), (1, 3), (2, 3)) with { Spacing = spacing };
+
+	/// <summary>The places of streets that are on none of the straight lines between rooms.</summary>
+	private static List<MapCellDto> Aside(RoomPlan plan, int spacing) =>
+		[.. Places(plan).Where(place => place.Type == "road" && place.X % spacing != 0 && place.Y % spacing != 0)];
+
+	[Test]
+	[Arguments(4, null, false)]
+	[Arguments(4, StreetShapes.Bending, false)]
+	[Arguments(6, null, false)]
+	[Arguments(6, StreetShapes.Straight, false)]
+	[Arguments(6, StreetShapes.Bending, true)]
+	[Arguments(8, StreetShapes.Bending, true)]
+	public async Task StreetsBendWhereTheMapSaysSoAndThereIsSpace(int spacing, string? shape, bool bend)
+	{
+		var set = await StreetsAsync();
+
+		foreach (var seed in Enumerable.Range(0, 20))
+			await Assert.That(Aside(Plan(set, Block(spacing) with { Streets = shape }, seed: seed), spacing).Count > 0).IsEqualTo(bend);
+	}
+
+	[Test]
+	[Arguments(6)]
+	[Arguments(8)]
+	public async Task AStreetWithBendsLeadsToTheSameRoomAndMeetsNoOtherOnItsWay(int spacing)
+	{
+		var set = await StreetsAsync();
+		foreach (var seed in Enumerable.Range(0, 50))
+		{
+			var plan = Plan(set, Block(spacing) with { Streets = StreetShapes.Bending }, seed: seed);
+			var road = Places(plan).Where(place => place.Type == "road").Select(place => (place.X, place.Y)).ToHashSet();
+
+			await Assert.That(road.Count).IsEqualTo(4 * spacing).Because("a bend makes no street longer than the number of places between its rooms");
+			// Around the block and back: each place has the one before it and the one after it beside it, and no other.
+			await Assert.That(road).All(at => Around(at).Count(road.Contains) == 2 || IsRoom(at));
+			await Assert.That(new[] { (0, 0), (spacing, 0), (0, spacing), (spacing, spacing) }).All(road.Contains);
+		}
+
+		bool IsRoom((int X, int Y) at) => Around(at).Append(at).Any(near => near.X % spacing == 0 && near.Y % spacing == 0);
+
+		static IEnumerable<(int X, int Y)> Around((int X, int Y) at) =>
+			from dx in Enumerable.Range(-1, 3) from dy in Enumerable.Range(-1, 3) where (dx, dy) != (0, 0) select (at.X + dx, at.Y + dy);
+	}
+
+	[Test]
+	public async Task OnlyTheStreetsBetweenTwoRoomsOfABendingPartOfTheMapBend()
+	{
+		const int spacing = 8;
+		var map = Map([(0, 0, 0, "forest"), (1, 0, 0, "forest"), (2, 0, 0, null), (3, 0, 0, null)], (0, 1), (1, 2), (2, 3)) with { Spacing = spacing };
+		var set = await StreetsAsync();
+
+		var part = Aside(Plan(set, map with { Rooms = [.. map.Rooms.Select((room, at) => room with { Streets = at < 2 ? StreetShapes.Bending : null })] }), spacing);
+		await Assert.That(part).IsNotEmpty().And.All(place => place.X < spacing);
+
+		var rest = Aside(Plan(set, map with { Streets = StreetShapes.Bending, Rooms = [.. map.Rooms.Select((room, at) => room with { Streets = at < 2 ? StreetShapes.Straight : null })] }), spacing);
+		await Assert.That(rest).IsNotEmpty().And.All(place => place.X > 2 * spacing).Because("a room's own shape comes before the map's");
+	}
+
+	[Test]
+	public async Task AStreetOverSeveralCellsBendsInEachAndADiagonalOneIsStraight()
+	{
+		const int spacing = 6;
+		var set = await StreetsAsync();
+
+		var far = Aside(Plan(set, Map([(0, 0, 0, null), (3, 0, 0, null)], (0, 1)) with { Spacing = spacing, Streets = StreetShapes.Bending }), spacing);
+		await Assert.That(far.Select(place => place.X / spacing).Distinct()).IsEquivalentTo([0, 1, 2]);
+
+		var across = Aside(Plan(set, Map([(0, 0, 0, null), (1, 1, 0, null)], (0, 1)) with { Spacing = spacing, Streets = StreetShapes.Bending }), spacing);
+		await Assert.That(across).All(place => place.X == place.Y);
+	}
+
+	[Test]
+	[Arguments(6)]
+	[Arguments(8)]
+	public async Task HousesFollowAStreetThatBends(int spacing)
+	{
+		var set = await StreetsAsync();
+		foreach (var seed in Enumerable.Range(0, 20))
+		{
+			var straight = Houses(Block(spacing), seed);
+			var bending = Houses(Block(spacing) with { Streets = StreetShapes.Bending }, seed);
+			await Assert.That(bending.Count).IsGreaterThan(straight.Count / 2);
+		}
+
+		List<MapCellDto> Houses(MapDto map, int seed) => [.. Places(Plan(set, map, seed: seed)).Where(place => place.Tile is not null)];
+	}
+
+	[Test]
+	public async Task ABuilderTriesOutTheShapeOfStreets()
+	{
+		var map = Map([(0, 0, 0, null), (1, 0, 0, null)], (0, 1));
+
+		var tried = new RoomMapSource(map).Drawn(new Dictionary<string, string> { [MapRoomKeys.Streets] = "Bending", [Id(1) + MapRoomKeys.Streets] = "straight" }).Rooms;
+
+		await Assert.That(tried.Streets).IsEqualTo(StreetShapes.Bending);
+		await Assert.That(tried.Rooms.Select(room => room.Streets)).IsEquivalentTo([null, (string?)StreetShapes.Straight]);
 	}
 }

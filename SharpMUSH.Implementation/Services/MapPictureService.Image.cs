@@ -110,9 +110,12 @@ public sealed partial class MapPictureService
 	private static Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? Changing(MapImageSpec spec, int level)
 	{
 		if (spec.ChangeRoom is not { } change) return null;
-		const int cell = TileRoomsSpec.Spacing;
 		// The picture can lie to one side of its centre at the end of the map, so rooms up to its whole size away may be in it.
-		return (rooms, set) => rooms.ChangedAsync((spec.Centre.X / cell, spec.Centre.Y / cell), level, Math.Max(spec.Width, spec.Height) / (set.Side * cell) + 2, change);
+		return (rooms, set) =>
+		{
+			var cell = rooms.Rooms.Spacing;
+			return rooms.ChangedAsync((spec.Centre.X / cell, spec.Centre.Y / cell), level, Math.Max(spec.Width, spec.Height) / (set.Side * cell) + 2, change);
+		};
 	}
 
 	/// <summary>

@@ -110,6 +110,11 @@ public class TileMapPackageTests
 	[Arguments("{ room", "{ stairs_up: ladder, room", "rooms.stairs_up: 'ladder' is not a picture that stands on one of the set's grounds.")]
 	[Arguments("{ room", "{ stairs_down: trees:3, room", "'trees:3' is not one of the variants of 'trees': it has 2, numbered from 1.")]
 	[Arguments("{ room", "{ stairs_down: trees:0, room", "'trees:0' is not one of the variants of 'trees': it has 2, numbered from 1.")]
+	[Arguments("{ room", "{ facing: { inn: { north: house } }, room", "'inn' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ facing: { house: { north: inn } }, room", "'inn' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ facing: { house: house }, room", "Name the pictures of the building's other sides: 'north', 'east' and 'west'.")]
+	[Arguments("{ room", "{ facing: [house], room", "'facing' lists buildings by picture, each with the pictures of its other sides.")]
+	[Arguments("{ room", "{ layout: indoors, facing: { house: { north: house } }, room", "'facing' is only for 'layout: streets'.")]
 	public async Task AMistakeInTheRulesForRoomsIsNamed(string good, string bad, string message)
 	{
 		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));

@@ -12228,6 +12228,60 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Giv sted {0} samme jord som omkring det</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Gader og stier</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Hver udgang til et andet rum tegnes som en gade eller en sti. Vejen tilbage tegnes som den samme.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Almindelig</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Tegn udgangen {0} som: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Tegn udgangen {0} som en almindelig gade eller sti</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Afstand mellem rum</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Med flere felter fra det ene rum til det næste er der mere land mellem gaderne til huse, haver eller træer. Indendørs er rummene større.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} felter</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Indendørs giver en bredde eller højde under 1 et lille rum, for eksempel 0.5 til et skab.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Form på gader og stier</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>En gade eller sti slår sving, når rummene i begge ender har “Med sving”. Det kræver 6 eller 8 felter mellem rummene.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>For hele kortet. Vælg rum for kun at vælge for en del af kortet. Sving kræver 6 eller 8 felter mellem rummene.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Som kortet ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Lige</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Med sving</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Tegn gader og stier ved {0} med sving</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Tegn gader og stier ved {0} lige</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Tegn gader og stier ved {0} som på kortet</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Kopiér og sæt ind</value>
   </data>
