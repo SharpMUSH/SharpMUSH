@@ -256,7 +256,7 @@ public sealed class MapLayout
 		: (Cell / 2, -Cell / 2, TileWidth / size, TileWidth / size);
 
 	/// <summary>How many drawing units a tile set's tile takes across a place, or on a map of rooms, across its part of a cell.</summary>
-	public double TileWidth => IsHex ? HexHeight : Space is null ? Cell / TileRoomsSpec.Spacing : Cell;
+	public double TileWidth => IsHex ? HexHeight : Space is null ? Cell / Map.Spacing : Cell;
 
 	/// <summary>
 	/// The tiles to read pictures over on a map of rooms, for a view of <paramref name="view"/>'s cells on <paramref name="level"/>
@@ -264,7 +264,7 @@ public sealed class MapLayout
 	/// </summary>
 	public (int Left, int Bottom, int Right, int Top)? RoomWindow(int level, (int Left, int Bottom, int Right, int Top)? view) =>
 		IsGraph || Space is not null ? null
-			: RoomTiles.Window([.. On(level).Where(room => !room.Region).Select(room => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height))],
+			: RoomTiles.Window([.. On(level).Where(room => !room.Region).Select(room => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height))], Map.Spacing,
 				view is var (left, bottom, right, top) ? ((left + right) / 2d, (bottom + top) / 2d) : null);
 
 	/// <summary>The box around the place at (x, y), in drawing units: its cell, or the box its hexagon fits in.</summary>
@@ -620,8 +620,9 @@ public sealed class MapLayout
 			var (left, top, hexWidth, hexHeight) = HexInside((int)Math.Round(x), (int)Math.Round(y));
 			return new(room, left - RoomInset, top - RoomInset, hexWidth + 2 * RoomInset, hexHeight + 2 * RoomInset, z, Placed: true);
 		}
+		// A room smaller than a cell stands in the middle of it.
 		var (width, height) = (Side(room, 0), Side(room, 1));
-		return new(room, x * Cell, -(y + 1) * Cell - (height - Cell), width, height, z, Placed: true);
+		return new(room, x * Cell + Math.Max(0, Cell - width) / 2, -y * Cell - height - Math.Max(0, Cell - height) / 2, width, height, z, Placed: true);
 	}
 
 	/// <summary>Rooms placed by their exits (<see cref="CompassPlaces"/>), a stored one where it was stored.</summary>

@@ -234,7 +234,7 @@ public static class MapDrawing
 		if (state.Map.Map.Kind == MapKinds.Graph) return null;
 		var rooms = state.Rooms.Where(room => room.Level == level && room.Placed && !room.Region).ToList();
 		var middle = rooms.FirstOrDefault(room => room.Room.Id == state.Room) ?? rooms.FirstOrDefault(room => room.Room.Id == state.Map.Here);
-		return RoomTiles.Window([.. rooms.Select(Cells)], middle is null ? null : Cells(middle) is var (left, bottom, _, _) ? (left, bottom) : null);
+		return RoomTiles.Window([.. rooms.Select(Cells)], state.Map.Spacing, middle is null ? null : Cells(middle) is var (left, bottom, _, _) ? (left, bottom) : null);
 
 		static (int, int, int, int) Cells(MapViewRoom room) => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height);
 	}

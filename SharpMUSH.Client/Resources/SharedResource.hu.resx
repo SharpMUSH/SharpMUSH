@@ -12231,6 +12231,60 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>A(z) {0} hely a terepe magasságát kapja</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Utcák és ösvények</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Minden másik szobába vezető kijárat utcaként vagy ösvényként jelenik meg. A visszaút ugyanaz az utca vagy ösvény.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Szokásos</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>A(z) {0} kijárat rajzolása így: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>A(z) {0} kijárat rajzolása szokásos utcaként vagy ösvényként</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Szobák közötti távolság</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Ha több csempe van két szoba között, több hely marad az utcák között házaknak, kerteknek vagy fáknak. Épületen belül a szobák nagyobbak.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} csempe</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Épületen belül az 1-nél kisebb szélesség vagy magasság kis szobát ad, például 0.5 egy kamrához.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Utcák és ösvények alakja</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Egy utca vagy ösvény akkor kanyarog, ha mindkét végén a szobánál a „Kanyargós” van kiválasztva. Ehhez 6 vagy 8 csempe kell a szobák között.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Az egész térképre. Ha csak egy részére szeretné, jelölje ki annak szobáit. A kanyarokhoz 6 vagy 8 csempe kell a szobák között.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Mint a térképen ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Egyenes</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Kanyargós</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>{0} utcáinak és ösvényeinek rajzolása kanyarokkal</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>{0} utcáinak és ösvényeinek rajzolása egyenesen</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>{0} utcáinak és ösvényeinek rajzolása úgy, ahogy a térképen</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Másolás és beillesztés</value>
   </data>

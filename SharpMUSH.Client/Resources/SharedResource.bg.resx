@@ -12231,6 +12231,60 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>Даване на място {0} на височината на терена му</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Улици и пътеки</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Всеки изход към друга стая се рисува като улица или пътека. Обратният път се рисува като същата улица или пътека.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Обикновена</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Рисуване на изхода {0} като: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Рисуване на изхода {0} като обикновена улица или пътека</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Разстояние между стаите</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>С повече плочки от една стая до следващата има повече земя между улиците за къщи, градини или дървета. На закрито стаите са по-големи.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} плочки</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>На закрито ширина или височина под 1 дава малка стая, например 0.5 за килер.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Форма на улиците и пътеките</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Улица или пътека има завои, когато за стаите в двата ѝ края е избрано „Със завои“. За това са нужни 6 или 8 плочки между стаите.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>За цялата карта. За да изберете само за част от нея, маркирайте стаите ѝ. За завоите са нужни 6 или 8 плочки между стаите.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Като картата ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Прави</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Със завои</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Рисуване на улиците и пътеките на {0} със завои</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Рисуване на улиците и пътеките на {0} като прави</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Рисуване на улиците и пътеките на {0} както е на картата</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Копиране и поставяне</value>
   </data>

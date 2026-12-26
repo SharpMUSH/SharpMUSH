@@ -12231,6 +12231,60 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>让地点 {0} 使用其地形的高度</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>街道和小路</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>通往其他房间的每个出口都画成一条街道或小路。返回的出口与它画成同一条。</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>普通</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>将出口 {0} 画为：{1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>将出口 {0} 画为普通的街道或小路</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>房间间距</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>房间之间的图块越多，街道之间就有越多空地可放房屋、花园或树木。在室内，房间会更大。</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} 个图块</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>在室内，宽度或高度小于 1 会得到小房间，例如储藏室可用 0.5。</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>街道和小路的形状</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>两端的房间都选择“弯曲”时，街道或小路才会弯曲。房间之间需要 6 或 8 个图块。</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>适用于整张地图。若只想设置一部分，请选择那里的房间。弯曲需要房间之间有 6 或 8 个图块。</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>与地图相同（{0}）</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>笔直</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>弯曲</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>将 {0} 的街道和小路画成弯曲的</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>将 {0} 的街道和小路画成笔直的</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>按地图的设置绘制 {0} 的街道和小路</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>复制和粘贴</value>
   </data>

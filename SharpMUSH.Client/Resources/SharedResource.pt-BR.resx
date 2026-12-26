@@ -12231,6 +12231,60 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>Dar ao lugar {0} a altura do seu terreno</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Ruas e caminhos</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Cada saída para outra sala é desenhada como uma rua ou um caminho. A volta é desenhada como a mesma rua ou o mesmo caminho.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Comum</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Desenhar a saída {0} como: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Desenhar a saída {0} como uma rua ou um caminho comum</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Distância entre salas</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Com mais blocos de uma sala até a próxima, há mais terreno entre as ruas para casas, jardins ou árvores. Em interiores, as salas são maiores.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} blocos</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Em interiores, uma largura ou altura menor que 1 dá uma sala pequena, como 0.5 para um armário.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Forma das ruas e dos caminhos</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Uma rua ou um caminho tem curvas quando as salas das duas pontas têm “Com curvas”. São necessários 6 ou 8 blocos entre as salas.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Para o mapa inteiro. Para escolher só para uma parte, selecione as salas dela. As curvas precisam de 6 ou 8 blocos entre as salas.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Como o mapa ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Reta</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Com curvas</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Desenhar as ruas e os caminhos de {0} com curvas</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Desenhar as ruas e os caminhos de {0} retos</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Desenhar as ruas e os caminhos de {0} como no mapa</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Copiar e colar</value>
   </data>

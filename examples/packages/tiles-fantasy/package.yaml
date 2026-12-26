@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.12.0
+version: 1.13.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -256,6 +256,9 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/overworld/stable.png, shadow: cast, depth: tiles/overworld/stable-depth.png, light: [[0, -4, 20]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/overworld/prison.png, shadow: cast, depth: tiles/overworld/prison-depth.png, light: [[0, -8, 22]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/overworld/castle.png, shadow: cast, depth: tiles/overworld/castle-depth.png, light: [[0, -10, 44]] } ] }
+      - { id: house-north, types: [house-north], category: homes, on: paving, cover: [ { file: tiles/overworld/cottages-north.png, variants: 6, shadow: cast, light: [[0, -3, 15]], depth: 0.5 } ] }
+      - { id: house-east, types: [house-east], category: homes, on: paving, cover: [ { file: tiles/overworld/cottages-east.png, variants: 6, shadow: cast, light: [[0, -3, 15]], depth: 0.5 } ] }
+      - { id: house-west, types: [house-west], category: homes, on: paving, cover: [ { file: tiles/overworld/cottages-west.png, variants: 6, shadow: cast, light: [[0, -3, 15]], depth: 0.5 } ] }
     ways:
       - id: road
         types: [road, path, trail]
@@ -280,6 +283,38 @@ tile_maps:
         width: 8
         wide: true
         turn: true
+      - id: alley
+        types: [alley]
+        joins: [road, lane, bridge, village, paving, library, barracks, tower, stable, prison, castle]
+        tiles: tiles/overworld/lane.png
+        rim: tiles/overworld/lane-rim.png
+        width: 6
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, lane, bridge, alley, village, paving, library, barracks, tower, stable, prison, castle]
+        tiles: tiles/overworld/lane.png
+        rim: tiles/overworld/lane-rim.png
+        width: 14
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water]
+        joins: [road, lane, bridge, alley, avenue, village, paving, library, barracks, tower, stable, prison, castle]
+        tiles: tiles/overworld/bridge.png
+        rim: tiles/overworld/bridge-rim.png
+        width: 6
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water]
+        joins: [road, lane, bridge, alley, avenue, alley-bridge, village, paving, library, barracks, tower, stable, prison, castle]
+        tiles: tiles/overworld/bridge.png
+        rim: tiles/overworld/bridge-rim.png
+        width: 14
+        wide: true
+        turn: true
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -287,9 +322,12 @@ tile_maps:
       exit: road
       around: [grass, forest]
       merge: [temple, church, chapel, hall, shrine, library, barracks, castle, fort, prison, stable]
-      buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse, library, barracks, tower, stable, prison, castle]
+      buildings: [village, cottages, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, fountain, well, statue, lighthouse, library, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
       land: [hills]
       houses: [cottages]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        cottages: { north: cottages-north, east: cottages-east, west: cottages-west }
       gardens: [vegetables, wheat]
       corners: [lamp, sign, crate]
       afloat: [boat]
@@ -440,6 +478,9 @@ tile_maps:
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/prison.webp, shadow: cast, depth: tiles/land/prison-depth.png, light: [[0, -12, 72]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/land/castle.webp, shadow: cast, depth: tiles/land/castle-depth.png, light: [[0, -15, 144]] } ] }
       - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/land/temple.webp, shadow: cast, depth: tiles/land/temple-depth.png, light: [[0, -12, 120]] } ] }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/land/houses-north.webp, variants: 6, shadow: cast, stray: 14, light: [[0, -8, 110]], depth: 0.34 } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/land/houses-east.webp, variants: 6, shadow: cast, stray: 14, light: [[0, -8, 110]], depth: 0.34 } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/land/houses-west.webp, variants: 6, shadow: cast, stray: 14, light: [[0, -8, 110]], depth: 0.34 } ] }
     ways:
       - id: road
         types: [road, path, trail]
@@ -457,6 +498,38 @@ tile_maps:
         width: 30
         wide: true
         turn: true
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, town, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/land/road.webp
+        rim: tiles/land/road-rim.png
+        width: 16
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, town, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/land/road.webp
+        rim: tiles/land/road-rim.png
+        width: 54
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water]
+        joins: [road, bridge, alley, avenue, village, town, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/land/bridge.webp
+        rim: tiles/land/bridge-rim.png
+        width: 19
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, town, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/land/bridge.webp
+        rim: tiles/land/bridge-rim.png
+        width: 54
+        wide: true
+        turn: true
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -464,9 +537,12 @@ tile_maps:
       exit: road
       around: [grass, forest]
       merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
-      buildings: [village, town, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+      buildings: [village, town, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, house-north, house-east, house-west]
       land: [hills]
       houses: [houses, plots]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        houses: { north: houses-north, east: houses-east, west: houses-west }
     palettes:
       - { id: autumn, name: Autumn, grade: { hue: -28, saturation: 12, highlights: "#ffc46a", strength: 35 }, light: { clouds: 20, mist: 15, blur: 30 } }
       - { id: winter, name: Winter, grade: { saturation: -55, brightness: 25, highlights: "#e8f2ff", shadows: "#5a74a8", strength: 45 }, light: { mist: 25, blur: 30 } }
@@ -741,9 +817,44 @@ tile_maps:
       - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/blossom/barracks.png, shadow: cast, depth: tiles/blossom/barracks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/blossom/stable.png, shadow: cast, depth: tiles/blossom/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/blossom/prison.png, shadow: cast, depth: tiles/blossom/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/blossom/houses-north.png, variants: 8, shadow: cast, stray: 2, light: [[0, -3, 44]], depth: tiles/blossom/houses-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/blossom/houses-east.png, variants: 8, shadow: cast, stray: 2, light: [[0, -3, 44]], depth: tiles/blossom/houses-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/blossom/houses-west.png, variants: 8, shadow: cast, stray: 2, light: [[0, -3, 44]], depth: tiles/blossom/houses-west-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/blossom/road.png
+        rim: tiles/blossom/road-rim.png
+        width: 8
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/blossom/road.png
+        rim: tiles/blossom/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water]
+        joins: [road, bridge, alley, avenue, village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/blossom/bridge.png
+        rim: tiles/blossom/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/blossom/bridge.png
+        rim: tiles/blossom/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -751,9 +862,12 @@ tile_maps:
       exit: road
       around: [grass, forest]
       merge: [temple, church, monastery, library, hall, barracks, castle, prison, stable]
-      buildings: [village, shrine, gate, pagoda, castle, city, inn, shop, smithy, library, hall, barracks, stable, prison]
+      buildings: [village, shrine, gate, pagoda, castle, city, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west]
       land: [hills, cherry, maple, bamboo]
       houses: [houses]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        houses: { north: houses-north, east: houses-east, west: houses-west }
       gardens: [cherry, maple]
       corners: [lantern]
       afloat: [lilies]
@@ -846,9 +960,44 @@ tile_maps:
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/far-shores/prison.png, shadow: cast, depth: tiles/far-shores/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/far-shores/castle.png, shadow: cast, depth: tiles/far-shores/castle-depth.png, light: [[0, -10, 60]] } ] }
       - { id: temple, types: [temple, church, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/far-shores/temple.png, shadow: cast, depth: tiles/far-shores/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/far-shores/cottages-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -8, 44]], depth: tiles/far-shores/cottages-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/far-shores/cottages-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -8, 44]], depth: tiles/far-shores/cottages-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/far-shores/cottages-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -8, 44]], depth: tiles/far-shores/cottages-west-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/far-shores/road.png, rim: tiles/far-shores/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, void], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/far-shores/bridge.png, rim: tiles/far-shores/bridge-rim.png, width: 13, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/far-shores/road.png
+        rim: tiles/far-shores/road-rim.png
+        width: 8
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/far-shores/road.png
+        rim: tiles/far-shores/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water, void]
+        joins: [road, bridge, alley, avenue, village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/far-shores/bridge.png
+        rim: tiles/far-shores/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water, void]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+        tiles: tiles/far-shores/bridge.png
+        rim: tiles/far-shores/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -856,9 +1005,12 @@ tile_maps:
       exit: road
       around: [grass, mushroom]
       merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
-      buildings: [door, stairs, watcher, village, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
+      buildings: [door, stairs, watcher, village, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, house-north, house-east, house-west]
       land: [hills, mushrooms, spires]
       houses: [cottages]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        cottages: { north: cottages-north, east: cottages-east, west: cottages-west }
     palettes:
       - { id: night, name: Night, colours: tiles/far-shores/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: fever, name: Fever, grade: { hue: 150, saturation: 10 }, light: { glow: 40, blur: 30 } }
@@ -920,19 +1072,57 @@ tile_maps:
       - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/skylands/barracks.png, shadow: cast, depth: tiles/skylands/barracks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/skylands/stable.png, shadow: cast, depth: tiles/skylands/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/skylands/prison.png, shadow: cast, depth: tiles/skylands/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/skylands/homes-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/skylands/homes-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/skylands/homes-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/skylands/homes-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/skylands/homes-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/skylands/homes-west-depth.png } ] }
     ways:
       - { id: rainbow, types: [rainbow], joins: [paving, city, temple, castle, gate, village, tower], tiles: tiles/skylands/rainbow.png, rim: tiles/skylands/rainbow-rim.png, width: 18, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/skylands/road.png, rim: tiles/skylands/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/skylands/road.png
+        rim: tiles/skylands/road-rim.png
+        width: 8
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/skylands/road.png
+        rim: tiles/skylands/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [sky, cloud, water]
+        joins: [road, bridge, alley, avenue, village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/skylands/bridge.png
+        rim: tiles/skylands/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [sky, cloud, water]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison]
+        tiles: tiles/skylands/bridge.png
+        rim: tiles/skylands/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [sky, cloud]
       merge: [temple, church, library, hall, castle, fort, shrine, barracks, prison, stable]
-      buildings: [village, mill, nest, tower, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison]
+      buildings: [village, mill, nest, tower, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west]
       land: [hills]
       houses: [homes]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        homes: { north: homes-north, east: homes-east, west: homes-west }
       afloat: [sloop]
     palettes:
       - { id: night, name: Night, colours: tiles/skylands/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }

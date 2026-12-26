@@ -700,12 +700,16 @@
                     <MudButton Variant="Variant.Outlined" OnClick="() => UnplaceAsync(room.Room.Id)">@Loc["NavMapClearPlace"]</MudButton>
                 }
                 <div class="map-builder-row map-builder-row--numbers">
-                    <MudNumericField T="double" Value="_width" ValueChanged="width => { _width = width; return SaveSizeAsync(); }" Min="1" Label="@Loc["NavMapWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudNumericField T="double" Value="_height" ValueChanged="height => { _height = height; return SaveSizeAsync(); }" Min="1" Label="@Loc["NavMapHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudNumericField T="double" Value="_width" ValueChanged="width => { _width = width; return SaveSizeAsync(); }" Min="LeastSize" Step="@(Layout.IsGraph ? 1 : MapPlan.LeastSize)" Label="@Loc["NavMapWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudNumericField T="double" Value="_height" ValueChanged="height => { _height = height; return SaveSizeAsync(); }" Min="LeastSize" Step="@(Layout.IsGraph ? 1 : MapPlan.LeastSize)" Label="@Loc["NavMapHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </div>
                 @if (Layout.IsGraph)
                 {
                     <p class="map-note">@Loc["NavMapPictureUnits", MapLayout.GraphRoom]</p>
+                }
+                else if (Layout.Resizable)
+                {
+                    <p class="map-note">@Loc["NavMapSmallRooms"]</p>
                 }
                 </MapFold>
                 @if (Layout.Space is null && Plan.Map.Rooms.Any(stored => stored.Id == room.Room.Id) && Layout.Map.Tiles?.At(room.Level) is { Set: not null } tiles)
@@ -739,6 +743,11 @@
                     }
                 }
                 @Exits(room)
+                @if (Layout.Space is null && !Layout.IsGraph && Layout.Map.Tiles?.At(room.Level) is { Set: not null } streets)
+                {
+                    <MapStreetShape Plan="Plan" Map="Layout.Map" Rooms="[room.Room]" Tiles="streets" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
+                    <MapStreets Plan="Plan" Exits="StreetsOf(room)" Tiles="streets" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(room.Room.Id)" />
+                }
                 @Join(room)
                 <div class="map-builder-row">
                     <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="() => RemoveAsync(room.Room.Id)">@Loc["NavMapTakeOff"]</MudButton>
@@ -783,6 +792,11 @@
         Plan.Describe(_editing, _roomDescription);
         await OnChanged.InvokeAsync(_editing);
     }
+
+    /// <summary>The exits of <paramref name="room"/> the builder may change that a tile set draws a street or path for: those to another room of the map.</summary>
+    private IReadOnlyList<MapExitDto> StreetsOf(MapPlacement room) =>
+        [.. Layout.Map.Exits.Where(exit => exit is { Editable: true, Destination: { } to } && exit.Source == room.Room.Id && to != exit.Source && Layout.Rooms.TryGetValue(to, out var there) && there.Level == room.Level)
+            .OrderBy(exit => exit.Name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The ways out of <paramref name="room"/>, each the builder controls renamed or destroyed in the plan.</summary>
     private RenderFragment Exits(MapPlacement room) => __builder =>
@@ -1737,11 +1751,14 @@
         await OnChanged.InvokeAsync(_editing);
     }
 
+    /// <summary>The smallest a room can be: a pixel of a picture, or a part of a cell.</summary>
+    private double LeastSize => Layout.IsGraph ? 1 : MapPlan.LeastSize;
+
     private async Task SaveSizeAsync()
     {
         if (_editing is null) return;
         _placeNote = null;
-        var (width, height) = Layout.FitPicture(Math.Max(1, _width), Math.Max(1, _height));
+        var (width, height) = Layout.FitPicture(Math.Max(LeastSize, _width), Math.Max(LeastSize, _height));
         Plan.Size(_editing, width, height);
         // A room grown past the picture's edge moves in, so all of it stays on the picture.
         if (Layout.Picture is not null && Layout.Rooms.TryGetValue(_editing, out var room) && room.Placed)
@@ -1749,7 +1766,7 @@
             var (x, y, z) = Layout.Spot(room);
             var (fitX, fitY, moved) = Layout.InsidePicture(x, y, width, height);
             if (moved) Plan.Place(_editing, fitX, fitY, z);
-            if (moved || (width, height) != (Math.Max(1, _width), Math.Max(1, _height)))
+            if (moved || (width, height) != (Math.Max(LeastSize, _width), Math.Max(LeastSize, _height)))
             {
                 _placeNote = Loc["NavMapKeptInside", Num(fitX), Num(fitY)].Value;
             }

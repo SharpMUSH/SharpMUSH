@@ -12231,6 +12231,60 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>Ort {0} die Höhe seines Geländes geben</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Straßen und Wege</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Jeder Ausgang zu einem anderen Raum wird als Straße oder Weg gezeichnet. Der Rückweg wird als derselbe gezeichnet.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Gewöhnlich</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Ausgang {0} zeichnen als: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Ausgang {0} als gewöhnliche Straße oder gewöhnlichen Weg zeichnen</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Abstand zwischen Räumen</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Mit mehr Kacheln von einem Raum zum nächsten ist zwischen den Straßen mehr Land für Häuser, Gärten oder Bäume. In Gebäuden sind die Räume größer.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} Kacheln</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>In Gebäuden ergibt eine Breite oder Höhe unter 1 einen kleinen Raum, etwa 0.5 für eine Kammer.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Form der Straßen und Wege</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Eine Straße oder ein Weg macht Biegungen, wenn für die Räume an beiden Enden „Mit Biegungen“ gewählt ist. Dafür müssen 6 oder 8 Kacheln zwischen den Räumen liegen.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Für die ganze Karte. Um nur für einen Teil zu wählen, wählen Sie dessen Räume aus. Biegungen brauchen 6 oder 8 Kacheln zwischen den Räumen.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Wie die Karte ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Gerade</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Mit Biegungen</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Straßen und Wege von {0} mit Biegungen zeichnen</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Straßen und Wege von {0} gerade zeichnen</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Straßen und Wege von {0} wie auf der Karte zeichnen</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Kopieren und einfügen</value>
   </data>

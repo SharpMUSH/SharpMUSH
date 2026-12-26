@@ -11545,6 +11545,60 @@
   <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
     <value>Donner au lieu {0} la hauteur de son terrain</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Rues et chemins</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Chaque sortie vers une autre salle est dessinée comme une rue ou un chemin. Le retour est dessiné comme le même.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Ordinaire</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Dessiner la sortie {0} comme : {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Dessiner la sortie {0} comme une rue ou un chemin ordinaire</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Distance entre les salles</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Avec plus de tuiles d'une salle à l'autre, il y a plus de terrain entre les rues pour des maisons, des jardins ou des arbres. En intérieur, les salles sont plus grandes.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} tuiles</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>En intérieur, une largeur ou une hauteur inférieure à 1 donne une petite salle, par exemple 0.5 pour un placard.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Forme des rues et des chemins</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Une rue ou un chemin fait des courbes quand les salles à ses deux bouts ont « Avec courbes ». Il faut 6 ou 8 tuiles entre les salles.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Pour toute la carte. Pour choisir pour une partie seulement, sélectionnez ses salles. Les courbes demandent 6 ou 8 tuiles entre les salles.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Comme la carte ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Droit</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Avec courbes</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Dessiner les rues et chemins de {0} avec des courbes</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Dessiner les rues et chemins de {0} tout droits</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Dessiner les rues et chemins de {0} comme sur la carte</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Copier et coller</value>
   </data>

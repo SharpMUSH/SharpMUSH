@@ -1,0 +1,65 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* Whether streets and paths are drawn straight or with bends: those of one room or several, or without Rooms, those of the whole map.
+   Nothing for a tile set that draws the inside of a building, whose corridors are straight. *@
+@if (_set is not null && MapStreets.Of(_set).Count > 0)
+{
+    <MudSelect T="string" Value="@_shape" ValueChanged="SetAsync" Label="@Loc["NavMapStreetShape"]" HelperText="@Loc[Rooms is null ? "NavMapStreetShapeMapHelp" : "NavMapStreetShapeHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+               Placeholder="@(_differ ? Loc["NavMapGroupDiffer"].Value : null)" ShrinkLabel="true" ToStringFunc="Name">
+        @if (Rooms is not null)
+        {
+            <MudSelectItem T="string" Value="@("")">@Name("")</MudSelectItem>
+        }
+        <MudSelectItem T="string" Value="@StreetShapes.Straight">@Name(StreetShapes.Straight)</MudSelectItem>
+        <MudSelectItem T="string" Value="@StreetShapes.Bending">@Name(StreetShapes.Bending)</MudSelectItem>
+    </MudSelect>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The map as the plan will leave it.</summary>
+    [Parameter, EditorRequired] public MapDto Map { get; set; } = default!;
+    [Parameter, EditorRequired] public MapTilesDto Tiles { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+
+    /// <summary>The rooms to choose for, as the plan leaves them; null for the whole map.</summary>
+    [Parameter] public IReadOnlyList<MapRoomDto>? Rooms { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private TileMapSummaryDto? _set;
+    private string? _of;
+
+    /// <summary>The shape chosen: empty for as the map, null when the rooms have different ones.</summary>
+    private string? _shape;
+    private bool _differ;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var shapes = Rooms is null ? [Map.Streets ?? StreetShapes.Straight] : Rooms.Select(room => room.Streets ?? "").Distinct().ToList();
+        (_shape, _differ) = shapes is [var same] ? (same, false) : (null, shapes.Count > 1);
+        if (_of == Tiles.Set && _set is not null) return;
+        var key = _of = Tiles.Set;
+        var set = await Shelf.SetAsync(key);
+        // The map may have another set by now.
+        if (_of == key) _set = set;
+    }
+
+    private string Name(string? shape) => shape switch
+    {
+        null => "",
+        "" => Loc["NavMapStreetShapeMap", Name(Map.Streets ?? StreetShapes.Straight)],
+        StreetShapes.Bending => Loc["NavMapStreetBending"],
+        _ => Loc["NavMapStreetStraight"],
+    };
+
+    private Task SetAsync(string? shape)
+    {
+        if (shape is null) return Task.CompletedTask;
+        if (Rooms is null) Plan.SetStreets(shape);
+        else foreach (var room in Rooms) Plan.SetRoomStreets(room.Id, shape);
+        return OnChanged.InvokeAsync();
+    }
+}

@@ -124,7 +124,7 @@ public sealed record MapStamp(string Kind, string Map)
 		var copied = rooms.Select(room =>
 		{
 			var (x, y, _) = layout.Spot(room);
-			var (width, height) = layout.IsGraph ? (1, 1) : ((int)Math.Round(room.Width / MapLayout.Cell), (int)Math.Round(room.Height / MapLayout.Cell));
+			var (width, height) = layout.IsGraph ? (1, 1) : (Math.Max(1, (int)Math.Round(room.Width / MapLayout.Cell)), Math.Max(1, (int)Math.Round(room.Height / MapLayout.Cell)));
 			return new MapStampRoom(x, y, width, height, room.Room);
 		}).ToList();
 		return new MapStamp(KindOf(layout), layout.Map.Map.Id)
@@ -153,7 +153,8 @@ public sealed record MapStamp(string Kind, string Map)
 			// The south-west cell of a room of several cells is another one after a turn.
 			var (x1, y1) = turn.Of((int)room.X, (int)room.Y);
 			var (x2, y2) = turn.Of((int)room.X + room.Width - 1, (int)room.Y + room.Height - 1);
-			return room with { X = Math.Min(x1, x2), Y = Math.Min(y1, y2), Width = Math.Abs(x2 - x1) + 1, Height = Math.Abs(y2 - y1) + 1 };
+			var size = room.Room.Size is [var wide, var tall, ..] && turn.Of(1, 0).X == 0 ? [tall, wide] : room.Room.Size;
+			return room with { Room = room.Room with { Size = size }, X = Math.Min(x1, x2), Y = Math.Min(y1, y2), Width = Math.Abs(x2 - x1) + 1, Height = Math.Abs(y2 - y1) + 1 };
 		}
 	}
 
