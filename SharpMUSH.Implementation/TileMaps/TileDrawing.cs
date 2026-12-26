@@ -488,16 +488,21 @@ public abstract class TileDrawing
 	}
 
 	/// <summary>
-	/// How far each pixel is from dry ground without an overlay along its edge, in pixels: exact up to a tile, which is as far
+	/// How far each pixel of a ground with an overlay along its edge is from other dry ground, in pixels: exact up to a tile, which is as far
 	/// as an overlay reaches and less than the padding, so a picture agrees with the one beside it. Empty when no ground here has one.
 	/// </summary>
 	private protected float[] FromEdge()
 	{
-		if (!Array.Exists(_places, layer => layer >= 0 && Edged(layer))) return [];
+		var edged = _set.Layers.Select(layer => layer.Overlays.Any(overlay => overlay.Spec.Edge > 0)).ToArray();
+		if (!Array.Exists(_places, layer => layer >= 0 && edged[layer])) return [];
 		const float Straight = 1, Slant = 1.4142135f;
 		var away = new float[_layer.Length];
 		for (var at = 0; at < away.Length; at++)
-			away[at] = _layer[at] is >= 0 and var layer && !_set.Layers[layer].Liquid && !Edged(layer) ? 0 : float.PositiveInfinity;
+			away[at] = _layer[at] is >= 0 and var layer && !_set.Layers[layer].Liquid && !edged[layer] ? 0 : float.PositiveInfinity;
+		// Where two grounds that both have one meet, each is the edge of the other.
+		for (var y = 1; y < _h - 1; y++)
+			for (var x = 1; x < _w - 1; x++)
+				if (Meets(y * _w + x)) away[y * _w + x] = Straight;
 		for (var y = 1; y < _h; y++)
 			for (var x = 1; x < _w - 1; x++)
 				Near(y * _w + x, -1);
@@ -506,7 +511,10 @@ public abstract class TileDrawing
 				Near(y * _w + x, 1);
 		return away;
 
-		bool Edged(int layer) => _set.Layers[layer].Overlays.Any(overlay => overlay.Spec.Edge > 0);
+		bool Meets(int at) => _layer[at] is >= 0 and var layer && edged[layer]
+			&& (Other(at - 1, layer) || Other(at + 1, layer) || Other(at - _w, layer) || Other(at + _w, layer));
+
+		bool Other(int at, int layer) => _layer[at] is >= 0 and var other && other != layer && !_set.Layers[other].Liquid;
 
 		void Near(int at, int way)
 		{

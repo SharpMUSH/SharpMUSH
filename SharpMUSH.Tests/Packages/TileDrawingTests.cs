@@ -178,6 +178,21 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task GroundsThatBothHaveAnOverlayAlongTheirEdgeShowItWhereTheyMeet()
+	{
+		const string edge = "overlay: [ { tiles: t/moss.png, size: 1, chance: 1, edge: 1 } ]";
+		var moss = TileMapFixture.Png(16, 16, (_, _) => TileMapFixture.Bank);
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, {edge} }}\n      - {{ id: scree, types: [scree], tiles: t/rock.png, {edge} }}"), ("t/moss.png", moss));
+		const int side = 512;
+
+		var drawn = Draw(set, MapSpaces.Square, 0, 0, side, side, land: (x, _) => x < 16 ? "mountain" : "scree");
+
+		var covered = (from y in Enumerable.Range(0, side) from x in Enumerable.Range(0, side) where set.Palettes[0].Colours[At(drawn, side, side, 0, x, y).Number] == (int)TileMapFixture.Bank select x).ToList();
+		await Assert.That(covered.Count).IsGreaterThan(2 * side);
+		await Assert.That((covered.Min(), covered.Max()) is ( > 14 * 16, < 17 * 16)).IsTrue().Because($"{covered.Min()} to {covered.Max()}");
+	}
+
+	[Test]
 	[Arguments(MapSpaces.Square)]
 	[Arguments(MapSpaces.PointyHex)]
 	public async Task OverlaysMeetFromOnePictureToTheNext(string space)
