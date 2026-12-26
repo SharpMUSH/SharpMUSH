@@ -21194,6 +21194,15 @@
         ]
       },
       {
+        "id": "towns",
+        "lookup": "world towns",
+        "heading": "Making towns and buildings",
+        "aliases": [
+          "world buildings",
+          "make a town"
+        ]
+      },
+      {
         "id": "levels",
         "lookup": "world tiles levels",
         "heading": "A tile set for one level",
