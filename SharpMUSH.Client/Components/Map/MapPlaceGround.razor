@@ -1,4 +1,5 @@
 @using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
 @inject IStringLocalizer<SharedResource> Loc
 
 @* The ground under the road, bridge or picture on the place chosen. Nothing on a place that has none of them. *@
@@ -26,17 +27,13 @@
     private string? _of;
     private TileMapSummaryDto? _set;
 
-    /// <summary>What the set draws the place as.</summary>
-    private TileGroundDto? Drawn
-    {
-        get
-        {
-            var named = Legend.FirstOrDefault(entry => string.Equals(entry.Type, Place.Type, StringComparison.OrdinalIgnoreCase))?.Tile;
-            return _set?.Grounds.FirstOrDefault(ground => string.Equals(ground.Id, named, StringComparison.OrdinalIgnoreCase)) ?? _set?.Grounds.FirstOrDefault(ground => ground.Types.Contains(Place.Type));
-        }
-    }
+    /// <summary>What the legend says the place's type is drawn as.</summary>
+    private string? Named => Legend.FirstOrDefault(entry => string.Equals(entry.Type, Place.Type, StringComparison.OrdinalIgnoreCase))?.Tile;
 
-    private bool Lies => Place.Ground is not null || Place.Tile is not null && Drawn is not { Way: false, On: null } || Drawn is { Way: true } or { On: not null };
+    /// <summary>What the set draws the place as.</summary>
+    private TileGroundDto? Drawn => _set?.Grounds.FirstOrDefault(ground => string.Equals(ground.Id, Named, StringComparison.OrdinalIgnoreCase)) ?? _set?.Grounds.FirstOrDefault(ground => ground.Types.Contains(Place.Type));
+
+    private bool Lies => Place.Ground is not null || TilePictureName.Read(Named) is not null || Place.Tile is not null && Drawn is not { Way: false, On: null } || Drawn is { Way: true } or { On: not null };
 
     private string Chosen => Place.Ground is { } given ? _set?.Grounds.FirstOrDefault(ground => ground.Id == given) is { } one ? Name(one) : given : "";
 

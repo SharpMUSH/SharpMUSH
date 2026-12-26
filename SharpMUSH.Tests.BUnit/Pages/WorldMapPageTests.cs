@@ -266,6 +266,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The wilds' tile set settings; null, as from a game whose maps have none, until a test gives them some.</summary>
 	public MapTilesDto? WildsTiles { get; set; }
+	public IReadOnlyList<MapLegendDto> WildsLegend { get; set; } = WildsMap.Legend;
 
 	/// <summary>A place with an item, added to the wilds' stored places.</summary>
 	public MapCellDto? WildsItem { get; set; }
@@ -438,7 +439,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/56" => Json(FarMap),
 			"api/maps/57" => Json(ShoreMap),
 			"api/maps/58" => Json(PierMap),
-			"api/maps/59" => Json(WildsMap with { CanEdit = WildsEditable, Tiles = WildsTiles, Sight = WildsEditable ? new(null, null) { Explore = WildsExplore } : null }),
+			"api/maps/59" => Json(WildsMap with { CanEdit = WildsEditable, Tiles = WildsTiles, Legend = WildsLegend, Sight = WildsEditable ? new(null, null) { Explore = WildsExplore } : null }),
 			"api/maps/62" => Json(SteppeMap with { CanEdit = WildsEditable }),
 			"api/maps/63" => Json(FenMap with { CanEdit = WildsEditable }),
 			"api/maps/64" => Json(DownsMap with { CanEdit = WildsEditable }),
@@ -2585,6 +2586,19 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.InvokeAsync(() => cut.FindComponent<MapPlaceGround>().FindComponent<MudBlazor.MudSelect<string>>().Instance.ValueChanged.InvokeAsync("water"));
 
 		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"ground\":\"water\"}}"]);
+	}
+
+	[Test]
+	public async Task ABuilderChoosesTheGroundUnderAPictureThatTheLegendGivesATerrainType()
+	{
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Grounds = [new("lake", ["water"]), new("grass", ["grass", "forest"])] }];
+		_api.WildsItem = new(8, 8, "forest");
+		_api.WildsLegend = [new("forest", "Forest", "green", "forest") { Tile = "land/overworld/mill" }];
+		var cut = await LandAsync(Tiles("land/overworld"));
+		await TabAsync(cut, "Chosen");
+		await PlaceAsync(cut, 8, 8);
+
+		cut.WaitForAssertion(() => cut.FindComponent<MapPlaceGround>().Find(".mud-select"));
 	}
 
 	[Test]
