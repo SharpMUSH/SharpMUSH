@@ -31,6 +31,7 @@
                           Error="@(MapPlan.RoomNameProblem(Tool.Pattern) == "character")" ErrorText="@Loc["NavMapSpotsNameCharacter"]" />
         </div>
     }
+    @Copying
     @if (Tool.Shape is not null)
     {
         <CapsuleButton Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</CapsuleButton>
@@ -46,6 +47,9 @@
 
     /// <summary>What the last drag did, or why it did nothing; shown in place of what the tool does.</summary>
     [Parameter] public string? Note { get; set; }
+
+    /// <summary>The buttons that copy and paste (<see cref="MapCopyBar"/>).</summary>
+    [Parameter] public RenderFragment? Copying { get; set; }
 
     /// <summary>A tool was chosen, or drawing was stopped.</summary>
     [Parameter] public EventCallback OnTool { get; set; }

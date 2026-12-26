@@ -467,7 +467,7 @@ public enum TileStanding
 	/// </summary>
 	Wall,
 
-	/// <summary>One place in from the back and left walls, then every other place at most (<c>stands: apart</c>). On a map of rooms, two places.</summary>
+	/// <summary>Places away from the walls, every other one at most (<c>stands: apart</c>). On a map of rooms, two places.</summary>
 	Apart,
 }
 

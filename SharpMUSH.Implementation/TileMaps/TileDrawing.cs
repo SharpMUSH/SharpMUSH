@@ -831,9 +831,14 @@ public abstract partial class TileDrawing
 				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].IsLand && (slants || _d._set.Grounds[code].Layer == under));
 		}
 
-		/// <summary>Whether a way goes straight on behind the picture a step away, as a road does under a gate: the way on the far side leads into the picture too.</summary>
-		private bool Passable(int way, int x, int y, int dx, int dy) =>
-			Pictured(way, (x + dx, y + dy)) && Runs(way, x + 2 * dx, y + 2 * dy) && Pictured(Which(x + 2 * dx, y + 2 * dy), (x + dx, y + dy));
+		/// <summary>Whether a way goes straight on behind the picture a step away, as a road does under a gate: the way on the far side leads into the picture too, and does not go by it.</summary>
+		private bool Passable(int way, int x, int y, int dx, int dy)
+		{
+			var (farX, farY) = (x + 2 * dx, y + 2 * dy);
+			if (!Pictured(way, (x + dx, y + dy)) || !Runs(way, farX, farY)) return false;
+			var (far, around) = (Which(farX, farY), _d._lattice.Around);
+			return Pictured(far, (x + dx, y + dy)) && !Passes(far, farX, farY, Enumerable.Range(0, around.Count).First(step => around[step] == (-dx, -dy)));
+		}
 
 		/// <param name="cut">Whether it stops at the edge between the two places, square, and does not go into the second.</param>
 		private void Segment(int cx, int cy, int dx, int dy, float part, int way, bool cut = false)
@@ -1088,12 +1093,13 @@ public abstract partial class TileDrawing
 			_ => true,
 		};
 
-		// One step in from the edge of the room, then every other step; in a room one place deep, that place.
+		// One step in from the edge of the room, then every other step up to the far edge; in a room one place deep, that place.
 		bool InRow(int stepX, int stepY, int at)
 		{
 			if (!IsRoom(1)) return !IsRoom(-1);
 			if (!IsRoom(2)) return true;
-			return IsRoom(3) && TileNoise.Mod(at, 2) == 0;
+			// Every other step of the map, not of the room: a picture of a part of a long room does not know where the room starts.
+			return IsRoom(3) && IsRoom(-1) && TileNoise.Mod(at, 2) == 0;
 
 			bool IsRoom(int steps) => _grid[x - steps * stepX, y - steps * stepY] == code;
 		}
