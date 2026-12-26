@@ -846,8 +846,10 @@ public sealed class RoomPlan
 				{
 					var tall = (double)house.Height / _set.Side;
 					var half = house.Width > Narrow * _set.Side ? 1 : 0;
+					// The slanted view shows a little more of what is high, so a house of over three tiles keeps one more place clear.
+					var reach = Math.Max(0, (int)Math.Ceiling(tall > 3 ? tall : tall - 1));
 					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
-						&& !Enumerable.Range(1, Math.Max(0, (int)Math.Ceiling(tall - 1))).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
+						&& !Enumerable.Range(1, reach).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
 				}
 			}
 		}

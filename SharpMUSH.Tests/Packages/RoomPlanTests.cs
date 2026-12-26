@@ -160,11 +160,13 @@ public class RoomPlanTests
 		await Assert.That(off.All(by => Math.Abs(by.Across) < 0.25 && Math.Abs(by.Down) < 0.16)).IsTrue().Because("none reaches the street");
 	}
 
+	/// <summary>One two places south of a building covers most of it. One of over three tiles covers it from across the street too, where the view slants.</summary>
 	[Test]
-	public async Task NoTallHouseStandsInFrontOfARoomsBuilding()
+	[Arguments(44, 2)]
+	[Arguments(54, 4)]
+	public async Task NoTallHouseStandsInFrontOfARoomsBuilding(int height, int clear)
 	{
-		// Every house is nearly three tiles high, so one two places south of a building covers most of it.
-		var tall = ("t/house.png", TileMapFixture.Png(16, 44, (_, _) => TileMapFixture.House));
+		var tall = ("t/house.png", TileMapFixture.Png(16, height, (_, _) => TileMapFixture.House));
 		var map = Map([.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 4) select (x, y, 0, (x + y) % 2 == 0 ? "village" : (string?)null)],
 			[.. from y in Enumerable.Range(0, 4) from x in Enumerable.Range(0, 3) select (y * 4 + x, y * 4 + x + 1), .. Enumerable.Range(0, 12).Select(at => (at, at + 4))]);
 		var buildings = Houses(await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet().Replace("houses: [house]", "houses: []"), tall));
@@ -172,7 +174,7 @@ public class RoomPlanTests
 
 		await Assert.That(town.Count).IsGreaterThan(buildings.Count);
 		await Assert.That(buildings.All(town.Contains)).IsTrue();
-		await Assert.That(buildings.Where(at => town.Contains((at.X, at.Y - 1)) || town.Contains((at.X, at.Y - 2)))).IsEmpty();
+		await Assert.That(buildings.Where(at => Enumerable.Range(1, clear).Any(down => !buildings.Contains((at.X, at.Y - down)) && town.Contains((at.X, at.Y - down))))).IsEmpty();
 
 		HashSet<(int X, int Y)> Houses(TileSet set) => [.. Places(Plan(set, map)).Where(place => place.Tile?.Contains("house") is true).Select(place => (place.X, place.Y))];
 	}
