@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.11.0
+version: 1.12.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -275,25 +275,34 @@ tile_maps:
       - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone], tiles: tiles/sky-isles/rock.png, texture: true, bank: tiles/sky-isles/hang-stone.png, cliff: tiles/sky-isles/cliff.png, scatter: [ { file: tiles/sky-isles/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/sky-isles/peaks.png, stray: 10, depth: tiles/sky-isles/peaks-depth.png, variants: 8, shadow: cast, group: true, soft: 25 }, { file: tiles/sky-isles/crags.png, stray: 9, depth: tiles/sky-isles/crags-depth.png, variants: 8, shadow: cast, between: true, soft: 25 } ] }
       - { id: volcano, types: [lava, volcano, crater], category: rocks, tags: [fire, danger], on: rock, cover: [ { file: tiles/sky-isles/volcano.png, depth: tiles/sky-isles/volcano-depth.png, landmark: true, shadow: cast, light: [[0, -76, 70]], smoke: { at: [[0, -80]], colour: "#4c4240", strength: 80, size: 2.4, rise: 4 } }, { file: tiles/sky-isles/cone.png, depth: tiles/sky-isles/cone-depth.png, shadow: cast, light: [[0, -42, 40]], smoke: { at: [[0, -44]], colour: "#4c4240", strength: 70, size: 1.3, rise: 2.4 } } ] }
       - { id: paving, types: [paving, plaza, square, floor], category: ground, tags: [paved], tiles: tiles/sky-isles/paving.png, texture: true, straight: true, bank: tiles/sky-isles/hang-temple.png, cliff: tiles/sky-isles/kerb.png, rim: tiles/sky-isles/kerb.png }
-      - { id: temple, types: [temple, ruins, ruin, dungeon, castle, pyramid], category: monuments, tags: [sacred, old, stone], on: paving, cover: [ { file: tiles/sky-isles/temple.png, depth: tiles/sky-isles/temple-depth.png, landmark: true, shadow: cast }, { file: tiles/sky-isles/shrine.png, depth: tiles/sky-isles/shrine-depth.png, shadow: cast } ] }
+      - { id: temple, types: [temple, ruins, ruin, dungeon, pyramid], category: monuments, tags: [sacred, old, stone], on: paving, cover: [ { file: tiles/sky-isles/temple.png, depth: tiles/sky-isles/temple-depth.png, landmark: true, shadow: cast }, { file: tiles/sky-isles/shrine.png, depth: tiles/sky-isles/shrine-depth.png, shadow: cast } ] }
       - { id: idol, types: [shrine, idol, statue, altar], category: monuments, tags: [sacred, stone], on: paving, cover: [ { file: tiles/sky-isles/idol.png, depth: tiles/sky-isles/idol-depth.png, shadow: cast, light: [[0, -26, 30]] } ] }
       - { id: boards, types: [harbour, dock, port, pier, market, street, boardwalk], category: ground, tags: [wooden], tiles: tiles/sky-isles/planks.png, texture: true, straight: true, bank: tiles/sky-isles/stilts.png, cliff: tiles/sky-isles/plank-rim.png, rim: tiles/sky-isles/plank-rim.png }
-      - { id: shanty, types: [city, town, home, house, shop, inn, tavern, shanty], category: homes, tags: [city, wooden], on: boards, cover: [ { file: tiles/sky-isles/shacks.png, depth: tiles/sky-isles/shacks-depth.png, variants: 14, shadow: cast, light: [[4, -14, 44]] } ] }
+      - { id: shanty, types: [city, town, home, house, shanty], category: homes, tags: [city, wooden], on: boards, cover: [ { file: tiles/sky-isles/shacks.png, depth: tiles/sky-isles/shacks-depth.png, variants: 14, shadow: cast, light: [[4, -14, 44]] } ] }
       - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air], on: sky, cover: [ { file: tiles/sky-isles/island.png, depth: tiles/sky-isles/island-depth.png, landmark: true }, { file: tiles/sky-isles/islet.png, depth: tiles/sky-isles/islet-depth.png, variants: 3 } ] }
       - { id: ship, types: [ship, ships, airship, boat, pirate, pirates], category: vehicles, tags: [air, wooden], on: sky, cover: [ { file: tiles/sky-isles/pirate-ship.png, depth: tiles/sky-isles/pirate-ship-depth.png, frames: 2, landmark: true, light: [[-24, -24, 44]] }, { file: tiles/sky-isles/sloop.png, depth: tiles/sky-isles/sloop-depth.png } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/sky-isles/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/sky-isles/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/sky-isles/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: boards, cover: [ { file: tiles/sky-isles/inn.png, shadow: cast, depth: tiles/sky-isles/inn-depth.png, light: [[0, -6, 48]], smoke: { at: [[-12, -56]], colour: "#d8d4cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: boards, cover: [ { file: tiles/sky-isles/shop.png, shadow: cast, depth: tiles/sky-isles/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: boards, cover: [ { file: tiles/sky-isles/smithy.png, shadow: cast, depth: tiles/sky-isles/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#d8d4cc", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: boards, cover: [ { file: tiles/sky-isles/library.png, shadow: cast, depth: tiles/sky-isles/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city], on: boards, cover: [ { file: tiles/sky-isles/hall.png, shadow: cast, depth: tiles/sky-isles/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: boards, cover: [ { file: tiles/sky-isles/barracks.png, shadow: cast, depth: tiles/sky-isles/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: boards, cover: [ { file: tiles/sky-isles/stable.png, shadow: cast, depth: tiles/sky-isles/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: boards, cover: [ { file: tiles/sky-isles/prison.png, shadow: cast, depth: tiles/sky-isles/prison-depth.png, light: [[7, -8, 30]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: boards, cover: [ { file: tiles/sky-isles/castle.png, shadow: cast, depth: tiles/sky-isles/castle-depth.png, light: [[0, -10, 60]] } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, shanty, boards, temple, idol, lighthouse, wreck, inn, shop, smithy, library, hall, barracks, stable, prison, castle], tiles: tiles/sky-isles/road.png, rim: tiles/sky-isles/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, shanty, boards, temple, idol, lighthouse, inn, shop, smithy, library, hall, barracks, stable, prison, castle], tiles: tiles/sky-isles/bridge.png, rim: tiles/sky-isles/bridge-rim.png, width: 12, wide: true, turn: true }
     rooms:
       layout: streets
       room: market
       exit: road
       around: [sky, cloud]
-      merge: [temple, castle, pyramid]
-      buildings: [village, wreck, treasure, lighthouse, volcano, temple, idol, shanty]
+      merge: [temple, castle, pyramid, shrine, library, hall, barracks, fort, prison, stable]
+      buildings: [village, wreck, treasure, lighthouse, volcano, temple, idol, shanty, inn, shop, smithy, library, hall, barracks, stable, prison, castle]
       land: [hills]
       houses: [shacks]
       afloat: [sloop, islet]

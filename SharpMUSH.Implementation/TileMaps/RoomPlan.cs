@@ -759,10 +759,13 @@ public sealed class RoomPlan
 		}
 	}
 
-	/// <summary>The places a picture takes up: those its foot is on, and those its front hides.</summary>
+	/// <summary>
+	/// The places a picture takes up: those its foot is on, and those its front hides. Never deeper than the three places between
+	/// two streets, so that the tallest tower still finds a place among them.
+	/// </summary>
 	private static IEnumerable<(int X, int Y)> Footprint(int x, int y, Standing picture)
 	{
-		var (half, deep) = picture.Wide > Narrow ? (1, picture.Tall > 2.6 ? 3 : 2) : (0, 1 + Hidden(picture.Tall));
+		var (half, deep) = picture.Wide > Narrow ? (1, picture.Tall > 2.6 ? 3 : 2) : (0, Math.Min(1 + Hidden(picture.Tall), Spacing - 1));
 		for (var dy = 0; dy < deep; dy++)
 			for (var dx = -half; dx <= half; dx++) yield return (x + dx, y + dy);
 	}
@@ -843,8 +846,10 @@ public sealed class RoomPlan
 				{
 					var tall = (double)house.Height / _set.Side;
 					var half = house.Width > Narrow * _set.Side ? 1 : 0;
+					// In the slanted view, a house of about three tiles or more covers what stands across the street behind it too.
+					var reach = Math.Max(tall > 2.9 ? Spacing : 0, (int)Math.Ceiling(tall - 1));
 					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
-						&& !Enumerable.Range(1, Math.Max(0, (int)Math.Ceiling(tall - 1))).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
+						&& !Enumerable.Range(1, reach).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
 				}
 			}
 		}

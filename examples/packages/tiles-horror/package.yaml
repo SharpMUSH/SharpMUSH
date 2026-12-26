@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.11.0
+version: 1.12.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -171,26 +171,35 @@ tile_maps:
       - { id: village, types: [village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 14, shadow: cast, stray: 2, light: [[0, -4, 44]] } ] }
       - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone], tiles: tiles/storm-sky/rock.png, texture: true, bank: tiles/storm-sky/hang-stone.png, cliff: tiles/storm-sky/cliff.png, scatter: [ { file: tiles/storm-sky/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/storm-sky/peaks.png, stray: 10, depth: tiles/storm-sky/peaks-depth.png, variants: 8, shadow: cast, group: true, soft: 25 }, { file: tiles/storm-sky/crags.png, stray: 9, depth: tiles/storm-sky/crags-depth.png, variants: 8, shadow: cast, between: true, soft: 25 } ] }
       - { id: paving, types: [paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/storm-sky/paving.png, texture: true, straight: true, bank: tiles/storm-sky/hang-block.png, cliff: tiles/storm-sky/kerb.png, rim: tiles/storm-sky/kerb.png }
-      - { id: city, types: [city, town, home, house, shop, inn, tavern], category: homes, tags: [city], on: paving, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 14, shadow: cast, light: [[0, -4, 44]] } ] }
+      - { id: city, types: [city, town, home, house], category: homes, tags: [city], on: paving, cover: [ { file: tiles/storm-sky/cottages.png, depth: tiles/storm-sky/cottages-depth.png, variants: 14, shadow: cast, light: [[0, -4, 44]] } ] }
       - { id: church, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/storm-sky/church.png, depth: tiles/storm-sky/church-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
-      - { id: castle, types: [castle, keep, fort, palace, manor, hall, haunted], category: buildings, tags: [royal, stone], on: paving, cover: [ { file: tiles/storm-sky/castle.png, depth: tiles/storm-sky/castle-depth.png, landmark: true, shadow: cast, light: [[0, -16, 80]] }, { file: tiles/storm-sky/church.png, depth: tiles/storm-sky/church-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
-      - { id: ruins, types: [ruins, ruin, spire, tower, dungeon], category: monuments, tags: [old, stone], on: paving, cover: [ { file: tiles/storm-sky/ruins.png, chance: 0.9, stray: 7, depth: tiles/storm-sky/ruins-depth.png, variants: 11, shadow: cast } ] }
+      - { id: castle, types: [castle, keep, fort, palace, manor, haunted], category: buildings, tags: [royal, stone], on: paving, cover: [ { file: tiles/storm-sky/castle.png, depth: tiles/storm-sky/castle-depth.png, landmark: true, shadow: cast, light: [[0, -16, 80]] }, { file: tiles/storm-sky/church.png, depth: tiles/storm-sky/church-depth.png, shadow: cast, light: [[0, -6, 50]] } ] }
+      - { id: ruins, types: [ruins, ruin, dungeon], category: monuments, tags: [old, stone], on: paving, cover: [ { file: tiles/storm-sky/ruins.png, chance: 0.9, stray: 7, depth: tiles/storm-sky/ruins-depth.png, variants: 11, shadow: cast } ] }
       - { id: altar, types: [altar, ritual, portal, gate, door], category: objects, tags: [magic, death], on: paving, cover: [ { file: tiles/storm-sky/altar.png, depth: tiles/storm-sky/altar-depth.png, frames: 4, shadow: cast, light: [[0, -22, 60]], flame: { colour: "#8fd8c4", strength: 65, flicker: 20 } } ] }
       - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air, death], on: sky, cover: [ { file: tiles/storm-sky/island.png, depth: tiles/storm-sky/island-depth.png, landmark: true, light: [[-8, -60, 50]] }, { file: tiles/storm-sky/islet.png, depth: tiles/storm-sky/islet-depth.png, variants: 2 } ] }
       - { id: ship, types: [harbour, port, dock, ship, ships, airship, boat, wreck], category: vehicles, tags: [air, death], on: sky, cover: [ { file: tiles/storm-sky/ghost-ship.png, depth: tiles/storm-sky/ghost-ship-depth.png, frames: 2, landmark: true, light: [[-24, -36, 50]] } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/storm-sky/blooms.png, variants: 9, kinds: 3, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/storm-sky/bush.png, category: plants, variants: 10, kinds: 5, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/storm-sky/desert.png, category: plants, variants: 5, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/storm-sky/inn.png, shadow: cast, depth: tiles/storm-sky/inn-depth.png, light: [[0, -6, 48]], smoke: { at: [[-12, -56]], colour: "#8a88a0", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/storm-sky/shop.png, shadow: cast, depth: tiles/storm-sky/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/storm-sky/smithy.png, shadow: cast, depth: tiles/storm-sky/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#8a88a0", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/storm-sky/library.png, shadow: cast, depth: tiles/storm-sky/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, town-hall], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/storm-sky/hall.png, shadow: cast, depth: tiles/storm-sky/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/barracks.png, shadow: cast, depth: tiles/storm-sky/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/tower.png, shadow: cast, depth: tiles/storm-sky/tower-depth.png, light: [[0, -56, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/storm-sky/stable.png, shadow: cast, depth: tiles/storm-sky/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/prison.png, shadow: cast, depth: tiles/storm-sky/prison-depth.png, light: [[0, -8, 30]] } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [sky, cloud]
-      merge: [temple, church, chapel, hall, castle, fort]
-      buildings: [village, graves, city, church, castle, ruins, altar]
+      merge: [temple, church, chapel, hall, castle, fort, shrine, library, barracks, prison, stable]
+      buildings: [village, graves, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
       land: [hills]
       houses: [cottages]
       afloat: [islet]

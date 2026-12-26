@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.12.0
+version: 1.13.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -393,9 +393,9 @@ tile_maps:
       - { id: hangar, types: [workshop, hangar, airport, works, factory], category: buildings, tags: [air, industry], on: field, cover: [ { file: tiles/air-age/hangar.png, depth: tiles/air-age/hangar-depth.png, landmark: true, shadow: cast }, { file: tiles/air-age/parked.png, depth: tiles/air-age/parked-depth.png, category: vehicles, tags: [air], variants: 3, shadow: cast } ] }
       - { id: rock, types: [mountain, mountains, peak, rock], category: rocks, tags: [stone, snow], tiles: tiles/air-age/rock.png, texture: true, bank: tiles/air-age/cliff-rock.png, cliff: tiles/air-age/cliff.png, scatter: [ { file: tiles/air-age/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/air-age/peaks.png, stray: 10, depth: tiles/air-age/peaks-depth.png, variants: 8, shadow: cast, group: true, soft: 25 }, { file: tiles/air-age/crags.png, stray: 9, depth: tiles/air-age/crags-depth.png, variants: 8, shadow: cast, between: true, soft: 25 } ] }
       - { id: monastery, types: [temple, castle, monastery, abbey], category: buildings, tags: [sacred, stone], on: rock, cover: [ { file: tiles/air-age/monastery.png, depth: tiles/air-age/monastery-depth.png, landmark: true, shadow: cast, light: [[0, -58, 70]] }, { file: tiles/air-age/chapel.png, depth: tiles/air-age/chapel-depth.png, shadow: cast, light: [[0, -2, 40]] } ] }
-      - { id: observatory, types: [library, observatory, dome, laboratory], category: buildings, tags: [science], on: rock, cover: [ { file: tiles/air-age/observatory.png, depth: tiles/air-age/observatory-depth.png, shadow: cast, light: [[0, -10, 40]] } ] }
+      - { id: observatory, types: [observatory, dome, laboratory], category: buildings, tags: [science], on: rock, cover: [ { file: tiles/air-age/observatory.png, depth: tiles/air-age/observatory-depth.png, shadow: cast, light: [[0, -10, 40]] } ] }
       - { id: paving, types: [paving, plaza, square, street, market, floor], category: ground, tags: [paved], tiles: tiles/air-age/paving.png, texture: true, straight: true, bank: tiles/air-age/wall.png, cliff: tiles/air-age/kerb.png, rim: tiles/air-age/kerb.png }
-      - { id: city, types: [city, town, home, house, shop, inn, tavern, hotel], category: homes, tags: [city], on: paving, cover: [ { file: tiles/air-age/townhouses.png, depth: tiles/air-age/townhouses-depth.png, variants: 5, shadow: cast, light: [[0, -4, 44]] } ] }
+      - { id: city, types: [city, town, home, house], category: homes, tags: [city], on: paving, cover: [ { file: tiles/air-age/townhouses.png, depth: tiles/air-age/townhouses-depth.png, variants: 5, shadow: cast, light: [[0, -4, 44]] } ] }
       - { id: chapel, types: [chapel, church, shrine], category: buildings, tags: [sacred], on: paving, cover: [ { file: tiles/air-age/chapel.png, depth: tiles/air-age/chapel-depth.png, shadow: cast, light: [[0, -2, 40]] } ] }
       - { id: tower, types: [tower, spire, monument, landmark], category: monuments, tags: [metal], on: paving, cover: [ { file: tiles/air-age/iron-tower.png, depth: tiles/air-age/iron-tower-depth.png, landmark: true, shadow: cast, light: [[0, -52, 60]] }, { file: tiles/air-age/mast.png, depth: tiles/air-age/mast-depth.png, shadow: cast, light: [[0, -50, 40]] } ] }
       - { id: dock, types: [harbour, dock, port, pier, station, mast], category: buildings, tags: [air, transport], on: paving, cover: [ { file: tiles/air-age/dock.png, depth: tiles/air-age/dock-depth.png, landmark: true, shadow: cast, light: [[-30, -70, 44], [20, -50, 40]] }, { file: tiles/air-age/mast.png, depth: tiles/air-age/mast-depth.png, shadow: cast, light: [[0, -50, 40]] } ] }
@@ -405,17 +405,25 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/air-age/blooms.png, variants: 18, kinds: 6, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/air-age/bush.png, variants: 10, kinds: 5, depth: tiles/air-age/bush-depth.png, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/air-age/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/air-age/inn.png, shadow: cast, depth: tiles/air-age/inn-depth.png, light: [[0, -6, 48]], smoke: { at: [[-12, -56]], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/air-age/shop.png, shadow: cast, depth: tiles/air-age/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/air-age/smithy.png, shadow: cast, depth: tiles/air-age/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#d8d2cc", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/air-age/library.png, shadow: cast, depth: tiles/air-age/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/air-age/hall.png, shadow: cast, depth: tiles/air-age/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/air-age/barracks.png, shadow: cast, depth: tiles/air-age/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/air-age/stable.png, shadow: cast, depth: tiles/air-age/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/air-age/prison.png, shadow: cast, depth: tiles/air-age/prison-depth.png, light: [[0, -8, 30]] } ] }
     ways:
       - { id: cable, types: [cable, rail, railway, train, tram], joins: [monastery, village, city, observatory, paving], tiles: tiles/air-age/cable.png, rim: tiles/air-age/cable-rim.png, width: 12 }
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [sky, cloud]
-      merge: [temple, church, chapel, abbey, monastery, library, castle, observatory, factory, works, airport]
-      buildings: [village, mill, city, chapel, tower, dock, hangar, observatory, monastery]
+      merge: [temple, church, chapel, abbey, monastery, library, castle, observatory, factory, works, airport, shrine, hall, barracks, prison, stable]
+      buildings: [village, mill, city, chapel, tower, dock, hangar, observatory, monastery, inn, shop, smithy, library, hall, barracks, stable, prison]
       land: [hills]
       houses: [chalets]
       afloat: [balloons]

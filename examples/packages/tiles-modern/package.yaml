@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.10.0
+version: 1.11.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -243,8 +243,8 @@ tile_maps:
       - { id: deck, types: [deck, terrace, balcony], category: ground, tags: [wooden], tiles: tiles/skyline/deck.png, texture: true, straight: true, bank: tiles/skyline/front.png, cliff: tiles/skyline/kerb.png, rim: tiles/skyline/kerb.png }
       - { id: homes, types: [village, hamlet, home, house, suburb, apartment, penthouse], category: homes, tags: [modern], on: grass, cover: [ { file: tiles/skyline/penthouses.png, depth: tiles/skyline/penthouses-depth.png, variants: 13, shadow: cast, stray: 2, light: [[0, -2, 44]] } ] }
       - { id: city, types: [city, town, office, block], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
-      - { id: downtown, types: [tower, hotel, downtown, skyscraper, headquarters], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/highrise.png, depth: tiles/skyline/highrise-depth.png, variants: 4, landmark: true, shadow: cast, light: [[0, -16, 90]] }, { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
-      - { id: bar, types: [inn, bar, tavern, shop, cafe, restaurant, club], category: buildings, tags: [food, trade], on: deck, cover: [ { file: tiles/skyline/bars.png, depth: tiles/skyline/bars-depth.png, variants: 3, shadow: cast, light: [[0, -6, 50]] } ] }
+      - { id: downtown, types: [tower, downtown, skyscraper, headquarters], category: buildings, tags: [city, modern], on: roof, cover: [ { file: tiles/skyline/highrise.png, depth: tiles/skyline/highrise-depth.png, variants: 4, landmark: true, shadow: cast, light: [[0, -16, 90]] }, { file: tiles/skyline/towers.png, depth: tiles/skyline/towers-depth.png, variants: 6, shadow: cast, light: [[0, -8, 50]] } ] }
+      - { id: bar, types: [bar, tavern, cafe, restaurant, club], category: buildings, tags: [food, trade], on: deck, cover: [ { file: tiles/skyline/bars.png, depth: tiles/skyline/bars-depth.png, variants: 3, shadow: cast, light: [[0, -6, 50]] } ] }
       - { id: signs, types: [billboard, sign, cinema, theatre], category: objects, tags: [sign], on: roof, cover: [ { file: tiles/skyline/signs.png, depth: tiles/skyline/signs-depth.png, variants: 3, shadow: cast, light: [[0, -4, 60]] } ] }
       - { id: helipad, types: [helipad, landing, heliport, pad], category: vehicles, tags: [air], on: roof, cover: [ { file: tiles/skyline/pad.png, depth: tiles/skyline/pad-depth.png, landmark: true, light: [[0, -20, 60]] }, { file: tiles/skyline/heli.png, depth: tiles/skyline/heli-depth.png, frames: 4, shadow: cast } ] }
       - { id: airport, types: [harbour, port, dock, airport, terminal], category: buildings, tags: [air, transport], on: roof, cover: [ { file: tiles/skyline/terminal.png, depth: tiles/skyline/terminal-depth.png, landmark: true, shadow: cast, light: [[0, -8, 80], [-30, -8, 50], [30, -8, 50]] }, { file: tiles/skyline/stop.png, depth: tiles/skyline/stop-depth.png, shadow: cast } ] }
@@ -257,17 +257,27 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/skyline/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/skyline/bush.png, variants: 10, kinds: 5, depth: tiles/skyline/bush-depth.png, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/skyline/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, pub, hotel], category: buildings, tags: [trade, food, beds], on: roof, cover: [ { file: tiles/skyline/inn.png, shadow: cast, depth: tiles/skyline/inn-depth.png, light: [[0, -6, 48]] } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: roof, cover: [ { file: tiles/skyline/shop.png, shadow: cast, depth: tiles/skyline/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop, repairs], category: buildings, tags: [trade, crafts], on: roof, cover: [ { file: tiles/skyline/smithy.png, shadow: cast, depth: tiles/skyline/smithy-depth.png, light: [[-10, -4, 44]] } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning], on: roof, cover: [ { file: tiles/skyline/library.png, shadow: cast, depth: tiles/skyline/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city], on: roof, cover: [ { file: tiles/skyline/hall.png, shadow: cast, depth: tiles/skyline/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred], on: roof, cover: [ { file: tiles/skyline/temple.png, shadow: cast, depth: tiles/skyline/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison, police, fire-station], category: buildings, tags: [military], on: roof, cover: [ { file: tiles/skyline/barracks.png, shadow: cast, depth: tiles/skyline/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: roof, cover: [ { file: tiles/skyline/stable.png, shadow: cast, depth: tiles/skyline/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: roof, cover: [ { file: tiles/skyline/prison.png, shadow: cast, depth: tiles/skyline/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: roof, cover: [ { file: tiles/skyline/castle.png, shadow: cast, depth: tiles/skyline/castle-depth.png, light: [[0, -10, 60]] } ] }
     ways:
       - { id: rail, types: [rail, railway, train, monorail, tram], joins: [station, airport, downtown], tiles: tiles/skyline/rail.png, rim: tiles/skyline/rail-rim.png, width: 14 }
-      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [sky, cloud]
-      merge: [factory, works, airport]
-      buildings: [homes, city, downtown, bar, signs, helipad, airport, station, mast, works]
+      merge: [factory, works, airport, temple, church, shrine, chapel, library, hall, barracks, castle, fort, prison, stable]
+      buildings: [homes, city, downtown, bar, signs, helipad, airport, station, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle]
       land: [hills]
       houses: [towers]
       afloat: [balloons]

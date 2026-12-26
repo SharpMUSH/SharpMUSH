@@ -136,8 +136,8 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `deck` | deck, terrace, balcony |
 | `homes` | village, hamlet, home, house, suburb, apartment, penthouse |
 | `city` | city, town, office, block |
-| `downtown` | tower, hotel, downtown, skyscraper, headquarters |
-| `bar` | inn, bar, tavern, shop, cafe, restaurant, club |
+| `downtown` | tower, downtown, skyscraper, headquarters |
+| `bar` | bar, tavern, cafe, restaurant, club |
 | `signs` | billboard, sign, cinema, theatre |
 | `helipad` | helipad, landing, heliport, pad |
 | `airport` | harbour, port, dock, airport, terminal |
@@ -147,12 +147,22 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `lone` | spire, island, islands, islet |
 | `plane` | plane, planes, airliner, aircraft, airship, ship |
 | `balloon` | balloon, balloons |
-| `rail` | rail, railway, train, monorail, tram |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail, bridge, skybridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop, repairs |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `temple` | temple, church, shrine, chapel |
+| `barracks` | barracks, guard, garrison, police, fire-station |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `rail` | rail, railway, train, monorail, tram |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge, skybridge |
 
 ## Light, weather and air
 

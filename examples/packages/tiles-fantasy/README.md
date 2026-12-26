@@ -64,12 +64,18 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `lamps` | lamp, lamps |
 | `cottages` | houses, cottages |
 | `garden` | farm, garden, gardens |
-| `road` | road, path, trail |
-| `lane` | road, path, trail |
-| `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `library` | library, archive, study |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `road` | road, path, trail |
+| `lane` | road, path, trail |
+| `bridge` | road, path, trail |
 
 ## Painted Land
 
@@ -301,19 +307,27 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `nest` | nest, lair, den, eyrie |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | paving, plaza, square, street, market, floor |
-| `city` | city, town, home, house, shop, inn, tavern |
-| `tower` | tower, spire, library, wizard |
+| `city` | city, town, home, house |
+| `tower` | tower, spire, wizard |
 | `temple` | temple, shrine, church, oracle |
-| `castle` | castle, fort, keep, palace, hall |
+| `castle` | castle, fort, keep, palace |
 | `gate` | gate, portal, door, rift |
 | `island` | island, islands, floating, islet |
 | `ship` | harbour, port, dock, ship, ships, airship, boat |
-| `rainbow` | rainbow |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `rainbow` | rainbow |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 

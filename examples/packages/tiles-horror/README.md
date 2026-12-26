@@ -98,18 +98,27 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `village` | village, hamlet, settlement |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | paving, plaza, square, street, market, floor |
-| `city` | city, town, home, house, shop, inn, tavern |
+| `city` | city, town, home, house |
 | `church` | temple, church, shrine, chapel |
-| `castle` | castle, keep, fort, palace, manor, hall, haunted |
-| `ruins` | ruins, ruin, spire, tower, dungeon |
+| `castle` | castle, keep, fort, palace, manor, haunted |
+| `ruins` | ruins, ruin, dungeon |
 | `altar` | altar, ritual, portal, gate, door |
 | `island` | island, islands, floating, islet |
 | `ship` | harbour, port, dock, ship, ships, airship, boat, wreck |
-| `road` | road, path, trail |
-| `bridge` | road, path, trail, bridge |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, town-hall |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire, lookout |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `road` | road, path, trail |
+| `bridge` | road, path, trail, bridge |
 
 ## Light, weather and air
 
