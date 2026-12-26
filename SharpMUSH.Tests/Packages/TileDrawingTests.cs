@@ -399,6 +399,20 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task AGardenPathEndsAtTheDoorOfAHouseAlsoBesideACornerItTurns()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.StraightSet(worn: false).Replace("joins: [village]", "over: [grass], joins: [village, rock]"));
+		// The path comes from the south to a place with a house on it, and turns east there, to the floor.
+		static string? Place(int x, int y) => (x, y) switch { (0, 0) => "village", (0, < 0) or (1, 0) => "road", (2, _) => "mountain", _ => "grass" };
+
+		var before = Shown(set, Draw(set, MapSpaces.Square, 20, -2, 3, 4, land: Place), 3, 4).ToList();
+		var after = Shown(set, Draw(set, MapSpaces.Square, 24, -8, 12, 16, land: Place), 12, 16).ToList();
+
+		await Assert.That(before.Distinct().Single()).IsEqualTo(TileMapFixture.Road);
+		await Assert.That(after).DoesNotContain(TileMapFixture.Road);
+	}
+
+	[Test]
 	public async Task NothingStandsOnAPlaceThatIsCleared()
 	{
 		var set = await TileMapFixture.CompiledAsync();

@@ -73,7 +73,7 @@ For a sky effect: Moths, Dust in the light.
 
 Four places in a square are drawn as one large picture for: `dining`, `stairs`.
 
-On a map of rooms: rooms are the rooms of the house, joined by hallways, with the garden around the house.
+On a map of rooms: rooms are the rooms of the house, joined by doors and hallways, with windows to the garden around the house. A garden room beside the house has a path to its door.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -92,6 +92,10 @@ On a map of rooms: rooms are the rooms of the house, joined by hallways, with th
 | `hearth` | hearth, fireplace, smoking-room |
 | `dining` | dining, dining-room, ballroom, banquet |
 | `stairs` | stairs, staircase, stairway |
+| `door` | door, doorway |
+| `side-door` | side-door |
+| `front-door` | front-door, entrance, porch |
+| `window` | window |
 | `wall` | rock, mountain, wall |
 | `gravel` | path, drive, road, trail |
 | `runner` | path, drive, road, trail |

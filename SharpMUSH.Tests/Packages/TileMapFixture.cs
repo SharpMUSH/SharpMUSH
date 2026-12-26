@@ -168,6 +168,16 @@ internal static class TileMapFixture
 		(await PackageThemeFiles.LoadAsync(Parse(yaml ?? Manifest()).Expect<ParsedPackageManifest>().Manifest, new Files(pictures ?? Pictures())))
 			.Expect<PackageManifest>();
 
+	/// <summary><see cref="RoomsSet"/> with corridors between walls whose face is <paramref name="face"/> pixels high, on tiles of 16.</summary>
+	public static async Task<TileSet> WalledAsync(int face)
+	{
+		var yaml = Manifest(sets: RoomsSet(indoors: true)
+			.Replace("    ways:", "      - { id: wall, types: [wall], tiles: t/rock.png, cliff: t/face.png }\n    ways:")
+			.Replace("around: [water, grass]", "around: [wall, grass]"));
+		var pictures = new Dictionary<string, byte[]>(Pictures()) { ["t/face.png"] = Png(16, face, (_, _) => Bank) };
+		return TileSet.Compile((await LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	}
+
 	public static async Task<TileSet> CompiledAsync(string? set = null) =>
 		TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), FloweringPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 

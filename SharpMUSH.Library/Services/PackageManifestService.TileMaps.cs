@@ -41,7 +41,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
@@ -201,6 +201,10 @@ public partial class PackageManifestService
 				Gardens = Named("gardens", pictures, "a picture that stands on one of the set's grounds"),
 				Corners = Named("corners", pictures, "a picture that stands on one of the set's grounds"),
 				Afloat = Named("afloat", pictures, "a picture that stands on one of the set's grounds"),
+				Door = Picture("door"),
+				SideDoor = Picture("side_door"),
+				FrontDoor = Picture("front_door"),
+				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
 			};
 
 			string One(string key, HashSet<string> known)
@@ -208,6 +212,22 @@ public partial class PackageManifestService
 				var type = Text(entry, key)?.ToLowerInvariant() ?? "";
 				if (!known.Contains(type)) Error($"{path}.{key}", $"'{key}' needs a terrain type this set draws, not '{type}'.");
 				return type;
+			}
+
+			string? Picture(string key)
+			{
+				if (!Indoors(key)) return null;
+				var name = Text(entry, key)?.ToLowerInvariant() ?? "";
+				if (!pictures.Contains(name)) Error($"{path}.{key}", $"'{name}' is not a picture that stands on one of the set's grounds.");
+				return name;
+			}
+
+			// Whether the key is there. Only rooms with walls between them have doors and windows.
+			bool Indoors(string key)
+			{
+				if (entry.GetValueOrDefault(key) is null) return false;
+				if (layout != "indoors") Error($"{path}.{key}", $"'{key}' is only for 'layout: indoors'.");
+				return true;
 			}
 
 			List<string> Named(string key, HashSet<string> known, string what)

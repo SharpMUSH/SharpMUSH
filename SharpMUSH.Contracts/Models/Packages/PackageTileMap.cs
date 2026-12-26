@@ -97,6 +97,21 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 
 	/// <summary>The pictures that float beside a room of water, such as boats (<c>afloat:</c>).</summary>
 	public IReadOnlyList<string> Afloat { get; init; } = [];
+
+	/// <summary>
+	/// The picture of a door in the wall between a room and what is north or south of it, seen from the front (<c>door:</c>).
+	/// Only for a set drawn indoors, as are the three below; null for an opening without a door.
+	/// </summary>
+	public string? Door { get; init; }
+
+	/// <summary>The picture of a door in the wall between a room and what is east or west of it, seen from its side (<c>side_door:</c>).</summary>
+	public string? SideDoor { get; init; }
+
+	/// <summary>The picture of a door on the south side of the house, seen from outside (<c>front_door:</c>); null for <see cref="Door"/>.</summary>
+	public string? FrontDoor { get; init; }
+
+	/// <summary>The pictures of windows in the walls between a room and the open land around the house (<c>windows:</c>).</summary>
+	public IReadOnlyList<string> Windows { get; init; } = [];
 }
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>
