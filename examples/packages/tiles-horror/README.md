@@ -54,6 +54,15 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `church` | church, chapel, cathedral, abbey |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | city, street, plaza, square, paving |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, market, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |

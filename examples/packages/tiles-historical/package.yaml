@@ -107,17 +107,27 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/middle-sea/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/middle-sea/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/middle-sea/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/middle-sea/inn.png, shadow: cast, depth: tiles/middle-sea/inn-depth.png, light: [[-10, -6, 44], [11, -6, 44]], smoke: { at: [[-12, -56]], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/middle-sea/shop.png, shadow: cast, depth: tiles/middle-sea/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/middle-sea/smithy.png, shadow: cast, depth: tiles/middle-sea/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#d8d2cc", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning, stone], on: paving, cover: [ { file: tiles/middle-sea/library.png, shadow: cast, depth: tiles/middle-sea/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city, royal], on: paving, cover: [ { file: tiles/middle-sea/hall.png, shadow: cast, depth: tiles/middle-sea/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/middle-sea/barracks.png, shadow: cast, depth: tiles/middle-sea/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/middle-sea/tower.png, shadow: cast, depth: tiles/middle-sea/tower-depth.png, light: [[0, -8, 40]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/middle-sea/stable.png, shadow: cast, depth: tiles/middle-sea/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/middle-sea/prison.png, shadow: cast, depth: tiles/middle-sea/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/middle-sea/castle.png, shadow: cast, depth: tiles/middle-sea/castle-depth.png, light: [[0, -10, 60]] } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13, wide: true }
-      - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [grass, forest]
-      buildings: [ruins, village, city, temple, arena]
+      buildings: [ruins, village, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle]
       land: [hills, cypress]
       houses: [villas]
       gardens: [vines]
@@ -202,23 +212,34 @@ tile_maps:
         cover: [ { file: tiles/steamworks/lamp.png, category: objects, tags: [street, metal], chance: 0.22, shadow: cast, light: [[0, -26, 60]] } ]
       - { id: city, types: [city, town, market, houses, slum], category: homes, tags: [city], on: paving, cover: [ { file: tiles/steamworks/terraces.png, variants: 14, shadow: cast, depth: tiles/steamworks/terraces-depth.png, light: [[0, -4, 44]], smoke: { at: [[-11, -53], null, [-11, -51], null, [-11, -61], [11, -53], null, null, null, null, null, null, null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
       - { id: works, types: [factory, works, industry, foundry, mill, gasworks], category: buildings, tags: [industry], on: paving, cover: [ { file: tiles/steamworks/works.png, variants: 3, shadow: cast, depth: tiles/steamworks/works-depth.png, light: [[0, -6, 50]], smoke: { at: [[-11, -79], [-13, -75], null], colour: "#5c5450", strength: 75, size: 1.6, rise: 3.2 } } ] }
-      - { id: clock, types: [tower, hall, palace, clock], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/steamworks/clock.png, shadow: cast, depth: tiles/steamworks/clock-depth.png, light: [[0, -58, 60]] } ] }
+      - { id: clock, types: [clock], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/steamworks/clock.png, shadow: cast, depth: tiles/steamworks/clock-depth.png, light: [[0, -58, 60]] } ] }
       - { id: station, types: [station, terminus, depot], category: buildings, tags: [rail], on: paving, cover: [ { file: tiles/steamworks/station.png, landmark: true, shadow: cast, depth: tiles/steamworks/station-depth.png, light: [[0, -6, 60]] }, { file: tiles/steamworks/halt.png, shadow: cast, depth: tiles/steamworks/halt-depth.png, light: [[0, -6, 60]] } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/steamworks/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/steamworks/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/steamworks/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/steamworks/inn.png, shadow: cast, depth: tiles/steamworks/inn-depth.png, light: [[-10, -6, 44], [11, -6, 44]], smoke: { at: [[-12, -56]], colour: "#6e6660", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/steamworks/shop.png, shadow: cast, depth: tiles/steamworks/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/steamworks/smithy.png, shadow: cast, depth: tiles/steamworks/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#6e6660", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning, stone], on: paving, cover: [ { file: tiles/steamworks/library.png, shadow: cast, depth: tiles/steamworks/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city, royal], on: paving, cover: [ { file: tiles/steamworks/hall.png, shadow: cast, depth: tiles/steamworks/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/steamworks/barracks.png, shadow: cast, depth: tiles/steamworks/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower, spire], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/steamworks/tower.png, shadow: cast, depth: tiles/steamworks/tower-depth.png, light: [[0, -8, 40]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/steamworks/stable.png, shadow: cast, depth: tiles/steamworks/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/steamworks/prison.png, shadow: cast, depth: tiles/steamworks/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/steamworks/castle.png, shadow: cast, depth: tiles/steamworks/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/steamworks/temple.png, shadow: cast, depth: tiles/steamworks/temple-depth.png, light: [[0, -8, 50]] } ] }
     ways:
       - { id: rail, types: [rail, railway, tracks, train], joins: [station], tiles: tiles/steamworks/rail.png, rim: tiles/steamworks/rail-rim.png, width: 16, turn: true }
-      - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15, wide: true }
+      - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15, wide: true }
       - { id: track, types: [road, path, trail], joins: [village], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets of terraces, with a building beside each room that has one.
     rooms:
       layout: streets
       room: plaza
       exit: road
       around: [grass, forest]
-      buildings: [village, city, works, clock, station]
+      buildings: [village, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills]
       houses: [terraces]
       corners: [lamp]

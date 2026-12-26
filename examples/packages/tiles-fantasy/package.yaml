@@ -422,10 +422,21 @@ tile_maps:
         rim_shade: tiles/land/kerb-dark.png
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/land/blooms.webp, variants: 18, kinds: 6, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/land/bushes.webp, category: plants, variants: 10, kinds: 5, chance: 0.85, stray: 16 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/land/inn.webp, shadow: cast, depth: tiles/land/inn-depth.png, light: [[-15, -9, 106], [16, -9, 106]], smoke: { at: [[-18, -84]], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, market, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/land/shop.webp, shadow: cast, depth: tiles/land/shop-depth.png, light: [[0, -8, 106]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/land/smithy.webp, shadow: cast, depth: tiles/land/smithy-depth.png, light: [[-15, -6, 106]], smoke: { at: [[-15, -76]], colour: "#d8d2cc", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning, stone], on: paving, cover: [ { file: tiles/land/library.webp, shadow: cast, depth: tiles/land/library-depth.png, light: [[0, -12, 106]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city, royal], on: paving, cover: [ { file: tiles/land/town-hall.webp, shadow: cast, depth: tiles/land/town-hall-depth.png, light: [[0, -12, 120]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/barracks.webp, shadow: cast, depth: tiles/land/barracks-depth.png, light: [[0, -9, 106]] } ] }
+      - { id: tower, types: [tower, spire], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/tower.webp, shadow: cast, depth: tiles/land/tower-depth.png, light: [[0, -12, 96]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/land/stable.webp, shadow: cast, depth: tiles/land/stable-depth.png, light: [[0, -6, 72]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/prison.webp, shadow: cast, depth: tiles/land/prison-depth.png, light: [[0, -12, 72]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/land/castle.webp, shadow: cast, depth: tiles/land/castle-depth.png, light: [[0, -15, 144]] } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/land/temple.webp, shadow: cast, depth: tiles/land/temple-depth.png, light: [[0, -12, 120]] } ] }
     ways:
       - id: road
         types: [road, path, trail]
-        joins: [village, town, paving]
+        joins: [village, town, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
         tiles: tiles/land/road.webp
         rim: tiles/land/road-rim.png
         width: 26
@@ -433,7 +444,7 @@ tile_maps:
       - id: bridge
         types: [road, path, trail]
         over: [water]
-        joins: [village, town, paving]
+        joins: [village, town, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
         tiles: tiles/land/bridge.webp
         rim: tiles/land/bridge-rim.png
         width: 30
@@ -445,7 +456,7 @@ tile_maps:
       room: street
       exit: road
       around: [grass, forest]
-      buildings: [village, town]
+      buildings: [village, town, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills]
       houses: [houses, plots]
     palettes:
@@ -706,16 +717,24 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/blossom/blooms.png, variants: 15, kinds: 5, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/blossom/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/blossom/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/blossom/inn.png, shadow: cast, depth: tiles/blossom/inn-depth.png, light: [[-10, -6, 44], [11, -6, 44]], smoke: { at: [[-12, -56]], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/blossom/shop.png, shadow: cast, depth: tiles/blossom/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/blossom/smithy.png, shadow: cast, depth: tiles/blossom/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#d8d2cc", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning, stone], on: paving, cover: [ { file: tiles/blossom/library.png, shadow: cast, depth: tiles/blossom/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, town-hall, manor], category: buildings, tags: [city, royal], on: paving, cover: [ { file: tiles/blossom/hall.png, shadow: cast, depth: tiles/blossom/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/blossom/barracks.png, shadow: cast, depth: tiles/blossom/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/blossom/stable.png, shadow: cast, depth: tiles/blossom/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/blossom/prison.png, shadow: cast, depth: tiles/blossom/prison-depth.png, light: [[0, -8, 30]] } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
       room: street
       exit: road
       around: [grass, forest]
-      buildings: [village, shrine, gate, pagoda, castle, city]
+      buildings: [village, shrine, gate, pagoda, castle, city, inn, shop, smithy, library, hall, barracks, stable, prison]
       land: [hills, cherry, maple, bamboo]
       houses: [houses]
       gardens: [cherry, maple]
@@ -778,8 +797,8 @@ tile_maps:
       - { id: mushrooms, types: [swamp, marsh, mushroom, mushrooms, fungus], category: plants, tags: [mushrooms, magic], on: grass, cover: [ { file: tiles/far-shores/mushrooms.png, variants: 3, shadow: cast, stray: 8, light: [[0, -26, 44]], flame: { colour: "#f0a0d8", strength: 45 } } ] }
       - { id: spires, types: [crystal, crystals, spire, ice, spires], category: rocks, tags: [crystal, magic], on: grass, cover: [ { file: tiles/far-shores/spires.png, stray: 9, variants: 2, shadow: cast, depth: tiles/far-shores/spires-depth.png, light: [[0, -24, 50]], flame: { colour: "#a8d8ff", strength: 60 } } ] }
       - { id: door, types: [door, gate, portal, rift], category: objects, tags: [entrance, magic], on: grass, cover: [ { file: tiles/far-shores/door.png, shadow: cast, light: [[0, -16, 50]], flame: { colour: "#ffe08a", strength: 60, flicker: 8 } } ] }
-      - { id: stairs, types: [ruins, ruin, tower, stairs], category: monuments, tags: [ruined, stone, magic], on: grass, cover: [ { file: tiles/far-shores/stairs.png, chance: 0.45, stray: 9, shadow: cast, depth: tiles/far-shores/stairs-depth.png } ] }
-      - { id: watcher, types: [temple, shrine, castle, palace, watcher, oracle], category: monuments, tags: [sacred, magic], on: grass, cover: [ { file: tiles/far-shores/eye.png, landmark: true, shadow: cast }, { file: tiles/far-shores/watcher.png, shadow: cast } ] }
+      - { id: stairs, types: [ruins, ruin, stairs], category: monuments, tags: [ruined, stone, magic], on: grass, cover: [ { file: tiles/far-shores/stairs.png, chance: 0.45, stray: 9, shadow: cast, depth: tiles/far-shores/stairs-depth.png } ] }
+      - { id: watcher, types: [shrine, watcher, oracle], category: monuments, tags: [sacred, magic], on: grass, cover: [ { file: tiles/far-shores/eye.png, landmark: true, shadow: cast }, { file: tiles/far-shores/watcher.png, shadow: cast } ] }
       - { id: village, types: [village, hamlet, settlement], category: homes, tags: [village], on: grass, cover: [ { file: tiles/far-shores/cottages.png, variants: 10, shadow: cast, depth: tiles/far-shores/cottages-depth.png, stray: 2, light: [[0, -8, 44]] } ] }
       - id: rock
         types: [mountain, mountains, peak, rock]
@@ -799,16 +818,27 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/far-shores/blooms.png, variants: 15, kinds: 5, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/far-shores/bush.png, variants: 10, kinds: 5, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/far-shores/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/far-shores/inn.png, shadow: cast, depth: tiles/far-shores/inn-depth.png, light: [[-10, -6, 44], [11, -6, 44]], smoke: { at: [[-12, -56]], colour: "#e0d4ec", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/far-shores/shop.png, shadow: cast, depth: tiles/far-shores/shop-depth.png, light: [[0, -5, 44]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/far-shores/smithy.png, shadow: cast, depth: tiles/far-shores/smithy-depth.png, light: [[-10, -4, 44]], smoke: { at: [[-10, -51]], colour: "#e0d4ec", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning, stone], on: paving, cover: [ { file: tiles/far-shores/library.png, shadow: cast, depth: tiles/far-shores/library-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city, royal], on: paving, cover: [ { file: tiles/far-shores/hall.png, shadow: cast, depth: tiles/far-shores/hall-depth.png, light: [[0, -8, 50]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/far-shores/barracks.png, shadow: cast, depth: tiles/far-shores/barracks-depth.png, light: [[0, -6, 44]] } ] }
+      - { id: tower, types: [tower], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/far-shores/tower.png, shadow: cast, depth: tiles/far-shores/tower-depth.png, light: [[0, -8, 40]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/far-shores/stable.png, shadow: cast, depth: tiles/far-shores/stable-depth.png, light: [[0, -4, 30]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/far-shores/prison.png, shadow: cast, depth: tiles/far-shores/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/far-shores/castle.png, shadow: cast, depth: tiles/far-shores/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - { id: temple, types: [temple, church, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/far-shores/temple.png, shadow: cast, depth: tiles/far-shores/temple-depth.png, light: [[0, -8, 50]] } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, watcher, door, stairs], tiles: tiles/far-shores/road.png, rim: tiles/far-shores/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water, void], joins: [village, paving, city], tiles: tiles/far-shores/bridge.png, rim: tiles/far-shores/bridge-rim.png, width: 13, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/far-shores/road.png, rim: tiles/far-shores/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water, void], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/far-shores/bridge.png, rim: tiles/far-shores/bridge-rim.png, width: 13, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
       layout: streets
       room: street
       exit: road
       around: [grass, mushroom]
-      buildings: [door, stairs, watcher, village, city]
+      buildings: [door, stairs, watcher, village, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple]
       land: [hills, mushrooms, spires]
       houses: [cottages]
     palettes:

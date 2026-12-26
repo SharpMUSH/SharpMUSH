@@ -146,6 +146,8 @@ Two version numbers matter:
   house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge.
   Grass grows between its stones along the edge, moss lies on it in places, and some of it is lighter or darker than the rest.
   A tile set lists such pictures for a ground under `overlay:`.
+  Painted Land, Blossom Valley, Gothic Moor, Middle Sea, Far Shores and Steamworks each have pictures of their own for
+  an inn, a shop, a smithy, a temple, a library, a hall, a castle, barracks, a tower, a stable and a prison.
   Manor House draws a door for each exit, windows to the garden, and garden paths that lead to the doors, level with its hallways.
   Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of
   rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.

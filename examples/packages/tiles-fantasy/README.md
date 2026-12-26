@@ -95,6 +95,17 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `rock` | mountain, mountains, peak, rock |
 | `cliffs` | cliff, cliffs, plateau, mesa |
 | `paving` | city, street, plaza, square, paving |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, market, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `temple` | temple, church, shrine, chapel |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
@@ -197,6 +208,14 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, street |
 | `city` | city, town, market |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
@@ -228,13 +247,24 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `mushrooms` | swamp, marsh, mushroom, mushrooms, fungus |
 | `spires` | crystal, crystals, spire, ice, spires |
 | `door` | door, gate, portal, rift |
-| `stairs` | ruins, ruin, tower, stairs |
-| `watcher` | temple, shrine, castle, palace, watcher, oracle |
+| `stairs` | ruins, ruin, stairs |
+| `watcher` | shrine, watcher, oracle |
 | `village` | village, hamlet, settlement |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | paving, plaza, square, street |
 | `city` | city, town, market |
 | `island` | island, islands, floating |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `temple` | temple, church, chapel |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
