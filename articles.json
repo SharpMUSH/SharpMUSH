@@ -21147,6 +21147,16 @@
         ]
       },
       {
+        "id": "bridges",
+        "lookup": "world tile bridges",
+        "heading": "Bridges, roads and rivers",
+        "aliases": [
+          "world bridges",
+          "world tile roads",
+          "world tile rivers"
+        ]
+      },
+      {
         "id": "rooms",
         "lookup": "world tiles rooms",
         "heading": "Maps of rooms",
