@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Andere tegelsets</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Schaal</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Alle schalen</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galactische schaal</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Planetaire schaal</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Landschapsschaal</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Wijkschaal</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Kamerschaal</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, binnen</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Er is geen tegelset geïnstalleerd. Installeer een tegelkaartpakket om de plaatsen van deze kaart als plaatjes te tekenen.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>De tegelset {0} tekent de kamer op basis van het terrein en het herkenningspunt. Kies iets onder ‘{1}’ om een kamer anders te tekenen.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Kamers met het terrein ‘inside’ of ‘corridor’ zijn in een gebouw. Kamers die door uitgangen verbonden zijn, delen één dak, dat spelers zien tot ze naar binnen gaan.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>De lijst bevat de types in de legenda, de types van kamers op deze kaart en de types waarvoor {0} afbeeldingen heeft. Je kunt ook een type invullen dat niet in de lijst staat.</value>

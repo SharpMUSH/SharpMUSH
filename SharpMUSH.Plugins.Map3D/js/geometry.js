@@ -150,3 +150,54 @@ export function framed(points, middle, { right, up, ahead }, [tall, wide], [west
 	}
 	return { target, far };
 }
+
+/** The sides of a solid building, each with the way its pictures go to the right and up. */
+export const SIDES = {
+	roof: { right: [1, 0, 0], up: [0, 0, -1] },
+	south: { right: [1, 0, 0], up: [0, 1, 0] },
+	north: { right: [-1, 0, 0], up: [0, 1, 0] },
+	east: { right: [0, 0, -1], up: [0, 1, 0] },
+	west: { right: [0, 0, 1], up: [0, 1, 0] },
+};
+
+/**
+ * The solid buildings among what stands on a level, for a view that turns: the roof lies flat over the walls, a chimney stands on it, and the sides that the pictures do not show
+ * have the plain part of the front wall. All in pixels.
+ * @param {object[]} cuts The pictures; one that is part of a building has `eaves`, how high above the ground its roof begins.
+ * @param {number[]} things Five numbers for each thing: its picture, its variant, the point it stands on, and its light.
+ * @returns {object[]} Parts, each with its side, the point its bottom middle is at (`x`, `up`, `z`), its light, and its part of the sheet.
+ */
+export function solid(cuts, things) {
+	const parts = [], at = new Map(), key = (x, z) => `${x},${z}`;
+	for (let i = 0; i < things.length; i += 5) {
+		const [number, variant, x, z, light] = things.slice(i, i + 5), cut = cuts[number];
+		if (cut.eaves == null) continue;
+		at.set(key(x, z), { cut, variant, x, z, light });
+	}
+	// The front wall of a column is its southernmost piece, and a wall with three variants or more is plain between its two ends.
+	const front = piece => {
+		let south = piece;
+		for (let next = piece; next; next = at.get(key(next.x, next.z + next.cut.width))) south = next;
+		return south;
+	};
+	const plain = piece => {
+		const wall = front(piece);
+		for (const way of [-1, 1]) for (let one = wall; one; one = at.get(key(one.x + way * one.cut.width, one.z))) if ((one.cut.slices?.length ?? 0) > 2) return one.cut;
+		return wall.cut;
+	};
+	for (const piece of at.values()) {
+		const { cut, variant, x, z, light } = piece, { eaves, width, height } = cut, left = cut.left + variant * width;
+		const add = (side, px, up, pz, from, top, tall) => parts.push({ side, x: px, up, z: pz, light, left: from, top, width, height: tall, frames: cut.frames, each: height });
+		// What stands up from a roof, a chimney, has the rows of its picture above one tile. The roof under it is that of the piece beside it.
+		const rise = height - eaves - width, beside = rise > 0 && [-1, 1].map(way => at.get(key(x + way * width, z))).find(one => one && one.cut.height === eaves + width);
+		if (beside) {
+			add('roof', x, eaves, z, beside.cut.left + beside.variant * width, beside.cut.top, width);
+			for (const side of ['south', 'north', 'east', 'west']) add(side, x, eaves, z - width / 2, left, cut.top, rise);
+		} else add('roof', x, eaves, z, left, cut.top + Math.max(0, rise), height - eaves - Math.max(0, rise));
+		if (!at.has(key(x, z + width))) add('south', x, 0, z, left, cut.top + height - eaves, eaves);
+		const sides = [['north', x, z - width, x, z - width], ['west', x - width / 2, z - width / 2, x - width, z], ['east', x + width / 2, z - width / 2, x + width, z]].filter(([, , , bx, bz]) => !at.has(key(bx, bz)));
+		const wall = sides.length > 0 && plain(piece);
+		for (const [side, px, pz] of sides) add(side, px, 0, pz, wall.left + Math.min(2, (wall.slices?.length ?? 1) - 1) * width, wall.top + wall.height - eaves, eaves);
+	}
+	return parts;
+}

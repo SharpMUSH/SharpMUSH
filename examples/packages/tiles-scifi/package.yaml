@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.11.0
+version: 1.12.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -22,6 +22,7 @@ depends:
 tile_maps:
   - id: star-map
     name: Star Map
+    scale: galactic
     genres: [Science Fiction, Military Science Fiction, Star Wars, Exploration, Time Travel, Multiverse]
     sample:
       - space space nebula nebula nebula nebula space space space asteroids
@@ -63,6 +64,7 @@ tile_maps:
       - { id: comet, name: Comets, file: tiles/star-map/comet.png, speed: 3.5, height: 0 }
   - id: station
     name: Space Station
+    scale: room
     genres: [Science Fiction, Military Science Fiction, Star Wars, Suspense]
     sample:
       - wall wall wall wall wall wall wall wall wall wall
@@ -127,6 +129,7 @@ tile_maps:
       - { id: drone, name: Drones, file: tiles/station/drone.png, frames: 2, speed: 0.9, height: 0.6 }
   - id: frontier
     name: Frontier World
+    scale: overworld
     genres: [Science Fiction, Star Wars, Exploration, Military Science Fiction]
     sample:
       - mountain mountain plains plains mesa mesa plains desert desert desert
@@ -231,6 +234,7 @@ tile_maps:
       - { id: ray, name: Sky rays, file: tiles/frontier/ray.png, frames: 2, speed: 0.9, height: 3.5 }
   - id: neon-city
     name: Neon City
+    scale: district
     genres: [Science Fiction, Cyberpunk, Anime, Crime]
     sample:
       - plaza plaza plaza plaza plaza plaza water water park park
@@ -295,6 +299,7 @@ tile_maps:
 
   - id: cloud-colony
     name: Cloud Colony
+    scale: overworld
     genres: [Science Fiction, Military Science Fiction, Star Wars, Exploration, Cyberpunk]
     sample:
       - sky sky sky sky sky sky sky sky sky sky

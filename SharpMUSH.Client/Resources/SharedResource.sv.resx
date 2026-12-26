@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Andra rutuppsättningar</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Skala</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Alla skalor</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galaktisk skala</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Planetskala</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Landskapsskala</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Stadsdelsskala</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Rumsskala</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, inomhus</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Ingen rutuppsättning är installerad. Installera ett rutkartspaket för att rita den här kartans platser som bilder.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Rutuppsättningen {0} ritar rummet efter dess terräng och landmärke. Välj något under ”{1}” för att rita ett rum på ett annat sätt.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Rum med terrängen ”inside” eller ”corridor” är i en byggnad. Rum som förbinds av utgångar delar ett tak, som spelarna ser tills de går in.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Listan har typerna i teckenförklaringen, typerna för rum på den här kartan och de typer som {0} har bilder för. Du kan också skriva en som inte finns i listan.</value>

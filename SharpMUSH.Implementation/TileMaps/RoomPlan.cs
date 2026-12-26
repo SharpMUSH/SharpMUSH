@@ -12,7 +12,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// buildings beside the rooms and houses in the space left, or a floor for each room with walls around it. The set's
 /// <see cref="TileRoomsSpec"/> names the terrain and pictures. The same rooms, set and seed always give the same places.
 /// </summary>
-public sealed class RoomPlan
+public sealed partial class RoomPlan
 {
 	private const int Margin = TileRoomsSpec.Beyond;
 
@@ -41,6 +41,9 @@ public sealed class RoomPlan
 
 		/// <summary>Whether <see cref="Building"/> is a home or another building, and not a statue, a wreck or a monument.</summary>
 		public bool Housed { get; init; }
+
+		/// <summary>Whether the room's terrain is one of those indoors, so that it is part of a building in a set that has them.</summary>
+		public bool Within { get; init; }
 
 		/// <summary>What the room shares with a room beside it that has the same, when an exit joins them; null for a room that shares nothing.</summary>
 		public string? Shared { get; init; }
@@ -99,6 +102,9 @@ public sealed class RoomPlan
 
 	/// <summary>The rooms that leave what the rooms merged with them share, such as a throne or a building, to one of those.</summary>
 	private readonly HashSet<string> _without = [];
+
+	/// <summary>What each room indoors is for, or its terrain, by the room's id.</summary>
+	private readonly Dictionary<string, string?> _types = [];
 	private readonly HashSet<string> _liquids;
 	private readonly HashSet<string> _outdoors;
 	private readonly IReadOnlyDictionary<string, string> _legend;
@@ -113,6 +119,9 @@ public sealed class RoomPlan
 	/// <summary>The type of the rooms that stand on the land around the map.</summary>
 	private readonly string _open;
 
+	/// <summary>The rooms the plan is only of, for the inside of a building; null for the whole level.</summary>
+	private readonly IReadOnlySet<string>? _within;
+
 	/// <summary>The box of places the level takes.</summary>
 	public (int Left, int Bottom, int Right, int Top) Box { get; }
 
@@ -120,8 +129,12 @@ public sealed class RoomPlan
 	/// <param name="key">What maps name the set by, <c>package/set</c>.</param>
 	/// <param name="legend">What the map draws each terrain type as, where its legend says so.</param>
 	/// <param name="without">Rooms to leave out of the picture; the others stay where they are.</param>
-	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null)
+	/// <param name="open">Rooms whose buildings are drawn without their roofs and front walls.</param>
+	/// <param name="within">Rooms to draw alone, each with the walls around it and nothing past them; null to draw the whole level.</param>
+	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null,
+		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null)
 	{
+		_within = within;
 		(_set, _key, _spec, _seed, _legend) = (set, key, set.Spec.Rooms!, seed, legend);
 		_liquids = [.. set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
@@ -135,7 +148,8 @@ public sealed class RoomPlan
 		{
 			if ((places is null ? CompassPlaces.StoredCell(room) : places.Cells[room.Id]) is not { } cell || cell.Z != level || Math.Abs(cell.X) > Furthest || Math.Abs(cell.Y) > Furthest) continue;
 			if (without?.Contains(room.Id) == true) continue;
-			var drawn = Drawn(room, legend, cell.X, cell.Y);
+			var drawn = IsWithin(room) ? new Room(room.Id, cell.X, cell.Y, CompassPlaces.CellsOf(room, 0), CompassPlaces.CellsOf(room, 1), _built, null, null) { Within = true } : Drawn(room, legend, cell.X, cell.Y);
+			if (drawn.Within) _types[room.Id] = room.Landmark ?? room.Environment;
 			_rooms.Add(drawn);
 			for (var y = 0; y < drawn.Height; y++)
 				for (var x = 0; x < drawn.Width; x++) _cells.TryAdd((drawn.X + x, drawn.Y + y), drawn);
@@ -146,18 +160,28 @@ public sealed class RoomPlan
 		Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
 
 		var byId = _rooms.ToDictionary(room => room.Id);
+		var joined = new List<(Room From, Room To)>();
 		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
 			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
-				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells))
-			{
-				Join(from, to);
-				Merge(from, to);
-			}
+				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells)) joined.Add((from, to));
+		if (_spec.Building.Count > 0) Enclose(joined, open);
+		foreach (var (from, to) in joined)
+		{
+			// Past the wall of a building, an exit is no longer part of the street.
+			if (_enclosed.Contains(from.Id) && _enclosed.Contains(to.Id)) continue;
+			Join(from, to);
+			Merge(from, to);
+		}
 
 		Mend();
 		_without.UnionWith(_merged.Values.Distinct().SelectMany(rooms => rooms.Except([Main(rooms)])).Select(room => room.Id));
 		if (_spec.Indoors) Furnish();
-		else Build();
+		else
+		{
+			Raise();
+			Build();
+		}
+
 		// An exit from an indoor room to an outdoor one continues outside as a path.
 		_paths.UnionWith(_streets.Where(at => Near(at.X, at.Y).Any(room => _outdoors.Contains(room.Land) && room.Holds(at.X, at.Y, 1))));
 		if (_spec.Indoors) Doors();
@@ -179,7 +203,7 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>The place at <paramref name="x"/>, <paramref name="y"/>, inside <see cref="Box"/>.</summary>
-	public MapCellDto At(int x, int y) => new(x, y, Type(x, y))
+	public MapCellDto At(int x, int y) => new(x, y, _within is not null && !IsWithin(x, y) ? "" : Type(x, y))
 	{
 		Id = RoomAt(x, y)?.Id,
 		Tile = _standing.TryGetValue((x, y), out var picture) ? picture.ToString() : null,
@@ -848,6 +872,8 @@ public sealed class RoomPlan
 					var half = house.Width > Narrow * _set.Side ? 1 : 0;
 					// In the slanted view, a house of about three tiles or more covers what stands across the street behind it too.
 					var reach = Math.Max(tall > 2.9 ? Spacing : 0, (int)Math.Ceiling(tall - 1));
+					// A low thing may stand in front of a building that rooms are in, but nothing that hides its wall.
+					if (tall > 1.6 && Enumerable.Range(-half, 2 * half + 1).Any(dx => _covered.Contains((atX + dx, atY + 1)))) return false;
 					return Enumerable.Range(1, Hidden(tall)).All(dy => !_streets.Contains((atX, atY + dy)) && !_taken.Contains((atX, atY + dy)))
 						&& !Enumerable.Range(1, reach).Any(dy => Enumerable.Range(-half, 2 * half + 1).Any(dx => _landmarks.Contains((atX + dx, atY + dy))));
 				}
@@ -919,10 +945,16 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 	/// <inheritdoc cref="RoomPlan.Off"/>
 	public (float Across, float Down) Off(int x, int y) => _plan?.Off(x, y) ?? default;
 
+	/// <summary>The buildings on the level laid out.</summary>
+	public IReadOnlyList<PlanBuilding> Buildings => _plan?.Buildings ?? [];
+
 	/// <summary>The same map with the places of <paramref name="level"/>, and the space they take.</summary>
-	public (RoomMapSource Source, MapSpaceDto Space) On(int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed)
+	/// <param name="open">Rooms whose buildings have no roof.</param>
+	/// <param name="within">Rooms to lay out alone; null for all.</param>
+	public (RoomMapSource Source, MapSpaceDto Space) On(int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed,
+		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null)
 	{
-		var plan = new RoomPlan(rooms, level, set, key, legend, seed, _without);
+		var plan = new RoomPlan(rooms, level, set, key, legend, seed, _without, open, within);
 		var (left, bottom, right, top) = plan.Box;
 		return right > left ? (new(rooms) { _plan = plan, _level = level }, new(MapSpaces.Square, left, bottom, right, top, [level])) : (this, Nowhere);
 	}

@@ -19,6 +19,9 @@ public partial class PackageManifestService
 	/// <summary>The most grounds, and the most ways, one set may have.</summary>
 	public const int MaxTileGrounds = 60;
 
+	/// <summary>The most kinds of building a tile set has.</summary>
+	public const int MaxTileBuildings = 12;
+
 	/// <summary>The most kinds of picture that may stand on one ground.</summary>
 	public const int MaxTileCover = 12;
 
@@ -37,11 +40,12 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge", "building", "inside");
+	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
@@ -171,6 +175,7 @@ public partial class PackageManifestService
 			{
 				Size = _size,
 				Smooth = _smooth,
+				Scale = Scale(entry, path),
 				Genres = Genres(entry, path),
 				Sample = Sample(entry, path, [.. grounds.SelectMany(ground => ground.Types), .. ways.SelectMany(way => way.Types)]),
 				Ways = ways,
@@ -181,6 +186,13 @@ public partial class PackageManifestService
 				Rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways),
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
+		}
+
+		private string Scale(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.ContainsKey("scale") && Text(entry, "scale") is { } scale && TileScales.All.Contains(scale)) return scale;
+			Error($"{path}.scale", $"'scale' is required: how much ground one tile covers, one of {string.Join(", ", TileScales.All)}.");
+			return "";
 		}
 
 		private int? Beyond(Dictionary<string, object?> entry, string path)
@@ -216,7 +228,47 @@ public partial class PackageManifestService
 				FrontDoor = Picture("front_door"),
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
 				Merge = Named("merge", land, "a type of ground this set draws"),
+				Building = Streets("building") ? [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))] : [],
+				Inside = Inside(),
 			};
+
+			string? Inside()
+			{
+				if (!Streets("inside")) return null;
+				if (entry.GetValueOrDefault("building") is null) Error($"{path}.inside", "'inside' is for a set with a 'building'.");
+				var name = Text(entry, "inside")?.ToLowerInvariant() ?? "";
+				if (name.Split('/') is not { Length: 1 or 2 } parts || !parts.All(part => PackageSlugRegex().IsMatch(part))) Error($"{path}.inside", $"'{name}' is not a tile set: name one of this package, or 'package/set'.");
+				return name;
+			}
+
+			TileBuildingSpec Building(Dictionary<string, object?> building, string at)
+			{
+				return new(Piece("front")!, Piece("roof")!, Piece("ridge")!, Piece("behind")!, Piece("back")!)
+				{
+					Types = Types(building, "types", at),
+					Door = Piece("door", false),
+					Window = Piece("window", false),
+					Chimney = Piece("chimney", false),
+				};
+
+				string? Piece(string key, bool needed = true)
+				{
+					if (!needed && building.GetValueOrDefault(key) is null) return null;
+					var name = Text(building, key)?.ToLowerInvariant() ?? "";
+					if (!pictures.Contains(name)) Error($"{at}.{key}", $"'{key}' needs a picture that stands on one of the set's grounds, not '{name}'.");
+					else if (needed && grounds.SelectMany(ground => ground.Cover).First(cover => Path.GetFileNameWithoutExtension(cover.File).Equals(name, StringComparison.OrdinalIgnoreCase)).Variants < 3)
+						Error($"{at}.{key}", $"'{name}' needs at least three variants: the left end, the right end, and one to go between.");
+					return name;
+				}
+			}
+
+			// Whether the key is there. Only a set drawn as streets has buildings seen from outside.
+			bool Streets(string key)
+			{
+				if (entry.GetValueOrDefault(key) is null) return false;
+				if (layout != "streets") Error($"{path}.{key}", $"'{key}' is only for 'layout: streets'.");
+				return true;
+			}
 
 			string One(string key, HashSet<string> known)
 			{

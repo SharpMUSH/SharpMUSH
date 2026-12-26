@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Outros conjuntos de blocos</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Escala</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Qualquer escala</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Escala galáctica</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Escala planetária</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Escala de região</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Escala de bairro</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Escala de sala</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, interior</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nenhum conjunto de blocos está instalado. Instale um pacote de mapa de blocos para desenhar os lugares deste mapa como imagens.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>O conjunto de blocos {0} desenha a sala conforme o terreno e o ponto de referência. Para desenhar uma sala de outra forma, escolha algo em “{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>As salas com o terreno “inside” ou “corridor” ficam em um prédio. As salas ligadas por saídas têm um só telhado, que os jogadores veem até entrarem.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>A lista tem os tipos da legenda, os tipos das salas deste mapa e os tipos para os quais {0} tem imagens. Você também pode digitar um tipo que não está na lista.</value>

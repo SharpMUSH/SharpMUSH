@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.12.0
+version: 1.13.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -22,6 +22,7 @@ depends:
 tile_maps:
   - id: gothic
     name: Gothic Moor
+    scale: overworld
     genres: [Horror, Gothic, Dark Fantasy, Frankenstein, Paranormal, Weird Fiction, Urban Fantasy]
     sample:
       - mountain mountain hills forest forest forest forest forest forest water
@@ -137,6 +138,7 @@ tile_maps:
 
   - id: storm-sky
     name: Storm Sky
+    scale: overworld
     genres: [Horror, Gothic, Dark Fantasy, Paranormal, Weird Fiction, Frankenstein]
     sample:
       - sky sky sky sky sky cloud cloud cloud cloud sky

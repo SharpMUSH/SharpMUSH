@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, seen, sideAngle, smooth, uncovered } from './geometry.js';
+import { HEX, SIDES, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, SHADOW, SPRITE, STANDING, STRIPED, UNDER, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, outline, prism, program, rounded, roundness, shape, tube } from './shapes.js';
 
@@ -201,7 +201,7 @@ class Map3D {
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing);
 		const frames = sheet => sheet.width / side * (sheet.height / side);
 		const made = {
-			...given, types: new Set(given.types),
+			...given, types: new Set(given.types), roofed: new Set(given.roofed),
 			pictures: sheets.filter(one => one.bitmap).map(one => {
 				const sheet = dyer.sheet(one.bitmap);
 				one.bitmap.close();
@@ -212,6 +212,7 @@ class Map3D {
 			}),
 			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
 			things: standing ? this.standing(given) : [],
+			solid: standing ? this.solid(given) : null,
 			air: sky ? { sheet: dyer.sheet(sky), cloth: null } : null,
 			over,
 			// Ground past the places, as far as it goes: the pictures are empty outside it.
@@ -260,6 +261,21 @@ class Map3D {
 			}
 		}
 		return made;
+	}
+
+	/** What stands on a level when the view turns: its buildings, by the side they face, and everything that is not part of one. Null without such buildings. */
+	solid({ standing: { cuts, things }, x, y, across, down }) {
+		const parts = solid(cuts, things);
+		if (parts.length === 0) return null;
+		const other = things.filter((_, at) => cuts[things[at - at % 5]].eaves == null);
+		return {
+			other: this.standing({ standing: { cuts, things: other }, x, y, across, down }),
+			sides: Object.entries(SIDES).map(([side, ways]) => ({
+				...ways, made: null, parts: parts.filter(part => part.side === side).flatMap(part => [
+					(x + part.x * across) / UNIT, part.up * down / UNIT, (y + part.z * down) / UNIT, (part.light >> 2) + 8 * (part.light & 3),
+					part.width * across / UNIT, part.height * down / UNIT, part.frames, part.each, part.left, part.top, part.width, part.height, 0, 0, 0]),
+			})),
+		};
 	}
 
 	async bitmap(address) {
@@ -334,6 +350,7 @@ class Map3D {
 		if (!dyer) return;
 		for (const { sheet, cloth, lit } of tiles.pictures) for (const one of [sheet, cloth, lit]) if (one) dyer.free(one);
 		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? [], tiles.air?.sheet, tiles.air?.cloth]) if (one) dyer.free(one);
+		for (const { made } of tiles.solid?.sides ?? []) if (made) (this.gl.deleteVertexArray(made.array), this.gl.deleteBuffer(made.buffer));
 		tiles.field?.free();
 		tiles.falling?.free();
 	}
@@ -349,6 +366,9 @@ class Map3D {
 
 	/** Whether a level's pictures are of its rooms, with a street for each exit. */
 	drawnRooms(level) { return this.laid(level) && level.tiles.rooms; }
+
+	/** The rooms of a level to see: not those under a roof, but for the one its door leads to. */
+	inSight(level) { return this.laid(level) && level.tiles.roofed.size > 0 ? level.rooms.filter(room => !level.tiles.roofed.has(room.id)) : level.rooms; }
 
 	/** Whether the ground under a room is a picture of a tile set. */
 	pictured(level, room) {
@@ -616,7 +636,7 @@ class Map3D {
 		return [
 			{
 				y: this.height(level.index) + ROOM, hit: (x, z) => {
-					const room = level.rooms.findLast(r => Math.abs(x - r.cx) <= r.sx / 2 && Math.abs(z - r.cz) <= r.sz / 2);
+					const room = this.inSight(level).findLast(r => Math.abs(x - r.cx) <= r.sx / 2 && Math.abs(z - r.cz) <= r.sz / 2);
 					return room && { room, level };
 				},
 			},
@@ -723,7 +743,7 @@ class Map3D {
 			sheet.push((b.left + b.right) / 2, -0.05, (b.top + b.bottom) / 2, 0, b.right - b.left, 0.04, b.bottom - b.top, GLASS,
 				...this.colour('color-mix(in srgb, var(--text) 30%, var(--surface))'), 0.22);
 		}
-		for (const room of level.rooms) {
+		for (const room of this.inSight(level)) {
 			// The picture shows what stands there.
 			const shown = this.pictured(level, room);
 			if (shown && !this.drawnRooms(level)) continue;
@@ -1259,17 +1279,29 @@ class Map3D {
 	renderStanding(level, m, alpha) {
 		const { gl } = this, { tiles } = level, { yaw } = this.camera;
 		if (!tiles.standing?.cloths) return;
-		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
-			level.sorted = yaw;
+		// Seen from the south the pictures of a building stand as they are drawn. A view that turns has solid buildings.
+		const turns = tiles.solid && !this.slanted;
+		if (turns) this.renderSolid(level, m, alpha);
+		if (level.sorted === null || level.turns !== turns || Math.abs(level.sorted - yaw) > 0.02) {
+			[level.sorted, level.turns] = [yaw, turns];
 			const [ax, , az] = this.away(), far = thing => thing[0] * ax + thing[2] * az + thing[14];
-			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things, 3);
+			level.things = instances(gl, this.shapes.flat, (turns ? tiles.solid.other : tiles.things).toSorted((a, b) => far(b) - far(a)).flat(), level.things, 3);
 		}
 		this.sprites(level, m, alpha, tiles.standing.cloths, level.things);
 	}
 
-	/** Pictures cut from a sheet, dark and lit, that face the camera. */
-	sprites({ index, tiles }, m, alpha, cloths, many) {
-		const { gl } = this, p = this.use('sprite', m), { right } = this.axes();
+	/** The buildings of rooms, as solid ones. */
+	renderSolid(level, m, alpha) {
+		const { solid: { sides }, standing } = level.tiles;
+		for (const side of sides) {
+			side.made ??= instances(this.gl, this.shapes.flat, side.parts, null, 3);
+			this.sprites(level, m, alpha, standing.cloths, side.made, side);
+		}
+	}
+
+	/** Pictures cut from a sheet, dark and lit, that face the camera unless their ways to the right and up are given. */
+	sprites({ index, tiles }, m, alpha, cloths, many, { right, up } = { right: this.axes().right, up: this.lean() }) {
+		const { gl } = this, p = this.use('sprite', m);
 		this.airOf(p, tiles);
 		gl.uniform1f(p.y, this.height(index));
 		gl.uniform1f(p.alpha, alpha);
@@ -1277,7 +1309,7 @@ class Map3D {
 		gl.uniform1f(p.frame, tiles.step.first % 4);
 		gl.uniform1f(p.melt, tiles.step.melt);
 		gl.uniform3fv(p.right, right);
-		gl.uniform3fv(p.up, this.lean());
+		gl.uniform3fv(p.up, up);
 		gl.uniform3fv(p.back, this.away());
 		gl.uniform1i(p.picture, 0);
 		gl.uniform1i(p.lit, 1);
@@ -1386,7 +1418,7 @@ class Map3D {
 
 	/** Whether a room's name would cover the buildings of the rooms south of it, in a drawn town seen from far off. */
 	crowded(m, level, { cx, cz }) {
-		if (!level.rooms.some(other => other.cz > cz && other.cz - cz < 1.5 && Math.abs(other.cx - cx) < 1.5)) return false;
+		if (!this.inSight(level).some(other => other.cz > cz && other.cz - cz < 1.5 && Math.abs(other.cx - cx) < 1.5)) return false;
 		const [here, south] = [cz, cz + 1].map(z => this.project(m, cx, this.height(level.index), z));
 		return here !== null && south !== null && Math.abs(south[1] - here[1]) < NAMED_ROW;
 	}
@@ -1420,7 +1452,7 @@ class Map3D {
 			const name = (key, text, on, found, [x, up, z], lift) => add(key, text, on ? `${look} m3d-label--chosen` : look, ...on ? [this.above(m, { level, ...found })] : [this.project(m, x, up, z), [-0.5, lift]]);
 			// The name of what is chosen comes first, so no other takes its room.
 			const first = (list, on) => list.map(entry => [entry, on(entry)]).sort(([, one], [, other]) => other - one);
-			for (const [room, on] of first(level.rooms, room => room.id === chosen.room)) {
+			for (const [room, on] of first(this.inSight(level), room => room.id === chosen.room)) {
 				if (hidden([room.cx, y + ROOM, room.cz])) continue;
 				const text = room.people ? `${room.name} · ${room.people}` : room.name;
 				if (this.drawnRooms(level) && !on && this.byRoom.get(room.id)?.room !== pin?.room && this.crowded(m, level, room)) continue;

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.11.0
+version: 1.12.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -22,6 +22,7 @@ depends:
 tile_maps:
   - id: city
     name: City
+    scale: district
     genres: [Modern, Adult, Mystery, Romance, Crime, Detective, Suspense, Urban Fantasy, Paranormal, Erotic, Magical Realism, Christian Fiction]
     sample:
       - water water park forest forest park park park park park
@@ -147,6 +148,7 @@ tile_maps:
       - { id: pigeon, name: Pigeons, file: tiles/city/pigeon.png, frames: 4, motion: flutter, speed: 1.8, height: 2 }
   - id: manor-house
     name: Manor House
+    scale: room
     genres: [Mystery, Horror, Romance, Adult, Detective, Suspense, Gothic, Erotic, Paranormal]
     sample:
       - wall library library wall stairs stairs wall bedroom bedroom wall
@@ -210,6 +212,7 @@ tile_maps:
 
   - id: skyline
     name: Skyline
+    scale: district
     genres: [Modern, Crime, Romance, Suspense, Detective, Urban Fantasy, Adult]
     sample:
       - sky sky sky sky sky sky sky sky sky sky

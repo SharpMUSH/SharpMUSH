@@ -46,9 +46,10 @@ public sealed record MapRoomTypeChoice(string Type, MapRoomTypeSource Source, Ma
 /// <param name="pictures">Where to find the pictures the legend names.</param>
 /// <param name="landmarks">Whether to offer the landmarks, such as an inn, rather than the terrains.</param>
 /// <param name="drawsRooms">Whether the set draws the map's rooms by their types. It does not on a painted map.</param>
-public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable<string?> onMap, TileMapSummaryDto? set, IEnumerable<MapPictureGroup> pictures, bool landmarks, bool drawsRooms)
+/// <param name="inside">The set that draws the rooms inside the buildings of <paramref name="set"/>; null when it has none.</param>
+public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable<string?> onMap, TileMapSummaryDto? set, IEnumerable<MapPictureGroup> pictures, bool landmarks, bool drawsRooms, TileMapSummaryDto? inside = null)
 {
-	private readonly MapPictureGroup? _grounds = set is null ? null : MapPictureShelf.Grounds(set, set.Name);
+	private readonly MapPictureGroup? _grounds = set is null ? null : MapPictureShelf.Grounds(set, set.Name), _within = inside is null || !drawsRooms ? null : MapPictureShelf.Grounds(inside, inside.Name);
 
 	/// <summary>The types of the legend and of the map's rooms, each once.</summary>
 	private readonly IReadOnlyList<(string Type, MapRoomTypeSource Source)> _known =
@@ -107,19 +108,21 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	private MapRoomTypeChoice Choice(string type, MapRoomTypeSource source)
 	{
 		var entry = legend.FirstOrDefault(entry => Same(entry.Type, type));
-		var choice = new MapRoomTypeChoice(type, source, entry, _grounds is null ? null : MapPictureShelf.Drawn(_grounds, type, entry?.Tile, pictures))
+		// A room indoors is in a building, which has a set of its own.
+		var (grounds, of) = _within is not null && entry is null && StandardTypes.Of(type)?.Group == StandardTypeGroup.Indoors ? (_within, inside) : (_grounds, set);
+		var choice = new MapRoomTypeChoice(type, source, entry, grounds is null ? null : MapPictureShelf.Drawn(grounds, type, entry?.Tile, pictures))
 		{ Group = source == MapRoomTypeSource.Standard ? StandardTypes.Of(type)?.Group : null };
-		return !drawsRooms || _grounds is null || entry?.Tile is not null ? choice : AsRoom(choice, _grounds);
+		return !drawsRooms || grounds is null || entry?.Tile is not null ? choice : AsRoom(choice, grounds, of);
 	}
 
 	/// <summary><paramref name="choice"/> with what a room of that type is drawn as, when the set has no picture for the type itself.</summary>
-	private MapRoomTypeChoice AsRoom(MapRoomTypeChoice choice, MapPictureGroup grounds)
+	private MapRoomTypeChoice AsRoom(MapRoomTypeChoice choice, MapPictureGroup grounds, TileMapSummaryDto? of)
 	{
 		if (MapPictureShelf.DrawnAs(grounds, choice.Type) is not { } word) return choice with { Plain = true };
-		var ground = set?.Grounds.FirstOrDefault(ground => ground.Id == choice.Picture?.Name);
+		var ground = of?.Grounds.FirstOrDefault(ground => ground.Id == choice.Picture?.Name);
 		var near = StandardTypes.Of(word);
 		// Only the room's terrain is drawn for a landmark that the set has no landmark near. Indoors its floor may be the landmark, such as a kitchen's.
-		var indoors = set?.Grounds.Any(around => around.AroundRooms) is true;
+		var indoors = of?.Grounds.Any(around => around.AroundRooms) is true;
 		var noLandmark = near?.Landmark is false || !indoors && ground?.Category != TileCategories.Other;
 		if (landmarks && noLandmark && ground is not null && TileCategories.IsTerrain(ground.Category)) return choice with { Picture = null, Plain = true };
 		if (Same(word, choice.Type) || near is null || near == StandardTypes.Of(choice.Type)) return choice;

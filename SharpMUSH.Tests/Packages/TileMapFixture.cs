@@ -29,6 +29,7 @@ internal static class TileMapFixture
 	public static string Set(string id, string name) => $$"""
 		  - id: {{id}}
 		    name: {{name}}
+		    scale: overworld
 		    ground:
 		      - { id: water, types: [water, sea], tiles: t/water.png, frames: 2, liquid: true, deep: t/deep.png }
 		      - id: grass
@@ -93,6 +94,41 @@ internal static class TileMapFixture
 		? "\n    rooms: { layout: indoors, room: mountain, exit: mountain, around: [water, grass] }"
 		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
 
+	/// <summary>The colours of the front wall, the roof and the floor in <see cref="TownSet"/>.</summary>
+	public const uint Front = 0xD0C090, Roof = 0x8040A0, Floor = 0xB06A30;
+
+	/// <summary>
+	/// <see cref="RoomsSet"/> of a town whose buildings have a front wall and a roof, with <paramref name="more"/> kinds of building after the first, and the set
+	/// <c>den</c> that draws the rooms in them. The pictures are those of <see cref="TownPictures"/>.
+	/// </summary>
+	public static string TownSet(string more = "", string inside = "den") => RoomsSet()
+		.Replace("    ways:", """
+			      - id: roofs
+			        on: rock
+			        cover:
+			          - { file: t/front.png, variants: 4 }
+			          - { file: t/door.png }
+			          - { file: t/window.png, variants: 2, light: [[0, -6, 16]] }
+			          - { file: t/roof.png, variants: 4 }
+			          - { file: t/ridge.png, variants: 3 }
+			          - { file: t/chimney.png }
+			          - { file: t/behind.png, variants: 3 }
+			          - { file: t/back.png, variants: 3 }
+			          - { file: t/thatch.png, variants: 3 }
+			    ways:
+			""".TrimEnd('\n'))
+		.Replace("houses: [house] }", $"houses: [house], inside: {inside}, building: [ {{ front: front, door: door, window: window, roof: roof, ridge: ridge, chimney: chimney, behind: behind, back: back }}{more} ] }}")
+		+ "\n" + RoomsSet(indoors: true).Replace("id: land", "id: den").Replace("name: Land", "name: Den").Replace("tiles: t/rock.png", "tiles: t/floor.png, cover: [ { file: t/stove.png } ]").Replace("types: [mountain]", "types: [mountain, inside, kitchen, cellar]");
+
+	/// <summary>Pictures of <see cref="TownSet"/>.</summary>
+	public static (string File, byte[] Png)[] TownPictures =>
+	[
+		("t/front.png", Png(64, 20, (_, _) => Front)), ("t/door.png", Png(16, 20, (_, _) => Front)), ("t/window.png", Png(32, 20, (_, _) => Front)),
+		("t/floor.png", Png(16, 16, (_, _) => Floor)), ("t/roof.png", Png(64, 16, (_, _) => Roof)), ("t/chimney.png", Png(16, 24, (_, _) => Roof)),
+		("t/stove.png", Png(6, 6, (_, _) => Trunk)),
+		.. new[] { "ridge", "behind", "back", "thatch" }.Select(name => ($"t/{name}.png", Png(48, 16, (_, _) => Roof))),
+	];
+
 	/// <summary>Pictures of <see cref="FloweringSet"/>.</summary>
 	public static Dictionary<string, byte[]> FloweringPictures() => new(Pictures()) { ["t/blooms.png"] = Png(6, 3, (x, _) => x < 3 ? Daisy : Poppy), ["t/tall.png"] = Png(6, 16, (x, _) => x < 3 ? Daisy : Poppy) };
 
@@ -107,6 +143,7 @@ internal static class TileMapFixture
 	public const string SmoothSet = """
 		  - id: painted
 		    name: Painted
+		    scale: overworld
 		    style: smooth
 		    size: 32
 		    light: { clouds: 20 }
@@ -186,7 +223,7 @@ internal static class TileMapFixture
 	{
 		var pictures = FloweringPictures();
 		foreach (var (file, png) in more) pictures[file] = png;
-		return TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), pictures)).PackagedTileMaps.Single(), new TilePictureCodec());
+		return TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), pictures)).PackagedTileMaps[0], new TilePictureCodec());
 	}
 
 	/// <summary><see cref="CompiledAsync"/> with a village that is one house where it is a single group of places, and nothing elsewhere.</summary>

@@ -21,6 +21,15 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 	/// <summary>Whether it can draw a map of rooms.</summary>
 	public bool Rooms { get; init; }
 
+	/// <summary>Whether it draws those rooms as the inside of a building or a cave.</summary>
+	public bool Indoors { get; init; }
+
+	/// <summary>The installed set that draws the rooms inside this set's buildings; null when it puts no roofs over rooms, or that set is not there.</summary>
+	public string? Inside { get; init; }
+
+	/// <summary>How much ground one tile covers, one of <see cref="TileScales.All"/>.</summary>
+	public string Scale { get; init; } = "";
+
 	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
 	public bool SuitsGame { get; init; }
 
@@ -132,6 +141,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>What stands on the ground, when it was asked for apart from it; null when it is in the pictures.</summary>
 	public MapStandingDto? Standing { get; init; }
 
+	/// <summary>The buildings of a map of rooms whose set puts roofs over them.</summary>
+	public IReadOnlyList<MapBuildingDto> Buildings { get; init; } = [];
+
 	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
 	public MapEffectsDto? Effects { get; init; }
 
@@ -177,6 +189,23 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 	/// picture. Null for a flat picture.
 	/// </summary>
 	public IReadOnlyList<IReadOnlyList<int>>? Slices { get; init; }
+
+	/// <summary>
+	/// For a picture that buildings are put together from, how many pixels above the ground the roof begins: what is lower is the front wall.
+	/// A view from any side makes a solid building of them, and takes the whole picture instead of the slices. Null for any other picture.
+	/// </summary>
+	public int? Eaves { get; init; }
+}
+
+/// <summary>A building on a map of rooms: rooms indoors that exits join.</summary>
+/// <param name="Entrance">The room its door leads to.</param>
+/// <param name="Rooms">Every room in it that the viewer may see.</param>
+/// <param name="Open">Whether the pictures show its rooms, and not its roof.</param>
+/// <param name="Box">Where it is: left, top, right and bottom, in pixels east and south of the corner of picture 0, 0.</param>
+public sealed record MapBuildingDto(string Entrance, IReadOnlyList<string> Rooms, bool Open, IReadOnlyList<int> Box)
+{
+	/// <summary>What stands for every building where a request names rooms to open.</summary>
+	public const string All = "all";
 }
 
 /// <summary>One picture and where it goes.</summary>
@@ -322,4 +351,7 @@ public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Rig
 
 	/// <summary>The reality to draw; null for the one the viewer chose last.</summary>
 	public string? Reality { get; init; }
+
+	/// <summary>The rooms whose buildings are drawn without a roof, by dbref with commas between them, or <c>all</c>; null for the viewer's own alone.</summary>
+	public string? Open { get; init; }
 }

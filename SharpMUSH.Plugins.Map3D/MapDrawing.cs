@@ -46,6 +46,9 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 
 	/// <summary>The colour past the edge of a slanted map, for a set with no sky; null for a sky.</summary>
 	public int? Beyond { get; init; }
+
+	/// <summary>The rooms that roofs hide. The room a building's door leads to stands for the others, and is not among them.</summary>
+	public IReadOnlyList<string> Roofed { get; init; } = [];
 }
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
@@ -233,6 +236,7 @@ public static class MapDrawing
 	{
 		Rooms = read.Pictures.CellTiles > 1,
 		Beyond = read.Pictures.Beyond,
+		Roofed = [.. read.Pictures.Buildings.Where(building => !building.Open).SelectMany(building => building.Rooms.Where(room => room != building.Entrance))],
 	};
 
 	/// <summary>The palette to show the pictures in, for this reader: the one the map asks for, as its night effects change it.</summary>

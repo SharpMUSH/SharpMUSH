@@ -23,6 +23,9 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// </summary>
 	public bool Smooth { get; init; }
 
+	/// <summary>How much ground one of its tiles covers (<c>scale:</c>, format 1.34), one of <see cref="TileScales.All"/>. Every set says it.</summary>
+	public string Scale { get; init; } = "";
+
 	/// <summary>
 	/// The kinds of game it suits, as MSSP names genres and subgenres (<c>genres:</c>, format 1.34): the map settings list it
 	/// first in a game of one of them.
@@ -58,6 +61,27 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 
 	/// <summary>Whether every picture has been read from the package.</summary>
 	public bool Loaded => Files.All(file => file.Content is not null);
+}
+
+/// <summary>How much ground one tile covers, from the most to the least. A town, a forest or a harbour can be drawn at several of them.</summary>
+public static class TileScales
+{
+	/// <summary>A tile is a star system.</summary>
+	public const string Galactic = "galactic";
+
+	/// <summary>A tile is a country.</summary>
+	public const string Planetary = "planetary";
+
+	/// <summary>A tile is a day's walk or less: a town or a forest is one picture.</summary>
+	public const string Overworld = "overworld";
+
+	/// <summary>A tile is a building lot: a town is blocks and main roads.</summary>
+	public const string District = "district";
+
+	/// <summary>A tile is a few steps, outdoors or indoors, on any floor.</summary>
+	public const string Room = "room";
+
+	public static IReadOnlyList<string> All { get; } = [Galactic, Planetary, Overworld, District, Room];
 }
 
 /// <summary>
@@ -121,6 +145,46 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// or have one building between them. Rooms of any other type each have their own. A standard type stands for the other words for it too.
 	/// </summary>
 	public IReadOnlyList<string> Merge { get; init; } = [];
+
+	/// <summary>
+	/// The roofs and front walls of buildings whose rooms are on the map too (<c>building:</c>), for a set drawn as streets: the first for
+	/// any building, and the others for buildings with a room of their <see cref="TileBuildingSpec.Types"/>. Empty for a set that draws such rooms as part of the street.
+	/// </summary>
+	public IReadOnlyList<TileBuildingSpec> Building { get; init; } = [];
+
+	/// <summary>
+	/// The set that draws the rooms of a <see cref="Building"/> when its roof is off (<c>inside:</c>): the id of an indoor set of the same package, or
+	/// <c>package/set</c>. Null when the roofs stay on.
+	/// </summary>
+	public string? Inside { get; init; }
+}
+
+/// <summary>
+/// The pictures that a building of any size is put together from, each one tile wide and standing on one place. In every one of
+/// them the first variant is the left end, the second is the right end, and the others go between.
+/// </summary>
+/// <param name="Front">The front wall, with the lowest row of the roof above it (<c>front:</c>).</param>
+/// <param name="Roof">A row of the roof between the front and the ridge (<c>roof:</c>).</param>
+/// <param name="Ridge">The top of the roof, along its middle (<c>ridge:</c>).</param>
+/// <param name="Behind">A row of the roof behind the ridge (<c>behind:</c>).</param>
+/// <param name="Back">The last row of the roof (<c>back:</c>).</param>
+public sealed record TileBuildingSpec(string Front, string Roof, string Ridge, string Behind, string Back)
+{
+	/// <summary>The types of room that a building has this for, whichever other rooms it has (<c>types:</c>).</summary>
+	public IReadOnlyList<string> Types { get; init; } = [];
+
+	/// <summary>The front wall where an exit goes out through it (<c>door:</c>). All its variants go between the ends. Null for a plain wall.</summary>
+	public string? Door { get; init; }
+
+	/// <summary>The front wall with a window (<c>window:</c>), at every other place. All its variants go between the ends. Null for none.</summary>
+	public string? Window { get; init; }
+
+	/// <summary>The ridge with a chimney (<c>chimney:</c>), at one place of each roof. All its variants go between the ends. Null for none.</summary>
+	public string? Chimney { get; init; }
+
+	/// <summary>Every picture it names.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public IEnumerable<string> Pictures => new[] { Front, Roof, Ridge, Behind, Back, Door, Window, Chimney }.OfType<string>();
 }
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>

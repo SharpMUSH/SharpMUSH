@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>其他图块集</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>尺度</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>任意尺度</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>星系尺度</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>行星尺度</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>大地图尺度</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>城区尺度</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>房间尺度</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}，室内</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>尚未安装图块集。安装图块地图软件包后，可把这张地图的地点画成图片。</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>图块集“{0}”按房间的地形和地标绘制房间。要以其他方式绘制房间，请在“{1}”下选择。</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>地形为“inside”或“corridor”的房间位于建筑物内。由出口相连的房间共用一个屋顶，玩家在进入之前看到的是屋顶。</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>列表包含图例中的类型、此地图上房间的类型，以及“{0}”有图片的类型。您也可以输入列表中没有的类型。</value>

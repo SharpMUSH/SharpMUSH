@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Más csempekészletek</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Lépték</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Bármely lépték</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galaktikus lépték</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Bolygólépték</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Tájlépték</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Városnegyed-lépték</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Szobalépték</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, beltér</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nincs telepített csempekészlet. Telepítsen egy csempetérkép-csomagot, hogy a térkép helyei képként jelenjenek meg.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>A(z) {0} csempekészlet a terepe és a tereptárgya szerint rajzolja meg a szobát. Ha másként szeretné megrajzoltatni, válasszon valamit a(z) „{1}” alatt.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Az „inside” vagy „corridor” terepű helyiségek egy épületben vannak. A kijáratokkal összekötött helyiségeknek közös tetejük van, amelyet a játékosok addig látnak, amíg be nem lépnek.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>A listában a jelmagyarázat típusai, a térképen lévő szobák típusai és azok a típusok vannak, amelyekhez a(z) {0} készletnek van képe. Olyan típust is beírhat, amely nincs a listában.</value>

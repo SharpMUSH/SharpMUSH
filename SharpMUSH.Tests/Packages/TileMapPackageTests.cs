@@ -113,6 +113,31 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task ASetSaysItsScaleAndHowItsBuildingsAreRoofed()
+	{
+		var sets = Parse(Manifest(sets: TownSet().Replace("name: Land\n    scale: overworld", "name: Land\n    scale: room"))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps;
+
+		await Assert.That((sets[0].Scale, sets[1].Scale)).IsEqualTo(("room", "overworld"));
+		await Assert.That((sets[0].Rooms!.Inside, sets[0].Rooms!.Building.Single().Door, sets[0].Rooms!.Building.Single().Ridge)).IsEqualTo(("den", "door", "ridge"));
+	}
+
+	[Test]
+	[Arguments("    scale: overworld\n", "", "'scale' is required: how much ground one tile covers, one of galactic, planetary, overworld, district, room.")]
+	[Arguments("scale: overworld", "scale: town", "'scale' is required: how much ground one tile covers, one of galactic, planetary, overworld, district, room.")]
+	[Arguments("inside: den", "inside: a/b/c", "'a/b/c' is not a tile set: name one of this package, or 'package/set'.")]
+	[Arguments("front: front,", "front: door,", "'door' needs at least three variants: the left end, the right end, and one to go between.")]
+	[Arguments("front: front,", "front: gate,", "'front' needs a picture that stands on one of the set's grounds, not 'gate'.")]
+	[Arguments("front: front,", "", "'front' needs a picture")]
+	[Arguments("layout: indoors,", "layout: indoors, inside: land,", "'inside' is only for 'layout: streets'.")]
+	public async Task AMistakeInAScaleOrARoofIsNamed(string good, string bad, string message)
+	{
+		await Assert.That(Errors(Manifest(sets: TownSet()))).IsEmpty();
+		var errors = Errors(Manifest(sets: TownSet().Replace(good, bad)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
 	public async Task AGroundNamesWhatLiesOverItsTiles()
 	{
 		IReadOnlyList<TileOverlaySpec> Overlay(string keys) => Parse(Manifest(sets: OverlaidSet(keys))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single()

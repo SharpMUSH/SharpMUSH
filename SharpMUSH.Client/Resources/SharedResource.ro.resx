@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Alte seturi de dale</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Scară</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Orice scară</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Scară galactică</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Scară planetară</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Scara ținutului</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Scara cartierului</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Scara camerei</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, interior</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nu este instalat niciun set de dale. Instalați un pachet de hartă din dale pentru a desena locurile acestei hărți ca imagini.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Setul de dale {0} desenează camera după terenul și reperul ei. Pentru a desena o cameră altfel, alegeți ceva la „{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Camerele cu terenul „inside” sau „corridor” sunt într-o clădire. Camerele legate prin ieșiri au un singur acoperiș, pe care jucătorii îl văd până intră.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Lista conține tipurile din legendă, tipurile camerelor de pe această hartă și tipurile pentru care {0} are imagini. Puteți scrie și un tip care nu este în listă.</value>

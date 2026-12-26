@@ -238,7 +238,10 @@
         // A character sees other places after a move, so on such a map they are read again.
         if ((moved || fresh && _explores) && _window is not null) await ReadAsync();
         // The level on show has the largest pictures, and the map's tile set or palettes may be others when it was read again.
-        if (moved || fresh || _picturesOn != state.Level) await ReadPicturesAsync();
+        // Choosing a room of a building takes its roof off, and choosing another puts it back.
+        var opens = _openFor != state.Room && _pictures.GetValueOrDefault(state.Level)?.Buildings.Any(building => building.Rooms.Any(room => room == state.Room || room == _openFor)) == true;
+        _openFor = state.Room;
+        if (moved || fresh || opens || _picturesOn != state.Level) await ReadPicturesAsync();
     }
 
     private bool Outside(int x, int y) => _window is not var (left, bottom, right, top, _) || x < left || x > right || y < bottom || y > top;
@@ -282,6 +285,9 @@
     }
 
     private int? _picturesOn;
+
+    /// <summary>The room that was chosen when the pictures were last read.</summary>
+    private string? _openFor;
 
     /// <summary>The tiles read of the level on show of a map of rooms; null on any other map.</summary>
     private (int Left, int Bottom, int Right, int Top)? _town;

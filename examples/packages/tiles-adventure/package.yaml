@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.12.0
+version: 1.13.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -22,6 +22,7 @@ depends:
 tile_maps:
   - id: lost-jungle
     name: Lost Jungle
+    scale: overworld
     genres: [Pulp, Exploration, Mystery, Modern, Weird Fiction]
     sample:
       - mountain mountain plains plains jungle jungle water water jungle jungle
@@ -135,6 +136,7 @@ tile_maps:
       - { id: butterfly, name: Butterflies, file: tiles/lost-jungle/butterfly.png, variants: 3, frames: 2, motion: flutter, speed: 0.6, height: 0.8 }
   - id: wasteland
     name: Wasteland
+    scale: overworld
     genres: [Science Fiction, Horror, Post-Apocalyptic]
     sample:
       - wasteland wasteland wasteland wasteland wasteland wasteland wasteland plains plains plains
@@ -240,6 +242,7 @@ tile_maps:
 
   - id: sky-isles
     name: Sky Isles
+    scale: overworld
     genres: [Pulp, Exploration, Mystery, Anime, Weird Fiction, Fantasy]
     sample:
       - sky sky sky sky sky sky sky sky sky sky

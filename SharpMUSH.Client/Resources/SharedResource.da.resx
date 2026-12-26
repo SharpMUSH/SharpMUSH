@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Andre feltsæt</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Skala</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Alle skalaer</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galaktisk skala</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Planetskala</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Landskabsskala</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Bydelsskala</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Rumskala</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, indendørs</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Der er ikke installeret noget feltsæt. Installer en feltkortpakke for at tegne dette korts steder som billeder.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Feltsættet {0} tegner rummet efter dets terræn og kendemærke. Vælg noget under “{1}” for at tegne et rum på en anden måde.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Rum med terrænet “inside” eller “corridor” er i en bygning. Rum forbundet med udgange deler ét tag, som spillerne ser, indtil de går ind.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Listen har typerne i signaturforklaringen, typerne på rum på dette kort og de typer, {0} har billeder til. Du kan også skrive en, der ikke er på listen.</value>

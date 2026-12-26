@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, past, placeAt, placeCentre, seen, sideAngle, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, past, placeAt, placeCentre, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -151,4 +151,27 @@ test('a colour whose hues lie either side of 0 is not split', () => {
     const mixed = Array.from({ length: 40 }, (_, i) => pink(i)).flat();
     const hue = Number(/ ([\d.]+)\)$/.exec(pictureColour(mixed))[1]);
     assert.ok(hue < 20 || hue > 340, `${hue} is not pink`);
+});
+
+test('a building of rooms is solid: its roof lies over it, and each open side has a wall', () => {
+    const wall = variants => ({ left: 0, top: 0, width: 32, height: 80, frames: 1, eaves: 48, slices: Array(variants).fill([]) });
+    const cuts = [wall(4), { ...wall(1), left: 200 }, { ...wall(4), left: 300 }, { left: 0, top: 0, width: 20, height: 40, frames: 1 }];
+    // A front of an end, a door and an end; two rows of roof behind it; and a barrel in the street.
+    const things = [0, 1, 2].flatMap(x => [[[0, 0], [1, 0], [0, 1]][x], [2, 2], [2, 2]].flatMap(([cut, variant], row) => [cut, variant, x * 32, 0 - row * 32, 4])).concat([3, 0, 0, 64, 4]);
+    const parts = solid(cuts, things), on = side => parts.filter(part => part.side === side);
+
+    assert.equal(on('roof').length, 9);
+    assert.ok(on('roof').every(part => part.up === 48 && part.tall === undefined && part.height === 32));
+    assert.deepEqual(on('south').map(part => [part.x, part.z, part.left]), [[0, 0, 0], [32, 0, 200], [64, 0, 32]]);
+    assert.deepEqual([on('north').length, on('west').length, on('east').length], [3, 3, 3]);
+    assert.deepEqual([...new Set(on('west').map(part => part.x))], [-16]);
+    assert.deepEqual([...new Set([...on('north'), ...on('east')].map(part => part.left))], [64], 'the plain part of the front, not a door');
+    assert.deepEqual(solid(cuts, [3, 0, 0, 64, 4]), []);
+
+    // A chimney in the middle of the roof is 18 rows taller than one tile. It stands up from the roof of the piece beside it.
+    const smoking = things.with(4 * 5, 4), risen = solid([...cuts, { ...wall(4), left: 500, height: 98 }], smoking);
+    assert.equal(risen.filter(part => part.side === 'roof' && part.left === 364 && part.height === 32).length, 9 - 3);
+    const stack = risen.filter(part => part.left >= 500);
+    assert.deepEqual(stack.map(part => part.side), ['south', 'north', 'east', 'west']);
+    assert.ok(stack.every(part => part.up === 48 && part.height === 18 && part.x === 32 && part.z === -48));
 });

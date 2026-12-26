@@ -181,14 +181,15 @@ public class MapsController(
 	/// that effect, or <c>none</c>, puts past its edge. <paramref name="items"/> are what the builder has put on single places
 	/// (<see cref="MapItemSpot"/>), and <paramref name="own"/> the pictures of the map's own among them, a JSON object of
 	/// <c>MAP`PICTURES</c> values by id. <paramref name="types"/> is another, of what terrain types are drawn as, and <paramref name="rooms"/> one of what rooms are drawn as, by dbref. <paramref name="apart"/> lists what stands
-	/// on the ground, such as trees, instead of drawing it in the pictures.
+	/// on the ground, such as trees, instead of drawing it in the pictures. <paramref name="open"/> takes the roofs off the buildings that
+	/// these rooms are in, by dbref with commas between them, or off every one with <c>all</c>; the viewer's own building is always open.
 	/// </summary>
 	[HttpGet("{dbref:int}/pictures")]
 	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
 		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, [FromQuery] string? edge = null,
-		[FromQuery] string? items = null, [FromQuery] string? own = null, [FromQuery] string? types = null, [FromQuery] string? rooms = null, [FromQuery] string? reality = null, CancellationToken ct = default)
+		[FromQuery] string? items = null, [FromQuery] string? own = null, [FromQuery] string? types = null, [FromQuery] string? rooms = null, [FromQuery] string? reality = null, [FromQuery] string? open = null, CancellationToken ct = default)
 	{
-		return await PicturesAsync(dbref, new(level, left, bottom, right, top), detail, Look(tiles, seed, edge, items, own, types, rooms), apart, reality, ct);
+		return await PicturesAsync(dbref, new(level, left, bottom, right, top), detail, Look(tiles, seed, edge, items, own, types, rooms), apart, reality, open, ct);
 	}
 
 	/// <summary>The same pictures with a builder's plan applied. For a viewer who may not edit the map, the plan is ignored.</summary>
@@ -198,19 +199,19 @@ public class MapsController(
 		MapGround.Read(tried.Ground, tried.Level) switch
 		{
 			MapGround ground => await PicturesAsync(dbref, new(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top), tried.Detail,
-				Look(tried.Tiles, tried.Seed, tried.Edge, tried.Items, tried.Own, tried.Types, tried.Rooms) with { Ground = ground }, false, tried.Reality, ct),
+				Look(tried.Tiles, tried.Seed, tried.Edge, tried.Items, tried.Own, tried.Types, tried.Rooms) with { Ground = ground }, false, tried.Reality, tried.Open, ct),
 			Error<string> error => BadRequest(new ApiErrorDto(error.Value)),
 		};
 
 	private static MapLook Look(string? tiles, int? seed, string? edge, string? items, string? own, string? types, string? rooms) =>
 		new(tiles, seed, Edge: edge, Items: items is null ? null : MapItemSpot.Read(items), Pictures: Given(own), Types: Given(types), Rooms: Given(rooms));
 
-	private async Task<IActionResult> PicturesAsync(int dbref, MapWindow window, int detail, MapLook look, bool apart, string? reality, CancellationToken ct)
+	private async Task<IActionResult> PicturesAsync(int dbref, MapWindow window, int detail, MapLook look, bool apart, string? reality, string? open, CancellationToken ct)
 	{
 		if (await User.ResolveExecutorAsync(projection, ct) is not { } viewer) return Unauthorized();
 		if (!Drawn(window)) return BadRequest(WindowError);
 		Response.Headers.CacheControl = "no-store";
-		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, look, apart, ct, reality) switch
+		return await pictures.ListAsync(Reader, viewer, dbref, window, detail, look, apart, ct, reality, MapOpen.Read(open)) switch
 		{
 			MapPicturesDto found => Ok(found),
 			SharpMUSH.Library.DiscriminatedUnions.NotFound => NotFound(new ApiErrorDto($"#{dbref} is not a map you may see that a tile set draws."))

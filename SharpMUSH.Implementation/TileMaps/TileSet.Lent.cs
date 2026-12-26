@@ -98,7 +98,7 @@ public sealed partial class TileSet
 		foreach (var (type, code) in _codes) set._codes[type] = code;
 		foreach (var (id, code) in _ids) set._ids[id] = code;
 		set.Frames = Math.Max(Frames, loans.SelectMany(loan => loan.Covers).Select(cover => cover.Spec.Frames).DefaultIfEmpty(1).Max());
-		set.Sheet = new(set.Covers, Side, set.Shaded);
+		set.Sheet = new(set.Covers, Side, set.Shaded, set.Eaves());
 		set.Reach = ReachOf(set);
 		return set;
 	}
@@ -167,6 +167,27 @@ public sealed partial class TileSet
 		}
 
 		return back;
+	}
+
+	/// <summary>What maps name the set that draws the inside of this one's buildings by; null when it names none. A name without a package is of the same one.</summary>
+	/// <param name="key">What maps name this set by.</param>
+	internal string? InsideOf(string key) => Spec.Rooms?.Inside is not { } named ? null : named.Contains('/') ? named : $"{key[..key.LastIndexOf('/')]}/{named}";
+
+	/// <summary>Whether the pictures of <paramref name="inside"/> can lie over this set's own, as the rooms of its buildings.</summary>
+	internal bool Suits(TileSet inside) => inside.Spec.Rooms is { Indoors: true } && inside.Smooth == Smooth && inside.Side >= Side;
+
+	/// <summary>How many pixels above the ground the roof begins, for each picture that buildings of rooms are put together from.</summary>
+	private Dictionary<Cover, int> Eaves()
+	{
+		var covers = Covers.ToLookup(PictureOf);
+		var eaves = new Dictionary<Cover, int>();
+		foreach (var kind in Spec.Rooms?.Building ?? [])
+		{
+			if (covers[kind.Roof].FirstOrDefault() is not { Spec.Float: > 0 } roof) continue;
+			foreach (var cover in kind.Pictures.SelectMany(name => covers[name])) eaves[cover] = (int)Math.Round(roof.Spec.Float * Side);
+		}
+
+		return eaves;
 	}
 
 	/// <summary>What a picture is called: its file's name without the folder and ending.</summary>

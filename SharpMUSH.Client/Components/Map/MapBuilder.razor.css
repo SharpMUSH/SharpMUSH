@@ -343,6 +343,10 @@
 	background: var(--surface-2);
 }
 
+.map-builder-section ::deep .map-settings-set-scale {
+	color: var(--text-dim);
+}
+
 /* The form that makes land. */
 .map-builder-section ::deep .map-land {
 	display: grid;

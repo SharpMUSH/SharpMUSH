@@ -49,6 +49,12 @@ public sealed partial class MapPictureService(
 
 	private sealed record Recipe(TileSet Set, TileLattice Lattice, TileGrid Grid, int Seed, int X, int Y, bool Apart, Fill? Fill)
 	{
+		/// <summary>The rooms of open buildings in this picture, drawn over it; null for none.</summary>
+		public Recipe? Rooms { get; init; }
+
+		/// <summary>The page that the colours of <see cref="Rooms"/> are on.</summary>
+		public int RoomsPage { get; init; }
+
 		/// <summary>What of the picture is inside the edge, in its own pixels; null for all of it.</summary>
 		public (int Left, int Top, int Right, int Bottom)? Cut { get; } =
 			Fill is not { } fill || fill.Left <= X * Side && fill.Top <= Y * Side && fill.Right >= (X + 1) * Side && fill.Bottom >= (Y + 1) * Side ? null
@@ -57,7 +63,8 @@ public sealed partial class MapPictureService(
 		public TilePicture Draw()
 		{
 			var drawn = TileDrawing.Draw(Set, Lattice, Grid, Seed, X * Side, Y * Side, Side, Side, Apart);
-			return Cut is var (left, top, right, bottom) ? drawn.Within(Side, left, top, right, bottom) : drawn;
+			if (Cut is var (left, top, right, bottom)) drawn = drawn.Within(Side, left, top, right, bottom);
+			return Rooms is null ? drawn : drawn.Under(Rooms.Draw(), Side, Side, Set.Smooth ? 0 : RoomsPage);
 		}
 	}
 
@@ -89,16 +96,48 @@ public sealed partial class MapPictureService(
 	/// places its set lays out for <paramref name="level"/>. Null when there is nothing to draw.
 	/// </summary>
 	/// <param name="change">Takes the rooms of a map of rooms and returns them as they are to be drawn; null to draw them as they are.</param>
-	private async Task<(TiledMap Map, TileSet Set)?> TiledAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLook look, int level, string? reality, CancellationToken ct,
-		Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? change = null)
+	/// <param name="open">The rooms whose buildings are to be open besides the one the viewer is in.</param>
+	private async Task<TiledRooms?> TiledAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapLook look, int level, string? reality, CancellationToken ct,
+		Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? change = null, MapOpen open = default)
 	{
 		if (await reader.TiledAsync(viewer, number, look, ct, reality, level) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet set) return null;
-		if (map.Land.Source is not RoomMapSource rooms) return (map, set);
+		if (map.Land.Source is not RoomMapSource rooms) return new(map, set);
 		if (set.Spec.Rooms is null) return null;
 		if (change is not null) rooms = await change(rooms, set);
-		var (laid, space) = rooms.On(level, set, map.Set.ToLowerInvariant(), map.Legend, map.Seed);
+		var key = map.Set.ToLowerInvariant();
+		// Without a set for the rooms in them, the buildings keep their roofs.
+		var inside = await InsideAsync(set, key);
+		var (laid, space) = rooms.On(level, set, key, map.Legend, map.Seed, inside is null ? null : open.In(rooms.Rooms));
+		var drawn = Drawn(laid, space);
+		if (inside is not var (within, name, page) || laid.Buildings.Where(building => building.Open).SelectMany(building => building.Rooms).ToHashSet() is not { Count: > 0 } shown)
+			return new(drawn, set) { Buildings = laid.Buildings };
+		var (furnished, _) = rooms.On(level, within, name, map.Legend, map.Seed, within: shown);
+		return new(drawn, set) { Buildings = laid.Buildings, Inside = new(Drawn(furnished, space) with { TriedItems = new Dictionary<(int X, int Y), MapItemSpot>() }, within, page) };
+
 		// The legend has already been applied to the rooms, and does not apply to the streets and houses between them.
-		return (map with { Land = map.Land with { Source = laid, Space = space }, Legend = new Dictionary<string, string>() }, set);
+		TiledMap Drawn(RoomMapSource source, MapSpaceDto over) => map with { Land = map.Land with { Source = source, Space = over }, Legend = new Dictionary<string, string>() };
+	}
+
+	/// <summary>A map and the set that draws it.</summary>
+	private sealed record TiledRooms(TiledMap Map, TileSet Set)
+	{
+		public IReadOnlyList<PlanBuilding> Buildings { get; init; } = [];
+
+		/// <summary>The rooms of the open buildings alone; null when none is open.</summary>
+		public TiledInside? Inside { get; init; }
+	}
+
+	/// <summary>The rooms of open buildings, the set that draws them and the page its colours are on.</summary>
+	private sealed record TiledInside(TiledMap Map, TileSet Set, int Page);
+
+	/// <summary>
+	/// The set that draws the rooms of <paramref name="set"/>'s buildings, what maps name it by, and the page its colours are on. Null when the set names
+	/// none, it is not installed, or its pictures cannot lie over the set's own.
+	/// </summary>
+	private async Task<(TileSet Set, string Key, int Page)?> InsideAsync(TileSet set, string key)
+	{
+		if (set.InsideOf(key) is not { } name) return null;
+		return await tiles.LenderAsync(name) is var (inside, page) && set.Suits(inside) ? (inside, name, page) : null;
 	}
 
 	/// <summary>
@@ -113,10 +152,12 @@ public sealed partial class MapPictureService(
 	/// <param name="look">What a builder is trying on the map before setting it.</param>
 	/// <param name="apart">Lists what stands on the ground beside the pictures, instead of drawing it in them.</param>
 	/// <param name="reality">The reality to draw it in, as <see cref="WorldMapReader.ReadAsync"/> has it.</param>
+	/// <param name="open">The rooms whose buildings are drawn without a roof, besides the building the viewer is in.</param>
 	public async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
-		MapLook look, bool apart, CancellationToken ct, string? reality = null)
+		MapLook look, bool apart, CancellationToken ct, string? reality = null, MapOpen open = default)
 	{
-		if (await TiledAsync(reader, viewer, number, look, window.Level, reality, ct) is not var (map, found)) return new NotFound();
+		if (await TiledAsync(reader, viewer, number, look, window.Level, reality, ct, open: open) is not { } tiled) return new NotFound();
+		var (map, found) = tiled;
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
 		var edge = map.TriedEdge is not { } tried ? EdgeOf(map, found, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
@@ -126,33 +167,41 @@ public sealed partial class MapPictureService(
 		var reach = fill is null && !apart ? await ReachAsync(map, set, lattice, lending, viewer, window.Level, ct) : null;
 		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
-		var things = new List<TileThing>();
+		var (things, furniture) = (new List<TileThing>(), new List<TileThing>());
 		var given = new Given();
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct);
 		var composed = lending.Set;
+		var rooms = land is null || tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, window.Level, Area.Of(box), ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
 				if (fill?.Touches(x, y) == false || Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is not var (with, grid)) continue;
-				var recipe = new Recipe(with, lattice, grid, map.Seed, x, y, apart, fill);
+				var recipe = new Recipe(with, lattice, grid, map.Seed, x, y, apart, fill)
+				{
+					Rooms = rooms?.At(Area.Of((x, y, x, y))) is var (furnished, floor) ? new(furnished, lattice, floor, map.Seed, x, y, apart, null) : null,
+					RoomsPage = rooms?.Page ?? 0,
+				};
 				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
 				if (apart) things.AddRange(TileDrawing.Things(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
+				if (apart && recipe.Rooms is { } within) furniture.AddRange(TileDrawing.Things(within.Set, lattice, within.Grid, map.Seed, x * Side, y * Side, Side, Side));
 				given.Add(recipe);
+				if (recipe.Rooms is { } lamps) given.Add(lamps);
 			}
 		}
 
 		var over = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 		Forget();
-		var palettes = Palettes(map, set, lending.Pages);
-		return new MapPicturesDto(map.Set, window.Level, Side, composed.Frames, palettes, await PaletteAsync(map, palettes, viewer, window.Level),
+		var palettes = Palettes(map, set, rooms is null ? lending.Pages : rooms.Pages.UnionBy(lending.Pages, page => page.Key));
+		return new MapPicturesDto(map.Set, window.Level, Side, Math.Max(composed.Frames, rooms?.Set.Frames ?? 1), palettes, await PaletteAsync(map, palettes, viewer, window.Level),
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
 		{
 			Size = set.Side,
 			CellTiles = map.Land.Source is RoomMapSource ? TileRoomsSpec.Spacing : 1,
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
-			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
+			Standing = apart && things.Count + furniture.Count > 0 ? Standing(composed, things, rooms, furniture) : null,
+			Buildings = [.. tiled.Buildings.Select(building => Shown(building, lattice))],
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
 			Effects = over.Effects.Count == 0 ? null : over,
@@ -247,11 +296,52 @@ public sealed partial class MapPictureService(
 		return new(List(Encoding.UTF8.GetBytes($"{DrawingVersion}|effect|{painted}|{read.Name}"), () => tiles.Write(whole, painted)), whole.Width, whole.Height / frames, frames, picture.Speed);
 	}
 
-	private MapStandingDto Standing(TileSet set, List<TileThing> things)
+	/// <summary>What stands on the ground, and the <paramref name="furniture"/> of open buildings after it on the same sheet.</summary>
+	private MapStandingDto Standing(TileSet set, List<TileThing> things, FurnishedRooms? rooms, List<TileThing> furniture)
 	{
-		things.Sort((a, b) => (a.Y, a.X).CompareTo((b.Y, b.X)));
-		return new(Sheet(set, set.Sheet, "standing"), set.Sheet.Cuts,
-			[.. things.SelectMany(thing => (int[])[thing.Cut, thing.Variant, thing.X, thing.Y, thing.Light * 4 + thing.Phase])]);
+		if (rooms is null || furniture.Count == 0) return new(Sheet(set, set.Sheet, "standing"), set.Sheet.Cuts, Numbers(things));
+		var (street, inside) = (set.Sheet, rooms.Set.Sheet);
+		var under = street.Height;
+		var contents = Encoding.UTF8.GetBytes($"{DrawingVersion}|{set.Version}|standing{string.Concat(set.Loans.Select(loan => $"|{loan.Key}"))}|{rooms.Page}|{rooms.Set.Version}{string.Concat(rooms.Set.Loans.Select(loan => $"|{loan.Key}"))}");
+		return new(List(contents, () => tiles.Write(street.Draw(set.Smooth).Above(inside.Draw(set.Smooth), set.Smooth ? 0 : rooms.Page, set.Smooth), set.Smooth)),
+			[.. street.Cuts, .. inside.Cuts.Select(cut => cut with
+			{
+				Top = cut.Top + under,
+				Slices = cut.Slices?.Select(slices => (IReadOnlyList<int>)[.. slices.Select((number, at) => at % 7 == 1 ? number + under : number)]).ToList(),
+			})],
+			Numbers([.. things, .. furniture.Select(thing => thing with { Cut = thing.Cut + street.Cuts.Count })]));
+
+		static IReadOnlyList<int> Numbers(List<TileThing> things)
+		{
+			things.Sort((a, b) => (a.Y, a.X).CompareTo((b.Y, b.X)));
+			return [.. things.SelectMany(thing => (int[])[thing.Cut, thing.Variant, thing.X, thing.Y, thing.Light * 4 + thing.Phase])];
+		}
+	}
+
+	/// <summary>Where a building is in the pictures.</summary>
+	private static MapBuildingDto Shown(PlanBuilding building, TileLattice lattice)
+	{
+		// Only a square map has rooms, so a place is as wide as it is high.
+		var half = lattice.Ax / 2;
+		var middles = building.Places.Select(place => lattice.Centre(place.X, place.Y)).ToList();
+		return new(building.Entrance, building.Rooms, building.Open,
+			[middles.Min(at => at.X) - half, middles.Min(at => at.Y) - half, middles.Max(at => at.X) + half, middles.Max(at => at.Y) + half]);
+	}
+
+	/// <summary>The rooms of open buildings over part of a map, ready to draw.</summary>
+	/// <param name="Set">The set with what the rooms take from others.</param>
+	/// <param name="Pages">Its own page and those of the others.</param>
+	private sealed record FurnishedRooms(TileSet Plain, TileSet Set, TileGrid Land, TileLattice Lattice, int Page, IReadOnlyList<KeyValuePair<int, TileSet>> Pages)
+	{
+		public (TileSet Set, TileGrid Grid)? At(Area area) => Part(Land, Plain, Set, Lattice, area);
+	}
+
+	private async Task<FurnishedRooms?> FurnishedAsync(TiledInside inside, TileSet over, TileLattice lattice, AnySharpObject viewer, int level, Area area, CancellationToken ct)
+	{
+		var set = inside.Set.At(over.Side);
+		var lending = new MapLending(inside.Map, set, tiles, ct);
+		var (land, _, _) = await LandAsync(inside.Map, set, lattice, lending, viewer, level, area, null, ct);
+		return land is null ? null : new(set, lending.Set, land, lattice, inside.Page, over.Smooth ? [] : [new(inside.Page, set), .. lending.Pages.Where(page => page.Key != inside.Page)]);
 	}
 
 	/// <summary>The address one of a set's sheets is served at.</summary>
@@ -507,7 +597,10 @@ public sealed partial class MapPictureService(
 	}
 
 	/// <summary>Everything that decides how a picture comes out, as bytes.</summary>
-	private static byte[] Contents(Recipe recipe)
+	private static byte[] Contents(Recipe recipe) =>
+		recipe.Rooms is not { } rooms ? Alone(recipe) : [.. Alone(recipe), .. Encoding.UTF8.GetBytes($"|rooms {recipe.RoomsPage}|"), .. Alone(rooms)];
+
+	private static byte[] Alone(Recipe recipe)
 	{
 		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
 			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Off.Count > 0 ? $"off {string.Join('|', recipe.Grid.Off.OrderBy(place => place.Key).Select(place => FormattableString.Invariant($"{place.Key}{place.Value.Across},{place.Value.Down}")))}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));

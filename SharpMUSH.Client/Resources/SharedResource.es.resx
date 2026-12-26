@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Otros juegos de teselas</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Escala</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Cualquier escala</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Escala galáctica</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Escala planetaria</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Escala de región</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Escala de barrio</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Escala de sala</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, interior</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>No hay ningún juego de teselas instalado. Instale un paquete de mapa de teselas para dibujar los lugares de este mapa como imágenes.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>El juego de teselas {0} dibuja la sala según su terreno y su punto de referencia. Para dibujar una sala de otra manera, elija algo en «{1}».</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Las salas con el terreno «inside» o «corridor» están en un edificio. Las salas unidas por salidas comparten un tejado, que los jugadores ven hasta que entran.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>La lista tiene los tipos de la leyenda, los tipos de las salas de este mapa y los tipos para los que {0} tiene imágenes. También puede escribir uno que no esté en la lista.</value>

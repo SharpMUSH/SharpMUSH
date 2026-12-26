@@ -1149,6 +1149,23 @@ public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionar
 	};
 }
 
+/// <summary>Which buildings of a map of rooms are drawn without a roof, besides the one the viewer is in.</summary>
+/// <param name="Rooms">Any room of each, by dbref.</param>
+/// <param name="All">Whether every one of them is.</param>
+public readonly record struct MapOpen(IReadOnlyList<string>? Rooms, bool All = false)
+{
+	/// <summary>The most rooms one request names.</summary>
+	private const int Most = 64;
+
+	/// <summary>Reads <paramref name="text"/>: rooms with commas between them, or <see cref="MapBuildingDto.All"/>.</summary>
+	public static MapOpen Read(string? text) =>
+		string.Equals(text?.Trim(), MapBuildingDto.All, StringComparison.OrdinalIgnoreCase) ? new(null, true)
+		: new(text?.Split(',', Most + 1, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(Most).ToList());
+
+	/// <summary>The rooms of <paramref name="map"/> whose buildings are open.</summary>
+	public IReadOnlySet<string> In(MapDto map) => All ? map.Rooms.Select(room => room.Id).ToHashSet() : [.. Rooms ?? [], .. map.Here is { } here ? [here] : (string[])[]];
+}
+
 /// <summary>An effect as written on a map.</summary>
 /// <param name="Holder">The map it is on: this one or one around it.</param>
 public sealed record MapEffectText(string Id, string Text, AnySharpObject Holder)

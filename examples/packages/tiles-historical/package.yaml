@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.13.0
+version: 1.14.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -22,6 +22,7 @@ depends:
 tile_maps:
   - id: middle-sea
     name: Middle Sea
+    scale: overworld
     genres: [Historical, Spiritual, Mythology, Classical Fantasy, Christian Fiction, Alternate History]
     sample:
       - water water water beach plains plains plains mountain mountain plains
@@ -142,6 +143,7 @@ tile_maps:
       - { id: gull, name: Gulls, file: tiles/middle-sea/gull.png, frames: 2, speed: 1.6, height: 2.5 }
   - id: steamworks
     name: Steamworks
+    scale: overworld
     genres: [Historical, Steampunk, Alternate History, Frankenstein, Detective, Discworld]
     sample:
       - plains plains plains plains forest forest forest plains water water
@@ -253,6 +255,7 @@ tile_maps:
       - { id: airship, name: Airships, file: tiles/steamworks/airship.png, frames: 2, speed: 0.6, height: 4 }
   - id: front-line
     name: Front Line
+    scale: overworld
     genres: [Historical, World War II, Military Science Fiction, Alternate History, Time Travel]
     sample:
       - plains plains forest forest plains plains plains water village village
@@ -359,6 +362,7 @@ tile_maps:
 
   - id: air-age
     name: Air Age
+    scale: overworld
     genres: [Historical, Steampunk, Alternate History, Exploration, World War II, Romance]
     sample:
       - sky sky sky sky sky sky mountain mountain mountain sky

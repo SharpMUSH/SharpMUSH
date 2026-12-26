@@ -11,6 +11,12 @@ Two version numbers matter:
 
 ### Added
 
+- Maps can show streets and the insides of buildings together. Rooms indoors that exits join share one roof, and it
+  comes off the building a player is in, or one they click in the portal. Edit map shows every building open. It needs a
+  tile set that draws roofs, such as the new Oak and Thatch in Fantasy Tiles, which draws the insides with Oak and Thatch
+  Rooms. See `help world tile buildings`.
+- Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
+  map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
   characters from one function, and characters a minute sent to other people. They are set for everyone and for guests in
   `@config`, for a role with `@role/limit`, and for one player with `@throttle`; the portal has them under Configuration,

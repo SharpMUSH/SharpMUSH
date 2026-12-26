@@ -246,7 +246,7 @@
             _pictures = null;
             return;
         }
-        var pictures = await Maps.PicturesAsync(Number(layout), level, over, Detail, reality: layout.Map.Reality);
+        var pictures = await Maps.PicturesAsync(Number(layout), level, over, Detail, reality: layout.Map.Reality, open: _selected);
         if (asked != _cellsAsked) return;
         _pictures = pictures is MapPicturesDto drawn ? drawn : null;
         StateHasChanged();
@@ -272,12 +272,16 @@
         (_selected, _route) = (null, null);
     }
 
+    /// <summary>Whether <paramref name="room"/> is in a building of the pictures on show, whose roof goes when it is chosen.</summary>
+    private bool Indoors(string? room) => room is not null && _pictures?.Buildings.Any(building => building.Rooms.Contains(room)) == true;
+
     private async Task SelectAsync(string room)
     {
-        var again = _selected == room;
+        var (again, before) = (_selected == room, _selected);
         Unselect();
+        if (!again) _selected = room;
+        if (Indoors(room) || Indoors(before)) _ = InvokeAsync(() => ReadCellsAsync(again: true));
         if (again) return;
-        _selected = room;
         if (room == _layout?.Map.Here) return;
         var asked = _routeAsked;
         var route = await Maps.RouteAsync(room);

@@ -319,7 +319,7 @@ public sealed partial class TileSet
 			set.Reach = ReachOf(set);
 			set.Open = set.OpenLayer();
 			Colours(set);
-			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded);
+			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded, set.Eaves());
 			set.SkySheet = new(set.Sky, _side, set.Shaded);
 			return set;
 		}

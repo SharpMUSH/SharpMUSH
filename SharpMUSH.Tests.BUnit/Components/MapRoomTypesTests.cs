@@ -36,6 +36,18 @@ public class MapRoomTypesTests
 	}
 
 	[Test]
+	public async Task ARoomIndoorsHasThePictureOfTheSetInsideTheBuildings()
+	{
+		var rooms = new TileMapSummaryDto("land/rooms", "Rooms", "land", "/preview", [new("floor", ["inside"]), new("stove", ["kitchen"]) { Category = "rooms" }], []);
+		MapRoomTypeChoice First(string type, bool landmark, TileMapSummaryDto? inside) => new MapRoomTypes(Legend, [], Set, [], landmark, drawsRooms: true, inside).Matching(type)[0];
+
+		await Assert.That((First("inside", false, rooms).Picture?.Name, First("inside", false, rooms).DrawnAs)).IsEqualTo(("floor", null));
+		await Assert.That(First("kitchen", true, rooms).Picture?.Name).IsEqualTo("stove");
+		await Assert.That(First("city", false, rooms).Picture?.Name).IsEqualTo("street");
+		await Assert.That(First("inside", false, null).DrawnAs).IsEqualTo("city").Because("the street set draws the room itself");
+	}
+
+	[Test]
 	public async Task LandmarksAreOfferedApartFromTerrains()
 	{
 		var withOwn = Set with { Grounds = [.. Set.Grounds, new("statue", ["statue", "idol"]) { Category = "monuments" }] };

@@ -61,6 +61,10 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 			{
 				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
 				Rooms = stored.Set.Rooms is not null,
+				Indoors = stored.Set.Rooms?.Indoors == true,
+				Inside = set.InsideOf(stored.Key) is { } inside && stored.Set.Rooms?.Building.Count > 0 && (await LoadAsync()).Sets.FirstOrDefault(other => other.Key == inside) is { } within
+					&& Ready(within) is TileSet drawn && set.Suits(drawn) ? inside : null,
+				Scale = stored.Set.Scale,
 				Smooth = set.Smooth,
 				GroundPictures = $"/api/tile-maps/{stored.Key}/grounds.webp?v={set.Version[..12]}",
 				SuitsGame = genres is not null && stored.Set.Genres.Intersect(genres, StringComparer.OrdinalIgnoreCase).Any(),

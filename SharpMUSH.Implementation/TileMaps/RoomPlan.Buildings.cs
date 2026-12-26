@@ -1,0 +1,157 @@
+using SharpMUSH.Library.API;
+using SharpMUSH.Library.Maps;
+using SharpMUSH.Library.Models.Packages;
+
+namespace SharpMUSH.Implementation.TileMaps;
+
+/// <summary>
+/// The buildings of a town whose rooms are on the map as well. The rooms with an indoor terrain that exits join are one building: it
+/// covers them and the walls around them, and a front wall and a roof are put together over it from the pictures of the set.
+/// </summary>
+public sealed partial class RoomPlan
+{
+	/// <summary>Numbers for more kinds of random choice, after those the rest of the plan uses.</summary>
+	private const int Wall = 60, Tiles = 61, Flue = 62, Kind = 63;
+
+	/// <summary>How far the wall around a room is from the middle of it, in tiles.</summary>
+	private const int WallAway = Spacing / 2;
+
+	/// <summary>The buildings on the level.</summary>
+	public IReadOnlyList<PlanBuilding> Buildings => _buildings;
+
+	private readonly List<PlanBuilding> _buildings = [];
+
+	/// <summary>The rooms that are in a building.</summary>
+	private readonly HashSet<string> _enclosed = [];
+
+	/// <summary>The places of the buildings, the walls among them.</summary>
+	private readonly HashSet<(int X, int Y)> _covered = [];
+
+	/// <summary>Whether a room is part of a building here: its terrain is one of those indoors, and it has no picture of its own.</summary>
+	private bool IsWithin(MapRoomDto room) => _spec.Building.Count > 0 && room.Tile is null
+		&& StandardTypes.Of(room.Environment ?? "")?.Group == StandardTypeGroup.Indoors && !_legend.ContainsKey(room.Environment!);
+
+	/// <summary>Whether a place is in one of the rooms the plan is only of, or in the wall around it.</summary>
+	private bool IsWithin(int x, int y)
+	{
+		var ((left, right), (bottom, top)) = (Cells(x), Cells(y));
+		for (var cellY = bottom; cellY <= top; cellY++)
+			for (var cellX = left; cellX <= right; cellX++)
+				if (_cells.TryGetValue((cellX, cellY), out var room) && _within!.Contains(room.Id)) return true;
+		return false;
+	}
+
+	/// <summary>Finds the buildings: the rooms indoors that exits join, and the door each exit to the outside goes through.</summary>
+	/// <param name="open">Rooms whose buildings have no roof.</param>
+	private void Enclose(List<(Room From, Room To)> joined, IReadOnlySet<string>? open)
+	{
+		var rooms = _rooms.Where(room => room.Within).ToDictionary(room => room.Id);
+		var beside = joined.SelectMany(way => new[] { (way.From, way.To), (From: way.To, To: way.From) }).ToLookup(way => way.From.Id, way => way.To);
+		foreach (var first in rooms.Values)
+		{
+			if (_enclosed.Contains(first.Id)) continue;
+			var (inside, next) = (new List<Room>(), new Queue<Room>([first]));
+			var seen = new HashSet<string> { first.Id };
+			while (next.TryDequeue(out var room))
+			{
+				inside.Add(room);
+				foreach (var other in beside[room.Id].Where(other => other.Within && seen.Add(other.Id))) next.Enqueue(other);
+			}
+
+			var places = inside.SelectMany(room => from y in Enumerable.Range(room.Bottom - WallAway, room.Top - room.Bottom + 2 * WallAway + 1)
+																						 from x in Enumerable.Range(room.Left - WallAway, room.Right - room.Left + 2 * WallAway + 1)
+																						 select (x, y)).ToHashSet();
+			// The way in from the south is the one with a door to see.
+			var ways = inside.SelectMany(room => beside[room.Id].Where(other => !other.Within).Select(other => (Room: room, Other: other)))
+				.OrderBy(way => way.Other.Top < way.Room.Bottom ? 0 : 1).ThenBy(way => CompassPlaces.Number(way.Room.Id)).ToList();
+			var doors = ways.Where(way => way.Other.Top < way.Room.Bottom).Select(way => (way.Room.Nearest(way.Other).X, Y: way.Room.Bottom - WallAway)).ToHashSet();
+			_buildings.Add(new(ways.Count > 0 ? ways[0].Room.Id : inside.MinBy(room => CompassPlaces.Number(room.Id))!.Id, [.. inside.Select(room => room.Id)], places, doors, inside.Any(room => open?.Contains(room.Id) == true)));
+			_enclosed.UnionWith(inside.Select(room => room.Id));
+			// Of two buildings side by side, the first has the wall between them.
+			places.ExceptWith(_covered);
+			_covered.UnionWith(places);
+		}
+	}
+
+	/// <summary>Puts the front wall and the roof of each building over its places, but for those that are open.</summary>
+	private void Raise()
+	{
+		_streets.ExceptWith(_covered);
+		_taken.UnionWith(_covered);
+		foreach (var building in _buildings)
+		{
+			foreach (var (x, y) in building.Places)
+			{
+				_yards[(x, y)] = _built;
+				// The roof hides what is right behind the building.
+				if (!_covered.Contains((x, y + 1))) _taken.Add((x, y + 1));
+			}
+
+			if (building.Open) continue;
+			var types = building.Rooms.Select(id => _types.GetValueOrDefault(id)).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+			var spec = _spec.Building.FirstOrDefault(kind => kind.Types.Any(type => types.Contains(type) || types.Any(other => StandardTypes.Of(other) is { } standard && standard == StandardTypes.Of(type))))
+				?? Plain(building);
+			foreach (var (left, bottom, right, top) in Blocks(building.Places)) Roof(building, spec, left, bottom, right, top);
+		}
+	}
+
+	/// <summary>The kind of a building whose rooms are for nothing in particular: one of those that name no types.</summary>
+	private TileBuildingSpec Plain(PlanBuilding building)
+	{
+		var plain = _spec.Building.Where(kind => kind.Types.Count == 0).ToList();
+		return plain.Count == 0 ? _spec.Building[0] : plain[TileNoise.At(_seed, CompassPlaces.Number(building.Entrance), 0, Kind) % plain.Count];
+	}
+
+	/// <summary>The rectangles that <paramref name="places"/> make up, from the south-west: each as wide as it can be, and then as high.</summary>
+	private static List<(int Left, int Bottom, int Right, int Top)> Blocks(IReadOnlySet<(int X, int Y)> places)
+	{
+		var (blocks, done) = (new List<(int, int, int, int)>(), new HashSet<(int X, int Y)>());
+		foreach (var (x, y) in places.OrderBy(place => place.Y).ThenBy(place => place.X))
+		{
+			if (done.Contains((x, y))) continue;
+			var (right, top) = (x, y);
+			while (Has(right + 1, y)) right++;
+			while (Enumerable.Range(x, right - x + 1).All(at => Has(at, top + 1)) && !Has(x - 1, top + 1) && !Has(right + 1, top + 1)) top++;
+			for (var atY = y; atY <= top; atY++)
+				for (var atX = x; atX <= right; atX++) done.Add((atX, atY));
+			blocks.Add((x, y, right, top));
+		}
+
+		return blocks;
+
+		bool Has(int x, int y) => places.Contains((x, y)) && !done.Contains((x, y));
+	}
+
+	/// <summary>Puts the pictures of <paramref name="spec"/> on the places of one rectangle of a building.</summary>
+	private void Roof(PlanBuilding building, TileBuildingSpec spec, int left, int bottom, int right, int top)
+	{
+		var ridge = bottom + (top - bottom + 1) / 2;
+		var flue = right - left < 3 ? -1 : left + 1 + TileNoise.At(_seed, left, bottom, Flue) % (right - left - 1);
+		for (var y = bottom; y <= top; y++)
+		{
+			for (var x = left; x <= right; x++)
+			{
+				var end = x == left && !building.Places.Contains((x - 1, y)) ? 0 : x == right && !building.Places.Contains((x + 1, y)) ? 1 : -1;
+				// A wall with more of the building in front of it is behind that part's roof.
+				var front = y == bottom && !building.Places.Contains((x, y - 1));
+				var name = front ? end < 0 && building.Doors.Contains((x, y)) ? spec.Door ?? spec.Front : end < 0 && TileNoise.Mod(x - left, 2) == 0 ? spec.Window ?? spec.Front : spec.Front
+					: y == ridge ? x == flue ? spec.Chimney ?? spec.Ridge : spec.Ridge
+					: y < ridge ? spec.Roof
+					: y == top ? spec.Back : spec.Behind;
+				if (Pictures([name]) is not [var cover]) continue;
+				var variants = cover.Spec.Variants;
+				var chance = TileNoise.At(_seed, x, y, front ? Wall : Tiles);
+				var ends = name == spec.Front || name == spec.Roof || name == spec.Ridge || name == spec.Behind || name == spec.Back;
+				_standing[(x, y)] = new(_key, TileSet.PictureOf(cover), !ends ? chance % variants + 1 : end >= 0 ? end + 1 : chance % (variants - 2) + 3);
+			}
+		}
+	}
+}
+
+/// <summary>A building of a town and the rooms in it.</summary>
+/// <param name="Entrance">The room its door leads to, or the lowest numbered when no exit goes outside.</param>
+/// <param name="Rooms">Every room in it.</param>
+/// <param name="Places">The places it covers, its outer walls among them.</param>
+/// <param name="Doors">The places in its front wall that an exit to the south goes out through.</param>
+/// <param name="Open">Whether it is drawn without its roof and front wall.</param>
+public sealed record PlanBuilding(string Entrance, IReadOnlyList<string> Rooms, IReadOnlySet<(int X, int Y)> Places, IReadOnlySet<(int X, int Y)> Doors, bool Open);

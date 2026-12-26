@@ -10695,6 +10695,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Andere Kachelsätze</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Maßstab</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Alle Maßstäbe</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galaktischer Maßstab</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Planetenmaßstab</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Landschaftsmaßstab</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Stadtviertelmaßstab</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Raummaßstab</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, innen</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Kein Kachelsatz ist installiert. Installieren Sie ein Kachelkarten-Paket, um die Orte dieser Karte als Bilder zu zeichnen.</value>
   </data>
@@ -12149,6 +12173,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Der Kachelsatz {0} zeichnet den Raum nach seinem Gelände und seinem Wahrzeichen. Um einen Raum anders zu zeichnen, wählen Sie etwas unter „{1}“ aus.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Räume mit dem Gelände „inside“ oder „corridor“ liegen in einem Gebäude. Durch Ausgänge verbundene Räume haben ein gemeinsames Dach, das Spieler sehen, bis sie hineingehen.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Die Liste enthält die Typen der Legende, die Typen der Räume auf dieser Karte und die Typen, für die {0} Bilder hat. Sie können auch einen Typ eingeben, der nicht in der Liste steht.</value>
