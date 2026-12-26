@@ -234,6 +234,8 @@ Two version numbers matter:
   marks that the install starts.
 - The test of which idle connections `@boot/me` closes no longer fails now and then in CI: it checks fixed idle times
   instead of the real clock.
+- The tests of the terminal's highlight rules no longer fail now and then in CI: they give a rule more time than the
+  10 ms the portal does, which a busy machine can use up before the rule has run.
 
 ## [1.3.0] - 2026-12-22
 

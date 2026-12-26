@@ -36,7 +36,7 @@ public class TerminalHighlightsTests
 
 	private sealed class Rules(params HighlightRule[] rules) : IHighlightMatcherSource
 	{
-		public HighlightMatcher Matcher { get; } = new(rules);
+		public HighlightMatcher Matcher { get; } = HighlightMatching.Unhurried(rules);
 	}
 
 	private static readonly HighlightRule AnnRule =
