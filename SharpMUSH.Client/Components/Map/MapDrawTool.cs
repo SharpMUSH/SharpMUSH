@@ -15,6 +15,9 @@ public enum MapDrawShape
 	/// <summary>Digs a room on each cell of a dragged box, or adds places to it, each joined to those beside it.</summary>
 	Block,
 
+	/// <summary>Chooses a rectangle of cells, of any size.</summary>
+	Frame,
+
 	/// <summary>Joins the rooms or places a drag passes, each to the next.</summary>
 	Connect,
 
@@ -79,7 +82,8 @@ public sealed class MapDrawTool
 
 	public bool Paints => Shape is MapDrawShape.Brush or MapDrawShape.Area or MapDrawShape.Fill;
 
-	public bool Digs => Shape is MapDrawShape.Path or MapDrawShape.Block;
+	/// <summary>The map shows free cells past its rooms to draw on.</summary>
+	public bool Digs => Shape is MapDrawShape.Path or MapDrawShape.Block or MapDrawShape.Frame;
 
 	/// <summary>Starts using <paramref name="shape"/>, or stops drawing when it is null.</summary>
 	public void Use(MapDrawShape? shape)
@@ -90,7 +94,7 @@ public sealed class MapDrawTool
 }
 
 /// <summary>What was drawn with a drawing tool.</summary>
-/// <param name="Cells">The cells or places drawn over, in order; empty for rooms alone and on a picture.</param>
+/// <param name="Cells">The cells or places drawn over, in order; empty for rooms alone and on a picture. For a <see cref="MapDrawShape.Frame"/>, two opposite corners.</param>
 /// <param name="Rooms">The rooms chosen or passed, in order.</param>
 /// <param name="Point">On a picture, where a new room goes, or the middle of what is pasted; null when a drag that digs ended on a room.</param>
 /// <param name="Add">Shift was held: rooms are added to those chosen.</param>

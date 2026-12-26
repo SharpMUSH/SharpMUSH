@@ -353,6 +353,16 @@
 	gap: var(--space-3);
 }
 
+/* The special buildings of a town, as many beside each other as fit. */
+.map-builder-section ::deep .map-make-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
 /* A palette's own editor. */
 .map-builder-section ::deep .map-palette {
 	flex: 1;

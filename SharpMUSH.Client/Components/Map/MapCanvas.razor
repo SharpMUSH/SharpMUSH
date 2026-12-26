@@ -730,7 +730,7 @@
     protected override void OnParametersSet()
     {
         // Most of what the page changes, such as a tool or the place chosen, leaves the drawing as it was.
-        var from = new DrawnFrom(Layout, Level, Cells, Pictures, Explored, InSight, Route, Editing, Joining, Draw is { Digs: true });
+        var from = new DrawnFrom(Layout, Level, Cells, Pictures, Explored, InSight, Route, Editing, Joining, Draw is { Digs: true }, Layout.Space is null ? Area : null);
         if (from != _drawnFrom)
         {
             _drawnFrom = from;
@@ -757,7 +757,7 @@
 
     /// <summary>What <see cref="Arrange"/> works from.</summary>
     private sealed record DrawnFrom(MapLayout? Layout, int Level, MapCellsDto? Cells, MapPicturesDto? Pictures, MapExploredDto? Explored, IReadOnlySet<(int X, int Y)>? InSight,
-        IReadOnlyList<MapStepDto>? Route, bool Editing, bool Joining, bool Digging);
+        IReadOnlyList<MapStepDto>? Route, bool Editing, bool Joining, bool Digging, LandArea? Area);
 
     private DrawnFrom? _drawnFrom;
 
@@ -874,6 +874,12 @@
         {
             bounds = (Math.Min(bounds.Left, _empty.Min(c => c.X) * MapLayout.Cell), Math.Min(bounds.Top, _empty.Min(c => -(c.Y + 1)) * MapLayout.Cell),
                 Math.Max(bounds.Right, (_empty.Max(c => c.X) + 1) * MapLayout.Cell), Math.Max(bounds.Bottom, -_empty.Min(c => c.Y) * MapLayout.Cell));
+        }
+        if (Area is { Width: > 0, Height: > 0 } area && Layout.Space is null)
+        {
+            // An area may reach past the rooms there are.
+            var (left, top, width, height) = AreaBox(area);
+            bounds = (Math.Min(bounds.Left, left), Math.Min(bounds.Top, top), Math.Max(bounds.Right, left + width), Math.Max(bounds.Bottom, top + height));
         }
         if (Editing && Layout.Space is null && !Layout.IsGraph && Draw is { Digs: true })
         {

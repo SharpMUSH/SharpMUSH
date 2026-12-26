@@ -12405,4 +12405,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>Locuri decupate: {0}. Copia nu include camerele care stau pe ele, cheile ușilor încuiate și ce setează doar softcode-ul.</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>Creare</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>Creează un oraș sau o clădire</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>Sapă camerele unui oraș cu străzi, magazine și case sau camerele unei singure clădiri. Camerele noi se leagă de camerele de lângă zonă. Harta se schimbă doar când aplicați planul.</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>Celule: {0}</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>Zona are {0} celule. Poate avea cel mult {1} celule și cel mult {2} într-o direcție. Alegeți o zonă mai mică.</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>Un oraș are nevoie de cel puțin {0} celule în fiecare direcție. Alegeți o zonă mai mare.</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>O clădire cu această zonă și {0} niveluri ar putea avea {1} camere. Se pot crea cel mult {2} camere odată. Alegeți mai puține niveluri sau o zonă mai mică.</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>Oraș</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>Clădire</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>Străzi</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>Intersecție</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>Cvartale regulate</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>Șerpuite</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>Stradă circulară</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>Numele străzilor</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>Separate prin virgule. Strada principală primește primul nume.</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>Strada Mare, Strada Pieței, Strada Bisericii, Strada Morii, Strada Podului, Strada Fântânii, Strada Tăbăcarilor, Strada Grădinii</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>Clădiri speciale, câte una din fiecare</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>Magazine</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>Case</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>Tipul clădirii</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>Niveluri</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>Cu pivniță</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>Aceeași sămânță și aceleași setări creează mereu aceleași camere.</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>Creează orașul</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>Creează clădirea</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>În plan: camere {0}, ieșiri {1}. Dacă schimbați zona sau o setare, sunt create din nou.</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>Nicio ieșire din celelalte camere ale hărții nu duce la ele, pentru că zona nu este lângă o cameră pe care o puteți modifica.</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>Nu s-a creat nimic: acolo unde ar începe sunt deja camere. Alegeți altă zonă.</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>Piața Centrală</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>Stradă</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>Intrare</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>Coridor</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>Scară</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>Cameră</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>Primărie</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>Hol</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>Han</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>Templu</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>Fierărie</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>Bibliotecă</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>Grajd</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>Cazarmă</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>Turn</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>Castel</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>Magazin</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>Casă</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>Bucătărie</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>Dormitor</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>Baie</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>Pivniță</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>Celulă</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>Închisoare</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>Altă clădire</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Desenează zona pe hartă</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Trageți peste zona de pe hartă.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Păstrează și creează altele</value>
+  </data>
 </root>
