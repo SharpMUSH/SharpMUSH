@@ -429,8 +429,9 @@ public class RoomPlanTests
 		await Assert.That(thin.At(2, 0).Type).IsEqualTo("mountain").Because("a way east goes through an opening");
 	}
 
-	private static async Task<TileSet> HouseAsync() => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+	private static async Task<TileSet> HouseAsync(string? stands = null) => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
 		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
+		.Replace("t/trees.png, variants: 2, frames: 2 }", stands is null ? "t/trees.png, variants: 2, frames: 2 }" : "t/trees.png, variants: 2, frames: 2, stands: " + stands + " }")
 		.Replace("around: [water, grass]", "around: [water, grass], door: house, side_door: trees, front_door: trees, windows: [house]"));
 
 	/// <summary>The pictures on the places of a plan that have one, by place.</summary>
@@ -583,6 +584,23 @@ public class RoomPlanTests
 				.Because("nothing covers the middle of the room or the way out to the east");
 			await Assert.That(pieces.Any(piece => pieces.Any(other => other.X == piece.X && other.Y == piece.Y + 1))).IsFalse();
 			await Assert.That(plan.Cleared(-1, -1)).IsTrue().Because("the ground adds no furniture of its own");
+		}
+	}
+
+	[Test]
+	[Arguments("wall")]
+	[Arguments("apart")]
+	public async Task ARoomKeepsSpaceForPeopleWithTwoPiecesOfFurniture(string stands)
+	{
+		var set = await HouseAsync(stands);
+		for (var seed = 0; seed < 20; seed++)
+		{
+			var pieces = Places(Plan(set, Map([(0, 0, 0, "den"), (0, 1, 0, null)], (0, 1)), seed: seed))
+				.Where(place => place.Tile is not null && Math.Abs(place.X) <= 1 && Math.Abs(place.Y) <= 1 && TilePictureName.Read(place.Tile)!.Picture == "trees").ToList();
+
+			await Assert.That(pieces.Count).IsEqualTo(2);
+			await Assert.That(pieces.Any(piece => (piece.X, piece.Y) is (0, _))).IsFalse().Because("the middle and the way to the door stay clear");
+			if (stands == "wall") await Assert.That(pieces.All(piece => piece.Y == 1)).IsTrue();
 		}
 	}
 

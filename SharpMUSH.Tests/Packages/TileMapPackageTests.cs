@@ -59,6 +59,8 @@ public class TileMapPackageTests
 	[Arguments("t/rock.png", "../rock.png", "'../rock.png' is not a picture in the package")]
 	[Arguments("chance: 0.8", "chance: 8", "'8' is not a chance: a number from 0 to 1, such as 0.25.")]
 	[Arguments("chance: 0.8", "kinds: 3", "2 variants cannot be shared equally between 3 kinds.")]
+	[Arguments("chance: 0.8", "stands: middle", "'stands' can be 'wall' or 'apart', not 'middle'.")]
+	[Arguments("chance: 0.8", "group: true, stands: wall", "'stands' is for a picture on one place, not for one with 'group' or 'landmark'.")]
 	[Arguments("chance: 0.8", "clump: { size: 0 }", "'0' is not a whole number from 1 to 32.")]
 	[Arguments("patch: { tiles: t/flowers.png, size: 4, chance: 0.3 }", "scatter: [ { file: t/blooms.png, variants: 2, count: 17 } ]", "'17' is not a whole number from 1 to 16.")]
 	[Arguments("patch: { tiles: t/flowers.png, size: 4, chance: 0.3 }", "scatter: [ { variants: 2 } ]", "scatter[0].file: A picture is needed here.")]
