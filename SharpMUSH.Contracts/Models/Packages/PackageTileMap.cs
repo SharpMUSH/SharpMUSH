@@ -421,6 +421,12 @@ public sealed record TileCoverSpec(string File)
 	/// </summary>
 	public string? DepthFile { get; init; }
 
+	/// <summary>
+	/// For a picture of a building seen from the south, how high its front wall is, in tiles (<c>roof:</c>, format 1.34). The rest of the picture is its roof, with
+	/// a ridge along the middle, and what is above the roof is a chimney. The 3D view makes a solid building of it. 0 for any other picture.
+	/// </summary>
+	public double Roof { get; init; }
+
 	/// <summary>Its lamps, lit at night: each across and down from its bottom middle, and how far the light reaches, in pixels.</summary>
 	public IReadOnlyList<TileLight> Light { get; init; } = [];
 

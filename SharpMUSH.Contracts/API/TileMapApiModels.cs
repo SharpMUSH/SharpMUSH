@@ -191,10 +191,29 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 	public IReadOnlyList<IReadOnlyList<int>>? Slices { get; init; }
 
 	/// <summary>
-	/// For a picture that buildings are put together from, how many pixels above the ground the roof begins: what is lower is the front wall.
-	/// A view from any side makes a solid building of them, and takes the whole picture instead of the slices. Null for any other picture.
+	/// How the 3D view makes a solid building of the picture, which then has no slices; null for one that is not a building with a roof.
 	/// </summary>
-	public int? Eaves { get; init; }
+	public MapRoofCutDto? Roof { get; init; }
+}
+
+/// <summary>How the 3D view makes a solid building of a picture: one with a roof, or one of the pieces that the buildings of rooms are put together from. The numbers are pixels of the picture.</summary>
+/// <param name="Eaves">How high above the ground the roof begins. What is lower is the front wall.</param>
+/// <param name="Deep">How many rows of roof are above the eaves, which is how much ground it is over from south to north.</param>
+/// <param name="Side">
+/// The part of a front wall that the walls no picture shows are drawn like: three numbers, its left and top on the sheet and its width, for each variant, or
+/// for all alike. It is as high as the eaves.
+/// </param>
+/// <param name="Inset">How far the walls at the two ends are from the edges of the roof.</param>
+public sealed record MapRoofCutDto(int Eaves, int Deep, IReadOnlyList<int> Side, int Inset)
+{
+	/// <summary>Whether the picture is a building of its own, with a ridge along the middle of its roof. Otherwise the <see cref="MapBuildingDto.Roofs"/> say where the ridge is.</summary>
+	public bool Whole { get; init; }
+
+	/// <summary>
+	/// The chimney that stands on the ridge, for each variant: four numbers for each part of it that is equally wide all the way down, from the top. They
+	/// are its left, top, width and height in the picture. Null for a picture without one.
+	/// </summary>
+	public IReadOnlyList<IReadOnlyList<int>>? Chimney { get; init; }
 }
 
 /// <summary>A building on a map of rooms: rooms indoors that exits join.</summary>
@@ -204,6 +223,12 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 /// <param name="Box">Where it is: left, top, right and bottom, in pixels east and south of the corner of picture 0, 0.</param>
 public sealed record MapBuildingDto(string Entrance, IReadOnlyList<string> Rooms, bool Open, IReadOnlyList<int> Box)
 {
+	/// <summary>
+	/// The roofs over it, one for each rectangle it is made up of: five numbers for each, its left, top, right and bottom, and how far south its ridge is.
+	/// They are in the same pixels as <see cref="Box"/>. Empty while it is open.
+	/// </summary>
+	public IReadOnlyList<int> Roofs { get; init; } = [];
+
 	/// <summary>What stands for every building where a request names rooms to open.</summary>
 	public const string All = "all";
 }

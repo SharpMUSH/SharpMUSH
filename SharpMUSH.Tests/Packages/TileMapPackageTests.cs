@@ -174,6 +174,8 @@ public class TileMapPackageTests
 		await Assert.That((floating.Casts, floating.Float, floating.Depth, floating.DepthFile)).IsEqualTo((false, 1.25, 0, "t/trees-depth.png"));
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "depth: ../a.png")).Single()).Contains("'../a.png' is not a picture in the package");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "depth: 40")).Single()).Contains("'40' is not a number from 0 to 3.");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "roof: 40")).Single()).Contains("'40' is not a number from 0 to 6.");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "roof: 1.5, depth: 1")).Single()).Contains("A picture with a 'roof' has no 'depth'.");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "shadow: 5")).Single()).Contains("use 'float' with a number of tiles");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "float: 9")).Single()).Contains("'9' is not a number from 0 to 4.");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "shadow: cast, float: 1")).Single()).Contains("can't be used together");

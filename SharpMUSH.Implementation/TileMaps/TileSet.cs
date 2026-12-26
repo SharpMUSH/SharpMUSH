@@ -319,7 +319,7 @@ public sealed partial class TileSet
 			set.Reach = ReachOf(set);
 			set.Open = set.OpenLayer();
 			Colours(set);
-			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded, set.Eaves());
+			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded, set.Roofs());
 			set.SkySheet = new(set.Sky, _side, set.Shaded);
 			return set;
 		}
@@ -403,7 +403,9 @@ public sealed partial class TileSet
 				return back;
 			}
 
-			return cover.Depth <= 0 ? null : Walls(art, art.Width / cover.Variants, art.Height / cover.Frames, (int)Math.Round(cover.Depth * _side));
+			// What is above the walls of a building is its roof, which is as deep as it is high in the picture.
+			var deep = (int)Math.Round((cover.Roof > 0 ? (double)art.Height / cover.Frames / _side - cover.Roof : cover.Depth) * _side);
+			return deep <= 0 ? null : Walls(art, art.Width / cover.Variants, art.Height / cover.Frames, deep);
 		}
 
 		/// <summary>

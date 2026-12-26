@@ -41,14 +41,14 @@ public sealed class TileSheet
 	private readonly int _width, _height;
 
 	/// <param name="shade">Takes a pixel and gives the darker pixel used in shadow.</param>
-	/// <param name="eaves">How many pixels above the ground the roof begins, for the pictures that buildings are put together from. Each of those is on the sheet in one piece too.</param>
-	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, IReadOnlyDictionary<TileSet.Cover, int>? eaves = null)
+	/// <param name="roofs">The pictures that are drawn as solid buildings. Each is on the sheet in one piece.</param>
+	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, IReadOnlyDictionary<TileSet.Cover, TileSet.Roofed>? roofs = null)
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
-		var cuts = _covers.Select(cover => (Cover: cover, Slices: cover.Back is null ? null
+		var cuts = _covers.Select(cover => (Cover: cover, Slices: cover.Back is null || roofs?.ContainsKey(cover) == true ? null
 			: Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade)).ToList())).ToList();
-		var whole = cuts.Select(cut => cut.Slices is null || eaves?.ContainsKey(cut.Cover) == true ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
+		var whole = cuts.Select(cut => cut.Slices is null ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
 		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
 		_width = 256;
 		while (_width < _pieces.Select(piece => piece.Width).DefaultIfEmpty(0).Max()) _width *= 2;
@@ -58,8 +58,16 @@ public sealed class TileSheet
 		{
 			Slices = cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
-			Eaves = eaves is not null && eaves.TryGetValue(cut.Cover, out var up) ? up : null,
+			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
 		})];
+
+		MapRoofCutDto Solid(TileSet.Roofed roof)
+		{
+			var (front, tile) = (whole[_covers.IndexOf(roof.Front)]!, Math.Min(side, roof.Front.Width) - roof.Inset);
+			IReadOnlyList<int> plain = roof.Plain >= 0 ? [front.Left + roof.Plain * roof.Front.Width, front.Top + roof.Front.Height - roof.Eaves, roof.Front.Width]
+				: [.. Enumerable.Range(0, roof.Front.Spec.Variants).SelectMany(variant => (int[])[front.Left + variant * roof.Front.Width + roof.Inset, front.Top + roof.Front.Height - roof.Eaves, tile])];
+			return new(roof.Eaves, roof.Deep, plain, roof.Inset) { Whole = roof.Plain < 0, Chimney = roof.Chimney };
+		}
 	}
 
 	/// <summary>Arranges the pieces in rows, tallest first, and returns the height of the sheet.</summary>

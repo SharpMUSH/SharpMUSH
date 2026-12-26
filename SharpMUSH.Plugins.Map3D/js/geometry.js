@@ -151,53 +151,103 @@ export function framed(points, middle, { right, up, ahead }, [tall, wide], [west
 	return { target, far };
 }
 
-/** The sides of a solid building, each with the way its pictures go to the right and up. */
+/** The sides of a solid building: the way its pictures go to the right and up on each, and how light it is. */
 export const SIDES = {
-	roof: { right: [1, 0, 0], up: [0, 0, -1] },
-	south: { right: [1, 0, 0], up: [0, 1, 0] },
-	north: { right: [-1, 0, 0], up: [0, 1, 0] },
-	east: { right: [0, 0, -1], up: [0, 1, 0] },
-	west: { right: [0, 0, 1], up: [0, 1, 0] },
+	roof: { right: [1, 0, 0], up: [0, 0, -1], shade: 1 },
+	south: { right: [1, 0, 0], up: [0, 1, 0], shade: 1 },
+	north: { right: [-1, 0, 0], up: [0, 1, 0], shade: 0.74 },
+	east: { right: [0, 0, -1], up: [0, 1, 0], shade: 0.8 },
+	west: { right: [0, 0, 1], up: [0, 1, 0], shade: 0.9 },
 };
 
+/** How far a roof goes up for each pixel towards its ridge, and how many pixels it reaches past the walls in front and behind for each pixel of them. */
+const PITCH = 0.5, OVER = 0.07;
+
+/** How much of a wall from its top is repeated under the end of a roof: below that it has the stones it stands on. */
+const REPEATED = 0.75;
+
 /**
- * The solid buildings among what stands on a level, for a view that turns: the roof lies flat over the walls, a chimney stands on it, and the sides that the pictures do not show
- * have the plain part of the front wall. All in pixels.
- * @param {object[]} cuts The pictures; one that is part of a building has `eaves`, how high above the ground its roof begins.
+ * The solid buildings among what stands on a level. Two halves of a roof slope up from the walls to a ridge, a chimney stands on the ridge, and the
+ * walls that the pictures do not show are like the plain part of the front wall, up to the roof at both ends. All in pixels.
+ * @param {object[]} cuts The pictures; one that is a building, or a piece of one, has a `roof`.
  * @param {number[]} things Five numbers for each thing: its picture, its variant, the point it stands on, and its light.
- * @returns {object[]} Parts, each with its side, the point its bottom middle is at (`x`, `up`, `z`), its light, and its part of the sheet.
+ * @param {number[]} roofs Five numbers for each roof that is put together from pieces: its left, top, right and bottom, and how far south its ridge is.
+ * @returns {{ parts: object[], chimneys: object[] }} The parts, each with its side, the point its bottom middle is at (`x`, `up`, `z`), its size (`w`,
+ * `h`), how much higher the far side of a slope is (`tilt`), how high its left and right edges are for one that a roof cuts off (`cut`), its light, and
+ * its part of the sheet. And the chimneys: the picture each is in (`x`, `z`, `wide`), and the middle of its top (`at`).
  */
-export function solid(cuts, things) {
-	const parts = [], at = new Map(), key = (x, z) => `${x},${z}`;
+export function solid(cuts, things, roofs) {
+	const parts = [], chimneys = [], at = new Map(), key = (x, z) => `${x},${z}`;
+	const blocks = Array.from({ length: roofs.length / 5 }, (_, i) => roofs.slice(5 * i, 5 * i + 5)).map(([left, top, right, bottom, ridge]) => ({ left, top, right, bottom, ridge }));
 	for (let i = 0; i < things.length; i += 5) {
 		const [number, variant, x, z, light] = things.slice(i, i + 5), cut = cuts[number];
-		if (cut.eaves == null) continue;
-		at.set(key(x, z), { cut, variant, x, z, light });
+		if (!cut.roof) continue;
+		const { deep, whole } = cut.roof, middle = z - deep / 2;
+		if (whole) build({ cut, variant, x, z, light, roof: { top: z - deep, bottom: z, ridge: middle } }, () => null);
+		else at.set(key(x, z), { cut, variant, x, z, light, roof: blocks.find(({ left, top, right, bottom }) => x > left && x < right && middle > top && middle < bottom) });
 	}
-	// The front wall of a column is its southernmost piece, and a wall with three variants or more is plain between its two ends.
-	const front = piece => {
-		let south = piece;
-		for (let next = piece; next; next = at.get(key(next.x, next.z + next.cut.width))) south = next;
-		return south;
-	};
-	const plain = piece => {
-		const wall = front(piece);
-		for (const way of [-1, 1]) for (let one = wall; one; one = at.get(key(one.x + way * one.cut.width, one.z))) if ((one.cut.slices?.length ?? 0) > 2) return one.cut;
-		return wall.cut;
-	};
-	for (const piece of at.values()) {
-		const { cut, variant, x, z, light } = piece, { eaves, width, height } = cut, left = cut.left + variant * width;
-		const add = (side, px, up, pz, from, top, tall) => parts.push({ side, x: px, up, z: pz, light, left: from, top, width, height: tall, frames: cut.frames, each: height });
-		// What stands up from a roof, a chimney, has the rows of its picture above one tile. The roof under it is that of the piece beside it.
-		const rise = height - eaves - width, beside = rise > 0 && [-1, 1].map(way => at.get(key(x + way * width, z))).find(one => one && one.cut.height === eaves + width);
-		if (beside) {
-			add('roof', x, eaves, z, beside.cut.left + beside.variant * width, beside.cut.top, width);
-			for (const side of ['south', 'north', 'east', 'west']) add(side, x, eaves, z - width / 2, left, cut.top, rise);
-		} else add('roof', x, eaves, z, left, cut.top + Math.max(0, rise), height - eaves - Math.max(0, rise));
-		if (!at.has(key(x, z + width))) add('south', x, 0, z, left, cut.top + height - eaves, eaves);
-		const sides = [['north', x, z - width, x, z - width], ['west', x - width / 2, z - width / 2, x - width, z], ['east', x + width / 2, z - width / 2, x + width, z]].filter(([, , , bx, bz]) => !at.has(key(bx, bz)));
-		const wall = sides.length > 0 && plain(piece);
-		for (const [side, px, pz] of sides) add(side, px, 0, pz, wall.left + Math.min(2, (wall.slices?.length ?? 1) - 1) * width, wall.top + wall.height - eaves, eaves);
+	for (const piece of at.values()) if (piece.roof) build(piece, (across, back) => at.get(key(piece.x + across * piece.cut.width, piece.z - back * piece.cut.roof.deep)));
+	return { parts, chimneys };
+
+	/** Adds a building, or a piece of one. `beside` gives the piece so many to the east and to the north of it. */
+	function build(piece, beside) {
+		const { cut, variant, x, z, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney } = cut.roof;
+		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), over = OVER * eaves;
+		const add = (side, part, from) => parts.push({ side, light, tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
+		const high = far => eaves + PITCH * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
+		// The ridge divides the piece it is over. What is under a chimney is the ridge beside it, not one with the end of the roof on it.
+		const halves = roof.ridge > back && roof.ridge < z ? [[back, roof.ridge], [roof.ridge, z]] : [[back, z]];
+		const near = chimney && [-1, 1].map(way => beside(way, 0)).filter(one => one && !one.cut.roof.chimney && one.roof === roof);
+		const tiled = near?.find(one => one.x > roof.left + width && one.x < roof.right - width) ?? near?.[0] ?? piece;
+		const covering = tiled.cut.left + tiled.variant * width, highest = tiled.cut.top + tiled.cut.height - eaves - deep;
+		// A building of one picture has its chimney painted over the roof, which there is as it is to the west of it.
+		const [hidden, , broad] = tiled === piece && chimney?.[variant].slice(-4) || [];
+		const strips = broad ? [[0, hidden, 0], [hidden, broad, Math.max(0, hidden - broad)], [hidden + broad, width - hidden - broad, hidden + broad]] : [[0, width, 0]];
+		for (const [far, close] of halves) {
+			const [first, last] = [far - (far === roof.top && !behind ? over : 0), close + (close === roof.bottom && !before ? over : 0)];
+			for (const [left, wide, from] of strips)
+				add('roof', { x: x - width / 2 + left + wide / 2, up: high(last), z: last, w: wide, h: last - first, tilt: high(first) - high(last) }, { left: covering + from, width: wide, top: highest + far - back, height: close - far });
+		}
+		if (chimney?.[variant].length > 0) stack(chimney[variant]);
+		if (!before) add('south', { x, up: 0, z, w: width, h: eaves }, { left: cut.left + variant * width, width, top: cut.top + cut.height - eaves, height: eaves });
+
+		// The other walls repeat one part of the front wall, from their corner on.
+		const plain = cut.roof.side.length > 3 ? cut.roof.side.slice(3 * variant, 3 * variant + 3) : cut.roof.side, [left, top, wide] = plain;
+		const [west, east] = [-1, 1].map(way => ({ way, next: beside(way, 0) })).map(({ way, next }) => ({ way, next, in: next ? 0 : inset }));
+		if (!behind) for (const [from, to] of lengths(x - width / 2 + west.in, x + width / 2 - east.in))
+			add('north', { x: (from + to) / 2, up: 0, z: back, w: to - from, h: eaves }, { left, width: to - from, top, height: eaves });
+		for (const { way, next, in: inside } of [west, east]) {
+			if (next?.roof === roof) continue;
+			const side = way < 0 ? 'west' : 'east', edge = x + way * (width / 2 - inside), row = REPEATED * eaves;
+			for (const [from, to] of lengths(back, z)) {
+				if (!next) add(side, { x: edge, up: 0, z: (from + to) / 2, w: to - from, h: eaves }, { left, width: to - from, top, height: eaves });
+				for (const [first, last] of from < roof.ridge && to > roof.ridge ? [[from, roof.ridge], [roof.ridge, to]] : [[from, to]])
+					for (let up = eaves; up < Math.max(high(first), high(last)); up += row) {
+						const ends = [high(first) - up, high(last) - up];
+						add(side, { x: edge, up, z: (first + last) / 2, w: last - first, h: row, cut: way < 0 ? ends : ends.reverse() },
+							{ left: left + (way < 0 ? first - from : to - last), width: last - first, top, height: row });
+					}
+			}
+		}
+
+		function lengths(from, to) {
+			const all = [];
+			for (let start = from; start < to; start += wide) all.push([start, Math.min(to, start + wide)]);
+			return all;
+		}
+
+		// A chimney is as deep as it is wide, and goes so far into the roof that no part of its foot is over it.
+		function stack(boxes) {
+			const [, lowest, broad, last] = boxes.slice(-4), foot = high(roof.ridge) - PITCH * broad / 2;
+			for (let i = 0; i < boxes.length; i += 4) {
+				const [from, down, across, tall] = boxes.slice(i, i + 4), middle = x - width / 2 + from + across / 2, up = foot + lowest + last - down - tall;
+				const part = { left: cut.left + variant * width + from, width: across, top: cut.top + down, height: tall };
+				for (const [side, dx, dz] of [['south', 0, 1], ['north', 0, -1], ['east', 1, 0], ['west', -1, 0]])
+					add(side, { x: middle + dx * across / 2, up, z: roof.ridge + dz * across / 2, w: across, h: tall }, part);
+				if (i > 0) continue;
+				add('roof', { x: middle, up: up + tall, z: roof.ridge + across / 2, w: across, h: across }, part);
+				chimneys.push({ x, z, wide: width, at: [middle, roof.ridge, up + tall] });
+			}
+		}
 	}
-	return parts;
 }

@@ -212,7 +212,7 @@ class Map3D {
 			}),
 			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
 			things: standing ? this.standing(given) : [],
-			solid: standing ? this.solid(given) : null,
+			solid: standing ? this.solid(given, over) : [],
 			air: sky ? { sheet: dyer.sheet(sky), cloth: null } : null,
 			over,
 			// Ground past the places, as far as it goes: the pictures are empty outside it.
@@ -246,12 +246,13 @@ class Map3D {
 
 	/**
 	 * The objects of a level, as the numbers the shader reads, in cells: the position on the ground, the lamps and first frame, the size, the part of the
-	 * sheet, and the part's distance to the right, above the ground and back. A building with a depth gives one entry for each of its slices.
+	 * sheet, and the part's distance to the right, above the ground and back. One with a depth gives one entry for each of its slices. The pictures that buildings are put together from are not among them.
 	 */
 	standing({ standing: { cuts, things }, x, y, across, down }) {
 		const made = [];
 		for (let i = 0; i < things.length; i += 5) {
 			const cut = cuts[things[i]];
+			if (cut.roof) continue;
 			const foot = [(x + things[i + 2] * across) / UNIT, 0, (y + things[i + 3] * down) / UNIT, (things[i + 4] >> 2) + 8 * (things[i + 4] & 3)];
 			const slices = cut.slices?.[things[i + 1]] ?? [cut.left + things[i + 1] * cut.width, cut.top, cut.width, cut.height, 0, 0, 0];
 			for (let j = 0; j < slices.length; j += 7) {
@@ -263,19 +264,30 @@ class Map3D {
 		return made;
 	}
 
-	/** What stands on a level when the view turns: its buildings, by the side they face, and everything that is not part of one. Null without such buildings. */
-	solid({ standing: { cuts, things }, x, y, across, down }) {
-		const parts = solid(cuts, things);
-		if (parts.length === 0) return null;
-		const other = things.filter((_, at) => cuts[things[at - at % 5]].eaves == null);
-		return {
-			other: this.standing({ standing: { cuts, things: other }, x, y, across, down }),
-			sides: Object.entries(SIDES).map(([side, ways]) => ({
-				...ways, made: null, parts: parts.filter(part => part.side === side).flatMap(part => [
-					(x + part.x * across) / UNIT, part.up * down / UNIT, (y + part.z * down) / UNIT, (part.light >> 2) + 8 * (part.light & 3),
-					part.width * across / UNIT, part.height * down / UNIT, part.frames, part.each, part.left, part.top, part.width, part.height, 0, 0, 0]),
-			})),
-		};
+	/**
+	 * Gives smoke its size in cells, and lets that of a solid building rise from the top of its chimney. A puff is twelve numbers: where its foot is, how high
+	 * it starts and how far it rises, its colour and strength, how wide it gets, and three about how it moves. The heights and the width are in tiles.
+	 */
+	smoking(plumes, tile, chimneys) {
+		for (let i = 0; i < plumes.length; i += 12) {
+			for (const part of [2, 3, 8]) plumes[i + part] *= tile;
+			const from = chimneys.find(({ left, right, z }) => plumes[i] >= left && plumes[i] <= right && Math.abs(plumes[i + 1] - z) < 0.01);
+			if (from) plumes.set(from.at, i);
+		}
+	}
+
+	/** The solid buildings of a level, by the side of them their parts are on, as the numbers the shader reads. The last three are the edges that a roof cuts off and the tilt. */
+	solid({ standing: { cuts, things }, roofs, cellTiles, x, y, across, down }, over) {
+		const { parts, chimneys } = solid(cuts, things, roofs ?? []);
+		if (over?.plumes.length > 0) this.smoking(over.plumes, 1 / cellTiles, over.plumes, chimneys.map(({ x: middle, z, wide, at }) => ({
+			left: (x + (middle - wide / 2) * across) / UNIT, right: (x + (middle + wide / 2) * across) / UNIT, z: (y + z * down) / UNIT, at: [(x + at[0] * across) / UNIT, (y + at[1] * down) / UNIT, at[2] * down / UNIT],
+		})));
+		return Object.entries(SIDES).map(([side, ways]) => ({
+			...ways, made: null, parts: parts.filter(part => part.side === side).flatMap(part => [
+				(x + part.x * across) / UNIT, part.up * down / UNIT, (y + part.z * down) / UNIT, (part.light >> 2) + 8 * (part.light & 3),
+				part.w * across / UNIT, part.h * down / UNIT, part.frames, part.each, part.left, part.top, part.width, part.height,
+				...(part.cut ?? [0, 0]).map(high => high * down / UNIT), part.tilt * down / UNIT]),
+		})).filter(({ parts }) => parts.length > 0);
 	}
 
 	async bitmap(address) {
@@ -350,7 +362,7 @@ class Map3D {
 		if (!dyer) return;
 		for (const { sheet, cloth, lit } of tiles.pictures) for (const one of [sheet, cloth, lit]) if (one) dyer.free(one);
 		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? [], tiles.air?.sheet, tiles.air?.cloth]) if (one) dyer.free(one);
-		for (const { made } of tiles.solid?.sides ?? []) if (made) (this.gl.deleteVertexArray(made.array), this.gl.deleteBuffer(made.buffer));
+		for (const { made } of tiles.solid) if (made) (this.gl.deleteVertexArray(made.array), this.gl.deleteBuffer(made.buffer));
 		tiles.field?.free();
 		tiles.falling?.free();
 	}
@@ -1279,28 +1291,20 @@ class Map3D {
 	renderStanding(level, m, alpha) {
 		const { gl } = this, { tiles } = level, { yaw } = this.camera;
 		if (!tiles.standing?.cloths) return;
-		// Seen from the south the pictures of a building stand as they are drawn. A view that turns has solid buildings.
-		const turns = tiles.solid && !this.slanted;
-		if (turns) this.renderSolid(level, m, alpha);
-		if (level.sorted === null || level.turns !== turns || Math.abs(level.sorted - yaw) > 0.02) {
-			[level.sorted, level.turns] = [yaw, turns];
+		for (const side of tiles.solid) {
+			side.made ??= instances(gl, this.shapes.flat, side.parts, null, 3);
+			this.sprites(level, m, alpha, tiles.standing.cloths, side.made, side);
+		}
+		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
+			level.sorted = yaw;
 			const [ax, , az] = this.away(), far = thing => thing[0] * ax + thing[2] * az + thing[14];
-			level.things = instances(gl, this.shapes.flat, (turns ? tiles.solid.other : tiles.things).toSorted((a, b) => far(b) - far(a)).flat(), level.things, 3);
+			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things, 3);
 		}
 		this.sprites(level, m, alpha, tiles.standing.cloths, level.things);
 	}
 
-	/** The buildings of rooms, as solid ones. */
-	renderSolid(level, m, alpha) {
-		const { solid: { sides }, standing } = level.tiles;
-		for (const side of sides) {
-			side.made ??= instances(this.gl, this.shapes.flat, side.parts, null, 3);
-			this.sprites(level, m, alpha, standing.cloths, side.made, side);
-		}
-	}
-
-	/** Pictures cut from a sheet, dark and lit, that face the camera unless their ways to the right and up are given. */
-	sprites({ index, tiles }, m, alpha, cloths, many, { right, up } = { right: this.axes().right, up: this.lean() }) {
+	/** Pictures cut from a sheet, dark and lit, that face the camera, or are on the side of the buildings that is given. */
+	sprites({ index, tiles }, m, alpha, cloths, many, side = null) {
 		const { gl } = this, p = this.use('sprite', m);
 		this.airOf(p, tiles);
 		gl.uniform1f(p.y, this.height(index));
@@ -1308,9 +1312,15 @@ class Map3D {
 		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
 		gl.uniform1f(p.frame, tiles.step.first % 4);
 		gl.uniform1f(p.melt, tiles.step.melt);
+		const { right, up, shade } = side ?? { right: this.axes().right, up: this.lean(), shade: 1 };
 		gl.uniform3fv(p.right, right);
 		gl.uniform3fv(p.up, up);
 		gl.uniform3fv(p.back, this.away());
+		gl.uniform3fv(p.ahead, this.axes().ahead);
+		gl.uniform1f(p.solid, side ? 1 : 0);
+		gl.uniform1f(p.shade, shade);
+		// How far along the view a picture that leans is from where it would be upright. From straight above that is no end.
+		gl.uniform1f(p.nearer, Math.min(2, Math.sin(Math.min(this.camera.pitch, LEAN)) / Math.cos(this.camera.pitch)));
 		gl.uniform1i(p.picture, 0);
 		gl.uniform1i(p.lit, 1);
 		cloths.forEach((cloth, unit) => {

@@ -629,6 +629,7 @@ public class RoomPlanTests
 
 		await Assert.That(plan.Buildings.Select(building => building.Open).ToArray()).IsEquivalentTo([true, false]);
 		await Assert.That(Raised(plan, plan.Buildings[0])).IsEmpty();
+		await Assert.That(plan.Buildings[0].Roofs).IsEmpty();
 		await Assert.That(Raised(plan, plan.Buildings[1])).IsNotEmpty();
 	}
 
@@ -690,12 +691,44 @@ public class RoomPlanTests
 	}
 
 	[Test]
-	public async Task ThePicturesOfABuildingSayWhereItsRoofBegins()
+	public async Task ThePicturesOfABuildingSayHowItIsMadeSolid()
 	{
-		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/roof.png,", "t/roof.png, float: 1,"), TileMapFixture.TownPictures);
+		// The left end of the front has two empty columns, and the chimney's picture is 4 rows above its tile of roof: a wide top and a narrower shaft.
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/roof.png,", "t/roof.png, float: 1,").Replace("t/chimney.png", "t/chimney.png, float: 1"), [.. TileMapFixture.TownPictures,
+			("t/front.png", TileMapFixture.Png(64, 32, (_, _) => TileMapFixture.Front, (x, y) => (byte)(x < 2 && y >= 16 ? 0 : 255))),
+			("t/chimney.png", TileMapFixture.Png(16, 20, (_, _) => TileMapFixture.Roof, (x, y) => (byte)(y >= 4 || x is >= 5 and < 11 && (y < 1 || x is >= 6 and < 10) ? 255 : 0)))]);
 
-		await Assert.That(set.Sheet.Cuts.Count(cut => cut.Eaves == set.Side)).IsEqualTo(8);
-		await Assert.That(set.At(8).Sheet.Cuts.Count(cut => cut.Eaves == set.At(8).Side)).IsEqualTo(8);
-		await Assert.That((await TownAsync()).Sheet.Cuts.Any(cut => cut.Eaves is not null)).IsFalse().Because("its roof lies on the ground");
+		var cuts = set.Sheet.Cuts.Where(cut => cut.Roof is not null).ToList();
+		await Assert.That(cuts.Count).IsEqualTo(8);
+		var front = cuts[0];
+		await Assert.That(cuts.All(cut => cut.Roof is { Eaves: 16, Deep: 16, Whole: false, Inset: 2 } && cut.Slices is null)).IsTrue();
+		await Assert.That(cuts.All(cut => cut.Roof!.Side.SequenceEqual([front.Left + 2 * 16, front.Top + 16, 16]))).IsTrue().Because("the other walls are like the plain part of the front");
+		await Assert.That(cuts.Single(cut => cut.Roof!.Chimney is not null).Roof!.Chimney!.Single()).IsEquivalentTo([5, 0, 6, 1, 6, 1, 4, 11]);
+		await Assert.That(set.At(8).Sheet.Cuts.Count(cut => cut.Roof?.Eaves == set.At(8).Side)).IsEqualTo(8);
+		await Assert.That((await TownAsync()).Sheet.Cuts.Any(cut => cut.Roof is not null)).IsFalse().Because("its roof lies on the ground");
+	}
+
+	[Test]
+	public async Task APictureOfABuildingSaysHowHighItsWallsAre()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/house.png,", "t/house.png, roof: 1,"), [.. TileMapFixture.TownPictures,
+			("t/house.png", TileMapFixture.Png(16, 40, (_, y) => y >= 24 ? TileMapFixture.House : TileMapFixture.Roof, (x, y) => (byte)((y >= 24 ? x is 0 or 15 : y < 4 && x is < 6 or >= 10) ? 0 : 255)))]);
+
+		var house = set.Sheet.Cuts.Single(cut => cut.Roof is { Whole: true });
+		await Assert.That((house.Roof!.Eaves, house.Roof.Deep, house.Roof.Inset, house.Slices)).IsEqualTo((16, 20, 1, null));
+		await Assert.That(house.Roof.Side).IsEquivalentTo([house.Left + 1, house.Top + 24, 15]);
+		await Assert.That(house.Roof.Chimney!.Single()).IsEquivalentTo([6, 0, 4, 14]);
+	}
+
+	[Test]
+	public async Task ABuildingHasARoofOverEachRectangleItIsMadeUpOf()
+	{
+		// The third room is east of the first, so the northern part of the building is narrower than the southern.
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (1, 1, 0, "inside"), (0, 2, 0, "inside")], (0, 1), (1, 2), (1, 3));
+		var building = Plan(await TownAsync(), map).Buildings.Single();
+
+		await Assert.That(building.Roofs).IsEquivalentTo([new PlanRoof(-2, Cell - 2, Cell + 2, Cell + 2), new PlanRoof(-2, Cell + 3, 2, 2 * Cell + 2)]);
+		await Assert.That(building.Roofs.Select(roof => roof.Ridge).ToArray()).IsEquivalentTo([Cell, Cell + 5]);
+		await Assert.That(building.Places.All(place => building.Roofs.Count(roof => place.X >= roof.Left && place.X <= roof.Right && place.Y >= roof.Bottom && place.Y <= roof.Top) == 1)).IsTrue();
 	}
 }

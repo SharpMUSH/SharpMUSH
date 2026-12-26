@@ -307,6 +307,7 @@ public sealed partial class MapPictureService(
 			[.. street.Cuts, .. inside.Cuts.Select(cut => cut with
 			{
 				Top = cut.Top + under,
+				Roof = cut.Roof is { } roof ? roof with { Side = [.. roof.Side.Select((number, at) => at % 3 == 1 ? number + under : number)] } : null,
 				Slices = cut.Slices?.Select(slices => (IReadOnlyList<int>)[.. slices.Select((number, at) => at % 7 == 1 ? number + under : number)]).ToList(),
 			})],
 			Numbers([.. things, .. furniture.Select(thing => thing with { Cut = thing.Cut + street.Cuts.Count })]));
@@ -325,7 +326,14 @@ public sealed partial class MapPictureService(
 		var half = lattice.Ax / 2;
 		var middles = building.Places.Select(place => lattice.Centre(place.X, place.Y)).ToList();
 		return new(building.Entrance, building.Rooms, building.Open,
-			[middles.Min(at => at.X) - half, middles.Min(at => at.Y) - half, middles.Max(at => at.X) + half, middles.Max(at => at.Y) + half]);
+			[middles.Min(at => at.X) - half, middles.Min(at => at.Y) - half, middles.Max(at => at.X) + half, middles.Max(at => at.Y) + half])
+		{
+			Roofs = [.. building.Roofs.SelectMany(roof =>
+			{
+				var (first, last) = (lattice.Centre(roof.Left, roof.Top), lattice.Centre(roof.Right, roof.Bottom));
+				return (int[])[first.X - half, first.Y - half, last.X + half, last.Y + half, lattice.Centre(roof.Left, roof.Ridge).Y];
+			})],
+		};
 	}
 
 	/// <summary>The rooms of open buildings over part of a map, ready to draw.</summary>

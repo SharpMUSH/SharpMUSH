@@ -42,13 +42,19 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 	IReadOnlyList<string> Types, IReadOnlyList<MapPictureDto> Pictures, MapStandingDto? Standing, MapEffectsDto? Effects, IReadOnlyList<int>? Edge)
 {
 	/// <summary>Whether they draw a map of rooms, with a street for each exit.</summary>
-	public bool Rooms { get; init; }
+	public bool Rooms => CellTiles > 1;
+
+	/// <summary>How many of their tiles there are from one place to the next.</summary>
+	public int CellTiles { get; init; } = 1;
 
 	/// <summary>The colour past the edge of a slanted map, for a set with no sky; null for a sky.</summary>
 	public int? Beyond { get; init; }
 
 	/// <summary>The rooms that roofs hide. The room a building's door leads to stands for the others, and is not among them.</summary>
 	public IReadOnlyList<string> Roofed { get; init; } = [];
+
+	/// <summary>The roofs of the buildings, as <see cref="MapBuildingDto.Roofs"/> has them, one after another.</summary>
+	public IReadOnlyList<int> Roofs { get; init; } = [];
 }
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
@@ -234,9 +240,10 @@ public static class MapDrawing
 	public static DrawnPictures Pictures(MapViewPictures read) => new(read.X, read.Y, read.Across, read.Down, read.Pictures.Side, read.Pictures.Smooth,
 		Palette(read.Pictures), read.Pictures.Types, read.Pictures.Pictures, read.Pictures.Standing, read.Pictures.Effects, read.Pictures.Edge)
 	{
-		Rooms = read.Pictures.CellTiles > 1,
+		CellTiles = read.Pictures.CellTiles,
 		Beyond = read.Pictures.Beyond,
 		Roofed = [.. read.Pictures.Buildings.Where(building => !building.Open).SelectMany(building => building.Rooms.Where(room => room != building.Entrance))],
+		Roofs = [.. read.Pictures.Buildings.SelectMany(building => building.Roofs)],
 	};
 
 	/// <summary>The palette to show the pictures in, for this reader: the one the map asks for, as its night effects change it.</summary>

@@ -78,8 +78,9 @@ public sealed partial class RoomPlan
 	{
 		_streets.ExceptWith(_covered);
 		_taken.UnionWith(_covered);
-		foreach (var building in _buildings)
+		for (var number = 0; number < _buildings.Count; number++)
 		{
+			var building = _buildings[number];
 			foreach (var (x, y) in building.Places)
 			{
 				_yards[(x, y)] = _built;
@@ -91,7 +92,9 @@ public sealed partial class RoomPlan
 			var types = building.Rooms.Select(id => _types.GetValueOrDefault(id)).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 			var spec = _spec.Building.FirstOrDefault(kind => kind.Types.Any(type => types.Contains(type) || types.Any(other => StandardTypes.Of(other) is { } standard && standard == StandardTypes.Of(type))))
 				?? Plain(building);
-			foreach (var (left, bottom, right, top) in Blocks(building.Places)) Roof(building, spec, left, bottom, right, top);
+			var roofs = Blocks(building.Places).Select(block => new PlanRoof(block.Left, block.Bottom, block.Right, block.Top)).ToList();
+			foreach (var roof in roofs) Roof(building, spec, roof);
+			_buildings[number] = building with { Roofs = roofs };
 		}
 	}
 
@@ -123,9 +126,9 @@ public sealed partial class RoomPlan
 	}
 
 	/// <summary>Puts the pictures of <paramref name="spec"/> on the places of one rectangle of a building.</summary>
-	private void Roof(PlanBuilding building, TileBuildingSpec spec, int left, int bottom, int right, int top)
+	private void Roof(PlanBuilding building, TileBuildingSpec spec, PlanRoof roof)
 	{
-		var ridge = bottom + (top - bottom + 1) / 2;
+		var (left, bottom, right, top) = roof;
 		var flue = right - left < 3 ? -1 : left + 1 + TileNoise.At(_seed, left, bottom, Flue) % (right - left - 1);
 		for (var y = bottom; y <= top; y++)
 		{
@@ -135,8 +138,8 @@ public sealed partial class RoomPlan
 				// A wall with more of the building in front of it is behind that part's roof.
 				var front = y == bottom && !building.Places.Contains((x, y - 1));
 				var name = front ? end < 0 && building.Doors.Contains((x, y)) ? spec.Door ?? spec.Front : end < 0 && TileNoise.Mod(x - left, 2) == 0 ? spec.Window ?? spec.Front : spec.Front
-					: y == ridge ? x == flue ? spec.Chimney ?? spec.Ridge : spec.Ridge
-					: y < ridge ? spec.Roof
+					: y == roof.Ridge ? x == flue ? spec.Chimney ?? spec.Ridge : spec.Ridge
+					: y < roof.Ridge ? spec.Roof
 					: y == top ? spec.Back : spec.Behind;
 				if (Pictures([name]) is not [var cover]) continue;
 				var variants = cover.Spec.Variants;
@@ -154,4 +157,15 @@ public sealed partial class RoomPlan
 /// <param name="Places">The places it covers, its outer walls among them.</param>
 /// <param name="Doors">The places in its front wall that an exit to the south goes out through.</param>
 /// <param name="Open">Whether it is drawn without its roof and front wall.</param>
-public sealed record PlanBuilding(string Entrance, IReadOnlyList<string> Rooms, IReadOnlySet<(int X, int Y)> Places, IReadOnlySet<(int X, int Y)> Doors, bool Open);
+public sealed record PlanBuilding(string Entrance, IReadOnlyList<string> Rooms, IReadOnlySet<(int X, int Y)> Places, IReadOnlySet<(int X, int Y)> Doors, bool Open)
+{
+	/// <summary>The roofs over it, one for each rectangle of its places. Empty while it is open.</summary>
+	public IReadOnlyList<PlanRoof> Roofs { get; init; } = [];
+}
+
+/// <summary>A roof over a rectangle of places. It slopes up from the front and from the back to a ridge from west to east.</summary>
+public sealed record PlanRoof(int Left, int Bottom, int Right, int Top)
+{
+	/// <summary>The row of places whose middle the ridge is over.</summary>
+	public int Ridge => Bottom + (Top - Bottom + 1) / 2;
+}

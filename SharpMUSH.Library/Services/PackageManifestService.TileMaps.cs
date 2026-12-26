@@ -50,7 +50,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "roof", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -64,6 +64,9 @@ public partial class PackageManifestService
 
 	/// <summary>The largest value of <c>float:</c>, in tiles.</summary>
 	private const double MaxTileFloat = 4;
+
+	/// <summary>The largest value of <c>roof:</c>, in tiles.</summary>
+	private const double MaxTileWalls = 6;
 
 	/// <summary>The largest value of <c>depth:</c>, in tiles.</summary>
 	private const double MaxTileDepth = 3;
@@ -440,10 +443,20 @@ public partial class PackageManifestService
 			Float = Amount(entry, "float", path, 0, 0, MaxTileFloat),
 			Depth = Pictured(entry, "depth") ? 0 : Amount(entry, "depth", path, 0, 0, MaxTileDepth),
 			DepthFile = Pictured(entry, "depth") ? Picture(entry, "depth", path) : null,
+			Roof = Roof(entry, path),
 			Light = Lights(entry, path),
 			Flame = Flame(entry, path),
 			Smoke = Smoke(entry, path),
 		};
+
+		/// <summary>How high the walls of a building are. It has the shape of its roof, so no depth, and it stands on the ground.</summary>
+		private double Roof(Dictionary<string, object?> entry, string path)
+		{
+			var walls = Amount(entry, "roof", path, 0, 0, MaxTileWalls);
+			foreach (var other in (string[])["depth", "float"])
+				if (walls > 0 && entry.GetValueOrDefault(other) is not null) Error($"{path}.{other}", $"A picture with a 'roof' has no '{other}'.");
+			return walls;
+		}
 
 		private TileScatterSpec Scatter(Dictionary<string, object?> entry, string path) => new(Required(Picture(entry, "file", path), $"{path}.file"))
 		{
