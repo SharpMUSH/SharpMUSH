@@ -35,6 +35,7 @@
             <MudTextField T="string" @bind-Value="Tool.Reason" Placeholder="@Loc["NavMapSideReason"]" aria-label="@Loc["NavMapSideReason"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
         </div>
     }
+    @Copying
     @if (Tool.Shape is not null || Painting is not null)
     {
         <CapsuleButton Class="map-tools-stop" OnClick="() => UseAsync(null)">@Loc["NavMapWallsStop"]</CapsuleButton>
@@ -51,8 +52,14 @@
     /// <summary>A one-way door is among the selected sides.</summary>
     [Parameter] public bool CanTurn { get; set; }
 
-    /// <summary>What terrain is being painted with, chosen beside the map; null while none is painted.</summary>
+    /// <summary>The tool in use that is not one for walls: it paints terrain, or chooses or pastes places.</summary>
     [Parameter] public MapDrawShape? Painting { get; set; }
+
+    /// <summary>The buttons that copy and paste (<see cref="MapCopyBar"/>).</summary>
+    [Parameter] public RenderFragment? Copying { get; set; }
+
+    /// <summary>What was copied or pasted last, or why nothing was; shown in place of what the tool does.</summary>
+    [Parameter] public string? Note { get; set; }
 
     /// <summary>A shape or what it draws was chosen, or drawing was stopped.</summary>
     [Parameter] public EventCallback OnTool { get; set; }
@@ -65,14 +72,14 @@
 
     private bool Drawing => Tool is { Shape: not null, Selecting: false };
 
-    private string Hint => Painting is { } paint ? Loc[$"NavMapPaintHint{paint}"] : Tool switch
+    private string Hint => Note ?? (Painting is { } paint ? Loc[$"NavMapPaintHint{paint}"] : Tool switch
     {
         { Shape: null } => Loc["NavMapWallsHintNone"],
         { Cut: true } => Loc["NavMapWallsCut"],
         { Selecting: true, Selected.Count: > 0 } => Loc["NavMapWallsSelected", Tool.Selected.Count],
         { Selecting: true } => Loc["NavMapWallsHintSelect"],
         _ => Loc[$"NavMapWallsHint{Tool.Shape}", Loc[Label(Tool.Brush.Key)].Value],
-    };
+    });
 
     private Task UseAsync(MapWallShape? shape)
     {

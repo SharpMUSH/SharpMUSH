@@ -17919,4 +17919,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Give place {0} the ground around it</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Copy and paste</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Choose several places</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Cut</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Paste</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Places can be cut or erased only while the changes are for every reality.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>What you copied is from another kind of map, so it can't be pasted on this one.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Turn or flip the copy</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Turn right</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Flip left to right</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Flip top to bottom</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Paste at {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Drag a box around the places you want to copy, cut or erase, or click one place. Hold Shift to add to those already chosen. Delete erases them.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Click the map to paste. The copy replaces the places under it. R turns the copy, H and V flip it, and Escape stops.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Click the map to paste the rooms there as new rooms. R turns the copy, H and V flip it, and Escape stops.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Click the picture to paste the rooms there as new rooms. Escape stops.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Click where the map has no places to paste the copy there. R turns the copy, H and V flip it, and Escape stops.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Places chosen: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>The map has no places there, so none are chosen.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Choose these places</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Places copied: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Rooms copied: {0}. The copy has their names, types and signs and the exits between them, but not their descriptions.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Places cut: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Places pasted: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>New rooms pasted: {0}. They are chosen, so you can change them together.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>These places are the same as the copy already, so nothing changed.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Part of the copy would land outside the part of the map that is loaded, so nothing was pasted. Zoom out or move the map until the whole copy fits in the view.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>The map already has a place under the copy, so nothing was pasted.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Another room is in the way, so nothing was pasted.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>At most {0} places can be copied at once, so nothing was copied.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>At most {0} rooms can be copied at once, so nothing was copied.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Paste {0} places</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Places copied: {0}. The copy does not have the rooms on them, the keys of locked doors, or what only softcode sets.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Places cut: {0}. The copy does not have the rooms on them, the keys of locked doors, or what only softcode sets.</value>
+  </data>
 </root>

@@ -12228,4 +12228,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Дай на място {0} земята наоколо</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Копиране и поставяне</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Избор на няколко места</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Копирай</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Изрежи</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Постави</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Места могат да се изрязват или изтриват само докато промените са за всички реалности.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Копираното е от друг вид карта, затова не може да се постави на тази.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Завъртане или обръщане на копието</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Завърти надясно</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Обърни отляво надясно</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Обърни отгоре надолу</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Постави на {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Плъзнете правоъгълник около местата, които искате да копирате, изрежете или изтриете, или щракнете върху едно място. Задръжте Shift, за да добавите към вече избраните. Delete ги изтрива.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Щракнете върху картата, за да поставите. Копието заменя местата под него. R завърта копието, H и V го обръщат, а Escape спира.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Щракнете върху картата, за да поставите стаите там като нови стаи. R завърта копието, H и V го обръщат, а Escape спира.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Щракнете върху картината, за да поставите стаите там като нови стаи. Escape спира.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Щракнете там, където картата няма места, за да поставите копието. R завърта копието, H и V го обръщат, а Escape спира.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Избрани места: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Картата няма места там, затова нищо не е избрано.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Избери тези места</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Копирани места: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Копирани стаи: {0}. Копието съдържа имената, видовете и знаците им и изходите между тях, но не и описанията им.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Изрязани места: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Поставени места: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Поставени нови стаи: {0}. Те са избрани, за да можете да ги променяте заедно.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Тези места вече са същите като копието, затова нищо не се промени.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Част от копието би попаднала извън заредената част от картата, затова нищо не беше поставено. Намалете мащаба или преместете картата, докато цялото копие се побере в изгледа.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>На картата вече има място под копието, затова нищо не беше поставено.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Друга стая пречи, затова нищо не беше поставено.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Най-много {0} места могат да се копират наведнъж, затова нищо не беше копирано.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Най-много {0} стаи могат да се копират наведнъж, затова нищо не беше копирано.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Постави места: {0}</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Копирани места: {0}. Копието не съдържа стаите върху тях, ключовете на заключените врати и онова, което се задава само със софткод.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Изрязани места: {0}. Копието не съдържа стаите върху тях, ключовете на заключените врати и онова, което се задава само със софткод.</value>
+  </data>
 </root>

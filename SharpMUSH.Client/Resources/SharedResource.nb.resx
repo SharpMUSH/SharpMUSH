@@ -12228,4 +12228,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Gi sted {0} samme bakke som rundt det</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Kopier og lim inn</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Velg flere steder</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Kopier</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Klipp ut</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Lim inn</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Steder kan bare klippes ut eller slettes mens endringene gjelder alle virkeligheter.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Det du kopierte, er fra en annen type kart, så det kan ikke limes inn på dette.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Drei eller speilvend kopien</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Drei til høyre</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Speilvend fra venstre til høyre</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Speilvend fra topp til bunn</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Lim inn på {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Dra en ramme rundt stedene du vil kopiere, klippe ut eller slette, eller klikk på ett sted. Hold Shift for å legge til de allerede valgte. Delete sletter dem.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Klikk på kartet for å lime inn. Kopien erstatter stedene under den. R dreier kopien, H og V speilvender den, og Escape stopper.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Klikk på kartet for å lime inn rommene der som nye rom. R dreier kopien, H og V speilvender den, og Escape stopper.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Klikk på bildet for å lime inn rommene der som nye rom. Escape stopper.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Klikk der kartet ikke har steder, for å lime inn kopien der. R dreier kopien, H og V speilvender den, og Escape stopper.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Valgte steder: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Kartet har ingen steder der, så ingen er valgt.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Velg disse stedene</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Kopierte steder: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Kopierte rom: {0}. Kopien har navnene, typene og skiltene deres og utgangene mellom dem, men ikke beskrivelsene.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Utklipte steder: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Innlimte steder: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Nye rom limt inn: {0}. De er valgt, så du kan endre dem sammen.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Disse stedene er allerede like kopien, så ingenting ble endret.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>En del av kopien ville havne utenfor den delen av kartet som er lastet inn, så ingenting ble limt inn. Zoom ut eller flytt kartet til hele kopien får plass i utsnittet.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>Kartet har allerede et sted under kopien, så ingenting ble limt inn.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Et annet rom er i veien, så ingenting ble limt inn.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Høyst {0} steder kan kopieres på én gang, så ingenting ble kopiert.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Høyst {0} rom kan kopieres på én gang, så ingenting ble kopiert.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Lim inn {0} steder</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Kopierte steder: {0}. Kopien har ikke rom som står på dem, nøklene til låste dører eller det som bare settes med softcode.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Utklipte steder: {0}. Kopien har ikke rom som står på dem, nøklene til låste dører eller det som bare settes med softcode.</value>
+  </data>
 </root>

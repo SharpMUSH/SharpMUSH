@@ -320,6 +320,9 @@ public sealed record TileCoverSpec(string File)
 	/// <summary>The clumps it is found in; null for anywhere on its ground. Outside a clump the next picture of the ground may stand.</summary>
 	public TileClumpSpec? Clump { get; init; }
 
+	/// <summary>Which places of its ground it stands on (<c>stands:</c>, format 1.34).</summary>
+	public TileStanding Stands { get; init; }
+
 	/// <summary>Whether it stands on a group of places at once: two by two on a square map, three that meet on a hex map.</summary>
 	public bool Group { get; init; }
 
@@ -378,6 +381,22 @@ public sealed record TileCoverSpec(string File)
 	/// <summary>The lamps that are drawn into the picture of the ground.</summary>
 	[System.Text.Json.Serialization.JsonIgnore]
 	public IReadOnlyList<TileLight> Painted => Flame is null ? Light : [];
+}
+
+/// <summary>Which places of its ground a picture stands on, so that a furnished room keeps space for people.</summary>
+public enum TileStanding
+{
+	/// <summary>Any of them.</summary>
+	Anywhere,
+
+	/// <summary>
+	/// Those at the back of a room (<c>stands: wall</c>): the place north of it is another ground, and no place beside it has the tag
+	/// <c>entrance</c>, as doors and stairs do. On a map of rooms, two places against the north wall.
+	/// </summary>
+	Wall,
+
+	/// <summary>One place in from the back and left walls, then every other place at most (<c>stands: apart</c>). On a map of rooms, two places.</summary>
+	Apart,
 }
 
 /// <summary>Light the browser adds over the pictures.</summary>

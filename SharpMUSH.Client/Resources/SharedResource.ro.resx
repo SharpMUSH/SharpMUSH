@@ -12228,4 +12228,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Dă locului {0} solul din jur</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Copiere și lipire</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Alege mai multe locuri</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Copiază</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Decupează</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Lipește</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Locurile pot fi decupate sau șterse numai cât timp modificările sunt pentru toate realitățile.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Ce ați copiat este de pe alt fel de hartă, așa că nu poate fi lipit pe aceasta.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Rotește sau oglindește copia</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Rotește la dreapta</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Oglindește de la stânga la dreapta</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Oglindește de sus în jos</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Lipește la {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Trageți un cadru în jurul locurilor pe care vreți să le copiați, decupați sau ștergeți, sau faceți clic pe un loc. Țineți apăsat Shift pentru a le adăuga la cele deja alese. Delete le șterge.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Faceți clic pe hartă pentru a lipi. Copia înlocuiește locurile de sub ea. R rotește copia, H și V o oglindesc, iar Escape oprește.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Faceți clic pe hartă pentru a lipi acolo camerele ca pe niște camere noi. R rotește copia, H și V o oglindesc, iar Escape oprește.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Faceți clic pe imagine pentru a lipi acolo camerele ca pe niște camere noi. Escape oprește.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Faceți clic unde harta nu are locuri pentru a lipi copia acolo. R rotește copia, H și V o oglindesc, iar Escape oprește.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Locuri alese: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Harta nu are locuri acolo, așa că nu este ales niciunul.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Alege aceste locuri</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Locuri copiate: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Camere copiate: {0}. Copia are numele, tipurile și semnele lor și ieșirile dintre ele, dar nu și descrierile.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Locuri decupate: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Locuri lipite: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Camere noi lipite: {0}. Sunt alese, ca să le puteți modifica împreună.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Aceste locuri sunt deja la fel ca în copie, așa că nu s-a schimbat nimic.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>O parte din copie ar ajunge în afara părții încărcate a hărții, așa că nu s-a lipit nimic. Micșorați sau mutați harta până când toată copia încape în zona vizibilă.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>Harta are deja un loc sub copie, așa că nu s-a lipit nimic.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>O altă cameră stă în cale, așa că nu s-a lipit nimic.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Se pot copia cel mult {0} locuri odată, așa că nu s-a copiat nimic.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Se pot copia cel mult {0} camere odată, așa că nu s-a copiat nimic.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Lipește locuri: {0}</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Locuri copiate: {0}. Copia nu include camerele care stau pe ele, cheile ușilor încuiate și ce setează doar softcode-ul.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Locuri decupate: {0}. Copia nu include camerele care stau pe ele, cheile ușilor încuiate și ce setează doar softcode-ul.</value>
+  </data>
 </root>

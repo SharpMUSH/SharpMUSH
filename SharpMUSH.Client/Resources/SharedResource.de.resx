@@ -12228,4 +12228,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Ort {0} den Boden ringsum geben</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Kopieren und einfügen</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Mehrere Orte wählen</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Ausschneiden</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Einfügen</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Orte können nur ausgeschnitten oder gelöscht werden, solange die Änderungen für alle Realitäten gelten.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Das Kopierte stammt von einer anderen Art von Karte und kann hier nicht eingefügt werden.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Kopie drehen oder spiegeln</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Nach rechts drehen</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Links und rechts vertauschen</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Oben und unten vertauschen</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Bei {0},{1} einfügen</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Ziehen Sie einen Rahmen um die Orte, die Sie kopieren, ausschneiden oder löschen möchten, oder klicken Sie auf einen Ort. Halten Sie Umschalt gedrückt, um sie zu den bereits gewählten dazuzunehmen. Entf löscht sie.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Klicken Sie auf die Karte, um einzufügen. Die Kopie ersetzt die Orte unter ihr. R dreht die Kopie, H und V spiegeln sie, und Escape beendet das Einfügen.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Klicken Sie auf die Karte, um die Räume dort als neue Räume einzufügen. R dreht die Kopie, H und V spiegeln sie, und Escape beendet das Einfügen.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Klicken Sie auf das Bild, um die Räume dort als neue Räume einzufügen. Escape beendet das Einfügen.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Klicken Sie dorthin, wo die Karte keine Orte hat, um die Kopie einzufügen. R dreht die Kopie, H und V spiegeln sie, und Escape beendet das Einfügen.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Gewählte Orte: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Die Karte hat dort keine Orte, daher ist keiner gewählt.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Diese Orte wählen</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Kopierte Orte: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Kopierte Räume: {0}. Die Kopie enthält ihre Namen, Arten und Schilder und die Ausgänge zwischen ihnen, aber nicht ihre Beschreibungen.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Ausgeschnittene Orte: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Eingefügte Orte: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Neue Räume eingefügt: {0}. Sie sind gewählt, damit Sie sie zusammen ändern können.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Diese Orte gleichen der Kopie schon, deshalb wurde nichts geändert.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Ein Teil der Kopie läge außerhalb des geladenen Teils der Karte, deshalb wurde nichts eingefügt. Verkleinern oder verschieben Sie die Karte, bis die ganze Kopie in den Ausschnitt passt.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>Unter der Kopie hat die Karte schon einen Ort, deshalb wurde nichts eingefügt.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Ein anderer Raum ist im Weg, daher wurde nichts eingefügt.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Höchstens {0} Orte können auf einmal kopiert werden, deshalb wurde nichts kopiert.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Höchstens {0} Räume können auf einmal kopiert werden, deshalb wurde nichts kopiert.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>{0} Orte einfügen</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Kopierte Orte: {0}. Nicht in der Kopie sind Räume, die auf ihnen stehen, die Schlüssel verschlossener Türen und was nur Softcode setzt.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Ausgeschnittene Orte: {0}. Nicht in der Kopie sind Räume, die auf ihnen stehen, die Schlüssel verschlossener Türen und was nur Softcode setzt.</value>
+  </data>
 </root>

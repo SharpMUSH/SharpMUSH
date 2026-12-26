@@ -727,6 +727,9 @@ public sealed class RoomPlan
 		(from y in Enumerable.Range(room.Bottom - 1, room.Top - room.Bottom + 3) from x in Enumerable.Range(room.Left - 1, room.Right - room.Left + 3) select (room, x, y))
 			.Concat(_between.Where(at => at.Value == room).Select(at => (room, at.Key.X, at.Key.Y)));
 
+	/// <summary>How many pieces a room has of furniture that leaves space for people (<c>stands:</c>).</summary>
+	private const int MostApart = 2;
+
 	/// <summary>Puts the furniture in the rooms of a house with doors: first what the room is for, then each other piece once, on a place with space for it and nothing right behind or in front of it.</summary>
 	private void Arrange()
 	{
@@ -745,11 +748,12 @@ public sealed class RoomPlan
 			if (cave && furniture != Purpose(room)) continue;
 			if (own is { } at && Purpose(room) is { } purpose) Place(at.X, at.Y, purpose, purpose == furniture ? placed++ : 0);
 			if (furniture is null) continue;
-			var spaces = whole.SelectMany(Places).Where(space => HasSpace(space.Room, space.X, space.Y))
+			var (stands, most) = (furniture.Spec.Stands, furniture.Spec.Stands == TileStanding.Anywhere ? furniture.Spec.Variants : MostApart);
+			var spaces = whole.SelectMany(Places).Where(space => HasSpace(space.Room, space.X, space.Y) && (stands != TileStanding.Wall || Floor(space.X, space.Y + 1) is null))
 				.OrderBy(space => TileNoise.At(_seed, space.X, space.Y, Piece));
 			foreach (var (_, x, y) in spaces)
 			{
-				if (placed == furniture.Spec.Variants * (cave ? 2 : 1) * whole.Count) break;
+				if (placed == most * (cave ? 2 : 1) * whole.Count) break;
 				if (Holds(x, y) || Holds(x, y + 1) || Holds(x, y - 1)) continue;
 				Place(x, y, furniture, placed++);
 			}
