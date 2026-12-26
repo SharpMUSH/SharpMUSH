@@ -207,10 +207,11 @@ public sealed class WorldRooms(
 		}
 
 		var destroyed = 0;
-		foreach (var room in Surplus(store.Spares(), now))
+		foreach (var (room, spare) in Surplus(store.Spares(), now))
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			await store.DropSpareAsync(room);
+			// Destroying one takes a while, and meanwhile a later one may have been lent to a place.
+			if (!await store.ClaimSpareAsync(room, spare)) continue;
 			if (await mediator.Send(new GetObjectNodeQuery(room), cancellationToken) is AnySharpObject gone
 				&& await destruction.FreeObjectAsync(parser, gone, cancellationToken))
 				destroyed++;
@@ -222,11 +223,10 @@ public sealed class WorldRooms(
 	/// The spares to destroy, from <paramref name="spares"/> listed longest waiting first: those past the newest
 	/// <see cref="SpareKeep"/>, and any that waited <see cref="SpareMaxIdle"/>.
 	/// </summary>
-	public static IReadOnlyList<DBRef> Surplus(IReadOnlyList<(DBRef Room, WorldSpareRecord Record)> spares, long now) =>
+	public static IReadOnlyList<(DBRef Room, WorldSpareRecord Record)> Surplus(IReadOnlyList<(DBRef Room, WorldSpareRecord Record)> spares, long now) =>
 	[
 		.. spares
-			.Where((spare, index) => spares.Count - index > SpareKeep || now - spare.Record.Since >= (long)SpareMaxIdle.TotalMilliseconds)
-			.Select(spare => spare.Room),
+			.Where((spare, index) => spares.Count - index > SpareKeep || now - spare.Record.Since >= (long)SpareMaxIdle.TotalMilliseconds),
 	];
 
 	/// <summary>Whether <paramref name="room"/> holds anyone or anything.</summary>

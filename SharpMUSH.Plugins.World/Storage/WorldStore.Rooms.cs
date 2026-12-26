@@ -182,8 +182,17 @@ public sealed partial class WorldStore
 		return first;
 	});
 
-	/// <summary>Takes <paramref name="room"/> off the spare list.</summary>
-	public ValueTask<bool> DropSpareAsync(DBRef room) => _store.WriteAsync(tx => tx.Delete(_spares, Keys.Dbref(room.Number)));
+	/// <summary>
+	/// Takes <paramref name="room"/> off the spare list, if it still waits there as <paramref name="seen"/> says. Answers
+	/// false, and changes nothing, when it was lent since, or was lent and has come back to wait again.
+	/// </summary>
+	public ValueTask<bool> ClaimSpareAsync(DBRef room, WorldSpareRecord seen) => _store.WriteAsync(tx =>
+	{
+		var key = Keys.Dbref(room.Number);
+		return tx.TryGet(_spares, key, out var bytes)
+			&& JsonSerializer.Deserialize<WorldSpareRecord>(bytes, Json) == seen
+			&& tx.Delete(_spares, key);
+	});
 
 	private void StandIn(ITx tx, DBRef room, WorldRoomRecord record)
 	{
