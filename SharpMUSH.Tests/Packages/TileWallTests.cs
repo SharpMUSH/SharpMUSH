@@ -337,4 +337,19 @@ public class TileWallTests
 
 		await Assert.That(joined).IsEquivalentTo(["t/wall.png", "t/tower.png", "t/gate.png", "t/hex.png"]);
 	}
+
+	[Test]
+	public async Task OnlyADoorIsListedAsOnTheFaceOfAWall()
+	{
+		string[] rows = ["#####", "#fff#", "##D##", "#fbf#", "#####"];
+		var set = await HouseAsync(6);
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var grid = Places(set, lattice, rows, Around);
+		var lines = TileDrawing.Solids(set, lattice, grid, 3, Around.Left, Around.Top, Around.Width, Around.Height).Chunk(5).Where(part => part[4] == 3).Select(part => part[1]).ToHashSet();
+
+		var hung = TileDrawing.Things(set, lattice, grid, 3, Around.Left, Around.Top, Around.Width, Around.Height).Where(thing => thing.Lying == TileThing.OnWall).ToList();
+
+		await Assert.That(hung.Select(thing => set.Covers.First(cover => set.Sheet.Number(cover) == thing.Cut).Spec.File).Distinct()).IsEquivalentTo(["t/door.png"]);
+		await Assert.That(hung.All(thing => lines.Contains(thing.Y - 1))).IsTrue().Because("a door reaches the floor, a pixel in front of its wall");
+	}
 }

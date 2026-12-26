@@ -40,9 +40,9 @@
 -->
 # World Tiles
 
-A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It can draw a painted square or hex map, and the rooms and exits of a compass or coordinates map.
+A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It draws painted maps, and the rooms of a compass or coordinates map.
 
-Sets for many genres come with the World map, and other packages bring more. Choose one in the portal, in Edit map on the Map tab, or name it on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
+Choose one in the portal, in Edit map on the Map tab, or name it on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld
@@ -50,13 +50,12 @@ Sets for many genres come with the World map, and other packages bring more. Cho
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-In the portal, choose a set in Edit map, on the Map tab. You see it at once.
-
-- [world tile list], [world tile sets]: the sets there are, and making one
+- [world tile list]: the sets that come with the map
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
-- [world tiles rooms], [world tile buildings], [world tile walls]: towns
-- [world tile items], [world own pictures]: a castle, a wreck
+- [world tiles rooms], [world tile buildings]: towns, and houses to go into
+- [world tile walls], [world tile items]: a town wall, a castle
+- [world own pictures], [world tile sets]: pictures and sets of your own
 - [world palettes], [world own palettes], [world light]: colours
 - [world tiles 3d], [world tile effects]: the 3D view, torches, birds
 - [world fog], [world weather], [world sky], [world tile light]: each one
@@ -257,7 +256,7 @@ The Taproom/MAP`LANDMARK - Set.
 - A landmark on any of the rooms can choose the roof: an inn has tiles, a smithy slate.
 - The front has a door where an exit leads out to the south.
 
-A player in one of the rooms sees the inside of that building and the roofs of the others. In the portal, click a building to look inside. A building with its roof on shows only the entrance as a place, with the number of everyone in the building. Edit map shows every building open.
+A player in one of the rooms sees the inside of that building and the roofs of the others. In the 2.5D and 3D views its walls stay up. In the portal, click a building to look inside. A building with its roof on shows only the entrance as a place, with the number of everyone in the building. Edit map shows every building open.
 
 The inside is drawn with another set, which the outdoor set names. When that set is not installed, the roofs stay on.
 

@@ -31,7 +31,7 @@ public abstract partial class TileDrawing
 		if (_wall < 0 || _set.Spec.Rooms is not { } rooms || Is(rooms.SideDoor)) return thing;
 		var door = Is(rooms.Door) || Is(rooms.FrontDoor);
 		if (door && _half <= 0) return thing;
-		if (IsWall(x, y)) return door ? thing with { X = _lattice.Centre(x, y).X, Y = _lattice.Centre(x, y).Y + _side / 2 - Gained + FaceOf(_wall) + 1 } : thing;
+		if (IsWall(x, y)) return door ? thing with { X = _lattice.Centre(x, y).X, Y = _lattice.Centre(x, y).Y + _side / 2 - Gained + FaceOf(_wall) + 1, Hung = true } : thing;
 		var (behind, west, east, inside) = (IsWall(x, y + 1), IsWall(x - 1, y), IsWall(x + 1, y), _grid[x, y] != _outside);
 		if (!behind && !west && !east && !inside) return thing;
 		var (first, last, highest, lowest) = thing.Cover.Solid(thing.Variant);
@@ -44,8 +44,8 @@ public abstract partial class TileDrawing
 		{
 			if (behind)
 			{
-				if (door) return thing with { X = cx, Y = top + high + 1 };
-				if (rooms.Windows.Any(Is)) return thing with { X = cx, Y = top + tall + Math.Max(1, (high - (lowest - highest + 1)) / 2) };
+				if (door) return thing with { X = cx, Y = top + high + 1, Hung = true };
+				if (rooms.Windows.Any(Is)) return thing with { X = cx, Y = top + tall + Math.Max(1, (high - (lowest - highest + 1)) / 2), Hung = true };
 				thing = thing with { Y = Math.Max(thing.Y - (inside ? bare : 0), top + Math.Min(tall, Forward * _side)) };
 				// Its back is in front of the wall as well.
 				if (inside) thing = thing with { Y = Math.Max(thing.Y, top + Math.Min(high + thing.Cover.Deep(thing.Variant), Forward * _side)) };

@@ -14,7 +14,9 @@ Two version numbers matter:
 - Maps can show streets and the insides of buildings together. Rooms indoors that exits join share one roof, and it
   comes off the building a player is in, or one they click in the portal. Edit map shows every building open. It needs a
   tile set that draws roofs, such as the new Oak and Thatch in Fantasy Tiles, which draws the insides with Oak and Thatch
-  Rooms. See `help world tile buildings`.
+  Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
+  roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
+  `help world tile buildings`.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
   map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,

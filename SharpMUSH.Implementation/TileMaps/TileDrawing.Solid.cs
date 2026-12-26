@@ -106,7 +106,7 @@ public abstract partial class TileDrawing
 	{
 		if (Tall(set, lattice) == 0 || set.Covers.FirstOrDefault(cover => TileSet.PictureOf(cover) == set.Spec.Rooms?.Door) is not { } door) return [];
 		// As every door on a wall, it is a pixel in front of it.
-		return places.Select(place => lattice.Centre(place.X, place.Y)).Select(at => new TileThing(set.Sheet.Number(door), 0, at.X, at.Y + set.Side / 2 + 1, 0, 0));
+		return places.Select(place => lattice.Centre(place.X, place.Y)).Select(at => new TileThing(set.Sheet.Number(door), 0, at.X, at.Y + set.Side / 2 + 1, 0, 0, TileThing.OnWall));
 	}
 
 	/// <summary>The parts of a line of pixels that <paramref name="holds"/> is true for, each from its first pixel to the one after its last.</summary>

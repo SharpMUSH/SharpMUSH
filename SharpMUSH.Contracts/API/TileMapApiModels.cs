@@ -176,6 +176,7 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 /// What stands where, furthest north first, five numbers for each: its picture in <paramref name="Cuts"/>, which variant of it,
 /// the point its bottom middle stands on, in pixels east and south of the corner of picture 0, 0, and four times the lamp
 /// light there, 0 to 4, plus the frame it starts on, plus 32 for each pixel of its height that is its length along the floor of a room.
+/// That length is -1 for a door or a window, which is on the face of a wall.
 /// </param>
 public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things)
 {

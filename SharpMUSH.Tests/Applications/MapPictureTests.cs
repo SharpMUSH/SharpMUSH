@@ -403,7 +403,7 @@ public sealed class MapPictureTests : IDisposable
 		var set = TileMapFixture.TownSet();
 		var den = set.IndexOf("id: den", StringComparison.Ordinal);
 		var scene = await TownAsync(set: set[..den] + set[den..]
-			.Replace("    ways:", "      - { id: masonry, types: [masonry], tiles: t/rock.png, straight: true, cliff: t/face.png, cover: [ { file: t/gate.png } ] }\n    ways:")
+			.Replace("    ways:", "      - { id: masonry, types: [masonry], tiles: t/rock.png, straight: true, cliff: t/face.png }\n      - { id: doorway, types: [doorway], on: rock, cover: [ { file: t/gate.png } ] }\n    ways:")
 			.Replace("around: [water, grass]", "around: [masonry, grass], wall_width: 6, door: gate"),
 			more: new() { ["t/face.png"] = TileMapFixture.Png(16, 8, (_, _) => TileMapFixture.Front), ["t/gate.png"] = TileMapFixture.Png(11, 7, (_, _) => TileMapFixture.Trunk) });
 
@@ -418,8 +418,9 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(building.Box).IsEquivalentTo(closed.Buildings[0].Box);
 		await Assert.That(standing.Wall!.Height).IsEqualTo(8);
 		await Assert.That(standing.Cuts.Any(cut => (cut.Left, cut.Top) == (standing.Wall.Left, standing.Wall.Top))).IsFalse();
-		var gate = standing.Cuts.Index().Single(cut => (cut.Item.Width, cut.Item.Height) == (11, 7)).Index;
-		await Assert.That(standing.Things.Chunk(5).Where(thing => thing[0] == gate).Select(thing => (thing[2], thing[3]))).IsEquivalentTo([((building.Box[0] + building.Box[2]) / 2, building.Box[3] + 1)]);
+		// The other door is between the two rooms.
+		var gates = standing.Cuts.Index().Where(cut => (cut.Item.Width, cut.Item.Height) == (11, 7)).Select(cut => cut.Index).ToHashSet();
+		await Assert.That(standing.Things.Chunk(5).Where(thing => gates.Contains(thing[0])).OrderByDescending(thing => thing[3]).Take(1).Select(thing => (thing[2], thing[3]))).IsEquivalentTo([((building.Box[0] + building.Box[2]) / 2, building.Box[3] + 1)]);
 	}
 
 	/// <summary>The pictures over the whole of <see cref="Land"/> and 40 places past it.</summary>

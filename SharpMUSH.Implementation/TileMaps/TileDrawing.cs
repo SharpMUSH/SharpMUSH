@@ -95,7 +95,7 @@ public abstract partial class TileDrawing
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		var standing = drawing.Standing(new Ways(drawing));
 		return standing.Where(thing => thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height)
-			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y), thing.Lying));
+			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y), thing.Hung ? TileThing.OnWall : thing.Lying));
 	}
 
 	/// <summary>
@@ -882,6 +882,9 @@ public abstract partial class TileDrawing
 		/// How many pixels of its height are its length along the floor, as of a bed seen from above: what is in a room is no higher than the room's walls.
 		/// </summary>
 		public int Lying { get; init; }
+
+		/// <summary>Whether it is on the face of a wall, as a door and a window are.</summary>
+		public bool Hung { get; init; }
 
 		/// <summary>Which of the pictures of one place is in front.</summary>
 		public int Order { get; init; }
