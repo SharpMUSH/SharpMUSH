@@ -92,14 +92,17 @@ public static class TileScales
 /// <param name="Around">The terrain types where there is no room (<c>around:</c>): the first, with patches of the second.</param>
 public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<string> Around)
 {
-	/// <summary>How many tiles there are from the middle of one room to the middle of the next.</summary>
+	/// <summary>How many tiles there are from the middle of one room to the middle of the next, on a map that sets no <c>MAP`SPACING</c>.</summary>
 	public const int Spacing = 4;
+
+	/// <summary>The distances <c>MAP`SPACING</c> may set, in tiles.</summary>
+	public static IReadOnlyList<int> Spacings { get; } = [Spacing, 6, 8];
 
 	/// <summary>How many tiles past the outermost rooms are drawn.</summary>
 	public const int Beyond = 5;
 
 	/// <summary>
-	/// Whether each room is a floor three tiles wide with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
+	/// Whether each room is a floor with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
 	/// point where streets meet, and buildings stand beside the streets (<c>layout: streets</c>).
 	/// </summary>
 	public bool Indoors { get; init; }
@@ -169,6 +172,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// it. Only for a set that draws streets; null for none.
 	/// </summary>
 	public string? Wall { get; init; }
+
+	/// <summary>
+	/// The pictures that take the place of a building whose street is not on its south side, by the building's own picture
+	/// (<c>facing:</c>). A building without one is always drawn from the front.
+	/// </summary>
+	public IReadOnlyDictionary<string, TileFacingSpec> Facing { get; init; } = new Dictionary<string, TileFacingSpec>();
 }
 
 /// <summary>
@@ -198,6 +207,12 @@ public sealed record TileBuildingSpec(string Front, string Roof, string Ridge, s
 	[System.Text.Json.Serialization.JsonIgnore]
 	public IEnumerable<string> Pictures => new[] { Front, Roof, Ridge, Behind, Back, Door, Window, Chimney }.OfType<string>();
 }
+
+/// <summary>A building seen from its other sides; null for a side it has no picture of.</summary>
+/// <param name="North">The picture of the building with its front to the north, so that its back shows (<c>north:</c>).</param>
+/// <param name="East">With its front to the east (<c>east:</c>).</param>
+/// <param name="West">With its front to the west (<c>west:</c>).</param>
+public sealed record TileFacingSpec(string? North, string? East, string? West);
 
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>
 /// <param name="File">Its path in the package.</param>

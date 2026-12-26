@@ -182,6 +182,13 @@ Two version numbers matter:
   puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
   Skyline. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
   and `help world tile gatehouse`.
+- Streets and paths of different widths on compass and coordinates maps drawn with a tile set: an exit's `ENVIRONMENT`
+  makes it an `alley`, an `avenue` or another way the set draws. ``MAP`SPACING`` on a map puts its rooms 4, 6 or 8 tiles
+  apart, and a room indoors can be smaller than its place, with ``MAP`SIZE`W`` and ``MAP`SIZE`H`` down to 0.25. With 6 or 8 tiles
+  between rooms, streets and paths can bend: ``MAP`STREETS`` is `bending` or `straight`, on the map or on the rooms of one part
+  of it. Edit map and the map's settings have choices for all of these. Houses have their front to the street they stand on, in the bundled sets that draw
+  houses; a tile set names its pictures for this with `facing:` under `rooms:` (package format 1.34). See
+  `help world tiles streets`, `help world tiles bends` and `help world tiles sizes`.
 - Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave
   below. In Edit map, choose the level under Tile set for. It is stored in ``MAP`LEVEL`<level>`TILES`` on the map. See
   `help world tiles levels`.

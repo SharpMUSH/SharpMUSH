@@ -19,6 +19,10 @@
     {
         <MapRoomTile Plan="Plan" Rooms="stored" Tiles="tiles" Shelf="Shelf" OnChanged="OnChanged" />
     }
+    @if (Layout.Space is null && !Layout.IsGraph && Tiles is { Set: not null } streets)
+    {
+        <MapStreetShape Plan="Plan" Map="Layout.Map" Rooms="[.. _rooms.Select(room => room.Room)]" Tiles="streets" Shelf="Shelf" OnChanged="OnChanged" />
+    }
     @if (!Layout.IsGraph)
     {
         <div class="map-builder-row map-builder-row--numbers">

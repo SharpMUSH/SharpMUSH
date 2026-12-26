@@ -12249,6 +12249,60 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Ge plats {0} marken runt omkring</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Gator och stigar</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Varje utgång till ett annat rum ritas som en gata eller en stig. Vägen tillbaka ritas som samma gata eller stig.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Vanlig</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Rita utgången {0} som: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Rita utgången {0} som en vanlig gata eller stig</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Avstånd mellan rum</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Med fler rutor från ett rum till nästa finns det mer mark mellan gatorna för hus, trädgårdar eller träd. Inomhus är rummen större.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>{0} rutor</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>Inomhus ger en bredd eller höjd under 1 ett litet rum, till exempel 0.5 för en garderob.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Form på gator och stigar</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>En gata eller stig svänger när rummen i båda ändar har ”Med svängar”. Det kräver 6 eller 8 rutor mellan rummen.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>För hela kartan. Markera rum för att välja bara för en del av kartan. Svängar kräver 6 eller 8 rutor mellan rummen.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Som kartan ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Rak</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Med svängar</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Rita gator och stigar vid {0} med svängar</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Rita gator och stigar vid {0} raka</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Rita gator och stigar vid {0} som på kartan</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Kopiera och klistra in</value>
   </data>

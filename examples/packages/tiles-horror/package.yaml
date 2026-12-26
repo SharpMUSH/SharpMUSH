@@ -127,9 +127,44 @@ tile_maps:
           pointy: { file: tiles/gothic/town-wall-pointy.png, depth: tiles/gothic/town-wall-pointy-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-west-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/gothic/road.png
+        rim: tiles/gothic/road-rim.png
+        width: 8
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/gothic/road.png
+        rim: tiles/gothic/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water, marsh]
+        joins: [road, bridge, alley, avenue, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/gothic/bridge.png
+        rim: tiles/gothic/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water, marsh]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/gothic/bridge.png
+        rim: tiles/gothic/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     # A map of rooms: streets of cottages, with a building beside each room that has one.
     rooms:
       wall: town-wall
@@ -138,9 +173,12 @@ tile_maps:
       exit: road
       around: [grass, dead-forest]
       merge: [church, chapel, cathedral, abbey, library, hall, barracks, castle, estate, asylum, prison, stable]
-      buildings: [crypt, village, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+      buildings: [crypt, village, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
       land: [hills, dead-wood, graveyard]
       houses: [cottages]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        cottages: { north: cottages-north, east: cottages-east, west: cottages-west }
       corners: [lamp]
     palettes:
       - { id: night, name: Night, colours: tiles/gothic/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
@@ -220,9 +258,44 @@ tile_maps:
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-north.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-north-depth.png } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-east.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-east-depth.png } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-west.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-west-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/storm-sky/road.png
+        rim: tiles/storm-sky/road-rim.png
+        width: 8
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/storm-sky/road.png
+        rim: tiles/storm-sky/road-rim.png
+        width: 27
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [sky, cloud, water]
+        joins: [road, bridge, alley, avenue, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/storm-sky/bridge.png
+        rim: tiles/storm-sky/bridge-rim.png
+        width: 10
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [sky, cloud, water]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        tiles: tiles/storm-sky/bridge.png
+        rim: tiles/storm-sky/bridge-rim.png
+        width: 27
+        wide: true
+        turn: true
     rooms:
       wall: town-wall
       layout: streets
@@ -230,9 +303,12 @@ tile_maps:
       exit: road
       around: [sky, cloud]
       merge: [temple, church, chapel, hall, castle, fort, shrine, library, barracks, prison, stable]
-      buildings: [village, graves, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+      buildings: [village, graves, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
       land: [hills]
       houses: [cottages]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        cottages: { north: cottages-north, east: cottages-east, west: cottages-west }
       afloat: [islet]
     palettes:
       - { id: night, name: Night, colours: tiles/storm-sky/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }

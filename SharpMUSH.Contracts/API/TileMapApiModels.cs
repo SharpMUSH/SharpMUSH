@@ -126,7 +126,7 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>The side of a tile in these pictures, in pixels: the set's own, or a half or a quarter of it for a map seen from far off.</summary>
 	public int Size { get; init; } = 16;
 
-	/// <summary>How many tiles there are to a cell of the map each way: 1 on a painted map, <see cref="TileRoomsSpec.Spacing"/> on a map of rooms.</summary>
+	/// <summary>How many tiles there are to a cell of the map each way: 1 on a painted map, <see cref="MapDto.Spacing"/> on a map of rooms.</summary>
 	public int CellTiles { get; init; } = 1;
 
 	/// <summary>Whether the pictures hold colours, for the browser to grade by the palette, instead of palette numbers.</summary>
@@ -359,6 +359,9 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 
 	/// <summary>The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>; null when it paints none.</summary>
 	public string? Ground { get; init; }
+
+	/// <summary>How many tiles apart the plan sets the rooms (<see cref="MapDto.Spacing"/>); null for the map's own.</summary>
+	public int? Spacing { get; init; }
 }
 
 /// <summary>
@@ -376,6 +379,9 @@ public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Rig
 
 	/// <summary>The effect in the plan that draws ground outside the edge of the map, or <c>none</c>; null for the map's own.</summary>
 	public string? Edge { get; init; }
+
+	/// <summary>How many tiles apart the plan sets the rooms (<see cref="MapDto.Spacing"/>); null for the map's own.</summary>
+	public int? Spacing { get; init; }
 
 	/// <summary>The items on the map after the plan, in the form of <see cref="MapItemSpot.Write"/>; null when the plan changes none.</summary>
 	public string? Items { get; init; }

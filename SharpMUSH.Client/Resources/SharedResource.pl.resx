@@ -12249,6 +12249,60 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Daj miejscu {0} podłoże z otoczenia</value>
   </data>
+  <data name="NavMapStreets" xml:space="preserve">
+    <value>Ulice i ścieżki</value>
+  </data>
+  <data name="NavMapStreetsHelp" xml:space="preserve">
+    <value>Każde wyjście do innego pokoju jest rysowane jako ulica lub ścieżka. Droga powrotna jest rysowana jako ta sama.</value>
+  </data>
+  <data name="NavMapStreetOrdinary" xml:space="preserve">
+    <value>Zwykła</value>
+  </data>
+  <data name="NavMapPlanExitStreet" xml:space="preserve">
+    <value>Rysuj wyjście {0} jako: {1}</value>
+  </data>
+  <data name="NavMapPlanClearExitStreet" xml:space="preserve">
+    <value>Rysuj wyjście {0} jako zwykłą ulicę lub ścieżkę</value>
+  </data>
+  <data name="NavMapSpacing" xml:space="preserve">
+    <value>Odległość między pokojami</value>
+  </data>
+  <data name="NavMapSpacingHelp" xml:space="preserve">
+    <value>Im więcej kafelków między pokojami, tym więcej miejsca między ulicami na domy, ogrody lub drzewa. We wnętrzach pokoje są większe.</value>
+  </data>
+  <data name="NavMapSpacingTiles" xml:space="preserve">
+    <value>Kafelki: {0}</value>
+  </data>
+  <data name="NavMapSmallRooms" xml:space="preserve">
+    <value>We wnętrzach szerokość lub wysokość poniżej 1 daje mały pokój, na przykład 0.5 dla schowka.</value>
+  </data>
+  <data name="NavMapStreetShape" xml:space="preserve">
+    <value>Kształt ulic i ścieżek</value>
+  </data>
+  <data name="NavMapStreetShapeHelp" xml:space="preserve">
+    <value>Ulica lub ścieżka ma zakręty, gdy pokoje na obu jej końcach mają ustawione „Z zakrętami”. Potrzeba do tego 6 lub 8 kafelków między pokojami.</value>
+  </data>
+  <data name="NavMapStreetShapeMapHelp" xml:space="preserve">
+    <value>Dla całej mapy. Aby wybrać tylko dla jej części, zaznacz pokoje. Zakręty wymagają 6 lub 8 kafelków między pokojami.</value>
+  </data>
+  <data name="NavMapStreetShapeMap" xml:space="preserve">
+    <value>Jak na mapie ({0})</value>
+  </data>
+  <data name="NavMapStreetStraight" xml:space="preserve">
+    <value>Proste</value>
+  </data>
+  <data name="NavMapStreetBending" xml:space="preserve">
+    <value>Z zakrętami</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsBending" xml:space="preserve">
+    <value>Rysuj ulice i ścieżki z {0} z zakrętami</value>
+  </data>
+  <data name="NavMapPlanRoomStreetsStraight" xml:space="preserve">
+    <value>Rysuj ulice i ścieżki z {0} jako proste</value>
+  </data>
+  <data name="NavMapPlanClearRoomStreets" xml:space="preserve">
+    <value>Rysuj ulice i ścieżki z {0} tak jak na mapie</value>
+  </data>
   <data name="NavMapCopyTools" xml:space="preserve">
     <value>Kopiowanie i wklejanie</value>
   </data>
