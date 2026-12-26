@@ -2600,6 +2600,7 @@ public class WorldMapPageTests : TrackingBunitContext
 
 		await Click(cut, "NavMapMakeNext");
 		await Assert.That(Waiting()).IsEqualTo(narrow);
+		await Assert.That(cut.FindAll(".map-land-numbers input")[2].GetAttribute("value")).IsEqualTo("9");
 		await Click(cut, "NavMapMakeTown");
 		await Assert.That(Waiting()).IsGreaterThan(narrow);
 

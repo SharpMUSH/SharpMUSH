@@ -12,6 +12,7 @@
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
+    {"id": "towns", "heading": "Making towns and buildings", "lookup": "world towns", "aliases": ["world buildings", "make a town"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
@@ -52,6 +53,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles levels]: towns, and a set per level
+- [world towns]: make a town or a building in Edit map
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects]: torches, fog, darkness, weather and birds
@@ -183,6 +185,21 @@ The Forge/MAP`TILE - Set.
 ```
 
 `` MAP`SEED `` on the map gives other houses and trees along the same streets.
+
+## Making towns and buildings
+
+Edit map makes the rooms and exits of a whole town, or of the inside of one building. It works on compass and coordinates maps, with or without a tile set. In the portal, open the map, pick Edit map, then the Make tab:
+
+1. Pick Choose the area and settings, and choose Town or Building.
+2. Pick Draw the area on the map and drag over it, or type its position and size.
+3. For a town, choose the shape of its streets, their names, its special buildings, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
+4. Pick Make the town or Make the building. The rooms show on the map. When you change the area or a setting, they are made again.
+5. Pick Review and apply. The rooms are dug when you apply.
+
+- A town's first street goes on from a street beside the area, and a building's front door opens on one. Rooms that are in the area already stay.
+- Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
+- Another seed gives other streets and buildings with the same settings.
+- An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200.
 
 ## A tile set for one level
 

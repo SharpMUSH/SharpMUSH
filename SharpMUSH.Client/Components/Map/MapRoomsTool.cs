@@ -47,11 +47,13 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide
 		if (Area.Width == from && Area.Height == from) Move(Area with { Y = Area.Y + from / 2 - to / 2, Width = to, Height = to });
 	}
 
-	/// <summary>Keeps what was made last in the plan, and moves the area to where the next town or building fits, with another seed.</summary>
+	/// <summary>Keeps what was made last in the plan, and moves the area to where the next town or building fits, with another seed and the size the form starts with.</summary>
 	public void StartNext(MapPlan plan, MapLayout drawn, int level)
 	{
 		Forget();
 		Recipe = Recipe with { Seed = Next() };
+		var side = Recipe.Kind == RoomKinds.Town ? TownSide : BuildingSide;
+		Move(Area with { Width = side, Height = side });
 		Show(plan, drawn, level);
 	}
 
