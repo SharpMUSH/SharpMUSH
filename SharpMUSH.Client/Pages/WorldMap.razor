@@ -829,7 +829,7 @@
         return Task.CompletedTask;
     }
 
-    private void TurnCopied(Func<string, MapTurn> by) => _draw.Copied = _draw.Copied?.Turned(by);
+    private void TurnCopied(Func<string, MapTurn> by) => (_draw.Copied, _drawNote) = (_draw.Copied?.Turned(by), null);
 
     /// <summary>Chooses those of <paramref name="places"/> that the map has. With <paramref name="add"/> they are added to those chosen, or taken out when all were chosen already.</summary>
     private void ChooseLand(IEnumerable<(int X, int Y)> places, bool add)

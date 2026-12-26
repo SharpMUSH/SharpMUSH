@@ -197,6 +197,11 @@ Two version numbers matter:
   without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. Edit map lists
   them first, then the words of the map's own tile set, and says what a word is drawn as when the set has no picture for it.
   See `help world standard types`.
+- Edit map can copy, cut and paste. On a painted map a copy has the places with their names, items and walls; on a map of joined
+  places, the places and the ways between them; on a map of rooms, new rooms with the same names, terrain, signs and exits.
+  While you paste, the map shows where the copy will go, and buttons or the keys R, H and V turn and flip it: exits named
+  for a direction, such as `North;n`, get the name of the direction they then lead in. A copy can be pasted on another map of
+  the same kind. Ctrl+C, Ctrl+X and Ctrl+V work too. Rooms copied do not bring their descriptions.
 
 ### Changed
 

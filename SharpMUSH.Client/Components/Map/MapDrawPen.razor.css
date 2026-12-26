@@ -1,5 +1,8 @@
 .map-draw {
 	position: absolute;
+	/* As high as a chosen room and as the zoom buttons. It comes after the room and before the buttons in the page, so it covers
+	   the room, where a press draws, and leaves the buttons free. */
+	z-index: 2;
 	/* It reaches over the empty part of the frame around a small drawing, so a drag can start there. The border keeps the drawing's
 	   corner where a press is measured from (portal-interop.js, mapViewport). */
 	inset: calc(-1 * var(--map-free-top, 0px)) auto auto calc(-1 * var(--map-free-left, 0px));

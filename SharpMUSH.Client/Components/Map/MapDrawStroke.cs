@@ -121,7 +121,7 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 		MapDrawShape.Path when !layout.IsGraph => _path,
 		MapDrawShape.Block => Rectangle(MapPlan.MostDug),
 		MapDrawShape.Area or MapDrawShape.Places => layout.IsHex ? Hexes() : Rectangle(MostPlaces),
-		// Pasted where the pointer is, not where it was pressed: a finger sees what it holds while it moves.
+		// It is pasted where the press ends. On a touch screen the copy is drawn while the finger moves, so the place can still be changed.
 		MapDrawShape.Paste => [layout.PlaceAt(_at.X, _at.Y)],
 		MapDrawShape.Brush => size == 1 ? [.. _path.Distinct()] : [.. _path.SelectMany(Wide).Distinct().Take(MostPlaces)],
 		MapDrawShape.Fill => ground is null ? [] : [.. ground.Area(_path[0])],
