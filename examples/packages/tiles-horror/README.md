@@ -36,7 +36,7 @@ For a sky effect: Bats, Will-o'-the-wisps.
 
 Four places in a square are drawn as one large picture for: `manor`.
 
-On a map of rooms: rooms are street corners joined by cobbled streets, with crooked cottages and lamps between them.
+On a map of rooms: rooms are street corners joined by cobbled streets, with crooked cottages and lamps between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -54,6 +54,9 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `church` | church, chapel, cathedral, abbey |
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | city, street, plaza, square, paving |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, market, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -63,11 +66,11 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `tower` | tower, spire |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
 
 ## Storm Sky
 
@@ -81,7 +84,7 @@ For a sky effect: Ravens, Ghosts.
 
 Four places in a square are drawn as one large picture for: `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them.
+On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -117,6 +120,9 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
 

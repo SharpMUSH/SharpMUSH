@@ -7,7 +7,8 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// <param name="X">The position of the middle of its bottom edge, in pixels of the map.</param>
 /// <param name="Phase">The frame it starts on.</param>
 /// <param name="Light">The lamp light on the ground where it stands, 0 to 4.</param>
-public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light);
+/// <param name="Lying">How many pixels of its height are its length along the floor.</param>
+public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light, int Lying = 0);
 
 /// <summary>
 /// All the object pictures of a tile set on one sheet. A picture with a depth is cut into slices. Each slice holds the pixels that are about the
@@ -27,13 +28,14 @@ public sealed class TileSheet
 	/// <summary>A picture or slice on the sheet: its position in the original picture, and its pixels, with the frames of its animation one below another.</summary>
 	/// <param name="Up">The height of its lowest row above the ground.</param>
 	/// <param name="Back">Its distance behind the front of the picture.</param>
-	private sealed record Piece(TileSet.Cover Cover, int X, int Y, TileSet.Art Pixels, int Up = 0, int Back = 0)
+	/// <param name="Cover">The picture it is from; null for the face of a wall.</param>
+	private sealed record Piece(TileSet.Cover? Cover, int X, int Y, TileSet.Art Pixels, int Up = 0, int Back = 0)
 	{
 		public int Left { get; set; }
 		public int Top { get; set; }
 
 		public int Width => Pixels.Width;
-		public int Height => Pixels.Height / Cover.Spec.Frames;
+		public int Height => Pixels.Height / (Cover?.Spec.Frames ?? 1);
 	}
 
 	private readonly List<TileSet.Cover> _covers;
@@ -41,8 +43,11 @@ public sealed class TileSheet
 	private readonly int _width, _height;
 
 	/// <param name="shade">Takes a pixel and gives the darker pixel used in shadow.</param>
+	/// <param name="wall">The face of the walls between rooms, for a set that has one.</param>
+	/// <param name="piece">Whether a picture is a piece of a wall whose places join.</param>
 	/// <param name="roofs">The pictures that are drawn as solid buildings. Each is on the sheet in one piece.</param>
-	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, IReadOnlyDictionary<TileSet.Cover, TileSet.Roofed>? roofs = null)
+	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, TileSet.Art? wall = null, Func<TileSet.Cover, bool>? piece = null,
+		IReadOnlyDictionary<TileSet.Cover, TileSet.Roofed>? roofs = null)
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
@@ -50,16 +55,20 @@ public sealed class TileSheet
 			: Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade)).ToList())).ToList();
 		var whole = cuts.Select(cut => cut.Slices is null ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
 		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
+		var face = wall is null ? null : new Piece(null, 0, 0, wall);
+		if (face is not null) _pieces.Add(face);
 		_width = 256;
 		while (_width < _pieces.Select(piece => piece.Width).DefaultIfEmpty(0).Max()) _width *= 2;
 		while ((_height = Lay(_width)) > Tallest && _width < Tallest) _width *= 2;
 
 		Cuts = [.. cuts.Select((cut, number) => new MapCutDto(whole[number]?.Left ?? 0, whole[number]?.Top ?? 0, cut.Cover.Width, cut.Cover.Height, cut.Cover.Spec.Frames)
 		{
+			Joins = piece?.Invoke(cut.Cover) ?? false,
 			Slices = cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
 			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
 		})];
+		Wall = face is null ? null : new(face.Left, face.Top, face.Width, face.Height, 1);
 
 		MapRoofCutDto Solid(TileSet.Roofed roof)
 		{
@@ -179,6 +188,9 @@ public sealed class TileSheet
 	/// <summary>How many pixels high the sheet is.</summary>
 	public int Height => _height;
 
+	/// <summary>The face of the walls between rooms; null for a set that has none.</summary>
+	public MapCutDto? Wall { get; }
+
 	internal int Number(TileSet.Cover cover) => _covers.IndexOf(cover);
 
 	/// <summary>
@@ -199,8 +211,8 @@ public sealed class TileSheet
 				{
 					if (piece.Pixels.At(x, y) is not (not 0 and var pixel)) continue;
 					var at = ((piece.Top + y) * across + piece.Left + x) * 4;
-					var (inX, inY) = ((piece.X + x) % cover.Width, piece.Y + y % piece.Height);
-					var lamps = cover.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y));
+					var (inX, inY) = ((piece.X + x) % (cover?.Width ?? piece.Width), piece.Y + y % piece.Height);
+					var lamps = cover?.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y)) ?? [];
 					if (smooth)
 					{
 						var light = lamps.Select(lamp => SmoothDrawing.Shine(lamp.Reach, lamp.X, lamp.Y)).DefaultIfEmpty(0f).Max();

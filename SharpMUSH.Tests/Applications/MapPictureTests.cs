@@ -255,7 +255,7 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	/// <summary>A map of five rooms with <paramref name="set"/>: a street, an inn of two rooms north of it, and a cellar and a kitchen by themselves. The viewer stands in the kitchen when <paramref name="inKitchen"/>.</summary>
-	private async Task<Scene> TownAsync(bool inKitchen = false, string? set = null, string environment = "inside")
+	private async Task<Scene> TownAsync(bool inKitchen = false, string? set = null, string environment = "inside", Dictionary<string, byte[]>? more = null)
 	{
 		var objects = new TestObjectFactory();
 		SharpRoom[] rooms = [.. new[] { "Street", "Taproom", "Snug", "Cellar", "Kitchen" }.Select((name, at) => objects.CreateRoom(10 + at, name))];
@@ -294,6 +294,7 @@ public sealed class MapPictureTests : IDisposable
 		var tiles = TileMapPackageTests.TileMapsInMemory(assets);
 		var pictures = TileMapFixture.FloweringPictures();
 		foreach (var (file, png) in TileMapFixture.TownPictures) pictures[file] = png;
+		foreach (var (file, png) in more ?? []) pictures[file] = png;
 		await tiles.ReplacePackageSetsAsync("small-land", [.. (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: set ?? TileMapFixture.TownSet()), pictures)).PackagedTileMaps
 			.Select(spec => new StoredTileMap { Package = "small-land", Set = spec })]);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
@@ -393,6 +394,32 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(open.Things.Chunk(5).Any(thing => thing[0] == stove.Index)).IsTrue();
 		await Assert.That(closed.Cuts.Any(cut => (cut.Width, cut.Height) == (6, 6))).IsFalse();
 		await Assert.That(open.Things.Chunk(5).All(thing => thing[0] < open.Cuts.Count)).IsTrue();
+	}
+
+	[Test]
+	public async Task TheWallsOfAnOpenBuildingStandWhereItsRoofWasWithADoorToTheStreet()
+	{
+		// The rooms have a wall with a face 8 pixels high, and a door for it.
+		var set = TileMapFixture.TownSet();
+		var den = set.IndexOf("id: den", StringComparison.Ordinal);
+		var scene = await TownAsync(set: set[..den] + set[den..]
+			.Replace("    ways:", "      - { id: masonry, types: [masonry], tiles: t/rock.png, straight: true, cliff: t/face.png, cover: [ { file: t/gate.png } ] }\n    ways:")
+			.Replace("around: [water, grass]", "around: [masonry, grass], wall_width: 6, door: gate"),
+			more: new() { ["t/face.png"] = TileMapFixture.Png(16, 8, (_, _) => TileMapFixture.Front), ["t/gate.png"] = TileMapFixture.Png(11, 7, (_, _) => TileMapFixture.Trunk) });
+
+		var closed = await TownListAsync(scene, apart: true);
+		var open = await TownListAsync(scene, "#12", apart: true);
+
+		await Assert.That(closed.Standing!.Walls).IsNull();
+		await Assert.That((await TownListAsync(scene, "#12")).Standing).IsNull().Because("the flat map shows the walls in its pictures");
+		var (building, standing) = (open.Buildings[0], open.Standing!);
+		var tops = standing.Walls!.Chunk(5).Where(part => part[4] == 0).ToList();
+		await Assert.That((IReadOnlyList<int>)[tops.Min(part => part[0]), tops.Min(part => part[1]), tops.Max(part => part[0] + part[2]), tops.Max(part => part[1] + part[3])]).IsEquivalentTo(building.Box);
+		await Assert.That(building.Box).IsEquivalentTo(closed.Buildings[0].Box);
+		await Assert.That(standing.Wall!.Height).IsEqualTo(8);
+		await Assert.That(standing.Cuts.Any(cut => (cut.Left, cut.Top) == (standing.Wall.Left, standing.Wall.Top))).IsFalse();
+		var gate = standing.Cuts.Index().Single(cut => (cut.Item.Width, cut.Item.Height) == (11, 7)).Index;
+		await Assert.That(standing.Things.Chunk(5).Where(thing => thing[0] == gate).Select(thing => (thing[2], thing[3]))).IsEquivalentTo([((building.Box[0] + building.Box[2]) / 2, building.Box[3] + 1)]);
 	}
 
 	/// <summary>The pictures over the whole of <see cref="Land"/> and 40 places past it.</summary>
@@ -717,6 +744,30 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That((await ListAsync(scene, scene.Viewer, apart: true)).Standing).IsNull().Because("this viewer is not told of the village");
 		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address)
 			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
+	}
+
+	[Test]
+	public async Task TheSidesOfWallsAreListedForTheViewerWhoSeesTheRoomBetweenThem()
+	{
+		var scene = await SceneAsync();
+		await scene.Tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap
+		{
+			Package = "small-land",
+			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.HouseSet(6)), TileMapFixture.HousePictures())).PackagedTileMaps.Single(),
+		}]);
+		scene.Land.Beyond = "wall";
+
+		var given = (await ListAsync(scene, scene.Builder, apart: true)).Standing!;
+		var sides = given.Walls!.Chunk(5).Where(part => part[4] == 3).ToList();
+		var others = (await ListAsync(scene, scene.Viewer, apart: true)).Standing?.Walls?.Chunk(5).Where(part => part[4] == 3).ToList() ?? [];
+
+		// The one room is a place at 60, 60 with wall around it, and the wall has another side at the south end of the land.
+		var room = sides.Where(side => side[1] < -58 * 16).ToList();
+		await Assert.That(given.Wall!.Height).IsEqualTo(8);
+		await Assert.That(room.All(side => side[1] == -61 * 16 + 3 + 8)).IsTrue();
+		await Assert.That(room.Sum(side => side[2])).IsEqualTo(16 + 2 * 5).Because("the room reaches up to the thin walls beside it");
+		await Assert.That(others.Where(side => side[1] < -58 * 16)).IsEmpty().Because("this viewer is not told of the room");
+		await Assert.That((await ListAsync(scene, scene.Builder)).Standing).IsNull();
 	}
 
 	// ── Items ───────────────────────────────────────────────────────────────

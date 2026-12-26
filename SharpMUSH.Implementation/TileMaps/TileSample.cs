@@ -30,7 +30,8 @@ public static class TileSample
 	/// </summary>
 	public static (TileGrid Grid, int Left, int Top, int Side) Ground(TileSet set, int code, int side)
 	{
-		var way = set.IsWay(code);
+		// A piece of wall is drawn as a road is: across the picture.
+		var way = set.IsWay(code) || set.WallOf(code) is not null;
 		var spec = way ? null : set.Spec.Grounds[code];
 		var fills = spec is not null && (spec.On is null || spec.Cover.Count == 0 || spec.Cover.Any(cover => cover.Group && !cover.Landmark));
 		var several = !way && !fills && spec!.Cover.Any(cover => cover.Variants > 1 || cover.Landmark);

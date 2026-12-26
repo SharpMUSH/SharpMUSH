@@ -72,7 +72,7 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | Drawn as | Terrain types |
 |---|---|
 | `space` | space, void, vacuum, outside |
-| `floor` | corridor, passage, room, hall, plaza, street, deck, concourse |
+| `floor` | corridor, passage, room, hall, plaza, street, deck, concourse, side-door |
 | `carpeted` | quarters, cabin, lounge, office |
 | `clean` | medbay, infirmary, hospital, clinic |
 | `laboratory` | lab, laboratory, science |
@@ -89,7 +89,6 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | `brig` | prison, brig, cell, jail |
 | `hangar` | hangar, bay, shuttle, landing |
 | `door` | door, doorway, hatch |
-| `side-door` | side-door |
 | `porthole` | porthole, window |
 | `wall` | mountain, rock, wall, bulkhead, hull |
 | `strip` | path, road, tube, conduit |
@@ -106,7 +105,7 @@ For a sky effect: Skiffs, Sky rays.
 
 Four places in a square are drawn as one large picture for: `wreck`, `port`, `base`.
 
-On a map of rooms: rooms are paved lots joined by roads, with domes and spires between them.
+On a map of rooms: rooms are paved lots joined by roads, with domes and spires between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -139,6 +138,9 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail, street |
 | `bridge` | road, path, trail, street |
 
@@ -154,7 +156,7 @@ For a sky effect: Flying cars.
 
 Four places in a square are drawn as one large picture for: `corp`.
 
-On a map of rooms: rooms are squares joined by roads, with towers, slums, bars and lamps between them.
+On a map of rooms: rooms are squares joined by roads, with towers, slums, bars and lamps between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -178,6 +180,9 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, street, highway, avenue, path, trail |
 | `bridge` | road, street, highway, avenue, path, trail |
 | `rail` | rail, train, tram, metro |
@@ -194,7 +199,7 @@ For a sky effect: Skiffs, Gas rays.
 
 Four places in a square are drawn as one large picture for: `grating`, `capital`, `biodome`, `pad`, `aerostat`.
 
-On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them.
+On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -232,6 +237,9 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `tube` | tube, rail, railway, train, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |

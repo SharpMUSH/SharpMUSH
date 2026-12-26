@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 6;
+	private const int DrawingVersion = 10;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -45,6 +45,8 @@ public sealed partial class MapPictureService(
 	private const int Onward = 2;
 
 	private readonly ConcurrentDictionary<string, Func<byte[]>> _recipes = new(StringComparer.Ordinal);
+	/// <summary>The walls in a listed picture, by its name. They take as long to find as the picture to draw.</summary>
+	private readonly ConcurrentDictionary<string, IReadOnlyList<int>> _walls = new(StringComparer.Ordinal);
 	private readonly ConcurrentQueue<string> _listed = new();
 
 	private sealed record Recipe(TileSet Set, TileLattice Lattice, TileGrid Grid, int Seed, int X, int Y, bool Apart, Fill? Fill)
@@ -55,6 +57,22 @@ public sealed partial class MapPictureService(
 		/// <summary>The page that the colours of <see cref="Rooms"/> are on.</summary>
 		public int RoomsPage { get; init; }
 
+		/// <summary>
+		/// How many pixels further south its set shows the floor than where it goes. The rooms of an open building with solid walls are as much further north as
+		/// those are high, so that the walls stand on their own places, as the building's walls do when its roof is on.
+		/// </summary>
+		public int Down { get; init; }
+
+		public IEnumerable<TileThing> Things() =>
+			TileDrawing.Things(Set, Lattice, Grid, Seed, X * Side, Y * Side + Down, Side, Side).Select(thing => thing with { Y = thing.Y - Down });
+
+		/// <summary>The walls between rooms, as <see cref="TileDrawing.Solids"/> gives them.</summary>
+		public IReadOnlyList<int> Walls()
+		{
+			var parts = TileDrawing.Solids(Set, Lattice, Grid, Seed, X * Side, Y * Side + Down, Side, Side, Fill is { } fill ? (fill.Left, fill.Top, fill.Right, fill.Bottom) : null);
+			return Down == 0 ? parts : [.. parts.Select((number, at) => at % 5 == 1 ? number - Down : number)];
+		}
+
 		/// <summary>What of the picture is inside the edge, in its own pixels; null for all of it.</summary>
 		public (int Left, int Top, int Right, int Bottom)? Cut { get; } =
 			Fill is not { } fill || fill.Left <= X * Side && fill.Top <= Y * Side && fill.Right >= (X + 1) * Side && fill.Bottom >= (Y + 1) * Side ? null
@@ -62,7 +80,7 @@ public sealed partial class MapPictureService(
 
 		public TilePicture Draw()
 		{
-			var drawn = TileDrawing.Draw(Set, Lattice, Grid, Seed, X * Side, Y * Side, Side, Side, Apart);
+			var drawn = TileDrawing.Draw(Set, Lattice, Grid, Seed, X * Side, Y * Side + Down, Side, Side, Apart);
 			if (Cut is var (left, top, right, bottom)) drawn = drawn.Within(Side, left, top, right, bottom);
 			return Rooms is null ? drawn : drawn.Under(Rooms.Draw(), Side, Side, Set.Smooth ? 0 : RoomsPage);
 		}
@@ -86,8 +104,8 @@ public sealed partial class MapPictureService(
 		public void Add(Recipe of)
 		{
 			bool Holds(int x, int y) => of.Fill?.Holds(x, y) ?? true;
-			Flames.UnionWith(TileDrawing.Flames(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side, Side, Side).Where(flame => Holds(flame.X, flame.Y)));
-			Smokes.UnionWith(TileDrawing.Smokes(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side, Side, Side).Where(smoke => Holds(smoke.X, smoke.Y)));
+			Flames.UnionWith(TileDrawing.Flames(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side + of.Down, Side, Side).Select(flame => flame with { Y = flame.Y - of.Down }).Where(flame => Holds(flame.X, flame.Y)));
+			Smokes.UnionWith(TileDrawing.Smokes(of.Set, of.Lattice, of.Grid, of.Seed, of.X * Side, of.Y * Side + of.Down, Side, Side).Select(smoke => smoke with { Y = smoke.Y - of.Down }).Where(smoke => Holds(smoke.X, smoke.Y)));
 		}
 	}
 
@@ -168,6 +186,7 @@ public sealed partial class MapPictureService(
 		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
 		var (things, furniture) = (new List<TileThing>(), new List<TileThing>());
+		var walls = new List<int>();
 		var given = new Given();
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct);
 		var composed = lending.Set;
@@ -179,15 +198,23 @@ public sealed partial class MapPictureService(
 				if (fill?.Touches(x, y) == false || Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is not var (with, grid)) continue;
 				var recipe = new Recipe(with, lattice, grid, map.Seed, x, y, apart, fill)
 				{
-					Rooms = rooms?.At(Area.Of((x, y, x, y))) is var (furnished, floor) ? new(furnished, lattice, floor, map.Seed, x, y, apart, null) : null,
+					Rooms = rooms?.At(Area.Of((x, y, x, y))) is var (furnished, floor) ? new(furnished, lattice, floor, map.Seed, x, y, apart, null) { Down = apart ? TileDrawing.Tall(furnished, lattice) : 0 } : null,
 					RoomsPage = rooms?.Page ?? 0,
 				};
-				pictures.Add(new(x, y, List(Contents(recipe), () => tiles.Write(recipe.Draw(), set.Smooth))));
+				var contents = Contents(recipe);
+				pictures.Add(new(x, y, List(contents, () => tiles.Write(recipe.Draw(), set.Smooth))));
+				if (apart) walls.AddRange(Walls(contents, recipe.Rooms ?? recipe));
 				if (apart) things.AddRange(TileDrawing.Things(with, lattice, grid, map.Seed, x * Side, y * Side, Side, Side).Where(thing => fill?.Holds(thing.X, thing.Y) ?? true));
-				if (apart && recipe.Rooms is { } within) furniture.AddRange(TileDrawing.Things(within.Set, lattice, within.Grid, map.Seed, x * Side, y * Side, Side, Side));
+				if (apart && recipe.Rooms is { } within) furniture.AddRange(within.Things());
 				given.Add(recipe);
 				if (recipe.Rooms is { } lamps) given.Add(lamps);
 			}
+		}
+
+		if (apart && rooms is not null)
+		{
+			furniture.AddRange(TileDrawing.StreetDoors(rooms.Set, lattice, tiled.Buildings.Where(building => building.Open).SelectMany(building => building.Doors))
+				.Where(door => door.X >= box.Left * Side && door.X < (box.Right + 1) * Side && door.Y >= box.Top * Side && door.Y < (box.Bottom + 1) * Side));
 		}
 
 		var over = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
@@ -200,7 +227,7 @@ public sealed partial class MapPictureService(
 			CellTiles = map.Land.Source is RoomMapSource ? TileRoomsSpec.Spacing : 1,
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
-			Standing = apart && things.Count + furniture.Count > 0 ? Standing(composed, things, rooms, furniture) : null,
+			Standing = things.Count + furniture.Count + walls.Count > 0 ? Standing(composed, things, rooms, furniture, walls) : null,
 			Buildings = [.. tiled.Buildings.Select(building => Shown(building, lattice))],
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
@@ -270,8 +297,15 @@ public sealed partial class MapPictureService(
 	/// <summary>Forgets how to draw the oldest pictures when there are more than <see cref="MaxRecipes"/>.</summary>
 	private void Forget()
 	{
-		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest)) _recipes.TryRemove(oldest, out _);
+		while (_listed.Count > MaxRecipes && _listed.TryDequeue(out var oldest))
+		{
+			_recipes.TryRemove(oldest, out _);
+			_walls.TryRemove(oldest, out _);
+		}
 	}
+
+	private IReadOnlyList<int> Walls(byte[] contents, Recipe recipe) => recipe.Set.Spec.Rooms is not { Indoors: true } ? []
+		: _walls.GetOrAdd(store.Name(contents), _ => recipe.Walls());
 
 	/// <summary>Remembers how the picture with these <paramref name="contents"/> is drawn, and gives the address it is served at.</summary>
 	private string List(byte[] contents, Func<byte[]> draw)
@@ -296,26 +330,31 @@ public sealed partial class MapPictureService(
 		return new(List(Encoding.UTF8.GetBytes($"{DrawingVersion}|effect|{painted}|{read.Name}"), () => tiles.Write(whole, painted)), whole.Width, whole.Height / frames, frames, picture.Speed);
 	}
 
-	/// <summary>What stands on the ground, and the <paramref name="furniture"/> of open buildings after it on the same sheet.</summary>
-	private MapStandingDto Standing(TileSet set, List<TileThing> things, FurnishedRooms? rooms, List<TileThing> furniture)
+	/// <summary>
+	/// What stands on the ground, with the walls between rooms, and the <paramref name="furniture"/> of open buildings after it on the same sheet. Only one of the
+	/// two sets has <paramref name="walls"/>: that of the rooms.
+	/// </summary>
+	private MapStandingDto Standing(TileSet set, List<TileThing> things, FurnishedRooms? rooms, List<TileThing> furniture, List<int> walls)
 	{
-		if (rooms is null || furniture.Count == 0) return new(Sheet(set, set.Sheet, "standing"), set.Sheet.Cuts, Numbers(things));
+		if (rooms is null || furniture.Count + walls.Count == 0) return Walled(new(Sheet(set, set.Sheet, "standing"), set.Sheet.Cuts, Numbers(things)), set.Sheet.Wall);
 		var (street, inside) = (set.Sheet, rooms.Set.Sheet);
 		var under = street.Height;
 		var contents = Encoding.UTF8.GetBytes($"{DrawingVersion}|{set.Version}|standing{string.Concat(set.Loans.Select(loan => $"|{loan.Key}"))}|{rooms.Page}|{rooms.Set.Version}{string.Concat(rooms.Set.Loans.Select(loan => $"|{loan.Key}"))}");
-		return new(List(contents, () => tiles.Write(street.Draw(set.Smooth).Above(inside.Draw(set.Smooth), set.Smooth ? 0 : rooms.Page, set.Smooth), set.Smooth)),
+		return Walled(new(List(contents, () => tiles.Write(street.Draw(set.Smooth).Above(inside.Draw(set.Smooth), set.Smooth ? 0 : rooms.Page, set.Smooth), set.Smooth)),
 			[.. street.Cuts, .. inside.Cuts.Select(cut => cut with
 			{
 				Top = cut.Top + under,
 				Roof = cut.Roof is { } roof ? roof with { Side = [.. roof.Side.Select((number, at) => at % 3 == 1 ? number + under : number)] } : null,
 				Slices = cut.Slices?.Select(slices => (IReadOnlyList<int>)[.. slices.Select((number, at) => at % 7 == 1 ? number + under : number)]).ToList(),
 			})],
-			Numbers([.. things, .. furniture.Select(thing => thing with { Cut = thing.Cut + street.Cuts.Count })]));
+			Numbers([.. things, .. furniture.Select(thing => thing with { Cut = thing.Cut + street.Cuts.Count })])), inside.Wall is { } face ? face with { Top = face.Top + under } : null);
+
+		MapStandingDto Walled(MapStandingDto standing, MapCutDto? wall) => walls.Count == 0 ? standing : standing with { Walls = walls, Wall = wall };
 
 		static IReadOnlyList<int> Numbers(List<TileThing> things)
 		{
 			things.Sort((a, b) => (a.Y, a.X).CompareTo((b.Y, b.X)));
-			return [.. things.SelectMany(thing => (int[])[thing.Cut, thing.Variant, thing.X, thing.Y, thing.Light * 4 + thing.Phase])];
+			return [.. things.SelectMany(thing => (int[])[thing.Cut, thing.Variant, thing.X, thing.Y, thing.Lying * 32 + thing.Light * 4 + thing.Phase])];
 		}
 	}
 

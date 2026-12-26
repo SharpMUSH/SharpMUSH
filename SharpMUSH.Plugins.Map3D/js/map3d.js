@@ -7,7 +7,7 @@
 
 import { colourOf } from './colours.js';
 import { HEX, SIDES, STEP, clamp, covered, dot, framed, fullGap, ghost, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
-import { BEAM, BEAM_INK, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, SHADOW, SPRITE, STANDING, STRIPED, UNDER, groundInk, spriteInk } from './shaders.js';
+import { BEAM, BEAM_INK, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, outline, prism, program, rounded, roundness, shape, tube } from './shapes.js';
 
 const UNIT = 96;
@@ -42,6 +42,15 @@ const SLANT_HIGH = 19;
 
 /** The steepest a tree or a house leans back to face the camera: from straight above it still stands on its foot. */
 const LEAN = 1.15;
+
+/** How light the sides of a wall that face north, east, south and west are. */
+const SHADES = [0.8, 0.86, 1, 0.72], SOUTH = 3;
+
+/** What the shader reads for pictures that do not turn to face the camera: one on the face of a wall, and a piece of a town's wall. */
+const ON_WALL = -1, JOINED = -2;
+
+/** How far to its side a piece of a town's wall can be seen, as an angle. It is made of slices, which are too thin to see from further round. */
+const ASKEW = 1.2;
 
 /** How long another palette takes to come over the pictures, in milliseconds. */
 const FADE_MS = 900;
@@ -213,6 +222,7 @@ class Map3D {
 			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
 			things: standing ? this.standing(given) : [],
 			solid: standing ? this.solid(given, over) : [],
+			walls: this.walls(given),
 			air: sky ? { sheet: dyer.sheet(sky), cloth: null } : null,
 			over,
 			// Ground past the places, as far as it goes: the pictures are empty outside it.
@@ -223,7 +233,11 @@ class Map3D {
 		};
 		standing?.close();
 		sky?.close();
-		for (const picture of made.pictures) picture.near = this.nearLight(made.over, picture.box);
+		for (const picture of made.pictures) {
+			picture.near = this.nearLight(made.over, picture.box);
+			const [left, top, w, d] = picture.box;
+			picture.tops = (made.walls?.tops ?? []).filter(([x, z]) => x >= left && x < left + w && z >= top && z < top + d);
+		}
 		// Those already in the air stay there when the same creatures are read again.
 		onto.flock = made.air ? this.tools.Flock.over(over.flocks, onto.flock ?? null) : null;
 		const spread = JSON.stringify(onto.tiles?.edge ?? null) !== JSON.stringify(made.edge ?? null);
@@ -245,20 +259,52 @@ class Map3D {
 	}
 
 	/**
-	 * The objects of a level, as the numbers the shader reads, in cells: the position on the ground, the lamps and first frame, the size, the part of the
-	 * sheet, and the part's distance to the right, above the ground and back. One with a depth gives one entry for each of its slices. The pictures that buildings are put together from are not among them.
+	 * The walls between the rooms of a level, in cells: how high they are, their tops as places on the ground, and the pieces of their sides as the numbers
+	 * the shader reads. The picture of a side repeats along it, so there is a piece for each time.
 	 */
-	standing({ standing: { cuts, things }, x, y, across, down }) {
+	walls({ standing, x, y, across, down }) {
+		if (!standing?.walls) return null;
+		const { walls, wall: { left, top, width, height } } = standing, tall = height * down / UNIT, tops = [], sides = [];
+		for (let i = 0; i < walls.length; i += 5) {
+			const [west, north, wide, deep, is] = walls.slice(i, i + 5);
+			const place = (from, to) => [(x + from * across) / UNIT, (y + to * down) / UNIT];
+			if (is === 0) {
+				tops.push([...place(west, north), wide * across / UNIT, deep * down / UNIT]);
+				continue;
+			}
+			const start = wide > 0 ? west : north, end = start + wide + deep;
+			for (let from = start; from < end;) {
+				const at = ((from % width) + width) % width, long = Math.min(width - at, end - from);
+				sides.push(...(wide > 0 ? [...place(from, north), long * across / UNIT, 0] : [...place(west, from), 0, long * down / UNIT]),
+					tall, SHADES[is - 1], 0, 0, left + at, top, long, height);
+				from += long;
+			}
+		}
+		return { tall, tops, sides, painted: null };
+	}
+
+	/**
+	 * The objects of a level, as the numbers the shader reads, in cells: the position on the ground, the lamps and first frame, the size, the part of the
+	 * sheet, the part's distance to the right, above the ground and back, and how much of its height lies along the floor, or ON_WALL or JOINED. A building with a depth gives one entry for each of its slices.
+	 */
+	standing({ standing: { cuts, things, walls, wall }, x, y, across, down }) {
 		const made = [];
+		const hangs = (east, south) => {
+			for (let i = 0; i < (walls?.length ?? 0); i += 5)
+				if (walls[i + 4] === SOUTH && east >= walls[i] && east < walls[i] + walls[i + 2] && south >= walls[i + 1] - wall.height && south <= walls[i + 1] + 1 && south !== walls[i + 1]) return walls[i + 1];
+			return null;
+		};
 		for (let i = 0; i < things.length; i += 5) {
 			const cut = cuts[things[i]];
 			if (cut.roof) continue;
-			const foot = [(x + things[i + 2] * across) / UNIT, 0, (y + things[i + 3] * down) / UNIT, (things[i + 4] >> 2) + 8 * (things[i + 4] & 3)];
+			// A window or a door is on the face of a wall. A window is on the wall's own line, that much above the floor.
+			const [east, south] = [things[i + 2], things[i + 3]], wallLine = hangs(east, south), line = wallLine !== null && wallLine > south ? wallLine : south;
+			const foot = [(x + east * across) / UNIT, (line - south) * down / UNIT, (y + line * down) / UNIT, (things[i + 4] >> 2 & 7) + 8 * (things[i + 4] & 3)], lying = (things[i + 4] >> 5) / cut.height;
 			const slices = cut.slices?.[things[i + 1]] ?? [cut.left + things[i + 1] * cut.width, cut.top, cut.width, cut.height, 0, 0, 0];
 			for (let j = 0; j < slices.length; j += 7) {
 				const [left, top, width, height, from, up, back] = slices.slice(j, j + 7);
 				made.push([...foot, width * across / UNIT, height * down / UNIT, cut.frames, height, left, top, width, height,
-					(from + (width - cut.width) / 2) * across / UNIT, up * down / UNIT, back * down / UNIT]);
+					(from + (width - cut.width) / 2) * across / UNIT, up * down / UNIT, back * down / UNIT, wallLine !== null ? ON_WALL : cut.joins ? JOINED : cut.slices ? 0 : lying]);
 			}
 		}
 		return made;
@@ -351,6 +397,8 @@ class Map3D {
 			const { gl } = this, { AIR, EFFECTS } = this.tools;
 			this.dyers[name] = this.tools.dyer(gl, smoothed);
 			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + EFFECTS));
+			this.programs.top ??= program(gl, WALL_TOP, groundInk(AIR + EFFECTS));
+			this.programs.wall ??= program(gl, WALL_SIDE, spriteInk(AIR + EFFECTS));
 			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + EFFECTS));
 		}
 		return this.dyers[name];
@@ -360,7 +408,15 @@ class Map3D {
 		const { tiles } = level, dyer = tiles && this.dyers[tiles.smooth ? 'smooth' : 'pixel'];
 		level.tiles = null;
 		if (!dyer) return;
-		for (const { sheet, cloth, lit } of tiles.pictures) for (const one of [sheet, cloth, lit]) if (one) dyer.free(one);
+		const { gl } = this, drop = made => {
+			gl.deleteBuffer(made?.buffer ?? null);
+			gl.deleteVertexArray(made?.array ?? null);
+		};
+		for (const { sheet, cloth, lit, raised } of tiles.pictures) {
+			for (const one of [sheet, cloth, lit]) if (one) dyer.free(one);
+			drop(raised);
+		}
+		drop(tiles.walls?.painted);
 		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? [], tiles.air?.sheet, tiles.air?.cloth]) if (one) dyer.free(one);
 		for (const { made } of tiles.solid) if (made) (this.gl.deleteVertexArray(made.array), this.gl.deleteBuffer(made.buffer));
 		tiles.field?.free();
@@ -582,6 +638,12 @@ class Map3D {
 	lean() {
 		const { yaw } = this.camera, pitch = Math.min(this.camera.pitch, LEAN);
 		return [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)];
+	}
+
+	/** How far a piece of a town's wall is turned from the way it runs: only as much as it takes to see it. */
+	turned() {
+		const { yaw } = this.camera, askew = yaw - Math.PI * Math.round(yaw / Math.PI);
+		return Math.sign(askew) * Math.max(0, Math.abs(askew) - ASKEW);
 	}
 
 	/** The direction along the ground that points away from the camera. */
@@ -1251,23 +1313,49 @@ class Map3D {
 		const [ax, az] = [-Math.sin(yaw), -Math.cos(yaw)], far = one => one.x * ax + one.y * az;
 		level.airborne = instances(gl, this.shapes.flat, level.flying.toSorted((a, b) => far(b) - far(a)).flatMap(one => {
 			const [w, h] = size(one);
-			return [one.x, Math.min(one.height, room), one.y, 0, one.west ? -w : w, h, 1, 0, ...one.cut];
-		}), level.airborne);
+			return [one.x, Math.min(one.height, room), one.y, 0, one.west ? -w : w, h, 1, 0, ...one.cut, 0, 0, 0, 0];
+		}), level.airborne, 4);
 		this.sprites(level, m, alpha, [tiles.air.cloth, tiles.air.cloth], level.airborne);
 		gl.depthMask(true);
 	}
 
 	/** A level's ground in the pictures of its tile set. */
 	renderGround(level, m, alpha) {
-		const { gl, tiles } = { gl: this.gl, tiles: level.tiles }, p = this.use('ground', m);
+		const { gl } = this;
+		this.grounded(level, this.use('ground', m), alpha, () => {
+			gl.bindVertexArray(this.shapes.flat.bare);
+			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
+		});
+	}
+
+	/** The walls between its rooms, which lean as the doors and windows in them do. */
+	renderWalls(level, m, alpha) {
+		const { gl } = this, { tiles } = level, { walls } = tiles;
+		if (!walls || !tiles.standing?.cloths) return;
+		const p = this.use('top', m);
+		gl.uniform3fv(p.up, this.lean());
+		this.upright(p);
+		gl.uniform1f(p.tall, walls.tall);
+		this.grounded(level, p, alpha, picture => {
+			if (picture.tops.length === 0) return;
+			picture.raised ??= instances(gl, this.shapes.flat, picture.tops.flatMap(top => [...top, 0, 0, 0, 0, 0, 0, 0, 0]));
+			this.paint(picture.raised);
+		});
+		walls.painted ??= instances(gl, this.shapes.flat, walls.sides);
+		this.sprites(level, m, alpha, tiles.standing.cloths, walls.painted, null, 'wall');
+	}
+
+	/** Draws something out of each ground picture in view, with the pictures' light. */
+	grounded(level, p, alpha, draw) {
+		const { gl } = this, { tiles } = level;
 		this.airOf(p, tiles);
 		gl.uniform1i(p.lit, 1);
 		gl.uniform1f(p.y, this.height(level.index));
 		gl.uniform1f(p.alpha, alpha);
 		gl.uniform1f(p.side, tiles.side);
 		gl.uniform1f(p.smoothed, tiles.smooth ? 1 : 0);
-		gl.bindVertexArray(this.shapes.flat.bare);
-		for (const { cloth, lit, box, seen } of tiles.pictures) {
+		for (const picture of tiles.pictures) {
+			const { cloth, lit, box, seen } = picture;
 			if (!seen || !cloth) continue;
 			gl.uniform4fv(p.box, box);
 			gl.uniform1f(p.lamplit, lit ? 1 : 0);
@@ -1275,7 +1363,7 @@ class Map3D {
 			gl.bindTexture(gl.TEXTURE_2D, (lit ?? cloth).texture);
 			gl.activeTexture(gl.TEXTURE0);
 			gl.bindTexture(gl.TEXTURE_2D, cloth.texture);
-			gl.drawArrays(gl.TRIANGLES, 0, this.shapes.flat.count);
+			draw(picture);
 		}
 	}
 
@@ -1297,15 +1385,22 @@ class Map3D {
 		}
 		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
 			level.sorted = yaw;
-			const [ax, , az] = this.away(), far = thing => thing[0] * ax + thing[2] * az + thing[14];
-			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things, 3);
+			const [ax, , az] = this.away(), far = thing => thing[0] * ax + thing[2] * az + thing[14] * (thing[15] < 0 ? Math.cos(yaw) : 1);
+			level.things = instances(gl, this.shapes.flat, tiles.things.toSorted((a, b) => far(b) - far(a)).flat(), level.things, 4);
 		}
 		this.sprites(level, m, alpha, tiles.standing.cloths, level.things);
 	}
 
+	/** Tells a shader how far along the view a picture that leans is from where it would be upright. From straight above that is no end. */
+	upright(p) {
+		const { gl } = this, { pitch } = this.camera;
+		gl.uniform3fv(p.ahead, this.axes().ahead);
+		gl.uniform1f(p.nearer, Math.min(2, Math.sin(Math.min(pitch, LEAN)) / Math.cos(pitch)));
+	}
+
 	/** Pictures cut from a sheet, dark and lit, that face the camera, or are on the side of the buildings that is given. */
-	sprites({ index, tiles }, m, alpha, cloths, many, side = null) {
-		const { gl } = this, p = this.use('sprite', m);
+	sprites({ index, tiles }, m, alpha, cloths, many, side = null, as = 'sprite') {
+		const { gl } = this, p = this.use(as, m);
 		this.airOf(p, tiles);
 		gl.uniform1f(p.y, this.height(index));
 		gl.uniform1f(p.alpha, alpha);
@@ -1316,11 +1411,10 @@ class Map3D {
 		gl.uniform3fv(p.right, right);
 		gl.uniform3fv(p.up, up);
 		gl.uniform3fv(p.back, this.away());
-		gl.uniform3fv(p.ahead, this.axes().ahead);
+		this.upright(p);
 		gl.uniform1f(p.solid, side ? 1 : 0);
 		gl.uniform1f(p.shade, shade);
-		// How far along the view a picture that leans is from where it would be upright. From straight above that is no end.
-		gl.uniform1f(p.nearer, Math.min(2, Math.sin(Math.min(this.camera.pitch, LEAN)) / Math.cos(this.camera.pitch)));
+		gl.uniform1f(p.turned, this.turned());
 		gl.uniform1i(p.picture, 0);
 		gl.uniform1i(p.lit, 1);
 		cloths.forEach((cloth, unit) => {
@@ -1398,6 +1492,7 @@ class Map3D {
 		this.paint(level.decals);
 		gl.depthMask(true);
 		if (!this.laid(level)) return;
+		this.renderWalls(level, m, alpha);
 		this.renderStanding(level, m, alpha);
 		this.renderFlying(level, m, alpha);
 		this.renderParticles(level, m, alpha);

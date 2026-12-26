@@ -36,7 +36,7 @@ public sealed partial class TileSet
 	internal bool IsWay(int code) => code >= Grounds.Count && code < FirstLoan;
 
 	/// <summary>Whether a number is that of a ground with tiles of its own.</summary>
-	internal bool IsOwnGround(int code) => code >= 0 && code < Grounds.Count && Spec.Grounds[code].On is null;
+	internal bool IsOwnGround(int code) => code >= 0 && code < Grounds.Count && Spec.Grounds[code].IsLand;
 
 	/// <summary>The layer a deep middle belongs to, or the layer itself.</summary>
 	internal int Whole(int layer) => layer >= 0 && Layers[layer].DeepOf is >= 0 and var whole ? whole : layer;
@@ -98,7 +98,7 @@ public sealed partial class TileSet
 		foreach (var (type, code) in _codes) set._codes[type] = code;
 		foreach (var (id, code) in _ids) set._ids[id] = code;
 		set.Frames = Math.Max(Frames, loans.SelectMany(loan => loan.Covers).Select(cover => cover.Spec.Frames).DefaultIfEmpty(1).Max());
-		set.Sheet = new(set.Covers, Side, set.Shaded, set.Roofs());
+		set.Sheet = new(set.Covers, Side, set.Shaded, set.RoomWall, set.IsPiece, set.Roofs());
 		set.Reach = ReachOf(set);
 		return set;
 	}
@@ -113,8 +113,14 @@ public sealed partial class TileSet
 	{
 		var key = FormattableString.Invariant($"{Version}/{name}/{size}/{item}/{page}");
 		var on = name.On is { } ground && to._ids.TryGetValue(ground, out var under) && under < to.Grounds.Count ? to.Grounds[under].Layer : -1;
-		if (!item && name.Variant == 0 && _ids.TryGetValue(name.Picture, out var number) && number < Grounds.Count && Grounds[number].Cover is { Count: > 0 } all)
-			return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
+		if (!item && name.Variant == 0 && _ids.TryGetValue(name.Picture, out var number) && number < Grounds.Count)
+		{
+			// A wall is as wide as its place, so that its pieces meet.
+			if (WallOf(number) is { } wall)
+				return new TileLoan(key, [.. wall.Ground.Cover.Select(cover => Taken(cover, to, page, 1))], page) { On = on, Shade = ShadeOnPage, Wall = wall with { Family = $"{Version}/{wall.Family}" } };
+			if (Grounds[number].Cover is { Count: > 0 } all) return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
+		}
+
 		if (Covers.FirstOrDefault(cover => PictureOf(cover) == name.Picture) is not { } found || name.Variant > found.Spec.Variants) return new NotFound();
 
 		var one = found with { Spec = found.Spec with { Chance = 1, Clump = null, Kinds = 1, Group = false, Landmark = false, Between = false, Stray = 0 } };
@@ -314,6 +320,9 @@ internal sealed record TileLoan(string Key, IReadOnlyList<TileSet.Cover> Covers,
 {
 	/// <summary>The layer of the map's set it stands on; -1 for what is around it.</summary>
 	public int On { get; init; } = -1;
+
+	/// <summary>The wall it is a part of; null when it is none.</summary>
+	public TileSet.WallPiece? Wall { get; init; }
 
 	/// <summary>Takes the number of a colour in the borrowed palette and gives the number of the darker colour used in shadow.</summary>
 	public Func<int, int> Shade { get; init; } = number => number;

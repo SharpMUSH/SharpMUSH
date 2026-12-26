@@ -126,12 +126,27 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/city/stable.png, shadow: cast, depth: tiles/city/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/city/prison.png, shadow: cast, depth: tiles/city/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/city/castle.png, shadow: cast, depth: tiles/city/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/city/town-wall.png
+          depth: tiles/city/town-wall-depth.png
+          tower: { file: tiles/city/town-wall-tower.png, depth: tiles/city/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/city/town-wall-gate.png, depth: tiles/city/town-wall-gate-depth.png }
+          hex: { file: tiles/city/town-wall-hex.png, depth: tiles/city/town-wall-hex-depth.png }
+          pointy: { file: tiles/city/town-wall-pointy.png, depth: tiles/city/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, wide: true, turn: true }
       - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot, inn, smithy, library, barracks, tower, stable, prison, castle], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, railway, tracks, train, tram], tiles: tiles/city/rail.png, rim: tiles/city/rail-rim.png, width: 16, turn: true }
     # A map of rooms: streets between towers, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road
@@ -165,7 +180,7 @@ tile_maps:
       - { id: fountain, types: [water, pond, fountain], category: monuments, tags: [stone], on: lawn, cover: [ { file: tiles/manor-house/fountain.png, frames: 4, shadow: cast, depth: tiles/manor-house/fountain-depth.png } ] }
       - { id: rosebed, types: [flowers, conservatory, greenhouse], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/manor-house/roses.png, variants: 3, shadow: cast, depth: tiles/manor-house/roses-depth.png } ] }
       - id: floor
-        types: [hall, hallway, corridor, passage, room, foyer, gallery]
+        types: [hall, hallway, corridor, passage, room, foyer, gallery, side-door]
         category: ground
         tags: [indoors]
         tiles: tiles/manor-house/boards.png
@@ -184,7 +199,6 @@ tile_maps:
       - { id: dining, types: [dining, dining-room, ballroom, banquet], category: furniture, tags: [food, seats], on: rug, cover: [ { file: tiles/manor-house/dining.png, landmark: true, shadow: cast, depth: tiles/manor-house/dining-depth.png, light: [[0, -22, 80]], flame: { colour: "#ffb860", strength: 26, flicker: 20 } }, { file: tiles/manor-house/table.png, shadow: cast, depth: tiles/manor-house/table-depth.png, light: [[0, -10, 52]] } ] }
       - { id: stairs, types: [stairs, staircase, stairway], category: objects, tags: [entrance], on: floor, cover: [ { file: tiles/manor-house/great-stairs.png, landmark: true, shadow: cast, depth: tiles/manor-house/great-stairs-depth.png, light: [[0, -30, 70]] }, { file: tiles/manor-house/stairs.png, shadow: cast, depth: tiles/manor-house/stairs-depth.png, light: [[0, -10, 40]] } ] }
       - { id: door, types: [door, doorway], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/manor-house/door.png } ] }
-      - { id: side-door, types: [side-door], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/manor-house/door-side.png, depth: tiles/manor-house/door-side-depth.png } ] }
       - { id: front-door, types: [front-door, entrance, porch], category: objects, tags: [entrance], on: lawn, cover: [ { file: tiles/manor-house/front-door.png, light: [[0, -18, 40]] } ] }
       - { id: window, types: [window], category: objects, tags: [indoors], on: floor, cover: [ { file: tiles/manor-house/window.png, variants: 2, light: [[0, -14, 34]] } ] }
       - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/manor-house/wall.png, texture: true, straight: true, cliff: tiles/manor-house/face.png, bank: tiles/manor-house/face.png, rim: tiles/manor-house/wall-rim.png }
@@ -199,7 +213,7 @@ tile_maps:
       around: [wall, garden]
       merge: [garden, park, maze, fountain, water, flowers, conservatory, greenhouse, hall, corridor, gallery, parlour, parlor, lounge, drawing-room, sitting-room, library, kitchen, cellar, basement, crypt, dining, dining-room, ballroom, banquet, smoking-room]
       door: door
-      side_door: door-side
+      wall_width: 10
       front_door: front-door
       windows: [window]
     palettes:

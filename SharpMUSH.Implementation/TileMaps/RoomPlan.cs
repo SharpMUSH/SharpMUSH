@@ -106,6 +106,9 @@ public sealed partial class RoomPlan
 	/// <summary>What each room indoors is for, or its terrain, by the room's id.</summary>
 	private readonly Dictionary<string, string?> _types = [];
 	private readonly HashSet<string> _liquids;
+
+	/// <summary>The places of the wall that have a door on their face.</summary>
+	private readonly HashSet<(int X, int Y)> _closed = [];
 	private readonly HashSet<string> _outdoors;
 	private readonly IReadOnlyDictionary<string, string> _legend;
 	private readonly string _built;
@@ -164,7 +167,7 @@ public sealed partial class RoomPlan
 		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
 			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
 				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells)) joined.Add((from, to));
-		if (_spec.Building.Count > 0) Enclose(joined, open);
+		if (_spec.Building.Count > 0) House(joined, open);
 		foreach (var (from, to) in joined)
 		{
 			// Past the wall of a building, an exit is no longer part of the street.
@@ -179,6 +182,7 @@ public sealed partial class RoomPlan
 		else
 		{
 			Raise();
+			Enclose(joined);
 			Build();
 		}
 
@@ -277,6 +281,8 @@ public sealed partial class RoomPlan
 		var ground = _set.Spec.Grounds[code];
 		if (ground.Types.Count == 0) return Of(_built, null, null);
 		if (_spec.Indoors && asked is null && Outside(ground, type)) return Of(_built, null, null);
+		// A gate is a part of its wall, and the street goes through it.
+		if (ground.Wall is not null) return Of(_built, Word(ground), null);
 		var shared = !Merges(ground, type) ? null : ground.Liquid ? ground.Id : Standard(type);
 		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null) with { Shared = shared };
 		var under = Ground(other => other.Id == ground.On) ?? _built;
@@ -444,14 +450,15 @@ public sealed partial class RoomPlan
 	private string Type(int x, int y)
 	{
 		if (_spec.Indoors) return Inside(x, y);
-		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id)) return own;
-		return _streets.Contains((x, y)) ? _spec.Exit : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
+		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id) && !_opened.Contains(room.Id)) return own;
+		return _streets.Contains((x, y)) ? _spec.Exit : _walled is not null && _wall.Contains((x, y)) ? _walled : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
 	}
 
 	private string Inside(int x, int y)
 	{
 		var room = Floor(x, y);
 		if (room?.Own is { } own && OwnAt(room) == (x, y)) return own;
+		if (_closed.Contains((x, y))) return _spec.Around[0];
 		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
 		if (room is not null) return room.Land;
 		if (Corridor(x, y)) return _spec.Exit;
@@ -513,7 +520,7 @@ public sealed partial class RoomPlan
 	/// <summary>
 	/// The place that has the ground of the room's own on an indoor map: the middle of the room. In a set with doors, a bed there
 	/// would stand in front of the door north of it, so it is against the middle of the north wall when no door is there, else a corner
-	/// with space for it, one at the south side when there is one. Null for a room with no ground of its own, or that leaves it to another.
+	/// with space for it, one at the south side when there is one, or at the north side for what stands at the wall. Null for a room with no ground of its own, or that leaves it to another.
 	/// </summary>
 	private (int X, int Y)? OwnAt(Room room)
 	{
@@ -521,6 +528,7 @@ public sealed partial class RoomPlan
 		if (_spec.Door is null || _outdoors.Contains(room.Land)) return (room.Left, room.Bottom);
 		var (one, other) = TileNoise.At(_seed, room.X, room.Y, Look) % 2 == 0 ? (room.Right + 1, room.Left - 1) : (room.Left - 1, room.Right + 1);
 		(int X, int Y)[] spots = [((room.Left + room.Right) / 2, room.Top + 1), (one, room.Bottom - 1), (other, room.Bottom - 1), (one, room.Top + 1), (other, room.Top + 1)];
+		if (Purpose(room)?.Spec.Stands == TileStanding.Wall) spots = [spots[0], .. spots[3..], .. spots[1..3]];
 		return spots.Where(at => HasSpace(room, at.X, at.Y)).Append((room.Left, room.Bottom)).First();
 	}
 
@@ -619,8 +627,8 @@ public sealed partial class RoomPlan
 		{
 			for (var x = room.Left; x <= room.Right; x++)
 			{
-				if (Opens(x, room.Top + 2, 0, 1)) Hang(x, room.Top + 1, door);
-				if (Opens(x, room.Bottom - 2, 0, -1)) Hang(x, room.Bottom - 3, IsOpen(x, room.Bottom - 3) ? front ?? door : door);
+				if (Opens(x, room.Top + 2, 0, 1)) Close(x, room.Top + 1, door);
+				if (Opens(x, room.Bottom - 2, 0, -1)) Close(x, room.Bottom - 3, IsOpen(x, room.Bottom - 3) ? front ?? door : door);
 			}
 
 			for (var y = room.Bottom; y <= room.Top; y++)
@@ -653,6 +661,13 @@ public sealed partial class RoomPlan
 		bool Opens(int x, int y, int outX, int outY) => _streets.Contains((x, y)) && !_between.ContainsKey((x, y)) && _streets.Contains((x - outX, y - outY)) && _streets.Contains((x + outX, y + outY))
 			&& !_streets.Contains((x + outY, y + outX)) && !_streets.Contains((x - outY, y - outX));
 
+		// A thin wall goes on over a door.
+		void Close(int x, int y, TileSet.Cover? cover)
+		{
+			Hang(x, y, cover);
+			if (cover is not null && _spec.WallWidth > 0) _closed.Add((x, y + 1));
+		}
+
 		void Hang(int x, int y, TileSet.Cover? cover)
 		{
 			if (cover is not null) _standing.TryAdd((x, y), Named(cover, TileNoise.At(_seed, x, y, Look)).Name);
@@ -684,7 +699,7 @@ public sealed partial class RoomPlan
 		var (corners, afloat) = (Pictures(_spec.Corners), Pictures(_spec.Afloat));
 		foreach (var room in _rooms)
 		{
-			if (corners.Count > 0 && room.Land == _built && TileNoise.Share(_seed, room.X, room.Y, CornerKind) < 0.6)
+			if (corners.Count > 0 && room.Land == _built && !IsGate(room) && TileNoise.Share(_seed, room.X, room.Y, CornerKind) < 0.6)
 			{
 				var chance = TileNoise.At(_seed, room.X, room.Y, CornerKind + 100);
 				Corner(room, Named(corners[chance % corners.Count], chance / corners.Count));
@@ -804,7 +819,7 @@ public sealed partial class RoomPlan
 	private bool Fits(int x, int y, Standing picture) => Footprint(x, y, picture).All(at => Free(at.X, at.Y));
 
 	/// <summary>Whether a place is dry, off the street and holds nothing.</summary>
-	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_taken.Contains((x, y)) && !_liquids.Contains(Outside(x, y)) && RoomAt(x, y)?.Own is null;
+	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_wall.Contains((x, y)) && !_taken.Contains((x, y)) && !_liquids.Contains(Outside(x, y)) && RoomAt(x, y)?.Own is null;
 
 	private bool Put(int x, int y, Standing picture)
 	{
@@ -823,7 +838,7 @@ public sealed partial class RoomPlan
 	{
 		var (houses, gardens) = (Pictures(_spec.Houses), Pictures(_spec.Gardens));
 		if (houses.Count == 0) return;
-		var plots = _rooms.Where(room => room.Land == _built || room.Housed && room.Land == _open && !Around(room, 1).Any(beside => beside.Land == _built)).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
+		var plots = _rooms.Where(room => room.Land == _built && !IsGate(room) || room.Housed && room.Land == _open && !Around(room, 1).Any(beside => beside.Land == _built)).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
 		foreach (var (x, y) in plots)
 		{
 			var (left, bottom) = (x * Spacing, y * Spacing);

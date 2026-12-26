@@ -69,7 +69,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	// ---- where the grounds meet
 
 	/// <summary>Works out which layer each pixel shows.</summary>
-	private void Settle()
+	private protected override void Settle()
 	{
 		var straight = _set.Layers.Select(layer => layer.Straight).ToArray();
 		Span<int> kinds = stackalloc int[_corners];

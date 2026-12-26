@@ -79,7 +79,7 @@ tile_maps:
     ground:
       - { id: space, types: [space, void, vacuum, outside], category: space, tiles: tiles/station/space.png, texture: true }
       - id: floor
-        types: [corridor, passage, room, hall, plaza, street, deck, concourse]
+        types: [corridor, passage, room, hall, plaza, street, deck, concourse, side-door]
         category: ground
         tags: [indoors]
         tiles: tiles/station/deck.png
@@ -105,8 +105,7 @@ tile_maps:
       - { id: lift, types: [lift, elevator, transporter, teleporter], category: objects, tags: [entrance], on: floor, cover: [ { file: tiles/station/lift.png, shadow: cast, depth: tiles/station/lift-depth.png, light: [[0, -6, 44]], flame: { colour: "#58d8f0", strength: 60, flicker: 8 } } ] }
       - { id: brig, types: [prison, brig, cell, jail], category: furniture, tags: [crime], on: machine, cover: [ { file: tiles/station/cell.png, shadow: cast, depth: tiles/station/cell-depth.png, light: [[0, -6, 44]], flame: { colour: "#f86050", strength: 50, flicker: 8 } } ] }
       - { id: hangar, types: [hangar, bay, shuttle, landing], category: vehicles, tags: [spaceship], on: floor, cover: [ { file: tiles/station/shuttle.png, landmark: true, shadow: cast, depth: tiles/station/shuttle-depth.png, light: [[0, -20, 80]] }, { file: tiles/station/pod.png, shadow: cast, depth: tiles/station/pod-depth.png, light: [[0, -10, 40]] } ] }
-      - { id: door, types: [door, doorway, hatch], category: objects, tags: [entrance, indoors, metal], on: floor, cover: [ { file: tiles/station/door.png, light: [[0, -28, 30]] } ] }
-      - { id: side-door, types: [side-door], category: objects, tags: [entrance, indoors, metal], on: floor, cover: [ { file: tiles/station/door-side.png, depth: tiles/station/door-side-depth.png } ] }
+      - { id: door, types: [door, doorway, hatch], category: objects, tags: [entrance, indoors, metal], on: floor, cover: [ { file: tiles/station/door.png, light: [[0, -18, 30]] } ] }
       - { id: porthole, types: [porthole, window], category: objects, tags: [indoors, metal], on: floor, cover: [ { file: tiles/station/porthole.png } ] }
       - { id: wall, types: [mountain, rock, wall, bulkhead, hull], category: ground, tags: [indoors, metal], tiles: tiles/station/wall.png, texture: true, straight: true, cliff: tiles/station/face.png, bank: tiles/station/face.png, rim: tiles/station/rim-light.png }
     ways:
@@ -119,7 +118,7 @@ tile_maps:
       around: [wall, space]
       merge: [corridor, hall, deck, concourse, lounge, medbay, infirmary, hospital, lab, laboratory, science, workshop, engineering, engine, maintenance, garden, farm, hydroponics, park, arboretum, observation, foyer, bridge, command, control, operations, reactor, cargo, storage, warehouse, mess, restaurant, bar, club, casino, promenade, hangar, bay, landing]
       door: door
-      side_door: door-side
+      wall_width: 10
       windows: [porthole]
     palettes:
       - { id: alert, name: Red alert, grade: { saturation: -45, brightness: -18, contrast: 10, shadows: "#4a0810", highlights: "#ffb0a0" }, light: { glow: 60, blur: 15 } }
@@ -210,11 +209,25 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/tower.png, shadow: cast, depth: tiles/frontier/tower-depth.png, light: [[0, -46, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/frontier/stable.png, shadow: cast, depth: tiles/frontier/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/frontier/prison.png, shadow: cast, depth: tiles/frontier/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/frontier/town-wall.png
+          depth: tiles/frontier/town-wall-depth.png
+          tower: { file: tiles/frontier/town-wall-tower.png, depth: tiles/frontier/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/frontier/town-wall-gate.png, depth: tiles/frontier/town-wall-gate-depth.png }
+          hex: { file: tiles/frontier/town-wall-hex.png, depth: tiles/frontier/town-wall-hex-depth.png }
+          pointy: { file: tiles/frontier/town-wall-pointy.png, depth: tiles/frontier/town-wall-pointy-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: paving
       exit: road
@@ -276,12 +289,27 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/neon-city/stable.png, shadow: cast, depth: tiles/neon-city/stable-depth.png, light: [[0, -4, 30]], flame: { colour: "#60f090", strength: 50, flicker: 8 } } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/neon-city/prison.png, shadow: cast, depth: tiles/neon-city/prison-depth.png, light: [[0, -8, 30]], flame: { colour: "#ff5fa8", strength: 45, flicker: 8 } } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/neon-city/castle.png, shadow: cast, depth: tiles/neon-city/castle-depth.png, light: [[0, -10, 60]], flame: { colour: "#9a6cff", strength: 55, flicker: 8 } } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/neon-city/town-wall.png
+          depth: tiles/neon-city/town-wall-depth.png
+          tower: { file: tiles/neon-city/town-wall-tower.png, depth: tiles/neon-city/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/neon-city/town-wall-gate.png, depth: tiles/neon-city/town-wall-gate-depth.png }
+          hex: { file: tiles/neon-city/town-wall-hex.png, depth: tiles/neon-city/town-wall-hex-depth.png }
+          pointy: { file: tiles/neon-city/town-wall-pointy.png, depth: tiles/neon-city/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, street, highway, avenue, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
       - { id: bridge, types: [road, street, highway, avenue, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, train, tram, metro], tiles: tiles/neon-city/rail.png, rim: tiles/neon-city/rail-rim.png, width: 16, turn: true }
     # A map of rooms: streets between towers, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road
@@ -355,11 +383,26 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: deck, cover: [ { file: tiles/cloud-colony/stable.png, shadow: cast, depth: tiles/cloud-colony/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: deck, cover: [ { file: tiles/cloud-colony/prison.png, shadow: cast, depth: tiles/cloud-colony/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: deck, cover: [ { file: tiles/cloud-colony/castle.png, shadow: cast, depth: tiles/cloud-colony/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/cloud-colony/town-wall.png
+          depth: tiles/cloud-colony/town-wall-depth.png
+          tower: { file: tiles/cloud-colony/town-wall-tower.png, depth: tiles/cloud-colony/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/cloud-colony/town-wall-gate.png, depth: tiles/cloud-colony/town-wall-gate-depth.png }
+          hex: { file: tiles/cloud-colony/town-wall-hex.png, depth: tiles/cloud-colony/town-wall-hex-depth.png }
+          pointy: { file: tiles/cloud-colony/town-wall-pointy.png, depth: tiles/cloud-colony/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: tube, types: [tube, rail, railway, train, tram], joins: [deck, city, homes, capital, pad], tiles: tiles/cloud-colony/tube.png, rim: tiles/cloud-colony/tube-rim.png, width: 12 }
       - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [homes, deck, city, capital, biodome, pad, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle], tiles: tiles/cloud-colony/bridge.png, rim: tiles/cloud-colony/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road

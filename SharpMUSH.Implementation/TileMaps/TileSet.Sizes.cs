@@ -56,13 +56,16 @@ public sealed partial class TileSet
 			DeepOf = layer.DeepOf,
 			Deep = layer.Deep,
 		})];
-		half.Grounds = [.. Grounds.Select(ground => new Ground(ground.Layer, [.. ground.Cover.Select(cover => new Cover(cover.Spec with
+		half.Grounds = [.. Grounds.Select(ground => ground with
+		{
+			Cover = [.. ground.Cover.Select(cover => new Cover(cover.Spec with
 		{
 			Stray = cover.Spec.Stray / 2,
 			Light = [.. cover.Spec.Light.Select(light => new Library.Models.Packages.TileLight(light.X / 2, light.Y / 2, (light.Reach + 1) / 2))],
 			Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new Library.Models.Packages.TilePoint(at.X / 2, at.Y / 2))] } : null,
 		}, Half(cover.Picture, cover.Width, cover.Height)) { Back = cover.Back is { } back ? Half(back, cover.Width, cover.Height, four => Nearer(four, 0.5)) : null })],
-			[.. ground.Scatter.Select(scatter => new Scatter(scatter.Spec, Half(scatter.Picture, scatter.Width, scatter.Height)))]))];
+			Scatter = [.. ground.Scatter.Select(scatter => new Scatter(scatter.Spec, Half(scatter.Picture, scatter.Width, scatter.Height)))],
+		})];
 		half.Ways = [.. Ways.Select(way => way with
 		{
 			Spec = way.Spec with { Width = (way.Spec.Width + 1) / 2 },
@@ -71,7 +74,7 @@ public sealed partial class TileSet
 			Edges = Edges(way.Edges),
 			Ends = Edges(way.Ends),
 		})];
-		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded, half.Roofs());
+		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded, half.RoomWall, half.IsPiece, half.Roofs());
 		half.Sky = [.. Sky.Select(cover => new Cover(cover.Spec, Half(cover.Picture, cover.Width, cover.Height)))];
 		half.SkySheet = new(half.Sky, half.Side, half.Shaded);
 		half.Reach = ReachOf(half);

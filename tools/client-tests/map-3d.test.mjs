@@ -157,12 +157,12 @@ const PIECE = { eaves: 48, deep: 32, side: [64, 32, 32], inset: 3, whole: false,
 const cut = (left, more = {}) => ({ left, top: 0, width: 32, height: 80, frames: 1, roof: { ...PIECE, ...more } });
 // A house of three by three tiles: fronts with a door between them, a ridge, and the last row of the roof. Its corner is at -16, -96.
 const HOUSE = [cut(0), cut(200), cut(300), cut(400)], BARREL = { left: 0, top: 0, width: 20, height: 40, frames: 1, roof: null };
-const house = [[0, 1, 0], [2, 2, 2], [3, 3, 3]].flatMap((row, back) => row.flatMap((number, x) => [number, 0, x * 32, 0 - 32 * back, 4]));
+const house = [[0, 1, 0], [2, 2, 2], [3, 3, 3]].flatMap((row, back) => row.flatMap((number, x) => [number, 0, x * 32, -2 - 32 * back, 4]));
 const OVER = [-16, -96, 80, 0, -48];
 const alike = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why ?? ''} ${a} is not ${b}`);
 
 test('the roof of a building of rooms slopes up from its front and back walls to the ridge', () => {
-    const { parts } = solid([...HOUSE, BARREL], [...house, 4, 0, 0, 64, 4], OVER), roof = parts.filter(part => part.side === 'roof' && part.x === 0).sort((a, b) => b.z - a.z);
+    const { parts } = solid([...HOUSE, BARREL], [...house, 4, 0, 0, 62, 4], OVER), roof = parts.filter(part => part.side === 'roof' && part.x === 0).sort((a, b) => b.z - a.z);
 
     // The ridge divides the middle row, so there are four parts from south to north. Each begins where the last one ends.
     assert.equal(roof.length, 4);
@@ -212,7 +212,7 @@ test('a chimney stands upright on the ridge, and its smoke leaves its top', () =
     assert.deepEqual(stack.map(part => part.side), ['south', 'north', 'east', 'west', 'roof', 'south', 'north', 'east', 'west']);
     const shaft = stack.at(-4), top = 48 + 24 - 13 / 4 + 34;
     alike(shaft.z, -48 + 6.5); alike(shaft.up, 48 + 24 - 13 / 4, 'its foot is in the roof');
-    assert.deepEqual(chimneys, [{ x: 32, z: -32, wide: 32, at: [32 - 16 + 10 + 8.5, -48, top] }]);
+    assert.deepEqual(chimneys, [{ x: 32, z: -34, wide: 32, at: [32 - 16 + 10 + 8.5, -48, top] }]);
     assert.ok(parts.filter(part => part.side === 'roof' && part.x === 32 && part.z <= -32).every(part => part.left < 500), 'the roof under it is that of the ridge beside it');
 });
 

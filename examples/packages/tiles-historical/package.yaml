@@ -118,12 +118,27 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/middle-sea/stable.png, shadow: cast, depth: tiles/middle-sea/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/middle-sea/prison.png, shadow: cast, depth: tiles/middle-sea/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/middle-sea/castle.png, shadow: cast, depth: tiles/middle-sea/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/middle-sea/town-wall.png
+          depth: tiles/middle-sea/town-wall-depth.png
+          tower: { file: tiles/middle-sea/town-wall-tower.png, depth: tiles/middle-sea/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/middle-sea/town-wall-gate.png, depth: tiles/middle-sea/town-wall-gate-depth.png }
+          hex: { file: tiles/middle-sea/town-wall-hex.png, depth: tiles/middle-sea/town-wall-hex-depth.png }
+          pointy: { file: tiles/middle-sea/town-wall-pointy.png, depth: tiles/middle-sea/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13, wide: true }
       - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road
@@ -231,6 +246,20 @@ tile_maps:
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/steamworks/prison.png, shadow: cast, depth: tiles/steamworks/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/steamworks/castle.png, shadow: cast, depth: tiles/steamworks/castle-depth.png, light: [[0, -10, 60]] } ] }
       - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/steamworks/temple.png, shadow: cast, depth: tiles/steamworks/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/steamworks/town-wall.png
+          depth: tiles/steamworks/town-wall-depth.png
+          tower: { file: tiles/steamworks/town-wall-tower.png, depth: tiles/steamworks/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/steamworks/town-wall-gate.png, depth: tiles/steamworks/town-wall-gate-depth.png }
+          hex: { file: tiles/steamworks/town-wall-hex.png, depth: tiles/steamworks/town-wall-hex-depth.png }
+          pointy: { file: tiles/steamworks/town-wall-pointy.png, depth: tiles/steamworks/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: rail, types: [rail, railway, tracks, train], joins: [station], tiles: tiles/steamworks/rail.png, rim: tiles/steamworks/rail-rim.png, width: 16, turn: true }
       - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15, wide: true }
@@ -238,6 +267,7 @@ tile_maps:
       - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: streets of terraces, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road
@@ -339,12 +369,26 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/front-line/tower.png, shadow: cast, depth: tiles/front-line/tower-depth.png, light: [[0, -36, 40]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: grass, cover: [ { file: tiles/front-line/stable.png, shadow: cast, depth: tiles/front-line/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/front-line/prison.png, shadow: cast, depth: tiles/front-line/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/front-line/town-wall.png
+          depth: tiles/front-line/town-wall-depth.png
+          tower: { file: tiles/front-line/town-wall-tower.png, depth: tiles/front-line/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/front-line/town-wall-gate.png, depth: tiles/front-line/town-wall-gate-depth.png }
+          hex: { file: tiles/front-line/town-wall-hex.png, depth: tiles/front-line/town-wall-hex-depth.png }
+          pointy: { file: tiles/front-line/town-wall-pointy.png, depth: tiles/front-line/town-wall-pointy-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: trench, types: [trench, trenches, dugout], tiles: tiles/front-line/trench.png, rim: tiles/front-line/bags.png, joins: [bunker], width: 14, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, airfield, camp, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/front-line/bridge.png, rim: tiles/front-line/bridge-rim.png, width: 15, wide: true, turn: true }
     # A map of rooms: trenches between the rooms, with guns, tanks and buildings beside the rooms that have them.
     rooms:
+      wall: town-wall
       layout: streets
       room: mud
       exit: trench
@@ -417,11 +461,25 @@ tile_maps:
       - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/air-age/barracks.png, shadow: cast, depth: tiles/air-age/barracks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/air-age/stable.png, shadow: cast, depth: tiles/air-age/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/air-age/prison.png, shadow: cast, depth: tiles/air-age/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/air-age/town-wall.png
+          depth: tiles/air-age/town-wall-depth.png
+          tower: { file: tiles/air-age/town-wall-tower.png, depth: tiles/air-age/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/air-age/town-wall-gate.png, depth: tiles/air-age/town-wall-gate-depth.png }
+          hex: { file: tiles/air-age/town-wall-hex.png, depth: tiles/air-age/town-wall-hex-depth.png }
+          pointy: { file: tiles/air-age/town-wall-pointy.png, depth: tiles/air-age/town-wall-pointy-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: cable, types: [cable, rail, railway, train, tram], joins: [monastery, village, city, observatory, paving], tiles: tiles/air-age/cable.png, rim: tiles/air-age/cable-rim.png, width: 12 }
       - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road

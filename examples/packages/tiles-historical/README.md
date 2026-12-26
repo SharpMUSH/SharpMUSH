@@ -36,7 +36,7 @@ For a sky effect: Gulls.
 
 Four places in a square are drawn as one large picture for: `temple`, `arena`.
 
-On a map of rooms: rooms are paved squares joined by roads, with villas, vines and cypresses between them.
+On a map of rooms: rooms are paved squares joined by roads, with villas, vines and cypresses between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -55,6 +55,9 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `temple` | temple, shrine, church, oracle |
 | `arena` | arena, theatre, stadium |
 | `harbour` | harbour, port, ship |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -65,12 +68,12 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
 
 ## Steamworks
 
@@ -84,7 +87,7 @@ For a sky effect: Airships.
 
 Four places in a square are drawn as one large picture for: `station`.
 
-On a map of rooms: rooms are paved squares joined by streets, with brick terraces and lamps between them.
+On a map of rooms: rooms are paved squares joined by streets, with brick terraces and lamps between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -100,6 +103,9 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `works` | factory, works, industry, foundry, mill, gasworks |
 | `clock` | clock |
 | `station` | station, terminus, depot |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -111,13 +117,13 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, shrine, chapel |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `rail` | rail, railway, tracks, train |
 | `road` | road, path, trail |
 | `track` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
 
 ## Front Line
 
@@ -131,7 +137,7 @@ For a sky effect: Planes.
 
 Four places in a square are drawn as one large picture for: `hangar`.
 
-On a map of rooms: rooms are open places in the mud joined by trenches, with barbed wire between them.
+On a map of rooms: rooms are open places in the mud joined by trenches, with barbed wire between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -167,6 +173,9 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `trench` | trench, trenches, dugout |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
@@ -183,7 +192,7 @@ For a sky effect: Biplanes, Eagles.
 
 Four places in a square are drawn as one large picture for: `hangar`, `monastery`, `tower`, `dock`, `ship`.
 
-On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them.
+On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -220,6 +229,9 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `cable` | cable, rail, railway, train, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |

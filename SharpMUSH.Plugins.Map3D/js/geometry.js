@@ -174,24 +174,30 @@ const REPEATED = 0.75;
  * @param {number[]} roofs Five numbers for each roof that is put together from pieces: its left, top, right and bottom, and how far south its ridge is.
  * @returns {{ parts: object[], chimneys: object[] }} The parts, each with its side, the point its bottom middle is at (`x`, `up`, `z`), its size (`w`,
  * `h`), how much higher the far side of a slope is (`tilt`), how high its left and right edges are for one that a roof cuts off (`cut`), its light, and
- * its part of the sheet. And the chimneys: the picture each is in (`x`, `z`, `wide`), and the middle of its top (`at`).
+ * its part of the sheet. And the chimneys: where the picture each is in stands and how wide that is (`x`, `z`, `wide`), and the middle of its top (`at`).
  */
 export function solid(cuts, things, roofs) {
 	const parts = [], chimneys = [], at = new Map(), key = (x, z) => `${x},${z}`;
 	const blocks = Array.from({ length: roofs.length / 5 }, (_, i) => roofs.slice(5 * i, 5 * i + 5)).map(([left, top, right, bottom, ridge]) => ({ left, top, right, bottom, ridge }));
 	for (let i = 0; i < things.length; i += 5) {
-		const [number, variant, x, z, light] = things.slice(i, i + 5), cut = cuts[number];
+		const [number, variant, x, foot, light] = things.slice(i, i + 5), cut = cuts[number];
 		if (!cut.roof) continue;
-		const { deep, whole } = cut.roof, middle = z - deep / 2;
-		if (whole) build({ cut, variant, x, z, light, roof: { top: z - deep, bottom: z, ridge: middle } }, () => null);
-		else at.set(key(x, z), { cut, variant, x, z, light, roof: blocks.find(({ left, top, right, bottom }) => x > left && x < right && middle > top && middle < bottom) });
+		const { deep, whole } = cut.roof, middle = foot - deep / 2;
+		if (whole) {
+			build({ cut, variant, x, z: foot, foot, light, roof: { top: foot - deep, bottom: foot, ridge: middle } }, () => null);
+			continue;
+		}
+
+		const roof = blocks.find(({ left, top, right, bottom }) => x > left && x < right && middle > top && middle < bottom);
+		// A picture stands a little inside its place. A wall is on the edge.
+		if (roof) at.set(key(x, foot), { cut, variant, x, z: roof.bottom - deep * Math.floor((roof.bottom - foot) / deep), foot, light, roof });
 	}
-	for (const piece of at.values()) if (piece.roof) build(piece, (across, back) => at.get(key(piece.x + across * piece.cut.width, piece.z - back * piece.cut.roof.deep)));
+	for (const piece of at.values()) build(piece, (across, back) => at.get(key(piece.x + across * piece.cut.width, piece.foot - back * piece.cut.roof.deep)));
 	return { parts, chimneys };
 
 	/** Adds a building, or a piece of one. `beside` gives the piece so many to the east and to the north of it. */
 	function build(piece, beside) {
-		const { cut, variant, x, z, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney } = cut.roof;
+		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney } = cut.roof;
 		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), over = OVER * eaves;
 		const add = (side, part, from) => parts.push({ side, light, tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
 		const high = far => eaves + PITCH * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
@@ -246,7 +252,7 @@ export function solid(cuts, things, roofs) {
 					add(side, { x: middle + dx * across / 2, up, z: roof.ridge + dz * across / 2, w: across, h: tall }, part);
 				if (i > 0) continue;
 				add('roof', { x: middle, up: up + tall, z: roof.ridge + across / 2, w: across, h: across }, part);
-				chimneys.push({ x, z, wide: width, at: [middle, roof.ridge, up + tall] });
+				chimneys.push({ x, z: stands, wide: width, at: [middle, roof.ridge, up + tall] });
 			}
 		}
 	}

@@ -82,8 +82,8 @@ Two version numbers matter:
   different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
   Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with
   `kinds:`, `clump:` and `scatter:`, and a pixel set can have 127 colours instead of 120 (package format 1.34).
-- The furniture of a tile set can stand along the back wall of a room (`stands: wall`) or apart (`stands: apart`), so that
-  rooms keep open floor for people (package format 1.34).
+- The furniture of a tile set can stand along the back wall of a room (`stands: wall`) or away from the walls and
+  from each other (`stands: apart`), so that rooms keep open floor for people (package format 1.34).
 - On tile maps a road goes straight through a gate, or any other picture it leads to from both sides, with no gap in the middle.
 - Tile maps draw water under bridges, roads several places wide, and rivers that turn at a corner. Edit map has **Ground
   under it** for a place with a road, a bridge or a picture; it is the `ground` of the place's `render` data. A tile set
@@ -165,13 +165,21 @@ Two version numbers matter:
   Manor House draws a door for each exit, windows to the garden, and garden paths that lead to the doors, level with its hallways.
   Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of
   rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
-  Station and Dungeon draw doors between rooms as well, and Station has portholes. Cavern rooms hold several crystals, mushrooms or stones.
+  Station and Dungeon draw doors between rooms as well, and Station has portholes. Their walls and those of
+  Manor House are thin: the floor runs up to them, doors to the north and south hang on the wall, and a way to the east or west
+  is an opening in it. Nothing in a room is drawn over the top of a wall. In 2.5D and 3D each wall is a solid
+  block with a top and four sides, and doors and windows lie flat on it. A tile set says how wide its walls are with `wall_width:`. Cavern rooms hold several crystals, mushrooms or stones.
   Rooms of the same type that an exit joins are one large room: two libraries are one long library, and three waters one lake.
   Two temple or castle rooms of a town share one building. Bedrooms, cells, shops and homes stay apart. A tile set lists the
   types that do this under `merge:`.
   Behind a slanted map of a cave, a dungeon or space it is dark. A tile set names that colour with `beyond:`.
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
+- Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road crosses it.
+  `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the type `gatehouse`
+  puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
+  Skyline. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
+  and `help world tile gatehouse`.
 - Each level of a map can have its own tile set, on painted maps and on maps of rooms: houses and streets above, a cave
   below. In Edit map, choose the level under Tile set for. It is stored in ``MAP`LEVEL`<level>`TILES`` on the map. See
   `help world tiles levels`.

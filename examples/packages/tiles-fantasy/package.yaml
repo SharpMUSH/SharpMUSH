@@ -257,6 +257,20 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/overworld/stable.png, shadow: cast, depth: tiles/overworld/stable-depth.png, light: [[0, -4, 20]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/overworld/prison.png, shadow: cast, depth: tiles/overworld/prison-depth.png, light: [[0, -8, 22]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/overworld/castle.png, shadow: cast, depth: tiles/overworld/castle-depth.png, light: [[0, -10, 44]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/overworld/town-wall.png
+          depth: tiles/overworld/town-wall-depth.png
+          tower: { file: tiles/overworld/town-wall-tower.png, depth: tiles/overworld/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/overworld/town-wall-gate.png, depth: tiles/overworld/town-wall-gate-depth.png }
+          hex: { file: tiles/overworld/town-wall-hex.png, depth: tiles/overworld/town-wall-hex-depth.png }
+          pointy: { file: tiles/overworld/town-wall-pointy.png, depth: tiles/overworld/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - id: road
         types: [road, path, trail]
@@ -283,6 +297,7 @@ tile_maps:
         turn: true
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: street
       exit: road
@@ -442,6 +457,20 @@ tile_maps:
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/prison.webp, shadow: cast, depth: tiles/land/prison-depth.png, light: [[0, -12, 72]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/land/castle.webp, shadow: cast, depth: tiles/land/castle-depth.png, light: [[0, -15, 144]] } ] }
       - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/land/temple.webp, shadow: cast, depth: tiles/land/temple-depth.png, light: [[0, -12, 120]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/land/town-wall.webp
+          depth: tiles/land/town-wall-depth.png
+          tower: { file: tiles/land/town-wall-tower.webp, depth: tiles/land/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/land/town-wall-gate.webp, depth: tiles/land/town-wall-gate-depth.png }
+          hex: { file: tiles/land/town-wall-hex.webp, depth: tiles/land/town-wall-hex-depth.png }
+          pointy: { file: tiles/land/town-wall-pointy.webp, depth: tiles/land/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - id: road
         types: [road, path, trail]
@@ -461,6 +490,7 @@ tile_maps:
         turn: true
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: street
       exit: road
@@ -611,7 +641,7 @@ tile_maps:
       - { id: lava, types: [lava, magma, fire], category: water, tags: [danger, underground], tiles: tiles/dungeon/lava.png, texture: true, frames: 4, liquid: true, foam: tiles/dungeon/lava-foam.png, light: { colour: "#ff7a30", strength: 60, reach: 1.5 } }
       - { id: water, types: [water, river, lake, sewer, pool], category: water, tags: [underground], tiles: tiles/dungeon/water.png, texture: true, frames: 4, liquid: true, diagonal: true, foam: tiles/dungeon/foam.png }
       - { id: cave, types: [cave, cavern, tunnel, mine], category: ground, tags: [underground], tiles: tiles/dungeon/cave.png, texture: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/cave-rim.png, scatter: [ { file: tiles/dungeon/caps.png, variants: 9, kinds: 3, count: 4, chance: 0.06, spread: 60 } ], cover: [ { file: tiles/dungeon/litter.png, category: objects, tags: [underground], variants: 5, chance: 0.14, shadow: cast, depth: tiles/dungeon/litter-depth.png, stray: 5 }, { file: tiles/dungeon/torch.png, category: objects, tags: [underground], frames: 4, chance: 0.09, shadow: cast, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
-      - { id: floor, types: [floor, room, corridor, passage, dungeon, ruins], category: ground, tags: [indoors, underground], tiles: tiles/dungeon/floor.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/rim.png, cover: [ { file: tiles/dungeon/litter.png, variants: 5, chance: 0.12, shadow: cast, depth: tiles/dungeon/litter-depth.png, stray: 5 }, { file: tiles/dungeon/torch.png, frames: 4, chance: 0.09, shadow: cast, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
+      - { id: floor, types: [floor, room, corridor, passage, dungeon, ruins, side-door], category: ground, tags: [indoors, underground], tiles: tiles/dungeon/floor.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/rim.png, cover: [ { file: tiles/dungeon/litter.png, variants: 5, chance: 0.12, shadow: cast, depth: tiles/dungeon/litter-depth.png, stray: 5 }, { file: tiles/dungeon/torch.png, frames: 4, chance: 0.09, shadow: cast, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
       - { id: moss, types: [swamp, garden, moss, overgrown], category: ground, tags: [underground], tiles: tiles/dungeon/moss.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/rim.png, scatter: [ { file: tiles/dungeon/tufts.png, variants: 4, count: 4, chance: 0.4 }, { file: tiles/dungeon/caps.png, variants: 9, kinds: 3, count: 4, chance: 0.6, clump: { size: 3, chance: 0.3 }, spread: 50 } ], cover: [ { file: tiles/dungeon/shrooms.png, variants: 3, chance: 0.4, shadow: cast, stray: 9, light: [[0, -12, 30]] } ] }
       - { id: hall, types: [hall, plaza, great-hall], category: ground, tags: [indoors, underground], tiles: tiles/dungeon/hall.png, texture: true, straight: true, bank: tiles/dungeon/lip.png, rim: tiles/dungeon/hall-rim.png, cover: [ { file: tiles/dungeon/pillar.png, category: monuments, tags: [stone], variants: 3, chance: 0.22, shadow: cast, depth: tiles/dungeon/pillar-depth.png }, { file: tiles/dungeon/torch.png, frames: 4, chance: 0.09, shadow: cast, light: [[0, -24, 72]], flame: { colour: "#ffa050", strength: 80, flicker: 35 } } ] }
       - { id: fungus, types: [forest, mushrooms, fungus], category: plants, tags: [underground, mushrooms], on: cave, cover: [ { file: tiles/dungeon/shrooms.png, variants: 3, shadow: cast, stray: 9, light: [[0, -12, 40]] } ] }
@@ -627,7 +657,6 @@ tile_maps:
       - { id: door, types: [door, gate], category: objects, tags: [entrance, wooden], on: floor, cover: [ { file: tiles/dungeon/door.png, shadow: cast, depth: tiles/dungeon/door-depth.png } ] }
       - { id: portal, types: [portal, teleporter, rift], category: objects, tags: [entrance, magic], on: hall, cover: [ { file: tiles/dungeon/portal.png, frames: 4, shadow: cast, depth: tiles/dungeon/portal-depth.png, light: [[0, -18, 80]], flame: { colour: "#a070ff", strength: 90, flicker: 12 } } ] }
       - { id: doorway, types: [doorway], category: objects, tags: [entrance, wooden, stone], on: floor, cover: [ { file: tiles/dungeon/doorway.png } ] }
-      - { id: side-door, types: [side-door], category: objects, tags: [entrance, wooden, stone], on: floor, cover: [ { file: tiles/dungeon/doorway-side.png, depth: tiles/dungeon/doorway-side-depth.png } ] }
       - { id: wall, types: [rock, stone, mountain, wall], category: rocks, tags: [underground, stone], tiles: tiles/dungeon/wall.png, texture: true, straight: true, cliff: tiles/dungeon/face.png, bank: tiles/dungeon/face.png, rim: tiles/dungeon/wall-rim.png }
     ways:
       - { id: bridge, types: [path, road, trail, bridge], over: [pit, lava, water], tiles: tiles/dungeon/bridge.png, rim: tiles/dungeon/bridge-rim.png, width: 14, wide: true, turn: true }
@@ -640,7 +669,7 @@ tile_maps:
       around: [wall]
       merge: [water, lava, void, pit, chasm, abyss, moss, garden, hall, corridor, mushrooms, fungus, treasury, vault, crypt, tomb, throne, court, altar, temple, armoury, library, laboratory]
       door: doorway
-      side_door: doorway-side
+      wall_width: 10
     palettes:
       - { id: torchlight, name: Torchlight, night: true, light: { glow: 65, blur: 30 } }
       - { id: frozen, name: Frozen halls, grade: { hue: -30, saturation: -25, brightness: 14, shadows: "#182c48", highlights: "#e8f8ff" }, light: { mist: 20, blur: 25 } }
@@ -746,11 +775,26 @@ tile_maps:
       - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/blossom/barracks.png, shadow: cast, depth: tiles/blossom/barracks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/blossom/stable.png, shadow: cast, depth: tiles/blossom/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/blossom/prison.png, shadow: cast, depth: tiles/blossom/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/blossom/town-wall.png
+          depth: tiles/blossom/town-wall-depth.png
+          tower: { file: tiles/blossom/town-wall-tower.png, depth: tiles/blossom/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/blossom/town-wall-gate.png, depth: tiles/blossom/town-wall-gate-depth.png }
+          hex: { file: tiles/blossom/town-wall-hex.png, depth: tiles/blossom/town-wall-hex-depth.png }
+          pointy: { file: tiles/blossom/town-wall-pointy.png, depth: tiles/blossom/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: street
       exit: road
@@ -852,11 +896,26 @@ tile_maps:
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/far-shores/prison.png, shadow: cast, depth: tiles/far-shores/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/far-shores/castle.png, shadow: cast, depth: tiles/far-shores/castle-depth.png, light: [[0, -10, 60]] } ] }
       - { id: temple, types: [temple, church, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/far-shores/temple.png, shadow: cast, depth: tiles/far-shores/temple-depth.png, light: [[0, -8, 50]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/far-shores/town-wall.png
+          depth: tiles/far-shores/town-wall-depth.png
+          tower: { file: tiles/far-shores/town-wall-tower.png, depth: tiles/far-shores/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/far-shores/town-wall-gate.png, depth: tiles/far-shores/town-wall-gate-depth.png }
+          hex: { file: tiles/far-shores/town-wall-hex.png, depth: tiles/far-shores/town-wall-hex-depth.png }
+          pointy: { file: tiles/far-shores/town-wall-pointy.png, depth: tiles/far-shores/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, watcher, door, stairs, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/far-shores/road.png, rim: tiles/far-shores/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail], over: [water, void], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/far-shores/bridge.png, rim: tiles/far-shores/bridge-rim.png, width: 13, wide: true, turn: true }
     # A map of rooms: streets along the exits, with a building beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: street
       exit: road
@@ -927,11 +986,26 @@ tile_maps:
       - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/skylands/barracks.png, shadow: cast, depth: tiles/skylands/barracks-depth.png, light: [[0, -6, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/skylands/stable.png, shadow: cast, depth: tiles/skylands/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/skylands/prison.png, shadow: cast, depth: tiles/skylands/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/skylands/town-wall.png
+          depth: tiles/skylands/town-wall-depth.png
+          tower: { file: tiles/skylands/town-wall-tower.png, depth: tiles/skylands/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/skylands/town-wall-gate.png, depth: tiles/skylands/town-wall-gate-depth.png }
+          hex: { file: tiles/skylands/town-wall-hex.png, depth: tiles/skylands/town-wall-hex-depth.png }
+          pointy: { file: tiles/skylands/town-wall-pointy.png, depth: tiles/skylands/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: rainbow, types: [rainbow], joins: [paving, city, temple, castle, gate, village, tower], tiles: tiles/skylands/rainbow.png, rim: tiles/skylands/rainbow-rim.png, width: 18, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/skylands/road.png, rim: tiles/skylands/road-rim.png, width: 13, wide: true }
       - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, wide: true, turn: true }
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road
@@ -1091,7 +1165,7 @@ tile_maps:
       - { id: flowers, types: [flowers, flowerbed, farmland, farm], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/oak-and-thatch-rooms/bush.png, depth: tiles/oak-and-thatch-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 1, shadow: cast, stray: 3 } ] }
       - { id: forest, types: [forest, wood, woods, trees], category: plants, tags: [trees], on: lawn, cover: [ { file: tiles/oak-and-thatch-rooms/trees.png, depth: tiles/oak-and-thatch-rooms/trees-depth.png, category: plants, tags: [trees], variants: 9, kinds: 3, frames: 4, chance: 0.9, shadow: cast, stray: 4 } ] }
       - { id: pond, types: [water, pond, river, lake, sea], category: water, tiles: tiles/oak-and-thatch-rooms/pond.png, texture: true, frames: 4, liquid: true, diagonal: true, foam: tiles/oak-and-thatch-rooms/foam.png }
-      - { id: floor, types: [hall, hallway, corridor, passage, room, inside, floor, lobby, foyer, gallery, city, plaza], category: ground, tags: [indoors], tiles: tiles/oak-and-thatch-rooms/floor-floor.png, texture: true, straight: true, rim: tiles/oak-and-thatch-rooms/skirt-floor.png, cover: [ { file: tiles/oak-and-thatch-rooms/hall-pieces.png, depth: tiles/oak-and-thatch-rooms/hall-pieces-depth.png, variants: 4, category: furniture, chance: 0.08, shadow: cast } ] }
+      - { id: floor, types: [hall, hallway, corridor, passage, room, inside, floor, lobby, foyer, gallery, city, plaza, side-door], category: ground, tags: [indoors], tiles: tiles/oak-and-thatch-rooms/floor-floor.png, texture: true, straight: true, rim: tiles/oak-and-thatch-rooms/skirt-floor.png, cover: [ { file: tiles/oak-and-thatch-rooms/hall-pieces.png, depth: tiles/oak-and-thatch-rooms/hall-pieces-depth.png, variants: 4, category: furniture, chance: 0.08, shadow: cast } ] }
       - { id: flags, types: [flagstones], category: ground, tags: [indoors], tiles: tiles/oak-and-thatch-rooms/floor-flags.png, texture: true, straight: true, rim: tiles/oak-and-thatch-rooms/skirt-flags.png }
       - { id: earth, types: [earth-floor], category: ground, tags: [indoors], tiles: tiles/oak-and-thatch-rooms/floor-earth.png, texture: true, straight: true, rim: tiles/oak-and-thatch-rooms/skirt-earth.png }
       - { id: fine, types: [fine-floor], category: ground, tags: [indoors], tiles: tiles/oak-and-thatch-rooms/floor-fine.png, texture: true, straight: true, rim: tiles/oak-and-thatch-rooms/skirt-fine.png }
@@ -1114,7 +1188,6 @@ tile_maps:
       - { id: cells, types: [prison, jail, cell, brig, dungeon], category: furniture, tags: [military], on: flags, cover: [ { file: tiles/oak-and-thatch-rooms/cells.png, depth: tiles/oak-and-thatch-rooms/cells-depth.png, variants: 4, shadow: cast, light: [[0, -14, 30]] } ] }
       - { id: steps, types: [stairs, staircase, stairway], category: furniture, tags: [entrance], on: floor, cover: [ { file: tiles/oak-and-thatch-rooms/steps.png, depth: tiles/oak-and-thatch-rooms/steps-depth.png, shadow: cast } ] }
       - { id: door, types: [door, doorway], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/oak-and-thatch-rooms/door.png, depth: tiles/oak-and-thatch-rooms/door-depth.png } ] }
-      - { id: side-door, types: [side-door], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/oak-and-thatch-rooms/door-side.png, depth: tiles/oak-and-thatch-rooms/door-side-depth.png } ] }
       - { id: front-door, types: [front-door, entrance, porch, gate], category: objects, tags: [entrance], on: lawn, cover: [ { file: tiles/oak-and-thatch-rooms/front-door.png, light: [[0, -14, 40]] } ] }
       - { id: window, types: [window], category: objects, tags: [indoors], on: floor, cover: [ { file: tiles/oak-and-thatch-rooms/window.png, variants: 2, light: [[0, -6, 34]] } ] }
       - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/oak-and-thatch-rooms/wall.png, texture: true, straight: true, bank: tiles/oak-and-thatch-rooms/face.png, cliff: tiles/oak-and-thatch-rooms/face.png, rim: tiles/oak-and-thatch-rooms/wall-rim.png }
@@ -1127,7 +1200,7 @@ tile_maps:
       around: [wall, garden]
       merge: [hall, corridor, inn, home, kitchen, smithy, shop, temple, library, castle, barracks, stable, cellar, prison, garden, forest, water, flowers, storage]
       door: door
-      side_door: door-side
+      wall_width: 10
       front_door: front-door
       windows: [window]
     palettes:

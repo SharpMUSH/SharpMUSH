@@ -34,7 +34,7 @@ Palettes: Autumn, Winter, Night.
 
 For a sky effect: Gulls, Crows, Falling leaves, Snow.
 
-On a map of rooms: rooms are street corners in a town, joined by paved streets, with rows of cottages, gardens, lamps and boats between them.
+On a map of rooms: rooms are street corners in a town, joined by paved streets, with rows of cottages, gardens, lamps and boats between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -73,6 +73,9 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
@@ -87,7 +90,7 @@ Palettes: Autumn, Winter, Night.
 
 For a sky effect: Gulls, Crows, Dragon, Falling leaves.
 
-On a map of rooms: rooms are street corners joined by roads, with houses and fenced plots between them.
+On a map of rooms: rooms are street corners joined by roads, with houses and fenced plots between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -101,6 +104,8 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `rock` | mountain, mountains, peak, rock |
 | `cliffs` | cliff, cliffs, plateau, mesa |
 | `paving` | city, street, plaza, square, paving |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, market, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -112,10 +117,11 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, shrine, chapel |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Cavern
 
@@ -161,7 +167,7 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `lava` | lava, magma, fire |
 | `water` | water, river, lake, sewer, pool |
 | `cave` | cave, cavern, tunnel, mine |
-| `floor` | floor, room, corridor, passage, dungeon, ruins |
+| `floor` | floor, room, corridor, passage, dungeon, ruins, side-door |
 | `moss` | swamp, garden, moss, overgrown |
 | `hall` | hall, plaza, great-hall |
 | `fungus` | forest, mushrooms, fungus |
@@ -177,7 +183,6 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `door` | door, gate |
 | `portal` | portal, teleporter, rift |
 | `doorway` | doorway |
-| `side-door` | side-door |
 | `wall` | rock, stone, mountain, wall |
 | `bridge` | path, road, trail, bridge |
 | `runner` | path, road, trail |
@@ -194,7 +199,7 @@ For a sky effect: Petals, Cranes.
 
 Four places in a square are drawn as one large picture for: `castle`.
 
-On a map of rooms: rooms are street corners joined by paved streets, with houses, blossom trees and lanterns between them.
+On a map of rooms: rooms are street corners joined by paved streets, with houses, blossom trees and lanterns between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -216,6 +221,9 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `rock` | mountain, mountains, peak, rock |
 | `paving` | plaza, square, paving, street |
 | `city` | city, town, market |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -224,11 +232,11 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
 
 ## Far Shores
 
@@ -242,7 +250,7 @@ For a sky effect: Sky whales, Lanterns.
 
 Four places in a square are drawn as one large picture for: `watcher`, `island`.
 
-On a map of rooms: rooms are street corners joined by roads, with spiral houses between them.
+On a map of rooms: rooms are street corners joined by roads, with spiral houses between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -262,6 +270,9 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `paving` | paving, plaza, square, street |
 | `city` | city, town, market |
 | `island` | island, islands, floating |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `desert` | desert, dunes |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -273,11 +284,11 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, chapel |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
-| `flowers` | flowers, flowerbed, wildflowers, heath |
-| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
-| `desert` | desert, dunes |
 
 ## Skylands
 
@@ -291,7 +302,7 @@ For a sky effect: Gulls, Dragons.
 
 Four places in a square are drawn as one large picture for: `temple`, `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them.
+On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -325,6 +336,9 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `rainbow` | rainbow |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
