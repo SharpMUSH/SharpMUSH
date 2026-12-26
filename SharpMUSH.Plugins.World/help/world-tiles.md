@@ -198,6 +198,8 @@ Output: `East Gate/ENVIRONMENT - Set.`
 
 The town then has a wall around it, with a gate at that room and wherever another street leaves the town. Several rooms may be gates. Without one, a town has no wall.
 
+In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
+
 The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and `manor-house`, `wall` is the wall between rooms.
 
 ## Maps of rooms
