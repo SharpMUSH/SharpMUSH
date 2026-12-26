@@ -156,7 +156,7 @@ tile_maps:
           - { file: tiles/steamworks/peaks.png, variants: 3, shadow: cast, depth: tiles/steamworks/peaks-depth.png, group: true, soft: 25 }
           - { file: tiles/steamworks/crags.png, variants: 3, shadow: cast, depth: tiles/steamworks/crags-depth.png, between: true, soft: 25 }
       - id: paving
-        types: [plaza, square, paving, street, market]
+        types: [plaza, square, paving, street]
         category: ground
         tags: [paved]
         tiles: tiles/steamworks/paving.png
@@ -166,7 +166,7 @@ tile_maps:
         rim: tiles/steamworks/kerb-light.png
         rim_shade: tiles/steamworks/kerb-dark.png
         cover: [ { file: tiles/steamworks/lamp.png, category: objects, tags: [street, metal], chance: 0.22, shadow: cast, light: [[0, -26, 60]] } ]
-      - { id: city, types: [city, town, houses, slum], category: homes, tags: [city], on: paving, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: cast, depth: tiles/steamworks/terraces-depth.png, light: [[0, -4, 44]], smoke: { at: [[-11, -53], null, [-11, -51], null, [-11, -61], [11, -53], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
+      - { id: city, types: [city, town, market, houses, slum], category: homes, tags: [city], on: paving, cover: [ { file: tiles/steamworks/terraces.png, variants: 8, shadow: cast, depth: tiles/steamworks/terraces-depth.png, light: [[0, -4, 44]], smoke: { at: [[-11, -53], null, [-11, -51], null, [-11, -61], [11, -53], null, null], colour: "#6e6660", strength: 50, size: 0.7, rise: 1.7 } } ] }
       - { id: works, types: [factory, works, industry, foundry, mill, gasworks], category: buildings, tags: [industry], on: paving, cover: [ { file: tiles/steamworks/works.png, variants: 3, shadow: cast, depth: tiles/steamworks/works-depth.png, light: [[0, -6, 50]], smoke: { at: [[-11, -79], [-13, -75], null], colour: "#5c5450", strength: 75, size: 1.6, rise: 3.2 } } ] }
       - { id: clock, types: [tower, hall, palace, clock], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/steamworks/clock.png, shadow: cast, depth: tiles/steamworks/clock-depth.png, light: [[0, -58, 60]] } ] }
       - { id: station, types: [station, terminus, depot], category: buildings, tags: [rail], on: paving, cover: [ { file: tiles/steamworks/station.png, landmark: true, shadow: cast, depth: tiles/steamworks/station-depth.png, light: [[0, -6, 60]] }, { file: tiles/steamworks/halt.png, shadow: cast, depth: tiles/steamworks/halt-depth.png, light: [[0, -6, 60]] } ] }

@@ -262,4 +262,17 @@ public class RoomDrawingTests
 			"    <span title=\"Hall\">[  <b>H</b>  ]</span>", $"<span title=\"Gate\">[<b>@</b>]</span>─{hall}"));
 		await Assert.That(drawing.Text(new Dictionary<string, MString> { ["#1"] = MarkupText.Plain("(G)") }, looks: looks).ToPlainText()).EndsWith("(G)─[     ]");
 	}
+
+	[Test]
+	public async Task TheLegendNamesARoomsLandmarkBeforeItsTerrain()
+	{
+		var map = Map("Gate e Forest, Forest e Field");
+		var drawing = Draw(map with
+		{
+			Legend = [new("inn", "Inn", null, null) { Char = "I" }, new("forest", "Woods", null, null) { Char = "F" }],
+			Rooms = [map.Rooms[0] with { Environment = "forest", Landmark = "inn" }, map.Rooms[1] with { Landmark = "tower" }, map.Rooms[2] with { Environment = null, Landmark = "well" }],
+		});
+
+		await Assert.That(drawing.Types.Select(type => type.Label)).IsEquivalentTo(["Inn", "Woods", "well"]);
+	}
 }

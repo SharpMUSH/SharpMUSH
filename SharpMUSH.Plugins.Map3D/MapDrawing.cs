@@ -126,7 +126,7 @@ public static class MapDrawing
 		var legend = map.Legend.ToDictionary(entry => entry.Type, StringComparer.OrdinalIgnoreCase);
 		var rooms = state.Rooms.Select(room =>
 		{
-			var kind = room.Room.Environment is { } type ? legend.GetValueOrDefault(type) : null;
+			var kind = new[] { room.Room.Landmark, room.Room.Environment }.OfType<string>().Select(type => legend.GetValueOrDefault(type)).FirstOrDefault(entry => entry is not null);
 			var (svg, glyph) = Icon(host, kind?.Icon);
 			var token = host.ToneToken(kind?.Tone);
 			return new DrawnRoom(room.Room.Id, room.Room.Name, room.X, room.Y, room.Width, room.Height, room.Level, room.Placed,

@@ -48,6 +48,21 @@ public class RoomPlanTests
 		return [.. Places(Plan(set, map)).Where(place => set.Code(place.Type) < 0).Select(place => place.Type).Distinct()];
 	}
 
+	/// <summary>The standard landmarks that <paramref name="set"/> draws without the forest their room is in, in a set of streets.</summary>
+	internal static List<string> Misplaced(TileSet set)
+	{
+		if (set.Spec.Rooms is null or { Indoors: true }) return [];
+		// The room's own place may hold the landmark.
+		var plain = Forest(null) - 1;
+		return [.. StandardTypes.All.Where(type => type.Landmark).Select(type => type.Name).Where(name => Forest(name) < plain)];
+
+		int Forest(string? landmark)
+		{
+			var map = Map([(0, 0, 0, "forest")]);
+			return Places(Plan(set, map with { Rooms = [map.Rooms[0] with { Landmark = landmark }] })).Count(place => set.Code(place.Type) == set.Code("forest"));
+		}
+	}
+
 	[Test]
 	public async Task AnExitIsAStreetBetweenTheTwoRooms()
 	{

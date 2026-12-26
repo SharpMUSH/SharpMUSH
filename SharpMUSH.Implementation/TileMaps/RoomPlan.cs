@@ -178,7 +178,7 @@ public sealed class RoomPlan
 	private bool IsFloor(string landmark, IReadOnlyDictionary<string, string> legend)
 	{
 		if (StandardTypes.Of(landmark) is null || legend.ContainsKey(landmark)) return _set.Code(landmark, legend.GetValueOrDefault(landmark)) >= 0;
-		return StandardTypes.DrawnAs(landmark, word => _set.Spec.Grounds.Any(ground => ground.Types.Contains(word))) is { } drawn && StandardTypes.IsLandmark(drawn);
+		return _spec.Indoors && StandardTypes.DrawnAs(landmark, word => _set.Spec.Grounds.Any(ground => ground.Types.Contains(word))) is { } drawn && StandardTypes.IsLandmark(drawn);
 	}
 
 	/// <summary><paramref name="room"/> drawn as <paramref name="type"/>, its terrain or its landmark.</summary>

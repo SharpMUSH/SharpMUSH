@@ -109,6 +109,18 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	[Arguments("forest", null, "--hue-green")]
+	[Arguments("meadow", "forest", "--hue-green")]
+	[Arguments("forest", "inn", "--hue-green")]
+	[Arguments("meadow", "inn", null)]
+	public async Task ARoomHasTheColourOfItsLandmarkElseOfItsTerrain(string environment, string? landmark, string? token)
+	{
+		var state = State(Wilds with { Rooms = [Wilds.Rooms[0] with { Environment = environment, Landmark = landmark }] });
+
+		await Assert.That(MapDrawing.Of(state, Host(), state.Levels, clipped: false).Rooms.Single().Token).IsEqualTo(token);
+	}
+
+	[Test]
 	public async Task AnExitThatStraysGoesOverTheRoomsUnlessAnotherBetweenTheTwoIsStraight()
 	{
 		var map = Wilds with
