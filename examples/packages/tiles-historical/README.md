@@ -55,6 +55,16 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `temple` | temple, shrine, church, oracle |
 | `arena` | arena, theatre, stadium |
 | `harbour` | harbour, port, ship |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
@@ -88,8 +98,19 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `paving` | plaza, square, paving, street |
 | `city` | city, town, market, houses, slum |
 | `works` | factory, works, industry, foundry, mill, gasworks |
-| `clock` | tower, hall, palace, clock |
+| `clock` | clock |
 | `station` | station, terminus, depot |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `temple` | temple, church, shrine, chapel |
 | `rail` | rail, railway, tracks, train |
 | `road` | road, path, trail |
 | `track` | road, path, trail |

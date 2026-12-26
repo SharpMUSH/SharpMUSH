@@ -422,8 +422,13 @@ public sealed partial class MapPictureService(
 			places.Add(new(place.X, place.Y, place.Type, code));
 			grid[place.X, place.Y] = code;
 			if (lending.Under(place) is >= 0 and var under) grid.Under[(place.X, place.Y)] = under;
-			if (await lending.ItemAsync(place) is >= 0 and var item) grid.Items[(place.X, place.Y)] = item;
-			else if (map.Land.Source is RoomMapSource rooms && rooms.Cleared(place.X, place.Y)) grid.Bare.Add((place.X, place.Y));
+			var rooms = map.Land.Source as RoomMapSource;
+			if (await lending.ItemAsync(place) is >= 0 and var item)
+			{
+				grid.Items[(place.X, place.Y)] = item;
+				if (rooms?.Off(place.X, place.Y) is { } off && off != default) grid.Off[(place.X, place.Y)] = off;
+			}
+			else if (rooms?.Cleared(place.X, place.Y) == true) grid.Bare.Add((place.X, place.Y));
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();
@@ -491,6 +496,7 @@ public sealed partial class MapPictureService(
 				if (land.Items.TryGetValue((placeX, placeY), out var item)) grid.Items[(placeX, placeY)] = item;
 				if (land.Under.TryGetValue((placeX, placeY), out var under)) grid.Under[(placeX, placeY)] = under;
 				if (land.Bare.Contains((placeX, placeY))) grid.Bare.Add((placeX, placeY));
+				if (land.Off.TryGetValue((placeX, placeY), out var off)) grid.Off[(placeX, placeY)] = off;
 				var (x, y) = lattice.Centre(placeX, placeY);
 				any |= x > left - set.Reach && x < left + width + set.Reach && y > top - set.Reach && y < top + height + set.Reach;
 			}
@@ -503,7 +509,7 @@ public sealed partial class MapPictureService(
 	private static byte[] Contents(Recipe recipe)
 	{
 		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));
+			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Off.Count > 0 ? $"off {string.Join('|', recipe.Grid.Off.OrderBy(place => place.Key).Select(place => FormattableString.Invariant($"{place.Key}{place.Value.Across},{place.Value.Down}")))}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));
 		if (recipe.Set.Loans.Count == 0) return [.. head, .. MemoryMarshal.AsBytes<short>(recipe.Grid.Codes)];
 
 		// Which number a loan has depends on what else is in view, so those here are numbered again in the order they are met.
