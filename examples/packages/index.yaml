@@ -729,7 +729,7 @@ packages:
   - path: tiles-fantasy/
     name: Fantasy Tiles
     package: tiles-fantasy
-    version: 1.9.0
+    version: 1.10.0
     description: Pixel art lands, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps.
   - path: tiles-modern/
     name: Modern Tiles
@@ -744,12 +744,12 @@ packages:
   - path: tiles-horror/
     name: Horror Tiles
     package: tiles-horror
-    version: 1.9.0
+    version: 1.10.0
     description: A moor with bare woods, graveyards and a manor, and dead land in a stormy sky, for World maps.
   - path: tiles-historical/
     name: Historical Tiles
     package: tiles-historical
-    version: 1.9.0
+    version: 1.10.0
     description: A classical coast, an industrial city, a front line and the first years of flight, for World maps.
   - path: tiles-adventure/
     name: Adventure Tiles
