@@ -373,6 +373,16 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task ARoomWithFurnitureHasOneWindowInsideHoweverWideItIs()
+	{
+		var (set, map) = (await HouseAsync(), Map([(0, 0, 0, "den")]));
+		map = map with { Rooms = [map.Rooms[0] with { Size = [3, 1] }] };
+
+		for (var seed = 0; seed < 20; seed++)
+			await Assert.That(Hung(Plan(set, map, seed: seed)).Count(hung => hung.Key.Y == 1 && hung.Value == "house")).IsEqualTo(1);
+	}
+
+	[Test]
 	public async Task WhatStandsInTheGardenStaysWhenThePathToTheHouseReachesIt()
 	{
 		var plan = Plan(await HouseAsync(), Map([(0, 0, 0, null), (0, -1, 0, "village")], (0, 1)));

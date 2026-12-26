@@ -469,13 +469,18 @@ public sealed class RoomPlan
 		if (windows.Count == 0) return;
 		foreach (var room in _rooms.Where(room => !_outdoors.Contains(room.Land)))
 		{
-			// A room full of furniture gives up one piece of it for a window, not two.
-			var full = Furniture(room) is not null;
+			// A room full of furniture gives up one piece of it for a window, however wide the room is.
+			var (full, given) = (Furniture(room) is not null, false);
 			var own = room.Own is null ? ((int X, int Y)?)null : OwnAt(room);
 			var only = TileNoise.At(_seed, room.X, room.Y, Window) % 2 * 2 - 1;
 			for (var x = room.Left - 1; x <= room.Right + 1; x += 2)
 			{
-				if (IsOpen(x, room.Top + 3) && (x, room.Top + 1) != own && (!full || TileNoise.Mod(x - room.Left + 1, Spacing) - 1 == only)) Glaze(x, room.Top + 1);
+				if (IsOpen(x, room.Top + 3) && (x, room.Top + 1) != own && (!full || !given && TileNoise.Mod(x - room.Left + 1, Spacing) - 1 == only))
+				{
+					Glaze(x, room.Top + 1);
+					given = true;
+				}
+
 				if (IsOpen(x, room.Bottom - 3) && !_paths.Contains((x, room.Bottom - 3))) Glaze(x, room.Bottom - 3);
 			}
 		}
