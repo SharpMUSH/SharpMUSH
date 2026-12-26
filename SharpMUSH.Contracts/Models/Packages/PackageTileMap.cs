@@ -19,7 +19,7 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>
 	/// Whether the pictures are painted rather than pixelled (<c>style: smooth</c>): they keep every colour and any
 	/// see-through edge, and grounds blend into each other. Otherwise each pixel keeps a sharp edge and the set has at most
-	/// 120 colours (<c>style: pixel</c>).
+	/// 127 colours (<c>style: pixel</c>).
 	/// </summary>
 	public bool Smooth { get; init; }
 
@@ -183,6 +183,12 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 	/// <summary>Patches of other tiles on it, such as flowers in grass; null for none.</summary>
 	public TilePatchSpec? Patch { get; init; }
 
+	/// <summary>
+	/// The small things that lie on it, several to a place, such as flowers and mushrooms (<c>scatter:</c>, format 1.34). Null when the package
+	/// does not say: a ground that is <see cref="On"/> another then has that one's.
+	/// </summary>
+	public IReadOnlyList<TileScatterSpec>? Scatter { get; init; }
+
 	/// <summary>The light each of its places gives off, as lava does (<c>light:</c>); null for none.</summary>
 	public TileGlowSpec? Light { get; init; }
 
@@ -202,6 +208,41 @@ public sealed record TileEdgeSpec(IReadOnlyList<string> To, string Rim, string? 
 /// <param name="Chance">The share of the ground inside a patch, 0 to 1.</param>
 public sealed record TilePatchSpec(string Tiles, int Size, double Chance);
 
+/// <summary>Where a picture is found when it grows in clumps, with open ground between them (<c>clump:</c>, format 1.34).</summary>
+/// <param name="Size">About how many tiles across a clump is.</param>
+/// <param name="Chance">The share of the ground inside a clump, 0 to 1.</param>
+public sealed record TileClumpSpec(int Size, double Chance);
+
+/// <summary>
+/// Small pictures painted on the ground, several to a place, under everything that stands there. They have no shadow and do not stand up in the 2.5D
+/// and 3D views.
+/// </summary>
+/// <param name="File">The picture: <see cref="Variants"/> side by side, each at most a tile wide and high.</param>
+public sealed record TileScatterSpec(string File)
+{
+	public const int DefaultCount = 4, MaxCount = 16;
+
+	public int Variants { get; init; } = 1;
+
+	/// <summary>As <see cref="TileCoverSpec.Kinds"/>.</summary>
+	public int Kinds { get; init; } = 1;
+
+	/// <summary>The most of them on one place. A place that has any has at least half as many.</summary>
+	public int Count { get; init; } = DefaultCount;
+
+	/// <summary>How likely a place is to have any, 0 to 1.</summary>
+	public double Chance { get; init; } = 1;
+
+	/// <summary>The clumps they are found in; null for anywhere on the ground.</summary>
+	public TileClumpSpec? Clump { get; init; }
+
+	/// <summary>How much of the place they are spread over, in percent of its width. A small number puts them close together, somewhere on the place.</summary>
+	public int Spread { get; init; } = 100;
+
+	/// <summary>Whether they stand in a circle, as mushrooms do, instead of anywhere in that part of the place.</summary>
+	public bool Ring { get; init; }
+}
+
 /// <summary>A picture that stands on places, its bottom middle on the ground.</summary>
 /// <param name="File">The picture: <see cref="Variants"/> side by side, one picked for each place, with a row for each frame.</param>
 public sealed record TileCoverSpec(string File)
@@ -217,11 +258,20 @@ public sealed record TileCoverSpec(string File)
 
 	public int Variants { get; init; } = 1;
 
+	/// <summary>
+	/// How many kinds of thing the variants show, such as oaks and birches (<c>kinds:</c>, format 1.34): the first variants are the first kind, and
+	/// each kind has as many. Places near each other mostly have the same kind.
+	/// </summary>
+	public int Kinds { get; init; } = 1;
+
 	/// <summary>1, 2 or 4.</summary>
 	public int Frames { get; init; } = 1;
 
 	/// <summary>How likely it is to stand on a place it fits, 0 to 1.</summary>
 	public double Chance { get; init; } = 1;
+
+	/// <summary>The clumps it is found in; null for anywhere on its ground. Outside a clump the next picture of the ground may stand.</summary>
+	public TileClumpSpec? Clump { get; init; }
 
 	/// <summary>Whether it stands on a group of places at once: two by two on a square map, three that meet on a hex map.</summary>
 	public bool Group { get; init; }

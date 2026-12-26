@@ -9,6 +9,12 @@ internal static class TileNoise
 	/// <summary>What a chance decides: two that ask about the same place get answers of their own.</summary>
 	internal const int Tile = 1, Patch = 2, PatchTile = 3, Variant = 4, Phase = 5, Rows = 6, Edge = 7, Stray = 8, Worn = 9, Cover = 16;
 
+	/// <summary>What decides the clumps, the kinds and the small things of a ground: the first for its first picture, and one more for each after that.</summary>
+	internal const int Clump = 20000, Kind = 30000, Scatter = 40000;
+
+	/// <summary>How many of the chances from <see cref="Scatter"/> on each entry has: one for the place, and three for each small thing on it.</summary>
+	internal const int ScatterChances = 64;
+
 	/// <summary>How far the ragged edges repeat, in pixels.</summary>
 	private const int EdgePeriod = 128;
 
@@ -55,6 +61,29 @@ internal static class TileNoise
 		if (share <= 0) return false;
 		if (share >= 1) return true;
 		return Smooth(seed, (double)x / size, (double)y / size, purpose) < PatchShares[(int)(share * PatchShares.Length)];
+	}
+
+	/// <summary>
+	/// Which of <paramref name="kinds"/> grows at a point: the same over a stretch of land about <paramref name="size"/> tiles across, with a clear
+	/// line to the next stretch.
+	/// </summary>
+	public static int KindAt(int seed, double x, double y, int size, int kinds, int purpose)
+	{
+		if (kinds <= 1) return 0;
+		var (u, v) = (x / size, y / size);
+		var (i, j) = ((int)Math.Floor(u), (int)Math.Floor(v));
+		var (kind, nearest) = (0, double.MaxValue);
+		for (var b = j - 1; b <= j + 1; b++)
+		{
+			for (var a = i - 1; a <= i + 1; a++)
+			{
+				var (dx, dy) = (a + Share(seed, a, b, purpose + 1) - u, b + Share(seed, a, b, purpose + 2) - v);
+				var distance = dx * dx + dy * dy;
+				if (distance < nearest) (kind, nearest) = (At(seed, a, b, purpose) % kinds, distance);
+			}
+		}
+
+		return kind;
 	}
 
 	public static int Mod(int value, int by)

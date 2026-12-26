@@ -117,7 +117,7 @@ public sealed partial class TileSet
 			return new TileLoan(key, [.. all.Select(cover => Taken(cover, to, page, size))], page) { On = on, Shade = ShadeOnPage };
 		if (Covers.FirstOrDefault(cover => PictureOf(cover) == name.Picture) is not { } found || name.Variant > found.Spec.Variants) return new NotFound();
 
-		var one = found with { Spec = found.Spec with { Chance = 1, Group = false, Landmark = false, Between = false, Stray = 0 } };
+		var one = found with { Spec = found.Spec with { Chance = 1, Clump = null, Kinds = 1, Group = false, Landmark = false, Between = false, Stray = 0 } };
 		if (name.Variant > 0) one = Only(one, name.Variant - 1);
 		var whole = Taken(one, to, page, size);
 		if (item || whole.Width <= Wide * to.Side) return new TileLoan(key, [whole], page) { On = on, Shade = ShadeOnPage };
@@ -147,7 +147,7 @@ public sealed partial class TileSet
 		}, side);
 		return new(new(id, id, []) { Smooth = true }, spec.Write(), side)
 		{
-			Grounds = [new(0, [cover])],
+			Grounds = [new(0, [cover], [])],
 			Palettes = [new(TilePaletteIds.Own, "", Grid(colour => colour), null)],
 		};
 	}

@@ -39,11 +39,13 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "cover", "light");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "scatter", "cover", "light");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
+	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -298,6 +300,7 @@ public partial class PackageManifestService
 				Edges = Edges(entry, path),
 				Diagonal = Switch(entry, "diagonal", path),
 				Patch = patch,
+				Scatter = entry.ContainsKey("scatter") ? List(entry, "scatter", $"{path}.scatter", KnownTileScatterKeys, MaxTileCover).Select(scatter => Scatter(scatter.Entry, scatter.Path)).ToList() : null,
 				Light = Glow(entry, "light", path, KnownTileGlowKeys),
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
 			};
@@ -336,8 +339,10 @@ public partial class PackageManifestService
 			Category = Category(entry, path),
 			Tags = Tags(entry, path),
 			Variants = Number(entry, "variants", path, 1, 1, 32),
+			Kinds = Kinds(entry, path),
 			Frames = Frames(entry, path),
 			Chance = Share(entry, path, 1),
+			Clump = Clump(entry, path),
 			Group = Switch(entry, "group", path) || Switch(entry, "landmark", path),
 			Landmark = Switch(entry, "landmark", path),
 			Between = Switch(entry, "between", path),
@@ -351,6 +356,32 @@ public partial class PackageManifestService
 			Flame = Flame(entry, path),
 			Smoke = Smoke(entry, path),
 		};
+
+		private TileScatterSpec Scatter(Dictionary<string, object?> entry, string path) => new(Required(Picture(entry, "file", path), $"{path}.file"))
+		{
+			Variants = Number(entry, "variants", path, 1, 1, 32),
+			Kinds = Kinds(entry, path),
+			Count = Number(entry, "count", path, TileScatterSpec.DefaultCount, 1, TileScatterSpec.MaxCount),
+			Chance = Share(entry, path, 1),
+			Clump = Clump(entry, path),
+			Spread = Number(entry, "spread", path, 100, 10, 100),
+			Ring = Switch(entry, "ring", path),
+		};
+
+		private int Kinds(Dictionary<string, object?> entry, string path)
+		{
+			var (kinds, variants) = (Number(entry, "kinds", path, 1, 1, 32), Number(entry, "variants", path, 1, 1, 32));
+			if (variants % kinds == 0) return kinds;
+			Error($"{path}.kinds", $"{variants} variants cannot be shared equally between {kinds} kinds.");
+			return 1;
+		}
+
+		private TileClumpSpec? Clump(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.GetValueOrDefault("clump") is null) return null;
+			(var clump, path) = (Map(entry, "clump", $"{path}.clump", KnownTileClumpKeys), $"{path}.clump");
+			return new(Number(clump, "size", path, 4, 1, 32), Share(clump, path, 0.3));
+		}
 
 		private string? Category(Dictionary<string, object?> entry, string path)
 		{

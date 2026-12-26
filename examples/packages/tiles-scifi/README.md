@@ -124,6 +124,8 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `base` | castle, base, fort, garrison, outpost |
 | `road` | street, road, path, trail |
 | `bridge` | street, road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, undergrowth, heathland |
 
 ## Neon City
 
@@ -155,6 +157,7 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `road` | street, road, highway, avenue, path, trail |
 | `bridge` | street, road, highway, avenue, path, trail |
 | `rail` | rail, train, tram, metro |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
 
 ## Cloud Colony
 
@@ -195,6 +198,8 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `tube` | tube, rail, railway, train, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Light, weather and air
 

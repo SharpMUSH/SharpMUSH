@@ -58,6 +58,8 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | `paving` | plaza, square, paving, causeway |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Wasteland
 
@@ -95,6 +97,8 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `road` | street, road, highway |
 | `trail` | path, trail |
 | `bridge` | street, road, highway, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Sky Isles
 
@@ -134,6 +138,8 @@ On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope br
 | `ship` | ship, ships, airship, boat, pirate, pirates |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Light, weather and air
 

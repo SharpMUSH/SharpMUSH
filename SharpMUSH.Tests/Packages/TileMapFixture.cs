@@ -78,6 +78,13 @@ internal static class TileMapFixture
 	public static string SmokingSet => Set("land", "Land")
 		.Replace("light: [[0, -4, 24]]", "light: [[0, -4, 24]], smoke: { at: [[3, -16]], colour: \"#404040\", strength: 80, size: 0.5, rise: 2 }");
 
+	/// <summary>The petals of the two kinds of flower in <see cref="FloweringSet"/>.</summary>
+	public const uint Daisy = 0xF8F8F8, Poppy = 0xE02020;
+
+	/// <summary><see cref="Set"/> with two kinds of flower on the grass, set out as <paramref name="scatter"/> says, and without its patches.</summary>
+	public static string FloweringSet(string scatter = "count: 6") => Set("land", "Land")
+		.Replace("patch: { tiles: t/flowers.png, size: 4, chance: 0.3 }", $"scatter: [ {{ file: t/blooms.png, variants: 2, kinds: 2, {scatter} }} ]");
+
 	/// <summary>
 	/// <see cref="Set"/> with rules for maps of rooms: a town on rock with roads over grass, or with <paramref name="indoors"/> floors of
 	/// rock, water for its walls and grass outside.
@@ -85,6 +92,9 @@ internal static class TileMapFixture
 	public static string RoomsSet(bool indoors = false) => Set("land", "Land").Replace("types: [village]", "types: [village]\n        category: homes") + (indoors
 		? "\n    rooms: { layout: indoors, room: mountain, exit: mountain, around: [water, grass] }"
 		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
+
+	/// <summary>Pictures of <see cref="FloweringSet"/>.</summary>
+	public static Dictionary<string, byte[]> FloweringPictures() => new(Pictures()) { ["t/blooms.png"] = Png(6, 3, (x, _) => x < 3 ? Daisy : Poppy), ["t/tall.png"] = Png(6, 16, (x, _) => x < 3 ? Daisy : Poppy) };
 
 	/// <summary>Pictures of <see cref="LitSet"/>.</summary>
 	public static Dictionary<string, byte[]> LitPictures() => new(Pictures())
@@ -118,11 +128,12 @@ internal static class TileMapFixture
 	{
 		["s/water.png"] = Png(32, 64, (_, y) => y < 32 ? Water : 0x3050B0),
 		["s/grass.png"] = Png(64, 64, (x, y) => (x / 8 + y / 8) % 2 == 0 ? Grass : 0x389038),
+		["s/blooms.png"] = Png(12, 6, (x, _) => x < 6 ? Daisy : Poppy),
 		["s/house.png"] = Png(24, 24, (_, _) => House, (x, y) => x is 0 or 23 ? (byte)0x40 : x is 1 or 22 ? (byte)0xC0 : (byte)0xFF),
 	};
 
-	public static async Task<TileSet> SmoothAsync(string house = "") =>
-		TileSet.Compile((await LoadedAsync(Manifest(sets: SmoothSet.Replace("file: s/house.png,", $"file: s/house.png, {house}")), SmoothPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+	public static async Task<TileSet> SmoothAsync(string house = "", string grass = "") =>
+		TileSet.Compile((await LoadedAsync(Manifest(sets: SmoothSet.Replace("file: s/house.png,", $"file: s/house.png, {house}").Replace("soft: 60", $"soft: 60{grass}")), SmoothPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 
 	public static Dictionary<string, byte[]> Pictures() => new()
 	{
@@ -158,7 +169,7 @@ internal static class TileMapFixture
 			.Expect<PackageManifest>();
 
 	public static async Task<TileSet> CompiledAsync(string? set = null) =>
-		TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set))).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+		TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), FloweringPictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 
 	/// <summary><see cref="CompiledAsync"/> with a village that is one house where it is a single group of places, and nothing elsewhere.</summary>
 	public static async Task<TileSet> LandmarkAsync()

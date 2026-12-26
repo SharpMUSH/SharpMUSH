@@ -24,15 +24,15 @@ public static class TileSample
 	}
 
 	/// <summary>
-	/// Places for a square picture of one ground or way, at least <paramref name="side"/> pixels wide. Land and fields fill the
-	/// picture, a way crosses it, and a building stands alone in its middle; houses of several kinds, and a picture for a group
+	/// Places for a square picture of one ground or way, at least <paramref name="side"/> pixels wide. Land, fields and flowers fill
+	/// the picture, a way crosses it, and a building stands alone in its middle; houses of several kinds, and a picture for a group
 	/// of places, take four places. The picture is twice as wide for a building that would not fit.
 	/// </summary>
 	public static (TileGrid Grid, int Left, int Top, int Side) Ground(TileSet set, int code, int side)
 	{
 		var way = set.IsWay(code);
 		var spec = way ? null : set.Spec.Grounds[code];
-		var fills = spec is not null && (spec.On is null || spec.Cover.Any(cover => cover.Group && !cover.Landmark));
+		var fills = spec is not null && (spec.On is null || spec.Cover.Count == 0 || spec.Cover.Any(cover => cover.Group && !cover.Landmark));
 		var several = !way && !fills && spec!.Cover.Any(cover => cover.Variants > 1 || cover.Landmark);
 		var (across, up) = several ? (2, 2) : (1, 1);
 		// Several houses may go on past the picture's top, but none of them is taller than it.

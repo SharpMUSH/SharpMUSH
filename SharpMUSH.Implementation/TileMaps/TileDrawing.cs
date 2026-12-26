@@ -895,13 +895,13 @@ public abstract class TileDrawing
 	private void Stand(List<Thing> things, Ways ways, int x, int y)
 	{
 		var (cx, cy) = _lattice.Centre(x, y);
+		var code = Bare(x, y);
 		if (_grid.Items.TryGetValue((x, y), out var item) && _grid[x, y] >= 0)
 		{
 			Add(_set.Loans[item].Covers[0], 0, x, y, cx, cy + Scaled(7));
 			return;
 		}
 
-		var code = Bare(x, y);
 		if (code < 0 || ways.At(x, y)) return;
 		var cover = _set.Standing(code);
 		for (var i = 0; i < cover.Count; i++)
@@ -922,7 +922,7 @@ public abstract class TileDrawing
 				return;
 			}
 
-			if (!Stands(cover[i], i, x, y)) continue;
+			if (!Stands(cover[i], i, code, x, y)) continue;
 			Add(cover[i], i, x, y, cx, cy + Scaled(7));
 			if (!_lattice.Hex && cover[i].Spec.Between && Same(x + 1, y) && Same(x, y - 1) && Same(x + 1, y - 1)) Add(cover[i], i, x + 7919, y, cx + Scaled(8), cy + Scaled(15));
 			return;
@@ -931,7 +931,7 @@ public abstract class TileDrawing
 		bool Same(int ox, int oy) => Bare(ox, oy) == code;
 
 		void Add(TileSet.Cover what, int number, int ox, int oy, int bx, int by) =>
-			things.Add(new(what, TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number) % what.Spec.Variants,
+			things.Add(new(what, VariantOf(what.Spec.Variants, what.Spec.Kinds, what.Spec.Clump, code, number, (bx, by), TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number)),
 				bx + Stray(what, ox, oy, 0), by + Stray(what, ox, oy, 1),
 				// Neighbours move one after another, as wind goes through them.
 				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4)));
@@ -968,8 +968,113 @@ public abstract class TileDrawing
 
 	private static readonly (int X, int Y)[] HexGroup = [(0, 0), (1, 0), (0, 1)], SquareGroup = [(0, 0), (1, 0), (0, 1), (1, 1)];
 
-	private bool Stands(TileSet.Cover cover, int number, int x, int y) =>
-		cover.Spec.Chance >= 1 || TileNoise.Share(_seed, x, y, TileNoise.Cover + number) < cover.Spec.Chance;
+	private bool Stands(TileSet.Cover cover, int number, int code, int x, int y) =>
+		(cover.Spec.Chance >= 1 || TileNoise.Share(_seed, x, y, TileNoise.Cover + number) < cover.Spec.Chance)
+			&& InClump(cover.Spec.Clump, code, number, _lattice.Centre(x, y));
+
+	/// <summary>The number that sets the clumps and kinds of one picture of a ground apart from those of every other. Small things are numbered after what stands.</summary>
+	private static int Own(int code, int number) => 100 * code + 3 * number;
+
+	/// <summary>The number of a ground's first small thing: past the most pictures that may stand on it.</summary>
+	private const int FirstSmall = 16;
+
+	private bool InClump(TileClumpSpec? clump, int code, int number, (int X, int Y) at) =>
+		clump is null || TileNoise.PatchDepth(_seed, (double)at.X / _side, (double)at.Y / _side, clump.Size, clump.Chance, TileNoise.Clump + Own(code, number)) > 0;
+
+	/// <summary>How far a kind goes on for a picture with no clumps, in tiles, and one place in how many has any of the kinds.</summary>
+	private const int KindSize = 5, Strays = 8;
+
+	/// <summary>How far around it a place may look for its kind, as a share of how far a kind goes on.</summary>
+	private const double KindMix = 0.5;
+
+	/// <summary>Which variant a place has: one of the kind that grows there, or now and then of any.</summary>
+	/// <param name="chance">The place's own chance, from 0 to 65535.</param>
+	/// <param name="alike">Whether it is always of the kind that grows there.</param>
+	private int VariantOf(int variants, int kinds, TileClumpSpec? clump, int code, int number, (int X, int Y) at, int chance, bool alike = false)
+	{
+		if (kinds <= 1 || (!alike && chance / 8 % Strays == 0)) return chance % variants;
+		var looks = variants / kinds;
+		var size = clump?.Size ?? KindSize;
+		// Each looks a little to one side for its kind, so that two kinds mix where they meet.
+		var (x, y) = alike ? (0, 0) : (((chance >> 6 & 15) / 15.0 - 0.5) * size * KindMix, ((chance >> 10 & 15) / 15.0 - 0.5) * size * KindMix);
+		return TileNoise.KindAt(_seed, (double)at.X / _side + x, (double)at.Y / _side + y, size, kinds, TileNoise.Kind + Own(code, number)) * looks + chance % looks;
+	}
+
+	// ---- what lies on the ground
+
+	/// <summary>A small picture painted on the ground, its bottom middle at X, Y.</summary>
+	private protected readonly record struct Small(TileSet.Scatter Scatter, int Variant, int X, int Y);
+
+	/// <summary>The small things in or near the picture, furthest back first.</summary>
+	private protected List<Small> Scattered(Ways ways)
+	{
+		var all = new List<Small>();
+		if (!_set.Grounds.Any(ground => ground.Scatter.Count > 0)) return all;
+		var (left, bottom, right, top) = _lattice.Box(_x0 - _side, _y0 - _side, _w + 2 * _side, _h + 2 * _side);
+		for (var y = top; y >= bottom; y--)
+		{
+			for (var x = left; x <= right; x++)
+			{
+				var code = Bare(x, y);
+				if (code < 0 || code >= _set.Grounds.Count) continue;
+				for (var i = 0; i < _set.Grounds[code].Scatter.Count; i++) Scatter(all, ways, code, i, x, y);
+			}
+		}
+
+		all.Sort((a, b) => (a.Y, a.X, a.Variant).CompareTo((b.Y, b.X, b.Variant)));
+		return all;
+	}
+
+	private void Scatter(List<Small> all, Ways ways, int code, int number, int x, int y)
+	{
+		var (ground, scatter) = (_set.Grounds[code], _set.Grounds[code].Scatter[number]);
+		var spec = scatter.Spec;
+		var centre = _lattice.Centre(x, y);
+		var purpose = TileNoise.Scatter + TileNoise.ScatterChances * number;
+		if (TileNoise.Share(_seed, x, y, purpose) >= spec.Chance || !InClump(spec.Clump, code, number + FirstSmall, centre)) return;
+
+		var least = (spec.Count + 1) / 2;
+		var count = least + TileNoise.At(_seed, x, y, purpose + 1) % (spec.Count - least + 1);
+		var reach = spec.Spread * _side / 200.0;
+		// Those that stand close together do so somewhere on their place, not always in its middle.
+		var (midX, midY) = (centre.X + Off(2) * (_side / 2.0 - reach), centre.Y + Off(3) * (_side / 2.0 - reach));
+		for (var i = 0; i < count; i++)
+		{
+			var (offX, offY) = spec.Ring ? Round(i) : (Off(4 + 3 * i) * reach, Off(5 + 3 * i) * reach);
+			var (footX, footY) = ((int)Math.Round(midX + offX), (int)Math.Round(midY + offY + scatter.Height / 2.0));
+			if (!Open(footX, footY)) continue;
+			all.Add(new(scatter, VariantOf(spec.Variants, spec.Kinds, spec.Clump, code, number + FirstSmall, centre, TileNoise.At(_seed, x, y, purpose + 6 + 3 * i), spec.Ring), footX, footY));
+		}
+
+		// From -1 to 1.
+		double Off(int chance) => 2 * TileNoise.Share(_seed, x, y, purpose + chance) - 1;
+
+		(double X, double Y) Round(int i)
+		{
+			var turn = 2 * Math.PI * (i + 0.25 * Off(4 + 3 * i)) / count;
+			return (Math.Cos(turn) * reach, Math.Sin(turn) * reach * 0.75);
+		}
+
+		// Whether a picture that stands at a foot lies on this ground, from its foot to its top, clear of any road.
+		bool Open(int footX, int footY)
+		{
+			var (px, foot, top, half) = (footX - _x0, footY - 1 - _y0, footY - scatter.Height - _y0, scatter.Width / 2);
+			if (px - half < 0 || px + half >= _w || top < 0 || foot >= _h) return false;
+			var step = Math.Max(1, Scaled(4));
+			for (var y = foot; ; y = Math.Max(top, y - step))
+			{
+				for (var at = y * _w + px - half; at <= y * _w + px + half; at += Math.Max(1, half))
+				{
+					if (_layer[at] != ground.Layer) return false;
+					if (ways.Distance is { } distance && distance[at] < float.MaxValue && distance[at] <= _set.Ways[ways.Way[at]].Spec.Width / 2f + Scaled(2)) return false;
+				}
+
+				if (y == top) break;
+			}
+
+			return true;
+		}
+	}
 
 	/// <summary>
 	/// The first place of the group a place is in, when the picture stands on that group: all of it is this ground, and its
@@ -981,7 +1086,7 @@ public abstract class TileDrawing
 		if (cover.Spec.Landmark)
 		{
 			foreach (var (dx, dy) in group)
-				if (Alone(x - dx, y - dy)) return Stands(cover, number, x - dx, y - dy) ? (x - dx, y - dy) : null;
+				if (Alone(x - dx, y - dy)) return Stands(cover, number, code, x - dx, y - dy) ? (x - dx, y - dy) : null;
 			return null;
 		}
 
@@ -1005,7 +1110,7 @@ public abstract class TileDrawing
 
 		foreach (var (dx, dy) in group)
 			if (Bare(first.X + dx, first.Y + dy) != code) return null;
-		return Stands(cover, number, first.X, first.Y) ? first : null;
+		return Stands(cover, number, code, first.X, first.Y) ? first : null;
 
 		// Whether a group is this ground and no place that touches a side of it is.
 		bool Alone(int left, int bottom) =>

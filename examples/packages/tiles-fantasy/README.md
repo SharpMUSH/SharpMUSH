@@ -67,6 +67,8 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Painted Land
 
@@ -94,6 +96,8 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `paving` | city, street, plaza, square, paving |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Cavern
 
@@ -194,6 +198,8 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `city` | city, town, market |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Far Shores
 
@@ -229,6 +235,8 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `island` | island, islands, floating |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Skylands
 
@@ -268,6 +276,8 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `rainbow` | rainbow |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 
 ## Light, weather and air
 

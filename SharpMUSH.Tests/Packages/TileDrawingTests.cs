@@ -441,6 +441,155 @@ public class TileDrawingTests
 		static int Within(int value, int side) => (value % side + side) % side;
 	}
 
+	private static List<TileThing> Standing(TileSet set, string space, int side, Func<int, int, string> land, int seed = 0)
+	{
+		var lattice = TileLattice.For(space, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, 0, -side, side, side);
+		for (var y = grid.Bottom; y < grid.Bottom + grid.Height; y++)
+			for (var x = grid.Left; x < grid.Left + grid.Width; x++) grid[x, y] = set.Code(land(x, y));
+		return [.. TileDrawing.Things(set, lattice, grid, seed, 0, -side, side, side)];
+	}
+
+	private static async Task<TileSet> WoodAsync(string trees, int variants = 2) =>
+		await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("variants: 2, frames: 2, shadow: cast, stray: 5, chance: 0.8", $"variants: {variants}, frames: 2, {trees}"));
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	public async Task WhatGrowsInClumpsStandsTogether(string space)
+	{
+		const int side = 960;
+		var spread = Standing(await WoodAsync("chance: 0.25"), space, side, (_, _) => "forest");
+		var clumped = Standing(await WoodAsync("clump: { size: 5, chance: 0.25 }"), space, side, (_, _) => "forest");
+
+		await Assert.That(clumped.Count).IsBetween(spread.Count / 2, spread.Count * 2).Because("both cover about a quarter of the land");
+		await Assert.That(Neighbours(clumped)).IsGreaterThan(2 * Neighbours(spread));
+
+		// How many others are within a tile and a half of each, on average.
+		static double Neighbours(List<TileThing> things) =>
+			things.Average(one => (double)things.Count(other => other != one && Math.Abs(other.X - one.X) <= 24 && Math.Abs(other.Y - one.Y) <= 24));
+	}
+
+	[Test]
+	public async Task TreesOfOneKindStandNearEachOther()
+	{
+		const int side = 960;
+		var mixed = Standing(await WoodAsync("chance: 1"), MapSpaces.Square, side, (_, _) => "forest");
+		var kinds = Standing(await WoodAsync("kinds: 2"), MapSpaces.Square, side, (_, _) => "forest");
+
+		await Assert.That(Alike(mixed)).IsBetween(0.4, 0.6);
+		await Assert.That(Alike(kinds)).IsGreaterThan(0.7);
+		await Assert.That(kinds.Select(tree => tree.Variant).Distinct().Count()).IsEqualTo(2);
+
+		// The share of trees that are the same as the one to the right.
+		static double Alike(List<TileThing> things)
+		{
+			var at = things.ToDictionary(thing => (thing.X, thing.Y), thing => thing.Variant);
+			var pairs = at.Where(thing => at.ContainsKey((thing.Key.X + 16, thing.Key.Y))).ToList();
+			return (double)pairs.Count(thing => at[(thing.Key.X + 16, thing.Key.Y)] == thing.Value) / pairs.Count;
+		}
+	}
+
+	[Test]
+	[Arguments(MapSpaces.Square)]
+	[Arguments(MapSpaces.Hex)]
+	[Arguments(MapSpaces.PointyHex)]
+	public async Task FlowersMeetAtTheEdgeOfAPictureWithoutASeam(string space)
+	{
+		var (pixel, smooth) = (await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet("count: 12")),
+			await TileMapFixture.SmoothAsync(grass: ", scatter: [ { file: s/blooms.png, variants: 2, count: 12 } ]"));
+		foreach (var set in new[] { pixel, smooth, smooth.At(16) })
+		{
+			const int side = 192;
+			var whole = Draw(set, space, -side, 0, 2 * side, side, 7);
+			var right = Draw(set, space, 0, 0, side, side, 7);
+
+			var differs = 0;
+			for (var y = 0; y < side; y++)
+				for (var x = 0; x < side; x++)
+					if (set.Smooth ? Painted(whole, x + side, y) != Painted(right, x, y) : At(whole, 2 * side, side, 0, x + side, y) != At(right, side, side, 0, x, y)) differs++;
+
+			await Assert.That(differs).IsEqualTo(0);
+		}
+	}
+
+	[Test]
+	[Arguments("t/blooms.png")]
+	[Arguments("t/tall.png")]
+	public async Task FlowersLieOnTheirGroundAndNotOnARoadOrWater(string picture)
+	{
+		const int side = 320;
+		static string Land(int x, int y) => y == -5 ? "road" : x < 5 || y == -2 ? "water" : "grass";
+		var bare = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet().Replace(", count: 6", ", count: 1, chance: 0"));
+		var full = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet("count: 16").Replace("t/blooms.png", picture));
+		var before = Shown(bare, Draw(bare, MapSpaces.Square, 0, 0, side, side, 7, Land), side, side).ToList();
+		var after = Shown(full, Draw(full, MapSpaces.Square, 0, 0, side, side, 7, Land), side, side).ToList();
+
+		var flowers = Enumerable.Range(0, side * side).Where(at => after[at] is TileMapFixture.Daisy or TileMapFixture.Poppy).ToList();
+
+		await Assert.That(before.Any(colour => colour is TileMapFixture.Daisy or TileMapFixture.Poppy)).IsFalse();
+		await Assert.That(flowers.Count).IsGreaterThan(1000);
+		await Assert.That(flowers.Count(at => before[at] is TileMapFixture.Water or 0x3050B0 or TileMapFixture.Deep)).IsEqualTo(0);
+		await Assert.That(flowers.Count(at => before[at] == TileMapFixture.Road)).IsEqualTo(0);
+	}
+
+	[Test]
+	[Arguments("", true)]
+	[Arguments("scatter: []", false)]
+	public async Task AGroundHasTheFlowersOfTheGroundItIsOnUnlessItSaysOtherwise(string own, bool flowers)
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.FloweringSet().Replace("types: [village]", own == "" ? "types: [village]" : $"types: [village]\n        {own}"));
+
+		var shown = Shown(set, Draw(set, MapSpaces.Square, 0, 0, 192, 192, 7, (_, _) => "village"), 192, 192).ToHashSet();
+
+		await Assert.That(shown.Contains(TileMapFixture.Daisy) || shown.Contains(TileMapFixture.Poppy)).IsEqualTo(flowers);
+	}
+
+	[Test]
+	public async Task FlowersFillThePictureTheyAreChosenBy()
+	{
+		const int side = 96;
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("    ways:", "      - { id: meadow, types: [meadow], on: grass, scatter: [ { file: t/blooms.png, variants: 2, count: 12 } ] }\n    ways:"));
+
+		var (grid, left, top, wide) = TileSample.Ground(set, set.Code("meadow"), side);
+		var shown = Shown(set, TileDrawing.Draw(set, TileLattice.Square(set.Side), grid, 0, left, top, wide, wide), wide, wide).ToList();
+
+		var quarters = shown.Index().Where(pixel => pixel.Item is TileMapFixture.Daisy or TileMapFixture.Poppy)
+			.Select(pixel => (pixel.Index % wide / (wide / 2), pixel.Index / wide / (wide / 2))).ToHashSet();
+		await Assert.That(quarters.Count).IsEqualTo(4);
+	}
+
+	[Test]
+	public async Task ARingLeavesItsMiddleOpenAndIsOfOneKind()
+	{
+		const int side = 64;
+		var pictures = TileMapFixture.Pictures();
+		pictures["t/blooms.png"] = TileMapFixture.Png(2, 1, (x, _) => x == 0 ? TileMapFixture.Daisy : TileMapFixture.Poppy);
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.FloweringSet("count: 12, ring: true"));
+		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+		for (var seed = 0; seed < 20; seed++)
+		{
+			var shown = Shown(set, Draw(set, MapSpaces.Square, -24, -24, side, side, seed, (x, y) => (x, y) == (0, 0) ? "grass" : "mountain"), side, side).ToList();
+			var caps = Enumerable.Range(0, side * side).Where(at => shown[at] is TileMapFixture.Daisy or TileMapFixture.Poppy).ToList();
+
+			await Assert.That(caps.Select(at => shown[at]).Distinct().Count()).IsEqualTo(1);
+			var (midX, midY) = (caps.Average(at => at % side), caps.Average(at => at / side));
+			await Assert.That(caps.Min(at => Math.Sqrt(Math.Pow(at % side - midX, 2) + Math.Pow(at / side - midY, 2)))).IsGreaterThan(2.5);
+		}
+	}
+
+	[Test]
+	public async Task APictureThatLiesOnTheGroundIsAtMostOneTile()
+	{
+		var pictures = TileMapFixture.Pictures();
+		pictures["t/blooms.png"] = TileMapFixture.Png(40, 8, (_, _) => TileMapFixture.Daisy);
+		var manifest = await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.FloweringSet()), pictures);
+
+		var error = TileSet.Compile(manifest.PackagedTileMaps.Single(), new TilePictureCodec()).Expect<Error<string>>();
+
+		await Assert.That(error.Value).Contains("t/blooms.png: each picture may be at most one tile, 16 by 16 pixels.");
+	}
+
 	[Test]
 	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 3, 4, 4, 4 }, 1)]
 	[Arguments(MapSpaces.Square, new[] { 2, 2, 3, 2, 2, 3, 3, 3 }, 1)]

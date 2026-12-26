@@ -17,7 +17,7 @@ public sealed partial class TileSet
 	public const int LeastSide = 16;
 
 	/// <summary>The most colours a set's pictures may have between them: each may need a shadowed one beside it, and a pixel's number is one byte.</summary>
-	public const int MaxColours = 120;
+	public const int MaxColours = 127;
 
 	/// <summary>How many steps of red, of green and of blue a smooth set's palettes give the colours for; a browser blends those between.</summary>
 	public const int GradeSteps = 9;
@@ -101,7 +101,7 @@ public sealed partial class TileSet
 		{
 			var layer = Layers[ground.Layer];
 			var deep = layer.Deep < 0 ? null : Layers[layer.Deep].Tiles;
-			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. layer.Edges.Values.SelectMany(edge => (Art?[])[edge.Rim, edge.Shade]), .. ground.Cover.Select(cover => cover.Picture)];
+			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. layer.Edges.Values.SelectMany(edge => (Art?[])[edge.Rim, edge.Shade]), .. ground.Cover.Select(cover => cover.Picture), .. ground.Scatter.Select(scatter => scatter.Picture)];
 		}
 	}
 
@@ -165,8 +165,14 @@ public sealed partial class TileSet
 	/// <summary>A rim for one meeting, and the one for its right and lower sides.</summary>
 	internal sealed record Edge(Art Rim, Art Shade);
 
-	/// <summary>One of the set's grounds: the layer it is drawn as, and what stands on it.</summary>
-	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover);
+	/// <summary>One of the set's grounds: the layer it is drawn as, what stands on it, and the small things that lie on it.</summary>
+	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover, IReadOnlyList<Scatter> Scatter);
+
+	internal sealed record Scatter(TileScatterSpec Spec, Art Picture)
+	{
+		public int Width { get; } = Picture.Width / Spec.Variants;
+		public int Height => Picture.Height;
+	}
 
 	internal sealed record Cover(TileCoverSpec Spec, Art Picture)
 	{
@@ -286,7 +292,8 @@ public sealed partial class TileSet
 			}
 
 			set.Layers = layers;
-			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)]))];
+			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)],
+				[.. (ground.Scatter ?? spec.Grounds.FirstOrDefault(under => under.Id == ground.On)?.Scatter ?? []).Select(Scatter)]))];
 			set.Sky = [.. spec.Sky.Select(sky => Cover(new(sky.File) { Variants = sky.Variants, Frames = sky.Frames }))];
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
 			var wayIds = spec.Ways.Select((way, at) => (way.Id, at)).GroupBy(way => way.Id).ToDictionary(group => group.Key, group => group.First().at);
@@ -362,6 +369,14 @@ public sealed partial class TileSet
 				Problems.Add($"{cover.File}: each picture may be at most {4 * _side} by {5 * _side} pixels.");
 			if (Problems.Count > 0) return new(cover, art);
 			return Raised(new(cover, cover.Soft > 0 ? Softened(art, cover) : art) { Back = Back(art, cover) }, _side);
+		}
+
+		private Scatter Scatter(TileScatterSpec scatter)
+		{
+			var art = Drawn(scatter.File);
+			if (art.Width % scatter.Variants != 0) Problems.Add($"{scatter.File} does not divide into {scatter.Variants} across.");
+			else if (art.Width / scatter.Variants > _side || art.Height > _side) Problems.Add($"{scatter.File}: each picture may be at most one tile, {_side} by {_side} pixels.");
+			return new(scatter, art);
 		}
 
 		/// <summary>The depth of each pixel, taken from the depth picture, or worked out from the depth in tiles as a front wall with a flat roof.</summary>
