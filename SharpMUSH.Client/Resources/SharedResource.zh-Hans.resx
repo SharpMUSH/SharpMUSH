@@ -12249,4 +12249,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>让地点 {0} 使用周围的地面</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>复制和粘贴</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>选择多个地点</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>剪切</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>粘贴</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>只有当更改适用于所有现实时，才能剪切或清除地点。</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>复制的内容来自另一种地图，因此无法粘贴到此地图上。</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>旋转或翻转副本</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>向右旋转</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>左右翻转</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>上下翻转</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>粘贴到 {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>拖出一个框，圈住要复制、剪切或清除的地点，或点击一个地点。按住 Shift 可加入已选择的地点。按 Delete 清除它们。</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>点击地图即可粘贴。副本会替换其下方的地点。R 旋转副本，H 和 V 翻转副本，Escape 停止粘贴。</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>点击地图，将这些房间作为新房间粘贴到该处。R 旋转副本，H 和 V 翻转副本，Escape 停止粘贴。</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>点击图片，将这些房间作为新房间粘贴到该处。Escape 停止粘贴。</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>点击地图上没有地点的位置，将副本粘贴到该处。R 旋转副本，H 和 V 翻转副本，Escape 停止粘贴。</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>已选择地点：{0}。</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>地图在该处没有地点，因此未选择任何地点。</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>选择这些地点</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>已复制地点：{0}。</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>已复制房间：{0}。副本包含它们的名称、类型、标志以及彼此之间的出口，但不包含描述。</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>已剪切地点：{0}。</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>已粘贴地点：{0}。</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>已粘贴新房间：{0}。它们已被选中，可以一起更改。</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>这些地点已与副本相同，因此没有更改。</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>副本的一部分会落在地图已加载部分之外，因此未粘贴任何内容。请缩小或移动地图，直到整个副本都在视图内。</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>地图在副本下方已有地点，因此未粘贴任何内容。</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>有另一个房间挡着，所以没有粘贴任何房间。</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>一次最多可复制 {0} 个地点，因此没有复制。</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>一次最多可复制 {0} 个房间，因此没有复制。</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>粘贴 {0} 个地点</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>已复制地点：{0}。副本不包含位于这些地点上的房间、上锁的门的钥匙，以及只能由软代码设置的内容。</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>已剪切地点：{0}。副本不包含位于这些地点上的房间、上锁的门的钥匙，以及只能由软代码设置的内容。</value>
+  </data>
 </root>

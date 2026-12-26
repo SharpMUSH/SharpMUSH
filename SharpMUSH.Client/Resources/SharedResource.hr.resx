@@ -12249,4 +12249,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Mjestu {0} daj okolno tlo</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Kopiranje i lijepljenje</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Odaberi više mjesta</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Kopiraj</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Izreži</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Zalijepi</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Mjesta se mogu izrezati ili izbrisati samo dok promjene vrijede za sve stvarnosti.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Kopirano je s druge vrste karte pa se ne može zalijepiti na ovu.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Okreni ili zrcali kopiju</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Okreni udesno</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Zrcali slijeva nadesno</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Zrcali odozgo prema dolje</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Zalijepi na {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Povucite okvir oko mjesta koja želite kopirati, izrezati ili izbrisati, ili kliknite jedno mjesto. Držite Shift da ih dodate već odabranima. Delete ih briše.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Kliknite kartu da zalijepite. Kopija zamjenjuje mjesta ispod sebe. R okreće kopiju, H i V je zrcale, a Escape prekida.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Kliknite kartu da ondje zalijepite sobe kao nove sobe. R okreće kopiju, H i V je zrcale, a Escape prekida.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Kliknite sliku da ondje zalijepite sobe kao nove sobe. Escape prekida.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Kliknite ondje gdje karta nema mjesta da zalijepite kopiju. R okreće kopiju, H i V je zrcale, a Escape prekida.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Odabrana mjesta: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>Karta ondje nema mjesta pa nijedno nije odabrano.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Odaberi ova mjesta</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Kopirana mjesta: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Kopirane sobe: {0}. Kopija sadrži njihova imena, vrste i znakove te izlaze među njima, ali ne i opise.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Izrezana mjesta: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Zalijepljena mjesta: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Zalijepljene nove sobe: {0}. Odabrane su pa ih možete zajedno mijenjati.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Ova su mjesta već ista kao kopija pa se ništa nije promijenilo.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Dio kopije bio bi izvan učitanog dijela karte pa ništa nije zalijepljeno. Smanjite prikaz ili pomaknite kartu dok cijela kopija ne stane u prikaz.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>Karta već ima mjesto ispod kopije pa ništa nije zalijepljeno.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Druga soba je na putu, pa ništa nije zalijepljeno.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Odjednom se može kopirati najviše {0} mjesta pa ništa nije kopirano.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Odjednom se može kopirati najviše {0} soba pa ništa nije kopirano.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Zalijepi mjesta: {0}</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Kopirana mjesta: {0}. Kopija ne sadrži sobe koje stoje na njima, ključeve zaključanih vrata ni ono što postavlja samo softcode.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Izrezana mjesta: {0}. Kopija ne sadrži sobe koje stoje na njima, ključeve zaključanih vrata ni ono što postavlja samo softcode.</value>
+  </data>
 </root>

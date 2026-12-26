@@ -12249,4 +12249,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Plaats {0} de grond eromheen geven</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Kopiëren en plakken</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Meerdere plaatsen kiezen</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Kopiëren</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Knippen</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Plakken</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Plaatsen kunnen alleen worden geknipt of gewist als de wijzigingen voor alle realiteiten gelden.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>Wat je hebt gekopieerd komt van een ander soort kaart en kan niet op deze worden geplakt.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>De kopie draaien of spiegelen</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Rechtsom draaien</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Links en rechts omwisselen</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Boven en onder omwisselen</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Plakken op {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Sleep een kader om de plaatsen die je wilt kopiëren, knippen of wissen, of klik op één plaats. Houd Shift ingedrukt om ze toe te voegen aan de al gekozen plaatsen. Delete wist ze.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Klik op de kaart om te plakken. De kopie vervangt de plaatsen eronder. R draait de kopie, H en V spiegelen haar en Escape stopt.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Klik op de kaart om de kamers daar als nieuwe kamers te plakken. R draait de kopie, H en V spiegelen haar en Escape stopt.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Klik op de afbeelding om de kamers daar als nieuwe kamers te plakken. Escape stopt.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Klik waar de kaart geen plaatsen heeft om de kopie daar te plakken. R draait de kopie, H en V spiegelen haar en Escape stopt.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Gekozen plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>De kaart heeft daar geen plaatsen, dus er is niets gekozen.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Deze plaatsen kiezen</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Gekopieerde plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Gekopieerde kamers: {0}. De kopie bevat hun namen, soorten en borden en de uitgangen ertussen, maar niet hun beschrijvingen.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Geknipte plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Geplakte plaatsen: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Nieuwe kamers geplakt: {0}. Ze zijn gekozen, zodat je ze samen kunt wijzigen.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Deze plaatsen zijn al gelijk aan de kopie, dus er is niets veranderd.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Een deel van de kopie zou buiten het geladen deel van de kaart vallen, dus er is niets geplakt. Zoom uit of verschuif de kaart tot de hele kopie in beeld past.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>De kaart heeft al een plaats onder de kopie, dus er is niets geplakt.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Er staat een andere kamer in de weg, dus er is niets geplakt.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>Er kunnen hoogstens {0} plaatsen tegelijk worden gekopieerd, dus er is niets gekopieerd.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>Er kunnen hoogstens {0} kamers tegelijk worden gekopieerd, dus er is niets gekopieerd.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>{0} plaatsen plakken</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Gekopieerde plaatsen: {0}. De kopie bevat niet de kamers die erop staan, de sleutels van gesloten deuren en wat alleen softcode instelt.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Geknipte plaatsen: {0}. De kopie bevat niet de kamers die erop staan, de sleutels van gesloten deuren en wat alleen softcode instelt.</value>
+  </data>
 </root>

@@ -50,7 +50,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -430,6 +430,7 @@ public partial class PackageManifestService
 			Frames = Frames(entry, path),
 			Chance = Share(entry, path, 1),
 			Clump = Clump(entry, path),
+			Stands = Stands(entry, path),
 			Group = Switch(entry, "group", path) || Switch(entry, "landmark", path),
 			Landmark = Switch(entry, "landmark", path),
 			Between = Switch(entry, "between", path),
@@ -461,6 +462,22 @@ public partial class PackageManifestService
 			if (variants % kinds == 0) return kinds;
 			Error($"{path}.kinds", $"{variants} variants cannot be shared equally between {kinds} kinds.");
 			return 1;
+		}
+
+		private TileStanding Stands(Dictionary<string, object?> entry, string path)
+		{
+			var stands = Text(entry, "stands");
+			if (stands is not null && (Switch(entry, "group", path) || Switch(entry, "landmark", path)))
+				Error($"{path}.stands", "'stands' is for a picture on one place, not for one with 'group' or 'landmark'.");
+			switch (stands)
+			{
+				case null: return TileStanding.Anywhere;
+				case "wall": return TileStanding.Wall;
+				case "apart": return TileStanding.Apart;
+				default:
+					Error($"{path}.stands", $"'stands' can be 'wall' or 'apart', not '{stands}'.");
+					return TileStanding.Anywhere;
+			}
 		}
 
 		private TileClumpSpec? Clump(Dictionary<string, object?> entry, string path)

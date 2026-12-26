@@ -12249,4 +12249,106 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Dar ao lugar {0} o chão ao redor</value>
   </data>
+  <data name="NavMapCopyTools" xml:space="preserve">
+    <value>Copiar e colar</value>
+  </data>
+  <data name="NavMapCopyPlaces" xml:space="preserve">
+    <value>Escolher vários lugares</value>
+  </data>
+  <data name="NavMapCopy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="NavMapCut" xml:space="preserve">
+    <value>Recortar</value>
+  </data>
+  <data name="NavMapPaste" xml:space="preserve">
+    <value>Colar</value>
+  </data>
+  <data name="NavMapCutReality" xml:space="preserve">
+    <value>Lugares só podem ser recortados ou apagados quando as mudanças valem para todas as realidades.</value>
+  </data>
+  <data name="NavMapPasteOther" xml:space="preserve">
+    <value>O que você copiou é de outro tipo de mapa, então não pode ser colado neste.</value>
+  </data>
+  <data name="NavMapPasteTurns" xml:space="preserve">
+    <value>Girar ou espelhar a cópia</value>
+  </data>
+  <data name="NavMapPasteTurn" xml:space="preserve">
+    <value>Girar para a direita</value>
+  </data>
+  <data name="NavMapPasteFlipAcross" xml:space="preserve">
+    <value>Espelhar da esquerda para a direita</value>
+  </data>
+  <data name="NavMapPasteFlipDown" xml:space="preserve">
+    <value>Espelhar de cima para baixo</value>
+  </data>
+  <data name="NavMapPasteAt" xml:space="preserve">
+    <value>Colar em {0},{1}</value>
+  </data>
+  <data name="NavMapPaintHintPlaces" xml:space="preserve">
+    <value>Arraste uma caixa em volta dos lugares que você quer copiar, recortar ou apagar, ou clique em um lugar. Segure Shift para juntá-los aos já escolhidos. Delete apaga todos eles.</value>
+  </data>
+  <data name="NavMapPaintHintPaste" xml:space="preserve">
+    <value>Clique no mapa para colar. A cópia substitui os lugares embaixo dela. R gira a cópia, H e V a espelham, e Escape encerra.</value>
+  </data>
+  <data name="NavMapDrawHintPaste" xml:space="preserve">
+    <value>Clique no mapa para colar ali as salas como salas novas. R gira a cópia, H e V a espelham, e Escape encerra.</value>
+  </data>
+  <data name="NavMapDrawHintPastePicture" xml:space="preserve">
+    <value>Clique na imagem para colar ali as salas como salas novas. Escape encerra.</value>
+  </data>
+  <data name="NavMapSpotsHintPaste" xml:space="preserve">
+    <value>Clique onde o mapa não tem lugares para colar a cópia ali. R gira a cópia, H e V a espelham, e Escape encerra.</value>
+  </data>
+  <data name="NavMapCopyChosen" xml:space="preserve">
+    <value>Lugares escolhidos: {0}.</value>
+  </data>
+  <data name="NavMapCopyChosenNone" xml:space="preserve">
+    <value>O mapa não tem lugares ali, então nenhum está escolhido.</value>
+  </data>
+  <data name="NavMapCopyNumbers" xml:space="preserve">
+    <value>Escolher estes lugares</value>
+  </data>
+  <data name="NavMapCopied" xml:space="preserve">
+    <value>Lugares copiados: {0}.</value>
+  </data>
+  <data name="NavMapCopiedRooms" xml:space="preserve">
+    <value>Salas copiadas: {0}. A cópia tem os nomes, tipos e placas delas e as saídas entre elas, mas não as descrições.</value>
+  </data>
+  <data name="NavMapCutDone" xml:space="preserve">
+    <value>Lugares recortados: {0}.</value>
+  </data>
+  <data name="NavMapPasted" xml:space="preserve">
+    <value>Lugares colados: {0}.</value>
+  </data>
+  <data name="NavMapPastedRooms" xml:space="preserve">
+    <value>Novas salas coladas: {0}. Elas estão escolhidas, para que você possa alterá-las juntas.</value>
+  </data>
+  <data name="NavMapPasteSame" xml:space="preserve">
+    <value>Estes lugares já são iguais à cópia, então nada mudou.</value>
+  </data>
+  <data name="NavMapPasteBeyond" xml:space="preserve">
+    <value>Parte da cópia ficaria fora da parte carregada do mapa, então nada foi colado. Afaste ou mova o mapa até que a cópia inteira caiba na área visível.</value>
+  </data>
+  <data name="NavMapPasteBlocked" xml:space="preserve">
+    <value>O mapa já tem um lugar embaixo da cópia, então nada foi colado.</value>
+  </data>
+  <data name="NavMapPasteBlockedRoom" xml:space="preserve">
+    <value>Outra sala está no caminho, então nada foi colado.</value>
+  </data>
+  <data name="NavMapCopyTooMany" xml:space="preserve">
+    <value>No máximo {0} lugares podem ser copiados de uma vez, então nada foi copiado.</value>
+  </data>
+  <data name="NavMapCopyTooManyRooms" xml:space="preserve">
+    <value>No máximo {0} salas podem ser copiadas de uma vez, então nada foi copiado.</value>
+  </data>
+  <data name="NavMapPlanPaste" xml:space="preserve">
+    <value>Colar {0} lugares</value>
+  </data>
+  <data name="NavMapCopiedPartial" xml:space="preserve">
+    <value>Lugares copiados: {0}. A cópia não inclui as salas que ficam neles, as chaves das portas trancadas nem o que só o softcode define.</value>
+  </data>
+  <data name="NavMapCutPartial" xml:space="preserve">
+    <value>Lugares recortados: {0}. A cópia não inclui as salas que ficam neles, as chaves das portas trancadas nem o que só o softcode define.</value>
+  </data>
 </root>
