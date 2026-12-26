@@ -12207,4 +12207,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Справка: {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Земля под ним</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Как вокруг</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>Земля, на которой лежит дорога, мост или картинка в этом месте.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>Положить «{1}» под место {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Дать месту {0} землю вокруг него</value>
+  </data>
 </root>

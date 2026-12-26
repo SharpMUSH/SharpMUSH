@@ -663,6 +663,35 @@ public class MapPlanTests
 	}
 
 	[Test]
+	public async Task TheGroundUnderABridgeIsPutInItsPlacesData()
+	{
+		var (bridge, ford) = (new MapCellDto(3, 2, "bridge"), new MapCellDto(4, 4, "road") { Ground = "water", Tile = "land/overworld/cart" });
+		var plan = Places(bridge, ford);
+
+		plan.PlaceGround(bridge, 0, "water");
+		plan.PlaceGround(ford, 0, "");
+
+		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
+		[
+			new MapStep("""@world/data/merge #50/3,2,0={"render":{"ground":"water"}}""", """t(strmatch(worldcell(#50,3,2,0,data),*"ground":"water"*))""", "1"),
+			new MapStep("""@world/data/merge #50/4,4,0={"render":{"ground":null}}""", """t(strmatch(worldcell(#50,4,4,0,data),*"ground":*))""", "0"),
+		]);
+		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, null) { Under = "water" }, new MapItemSpot(4, 4, "land/overworld/cart") { Under = "" }]);
+		var shown = plan.Preview(new(0, 0, 0, 9, 9, [bridge, ford], [], false)).Cells;
+		await Assert.That((shown[0].Ground, shown[1].Ground, shown[1].Tile)).IsEqualTo(("water", null, "land/overworld/cart"));
+
+		plan.SetItem(3, 2, 0, "land/overworld/keep");
+		await Assert.That(plan.Items(0)).Contains(new MapItemSpot(3, 2, "land/overworld/keep") { Under = "water" });
+
+		plan.PlaceGround(ford, 0, "water");
+		await Assert.That(plan.Changes.Count).IsEqualTo(2).Because("that is what the place has already");
+		plan.Keep();
+		plan.PlaceGround(bridge, 0, "grass");
+		plan.Undo();
+		await Assert.That(plan.Items(0)).Contains(new MapItemSpot(3, 2, "land/overworld/keep") { Under = "water" });
+	}
+
+	[Test]
 	public async Task AnItemTakesThePlacesNameWithIt()
 	{
 		var keep = new MapCellDto(4, 4, "grass") { Tile = "land/overworld/keep", TileSize = 2, Name = "High Keep" };

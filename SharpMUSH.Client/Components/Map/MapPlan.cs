@@ -100,6 +100,7 @@ public enum MapChangeKind
 	Walls,
 	NamePlace,
 	HidePlace,
+	PlaceGround,
 	MovePlaces,
 	PlaceRoom,
 	Link,
@@ -1040,6 +1041,37 @@ public sealed partial class MapPlan(MapDto map)
 		{ Other = tile ?? "", Reality = Reality });
 	}
 
+	private const string UnderKey = "under:";
+
+	private readonly Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> _unders = new();
+
+	/// <summary>
+	/// Puts a terrain type or ground under the road, bridge or picture on <paramref name="place"/> of level <paramref name="z"/>;
+	/// empty gives it that of the land around it.
+	/// </summary>
+	public void PlaceGround(MapCellDto place, int z, string ground)
+	{
+		var id = Map.Map.Id;
+		var (x, y) = (place.X, place.Y);
+		var at = Place(x, y, z);
+		var stored = StoredAt(x, y, z);
+		if (stored is not null && (stored.Ground ?? "") == ground)
+		{
+			_changes.RemoveAll(change => change.Key == Scoped($"{UnderKey}{at}"));
+			return;
+		}
+
+		_unders[(Reality, x, y, z)] = new(x, y, (stored ?? place).Tile, (stored ?? place).TileSize ?? 1) { Under = ground };
+		// In one reality a null leaves the ordinary ground to show, so taking it away is written out.
+		var given = ground.Length > 0 ? $"\"{ground}\"" : Reality is null ? "null" : "\"\"";
+		Upsert(new(Scoped($"{UnderKey}{at}"), MapChangeKind.PlaceGround, id, at,
+			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"ground\":{given}}}}}",
+				ground.Length > 0 || Reality is not null
+					? $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"ground\":\"{ground}\"*))"
+					: $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"ground\":*))", ground.Length > 0 || Reality is not null ? "1" : "0")])
+		{ Other = ground, Reality = Reality });
+	}
+
 	/// <summary>
 	/// Moves what stands on one place to another on the same level, with the name of the place it leaves when the one it
 	/// goes to has none.
@@ -1054,9 +1086,17 @@ public sealed partial class MapPlan(MapDto map)
 		NamePlace(from.X, from.Y, z, "");
 	}
 
-	/// <summary>What the plan leaves standing on the places of level <paramref name="z"/> that it changes.</summary>
-	public IReadOnlyList<MapItemSpot> Items(int z) =>
-		[.. _items.Where(item => item.Key.Reality == Reality && item.Key.Z == z && Changed($"{ItemKey}{Place(item.Key.X, item.Key.Y, z)}") is not null).Select(item => item.Value)];
+	/// <summary>What the plan leaves standing on the places of level <paramref name="z"/> that it changes, and the ground it puts under them.</summary>
+	public IReadOnlyList<MapItemSpot> Items(int z)
+	{
+		var spots = Planned(_items, ItemKey).ToDictionary(spot => (spot.X, spot.Y));
+		foreach (var under in Planned(_unders, UnderKey))
+			spots[(under.X, under.Y)] = spots.TryGetValue((under.X, under.Y), out var item) ? item with { Under = under.Under } : under;
+		return [.. spots.Values];
+
+		IEnumerable<MapItemSpot> Planned(Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> given, string key) =>
+			given.Where(spot => spot.Key.Reality == Reality && spot.Key.Z == z && Changed($"{key}{Place(spot.Key.X, spot.Key.Y, z)}") is not null).Select(spot => spot.Value);
+	}
 
 	/// <summary><paramref name="cells"/> with the terrain, items and names the plan puts on them, and what it does to movement and sight at their sides.</summary>
 	public MapCellsDto Preview(MapCellsDto cells)
@@ -1092,7 +1132,7 @@ public sealed partial class MapPlan(MapDto map)
 
 		MapCellDto Shown(MapCellDto cell)
 		{
-			if (items.TryGetValue((cell.X, cell.Y), out var item)) cell = cell with { Tile = item.Tile, TileSize = item.Tile is null || item.Size == 1 ? null : item.Size };
+			if (items.TryGetValue((cell.X, cell.Y), out var item)) cell = cell with { Tile = item.Tile, TileSize = item.Tile is null || item.Size == 1 ? null : item.Size, Ground = item.Under is null ? cell.Ground : NullIfEmpty(item.Under) };
 			return names.TryGetValue(Place(cell.X, cell.Y, cells.Level), out var name) ? cell with { Name = NullIfEmpty(name) } : cell;
 		}
 	}

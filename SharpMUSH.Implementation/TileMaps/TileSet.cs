@@ -93,7 +93,7 @@ public sealed partial class TileSet
 	public IEnumerable<int> ColoursOf(int code)
 	{
 		if (Smooth) return [];
-		var arts = code < Grounds.Count ? OfGround(Grounds[code]) : WayKinds[code - Grounds.Count].SelectMany(way => (Art?[])[Ways[way].Tile, Ways[way].Rim]);
+		var arts = code < Grounds.Count ? OfGround(Grounds[code]) : WayKinds[code - Grounds.Count].SelectMany(way => (Art?[])[Ways[way].Tile, Ways[way].Rim, .. Ways[way].Edges.Values.Concat(Ways[way].Ends.Values).Select(edge => edge.Rim)]);
 		return arts.OfType<Art>().SelectMany(art => art.Pixels).Where(number => number != 0).CountBy(number => number)
 			.OrderByDescending(count => count.Value).ThenBy(count => count.Key).Select(count => count.Key);
 
@@ -101,7 +101,7 @@ public sealed partial class TileSet
 		{
 			var layer = Layers[ground.Layer];
 			var deep = layer.Deep < 0 ? null : Layers[layer.Deep].Tiles;
-			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. ground.Cover.Select(cover => cover.Picture)];
+			return [layer.Tiles, deep, layer.PatchTiles, layer.Bank, layer.Cliff, layer.Rim, layer.RimShade, layer.Foam, .. layer.Edges.Values.SelectMany(edge => (Art?[])[edge.Rim, edge.Shade]), .. ground.Cover.Select(cover => cover.Picture)];
 		}
 	}
 
@@ -133,6 +133,16 @@ public sealed partial class TileSet
 		public Art? Rim { get; init; }
 		public Art? RimShade { get; init; }
 		public Art? Foam { get; init; }
+
+		/// <summary>The rims where it meets some layers, by the number of each.</summary>
+		public IReadOnlyDictionary<int, Edge> Edges { get; set; } = new Dictionary<int, Edge>();
+
+		/// <summary>The layers it meets along a straight line with no rim; each has this one too.</summary>
+		public IReadOnlySet<int> Joins { get; set; } = new HashSet<int>();
+
+		/// <summary>Whether places of it that touch only at a corner run together (<c>diagonal:</c>).</summary>
+		public bool Diagonal { get; init; }
+
 		public Art? PatchTiles { get; init; }
 		public TilePatchSpec? Patch { get; init; }
 
@@ -151,6 +161,9 @@ public sealed partial class TileSet
 		/// <summary>How many tiles there are in each frame.</summary>
 		public int Variants { get; init; } = 1;
 	}
+
+	/// <summary>A rim for one meeting, and the one for its right and lower sides.</summary>
+	internal sealed record Edge(Art Rim, Art Shade);
 
 	/// <summary>One of the set's grounds: the layer it is drawn as, and what stands on it.</summary>
 	internal sealed record Ground(int Layer, IReadOnlyList<Cover> Cover);
@@ -180,7 +193,18 @@ public sealed partial class TileSet
 		public int Height { get; } = Picture.Height / Spec.Frames;
 	}
 
-	internal sealed record Way(TileWaySpec Spec, Art Tile, Art? Rim, IReadOnlySet<int> Over, IReadOnlySet<int> Joins);
+	internal sealed record Way(TileWaySpec Spec, Art Tile, Art? Rim, IReadOnlySet<int> Over, IReadOnlySet<int> Joins)
+	{
+		/// <summary>The layer always under it; -1 for that of the ground around it.</summary>
+		public int On { get; init; } = -1;
+
+		/// <summary>The other ways it runs on as; each has this one too.</summary>
+		public IReadOnlySet<int> RunsOn { get; init; } = new HashSet<int>();
+
+		/// <summary>The rims it has on some layers, and those across it where it runs into some ways, by the number of each.</summary>
+		public IReadOnlyDictionary<int, Edge> Edges { get; init; } = new Dictionary<int, Edge>();
+		public IReadOnlyDictionary<int, Edge> Ends { get; init; } = new Dictionary<int, Edge>();
+	}
 
 	/// <summary>What <paramref name="change"/> makes of evenly spread colours: <see cref="GradeSteps"/> of blue for each of green for each of red, from number 1.</summary>
 	private static int[] Grid(Func<int, int> change)
@@ -241,6 +265,7 @@ public sealed partial class TileSet
 					Liquid = ground.Liquid,
 					Straight = ground.Straight,
 					Worn = ground.Straight && ground.Worn,
+					Diagonal = ground.Diagonal,
 					Bank = Strip(ground.Bank),
 					Cliff = Strip(ground.Cliff),
 					Rim = Strip(ground.Rim),
@@ -252,12 +277,28 @@ public sealed partial class TileSet
 				});
 			}
 
+			var joined = spec.Grounds.SelectMany(ground => ground.Joins.Select(id => (From: layerOf.GetValueOrDefault(ground.Id, -1), To: layerOf.GetValueOrDefault(id, -1)))).ToList();
+			foreach (var ground in spec.Grounds.Where(ground => ground.On is null))
+			{
+				var at = layerOf[ground.Id];
+				layers[at].Joins = Both(joined, at);
+				layers[at].Edges = Edges(ground.Edges, layerOf);
+			}
+
 			set.Layers = layers;
 			set.Grounds = [.. spec.Grounds.Select(ground => new Ground(layerOf.GetValueOrDefault(ground.On ?? ground.Id), [.. ground.Cover.Select(Cover)]))];
 			set.Sky = [.. spec.Sky.Select(sky => Cover(new(sky.File) { Variants = sky.Variants, Frames = sky.Frames }))];
 			var groundIds = spec.Grounds.Select((ground, at) => (ground.Id, at)).GroupBy(ground => ground.Id).ToDictionary(group => group.Key, group => group.First().at);
-			set.Ways = [.. spec.Ways.Select(way => new Way(way, Tiles(way.Tiles, 1, one: true), Strip(way.Rim),
-				way.Over.Select(id => layerOf.GetValueOrDefault(id, -1)).ToHashSet(), way.Joins.Select(id => groundIds.GetValueOrDefault(id, -1)).ToHashSet()))];
+			var wayIds = spec.Ways.Select((way, at) => (way.Id, at)).GroupBy(way => way.Id).ToDictionary(group => group.Key, group => group.First().at);
+			var run = spec.Ways.SelectMany((way, at) => way.Joins.Where(wayIds.ContainsKey).Select(id => (From: at, To: wayIds[id]))).ToList();
+			set.Ways = [.. spec.Ways.Select((way, at) => new Way(way, Tiles(way.Tiles, 1, one: true), Strip(way.Rim),
+				way.Over.Select(id => layerOf.GetValueOrDefault(id, -1)).ToHashSet(), way.Joins.Where(groundIds.ContainsKey).Select(id => groundIds[id]).ToHashSet())
+			{
+				On = way.On is null ? -1 : layerOf.GetValueOrDefault(way.On, -1),
+				RunsOn = Both(run, at),
+				Edges = Edges(way.Edges, layerOf),
+				Ends = Edges(way.Edges, wayIds),
+			})];
 			Name(set);
 
 			set.Frames = spec.Grounds.SelectMany(ground => ground.Cover.Select(cover => cover.Frames).Append(ground.Frames)).DefaultIfEmpty(1).Max();
@@ -267,6 +308,24 @@ public sealed partial class TileSet
 			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded);
 			set.SkySheet = new(set.Sky, _side, set.Shaded);
 			return set;
+		}
+
+		/// <summary>What <paramref name="at"/> is paired with, whichever of the two names the other.</summary>
+		private static HashSet<int> Both(List<(int From, int To)> pairs, int at) =>
+			[.. pairs.Where(pair => pair.From == at).Select(pair => pair.To), .. pairs.Where(pair => pair.To == at).Select(pair => pair.From)];
+
+		/// <summary>The rims for those of <paramref name="numbers"/> that some of <paramref name="edges"/> are for, by number.</summary>
+		private Dictionary<int, Edge> Edges(IReadOnlyList<TileEdgeSpec> edges, Dictionary<string, int> numbers)
+		{
+			var rims = new Dictionary<int, Edge>();
+			foreach (var edge in edges)
+			{
+				var rim = Strip(edge.Rim)!;
+				var both = new Edge(rim, Strip(edge.RimShade) ?? rim);
+				foreach (var id in edge.To.Where(numbers.ContainsKey)) rims.TryAdd(numbers[id], both);
+			}
+
+			return rims;
 		}
 
 		private void Name(TileSet set)

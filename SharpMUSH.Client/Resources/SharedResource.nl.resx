@@ -12207,4 +12207,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Hulp: {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Ondergrond</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Zoals eromheen</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>De grond waarop een weg, een brug of een plaatje op deze plaats staat.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>{1} onder plaats {0} leggen</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Plaats {0} de grond eromheen geven</value>
+  </data>
 </root>

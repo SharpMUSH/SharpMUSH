@@ -140,6 +140,9 @@ public sealed class MapPictureTests : IDisposable
 
 		public ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) => ValueTask.FromResult(false);
 
+		/// <summary>The ground named under the road on place (10, 10); null for no road.</summary>
+		public string? UnderRoad { get; set; }
+
 		/// <summary>The last column #3 has seen; null when they are shown everything.</summary>
 		public int? SeenTo { get; set; }
 
@@ -162,7 +165,7 @@ public sealed class MapPictureTests : IDisposable
 		private MapCellsDto Whole(AnySharpObject viewer, MapWindow window) => new(window.Level, window.Left, window.Bottom, window.Right, window.Top,
 				[.. from y in Enumerable.Range(window.Bottom, (int)window.Height)
 					from x in Enumerable.Range(window.Left, (int)window.Width)
-					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null }], [], false);
+					select new MapCellDto(x, y, (x, y) == (60, 60) && viewer.Object().DBRef.Number == 2 ? "village" : (x, y) == (5, 5) ? "ooc" : (x, y) == (10, 10) && UnderRoad is not null ? "road" : x > 20 ? Beyond : "grass") { Tile = (x, y) == (3, 3) ? Item : null, Ground = (x, y) == (10, 10) ? UnderRoad : null }], [], false);
 	}
 
 	private sealed class Scene
@@ -667,6 +670,27 @@ public sealed class MapPictureTests : IDisposable
 		var more = look with { Items = [.. look.Items!, new(9, 9, "small-land/land/house")] };
 		await Assert.That((await StandingAsync(scene, scene.Builder, more)).Count).IsEqualTo(3);
 		await Assert.That((await StandingAsync(scene, scene.Viewer, more)).Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task TheGroundUnderAPlaceChangesOnlyThePicturesNearItAndABuilderSeesItFirst()
+	{
+		var scene = await SceneAsync();
+		var water = new MapLook(null, null, Items: [new(10, 10, null) { Under = "water" }]);
+		async Task<IReadOnlyList<string>> NamesAsync(AnySharpObject viewer, string? under, MapLook look = default)
+		{
+			scene.Land.UnderRoad = under;
+			return [.. (await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, 0, 0, 69, 69), 0, look, false, default)).Expect<MapPicturesDto>().Pictures.Select(Name).Order(StringComparer.Ordinal)];
+		}
+
+		var plain = await NamesAsync(scene.Builder, "");
+		var named = await NamesAsync(scene.Builder, "water");
+
+		await Assert.That(plain.Except(named).Count()).IsEqualTo(1);
+		await Assert.That(await NamesAsync(scene.Builder, "", water)).IsEquivalentTo(named);
+		await Assert.That(await NamesAsync(scene.Builder, "nonsense")).IsEquivalentTo(plain).Because("the set has no such ground");
+		await Assert.That(await NamesAsync(scene.Builder, "water", water with { Items = [new(10, 10, null) { Under = "" }] })).IsEquivalentTo(plain);
+		await Assert.That(await NamesAsync(scene.Viewer, "", water)).IsEquivalentTo(await NamesAsync(scene.Viewer, ""));
 	}
 
 	[Test]

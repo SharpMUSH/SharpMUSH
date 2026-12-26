@@ -20,6 +20,9 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	/// <summary>How far inside the line of its layer each pixel is, in tiles; 1 where no other is near.</summary>
 	private float[] _inside = [];
 
+	/// <summary>How far each pixel is from the line of the next layer above its own, in tiles; 1 where none is near.</summary>
+	private float[] _outside = [];
+
 	/// <summary>The bank or cliff over each pixel, and how much of it shows.</summary>
 	private Vector4[] _faces = [];
 
@@ -67,17 +70,22 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 
 	// ---- where the grounds meet
 
-	/// <summary>The layers that reach a pixel, lowest first, and how far inside its line each but the first is, in tiles. Gives how many there are.</summary>
+	/// <summary>
+	/// The layers that reach a pixel, lowest first, and how far inside its line each but the first is, in tiles. Gives how many there are.
+	/// Of layers that join, only the one of the nearest place is among them.
+	/// </summary>
 	private int Meet(int px, int py, Span<int> layers, Span<float> inside)
 	{
+		Span<int> around = stackalloc int[_corners];
 		Span<int> kinds = stackalloc int[_corners];
 		Span<float> shares = stackalloc float[_corners];
-		Edge(px, py, kinds, shares);
+		Edge(px, py, around, shares);
+		var joined = Merge(around, kinds);
 		var count = 0;
 		var straight = false;
+		foreach (var kind in around) straight |= kind >= 0 && _set.Layers[kind].Straight;
 		foreach (var kind in kinds)
 		{
-			straight |= kind >= 0 && _set.Layers[kind].Straight;
 			var at = 0;
 			while (at < count && layers[at] < kind) at++;
 			if (at < count && layers[at] == kind) continue;
@@ -86,11 +94,29 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		}
 
 		inside[0] = 1;
-		if (count == 1) return 1;
+		if (count == 1)
+		{
+			if (joined) layers[0] = Nearest(layers[0], around, kinds, shares);
+			return 1;
+		}
+
 		// Beside straight ground an edge runs straight too, so the two meet.
 		var bend = straight ? 0 : Ragged(_x0 + px, _y0 + py) + 0.3f * Ragged(3 * (_x0 + px) + 977, 3 * (_y0 + py));
-		for (var i = 1; i < count; i++)
+		// The grounds below one that joins others are measured last, as they are without it.
+		var laid = Laid(kinds);
+		for (var i = count - 1; i > 0; i--)
 		{
+			if (layers[i] < laid && laid < int.MaxValue)
+			{
+				if (joined) for (var above = i + 1; above < count; above++) layers[above] = Nearest(layers[above], around, kinds, shares);
+				(joined, laid) = (false, int.MaxValue);
+				if (!Bared(layers[i] + 1, kinds, shares))
+				{
+					inside[1..(i + 1)].Fill(-0.5f);
+					break;
+				}
+			}
+
 			if (straight)
 			{
 				var (most, other) = (0f, 0f);
@@ -104,6 +130,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 			inside[i] = From(layers[i], kinds, shares).Share - 0.5f + bend * Stray(layers[i], layers[i - 1]);
 		}
 
+		if (joined) for (var i = 0; i < count; i++) layers[i] = Nearest(layers[i], around, kinds, shares);
 		return count;
 	}
 
@@ -124,7 +151,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 
 	private void Settle()
 	{
-		_inside = new float[_layer.Length];
+		(_inside, _outside) = (new float[_layer.Length], new float[_layer.Length]);
 		Span<int> layers = stackalloc int[4];
 		Span<float> inside = stackalloc float[4];
 		for (var at = 0; at < _layer.Length; at++)
@@ -132,7 +159,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 			var count = Meet(at % _w, at / _w, layers, inside);
 			var shown = 0;
 			for (var i = 1; i < count; i++) if (inside[i] > 0) shown = i;
-			(_layer[at], _inside[at]) = ((short)layers[shown], inside[shown]);
+			(_layer[at], _inside[at], _outside[at]) = ((short)layers[shown], inside[shown], shown + 1 < count ? -inside[shown + 1] : 1);
 		}
 	}
 
@@ -154,7 +181,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				var nearest = -1;
 				for (var above = layer + 1; above < last.Length; above++)
 					if (!layers[above].Liquid && (nearest < 0 || last[above] > last[nearest])) nearest = above;
-				if (nearest < 0) continue;
+				if (nearest < 0 || _set.Joined(layer, nearest)) continue;
 				var down = y - last[nearest];
 				var strip = layers[layer].Liquid ? layers[nearest].Bank ?? layers[nearest].Cliff : layers[nearest].Cliff;
 				if (strip is not null && down <= strip.Height) faces[at] = Colour(strip.At(TileNoise.Mod(_x0 + x, strip.Width), down - 1));
@@ -220,7 +247,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				}
 
 				if (!faced) shown = Over(shown, _faces[at]);
-				if (count > 1) shown = Over(shown, Rim(at, px, py));
+				if (count > 1) shown = Over(shown, Rim(at, px, py, layers[..count], inside));
 				picture[y * _width + x] = Way(ways, at, shown);
 			}
 		}
@@ -255,16 +282,30 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 	}
 
 	/// <summary>The strip inside a layer's edge: its shaded one where the ground falls away to the right or down the screen.</summary>
-	private Vector4 Rim(int at, int px, int py)
+	/// <param name="layers">The layers that reach the pixel, lowest first.</param>
+	/// <param name="inside">How far inside its line each of them is.</param>
+	private Vector4 Rim(int at, int px, int py, ReadOnlySpan<int> layers, ReadOnlySpan<float> inside)
 	{
-		if (_layer[at] < 0 || _set.Layers[_layer[at]] is not { Rim: { } rim, RimShade: { } shade }) return default;
-		var deep = _inside[at] * _side;
+		var own = layers.IndexOf(_layer[at]);
+		if (_layer[at] < 0 || own < 0) return default;
+		// What would show here without this layer.
+		var under = own - 1;
+		while (under > 0 && inside[under] <= 0) under--;
+		var below = own > 0 ? _set.RimOf(_layer[at], layers[under]) : null;
+		// A rim that the lower of two grounds has along its edge with the upper.
+		var above = own + 1 < layers.Length ? _set.RimOf(_layer[at], layers[own + 1]) : null;
+		if (above is not null && (below is null || _outside[at] < _inside[at])) below = null;
+		else above = null;
+		if ((above ?? below) is not ({ } rim, { } shade)) return default;
+		var from = above is null ? _inside : _outside;
+		var deep = from[at] * _side;
 		if (deep >= Math.Max(rim.Height, shade.Height)) return default;
-		float Inside(int other) => _layer[other] == _layer[at] ? _inside[other] : _layer[other] < _layer[at] ? -_inside[at] : _inside[at];
+		float Inside(int other) => _layer[other] == _layer[at] ? from[other]
+			: _set.Joined(_layer[at], _layer[other]) || _layer[other] < _layer[at] != (above is null) ? from[at] : -from[at];
 		var (across, down) = (Inside(at + 1) - Inside(at - 1), Inside(at + _w) - Inside(at - _w));
 		var length = MathF.Sqrt(across * across + down * down);
 		var lit = length <= 0 ? 1 : Step(-0.5f, 0.5f, (across + down) / (length * MathF.Sqrt(2)));
-		var x = _x0 + px + 3 * (_y0 + py);
+		var x = rim == _set.Layers[_layer[at]].Rim ? _x0 + px + 3 * (_y0 + py) : Along(across, down, _x0 + px, _y0 + py);
 		return Vector4.Lerp(Row(shade, x, deep), Row(rim, x, deep), lit);
 	}
 
@@ -311,7 +352,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		var colour = way.Spec.Turn
 			? Between(way.Tile, ways.Turned[at].Along, ways.Turned[at].Across)
 			: Colour(way.Tile.At(TileNoise.Mod(x + _side / 2, _side), TileNoise.Mod(y + _side / 2, _side)));
-		if (way.Rim is { } rim) colour = Over(colour, Row(rim, x + y, Math.Max(0, edge - distance[at])));
+		if (ways.Rim(at, Math.Max(0, edge - distance[at]), _layer[at]) is ({ } rim, var row, var column)) colour = Over(colour, Row(rim, column, row));
 		return Over(shown, colour with { W = 1 - Step(-band, band, distance[at] - edge) });
 	}
 

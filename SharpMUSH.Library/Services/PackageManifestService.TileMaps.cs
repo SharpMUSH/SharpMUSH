@@ -25,6 +25,9 @@ public partial class PackageManifestService
 	/// <summary>The most palettes one set may have, besides its own.</summary>
 	public const int MaxTilePalettes = 12;
 
+	/// <summary>The most edges one ground or way may have for its neighbours.</summary>
+	public const int MaxTileEdges = 16;
+
 	/// <summary>The most genres one set may name.</summary>
 	public const int MaxTileMapGenres = 24;
 
@@ -36,7 +39,8 @@ public partial class PackageManifestService
 
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "patch", "cover", "light");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "cover", "light");
+	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "frames", "chance", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
@@ -44,7 +48,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileSkyKeys = Keys("id", "name", "file", "variants", "frames", "motion", "speed", "height");
-	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "joins", "tiles", "width", "rim", "turn");
+	private static readonly IReadOnlySet<string> KnownTileWayKeys = Keys("id", "types", "over", "on", "joins", "tiles", "width", "rim", "edges", "turn", "wide");
 	private static readonly IReadOnlySet<string> KnownTilePaletteKeys = Keys("id", "name", "colours", "night", "grade", "light");
 	private static readonly IReadOnlySet<string> KnownTileLightKeys = Keys("glow", "clouds", "mist", "blur");
 
@@ -145,6 +149,7 @@ public partial class PackageManifestService
 			}
 
 			var ways = List(entry, "ways", $"{path}.ways", KnownTileWayKeys, MaxTileGrounds).Select(way => Way(way.Entry, way.Path, grounds)).ToList();
+			Meetings(grounds, ways, path);
 			var palettes = List(entry, "palettes", $"{path}.palettes", KnownTilePaletteKeys, MaxTilePalettes)
 				.Select(palette => Palette(palette.Entry, palette.Path)).ToList();
 
@@ -250,7 +255,7 @@ public partial class PackageManifestService
 					Error($"{path}.on", $"'{on}' is not a ground with tiles of its own, listed before this one.");
 				}
 
-				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "patch" }
+				foreach (var key in new[] { "tiles", "texture", "frames", "weights", "liquid", "deep", "bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch" }
 					.Where(entry.ContainsKey))
 				{
 					Error($"{path}.{key}", $"A ground that is 'on' another has that one's tiles and edges. Remove '{key}'.");
@@ -258,7 +263,7 @@ public partial class PackageManifestService
 			}
 
 			var liquid = Switch(entry, "liquid", path);
-			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight", "worn" } : ["deep", "foam"])
+			foreach (var key in liquid ? new[] { "bank", "cliff", "rim", "rim_shade", "straight", "worn", "joins", "edges" } : ["deep", "foam", "diagonal"])
 			{
 				if (entry.ContainsKey(key)) Error($"{path}.{key}", $"'{key}' is for ground that {(liquid ? "is not" : "is")} 'liquid'.");
 			}
@@ -289,6 +294,9 @@ public partial class PackageManifestService
 				Soft = Number(entry, "soft", path, TileGroundSpec.DefaultSoft, 0, 100),
 				Straight = Switch(entry, "straight", path),
 				Worn = Switch(entry, "worn", path),
+				Joins = Types(entry, "joins", path),
+				Edges = Edges(entry, path),
+				Diagonal = Switch(entry, "diagonal", path),
 				Patch = patch,
 				Light = Glow(entry, "light", path, KnownTileGlowKeys),
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
@@ -437,20 +445,58 @@ public partial class PackageManifestService
 				Error($"{path}.over", $"'{unknown}' is not a ground of this set with tiles of its own.");
 			}
 
-			var joins = Types(entry, "joins", path);
-			foreach (var unknown in joins.Where(id => grounds.All(ground => ground.Id != id)))
-			{
-				Error($"{path}.joins", $"'{unknown}' is not a ground of this set.");
-			}
-
+			var on = Text(entry, "on");
+			if (on is not null && grounds.All(ground => ground.Id != on || ground.On is not null)) Error($"{path}.on", $"'{on}' is not a ground of this set with tiles of its own.");
+			if (on is not null && over.Count > 0) Error($"{path}.over", "A way that is 'on' one ground is over no other. Remove 'over' or 'on'.");
 			return new TileWaySpec(Id(entry, path), types, Required(Picture(entry, "tiles", path), $"{path}.tiles"))
 			{
 				Over = over,
-				Joins = joins,
+				On = on,
+				Joins = Types(entry, "joins", path),
+				Edges = Edges(entry, path),
+				Wide = Switch(entry, "wide", path),
 				Width = Number(entry, "width", path, _size / 2, 2, _size),
 				Rim = Picture(entry, "rim", path),
 				Turn = Switch(entry, "turn", path),
 			};
+		}
+
+		private List<TileEdgeSpec> Edges(Dictionary<string, object?> entry, string path) =>
+			[.. List(entry, "edges", $"{path}.edges", KnownTileEdgeKeys, MaxTileEdges).Select(edge => Edge(edge.Entry, edge.Path))];
+
+		private TileEdgeSpec Edge(Dictionary<string, object?> entry, string path)
+		{
+			var to = Types(entry, "to", path);
+			if (to.Count == 0) Error($"{path}.to", "An edge needs 'to', the ids of what it is for.");
+			return new(to, Required(Picture(entry, "rim", path), $"{path}.rim"), Picture(entry, "rim_shade", path));
+		}
+
+		/// <summary>Checks that what grounds and ways join and have edges to is in the set, each in one edge at most. Only now are all of them read.</summary>
+		private void Meetings(IReadOnlyList<TileGroundSpec> grounds, IReadOnlyList<TileWaySpec> ways, string path)
+		{
+			var tiled = grounds.Where(ground => ground.On is null).Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
+			var laid = ways.Select(way => way.Id).ToHashSet(StringComparer.Ordinal);
+			var liquid = grounds.Where(ground => ground.Liquid).Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
+			for (var i = 0; i < grounds.Count; i++)
+			{
+				var at = $"{path}.ground[{i}]";
+				foreach (var id in grounds[i].Joins.Where(id => !tiled.Contains(id) || liquid.Contains(id) || id == grounds[i].Id))
+					Error($"{at}.joins", $"'{id}' is not another ground of this set with tiles of its own that is not 'liquid'.");
+				Check(grounds[i].Edges, id => tiled.Contains(id) && id != grounds[i].Id, at, "another ground of this set with tiles of its own");
+			}
+
+			for (var i = 0; i < ways.Count; i++)
+			{
+				var at = $"{path}.ways[{i}]";
+				foreach (var id in ways[i].Joins.Where(id => !laid.Contains(id) && grounds.All(ground => ground.Id != id))) Error($"{at}.joins", $"'{id}' is not a ground or way of this set.");
+				Check(ways[i].Edges, id => tiled.Contains(id) || (laid.Contains(id) && id != ways[i].Id), at, "a ground with tiles of its own, or another way, of this set");
+			}
+
+			void Check(IReadOnlyList<TileEdgeSpec> edges, Func<string, bool> known, string at, string what)
+			{
+				foreach (var id in edges.SelectMany(edge => edge.To).Where(id => !known(id))) Error($"{at}.edges", $"'{id}' is not {what}.");
+				foreach (var id in edges.SelectMany(edge => edge.To).CountBy(id => id).Where(count => count.Value > 1)) Error($"{at}.edges", $"'{id.Key}' has more than one edge.");
+			}
 		}
 
 		private TilePaletteSpec Palette(Dictionary<string, object?> entry, string path)

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.5.0
+version: 1.6.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -33,7 +33,7 @@ tile_maps:
     size: 32
     light: { mist: 30, blur: 25 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/gothic/water.png, texture: true, frames: 4, liquid: true, deep: tiles/gothic/deep.png, foam: tiles/gothic/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, stream], category: water, tiles: tiles/gothic/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/gothic/deep.png, foam: tiles/gothic/foam.png }
       - { id: sand, types: [beach, sand, shore, desert], category: ground, tiles: tiles/gothic/sand.png, texture: true, bank: tiles/gothic/bank-sand.png }
       - id: grass
         types: [field, grass, plains, plain, grassland, meadow]
@@ -84,8 +84,8 @@ tile_maps:
         rim: tiles/gothic/kerb.png
         cover: [ { file: tiles/gothic/lamp.png, category: objects, tags: [street, metal], chance: 0.25, shadow: cast, light: [[0, -23, 56]] } ]
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, manor, church], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, manor, church], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
     # A map of rooms: streets of cottages, with a building beside each room that has one.
     rooms:
       layout: streets
@@ -148,8 +148,8 @@ tile_maps:
       - { id: island, types: [island, islands, floating, islet], category: rocks, tags: [air, death], on: sky, cover: [ { file: tiles/storm-sky/island.png, depth: tiles/storm-sky/island-depth.png, landmark: true, light: [[-8, -60, 50]] }, { file: tiles/storm-sky/islet.png, depth: tiles/storm-sky/islet-depth.png, variants: 2 } ] }
       - { id: ship, types: [harbour, port, dock, ship, ships, airship, boat, wreck], category: vehicles, tags: [air, death], on: sky, cover: [ { file: tiles/storm-sky/ghost-ship.png, depth: tiles/storm-sky/ghost-ship-depth.png, frames: 2, landmark: true, light: [[-24, -36, 50]] } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza

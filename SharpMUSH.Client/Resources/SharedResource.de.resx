@@ -12207,4 +12207,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>Hilfe: {0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>Boden darunter</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>Wie ringsum</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>Der Boden, auf dem eine Straße, eine Brücke oder ein Bild an diesem Ort steht.</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>{1} unter Ort {0} legen</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>Ort {0} den Boden ringsum geben</value>
+  </data>
 </root>

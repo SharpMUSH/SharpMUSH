@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.5.0
+version: 1.6.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -33,7 +33,7 @@ tile_maps:
     size: 32
     light: { clouds: 12, blur: 20 }
     ground:
-      - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], category: water, tiles: tiles/city/water.png, texture: true, frames: 4, liquid: true, deep: tiles/city/deep.png, foam: tiles/city/foam.png }
+      - { id: water, types: [water, river, lake, sea, ocean, harbour, canal], category: water, tiles: tiles/city/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/city/deep.png, foam: tiles/city/foam.png }
       - { id: sand, types: [beach, sand, shore], category: ground, tiles: tiles/city/sand.png, texture: true, bank: tiles/city/bank-sand.png }
       - id: grass
         types: [grass, plains, plain, meadow, park, garden]
@@ -103,8 +103,8 @@ tile_maps:
       - { id: school, types: [library, school, university, museum], category: buildings, tags: [learning, city], on: paving, cover: [ { file: tiles/city/school.png, shadow: cast, depth: tiles/city/school-depth.png, light: [[0, -6, 50]] } ] }
       - { id: hall, types: [hall, government, courthouse, bank, police], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/city/hall.png, shadow: cast, depth: tiles/city/hall-depth.png, light: [[0, -6, 60]] } ] }
     ways:
-      - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, turn: true }
-      - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, turn: true }
+      - { id: road, types: [road, street, highway, avenue, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, wide: true, turn: true }
+      - { id: road-bridge, types: [road, street, highway, avenue, path], over: [water], joins: [paving, city, shops, works, lot], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, railway, tracks, train, tram], tiles: tiles/city/rail.png, rim: tiles/city/rail-rim.png, width: 16, turn: true }
     # A map of rooms: streets between towers, with a building beside each room that has one.
     rooms:
@@ -159,7 +159,7 @@ tile_maps:
       - { id: stairs, types: [stairs, staircase, stairway], category: objects, tags: [entrance], on: floor, cover: [ { file: tiles/manor-house/great-stairs.png, landmark: true, shadow: cast, depth: tiles/manor-house/great-stairs-depth.png, light: [[0, -30, 70]] }, { file: tiles/manor-house/stairs.png, shadow: cast, depth: tiles/manor-house/stairs-depth.png, light: [[0, -10, 40]] } ] }
       - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/manor-house/wall.png, texture: true, straight: true, cliff: tiles/manor-house/face.png, bank: tiles/manor-house/face.png, rim: tiles/manor-house/wall-rim.png }
     ways:
-      - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14 }
+      - { id: gravel, types: [path, drive, road, trail], over: [lawn], joins: [fountain, floor], tiles: tiles/manor-house/gravel.png, rim: tiles/manor-house/gravel-rim.png, width: 14, wide: true }
       - { id: runner, types: [path, drive, road, trail], joins: [stairs, dining, study, hearth, floor], tiles: tiles/manor-house/runner.png, rim: tiles/manor-house/runner-rim.png, width: 14, turn: true }
     # A map of rooms: a floor for each room, furnished for its use, and a hallway for each exit.
     rooms:
@@ -223,8 +223,8 @@ tile_maps:
       - { id: balloon, types: [balloon, balloons], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/balloons.png, depth: tiles/skyline/balloons-depth.png, variants: 3, stray: 4 } ] }
     ways:
       - { id: rail, types: [rail, railway, train, monorail, tram], joins: [station, airport, downtown], tiles: tiles/skyline/rail.png, rim: tiles/skyline/rail-rim.png, width: 14 }
-      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13 }
-      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, turn: true }
+      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, wide: true, turn: true }
     rooms:
       layout: streets
       room: plaza

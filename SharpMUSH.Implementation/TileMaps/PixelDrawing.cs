@@ -71,6 +71,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 	{
 		var straight = _set.Layers.Select(layer => layer.Straight).ToArray();
 		Span<int> kinds = stackalloc int[_corners];
+		Span<int> merged = stackalloc int[_corners];
 		Span<float> shares = stackalloc float[_corners];
 		for (var py = 0; py < _h; py++)
 		{
@@ -85,23 +86,34 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 					lowest = Math.Min(lowest, kinds[k]);
 				}
 
-				_layer[py * _w + px] = (short)(same ? lowest : Between(kinds, shares, lowest, fu, fv, px, py, straight));
+				if (same)
+				{
+					_layer[py * _w + px] = (short)lowest;
+					continue;
+				}
+
+				// Beside straight ground an edge runs straight too, so the two meet.
+				var built = false;
+				foreach (var kind in kinds) built |= kind >= 0 && straight[kind];
+				var joined = Merge(kinds, merged);
+				if (joined) lowest = Math.Min(Math.Min(merged[0], merged[1]), Math.Min(merged[2], merged[^1]));
+				var ragged = built ? 0 : Ragged(_x0 + px, _y0 + py);
+				var shown = Between(merged, shares, lowest, fu, fv, ragged, straight);
+				var laid = Laid(merged);
+				if (shown >= laid && joined) shown = Nearest(shown, kinds, merged, shares);
+				else if (shown < laid && laid < int.MaxValue && Bared(laid, merged, shares)) shown = Between(merged, shares, lowest, fu, fv, ragged, straight);
+				_layer[py * _w + px] = (short)shown;
 			}
 		}
 	}
 
 	/// <summary>The layer at a pixel between places that differ: each above the lowest, in turn, takes it when enough of the share is its or higher.</summary>
-	private int Between(ReadOnlySpan<int> kinds, ReadOnlySpan<float> shares, int lowest, float fu, float fv, int px, int py, bool[] straight)
+	private int Between(ReadOnlySpan<int> kinds, ReadOnlySpan<float> shares, int lowest, float fu, float fv, float ragged, bool[] straight)
 	{
-		var (nearest, built) = (0, false);
+		var nearest = 0;
 		for (var k = 0; k < kinds.Length; k++)
-		{
 			if (shares[k] > shares[nearest]) nearest = k;
-			built |= kinds[k] >= 0 && straight[kinds[k]];
-		}
 
-		// Beside straight ground an edge runs straight too, so the two meet.
-		var ragged = built ? 0 : Ragged(_x0 + px, _y0 + py);
 		var shown = lowest;
 		while (true)
 		{
@@ -155,9 +167,12 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			var count = w * h;
 			(Face, Shore, Rim, Shallow, Shadow) = (new int[count], new byte[count], new int[count], new bool[count], new bool[count]);
 			var depth = new byte[count];
-			var shaded = new bool[count];
+			// The strip each pixel's rim comes from, and the column of it for a strip of one meeting; -1 for an ordinary rim.
+			var strips = new TileSet.Art?[count];
+			var columns = new int[count];
 			var deepest = layers.Where(layer => layer.Foam is not null).Select(layer => layer.Foam!.Height / layer.Frames).DefaultIfEmpty(0).Max();
-			var rims = layers.Select(layer => Math.Max(layer.Rim?.Height ?? 0, layer.RimShade?.Height ?? 0)).DefaultIfEmpty(0).Max();
+			var rims = layers.SelectMany(layer => (int[])[layer.Rim?.Height ?? 0, layer.RimShade?.Height ?? 0, .. layer.Edges.Values.Select(edge => Math.Max(edge.Rim.Height, edge.Shade.Height))]).DefaultIfEmpty(0).Max();
+			bool[] rimmed = [.. layers.Select(layer => layer.Rim is not null || layer.Edges.Count > 0)];
 			bool Wet(int at) => d._layer[at] >= 0 && layers[d._layer[at]].Liquid;
 
 			for (var y = d._side; y < h; y++)
@@ -172,13 +187,14 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 					{
 						var above = d._layer[at - down * w];
 						if (above <= layer || layers[above].Liquid) continue;
+						if (d._set.Joined(layer, above)) break;
 						var strip = wet ? layers[above].Bank ?? layers[above].Cliff : layers[above].Cliff;
 						if (strip is not null && down <= strip.Height)
 							Face[at] = strip.At(TileNoise.Mod(d._x0 + x, strip.Width), down - 1);
 						break;
 					}
 
-					Shadow[at] = !wet && Face[at] == 0 && d._layer[at - w] > layer && layers[d._layer[at - w]].Straight;
+					Shadow[at] = !wet && Face[at] == 0 && d._layer[at - w] > layer && layers[d._layer[at - w]].Straight && !d._set.Joined(layer, d._layer[at - w]);
 				}
 			}
 
@@ -212,10 +228,16 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 						continue;
 					}
 
-					if (layers[layer].Rim is null) continue;
-					bool Lower(int other) => d._layer[other] is >= 0 and var o && o < layer;
-					if (Lower(at - 1) || Lower(at - w)) depth[at] = 1;
-					else if (Lower(at + 1) || Lower(at + w)) (depth[at], shaded[at]) = (1, true);
+					if (!rimmed[layer]) continue;
+					_ = Meets(at - 1, false, true) || Meets(at - w, false, false) || Meets(at + 1, true, true) || Meets(at + w, true, false);
+
+					bool Meets(int other, bool shaded, bool upright)
+					{
+						if (d._layer[other] == layer || d._set.RimOf(layer, d._layer[other]) is not { } edge) return false;
+						(depth[at], strips[at]) = (1, shaded ? edge.Shade : edge.Rim);
+						columns[at] = strips[at] == layers[layer].Rim || strips[at] == layers[layer].RimShade ? -1 : upright ? 1 : 0;
+						return true;
+					}
 				}
 			}
 
@@ -226,11 +248,11 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 					for (var x = 1; x < w - 1; x++)
 					{
 						var at = y * w + x;
-						if (depth[at] != 0 || d._layer[at] < 0 || layers[d._layer[at]].Rim is null) continue;
+						if (depth[at] != 0 || d._layer[at] < 0 || !rimmed[d._layer[at]]) continue;
 						foreach (var other in (ReadOnlySpan<int>)[at - 1, at - w, at + 1, at + w])
 						{
 							if (depth[other] != step - 1 || d._layer[other] != d._layer[at]) continue;
-							(depth[at], shaded[at]) = ((byte)step, shaded[other]);
+							(depth[at], strips[at], columns[at]) = ((byte)step, strips[other], columns[other]);
 							break;
 						}
 					}
@@ -240,10 +262,9 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			for (var at = 0; at < count; at++)
 			{
 				if (depth[at] == 0) continue;
-				var strip = shaded[at] ? layers[d._layer[at]].RimShade! : layers[d._layer[at]].Rim!;
-				if (depth[at] > strip.Height) continue;
+				if (strips[at] is not { } strip || depth[at] > strip.Height) continue;
 				var (x, y) = (d._x0 + at % w, d._y0 + at / w);
-				Rim[at] = strip.At(TileNoise.Mod(x + 3 * y, strip.Width), depth[at] - 1);
+				Rim[at] = strip.At(TileNoise.Mod(columns[at] < 0 ? x + 3 * y : d.Along(columns[at], 1 - columns[at], x, y), strip.Width), depth[at] - 1);
 			}
 		}
 	}
@@ -318,7 +339,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				continue;
 			}
 
-			ground[at] = (byte)(way.Rim is { } rim && distance[at] > edge - 1 && rim.At(TileNoise.Mod(x + y, rim.Width), 0) is > 0 and var side
+			ground[at] = (byte)(ways.Rim(at, edge - distance[at], _layer[at]) is ({ } rim, var row, var column) && row < rim.Height && rim.At(TileNoise.Mod(column, rim.Width), (int)row) is > 0 and var side
 				? side
 				: way.Spec.Turn ? Turned(way, at)
 				: way.Tile.At(TileNoise.Mod(x + _side / 2, _side), TileNoise.Mod(y + _side / 2, _side)));

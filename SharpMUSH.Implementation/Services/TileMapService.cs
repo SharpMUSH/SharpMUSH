@@ -75,6 +75,7 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 	{
 		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types)
 		{
+			On = ground.On,
 			Category = TileCategories.Of(ground),
 			Tags = TileCategories.TagsOf(ground, spec.Grounds.FirstOrDefault(under => under.Id == ground.On)),
 			AroundRooms = spec.Rooms is { Indoors: true } rooms && rooms.Around.Any(ground.Types.Contains),

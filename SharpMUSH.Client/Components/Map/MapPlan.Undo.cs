@@ -11,11 +11,12 @@ public sealed partial class MapPlan
 
 	private sealed record State(MapChange[] Changes, KeyValuePair<string, MapRoomDto>[] Dug, KeyValuePair<string, (string? From, string To, string? Back)>[] DugExits,
 		KeyValuePair<string, MapRoomDto>[] Added, KeyValuePair<string, string>[] Descriptions, KeyValuePair<string, (string From, string To, string Names, string? Back)>[] Joins,
-		KeyValuePair<string, string>[] Elsewhere, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Items, KeyValuePair<string, Paints>[] Paints);
+		KeyValuePair<string, string>[] Elsewhere, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Items,
+		KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Unders, KeyValuePair<string, Paints>[] Paints);
 
 	private readonly List<State> _undone = [];
 	private readonly List<State> _before = [];
-	private State _kept = new([], [], [], [], [], [], [], [], []);
+	private State _kept = new([], [], [], [], [], [], [], [], [], []);
 
 	/// <summary>How many times the plan was put back or forward. A form that keeps what was typed starts again when it changes.</summary>
 	public int Turns { get; private set; }
@@ -62,7 +63,7 @@ public sealed partial class MapPlan
 	private static bool Same(MapChange[] kept, List<MapChange> now) => kept.Length == now.Count && kept.Zip(now).All(pair => pair is var (a, b)
 		&& (ReferenceEquals(a, b) || a.Key == b.Key && a.Steps.SequenceEqual(b.Steps)));
 
-	private State Now() => new([.. _changes], [.. _dug], [.. _dugExits], [.. _added], [.. _dugDescriptions], [.. _joins], [.. _elsewhere], [.. _items], [.. _paints]);
+	private State Now() => new([.. _changes], [.. _dug], [.. _dugExits], [.. _added], [.. _dugDescriptions], [.. _joins], [.. _elsewhere], [.. _items], [.. _unders], [.. _paints]);
 
 	private void Restore(State state)
 	{
@@ -75,6 +76,7 @@ public sealed partial class MapPlan
 		Put(_joins, state.Joins);
 		Put(_elsewhere, state.Elsewhere);
 		Put(_items, state.Items);
+		Put(_unders, state.Unders);
 		Put(_paints, state.Paints);
 
 		static void Put<TKey, TValue>(Dictionary<TKey, TValue> into, KeyValuePair<TKey, TValue>[] from) where TKey : notnull

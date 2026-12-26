@@ -69,6 +69,12 @@ Two version numbers matter:
   kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
+- Tile maps draw water under bridges, roads several places wide, and rivers that turn at a corner. Edit map has **Ground
+  under it** for a place with a road, a bridge or a picture; it is the `ground` of the place's `render` data. A tile set
+  can say which grounds meet without an edge between them (`joins:`), which edge a ground has towards another (`edges:`),
+  that a liquid joins at corners (`diagonal:`), and for ways which ground lies under them (`on:`) and that they fill the
+  space between neighbours (`wide:`), all in package format 1.34. The tile sets that come with the World map use them. See
+  `help world tile bridges`.
 - One-off items on World maps: a castle, a wreck, a portal, from any installed tile set, whichever set draws the map. Edit
   map has a searchable list of every set's pictures; click to place one, then name, size, move or remove it. A map can have
   uploaded pictures of its own, in ``MAP`PICTURES`<name>``, and a terrain type can take a picture of another set. Items are

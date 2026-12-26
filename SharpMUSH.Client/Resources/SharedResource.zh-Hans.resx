@@ -12207,4 +12207,19 @@
   <data name="KitFieldHelp" xml:space="preserve">
     <value>帮助：{0}</value>
   </data>
+  <data name="NavMapPlaceGround" xml:space="preserve">
+    <value>下方的地面</value>
+  </data>
+  <data name="NavMapPlaceGroundAuto" xml:space="preserve">
+    <value>与周围相同</value>
+  </data>
+  <data name="NavMapPlaceGroundNote" xml:space="preserve">
+    <value>此地点上的道路、桥梁或图片所在的地面。</value>
+  </data>
+  <data name="NavMapPlanPlaceGround" xml:space="preserve">
+    <value>在地点 {0} 下方铺设{1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
+    <value>让地点 {0} 使用周围的地面</value>
+  </data>
 </root>

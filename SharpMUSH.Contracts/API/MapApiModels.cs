@@ -461,6 +461,12 @@ public sealed record MapCellDto(int X, int Y, string Type)
 	/// <summary>How large that picture is, 1 for as large as on maps of its own set; null for 1.</summary>
 	public double? TileSize { get; init; }
 
+	/// <summary>
+	/// The terrain type or ground that lies under a road, a bridge or a picture on the place, on a map drawn with a tile set;
+	/// null for what is around it.
+	/// </summary>
+	public string? Ground { get; init; }
+
 	/// <summary>What the place is called on the map overriding the legend's label; null to use the legend's.</summary>
 	public string? Label { get; init; }
 

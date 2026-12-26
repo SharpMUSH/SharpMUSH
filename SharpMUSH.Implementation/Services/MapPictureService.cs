@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 3;
+	private const int DrawingVersion = 4;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -421,6 +421,7 @@ public sealed partial class MapPictureService(
 			var code = await lending.CodeAsync(place.Type);
 			places.Add(new(place.X, place.Y, place.Type, code));
 			grid[place.X, place.Y] = code;
+			if (lending.Under(place) is >= 0 and var under) grid.Under[(place.X, place.Y)] = under;
 			if (await lending.ItemAsync(place) is >= 0 and var item) grid.Items[(place.X, place.Y)] = item;
 			else if (map.Land.Source is RoomMapSource rooms && rooms.Cleared(place.X, place.Y)) grid.Bare.Add((place.X, place.Y));
 		}
@@ -443,18 +444,19 @@ public sealed partial class MapPictureService(
 
 		for (var step = 0; step < Onward; step++)
 		{
-			var next = new List<((int X, int Y) Place, short Code)>();
+			var next = new List<((int X, int Y) Place, short Code, int Under)>();
 			foreach (var place in unknown)
 			{
 				foreach (var (dx, dy) in lattice.Around)
 				{
 					if (!Known((place.X + dx, place.Y + dy))) continue;
-					next.Add((place, (short)grid[place.X + dx, place.Y + dy]));
+					next.Add((place, (short)grid[place.X + dx, place.Y + dy], grid.Under.GetValueOrDefault((place.X + dx, place.Y + dy), -1)));
 					break;
 				}
 			}
-			foreach (var (place, code) in next)
+			foreach (var (place, code, under) in next)
 			{
+				if (under >= 0) grid.Under[place] = under;
 				grid[place.X, place.Y] = code;
 				unknown.Remove(place);
 				grid.Bare.Add(place);
@@ -487,6 +489,7 @@ public sealed partial class MapPictureService(
 				if (code < 0) continue;
 				grid[placeX, placeY] = code;
 				if (land.Items.TryGetValue((placeX, placeY), out var item)) grid.Items[(placeX, placeY)] = item;
+				if (land.Under.TryGetValue((placeX, placeY), out var under)) grid.Under[(placeX, placeY)] = under;
 				if (land.Bare.Contains((placeX, placeY))) grid.Bare.Add((placeX, placeY));
 				var (x, y) = lattice.Centre(placeX, placeY);
 				any |= x > left - set.Reach && x < left + width + set.Reach && y > top - set.Reach && y < top + height + set.Reach;
@@ -500,7 +503,7 @@ public sealed partial class MapPictureService(
 	private static byte[] Contents(Recipe recipe)
 	{
 		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}"));
+			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));
 		if (recipe.Set.Loans.Count == 0) return [.. head, .. MemoryMarshal.AsBytes<short>(recipe.Grid.Codes)];
 
 		// Which number a loan has depends on what else is in view, so those here are numbered again in the order they are met.

@@ -1448,6 +1448,10 @@
                     <MudButton Variant="Variant.Outlined" OnClick="() => ResetPlaceNameAsync(x, y)">@Loc["NavMapRealityReset"]</MudButton>
                 }
             </div>
+            @if (HasItems && place is { } lying)
+            {
+                <MapPlaceGround Place="lying" Shelf="Shelf" Tiles="LevelTiles" Legend="Layout.Map.Legend" ValueChanged="ground => PlaceGroundAsync(lying, ground)" />
+            }
             @if (Layout.HasWays)
             {
                 <MapTerrainSelect Value="@place!.Type" ValueChanged="type => ChangeTypeAsync(x, y, type)" Legend="Layout.Map.Legend" Cells="Cells" />
@@ -1639,6 +1643,12 @@
     {
         (_sideState, _sideReason) = (state, reason ?? "");
         Plan.Side(x, y, Level, _side, _sideState, _sideState is "open" or MapPlan.OrdinarySide ? "" : _sideReason);
+        await OnChanged.InvokeAsync(null);
+    }
+
+    private async Task PlaceGroundAsync(MapCellDto place, string ground)
+    {
+        Plan.PlaceGround(place, Level, ground);
         await OnChanged.InvokeAsync(null);
     }
 

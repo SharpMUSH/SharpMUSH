@@ -2571,6 +2571,23 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnCell.InvokeAsync((x, y)));
 
 	[Test]
+	public async Task ABuilderChoosesTheGroundUnderARoadAndOnlyThere()
+	{
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Grounds = [new("lake", ["water"]), new("grass", ["grass"]), new("road", ["road"]) { Way = true }] }];
+		_api.WildsItem = new(8, 8, "road");
+		var cut = await LandAsync(Tiles("land/overworld"));
+		await TabAsync(cut, "Chosen");
+		await PlaceAsync(cut, 9, 9);
+		await Assert.That(cut.FindComponents<MapPlaceGround>().SelectMany(field => field.FindAll(".mud-select"))).IsEmpty().Because("grass is a ground itself");
+
+		await PlaceAsync(cut, 8, 8);
+		cut.WaitForAssertion(() => cut.FindComponent<MapPlaceGround>().Find(".mud-select"));
+		await cut.InvokeAsync(() => cut.FindComponent<MapPlaceGround>().FindComponent<MudBlazor.MudSelect<string>>().Instance.ValueChanged.InvokeAsync("water"));
+
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"ground\":\"water\"}}"]);
+	}
+
+	[Test]
 	public async Task ATerrainTypeTakesAPictureOfAnotherSetAndTheMapShowsItBeforeItIsApplied()
 	{
 		var cut = await ItemsAsync();

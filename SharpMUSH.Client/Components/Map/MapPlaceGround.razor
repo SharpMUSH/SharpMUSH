@@ -1,0 +1,60 @@
+@using SharpMUSH.Library.API
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The ground under the road, bridge or picture on the place chosen. Nothing on a place that has none of them. *@
+@if (_set is not null && Lies)
+{
+    <div class="map-builder-row">
+        <MudSelect T="string" Value="@Chosen" ValueChanged="ValueChanged" Label="@Loc["NavMapPlaceGround"]" Variant="Variant.Outlined" Margin="Margin.Dense" ToStringFunc="Label">
+            <MudSelectItem T="string" Value="@("")">@Loc["NavMapPlaceGroundAuto"]</MudSelectItem>
+            @foreach (var ground in Choices)
+            {
+                <MudSelectItem @key="ground" T="string" Value="ground">@Label(ground)</MudSelectItem>
+            }
+        </MudSelect>
+        <FieldHelp Id="map-place-ground-help" Field="@Loc["NavMapPlaceGround"]" Text="@([Loc["NavMapPlaceGroundNote"].Value])" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public MapCellDto Place { get; set; } = default!;
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    [Parameter] public MapTilesDto? Tiles { get; set; }
+    [Parameter] public IReadOnlyList<MapLegendDto> Legend { get; set; } = [];
+
+    private string? _of;
+    private TileMapSummaryDto? _set;
+
+    /// <summary>What the set draws the place as.</summary>
+    private TileGroundDto? Drawn
+    {
+        get
+        {
+            var named = Legend.FirstOrDefault(entry => string.Equals(entry.Type, Place.Type, StringComparison.OrdinalIgnoreCase))?.Tile;
+            return _set?.Grounds.FirstOrDefault(ground => string.Equals(ground.Id, named, StringComparison.OrdinalIgnoreCase)) ?? _set?.Grounds.FirstOrDefault(ground => ground.Types.Contains(Place.Type));
+        }
+    }
+
+    private bool Lies => Place.Ground is not null || Place.Tile is not null && Drawn is not { Way: false, On: null } || Drawn is { Way: true } or { On: not null };
+
+    private string Chosen => Place.Ground is { } given ? _set?.Grounds.FirstOrDefault(ground => ground.Id == given) is { } one ? Name(one) : given : "";
+
+    /// <summary>The set's grounds with tiles of their own, and what the place has when that is none of them.</summary>
+    private IEnumerable<string> Choices => _set!.Grounds.Where(ground => ground is { Way: false, On: null }).Select(Name).Concat(Chosen.Length > 0 ? [Chosen] : []).Distinct(StringComparer.Ordinal);
+
+    /// <summary>A ground goes by its terrain type, which other sets have too, and by its id when it has none.</summary>
+    private static string Name(TileGroundDto ground) => ground.Types.FirstOrDefault() ?? ground.Id;
+
+    private string Label(string? ground) => string.IsNullOrEmpty(ground) ? Loc["NavMapPlaceGroundAuto"]
+        : Legend.FirstOrDefault(entry => string.Equals(entry.Type, ground, StringComparison.OrdinalIgnoreCase)) is { } entry && entry.Label != entry.Type ? entry.Label : MapNames.Words(ground);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_of == Tiles?.Set && _set is not null) return;
+        var key = _of = Tiles?.Set;
+        var set = key is null ? null : await Shelf.SetAsync(key);
+        // The map may have another set by now.
+        if (_of == key) _set = set;
+    }
+}
