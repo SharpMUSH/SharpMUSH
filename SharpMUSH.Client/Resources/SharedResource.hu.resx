@@ -12840,4 +12840,28 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Központi tér</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Fal a város körül</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Minden főutca végén kapu áll, és a csempekészlet kaputól kapuig falat rajzol. A terület szélső mezői szabadon maradnak a falnak.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Széles főutcák (sugárutak)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Keskeny mellékutcák (sikátorok)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Északi kapu</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Keleti kapu</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Déli kapu</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Nyugati kapu</value>
+  </data>
 </root>

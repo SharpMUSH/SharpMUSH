@@ -19,7 +19,7 @@ public sealed partial class MapPlan
 	private static RoomThere Seen(MapRoomDto room)
 	{
 		var terrain = room.Environment is { } type ? StandardTypes.Of(type)?.Name ?? type : null;
-		return new(room.Editable, room.Landmark is null && terrain is null or "city" or "town" or "corridor", terrain is "water");
+		return new(room.Editable, room.Landmark is null && terrain is null or "city" or "town" or "corridor" || room.Landmark == RoomMaker.GateType, terrain is "water");
 	}
 
 	/// <summary>Digs the rooms of a made town or building and joins them, to each other and to the rooms on the map beside them.</summary>
@@ -31,9 +31,9 @@ public sealed partial class MapPlan
 		var ways = new Ways(drawn.Map);
 		var cells = made.Joins.Select(join => made.Rooms[join.Room].Level).Distinct().ToDictionary(level => level, level => RoomCells(drawn, level));
 		// Each room is dug from the first of the rooms before it that it is joined to.
-		var before = made.Ways.Select(way => way.From < way.To ? way : new(way.To, way.From, -way.East, -way.North, -way.Up))
+		var before = made.Ways.Select(way => way.From < way.To ? way : way with { From = way.To, To = way.From, East = -way.East, North = -way.North, Up = -way.Up })
 			.GroupBy(way => way.To).ToDictionary(group => group.Key, group => group.MinBy(way => way.From)!);
-		var terrain = made.Rooms.Any(room => room.Part is MadeRoomPart.Square or MadeRoomPart.Street) ? "city" : "inside";
+		var terrain = made.Rooms.Any(room => room.Part is MadeRoomPart.Square or MadeRoomPart.Street or MadeRoomPart.Gate) ? "city" : "inside";
 		var keys = new List<string>();
 		foreach (var (at, room) in made.Rooms.Index())
 		{
@@ -46,7 +46,7 @@ public sealed partial class MapPlan
 			if (room is not { Width: 1, Height: 1 }) Size(key, room.Width, room.Height);
 		}
 
-		foreach (var way in made.Ways) LinkRooms(ways, keys[way.From], keys[way.To], DirectionNames(way.East, way.North, way.Up), false);
+		foreach (var way in made.Ways) LinkRooms(ways, keys[way.From], keys[way.To], DirectionNames(way.East, way.North, way.Up), false, way.Street);
 		foreach (var join in made.Joins)
 			if (Other(join) is { } other) LinkRooms(ways, keys[join.Room], other.Room.Id, DirectionNames(Side(join).East, Side(join).North, 0), false);
 		return keys;
@@ -54,7 +54,7 @@ public sealed partial class MapPlan
 		string DigNext(int at, MadeRoom room)
 		{
 			var cell = (room.X, room.Y, room.Level);
-			if (before.GetValueOrDefault(at) is { } way) return DigBeside(ways, names[at], cell, keys[way.From], DirectionNames(way.East, way.North, way.Up), true, false);
+			if (before.GetValueOrDefault(at) is { } way) return DigBeside(ways, names[at], cell, keys[way.From], DirectionNames(way.East, way.North, way.Up), true, false, way.Street);
 			if (made.Joins.FirstOrDefault(join => join.Room == at) is { } join && Other(join) is { } other)
 				return DigBeside(ways, names[at], cell, other.Room.Id, DirectionNames(-Side(join).East, -Side(join).North, 0), drawn.Spot(other) == (join.X, join.Y, room.Level), false);
 			return Dig(names[at], room.X, room.Y, room.Level, null, "", null, Map.Map.Kind == MapKinds.Compass && drawn.Rooms.Count == 0 && cell == (0, 0, 0));

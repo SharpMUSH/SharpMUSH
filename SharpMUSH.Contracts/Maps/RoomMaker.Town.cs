@@ -10,11 +10,18 @@ public sealed partial class RoomMaker
 	/// <summary>The cells of the main streets that have bends.</summary>
 	private readonly HashSet<(int X, int Y)> _bent = [];
 
+	/// <summary>The cells of the streets that were added to reach a room outside.</summary>
+	private readonly HashSet<(int X, int Y)> _led = [];
+
+	/// <summary>The cells at the ends of streets where a town with walls can have a gate. No building opens on one.</summary>
+	private readonly HashSet<(int X, int Y)> _ends = [];
+
 	private MadeRooms Town()
 	{
 		var middle = (X: MainStreet(true), Y: MainStreet(false));
 		Streets(middle);
-		_streets.RemoveWhere(at => !Free(at, _level));
+		// A street that leads to water ends before the wall, where a harbour can stand.
+		_streets.RemoveWhere(at => !Free(at, _level) || !Within(at) && ByWater(at));
 		if (_streets.Count == 0) return MadeRooms.None;
 		Thin();
 		// Rooms that are there already may cut the streets apart. The largest part is kept.
@@ -24,8 +31,12 @@ public sealed partial class RoomMaker
 		var square = _streets.MinBy(at => (Math.Abs(at.X - middle.X) + Math.Abs(at.Y - middle.Y), at.Y, at.X));
 
 		var main = _streets.Where(at => _bent.Count > 0 ? _bent.Contains(at) : at.X == middle.X || at.Y == middle.Y).ToHashSet();
+		if (_recipe.Walls) _ends.UnionWith(_streets.Where(at => at != square && IsEnd(at) && (Joinable(at) || main.Contains(at) && Beside(at).Any(to => !Free(to, _level)))));
 		var buildings = Buildings(square, main, MostRooms - _streets.Count);
+		var laid = _streets.ToHashSet();
 		Prune(square, main, buildings.Select(building => building.At));
+		var gates = _recipe.Walls ? Gates(square, laid, buildings.Select(building => Front(building.At)).ToHashSet()) : [];
+		var alleys = _recipe.Alleys ? Alleys(square, main, gates) : [];
 
 		var names = StreetNames(square);
 		var rooms = new List<MadeRoom>();
@@ -33,6 +44,13 @@ public sealed partial class RoomMaker
 		foreach (var at in _streets.OrderBy(at => at.Y).ThenBy(at => at.X))
 		{
 			index[at] = rooms.Count;
+			if (gates.Contains(at))
+			{
+				var before = Beside(at).First(_streets.Contains);
+				rooms.Add(new(at.X, at.Y, _level, MadeRoomPart.Gate, GateType) { Street = names[at], Side = (at.X - before.X, at.Y - before.Y) });
+				continue;
+			}
+
 			rooms.Add(new(at.X, at.Y, _level, at == square && _streets.Count >= 9 ? MadeRoomPart.Square : MadeRoomPart.Street, "city")
 			{
 				Street = names[at],
@@ -43,16 +61,62 @@ public sealed partial class RoomMaker
 		var ways = new List<MadeWay>();
 		foreach (var (at, room) in index)
 			foreach (var (east, north) in new[] { (1, 0), (0, 1) })
-				if (index.TryGetValue((at.X + east, at.Y + north), out var other)) ways.Add(new(room, other, east, north, 0));
+				if (index.TryGetValue((at.X + east, at.Y + north), out var other)) ways.Add(new(room, other, east, north, 0) { Street = Kind(at, (at.X + east, at.Y + north)) });
 
 		foreach (var (at, building) in buildings)
 		{
 			var street = Front(at);
-			ways.Add(new(index[street], rooms.Count, at.X - street.X, at.Y - street.Y, 0));
+			ways.Add(new(index[street], rooms.Count, at.X - street.X, at.Y - street.Y, 0) { Street = alleys.Contains(street) ? "alley" : null });
 			rooms.Add(new(at.X, at.Y, _level, MadeRoomPart.Room, building));
 		}
 
-		return Order(rooms, ways, TownJoins(index, square), index[square]);
+		return Order(rooms, ways, TownJoins(index, square, gates), index[square]);
+
+		// The kind of street between two cells beside each other.
+		string? Kind((int X, int Y) one, (int X, int Y) other) =>
+			alleys.Contains(one) || alleys.Contains(other) ? "alley" : _recipe.Avenues && main.Contains(one) && main.Contains(other) ? "avenue" : null;
+	}
+
+	/// <summary>The gates of a town with walls: the ends of the streets that lead out of it, and of each main street, with no building at them.</summary>
+	/// <param name="laid">The streets as they were before those that lead to no building were taken away.</param>
+	/// <param name="fronts">The street cells that buildings open on.</param>
+	private HashSet<(int X, int Y)> Gates((int X, int Y) square, IReadOnlySet<(int X, int Y)> laid, IReadOnlySet<(int X, int Y)> fronts)
+	{
+		var gates = new HashSet<(int X, int Y)>();
+		foreach (var end in _ends.OrderBy(at => at.Y).ThenBy(at => at.X))
+		{
+			// The cell nearest to the end that is still a street. When it is a corner or a building opens on it, the gate is one cell further out.
+			var steps = Reach(end, laid);
+			var near = steps.Keys.First(_streets.Contains);
+			if (near != end && (!IsEnd(near) || near == square || fronts.Contains(near))) near = Beside(near).Where(steps.ContainsKey).MinBy(at => steps[at]);
+			if (!IsEnd(near)) continue;
+			_streets.Add(near);
+			gates.Add(near);
+		}
+
+		return gates;
+	}
+
+	/// <summary>Whether a street ends at a cell of it, or a cell beside the streets touches only one of theirs.</summary>
+	private bool IsEnd((int X, int Y) at) => Beside(at).Count(_streets.Contains) == 1;
+
+	/// <summary>Whether a room that is there already, and can be joined, is beside a cell.</summary>
+	private bool Joinable((int X, int Y) at) => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)).Joinable);
+
+	/// <summary>Whether a room of water is beside a cell.</summary>
+	private bool ByWater((int X, int Y) at) => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)).Water);
+
+	/// <summary>The cells of the side streets that end between the buildings. A main street is none, nor is a street that leads out of the town.</summary>
+	private HashSet<(int X, int Y)> Alleys((int X, int Y) square, IReadOnlySet<(int X, int Y)> main, IReadOnlySet<(int X, int Y)> gates)
+	{
+		var (rest, alleys) = (_streets.ToHashSet(), new HashSet<(int X, int Y)>());
+		while (rest.Where(at => at != square && !main.Contains(at) && !gates.Contains(at) && !_led.Contains(at) && !Joinable(at) && Beside(at).Count(rest.Contains) < 2).ToList() is { Count: > 0 } ends)
+		{
+			rest.ExceptWith(ends);
+			alleys.UnionWith(ends);
+		}
+
+		return alleys;
 	}
 
 	/// <summary>
@@ -63,7 +127,7 @@ public sealed partial class RoomMaker
 	{
 		var (from, size) = column ? (_x, _width) : (_y, _height);
 		var middle = from + size / 2;
-		var outside = Enumerable.Range(from, size)
+		var outside = Enumerable.Range(from + Edge, size - 2 * Edge)
 			.Where(at => column ? Leads((at, _y - 1), (at, _y)) || Leads((at, _y + _height), (at, _y + _height - 1)) : Leads((_x - 1, at), (_x, at)) || Leads((_x + _width, at), (_x + _width - 1, at)))
 			.OrderBy(at => Math.Abs(at - middle)).Cast<int?>().FirstOrDefault();
 		return outside ?? Math.Clamp(size < 7 ? middle : middle + (int)(Chance(column ? 0 : 1, 0, Middle) * 3) - 1, from + 1, from + size - 2);
@@ -77,9 +141,9 @@ public sealed partial class RoomMaker
 		{
 			case TownShapes.Grid:
 				// Streets three rows apart leave two rows of buildings between them, each beside a street.
-				for (var y = middle.Y - (middle.Y - _y) / 3 * 3; y < _y + _height; y += 3) Straight(false, y);
+				for (var y = middle.Y - (middle.Y - _y) / 3 * 3; y < _y + _height; y += 3) Straight(false, y, y != middle.Y);
 				var block = 4 + (int)(Chance(2, 0, Middle) * 2);
-				for (var x = middle.X - (middle.X - _x) / block * block; x < _x + _width; x += block) Straight(true, x);
+				for (var x = middle.X - (middle.X - _x) / block * block; x < _x + _width; x += block) Straight(true, x, x != middle.X);
 				return;
 			case TownShapes.Winding:
 				Bent(true, middle.X);
@@ -88,7 +152,7 @@ public sealed partial class RoomMaker
 			default:
 				Straight(true, middle.X);
 				Straight(false, middle.Y);
-				if (_recipe.Shape == TownShapes.Ring && _width >= 7 && _height >= 7) Ring(middle);
+				if (_recipe.Shape == TownShapes.Ring && Math.Min(_width, _height) - 2 * Edge >= 7) Ring(middle);
 				break;
 		}
 
@@ -96,10 +160,11 @@ public sealed partial class RoomMaker
 		Lanes();
 	}
 
-	private void Straight(bool column, int at)
+	/// <param name="side">Whether it is a side street, which does not go through the wall of a town.</param>
+	private void Straight(bool column, int at, bool side = false)
 	{
-		if (column) _streets.UnionWith(Enumerable.Range(_y, _height).Select(y => (at, y)));
-		else _streets.UnionWith(Enumerable.Range(_x, _width).Select(x => (x, at)));
+		var cells = column ? Enumerable.Range(_y, _height).Select(y => (X: at, Y: y)) : Enumerable.Range(_x, _width).Select(x => (X: x, Y: at));
+		_streets.UnionWith(cells.Where(cell => !side || Within(cell)));
 	}
 
 	/// <summary>A street from one edge of the area to the other that moves a cell to the side now and then.</summary>
@@ -129,8 +194,8 @@ public sealed partial class RoomMaker
 	/// <summary>A street around the middle, halfway to the edges of the area.</summary>
 	private void Ring((int X, int Y) middle)
 	{
-		var (left, right) = (Half(middle.X, _x), Half(middle.X, _x + _width - 1));
-		var (bottom, top) = (Half(middle.Y, _y), Half(middle.Y, _y + _height - 1));
+		var (left, right) = (Half(middle.X, _x + Edge), Half(middle.X, _x + _width - 1 - Edge));
+		var (bottom, top) = (Half(middle.Y, _y + Edge), Half(middle.Y, _y + _height - 1 - Edge));
 		for (var x = left; x <= right; x++) _streets.UnionWith([(x, bottom), (x, top)]);
 		for (var y = bottom; y <= top; y++) _streets.UnionWith([(left, y), (right, y)]);
 
@@ -153,10 +218,10 @@ public sealed partial class RoomMaker
 				{
 					var lane = new List<(int X, int Y)>();
 					var at = (X: start.X + step.X, Y: start.Y + step.Y);
-					while (lane.Count < LongestLane && Free(at, _level) && !_streets.Contains(at) && Beside(at).Count(_streets.Contains) == (lane.Count == 0 ? 1 : 0))
+					while (lane.Count < LongestLane && Free(at, _level) && Within(at) && !_streets.Contains(at) && Beside(at).Count(_streets.Contains) == (lane.Count == 0 ? 1 : 0))
 					{
 						lane.Add(at);
-						var added = lane.SelectMany(Beside).Where(cell => Free(cell, _level) && !beside.Contains(cell)).Distinct().Except(lane).Count();
+						var added = lane.SelectMany(Beside).Where(cell => Free(cell, _level) && Within(cell) && !beside.Contains(cell)).Distinct().Except(lane).Count();
 						var value = added - lane.Count * 0.7 + Chance(at.X, at.Y, Lane) * 1.2;
 						if (added >= 2 && value > worth) (best, worth) = ([.. lane], value);
 						at = (at.X + step.X, at.Y + step.Y);
@@ -180,7 +245,12 @@ public sealed partial class RoomMaker
 			{
 				if (Leads(at))
 				{
-					for (; !_streets.Contains(at); at = from[at]) _streets.Add(at);
+					for (; !_streets.Contains(at); at = from[at])
+					{
+						_streets.Add(at);
+						_led.Add(at);
+					}
+
 					return;
 				}
 
@@ -262,10 +332,11 @@ public sealed partial class RoomMaker
 
 	/// <summary>
 	/// Joins each street that runs up to a street outside. When none does, one street is joined to a room of any other kind that is beside it.
+	/// A town with gates is joined at those, if any of them is beside a room.
 	/// </summary>
-	private List<MadeJoin> TownJoins(Dictionary<(int X, int Y), int> index, (int X, int Y) square)
+	private List<MadeJoin> TownJoins(Dictionary<(int X, int Y), int> index, (int X, int Y) square, IReadOnlySet<(int X, int Y)> gates)
 	{
-		var pairs = (from at in index.Keys
+		var pairs = (from at in gates.Any(Joinable) ? gates.AsEnumerable() : index.Keys
 								 from to in Beside(at)
 								 let room = _there.GetValueOrDefault((to.X, to.Y, _level))
 								 where room.Joinable

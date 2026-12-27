@@ -207,26 +207,27 @@ public sealed partial class MapPlan
 	}
 
 	/// <summary>Digs a room joined to <paramref name="source"/>, with exits named for <paramref name="direction"/> where those names are free.</summary>
+	/// <param name="street">The kind of street a tile set draws the exits as; null for the ordinary one.</param>
 	/// <param name="settled">Whether <paramref name="source"/> is on the cell next to it, so that on a compass map the exit alone puts the room there.</param>
-	private string DigBeside(Ways ways, string name, (int X, int Y, int Z) cell, string source, (string To, string Back)? direction, bool settled, bool oneWay)
+	private string DigBeside(Ways ways, string name, (int X, int Y, int Z) cell, string source, (string To, string Back)? direction, bool settled, bool oneWay, string? street = null)
 	{
 		var to = ways.Name(source, direction?.To, name);
 		var back = oneWay ? null : direction?.Back ?? ways.Name("", null, Name(source));
 		// A compass map puts a room where its exit leads: a stored place as well would hold it there when later rooms need the space.
-		var key = Dig(name, cell.X, cell.Y, cell.Z, source, to, back, Map.Map.Kind == MapKinds.Compass && settled && to == direction?.To);
+		var key = Dig(name, cell.X, cell.Y, cell.Z, source, to, back, Map.Map.Kind == MapKinds.Compass && settled && to == direction?.To, street);
 		ways.Add(source, key, to.Split(';'));
 		if (back is not null) ways.Add(key, source, back.Split(';'));
 		return key;
 	}
 
-	private bool LinkRooms(Ways ways, string from, string to, (string To, string Back)? direction, bool oneWay)
+	private bool LinkRooms(Ways ways, string from, string to, (string To, string Back)? direction, bool oneWay, string? street = null)
 	{
 		var (there, back) = (!ways.Joined(from, to), !oneWay && !ways.Joined(to, from));
 		if (!there && !back) return false;
 		var names = there ? ways.Name(from, direction?.To, Name(to)) : null;
 		var returning = back ? ways.Name(to, direction?.Back, Name(from)) : null;
-		if (names is not null) Join(from, to, names, returning);
-		else Join(to, from, returning!, null);
+		if (names is not null) Join(from, to, names, returning, street: street);
+		else Join(to, from, returning!, null, street: street);
 		if (names is not null) ways.Add(from, to, names.Split(';'));
 		if (returning is not null) ways.Add(to, from, returning.Split(';'));
 		return true;

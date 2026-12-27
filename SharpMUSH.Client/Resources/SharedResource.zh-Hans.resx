@@ -12840,4 +12840,28 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>中央广场</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>城墙</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>每条主街的尽头有一座城门，图块集在城门之间画出城墙。区域最外圈的格子留给城墙。</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>宽阔的主街（大道）</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>狭窄的小街（小巷）</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>北门</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>东门</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>南门</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>西门</value>
+  </data>
 </root>

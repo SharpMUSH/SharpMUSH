@@ -12840,4 +12840,28 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Plac Centralny</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Mur wokół miasta</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Na końcu każdej głównej ulicy stoi brama, a zestaw kafelków rysuje mur od bramy do bramy. Skrajne pola obszaru zostają wolne na mur.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Szerokie główne ulice (aleje)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Wąskie boczne ulice (zaułki)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Brama Północna</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Brama Wschodnia</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Brama Południowa</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Brama Zachodnia</value>
+  </data>
 </root>

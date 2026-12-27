@@ -125,7 +125,7 @@ public sealed partial class MapPlan(MapDto map)
 {
 	private readonly List<MapChange> _changes = [];
 	private readonly Dictionary<string, MapRoomDto> _dug = new();
-	private readonly Dictionary<string, (string? From, string To, string? Back)> _dugExits = new();
+	private readonly Dictionary<string, (string? From, string To, string? Back, string? Street)> _dugExits = new();
 	private readonly Dictionary<string, MapRoomDto> _added = new();
 	private readonly Dictionary<string, string> _dugDescriptions = new();
 	private readonly Dictionary<string, (string From, string To, string Names, string? Back, string? Street)> _joins = new();
@@ -429,6 +429,23 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	public void SetExitStreet(string exit, string type)
 	{
+		if (Opened(exit) is { } opened)
+		{
+			var street = NullIfEmpty(type);
+			if (_joins.TryGetValue(opened, out var join))
+			{
+				_joins[opened] = join with { Street = street };
+				Upsert(JoinChange(opened));
+			}
+			else
+			{
+				_dugExits[opened] = _dugExits[opened] with { Street = street };
+				Upsert(DigChange(opened));
+			}
+
+			return;
+		}
+
 		if (Map.Exits.FirstOrDefault(candidate => candidate.Id == exit) is not { } way) return;
 		Set(way);
 		foreach (var back in Map.Exits.Where(back => back.Editable && back.Source == way.Destination && back.Destination == way.Source && back.Id != exit && HasKind(back))) Set(back);
@@ -446,10 +463,18 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>The kind of street <paramref name="exit"/> is drawn as once the plan has run: its own, or that of the way back; empty for the ordinary one.</summary>
 	public string StreetOf(MapExitDto exit)
 	{
+		if (Opened(exit.Id) is { } opened) return (_joins.TryGetValue(opened, out var join) ? join.Street : _dugExits[opened].Street) ?? "";
 		return Own(exit) ?? Map.Exits.Where(back => back.Source == exit.Destination && back.Destination == exit.Source).Select(Own).FirstOrDefault(type => type is not null) ?? "";
 
 		string? Own(MapExitDto way) => _changes.FirstOrDefault(change => change.Key == $"street:{way.Id}") is { } planned ? NullIfEmpty(planned.Other!) : NullIfEmpty(way.Environment ?? "");
 	}
+
+	/// <summary>Whether <paramref name="exit"/> is one the plan opens.</summary>
+	public bool Opens(MapExitDto exit) => Opened(exit.Id) is not null;
+
+	/// <summary>The key of the change that opens <paramref name="exit"/>, which <see cref="Preview"/> names after it; null for an exit that is there already.</summary>
+	private string? Opened(string exit) =>
+		exit.LastIndexOf(':') is > 0 and var end && exit[..end] is var key && (_joins.ContainsKey(key) || _dugExits.ContainsKey(key)) ? key : null;
 
 	/// <summary>Destroys the exit <paramref name="exit"/>.</summary>
 	public void RemoveExit(string exit)
@@ -1292,7 +1317,7 @@ public sealed partial class MapPlan(MapDto map)
 			_changes.RemoveAll(change => change.Room == room);
 			foreach (var key in next)
 			{
-				_dugExits[key] = (null, "", null);
+				_dugExits[key] = (null, "", null, null);
 				if (drawn!.Rooms.TryGetValue(key, out var stays) && stays.Placed && drawn.Spot(stays) is var (x, y, z)) Place(key, x, y, z);
 				else Upsert(DigChange(key));
 			}
@@ -1308,15 +1333,16 @@ public sealed partial class MapPlan(MapDto map)
 	/// Digs a room called <paramref name="name"/> at (x, y, z), with an exit <paramref name="exitTo"/> to it from
 	/// <paramref name="from"/> and, when given, <paramref name="exitBack"/> back. With no <paramref name="from"/>, the
 	/// first room of an empty map, it is dug with no exit. With <paramref name="byExits"/>, no place is stored for it: the
-	/// exits of a compass map put it there. Returns the key the new room has in the plan.
+	/// exits of a compass map put it there. A tile set draws the exits as the kind of street <paramref name="street"/>, as with
+	/// <see cref="Join"/>. Returns the key the new room has in the plan.
 	/// </summary>
-	public string Dig(string name, double x, double y, int z, string? from, string exitTo, string? exitBack, bool byExits = false)
+	public string Dig(string name, double x, double y, int z, string? from, string exitTo, string? exitBack, bool byExits = false, string? street = null)
 	{
 		var key = $"new:{++_next}";
 		_dug[key] = new(key, name, byExits ? null : IsGraph ? [x, y] : [x, y, z], null) { Editable = true };
 		_dugExits[key] = from is null
-			? (null, "", null)
-			: (from, exitTo, string.IsNullOrWhiteSpace(exitBack) ? null : exitBack.Trim());
+			? (null, "", null, null)
+			: (from, exitTo, string.IsNullOrWhiteSpace(exitBack) ? null : exitBack.Trim(), street);
 		Upsert(DigChange(key));
 		return key;
 	}
@@ -1362,10 +1388,10 @@ public sealed partial class MapPlan(MapDto map)
 			.Select(exit => renamed.TryGetValue(exit.Id, out var names) ? exit with { Name = First(names), Aliases = Rest(names) } : exit)
 			.Select(exit => streets.TryGetValue(exit.Id, out var street) ? exit with { Environment = NullIfEmpty(street) } : exit)
 			.ToList();
-		foreach (var (key, (from, to, back)) in _dugExits)
+		foreach (var (key, (from, to, back, street)) in _dugExits)
 		{
 			if (from is null) continue;
-			exits.Add(new($"{key}:to", First(to), Rest(to), from, key, null));
+			exits.Add(new($"{key}:to", First(to), Rest(to), from, key, null) { Environment = street });
 			if (back is not null) exits.Add(new($"{key}:back", First(back), Rest(back), key, from, null));
 		}
 		foreach (var (key, (from, to, names, back, street)) in _joins)
@@ -1536,7 +1562,7 @@ public sealed partial class MapPlan(MapDto map)
 	private MapChange DigChange(string key)
 	{
 		var room = _dug[key];
-		var (from, to, back) = _dugExits[key];
+		var (from, to, back, street) = _dugExits[key];
 		var self = Token(key);
 		var steps = new List<MapStep>
 		{
@@ -1576,6 +1602,7 @@ public sealed partial class MapPlan(MapDto map)
 			var linked = $"strmatch(num(loc(%>)),num({self}))";
 			var check = string.IsNullOrEmpty(back) ? linked : $"and({linked},strmatch(num(loc(lexits({self}))),num({source})))";
 			steps.Add(new($"@open {to}={self},{back ?? ""},{source}", check, "1"));
+			if (street is not null) steps.Add(StreetStep(source, street));
 		}
 		if (_dugDescriptions.TryGetValue(key, out var description)) steps.Add(Set(self, "DESCRIBE", description));
 		return new(key, MapChangeKind.Dig, key, room.Name, steps);
@@ -1593,13 +1620,16 @@ public sealed partial class MapPlan(MapDto map)
 		var linked = $"strmatch(num(loc(%>)),num({destination}))";
 		var check = back is null ? linked : $"and({linked},strmatch(num(loc(first(lexits({destination})))),num({source})))";
 		var steps = new List<MapStep> { new($"@open {names}={destination},{back ?? ""},{source}", check, "1") };
-		// The new exit is the first in its room. The way back is drawn as the same street.
-		if (street is not null) steps.Add(new($"&{TypeAttribute} [first(lexits({source}))]={street}", $"get(first(lexits({source}))/{TypeAttribute})", street));
+		if (street is not null) steps.Add(StreetStep(source, street));
 		return new(key, MapChangeKind.Join, from, Name(from), steps)
 		{
 			Other = Name(to),
 		};
 	}
+
+	/// <summary>Gives the exit just opened in <paramref name="source"/> its kind of street. It is the first in its room, and the way back is drawn as the same street.</summary>
+	private static MapStep StreetStep(string source, string street) =>
+		new($"&{TypeAttribute} [first(lexits({source}))]={street}", $"get(first(lexits({source}))/{TypeAttribute})", street);
 
 	private void Redig(string key, MapRoomDto room)
 	{

@@ -20,8 +20,17 @@ public sealed record TownKind(string Id, string Shape, IReadOnlyList<string> Bui
 	/// <summary>What people live in: <c>home</c>, or <c>apartments</c> for tall buildings.</summary>
 	public string Dwelling { get; init; } = "home";
 
+	/// <summary>Whether it has a wall around it.</summary>
+	public bool Walls { get; init; }
+
+	/// <summary>Whether its main streets are avenues.</summary>
+	public bool Avenues { get; init; }
+
+	/// <summary>Whether its side streets are alleys.</summary>
+	public bool Alleys { get; init; }
+
 	/// <summary><paramref name="recipe"/> with the settings of this kind of town.</summary>
-	public RoomRecipe Set(RoomRecipe recipe) => recipe with { Kind = RoomKinds.Town, Shape = Shape, Buildings = Buildings, Shops = Shops, Homes = Homes, Dwelling = Dwelling };
+	public RoomRecipe Set(RoomRecipe recipe) => recipe with { Kind = RoomKinds.Town, Shape = Shape, Buildings = Buildings, Shops = Shops, Homes = Homes, Dwelling = Dwelling, Walls = Walls, Avenues = Avenues, Alleys = Alleys };
 }
 
 public static class TownKinds
@@ -29,21 +38,21 @@ public static class TownKinds
 	/// <summary>The kinds of town, in the order the portal lists them. The first is for any tile set that fits none of the others.</summary>
 	public static IReadOnlyList<TownKind> All { get; } =
 	[
-		Kind("market", TownShapes.Crossroads, "hall inn temple smithy stable", 2, 30, "Fantasy"),
+		Kind("market", TownShapes.Crossroads, "hall inn temple smithy stable", 2, 30, "Fantasy") with { Alleys = true },
 		Kind("farming", TownShapes.Winding, "mill inn temple stable", 1, 25),
-		Kind("port", TownShapes.Winding, "harbour inn warehouse hall inn tower", 2, 35),
+		Kind("port", TownShapes.Winding, "harbour inn warehouse hall inn tower", 2, 35) with { Alleys = true },
 		Kind("mining", TownShapes.Winding, "hall warehouse inn smithy healer", 1, 30),
-		Kind("garrison", TownShapes.Ring, "castle barracks smithy stable inn prison", 1, 30),
-		Kind("university", TownShapes.Crossroads, "school library theatre inn museum temple", 3, 35),
-		Kind("haunted", TownShapes.Winding, "temple graveyard inn healer prison", 1, 15, "Gothic"),
-		Kind("modern", TownShapes.Grid, "hall school hospital police fire-station restaurant station", 3, 40, "Modern") with { Age = TownAge.Modern },
-		Kind("downtown", TownShapes.Grid, "office office inn restaurant nightclub theatre museum police station office", 4, 45) with { Age = TownAge.Modern, Dwelling = "apartments" },
+		Kind("garrison", TownShapes.Ring, "castle barracks smithy stable inn prison", 1, 30) with { Walls = true, Alleys = true },
+		Kind("university", TownShapes.Crossroads, "school library theatre inn museum temple", 3, 35) with { Alleys = true },
+		Kind("haunted", TownShapes.Winding, "temple graveyard inn healer prison", 1, 15, "Gothic") with { Alleys = true },
+		Kind("modern", TownShapes.Grid, "hall school hospital police fire-station restaurant station", 3, 40, "Modern") with { Age = TownAge.Modern, Avenues = true },
+		Kind("downtown", TownShapes.Grid, "office office inn restaurant nightclub theatre museum police station office", 4, 45) with { Age = TownAge.Modern, Dwelling = "apartments", Avenues = true, Alleys = true },
 		Kind("industry", TownShapes.Grid, "factory factory warehouse warehouse station office garage fire-station", 1, 25, "Steampunk") with { Age = TownAge.Modern },
-		Kind("military", TownShapes.Grid, "barracks office barracks hospital garage warehouse bunker antenna airport", 0, 0, "World War II") with { Age = TownAge.Modern },
+		Kind("military", TownShapes.Grid, "barracks office barracks hospital garage warehouse bunker antenna airport", 0, 0, "World War II") with { Age = TownAge.Modern, Walls = true },
 		Kind("camp", TownShapes.Crossroads, "camp camp camp laboratory warehouse antenna outpost", 0, 0, "Pulp") with { Age = TownAge.Modern },
-		Kind("wasteland", TownShapes.Winding, "scrapyard inn garage bunker antenna healer", 2, 20, "Post-Apocalyptic") with { Age = TownAge.Future },
-		Kind("neon", TownShapes.Grid, "office nightclub nightclub restaurant laboratory garage police office", 4, 45, "Cyberpunk") with { Age = TownAge.Future, Dwelling = "apartments" },
-		Kind("colony", TownShapes.Ring, "office spaceport laboratory hospital greenhouse barracks antenna warehouse", 2, 30, "Star Wars", "Science Fiction") with { Age = TownAge.Future },
+		Kind("wasteland", TownShapes.Winding, "scrapyard inn garage bunker antenna healer", 2, 20, "Post-Apocalyptic") with { Age = TownAge.Future, Walls = true },
+		Kind("neon", TownShapes.Grid, "office nightclub nightclub restaurant laboratory garage police office", 4, 45, "Cyberpunk") with { Age = TownAge.Future, Dwelling = "apartments", Avenues = true, Alleys = true },
+		Kind("colony", TownShapes.Ring, "office spaceport laboratory hospital greenhouse barracks antenna warehouse", 2, 30, "Star Wars", "Science Fiction") with { Age = TownAge.Future, Avenues = true },
 	];
 
 	/// <summary>The genres that decide, from the narrowest: a set for Cyberpunk is also one for Science Fiction.</summary>

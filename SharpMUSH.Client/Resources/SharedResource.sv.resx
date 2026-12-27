@@ -12840,4 +12840,28 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Centralplatsen</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Mur runt staden</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Det står en port i slutet av varje huvudgata, och rutuppsättningen ritar en mur från port till port. De yttersta rutorna i området lämnas fria för muren.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Breda huvudgator (alléer)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Smala sidogator (gränder)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Norra porten</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Östra porten</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Södra porten</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Västra porten</value>
+  </data>
 </root>

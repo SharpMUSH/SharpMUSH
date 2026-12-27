@@ -35,6 +35,7 @@ public class RoomMakerTests
 	private static IEnumerable<RoomRecipe> Recipes(int seed) =>
 	[
 		.. TownShapes.All.Select(shape => new RoomRecipe(seed) { Shape = shape, Buildings = RoomMaker.TownBuildings, Shops = 5, Homes = 60 }),
+		.. TownShapes.All.Select(shape => new RoomRecipe(seed) { Shape = shape, Buildings = RoomMaker.TownBuildings, Shops = 5, Homes = 60, Walls = true, Avenues = true, Alleys = true }),
 		.. TownKinds.All.Select(kind => kind.Set(new(seed))),
 		.. RoomMaker.BuildingTypes.Select(type => new RoomRecipe(seed) { Kind = RoomKinds.Building, Building = type, Floors = 1 + seed % 3, Cellar = seed % 3 < 2 }),
 	];
@@ -48,6 +49,7 @@ public class RoomMakerTests
 				{
 					var what = $"{recipe.Kind} {recipe.Shape} {recipe.Building}, seed {seed}, {area.Width} by {area.Height}";
 					var made = Make(recipe, area);
+					if (RoomMaker.Problem(recipe, area) is not null) continue;
 					await Assert.That(made.Rooms.Count).IsGreaterThan(0).Because(what);
 					await Check(made, area, what);
 					var again = Make(recipe, area);
@@ -118,6 +120,83 @@ public class RoomMakerTests
 		var made = Make(new(9), Area(9, 9), new Dictionary<(int, int, int), RoomThere> { [(-1, 3, 0)] = new(true, true, false) });
 		await Assert.That(made.Joins).HasSingleItem();
 		await Assert.That(made.Rooms.Where(room => room.Part is MadeRoomPart.Street or MadeRoomPart.Square && room.Y == 3).Count()).IsEqualTo(9);
+	}
+
+	private static RoomRecipe Walled(int seed, string shape) => new(seed) { Shape = shape, Homes = 40, Walls = true, Avenues = true, Alleys = true };
+
+	/// <summary>Exits lead from the gates to one street each and to nothing but that, so that every other room is inside the wall.</summary>
+	[Test]
+	public async Task ATownWithWallsHasAGateAtTheEndOfEachMainStreet()
+	{
+		foreach (var recipe in TownShapes.All.SelectMany(shape => Enumerable.Range(1, 60).Select(seed => Walled(seed, shape))))
+			foreach (var area in new[] { Area(5, 5), Area(9, 9), Area(13, 8) })
+			{
+				var (made, what) = (Make(recipe, area), $"{recipe.Shape}, seed {recipe.Seed}, {area.Width} by {area.Height}");
+				var gates = made.Rooms.Index().Where(room => room.Item.Part == MadeRoomPart.Gate).ToList();
+				await Assert.That(gates.Count).IsBetween(2, 4).Because(what);
+				foreach (var (at, gate) in gates)
+				{
+					var ways = made.Ways.Where(way => way.From == at || way.To == at).ToList();
+					await Assert.That(ways.Count).IsEqualTo(1).Because(what);
+					var way = ways[0];
+					await Assert.That(made.Rooms[way.From == at ? way.To : way.From].Part).IsEqualTo(MadeRoomPart.Street).Or.IsEqualTo(MadeRoomPart.Square).Because(what);
+					await Assert.That(gate.Side).IsEqualTo(way.To == at ? (way.East, way.North) : (-way.East, -way.North)).Because(what);
+					await Assert.That(way.Street).IsEqualTo("avenue").Because(what);
+				}
+
+				await Assert.That(made.Rooms.Where(room => room.Part != MadeRoomPart.Gate).All(room => room.X > area.X && room.Y > area.Y && room.X < area.X + area.Width - 1 && room.Y < area.Y + area.Height - 1))
+					.IsTrue().Because($"{what}: the wall has space inside the area");
+			}
+	}
+
+	[Test]
+	public async Task ATownWithWallsIsJoinedToTheMapAtItsGates()
+	{
+		foreach (var recipe in TownShapes.All.SelectMany(shape => Enumerable.Range(1, 60).Select(seed => Walled(seed, shape))))
+		{
+			// A road past the west side, and a house in the way inside the area.
+			var there = Enumerable.Range(-3, 15).ToDictionary(y => (-1, y, 0), _ => new RoomThere(true, true, false));
+			there[(6, 6, 0)] = new(true, false, false);
+			var made = Make(recipe, Area(9, 9), there);
+			await Assert.That(made.Joins.Count).IsGreaterThan(0).Because($"{recipe.Shape}, seed {recipe.Seed}");
+			await Assert.That(made.Joins.All(join => made.Rooms[join.Room].Part == MadeRoomPart.Gate)).IsTrue().Because($"{recipe.Shape}, seed {recipe.Seed}");
+		}
+	}
+
+	[Test]
+	public async Task AHarbourOfATownWithWallsIsInItsWallBesideTheWater()
+	{
+		var water = Enumerable.Range(0, 9).ToDictionary(y => (9, y, 0), _ => new RoomThere(false, false, true));
+		foreach (var seed in Enumerable.Range(1, 30))
+			await Assert.That(Make(Walled(seed, TownShapes.Crossroads) with { Buildings = ["harbour"] }, Area(9, 9), water).Rooms.Single(room => room.Type == "harbour").X).IsEqualTo(8);
+	}
+
+	/// <summary>An alley ends between the buildings: without the alleys, the streets still hang together and lead to every gate.</summary>
+	[Test]
+	public async Task OnlySideStreetsThatEndAreAlleys()
+	{
+		var found = 0;
+		foreach (var recipe in TownShapes.All.SelectMany(shape => Enumerable.Range(1, 40).Select(seed => Walled(seed, shape))))
+		{
+			var made = Make(recipe, Area(12, 10));
+			var streets = made.Rooms.Index().Where(room => room.Item.Part != MadeRoomPart.Room).Select(room => room.Index).ToHashSet();
+			var ways = made.Ways.Where(way => streets.Contains(way.From) && streets.Contains(way.To)).ToList();
+			found += ways.Count(way => way.Street == "alley");
+			foreach (var alley in ways.Where(way => way.Street == "alley")) await Assert.That(Reached(ways.Where(way => way != alley), alley.From).Contains(alley.To)).IsFalse();
+			await Assert.That(ways.Any(way => way.Street == "avenue")).IsTrue();
+			await Assert.That(Make(recipe with { Avenues = false, Alleys = false }, Area(12, 10)).Ways.All(way => way.Street is null)).IsTrue();
+		}
+
+		await Assert.That(found).IsGreaterThan(100);
+
+		static HashSet<int> Reached(IEnumerable<MadeWay> ways, int from)
+		{
+			var beside = ways.SelectMany(way => new[] { (way.From, way.To), (From: way.To, To: way.From) }).ToLookup(way => way.From, way => way.To);
+			var reached = new HashSet<int> { from };
+			for (var next = new Queue<int>(reached); next.TryDequeue(out var at);)
+				foreach (var to in beside[at].Where(reached.Add)) next.Enqueue(to);
+			return reached;
+		}
 	}
 
 	[Test]
@@ -210,7 +289,7 @@ public class RoomMakerTests
 	[Test]
 	public async Task TypesAreNamesEveryTileSetKnows()
 	{
-		var types = Enumerable.Range(1, 8).SelectMany(Recipes).SelectMany(recipe => Make(recipe, Area(9, 8)).Rooms).Select(room => room.Type).Distinct();
+		var types = Enumerable.Range(1, 8).SelectMany(Recipes).SelectMany(recipe => Make(recipe, Area(9, 8)).Rooms).Where(room => room.Part != MadeRoomPart.Gate).Select(room => room.Type).Distinct();
 		await Assert.That(types.Where(type => StandardTypes.Of(type) is null)).IsEmpty();
 		await Assert.That(TownKinds.All.SelectMany(kind => kind.Buildings.Append(kind.Dwelling)).Where(type => StandardTypes.Of(type) is null)).IsEmpty();
 	}

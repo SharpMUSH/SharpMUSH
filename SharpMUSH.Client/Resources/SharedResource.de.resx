@@ -12840,4 +12840,28 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Zentralplatz</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Mauer um die Stadt</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Am Ende jeder Hauptstraße steht ein Tor, und der Kachelsatz zeichnet eine Mauer von Tor zu Tor. Die äußersten Felder des Bereichs bleiben für die Mauer frei.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Breite Hauptstraßen (Alleen)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Schmale Nebenstraßen (Gassen)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Nordtor</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Osttor</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Südtor</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Westtor</value>
+  </data>
 </root>

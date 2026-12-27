@@ -2963,6 +2963,23 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderMakesATownWithAWallAndWideAndNarrowStreets()
+	{
+		var cut = await MakeAsync();
+		var boxes = cut.FindAll("#map-make-body input[type=checkbox]").Count;
+		for (var box = 0; box < boxes; box++)
+			if (!cut.FindAll("#map-make-body input[type=checkbox]")[box].HasAttribute("checked")) await cut.FindAll("#map-make-body input[type=checkbox]")[box].ChangeAsync(true);
+
+		await Click(cut, "NavMapMakeTown");
+		await Click(cut, "NavMapReview");
+		foreach (var head in cut.FindAll(".map-review-head[aria-expanded=false]")) await head.ClickAsync();
+		var commands = string.Join('\n', cut.FindAll(".map-review-commands").Select(change => change.TextContent));
+
+		await Assert.That(boxes).IsEqualTo(3);
+		await Assert.That(commands).Contains("@dig NavMapMadeGateNorth").And.Contains("=gatehouse").And.Contains("=avenue").And.Contains("=alley");
+	}
+
+	[Test]
 	public async Task TheMakeTabStillSaysWhatWasMadeWhenItIsOpenedAgain()
 	{
 		var cut = await MakeAsync();

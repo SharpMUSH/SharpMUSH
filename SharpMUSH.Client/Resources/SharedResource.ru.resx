@@ -12840,4 +12840,28 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Центральная площадь</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Стена вокруг города</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>В конце каждой главной улицы стоят ворота, и набор тайлов рисует стену от ворот до ворот. Крайние клетки области остаются свободными для стены.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Широкие главные улицы (проспекты)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Узкие боковые улицы (переулки)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Северные ворота</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Восточные ворота</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Южные ворота</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Западные ворота</value>
+  </data>
 </root>

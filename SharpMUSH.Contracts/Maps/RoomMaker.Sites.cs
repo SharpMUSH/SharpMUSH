@@ -142,7 +142,7 @@ public sealed partial class RoomMaker
 		Math.Max(0, 1 - (Math.Abs(one.X - other.X) + Math.Abs(one.Y - other.Y)) / (double)Neighbourhood);
 
 	/// <summary>The street cell a building opens on. The front is on the south side of its picture, so it is the one south of it when there is one.</summary>
-	private (int X, int Y) Front((int X, int Y) building) => Beside(building).First(_streets.Contains);
+	private (int X, int Y) Front((int X, int Y) building) => Beside(building).First(at => _streets.Contains(at) && !_ends.Contains(at));
 
 	private List<PlotOfLand> Plots((int X, int Y) square, IReadOnlySet<(int X, int Y)> main)
 	{
@@ -154,14 +154,13 @@ public sealed partial class RoomMaker
 		return
 		[
 			.. from at in _streets.SelectMany(Beside).Distinct()
-				 where Free(at, _level) && !_streets.Contains(at)
-				 let streets = Beside(at).Where(_streets.Contains).ToList()
+				 where Free(at, _level) && !_streets.Contains(at) && (Within(at) || ByWater(at))
+				 let streets = Beside(at).Where(street => _streets.Contains(street) && !_ends.Contains(street)).ToList()
+				 where streets.Count > 0
 				 let suits = (streets.Any(main.Contains) ? SiteWish.Main : 0) | (streets.Any(street => EndsAt(street, at)) ? SiteWish.View : 0)
 					 | (entries.Any(entry => Math.Abs(entry.X - at.X) + Math.Abs(entry.Y - at.Y) <= 2) ? SiteWish.Entry : 0) | (ByWater(at) ? SiteWish.Water : 0)
 				 select new PlotOfLand(at, streets.Min(street => steps[street]) / (double)furthest, suits, streets.Contains((at.X, at.Y - 1))),
 		];
-
-		bool ByWater((int X, int Y) at) => Beside(at).Any(cell => _there.GetValueOrDefault((cell.X, cell.Y, _level)).Water);
 
 		// Whether a street of at least three cells runs straight to the plot.
 		bool EndsAt((int X, int Y) street, (int X, int Y) at) => Enumerable.Range(1, 2).All(step => _streets.Contains((street.X + (street.X - at.X) * step, street.Y + (street.Y - at.Y) * step)));
