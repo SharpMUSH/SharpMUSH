@@ -150,7 +150,7 @@ else
 
     private string? Said() => _full ? Loc["NavMapMakeFull"].Value
         : !InPlan || Tool.Made is not { } made ? null
-        : made.Alone ? $"{Loc["NavMapMakeMade", made.Rooms, made.Exits]} {Loc["NavMapMakeAlone"]}"
+        : made.Alone ? $"{Loc["NavMapMakeMade", made.Rooms, made.Exits]} {Loc[Recipe is { Kind: RoomKinds.Town, Walls: true } ? "NavMapMakeNoGate" : "NavMapMakeAlone"]}"
         : Loc["NavMapMakeMade", made.Rooms, made.Exits].Value;
 
     /// <summary>The name a made room gets.</summary>

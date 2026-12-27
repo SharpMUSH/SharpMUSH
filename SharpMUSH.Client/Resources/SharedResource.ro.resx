@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Poarta de Vest</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Nicio ieșire din celelalte camere ale hărții nu duce la ele, pentru că nicio poartă nu este lângă o cameră de pe uscat pe care o puteți modifica.</value>
+  </data>
 </root>

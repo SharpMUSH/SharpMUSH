@@ -12178,4 +12178,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Porte Ouest</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Aucune sortie n’y mène depuis les autres salles de la carte, car aucune porte n’est à côté d’une salle sur la terre ferme que vous pouvez modifier.</value>
+  </data>
 </root>

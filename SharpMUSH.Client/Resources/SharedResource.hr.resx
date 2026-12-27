@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Zapadna vrata</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Nijedan izlaz iz drugih soba karte ne vodi do njih jer nijedna vrata nisu uz sobu na kopnu koju smijete mijenjati.</value>
+  </data>
 </root>

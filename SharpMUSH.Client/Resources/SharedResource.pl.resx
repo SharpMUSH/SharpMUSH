@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Brama Zachodnia</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Żadne wyjście z innych pokojów mapy do nich nie prowadzi, bo żadna brama nie leży obok pokoju na lądzie, który możesz zmieniać.</value>
+  </data>
 </root>

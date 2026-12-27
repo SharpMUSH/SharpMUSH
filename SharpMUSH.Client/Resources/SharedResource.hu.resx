@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Nyugati kapu</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>A térkép többi szobájából nem vezet hozzájuk kijárat, mert egyik kapu sincs olyan szárazföldi szoba mellett, amelyet módosíthat.</value>
+  </data>
 </root>

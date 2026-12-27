@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Vestporten</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Ingen udgang fører til dem fra kortets andre rum, fordi ingen port ligger ved siden af et rum på land, som du må ændre.</value>
+  </data>
 </root>

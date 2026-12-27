@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Westpoort</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Er leidt geen uitgang naartoe vanuit de andere kamers van de kaart, omdat geen poort naast een kamer op het land ligt die je mag wijzigen.</value>
+  </data>
 </root>

@@ -31,7 +31,7 @@ public sealed partial class RoomMaker
 		var square = _streets.MinBy(at => (Math.Abs(at.X - middle.X) + Math.Abs(at.Y - middle.Y), at.Y, at.X));
 
 		var main = _streets.Where(at => _bent.Count > 0 ? _bent.Contains(at) : at.X == middle.X || at.Y == middle.Y).ToHashSet();
-		if (_recipe.Walls) _ends.UnionWith(_streets.Where(at => at != square && IsEnd(at) && (Joinable(at) || main.Contains(at) && Beside(at).Any(to => !Free(to, _level)))));
+		if (_recipe.Walls) _ends.UnionWith(_streets.Where(at => at != square && IsEnd(at) && (Joinable(at) || main.Contains(at) && !ByWater(at) && Beside(at).Any(to => !Free(to, _level)))));
 		var buildings = Buildings(square, main, MostRooms - _streets.Count);
 		var laid = _streets.ToHashSet();
 		Prune(square, main, buildings.Select(building => building.At));
@@ -101,7 +101,10 @@ public sealed partial class RoomMaker
 	private bool IsEnd((int X, int Y) at) => Beside(at).Count(_streets.Contains) == 1;
 
 	/// <summary>Whether a room that is there already, and can be joined, is beside a cell.</summary>
-	private bool Joinable((int X, int Y) at) => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)).Joinable);
+	private bool Joinable((int X, int Y) at) => Beside(at).Any(to => Joins(_there.GetValueOrDefault((to.X, to.Y, _level))));
+
+	/// <summary>Whether the town can be joined to a room that is there already. A town with walls has no gate to the water.</summary>
+	private bool Joins(RoomThere room) => room.Joinable && !(_recipe.Walls && room.Water);
 
 	/// <summary>Whether a room of water is beside a cell.</summary>
 	private bool ByWater((int X, int Y) at) => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)).Water);
@@ -233,17 +236,18 @@ public sealed partial class RoomMaker
 		}
 	}
 
-	/// <summary>Adds the shortest lane to a room beside the free cells that can be joined, when no street is beside one: to a street if there is any.</summary>
+	/// <summary>Adds the shortest lane to a room beside the free cells that can be joined, when no street is beside one: to a street if there is any.
+	/// In a town with walls the lane goes through the place of the wall only with its last cell, which can be a gate.</summary>
 	private void LeadOut()
 	{
 		foreach (var street in new[] { true, false })
 		{
-			if (_streets.Any(Leads)) return;
+			if (_streets.Any(at => Leads(at) && (!_recipe.Walls || IsEnd(at)))) return;
 			var from = _streets.ToDictionary(at => at, at => at);
 			var next = new Queue<(int X, int Y)>(_streets.OrderBy(at => at.Y).ThenBy(at => at.X));
 			while (next.TryDequeue(out var at))
 			{
-				if (Leads(at))
+				if (!_streets.Contains(at) && Leads(at) && (!_recipe.Walls || Beside(at).All(to => to == from[at] || !_streets.Contains(to))))
 				{
 					for (; !_streets.Contains(at); at = from[at])
 					{
@@ -254,11 +258,12 @@ public sealed partial class RoomMaker
 					return;
 				}
 
+				if (!Within(at)) continue;
 				foreach (var to in Beside(at).Where(to => Free(to, _level)))
 					if (from.TryAdd(to, at)) next.Enqueue(to);
 			}
 
-			bool Leads((int X, int Y) at) => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)) is { Joinable: true } room && (room.Street || !street));
+			bool Leads((int X, int Y) at) => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)) is var room && Joins(room) && (room.Street || !street));
 		}
 	}
 
@@ -332,14 +337,14 @@ public sealed partial class RoomMaker
 
 	/// <summary>
 	/// Joins each street that runs up to a street outside. When none does, one street is joined to a room of any other kind that is beside it.
-	/// A town with gates is joined at those, if any of them is beside a room.
+	/// A town with walls is joined at its gates only: every room that is reached without a gate is inside the wall.
 	/// </summary>
 	private List<MadeJoin> TownJoins(Dictionary<(int X, int Y), int> index, (int X, int Y) square, IReadOnlySet<(int X, int Y)> gates)
 	{
-		var pairs = (from at in gates.Any(Joinable) ? gates.AsEnumerable() : index.Keys
+		var pairs = (from at in _recipe.Walls ? gates.AsEnumerable() : index.Keys
 								 from to in Beside(at)
 								 let room = _there.GetValueOrDefault((to.X, to.Y, _level))
-								 where room.Joinable
+								 where Joins(room)
 								 let straight = _streets.Contains((2 * at.X - to.X, 2 * at.Y - to.Y))
 								 orderby Math.Abs(at.X - square.X) + Math.Abs(at.Y - square.Y), at.Y, at.X
 								 select (Join: new MadeJoin(index[at], to.X, to.Y), room.Street, Straight: straight)).ToList();

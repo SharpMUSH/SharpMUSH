@@ -266,6 +266,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The wilds' tile set settings; null, as from a game whose maps have none, until a test gives them some.</summary>
 	public MapTilesDto? WildsTiles { get; set; }
+
+	/// <summary>The tile sets of the harbour works.</summary>
+	public MapTilesDto? WorksTiles { get; set; }
+
 	public IReadOnlyList<MapLegendDto> WildsLegend { get; set; } = WildsMap.Legend;
 
 	/// <summary>A place with an item, added to the wilds' stored places.</summary>
@@ -453,7 +457,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/52" => Json(CavesMap),
 			"api/maps/53" => Json(IsleMap),
 			"api/maps/54" => Json(PlainIsleMap),
-			"api/maps/55" => Json(WorksMap with { BuildsLeft = BuildsLeft }),
+			"api/maps/55" => Json(WorksMap with { BuildsLeft = BuildsLeft, Tiles = WorksTiles }),
 			"api/maps/56" => Json(FarMap),
 			"api/maps/57" => Json(ShoreMap),
 			"api/maps/58" => Json(PierMap),
@@ -3025,6 +3029,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	[Test]
 	public async Task AKindOfTownIsChosenBeforeTheTileSetsAreRead()
 	{
+		_api.WorksTiles = Tiles("land/overworld");
 		_api.TileSetsHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		var cut = await EditWorksAsync();
 		await TabAsync(cut, "Make");

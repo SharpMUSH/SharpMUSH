@@ -163,6 +163,66 @@ public class RoomMakerTests
 		}
 	}
 
+	/// <summary>
+	/// Whatever is there already, in the area or beside it, only gates and harbours stand in the place of the wall, each gate has one street, and
+	/// exits lead out of the town at gates only, none of them to water.
+	/// </summary>
+	[Test]
+	public async Task AWallIsOpenOnlyAtGatesWhateverIsThereAlready()
+	{
+		var joined = 0;
+		foreach (var seed in Enumerable.Range(1, 1500))
+		{
+			var (random, area) = (new Random(seed), seed % 3 == 0 ? Area(5, 5) : Area(9, 8));
+			var there = new Dictionary<(int X, int Y, int Level), RoomThere>();
+			for (var count = random.Next(1, 7); count > 0; count--)
+				there[(random.Next(-1, area.Width + 1), random.Next(-1, area.Height + 1), 0)] = random.Next(4) switch
+				{
+					0 => new(true, false, true),
+					1 => new(false, false, false),
+					2 => new(true, true, false),
+					_ => new(true, false, false),
+				};
+			var recipe = Walled(seed, TownShapes.All[seed % TownShapes.All.Count]);
+			var (made, what) = (Make(recipe, area, there), $"{recipe.Shape}, seed {seed}");
+			await Check(made, area, what);
+			foreach (var (at, room) in made.Rooms.Index())
+			{
+				var gate = room.Part == MadeRoomPart.Gate;
+				if (gate) await Assert.That(made.Ways.Count(way => way.From == at || way.To == at)).IsEqualTo(1).Because(what);
+				if (gate || Beside(room).Any(to => there.GetValueOrDefault(to).Water)) continue;
+				await Assert.That(room.X > 0 && room.Y > 0 && room.X < area.Width - 1 && room.Y < area.Height - 1).IsTrue().Because($"{what}: {room.X},{room.Y} is not in the wall");
+			}
+
+			foreach (var join in made.Joins)
+			{
+				await Assert.That(made.Rooms[join.Room].Part).IsEqualTo(MadeRoomPart.Gate).Because(what);
+				await Assert.That(there[(join.X, join.Y, 0)].Water).IsFalse().Because(what);
+			}
+
+			joined += made.Joins.Count > 0 ? 1 : 0;
+		}
+
+		await Assert.That(joined).IsGreaterThan(900);
+
+		static IEnumerable<(int, int, int)> Beside(MadeRoom room) => [(room.X - 1, room.Y, 0), (room.X + 1, room.Y, 0), (room.X, room.Y - 1, 0), (room.X, room.Y + 1, 0)];
+	}
+
+	/// <summary>A main street that ends at water inside the area has no gate there, also when exits may be made in the water.</summary>
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task AMainStreetToWaterHasNoGate(bool joinable)
+	{
+		foreach (var seed in Enumerable.Range(1, 30))
+		{
+			var water = (from x in Enumerable.Range(5, 4) from y in Enumerable.Range(0, 9) select (x, y, 0)).ToDictionary(at => at, _ => new RoomThere(joinable, false, true));
+			var made = Make(Walled(seed, TownShapes.Crossroads), Area(9, 9), water);
+			await Assert.That(made.Rooms.Where(room => room.Part == MadeRoomPart.Gate).Any(room => room.Side == (1, 0))).IsFalse().Because($"seed {seed}");
+			await Assert.That(made.Joins).IsEmpty();
+		}
+	}
+
 	[Test]
 	public async Task AHarbourOfATownWithWallsIsInItsWallBesideTheWater()
 	{

@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Westtor</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Von den anderen Räumen der Karte führt kein Ausgang zu ihnen, weil kein Tor neben einem Raum an Land liegt, den Sie ändern dürfen.</value>
+  </data>
 </root>

@@ -429,31 +429,31 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	public void SetExitStreet(string exit, string type)
 	{
-		if (Opened(exit) is { } opened)
-		{
-			var street = NullIfEmpty(type);
-			if (_joins.TryGetValue(opened, out var join))
-			{
-				_joins[opened] = join with { Street = street };
-				Upsert(JoinChange(opened));
-			}
-			else
-			{
-				_dugExits[opened] = _dugExits[opened] with { Street = street };
-				Upsert(DigChange(opened));
-			}
-
-			return;
-		}
-
-		if (Map.Exits.FirstOrDefault(candidate => candidate.Id == exit) is not { } way) return;
+		var opened = Preview().Exits.Where(Opens).ToList();
+		if (Map.Exits.Concat(opened).FirstOrDefault(candidate => candidate.Id == exit) is not { } way) return;
 		Set(way);
-		foreach (var back in Map.Exits.Where(back => back.Editable && back.Source == way.Destination && back.Destination == way.Source && back.Id != exit && HasKind(back))) Set(back);
+		foreach (var back in Map.Exits.Where(back => back.Editable).Concat(opened).Where(back => back.Source == way.Destination && back.Destination == way.Source && back.Id != exit && HasKind(back))) Set(back);
 
 		bool HasKind(MapExitDto other) => other.Environment is not null || _changes.Any(change => change.Key == $"street:{other.Id}");
 
 		void Set(MapExitDto changed)
 		{
+			if (Opened(changed.Id) is { } key)
+			{
+				if (_joins.TryGetValue(key, out var join))
+				{
+					_joins[key] = join with { Street = NullIfEmpty(type) };
+					Upsert(JoinChange(key));
+				}
+				else
+				{
+					_dugExits[key] = _dugExits[key] with { Street = NullIfEmpty(type) };
+					Upsert(DigChange(key));
+				}
+
+				return;
+			}
+
 			_changes.RemoveAll(change => change.Key == $"street:{changed.Id}");
 			if (string.Equals(changed.Environment ?? "", type, StringComparison.OrdinalIgnoreCase)) return;
 			Upsert(new($"street:{changed.Id}", MapChangeKind.ExitStreet, changed.Id, changed.Name, [MapPlan.Set(changed.Id, TypeAttribute, type)]) { Other = type });
@@ -463,10 +463,11 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>The kind of street <paramref name="exit"/> is drawn as once the plan has run: its own, or that of the way back; empty for the ordinary one.</summary>
 	public string StreetOf(MapExitDto exit)
 	{
-		if (Opened(exit.Id) is { } opened) return (_joins.TryGetValue(opened, out var join) ? join.Street : _dugExits[opened].Street) ?? "";
-		return Own(exit) ?? Map.Exits.Where(back => back.Source == exit.Destination && back.Destination == exit.Source).Select(Own).FirstOrDefault(type => type is not null) ?? "";
+		return Own(exit) ?? Map.Exits.Concat(Preview().Exits.Where(Opens)).Where(back => back.Source == exit.Destination && back.Destination == exit.Source).Select(Own).FirstOrDefault(type => type is not null) ?? "";
 
-		string? Own(MapExitDto way) => _changes.FirstOrDefault(change => change.Key == $"street:{way.Id}") is { } planned ? NullIfEmpty(planned.Other!) : NullIfEmpty(way.Environment ?? "");
+		string? Own(MapExitDto way) =>
+			Opened(way.Id) is { } key ? _joins.TryGetValue(key, out var join) ? join.Street : _dugExits[key].Street
+			: _changes.FirstOrDefault(change => change.Key == $"street:{way.Id}") is { } planned ? NullIfEmpty(planned.Other!) : NullIfEmpty(way.Environment ?? "");
 	}
 
 	/// <summary>Whether <paramref name="exit"/> is one the plan opens.</summary>

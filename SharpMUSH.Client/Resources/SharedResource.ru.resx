@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Западные ворота</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Ни один выход из других комнат карты к ним не ведёт, потому что рядом с воротами нет комнаты на суше, которую вы можете менять.</value>
+  </data>
 </root>

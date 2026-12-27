@@ -1750,6 +1750,28 @@ public class MapPlanTests
 
 		await Assert.That(plan.Left(Now(), made, all).Changes.SelectMany(Commands)).IsEquivalentTo(["@open East;e=#90,West;w,#10", "&ENVIRONMENT [first(lexits(#10))]=alley"]);
 		await Assert.That(plan.Left(Now(Way("#91", "East", "#10", "#90"), Way("#92", "West", "#90", "#10")), made, all).Changes.SelectMany(Commands)).IsEquivalentTo(["&ENVIRONMENT #91=alley"]);
+		await Assert.That(plan.Left(Now(Way("#91", "East", "#10", "#90")), made, all).Changes.SelectMany(Commands))
+			.IsEquivalentTo(["@open West;w=#10,,#90", "&ENVIRONMENT [first(lexits(#90))]=alley", "&ENVIRONMENT #91=alley"]).Because("only the way back is missing");
+	}
+
+	/// <summary>The plan opens the way back of an exit that is there: it is drawn as the same street, and a choice for either counts for both.</summary>
+	[Test]
+	public async Task AWayBackThatIsOnlyPlannedIsTheSameStreet()
+	{
+		var map = Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Yard", [1, 0, 0])) with { Exits = [Way("#20", "East", "#10", "#11") with { Environment = "avenue" }] };
+		var plan = new MapPlan(map);
+		plan.Join("#11", "#10", "West;w", null);
+		MapExitDto West() => plan.Preview().Exits.Single(exit => exit.Name == "West");
+		await Assert.That(plan.StreetOf(West())).IsEqualTo("avenue");
+
+		plan.SetExitStreet(West().Id, "alley");
+		await Assert.That(new[] { map.Exits[0], West() }.Select(plan.StreetOf)).IsEquivalentTo(["alley", "alley"]);
+
+		plan.SetExitStreet("#20", "path");
+		await Assert.That(new[] { map.Exits[0], West() }.Select(plan.StreetOf)).IsEquivalentTo(["path", "path"]);
+
+		plan.SetExitStreet(West().Id, "");
+		await Assert.That(new[] { map.Exits[0], West() }.Select(plan.StreetOf)).IsEquivalentTo(["", ""]);
 	}
 
 	[Test]

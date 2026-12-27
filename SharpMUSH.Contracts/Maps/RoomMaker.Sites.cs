@@ -172,7 +172,7 @@ public sealed partial class RoomMaker
 	/// </summary>
 	private void Prune((int X, int Y) square, IReadOnlySet<(int X, int Y)> main, IEnumerable<(int X, int Y)> built)
 	{
-		var used = built.Select(Front).Concat(_streets.Where(at => Beside(at).Any(to => _there.GetValueOrDefault((to.X, to.Y, _level)).Joinable))).Append(square).ToHashSet();
+		var used = built.Select(Front).Concat(_streets.Where(Joinable)).Append(square).ToHashSet();
 		if (_recipe.Shape == TownShapes.Grid)
 			foreach (var block in Parts(_streets.Where(at => !used.Contains(at) && !main.Contains(at) && On(at).Count() == 2).ToHashSet()))
 			{

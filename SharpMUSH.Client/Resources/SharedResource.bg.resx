@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Западна порта</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Никой изход от другите стаи на картата не води до тях, защото никоя порта не е до стая на сушата, която може да променяте.</value>
+  </data>
 </root>

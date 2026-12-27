@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>Portão Oeste</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Nenhuma saída leva a elas a partir das outras salas do mapa, porque nenhum portão está ao lado de uma sala em terra que você pode mudar.</value>
+  </data>
 </root>

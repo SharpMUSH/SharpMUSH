@@ -18555,4 +18555,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>West Gate</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>No exit leads to them from the map's other rooms, because no gate is beside a room on land that you may change.</value>
+  </data>
 </root>

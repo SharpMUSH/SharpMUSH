@@ -12864,4 +12864,7 @@
   <data name="NavMapMadeGateWest" xml:space="preserve">
     <value>西门</value>
   </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>地图上的其他房间没有通往它们的出口，因为没有城门紧邻您可以更改的陆地房间。</value>
+  </data>
 </root>

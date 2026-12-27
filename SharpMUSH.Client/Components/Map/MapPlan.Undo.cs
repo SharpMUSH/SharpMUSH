@@ -157,7 +157,7 @@ public sealed partial class MapPlan
 				if (ways.FirstOrDefault(exit => exit.Source == source && exit.Destination == room) is not { } opened) plan.Join(source, room, to, back, street: street);
 				else
 				{
-					if (back is not null && !ways.Any(exit => exit.Source == room && exit.Destination == source)) plan.Join(room, source, back, null);
+					if (back is not null && !ways.Any(exit => exit.Source == room && exit.Destination == source)) plan.Join(room, source, back, null, street: street);
 					if (street is not null) plan.SetExitStreet(opened.Id, street);
 				}
 			}
