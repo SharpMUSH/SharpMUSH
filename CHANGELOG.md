@@ -297,6 +297,9 @@ Two version numbers matter:
   instead of the real clock.
 - The tests of the terminal's highlight rules no longer fail now and then in CI: they give a rule more time than the
   10 ms the portal does, which a busy machine can use up before the rule has run.
+- A room that a World map has just given to a place is no longer destroyed by the cleanup of unused rooms, which runs
+  every minute and could still count it as unused. Nor is it given to a second place when `@world/sweep` is used while
+  that cleanup runs, or when `@world/room` places it to stay during one.
 
 ## [1.3.0] - 2026-12-22
 
