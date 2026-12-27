@@ -295,6 +295,9 @@ public sealed record MapRoofCutDto(int Eaves, int Deep, IReadOnlyList<int> Side,
 	/// <summary>Whether the picture is a building of its own, with a ridge along the middle of its roof. Otherwise the <see cref="MapBuildingDto.Roofs"/> say where the ridge is.</summary>
 	public bool Whole { get; init; }
 
+	/// <summary>Whether the roof is level at the height of the eaves, and not two slopes up to a ridge.</summary>
+	public bool Flat { get; init; }
+
 	/// <summary>
 	/// The chimney that stands on the ridge, for each variant: four numbers for each part of it that is equally wide all the way down, from the top. They
 	/// are its left, top, width and height in the picture. Null for a picture without one.

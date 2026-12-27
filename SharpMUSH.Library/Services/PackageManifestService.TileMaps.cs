@@ -48,7 +48,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "rows", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "building", "inside", "wall", "wall_width", "facing");
-	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back");
+	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back", "flat");
 	private static readonly IReadOnlySet<string> KnownTileFacingKeys = Keys("north", "east", "west");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
@@ -243,7 +243,7 @@ public partial class PackageManifestService
 				StairsUp = Stairs("stairs_up"),
 				StairsDown = Stairs("stairs_down"),
 				Merge = Named("merge", land, "a type of ground this set draws"),
-				Building = Streets("building") ? [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))] : [],
+				Building = Streets("building") ? Buildings() : [],
 				Inside = Inside(),
 				Wall = Wall("wall"),
 				Rows = Wall("rows"),
@@ -296,15 +296,32 @@ public partial class PackageManifestService
 				return name;
 			}
 
+			List<TileBuildingSpec> Buildings()
+			{
+				List<TileBuildingSpec> kinds = [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))];
+
+				// A picture is drawn with one roof, so it can't be part of a level one and a sloping one.
+				var sloping = kinds.Where(kind => !kind.Flat).SelectMany(kind => kind.Pictures).ToHashSet(StringComparer.Ordinal);
+				foreach (var name in kinds.Where(kind => kind.Flat).SelectMany(kind => kind.Pictures).Distinct().Where(sloping.Contains))
+					Error($"{path}.building", $"'{name}' is used for a level roof and a sloping one. Give each its own picture.");
+				return kinds;
+			}
+
 			TileBuildingSpec Building(Dictionary<string, object?> building, string at)
 			{
-				return new(Piece("front")!, Piece("roof")!, Piece("ridge")!, Piece("behind")!, Piece("back")!)
+				// A level roof is the same in every row but the last.
+				var flat = Switch(building, "flat", at);
+				var roof = Piece("roof")!;
+				return new(Piece("front")!, roof, Row("ridge"), Row("behind"), Piece("back")!)
 				{
+					Flat = flat,
 					Types = Types(building, "types", at),
 					Door = Piece("door", false),
 					Window = Piece("window", false),
 					Chimney = Piece("chimney", false),
 				};
+
+				string Row(string key) => flat && building.GetValueOrDefault(key) is null ? roof : Piece(key)!;
 
 				string? Piece(string key, bool needed = true)
 				{

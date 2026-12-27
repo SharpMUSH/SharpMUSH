@@ -140,7 +140,7 @@ public sealed class TileSheet
 			var (front, tile) = (whole[_covers.IndexOf(roof.Front)]!, Math.Min(side, roof.Front.Width) - roof.Inset);
 			IReadOnlyList<int> plain = roof.Plain >= 0 ? [front.Left + roof.Plain * roof.Front.Width, front.Top + roof.Front.Height - roof.Eaves, roof.Front.Width]
 				: [.. Enumerable.Range(0, roof.Front.Spec.Variants).SelectMany(variant => (int[])[front.Left + variant * roof.Front.Width + roof.Inset, front.Top + roof.Front.Height - roof.Eaves, tile])];
-			return new(roof.Eaves, roof.Deep, plain, roof.Inset) { Whole = roof.Plain < 0, Chimney = roof.Chimney };
+			return new(roof.Eaves, roof.Deep, plain, roof.Inset) { Whole = roof.Plain < 0, Flat = roof.Flat, Chimney = roof.Chimney };
 		}
 	}
 

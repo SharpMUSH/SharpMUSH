@@ -2,7 +2,7 @@
 
 # Modern Tiles
 
-A present-day country, a city, the rooms of a great house and skyscraper roofs above the clouds, for World maps. It comes with the World map package.
+A present-day country, a city, a town with rooms inside its buildings, a great house and skyscraper roofs above the clouds, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -159,6 +159,144 @@ On a map of rooms: rooms are places in open country joined by roads, with suburb
 | `alley` | alley, track |
 | `alley-bridge` | alley, track |
 | `rail` | rail, railway, tracks |
+
+## Main Street
+
+A town of streets, shops, houses and gardens, drawn large enough to walk from room to room. Buildings of several rooms have a roof that opens when you step inside.
+
+![A town of streets, shops, houses and gardens, drawn large enough to walk from room to room. Buildings of several rooms have a roof that opens when you step inside.](shots/main-street.webp)
+
+Palettes: Night, Autumn, Winter, Noir.
+
+For a sky effect: Pigeons, Leaves.
+
+On a map of rooms: rooms joined by exits, with an indoor terrain such as `inside`, make a building: a house with a pitched roof, or a shop, an office or a workshop with a level one. The insides are drawn with Main Street Rooms. A room with a building's landmark, such as `school`, and an outdoor terrain gets the whole building in one picture.
+
+| Drawn as | Terrain types |
+|---|---|
+| `water` | water, sea, ocean, river, lake, stream, pond |
+| `sand` | beach, sand, shore, desert, dunes |
+| `grass` | field, grass, plains, plain, grassland, pasture |
+| `meadow` | meadow, garden, flowers, flowerbed |
+| `soil` | farmland, farm, crops |
+| `hills` | hills, hill, highland |
+| `forest` | forest, wood, woods, jungle |
+| `rock` | mountain, mountains, peak, rock, stone, cliff |
+| `bushes` | bushes, shrubs, undergrowth, hedge |
+| `paving` | city, square, plaza, paving, floor |
+| `home` | home, house, houses, cottage, residential, town, village, suburb, suburbs, building |
+| `flats` | apartments, tenement, dormitory, tower-block |
+| `offices` | office, offices, skyscraper, high-rise, bank |
+| `inn` | inn, hotel, motel, hostel |
+| `shop` | shop, shops, store, bakery, boutique, mall, supermarket |
+| `diner` | restaurant, diner, cafe, canteen, food-court |
+| `club` | nightclub, bar, pub, tavern, club, casino |
+| `hospital` | hospital, clinic, healer, infirmary, surgery |
+| `police` | police, sheriff, guard |
+| `firehouse` | fire-station, firehouse |
+| `school` | school, academy, university, college, kindergarten |
+| `hall` | hall, town-hall, city-hall, government, courthouse, court, palace, manor |
+| `library` | library, archive, museum, gallery |
+| `theatre` | theatre, theater, cinema, playhouse, stage |
+| `station` | station, bus-station, train-station, depot, terminal, airport |
+| `factory` | factory, warehouse, industry, industrial, plant, works, mill, scrapyard |
+| `garage` | garage, smithy, workshop, mechanic, forge |
+| `barracks` | barracks, garrison, armory, armoury, bunker |
+| `prison` | prison, jail, cells, castle, fort, fortress |
+| `laboratory` | laboratory, lab, observatory, antenna |
+| `barn` | stable, stables, barn, farmhouse, ranch |
+| `church` | temple, church, chapel, shrine, cathedral, mosque, synagogue |
+| `tower` | tower, water-tower, spire, lighthouse, radio |
+| `arena` | arena, stadium, sports, gym |
+| `petrol` | gas-station, petrol-station, service-station, fuel |
+| `cars` | car, cars, vehicle, taxi |
+| `yard` | street-furniture |
+| `lot` | parking, parking-lot, car-park |
+| `patch` | allotment, back-garden, backyard, kitchen-garden |
+| `playground` | playground, play-park, camp |
+| `graves` | graveyard, cemetery, graves, tomb |
+| `market` | market, bazaar, farmers-market, fair |
+| `fountain` | fountain, monument, memorial, statue |
+| `glasshouse` | greenhouse, nursery, florist |
+| `lamps` | lamp, lantern, streetlight, street-lamp |
+| `street-trees` | street-tree, arcade-of-trees |
+| `dock` | harbour, harbor, port, dock, docks, pier, marina |
+| `boats` | boat, boats, ship, ships |
+| `ruins` | ruins, ruin, rubble |
+| `cave` | cave, cavern, tunnel, mine, underground, catacomb, crypt, sewer, dungeon, subway |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
+| `road` | road, street, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `bridge` | bridge |
+
+## Main Street Rooms
+
+The rooms inside the buildings of Main Street: homes, a diner, a night club, shops, offices, a hospital, a school, a police station and more.
+
+![The rooms inside the buildings of Main Street: homes, a diner, a night club, shops, offices, a hospital, a school, a police station and more.](shots/main-street-rooms.webp)
+
+Palettes: Evening.
+
+For a sky effect: Dust in the light.
+
+On a map of rooms: rooms are the rooms of a building, joined by doors. The landmark of a room chooses its furniture.
+
+| Drawn as | Terrain types |
+|---|---|
+| `lawn` | garden, grass, field, park, outside, plains, meadow |
+| `flowers` | flowers, flowerbed, farmland, farm |
+| `forest` | forest, wood, woods, trees |
+| `pond` | water, pond, river, lake, sea |
+| `floor` | hall, hallway, corridor, passage, room, inside, floor, side-door, lobby, foyer, gallery-hall, city, plaza |
+| `carpet` | carpet |
+| `lino` | lino, kitchen-floor |
+| `clean` | clinic-floor |
+| `concrete` | concrete, garage-floor |
+| `marble` | marble |
+| `dance` | dance-floor |
+| `pitch` | court-floor |
+| `plush` | red-carpet |
+| `earth` | earth-floor |
+| `living` | home, house, houses, cottage, living-room, lounge, parlour, common-room, town, village, residential, apartments, tenement, dormitory, suburb, building, fireplace, hearth |
+| `kitchen` | kitchen, pantry, scullery, canteen-kitchen |
+| `laundry` | laundry, laundromat, utility-room |
+| `bedroom` | bedroom, quarters, guest-room, inn, hotel, motel, hostel, suite |
+| `bath` | bathroom, bath, washroom, restroom, toilet, bathhouse |
+| `diner` | restaurant, diner, cafe, canteen, dining, dining-room, food-court, bakery |
+| `club` | nightclub, bar, pub, tavern, club, casino, disco, taproom |
+| `arcade` | arcade, game-room, playroom, playground |
+| `shop` | shop, shops, store, stores, market, trade, boutique, mall, supermarket, florist |
+| `office` | office, offices, skyscraper, high-rise, bank, reception, headquarters |
+| `ward` | hospital, clinic, healer, infirmary, surgery, sickroom, morgue |
+| `classroom` | school, classroom, academy, university, college, kindergarten |
+| `library` | library, archive, study, records, bookshop |
+| `museum` | museum, gallery |
+| `laboratory` | laboratory, lab, observatory, antenna, server-room, power-plant |
+| `police` | police, sheriff, guard, guardroom, garrison |
+| `firehouse` | fire-station, firehouse |
+| `cells` | prison, jail, cell, cells, brig, dungeon, castle, fort, fortress |
+| `barracks` | barracks, armory, armoury, bunker, tower, spire |
+| `garage` | garage, smithy, forge, workshop, mechanic, mine, gas-station, scrapyard |
+| `factory` | factory, industry, industrial, plant, works, mill |
+| `storage` | warehouse, storage, storeroom, cellar, basement, vault, attic, dock, port, harbour, harbor |
+| `gym` | arena, stadium, sports, gym, dojo, court |
+| `theatre` | theatre, theater, cinema, playhouse, stage, auditorium |
+| `chapel` | temple, church, shrine, chapel, cathedral, mosque, synagogue |
+| `station` | station, bus-station, train-station, depot, terminal, airport, waiting-room, checkpoint |
+| `hall-of-state` | town-hall, city-hall, government, courthouse, court-room, palace, manor, throne, throne-room, great-hall |
+| `barn` | stable, stables, barn, farmhouse, ranch, greenhouse, nursery |
+| `steps` | stairs, staircase, stairway, stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
+| `door` | door, doorway |
+| `front-door` | front-door, entrance, porch, gate |
+| `window` | window |
+| `wall` | rock, mountain, wall |
+| `path` | path, road, trail, street |
 
 ## Manor House
 

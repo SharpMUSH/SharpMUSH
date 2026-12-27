@@ -963,6 +963,9 @@ public class RoomPlanTests
 		await Assert.That(cuts.Single(cut => cut.Roof!.Chimney is not null).Roof!.Chimney!.Single()).IsEquivalentTo([5, 0, 6, 1, 6, 1, 4, 11]);
 		await Assert.That(set.At(8).Sheet.Cuts.Count(cut => cut.Roof?.Eaves == set.At(8).Side)).IsEqualTo(8);
 		await Assert.That((await TownAsync()).Sheet.Cuts.Any(cut => cut.Roof is not null)).IsFalse().Because("its roof lies on the ground");
+
+		var level = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/roof.png,", "t/roof.png, float: 1,").Replace("roof: roof, ridge: ridge,", "flat: true, roof: roof,"), TileMapFixture.TownPictures);
+		await Assert.That((cuts.Any(cut => cut.Roof!.Flat), level.Sheet.Cuts.Any(cut => cut.Roof is not null), level.Sheet.Cuts.All(cut => cut.Roof is null or { Flat: true }))).IsEqualTo((false, true, true));
 	}
 
 	[Test]
