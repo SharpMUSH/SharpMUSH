@@ -1031,6 +1031,23 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task TwoGroundsWithTheSamePictureShareItOnTheSheetUnlessItsLightDiffers()
+	{
+		var pictures = TileMapFixture.Pictures();
+		pictures["t/house-depth.png"] = TileMapFixture.Png(14, 14, (x, _) => x < 7 ? 0u : 0x090909);
+		const string House = "file: t/house.png, depth: t/house-depth.png";
+		string[] covers = [$"{{ {House} }}", $"{{ {House}, chance: 0.5, stray: 2 }}", $"{{ {House}, light: [[0, -4, 24]] }}"];
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.Set("land", "Land").Replace("{ file: t/house.png, light: [[0, -4, 24]] }", string.Join("\n          - ", covers)));
+		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+
+		var at = set.Sheet.Cuts.Where(cut => cut.Slices is not null).Select(cut => string.Join(' ', cut.Slices!.Single())).ToList();
+
+		await Assert.That(at.Count).IsEqualTo(3);
+		await Assert.That(at[1]).IsEqualTo(at[0]);
+		await Assert.That(at[2]).IsNotEqualTo(at[0]).Because("the light of a lamp is part of the picture on the sheet");
+	}
+
+	[Test]
 	public async Task AFloatingIslandHasGroundBehindItsHousesAndItsLowestPixelAboveItsPlace()
 	{
 		// An island with flat ground, each row one pixel further back, a post in front of the middle, and a point of rock below, five pixels back.

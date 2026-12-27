@@ -4271,6 +4271,42 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	[Arguments(false, "32", "16")]
+	[Arguments(true, "64", "64")]
+	public async Task PicturesTooLargeForTheBrowserAreReadAtHalfTheSizeFromThenOn(bool ownSet, string above, string aboveNearer)
+	{
+		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		Arrange();
+		_api.WildsTiles = Tiles("land/overworld") with { LevelSets = ownSet ? [new(1, "land/harbour")] : [] };
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForState(() => drawing.Invocations["pictures"].Count == 2, TimeSpan.FromSeconds(5));
+
+		await CallAsync("Detail", 64);
+		await Assert.That(Sizes()).IsEquivalentTo(["64", "64"]);
+		await CallAsync("TooLarge", 0);
+		await Assert.That(Sizes()).IsEquivalentTo(["32", above]);
+		var asked = _api.PicturesAsked.Count;
+		await CallAsync("TooLarge", 0);
+		await CallAsync("Detail", 128);
+
+		await Assert.That(Sizes()).IsEquivalentTo(["16", aboveNearer]).Because("the browser said it again, and coming nearer does not ask for more than it can hold; another tile set keeps its size");
+		await Assert.That(_api.PicturesAsked.Count).IsEqualTo(asked + 4);
+
+		List<string> Sizes() => [.. _api.PicturesAsked.TakeLast(2).Select(query => System.Web.HttpUtility.ParseQueryString(query)["detail"]!)];
+
+		// The view comes from the plugin's own assembly, so it is called as the browser calls it: by name.
+		Task CallAsync(string name, int value) => cut.InvokeAsync(() =>
+		{
+			var reference = JSInterop.Invocations["open"].Single().Arguments.Single(argument => argument?.GetType().Name.StartsWith("DotNetObjectReference", StringComparison.Ordinal) == true)!;
+			var view = reference.GetType().GetProperty("Value")!.GetValue(reference)!;
+			return (Task)view.GetType().GetMethod(name)!.Invoke(view, [value])!;
+		});
+	}
+
+	[Test]
 	public async Task WhatIsChosenInAViewIsChosenOnThePage()
 	{
 		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
