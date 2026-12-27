@@ -12,6 +12,10 @@ public sealed partial class TileSet
 	internal bool IsPiece(Cover cover) => Grounds.Zip(Spec.Grounds).Any(ground => ground.Second.Wall is not null && ground.First.Cover.Contains(cover))
 		|| Loans.Any(loan => loan.Wall is not null && loan.Covers.Contains(cover));
 
+	/// <summary>Whether a picture is a door or a window of an indoor set, which lies on the face of a wall.</summary>
+	internal bool Hangs(Cover cover) => Spec.Rooms is { Indoors: true } rooms && PictureOf(cover) is { } name
+		&& (name == rooms.Door || name == rooms.SideDoor || name == rooms.FrontDoor || rooms.Windows.Contains(name));
+
 	/// <summary>A place's part in a wall.</summary>
 	/// <param name="Family">Names the wall: places with the same one join.</param>
 	/// <param name="Ground">The ground that has the pictures of the wall.</param>

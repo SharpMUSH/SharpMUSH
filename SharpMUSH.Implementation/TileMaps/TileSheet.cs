@@ -79,13 +79,14 @@ public sealed class TileSheet
 	/// <param name="wall">The face of the walls between rooms, for a set that has one.</param>
 	/// <param name="piece">Whether a picture is a piece of a wall whose places join.</param>
 	/// <param name="roofs">The pictures that are drawn as solid buildings. Each is on the sheet in one piece.</param>
+	/// <param name="hangs">Whether a picture lies on the face of a wall between rooms. As a solid it would be inside the wall.</param>
 	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, TileSet.Art? wall = null, Func<TileSet.Cover, bool>? piece = null,
-		IReadOnlyDictionary<TileSet.Cover, TileSet.Roofed>? roofs = null)
+		IReadOnlyDictionary<TileSet.Cover, TileSet.Roofed>? roofs = null, Func<TileSet.Cover, bool>? hangs = null)
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
 		var solids = _covers.Select(cover => Enumerable.Range(0, cover.Spec.Variants)
-			.Select(variant => roofs?.ContainsKey(cover) == true || piece?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant)).ToList()).ToList();
+			.Select(variant => roofs?.ContainsKey(cover) == true || piece?.Invoke(cover) == true || hangs?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant)).ToList()).ToList();
 		var sides = solids.Select((all, number) => all.Select(solid => solid is null ? null : new { Side = Part(number, solid.Side(shade)), Rear = Part(number, solid.Rear(shade)) }).ToList()).ToList();
 		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet. A solid building has its own.
 		var shared = new Dictionary<TileSet.Cover, Cut>(SamePicture.Comparer);

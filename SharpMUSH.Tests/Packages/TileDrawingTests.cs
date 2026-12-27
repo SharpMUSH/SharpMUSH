@@ -1080,6 +1080,19 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ADoorOnAWallIsNotSolidInASetWhoseFurnitureIs()
+	{
+		var yaml = TileMapFixture.HouseSet(4).Replace("t/door.png }", "t/door.png, depth: 0.375 }").Replace("t/bed.png }", "t/bed.png, depth: 0.375 }").Replace("\n    ground:", "\n    solid: true\n    ground:");
+		var set = await TileMapFixture.CompiledAsync(yaml, [.. TileMapFixture.HousePictures().Select(picture => (picture.Key, picture.Value))]);
+
+		await Assert.That(Cut("bed").Solid).IsNotNull();
+		await Assert.That(Cut("door").Solid).IsNull().Because("a solid door would be inside the wall");
+		await Assert.That(Cut("door").Slices!.Single()).IsNotEmpty();
+
+		MapCutDto Cut(string picture) => set.Sheet.Cuts[set.Covers.ToList().FindIndex(cover => TileSet.PictureOf(cover) == picture)];
+	}
+
+	[Test]
 	public async Task ADepthPictureGivesTheDepthOfEachPixel()
 	{
 		// The left half is a wall at the front. The right half is a wall nine pixels back.
