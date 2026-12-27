@@ -2,7 +2,7 @@
 
 # Fantasy Tiles
 
-Pixel art lands, streets with houses to step into, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps. It comes with the World map package.
+Pixel art lands, streets with houses to step into, caverns and dungeons, a painted land, a walled city, a blossom valley, islands in the void and cities in the sky, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -144,6 +144,65 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+
+## Walled City
+
+A city inside its wall, close enough that each place is a row of houses, a market, a fountain or a street.
+
+![A city inside its wall, close enough that each place is a row of houses, a market, a fountain or a street.](shots/walled-city.webp)
+
+Paint `houses` in blocks. Neighbouring places join into rows, with roofs that go on round the corners. Leave `flowers` or `garden` inside a block for a courtyard.
+
+Palettes: Autumn, Winter, Night.
+
+For a sky effect: Gulls, Crows, Dragon, Falling leaves.
+
+On a map of rooms: rooms are street corners joined by cobbled streets, with rows of houses along them. A `gatehouse` room puts a wall around the town.
+
+| Drawn as | Terrain types |
+|---|---|
+| `water` | water, river, lake, sea, ocean |
+| `sand` | beach, sand, shore, desert |
+| `grass` | field, grass, plains, plain, grassland, meadow |
+| `hills` | hills, hill, highland |
+| `forest` | forest, wood, woods, jungle |
+| `rock` | mountain, mountains, peak, rock |
+| `cliffs` | cliff, cliffs, plateau, mesa |
+| `paving` | city, street, plaza, square, paving |
+| `village` | houses, house, home, residence, village, town, hamlet, settlement |
+| `cottages` | cottage, cottages |
+| `flowers` | flowers, flowerbed, wildflowers, heath |
+| `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `inn` | inn, tavern, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `library` | library, archive, study |
+| `hall` | hall, palace, town-hall, manor |
+| `barracks` | barracks, guard, garrison |
+| `tower` | tower, spire |
+| `stable` | stable, stables |
+| `prison` | prison, jail |
+| `castle` | castle, fort, fortress, keep |
+| `temple` | temple, church, shrine, chapel |
+| `market` | market, marketplace, bazaar, stall, stalls |
+| `fountain` | fountain |
+| `well` | well |
+| `statue` | statue, monument |
+| `lamp` | lamp, lamppost, streetlight |
+| `garden` | garden, gardens, park |
+| `house-north` | house-north |
+| `house-east` | house-east |
+| `house-west` | house-west |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
+| `road` | road, path, trail |
+| `street` | road, path, trail |
+| `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 
 ## Cavern
 

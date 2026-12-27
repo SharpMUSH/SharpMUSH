@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-modern
 title: Modern Tiles
-version: 1.16.0
+version: 1.17.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -138,6 +138,8 @@ tile_maps:
           gate: { file: tiles/city/town-wall-gate.png, depth: tiles/city/town-wall-gate-depth.png }
           hex: { file: tiles/city/town-wall-hex.png, depth: tiles/city/town-wall-hex-depth.png }
           pointy: { file: tiles/city/town-wall-pointy.png, depth: tiles/city/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/city/town-wall-diagonal.png, depth: tiles/city/town-wall-diagonal-depth.png }
+          water: { file: tiles/city/town-wall-water.png, depth: tiles/city/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }

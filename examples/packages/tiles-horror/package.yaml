@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.16.0
+version: 1.17.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -126,6 +126,8 @@ tile_maps:
           gate: { file: tiles/gothic/town-wall-gate.png, depth: tiles/gothic/town-wall-gate-depth.png }
           hex: { file: tiles/gothic/town-wall-hex.png, depth: tiles/gothic/town-wall-hex-depth.png }
           pointy: { file: tiles/gothic/town-wall-pointy.png, depth: tiles/gothic/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/gothic/town-wall-diagonal.png, depth: tiles/gothic/town-wall-diagonal-depth.png }
+          water: { file: tiles/gothic/town-wall-water.png, depth: tiles/gothic/town-wall-water-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/gothic/steps-up.png, shadow: cast, depth: tiles/gothic/steps-up-depth.png } ] }
@@ -261,6 +263,8 @@ tile_maps:
           gate: { file: tiles/storm-sky/town-wall-gate.png, depth: tiles/storm-sky/town-wall-gate-depth.png }
           hex: { file: tiles/storm-sky/town-wall-hex.png, depth: tiles/storm-sky/town-wall-hex-depth.png }
           pointy: { file: tiles/storm-sky/town-wall-pointy.png, depth: tiles/storm-sky/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/storm-sky/town-wall-diagonal.png, depth: tiles/storm-sky/town-wall-diagonal-depth.png }
+          water: { file: tiles/storm-sky/town-wall-water.png, depth: tiles/storm-sky/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }

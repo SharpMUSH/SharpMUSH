@@ -13,6 +13,7 @@
     {"id": "standard-landmarks", "heading": "Standard landmarks", "lookup": "world standard landmarks", "aliases": ["landmark types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
+    {"id": "wall-shapes", "heading": "Shapes of town walls", "lookup": "world tile wall shapes", "aliases": ["diagonal walls", "water gate"]},
     {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
     {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
     {"id": "high-ground-roads", "heading": "Roads on hills", "lookup": "world tile heights roads", "aliases": ["world slopes", "world ramps"]},
@@ -61,17 +62,16 @@ A tile set draws the World map as pictures, for a painted map or one of rooms. C
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-- [world tile list], [world tiles example]: the sets, and an island
-- [world tile heights], [world tile scale]: hills, and how close up
-- [world tile heights example], [world tile heights roads]: a hill, its road
-- [world tile bridges], [world tile types]: roads, and terrain
-- [world standard types], [world standard landmarks]: types to use
-- [world tiles rooms], [world tile buildings]: rooms, and houses
-- [world towns], [world town kinds]: towns
-- [world tile inner maps], [world tile sets]: maps in maps, sets
+- [world tile list], [world tile sets], [world tile heights]
+- [world tile scale], [world tile inner maps]: scale, maps in maps
+- [world tiles example], [world tile heights example]: an island, a hill
+- [world tile heights roads], [world tile bridges]: roads and bridges
+- [world tile types], [world standard types], [world tile items]
+- [world standard landmarks], [world town kinds]: buildings
+- [world tiles rooms], [world tile buildings], [world towns]: houses
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
 - [world tiles stairs], [world tiles floors], [world tiles levels]: floors
-- [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
+- [world tile walls], [world tile wall shapes], [world tile gatehouse]
 - [world own pictures], [world picture shapes]: your own
 - [world palettes], [world own palettes], [world light]: colours
 - [world tiles 3d], [world tile effects], [world tile light]: views
@@ -81,7 +81,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 
 ## Sets that come with the map
 
-- `tiles-fantasy`: `overworld`, `land` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`, `oak-and-thatch`, `oak-and-thatch-rooms`
+- `tiles-fantasy`: `overworld`, `land` (smooth), `walled-city` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`, `oak-and-thatch`, `oak-and-thatch-rooms`
 - `tiles-modern`: `long-highway`, `city`, `manor-house`, `skyline`
 - `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`, `cloud-colony`
 - `tiles-horror`: `gothic`, `storm-sky`
@@ -212,9 +212,30 @@ Painted 1 place as wall-tower.
 
 A gate is at most two places wide. A wider road leaves a gap in the wall. A road beside a wall has no gate.
 
+The wall can also run diagonally and open for a river: see [world tile wall shapes].
+
 All the sets for land and towns in [world tile list] draw such walls, except `long-highway`, `skyline` and `oak-and-thatch`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
 
 On a map of rooms, see [world tile gatehouse].
+
+## Shapes of town walls
+
+A wall need not be a square. Paint its places from corner to corner and it runs diagonally:
+
+```sharp
+> @world/paint/rows Isle/7,12=w:wall c:city|2.4w/.w4cw/w6cw/w6cw/.w4cw/2.4w
+```
+
+Output: `Painted 36 places.`
+
+- Leave the steps between them empty. A wall that fills them goes around each one.
+- In Edit map, drag the brush at a slant.
+- A road through a diagonal wall has a gate too.
+- Water up to three places wide runs through the wall by a water gate. Wider water leaves a gap, and so does any water on a hex map. Paint the wall first and the river after it.
+
+On a map of rooms the wall runs diagonally where the rooms at the edge of the town go up or down in steps. Rooms of water at the edge are outside it, and the wall is open there.
+
+See also: [world tile gatehouse], [world tile rivers]
 
 ## Walled towns
 
@@ -229,6 +250,8 @@ Output: `East Gate/ENVIRONMENT - Set.`
 The town then has a wall around it, with a gate at that room and wherever another street leaves the town. Several rooms may be gates. Without one, a town has no wall.
 
 In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
+
+In `tiles-fantasy/walled-city`, rows of joined houses line the streets of the town, with or without a wall.
 
 The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and `manor-house`, `wall` is the wall between rooms.
 
@@ -282,7 +305,7 @@ On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set 
 
 - An exit named for its direction, such as `North` or `East;e`, is drawn as a street or a corridor. Other exits stay lines over the picture.
 - A room is drawn as its terrain with its landmark on it: see [world standard types]. A building stands beside the street, on the town's paving unless the room names a terrain. A landmark in `` ENVIRONMENT `` is drawn too, on the ground the set has for it.
-- A room with neither, or with words that are not standard ones and that the set does not list, is a plain street corner or an empty room.
+- A room with neither, or with words the set does not list, is a plain street corner or an empty room.
 - The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
 - A town with a gate has a wall around it: see [world tile gatehouse].
 

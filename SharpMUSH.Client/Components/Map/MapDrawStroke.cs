@@ -10,7 +10,8 @@ namespace SharpMUSH.Client.Components.Map;
 /// <param name="size">How many places wide a brush is.</param>
 /// <param name="spots">On a map of joined places, where its places are; null elsewhere.</param>
 /// <param name="apart">How many cells apart the places added there are.</param>
-public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shape, double x, double y, int size = 1, MapWallGround? ground = null, IReadOnlySet<(int X, int Y)>? spots = null, int apart = 1)
+/// <param name="slanting">Whether a brush one place wide goes straight from corner to corner in a slanting drag, as a wall does, and does not fill the steps.</param>
+public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shape, double x, double y, int size = 1, MapWallGround? ground = null, IReadOnlySet<(int X, int Y)>? spots = null, int apart = 1, bool slanting = false)
 {
 	/// <summary>The most places one drag takes in, as <c>@world/paint</c> allows far more than a browser draws at once.</summary>
 	public const int MostPlaces = 20000;
@@ -23,6 +24,12 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 
 	/// <summary>How near its edge a path must come into a cell to take it, as a part of the cell: passing over a corner takes no cell beside it.</summary>
 	private const double Rim = 0.2;
+
+	/// <summary>How near its middle a slanting drag must come to a cell, as a part of the cell, to turn there.</summary>
+	private const double Near = 0.3;
+
+	/// <summary>How near the drag has come to the middle of the last cell, as a part of the cell.</summary>
+	private double _nearest;
 
 	private readonly List<(int X, int Y)> _path = [layout.PlaceAt(x, y)];
 	private readonly List<string> _rooms = RoomAt(layout, level, x, y) is { } room ? [room] : [];
@@ -51,6 +58,7 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 			var (atX, atY) = (fromX + (toX - fromX) * i / steps, fromY + (toY - fromY) * i / steps);
 			if (spots is not null) PassSpot(atX, atY);
 			else if (shape == MapDrawShape.Connect) Pass(atX, atY);
+			else if (shape == MapDrawShape.Brush && slanting && size == 1 && !layout.IsHex) Slant(atX, atY);
 			else if (shape == MapDrawShape.Brush) Take(layout.PlaceAt(atX, atY));
 			else Follow(atX, atY);
 		}
@@ -91,6 +99,23 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 	private void Take((int X, int Y) place)
 	{
 		if (_path[^1] != place && _path.Count < MostPlaces) _path.Add(place);
+	}
+
+	/// <summary>Adds the cell at a point of the drag. The cell before it goes when the drag only passed a corner of it on the way to a cell diagonal to the one before that.</summary>
+	private void Slant(double atX, double atY)
+	{
+		var cell = layout.PlaceAt(atX, atY);
+		var (inX, inY) = (atX / MapLayout.Cell - Math.Floor(atX / MapLayout.Cell) - 0.5, atY / MapLayout.Cell - Math.Floor(atY / MapLayout.Cell) - 0.5);
+		var near = Math.Sqrt(inX * inX + inY * inY);
+		if (_path[^1] == cell)
+		{
+			_nearest = Math.Min(_nearest, near);
+			return;
+		}
+
+		if (_path.Count > 1 && _nearest > Near && Math.Abs(cell.X - _path[^2].X) == 1 && Math.Abs(cell.Y - _path[^2].Y) == 1) _path.RemoveAt(_path.Count - 1);
+		Take(cell);
+		if (_path[^1] == cell) _nearest = near;
 	}
 
 	/// <summary>Adds the cell at a point of the drag to a path of cells, and those between when it does not touch the last. Going back over the last cell takes it away.</summary>
