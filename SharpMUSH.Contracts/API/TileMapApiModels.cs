@@ -33,6 +33,9 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 	/// <summary>Whether it is made for a genre or subgenre the game says it is, in its MSSP report.</summary>
 	public bool SuitsGame { get; init; }
 
+	/// <summary>The genres it is made for, the ones that fit best first.</summary>
+	public IReadOnlyList<string> Genres { get; init; } = [];
+
 	/// <summary>
 	/// Where the game serves the pictures of <see cref="Grounds"/>: squares of <see cref="TileGroundDto.PictureSide"/> pixels side
 	/// by side, one for each ground in the same order.

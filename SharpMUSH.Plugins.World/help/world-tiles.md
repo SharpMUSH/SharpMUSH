@@ -10,6 +10,7 @@
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
+    {"id": "standard-landmarks", "heading": "Standard landmarks", "lookup": "world standard landmarks", "aliases": ["landmark types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
     {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
@@ -23,6 +24,7 @@
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
     {"id": "towns", "heading": "Making towns and buildings", "lookup": "world towns", "aliases": ["world buildings", "make a town"]},
+    {"id": "town-kinds", "heading": "Kinds of town", "lookup": "world town kinds", "aliases": ["special buildings"]},
     {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
     {"id": "floors", "heading": "Floors", "lookup": "world tiles floors", "aliases": ["world floors"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
@@ -57,19 +59,20 @@ A tile set draws the World map as pictures, for a painted map or one of rooms. C
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-- [world tile list]: the sets that come with the map
+- [world tile list], [world tile sets]: the sets, and making one
 - [world tiles example], [world tile heights example]: an island, a hill
 - [world tile heights], [world tile heights roads]: hills and slopes
 - [world tile bridges], [world tile scale]: roads, and scale
-- [world tile types], [world standard types]: which picture a type gets
+- [world tile types], [world standard types]: terrain
+- [world standard landmarks], [world town kinds]: buildings
 - [world tiles rooms], [world tile buildings], [world towns]: towns, houses
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
-- [world tiles stairs], [world tiles floors], [world tiles levels]: floors, and a set for each
+- [world tiles stairs], [world tiles floors]: stairs and floors
 - [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
-- [world own pictures], [world tile sets]: pictures and sets of your own
+- [world own pictures], [world tiles levels]: your own, and a set per level
 - [world palettes], [world own palettes], [world light]: colours
-- [world tiles 3d], [world tile effects]: the 3D view, torches, birds
-- [world fog], [world weather], [world sky], [world tile light]: each one
+- [world tiles 3d], [world tile effects], [world tile light]: views
+- [world fog], [world weather], [world sky]: the air
 - [world tile night], [world tile time], [world tile edge]: night, edges
 
 ## Sets that come with the map
@@ -111,7 +114,7 @@ Paint the lowest ground first and the rest over it. The set draws the coast, the
 
 ## Terrain types
 
-Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `reactor` or `torii`. Most outdoor sets also draw `flowers` and `bushes`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
+Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `lift` or `torii`. Most outdoor sets also draw `flowers` and `bushes`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
 
 ```sharp
 > @world/paint Isle/16,4:18,6=orchard
@@ -142,11 +145,19 @@ Frost Gate/MAP`LANDMARK - Set.
 These are the standard words, those the MUD client MudForge draws and a few more. All tile sets know them:
 
 - Terrain: `field farmland forest jungle swamp hills mountain rock beach desert wasteland tundra ice lava water cave underground crystal ruins air city town inside corridor`
-- Landmark: `home building shop inn smithy temple library hall castle barracks tower stable harbour kitchen bedroom bath cellar prison`
+- Landmark: `home inn temple castle school hospital factory spaceport kitchen` and many more, see [world standard landmarks]
 
 Other words for these work too, such as `grass` for `field`, `snow` for `tundra` and `tavern` for `inn`. Edit map lists them beside each type.
 
 A set with no picture for a word uses the nearest it has: a `smithy` is drawn as a `shop`, and `tundra` as `rock`. When it has nothing near a landmark, it draws the terrain alone. Edit map says so in the list, as `Drawn as shop` or `No picture in Overworld`.
+
+## Standard landmarks
+
+All tile sets know these words for `` MAP`LANDMARK ``, see [world standard types]:
+
+- A building of a town: `home building shop inn smithy temple library hall castle barracks tower stable harbour school theatre arena graveyard healer mill camp outpost`
+- A modern or future building: `hospital police fire-station office restaurant nightclub museum factory warehouse garage station airport spaceport laboratory greenhouse bunker scrapyard antenna`
+- A room indoors: `kitchen bedroom bath cellar prison storage armoury dining lounge classroom ward stage control reactor airlock`
 
 ## Bridges, roads and rivers
 
@@ -398,7 +409,7 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 
 1. Pick Choose the area and settings, and choose Town or Building.
 2. Pick Draw the area on the map and drag over it, or type its position and size.
-3. For a town, choose the shape of its streets, their names, its special buildings, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
+3. For a town, choose a kind of town, see [world town kinds]. Then change what you like: the shape and names of its streets, its special buildings, what stands on its square, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
 4. Pick Make the town or Make the building. The rooms show on the map. When you change the area or a setting, they are made again.
 5. Pick Review and apply. The rooms are dug when you apply.
 
@@ -406,6 +417,26 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 - Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
 - Another seed gives other streets and buildings with the same settings.
 - An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200, and a cellar counts as a floor.
+
+## Kinds of town
+
+A kind of town sets the shape and names of the streets, the special buildings, the shops and the homes. The form starts with one that suits the map's tile set, such as Space colony for `tiles-scifi/frontier`. Street names you typed yourself stay.
+
+- Older: Market town, Farming village, Port, Mining town, Garrison town, University town, Haunted village
+- Modern: Modern town, City centre, Industrial district, Military base, Expedition camp
+- Future: Wasteland settlement, Neon district, Space colony
+
+A special building is any landmark: one of the [world standard landmarks], one the tile set has a picture for, or a word of your own. Pick Add a building and choose or type it. Add it twice to build two. Click a building in the list to remove it.
+
+Each building looks for the place that suits it:
+
+- Offices and the town hall are on the square; castles and airports are at the edge.
+- A harbour, a mill or a factory stands beside water if there is any.
+- Inns, stables and garages are near where a street comes into the town.
+- Temples, theatres and stations stand at the end of a street.
+- A smithy is near a stable; a hospital is away from a factory.
+- Homes stand together, near the square and away from factories and airports.
+- A word of your own goes about halfway between the square and the edge.
 
 ## Stairs
 

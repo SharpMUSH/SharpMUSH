@@ -199,6 +199,16 @@ public class BundledPackagesTests
 		}
 	}
 
+	/// <summary>
+	/// Whether a special building gets the picture of the town's houses, or only ground such as a paved lot. A camp may look like houses,
+	/// since people live there, and a harbour may be water.
+	/// </summary>
+	private static bool AsPlainTown(PackageTileMapSpec set, string building) =>
+		StandardTypes.DrawnAs(building, word => Ground(set, word) is not null) is { } drawn && building != "harbour"
+		&& (TileCategories.IsTerrain(Ground(set, drawn)?.Category ?? "") || building != "camp" && StandardTypes.Of(drawn)?.Name is "town" or "city" or "building" or "inside");
+
+	private static TileGroundSpec? Ground(PackageTileMapSpec set, string word) => set.Grounds.FirstOrDefault(ground => ground.Types.Contains(word));
+
 	private bool IsTileMap(string packageId)
 		=> _manifests.ParseManifest(BundledPackages.ManifestYaml(packageId)) is ParsedPackageManifest { Manifest.Kind: PackageKind.TileMap };
 
@@ -230,6 +240,9 @@ public class BundledPackagesTests
 				if (set.Rooms is { Indoors: false } rooms)
 					await Assert.That(set.Grounds.Where(ground => ground.Category == "homes").Select(ground => ground.Id).Except(rooms.Buildings)).IsEmpty()
 						.Because($"{descriptor.PackageId}/{set.Id} must list its homes under `buildings`, or they stand in the middle of the street, off the paving");
+				if (set.Grounds.Any(ground => ground.Category == "homes"))
+					await Assert.That(TownKinds.All.SelectMany(kind => kind.Buildings).Distinct().Where(building => AsPlainTown(set, building))).IsEmpty()
+						.Because($"{descriptor.PackageId}/{set.Id} would draw these special buildings as ordinary houses");
 				genres.UnionWith(set.Genres);
 				await Assert.That(set.Grounds.Where(ground => ground.Category is null).Select(ground => ground.Id)).IsEmpty().Because($"every ground of {descriptor.PackageId}/{set.Id} names its category");
 				await Assert.That(PicturesWithoutCategory(set)).IsEmpty().Because($"every picture of {descriptor.PackageId}/{set.Id} has a category");
