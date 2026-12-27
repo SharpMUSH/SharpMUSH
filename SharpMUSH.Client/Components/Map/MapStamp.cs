@@ -30,7 +30,11 @@ public sealed record MapStampRoom(double X, double Y, int Width, int Height, Map
 /// <summary>An exit between two copied rooms, or a way between two copied places, by their positions in the list.</summary>
 /// <param name="Names">Its names, <c>;</c> between them.</param>
 /// <param name="State">For a way between places: null when it is open, else one of <see cref="MapWallKinds"/>.</param>
-public sealed record MapStampWay(int From, int To, string Names, string? State = null, string? Reason = null);
+public sealed record MapStampWay(int From, int To, string Names, string? State = null, string? Reason = null)
+{
+	/// <summary>The kind of street a tile set draws the exit as, such as an alley; null for the ordinary one.</summary>
+	public string? Street { get; init; }
+}
 
 /// <summary>What the builder copied on a map: places of a world map, or rooms. It never changes: a turn makes another.</summary>
 /// <param name="Kind">The kind of map it can be pasted on: one of <see cref="MapSpaces"/>, <see cref="RoomGrid"/> or <see cref="Picture"/>.</param>
@@ -131,7 +135,7 @@ public sealed record MapStamp(string Kind, string Map)
 		{
 			Rooms = copied,
 			Ways = [.. layout.Map.Exits.Where(exit => exit.Destination is { } to && index.ContainsKey(exit.Source) && index.ContainsKey(to))
-				.Select(exit => new MapStampWay(index[exit.Source], index[exit.Destination!], string.Join(';', [exit.Name, .. exit.Aliases])))],
+				.Select(exit => new MapStampWay(index[exit.Source], index[exit.Destination!], string.Join(';', [exit.Name, .. exit.Aliases])) { Street = exit.Environment })],
 		}.Centred();
 	}
 

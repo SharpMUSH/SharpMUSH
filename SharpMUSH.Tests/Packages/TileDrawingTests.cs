@@ -1010,6 +1010,21 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	[Arguments(1, 0)]
+	[Arguments(2, 1)]
+	public async Task ARoundTableEndsWhereItsTopDoesAndARoundTowerIsAsDeepBehindItsMiddle(int rows, int behind)
+	{
+		// Its front curves back to both sides. The top of a table goes back a pixel with every row, and the roof of a tower one with every two.
+		static int Front(int x) => Math.Abs(2 * x - 13) / 2;
+		static int Foot(int x) => 13 - Front(x);
+		var deepest = 13 / rows;
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, y) => (uint)Math.Min(deepest, Front(x) + Math.Max(0, Foot(x) - y) / rows) * 0x010101),
+			TileMapFixture.Png(14, 14, (x, y) => y <= Foot(x) ? TileMapFixture.House : null));
+
+		await Assert.That(Solid(set)!.Ends.Chunk(4).Single()[3]).IsEqualTo(behind);
+	}
+
+	[Test]
 	[Arguments(1, false)]
 	[Arguments(4, true)]
 	public async Task WhatStandsFarAboveARoofIsAChimneyAndItsRoundedEdgeIsNot(int rows, bool chimney)
