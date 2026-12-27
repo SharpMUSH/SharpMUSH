@@ -162,6 +162,8 @@ public partial class PackageManifestService
 				grounds.Add(Ground(ground, at, grounds));
 			}
 
+			if (grounds.Count > 0 && grounds.All(ground => ground.Wall is not null)) Error($"{path}.ground", "A set needs a ground with 'tiles' for its walls to stand on.");
+
 			var ways = List(entry, "ways", $"{path}.ways", KnownTileWayKeys, MaxTileGrounds).Select(way => Way(way.Entry, way.Path, grounds)).ToList();
 			Meetings(grounds, ways, path);
 			var palettes = List(entry, "palettes", $"{path}.palettes", KnownTilePaletteKeys, MaxTilePalettes)
@@ -322,6 +324,7 @@ public partial class PackageManifestService
 				if (Text(entry, "wall")?.ToLowerInvariant() is not { } id) return null;
 				if (layout == "indoors") Error($"{path}.wall", "'wall' is only for 'layout: streets'.");
 				else if (grounds.FirstOrDefault(ground => ground.Id == id) is not { Wall.Of: null }) Error($"{path}.wall", $"'{id}' is not a ground of this set with a 'wall' of its own.");
+				else if (grounds.First(ground => ground.Id == id).Types.Count == 0) Error($"{path}.wall", $"'{id}' needs 'types' to stand around a town.");
 				return id;
 			}
 

@@ -70,8 +70,6 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate, gate |
 | `wall-tower` | wall-tower, turret, watchtower |
-| `road` | road, street, highway, avenue, path |
-| `road-bridge` | road, street, highway, avenue, path |
 | `tower-north` | tower-north |
 | `shop-north` | shop-north |
 | `road` | road, street, highway, path |

@@ -192,8 +192,6 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate, gate |
 | `wall-tower` | wall-tower, turret, watchtower |
-| `road` | road, street, highway, avenue, path, trail |
-| `bridge` | road, street, highway, avenue, path, trail |
 | `tower-north` | tower-north |
 | `slum-north` | slum-north |
 | `bar-north` | bar-north |

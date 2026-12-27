@@ -195,7 +195,7 @@ public abstract partial class TileDrawing
 		if (code < 0) return -1;
 		if (_half > 0 && IsDoor(x, y) && (IsBuilt(x - 1, y) || IsBuilt(x + 1, y))) return _wall;
 		if (_grid.Under.TryGetValue((x, y), out var named) && named < _set.Grounds.Count && !_set.IsOwnGround(code)) return _set.Grounds[named].Layer;
-		if (code < _set.Grounds.Count) return _set.Grounds[code].Anywhere ? UnderWay(x, y, _set.Open) : _set.Grounds[code].Layer;
+		if (code < _set.Grounds.Count) return _set.Grounds[code].Anywhere ? UnderWay(x, y) : _set.Grounds[code].Layer;
 		if (_set.IsWay(code)) return _set.WayKinds[code - _set.Grounds.Count].Select(way => _set.Ways[way].On).FirstOrDefault(on => on >= 0, -1) is >= 0 and var under ? under : UnderWay(x, y);
 		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y);
 	}
@@ -253,7 +253,7 @@ public abstract partial class TileDrawing
 		{
 			var code = _grid[x + steps * dx, y + steps * dy];
 			if (_set.IsWay(code)) continue;
-			return (code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1, steps);
+			return (code >= 0 && code < _set.Grounds.Count && !_set.Grounds[code].Anywhere ? _set.Grounds[code].Layer : -1, steps);
 		}
 
 		return (-1, Broadest);

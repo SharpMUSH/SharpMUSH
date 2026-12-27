@@ -304,8 +304,17 @@ public sealed partial class MapPictureService(
 		}
 	}
 
-	private IReadOnlyList<int> Walls(byte[] contents, Recipe recipe) => recipe.Set.Spec.Rooms is not { Indoors: true } ? []
-		: _walls.GetOrAdd(store.Name(contents), _ => recipe.Walls());
+	/// <summary>The walls in a listed picture.</summary>
+	private IReadOnlyList<int> Walls(byte[] contents, Recipe recipe)
+	{
+		if (recipe.Set.Spec.Rooms is not { Indoors: true }) return [];
+		var name = store.Name(contents);
+		var walls = _walls.GetOrAdd(name, _ => recipe.Walls());
+
+		// Another listing may have made the service forget the picture in the meantime.
+		if (!_recipes.ContainsKey(name)) _walls.TryRemove(name, out _);
+		return walls;
+	}
 
 	/// <summary>Remembers how the picture with these <paramref name="contents"/> is drawn, and gives the address it is served at.</summary>
 	private string List(byte[] contents, Func<byte[]> draw)
