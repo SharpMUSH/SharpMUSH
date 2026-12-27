@@ -7099,6 +7099,12 @@
   <data name="NavMapLevelDown" xml:space="preserve">
     <value>Egy szinttel lejjebb</value>
   </data>
+  <data name="NavMapStairsUp" xml:space="preserve">
+    <value>Fel: {0}</value>
+  </data>
+  <data name="NavMapStairsDown" xml:space="preserve">
+    <value>Le: {0}</value>
+  </data>
   <data name="NavMapGettingThere" xml:space="preserve">
     <value>Odajutás</value>
   </data>

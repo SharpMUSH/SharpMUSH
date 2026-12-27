@@ -18,7 +18,7 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
-A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. A room with an exit to another level gets stairs, except in Star Map. To choose the picture in the game, name it on the room:
 
 ```
 &MAP`TILE here=<ground>
@@ -95,6 +95,8 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 | `porthole` | porthole, window |
 | `wall` | mountain, rock, wall, bulkhead, hull |
 | `strip` | path, road, tube, conduit |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Frontier World
 
@@ -150,6 +152,8 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Neon City
 
@@ -197,6 +201,8 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Cloud Colony
 
@@ -258,6 +264,8 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Light, weather and air
 

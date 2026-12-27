@@ -53,6 +53,27 @@ public class TileDrawingTests
 		from x in Enumerable.Range(0, width)
 		select (uint)set.Palettes[0].Colours[At(sheet, width, height, 0, x, y).Number];
 
+	/// <summary>A floor above the ground ends in the air: its outer wall is drawn over the empty place south of it.</summary>
+	[Test]
+	[Arguments(true)]
+	[Arguments(false)]
+	public async Task TheOuterWallOfAFloorHangsOverTheEmptyPlaceSouthOfIt(bool open)
+	{
+		const int face = 8;
+		var set = await TileMapFixture.WalledAsync(face);
+		var side = set.Side;
+		var lattice = TileLattice.For(MapSpaces.Square, side)!;
+		var grid = TileGrid.Around(set, lattice, 0, 0, side, side * 2) with { Open = open };
+		grid[0, 0] = set.Code("wall");
+		var (cx, cy) = lattice.Centre(0, 0);
+
+		var sheet = TileDrawing.Draw(set, lattice, grid, 0, cx - side / 2, cy - side / 2, side, side * 2);
+
+		await Assert.That(At(sheet, side, side * 2, 0, side / 2, side / 2).Number).IsNotEqualTo((byte)0);
+		await Assert.That(At(sheet, side, side * 2, 0, side / 2, side + face / 2).Number != 0).IsEqualTo(open);
+		await Assert.That(At(sheet, side, side * 2, 0, side / 2, side + face + 2).Number).IsEqualTo((byte)0);
+	}
+
 	[Test]
 	[Arguments(MapSpaces.Square)]
 	[Arguments(MapSpaces.Hex)]

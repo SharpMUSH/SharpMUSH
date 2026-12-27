@@ -11083,6 +11083,12 @@
   <data name="NavMapLevelDown" xml:space="preserve">
     <value>Level down</value>
   </data>
+  <data name="NavMapStairsUp" xml:space="preserve">
+    <value>Up to {0}</value>
+  </data>
+  <data name="NavMapStairsDown" xml:space="preserve">
+    <value>Down to {0}</value>
+  </data>
   <data name="NavMapGettingThere" xml:space="preserve">
     <value>Getting there</value>
   </data>
