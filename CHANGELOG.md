@@ -306,7 +306,11 @@ Two version numbers matter:
 
 ### Fixed
 
+- A World map drawn with a large painted tile set no longer shows black shapes for houses and trees in the 2.5D and 3D
+  views. The sheet that holds their pictures was too tall for many graphics cards.
 - Switching a World map from Flat to 3D right after opening it no longer shows "An unhandled error has occurred".
+- Trees and buildings stay on a World map in 2.5D and 3D when you come close to one drawn with a very large tile set. They
+  went missing in browsers whose graphics card could not hold the set's largest pictures; such a browser gets smaller ones.
 - On World maps drawn with a tile set, a road several places wide that ends at the edge of the map lies on the land beside it.
   It showed a strip of the set's first ground there, such as beach.
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`

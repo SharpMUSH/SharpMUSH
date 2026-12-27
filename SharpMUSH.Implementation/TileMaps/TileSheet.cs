@@ -24,6 +24,9 @@ public sealed class TileSheet
 	/// <summary>The height in pixels at which the sheet is made twice as wide instead. Every browser can load a picture of this size.</summary>
 	private const int Tallest = 2048;
 
+	/// <summary>The height in pixels at which a sheet that is already <see cref="Tallest"/> wide is made twice as wide once more.</summary>
+	private const int TallestWide = 4096;
+
 	/// <summary>
 	/// The number of slices for each tile of depth; the number of pixels each slice shares with the slice in front, so that no gap shows between them;
 	/// and the number of empty pixels around each slice, so that slices do not run into each other when the sheet is drawn smaller.
@@ -46,6 +49,28 @@ public sealed class TileSheet
 		public int Height => Pixels.Height / (Cover?.Spec.Frames ?? 1);
 	}
 
+	/// <summary>A picture's pieces on the sheet: itself, the slices of each of its variants, or both.</summary>
+	private sealed class Cut(Piece? whole, List<List<Piece>>? slices)
+	{
+		public Piece? Whole { get; } = whole;
+		public List<List<Piece>>? Slices { get; } = slices;
+	}
+
+	/// <summary>Two covers whose file, pixels, depth and lamps are the same, wherever each of them stands.</summary>
+	private sealed class SamePicture : IEqualityComparer<TileSet.Cover>
+	{
+		public static readonly SamePicture Comparer = new();
+
+		public bool Equals(TileSet.Cover? one, TileSet.Cover? other) => ReferenceEquals(one, other)
+			|| one is not null && other is not null && (one.Spec.File, one.Width, one.Height, one.Spec.Variants, one.Spec.Frames, one.Spec.Float) == (other.Spec.File, other.Width, other.Height, other.Spec.Variants, other.Spec.Frames, other.Spec.Float)
+				&& one.Spec.Painted.SequenceEqual(other.Spec.Painted) && Same(one.Picture, other.Picture) && Same(one.Back, other.Back);
+
+		public int GetHashCode(TileSet.Cover cover) => HashCode.Combine(cover.Spec.File, cover.Width, cover.Height, cover.Spec.Variants, cover.Spec.Frames);
+
+		private static bool Same(TileSet.Art? one, TileSet.Art? other) =>
+			ReferenceEquals(one, other) || one is not null && other is not null && one.Width == other.Width && one.Pixels.AsSpan().SequenceEqual(other.Pixels);
+	}
+
 	private readonly List<TileSet.Cover> _covers;
 	private readonly List<Piece> _pieces = [];
 	private readonly int _width, _height;
@@ -62,26 +87,37 @@ public sealed class TileSheet
 		var solids = _covers.Select(cover => Enumerable.Range(0, cover.Spec.Variants)
 			.Select(variant => roofs?.ContainsKey(cover) == true || piece?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant)).ToList()).ToList();
 		var sides = solids.Select((all, number) => all.Select(solid => solid is null ? null : new { Side = Part(number, solid.Side(shade)), Rear = Part(number, solid.Rear(shade)) }).ToList()).ToList();
-		var cuts = _covers.Select((cover, number) => (Cover: cover, Slices: cover.Back is null || roofs?.ContainsKey(cover) == true ? null
-			: solids[number].Select((solid, variant) => solid is null ? Slices(cover, variant, thick, shade) : []).ToList())).ToList();
-		var whole = cuts.Select((cut, number) => cut.Slices is null || solids[number].Any(solid => solid is not null) ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
-		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices), .. sides.SelectMany(parts => parts).SelectMany(part => part is null ? (Piece[])[] : [part.Side, part.Rear])];
+		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet. A solid building has its own.
+		var shared = new Dictionary<TileSet.Cover, Cut>(SamePicture.Comparer);
+		var cuts = _covers.Select((cover, number) => (Cover: cover, Cut: roofs?.ContainsKey(cover) == true || solids[number].Any(solid => solid is not null) ? Made(cover, number)
+			: shared.TryGetValue(cover, out var same) ? same : shared[cover] = Made(cover, number))).ToList();
+		var whole = cuts.Select(cut => cut.Cut.Whole).ToList();
+		var once = cuts.Select(cut => cut.Cut).Distinct().ToList();
+		_pieces = [.. once.Select(cut => cut.Whole).OfType<Piece>(), .. once.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices), .. sides.SelectMany(parts => parts).SelectMany(part => part is null ? (Piece[])[] : [part.Side, part.Rear])];
 		var face = wall is null ? null : new Piece(null, 0, 0, wall);
 		if (face is not null) _pieces.Add(face);
 		_width = 256;
 		while (_width < _pieces.Select(piece => piece.Width).DefaultIfEmpty(0).Max()) _width *= 2;
 		while ((_height = Lay(_width)) > Tallest && _width < Tallest) _width *= 2;
+		if (_height > TallestWide && _width == Tallest) _height = Lay(_width *= 2);
 
 		Cuts = [.. cuts.Select((cut, number) => new MapCutDto(whole[number]?.Left ?? 0, whole[number]?.Top ?? 0, cut.Cover.Width, cut.Cover.Height, cut.Cover.Spec.Frames)
 		{
 			Joins = piece?.Invoke(cut.Cover) ?? false,
-			Slices = cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
+			Slices = cut.Cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
 			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
 			Solid = solids[number].All(solid => solid is null) ? null : solids[number].Select((solid, variant) => solid is not null && sides[number][variant] is { } side
 				? new MapSolidCutDto(solid.Surfaces(), solid.Ends, Corner(side.Side), Corner(side.Rear), solid.Tall) : null).ToList(),
 		})];
 		Wall = face is null ? null : new(face.Left, face.Top, face.Width, face.Height, 1);
+
+		Cut Made(TileSet.Cover cover, int number)
+		{
+			var slices = cover.Back is null || roofs?.ContainsKey(cover) == true ? null
+				: solids[number].Select((solid, variant) => solid is null ? Slices(cover, variant, thick, shade) : []).ToList();
+			return new(slices is null || solids[number].Any(solid => solid is not null) ? new Piece(cover, 0, 0, cover.Picture) : null, slices);
+		}
 
 		Piece Part(int number, TileSet.Art art) => new(_covers[number], 0, 0, art) { Lit = false };
 

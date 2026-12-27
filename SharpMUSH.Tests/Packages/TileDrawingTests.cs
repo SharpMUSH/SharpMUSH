@@ -948,6 +948,19 @@ public class TileDrawingTests
 		await Assert.That(Slices(set.At(8)).Max(slice => slice.Back)).IsEqualTo(6).Because("tiles are drawn at 16 pixels or more, so the depth stops shrinking there");
 	}
 
+	[Test]
+	public async Task ASheetOfManyLargePicturesStaysWithinTheSizeThatGraphicsCardsCanLoad()
+	{
+		var house = (await WithHouseAsync("chance: 1")).Covers.First();
+		var covers = Enumerable.Range(0, 60).Select(_ => house with { Picture = new TileSet.Art(480, 480, new int[480 * 480]) });
+
+		var sheet = new TileSheet(covers, 32, pixel => pixel);
+
+		await Assert.That(sheet.Cuts.Count).IsEqualTo(60);
+		await Assert.That(sheet.Height).IsLessThanOrEqualTo(4096).Because("at 2048 pixels wide it would be 7200 high");
+		await Assert.That(sheet.Cuts.Max(cut => cut.Left + 480)).IsLessThanOrEqualTo(4096);
+	}
+
 	/// <summary>The solid shape of the only picture in the set that has a depth; null when it is slices.</summary>
 	private static MapSolidCutDto? Solid(TileSet set) => set.Sheet.Cuts.Single(cut => cut.Slices is not null).Solid?.Single();
 
@@ -1028,6 +1041,23 @@ public class TileDrawingTests
 		await Assert.That(slices.Select(slice => slice.Back).ToArray()).IsEquivalentTo([0, 9]);
 		await Assert.That(slices.Select(slice => slice.Width).Distinct().Count()).IsEqualTo(1);
 		await Assert.That(slices[1].From - slices[0].From).IsEqualTo(7);
+	}
+
+	[Test]
+	public async Task TwoGroundsWithTheSamePictureShareItOnTheSheetUnlessItsLightDiffers()
+	{
+		var pictures = TileMapFixture.Pictures();
+		pictures["t/house-depth.png"] = TileMapFixture.Png(14, 14, (x, _) => x < 7 ? 0u : 0x090909);
+		const string House = "file: t/house.png, depth: t/house-depth.png";
+		string[] covers = [$"{{ {House} }}", $"{{ {House}, chance: 0.5, stray: 2 }}", $"{{ {House}, light: [[0, -4, 24]] }}"];
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.Set("land", "Land").Replace("{ file: t/house.png, light: [[0, -4, 24]] }", string.Join("\n          - ", covers)));
+		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, pictures)).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
+
+		var at = set.Sheet.Cuts.Where(cut => cut.Slices is not null).Select(cut => string.Join(' ', cut.Slices!.Single())).ToList();
+
+		await Assert.That(at.Count).IsEqualTo(3);
+		await Assert.That(at[1]).IsEqualTo(at[0]);
+		await Assert.That(at[2]).IsNotEqualTo(at[0]).Because("the light of a lamp is part of the picture on the sheet");
 	}
 
 	[Test]

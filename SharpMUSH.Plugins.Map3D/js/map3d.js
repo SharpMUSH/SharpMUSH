@@ -227,6 +227,12 @@ class Map3D {
 		const rock = await cliffs;
 		const onto = target(), dyer = onto && this.dyer(given.smooth);
 		if (!dyer) return;
+		// What stands on the ground is one picture, and a set with much of it makes one too large for this browser: the level keeps what it has.
+		if (standing && Math.max(standing.width, standing.height) > this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE)) {
+			for (const one of [standing, sky, rock, ...sheets.map(sheet => sheet.bitmap)]) one?.close();
+			void this.dotnet.invokeMethodAsync('TooLarge', level);
+			return true;
+		}
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing) || (given.cliffs && !rock);
 		const frames = sheet => sheet.width / side * (sheet.height / side);
 		const made = {
