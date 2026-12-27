@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Regija {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Karta unutar ove. Odabir na karti otvara je.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Otvori ovu kartu</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Slika na vanjskoj karti</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Prikaži sliku</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Odaberite kako izgleda izvana. Ako ne odaberete ništa, to je grad.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Pokriva više od jednog mjesta, pa je samo obris dok ne odaberete orijentir ili sliku.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Ništa nije odabrano</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Određuje orijentir</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Razinu više</value>
   </data>

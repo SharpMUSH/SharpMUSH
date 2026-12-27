@@ -141,7 +141,10 @@ public sealed class MapPictureTests : IDisposable
 		public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) =>
 			ValueTask.FromResult<Found<MapSpaceDto>>(new MapSpaceDto(MapSpaces.Square, 0, 0, 69, 69, Upper > 0 ? [-1, 0, 1] : [0]));
 
-		public ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) => ValueTask.FromResult(false);
+		public ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) => ValueTask.FromResult((x, y) == Hidden);
+
+		/// <summary>A place that is hidden from everyone.</summary>
+		public (int X, int Y)? Hidden { get; set; }
 
 		/// <summary>The ground named under the road on place (10, 10); null for no road.</summary>
 		public string? UnderRoad { get; set; }
@@ -188,6 +191,9 @@ public sealed class MapPictureTests : IDisposable
 		public required IAttributeService Attributes { get; init; }
 		public required AnySharpObject Builder { get; init; }
 		public required AnySharpObject Viewer { get; init; }
+
+		/// <summary>The attributes of Harbour, #60, a map inside this one. It is there once this has any.</summary>
+		public required Dictionary<string, string> Harbour { get; init; }
 	}
 
 	private Task<Scene> SceneAsync(params (string Id, string Text)[] palettes) => SceneAsync(palettes, null);
@@ -223,16 +229,18 @@ public sealed class MapPictureTests : IDisposable
 			[WorldMapReader.TilesAttribute] = "small-land/land",
 			[WorldMapReader.PaletteAttribute] = "autumn",
 		};
+		AnySharpObject harbour = objects.CreateThing(60, "Harbour", start, builder);
+		var inner = new Dictionary<string, string>();
 		var mediator = Substitute.For<IMediator>();
-		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromResult<AnyOptionalSharpObject>(map));
-		mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(AsyncEnumerable.Empty<SharpObject>());
+		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(call => ValueTask.FromResult<AnyOptionalSharpObject>(call.Arg<GetObjectNodeQuery>().DBRef.Number == 60 ? harbour : map));
+		mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(_ => (inner.Count == 0 ? [] : new[] { harbour.Object() }).ToAsyncEnumerable());
 		var permissions = Substitute.For<IPermissionService>();
 		permissions.Controls(builder, Arg.Any<AnySharpObject>()).Returns(true);
 		var reality = Substitute.For<IRealityPolicy>();
 		reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Any<DBRef>(), Arg.Any<CancellationToken>()).Returns(true);
 		var attributes = Substitute.For<IAttributeService>();
 		attributes.GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(), IAttributeService.AttributeMode.Read, false)
-			.Returns(call => ValueTask.FromResult<OptionalSharpAttributeOrError>(values.TryGetValue(call.ArgAt<string>(2), out var value)
+			.Returns(call => ValueTask.FromResult<OptionalSharpAttributeOrError>((call.ArgAt<AnySharpObject>(1).Object().DBRef.Number == 60 ? inner : values).TryGetValue(call.ArgAt<string>(2), out var value)
 				? new[] { new SharpAttribute("a", "a", "a", [], null, "a", null!, null!, null!) { Value = MarkupText.Plain(value) } }
 				: new None()));
 		attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), WorldMapReader.PaletteAttribute,
@@ -257,6 +265,7 @@ public sealed class MapPictureTests : IDisposable
 			Assets = assets,
 			Land = land,
 			Pictures = new(tiles, Store(), attributes, brought ?? Catalog([]), new(attributes, new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapSoftcode>.Instance), NullLogger<MapPictureService>.Instance),
+			Harbour = inner,
 			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>(), [land]),
 			Attributes = attributes,
 			Builder = builder,
@@ -279,10 +288,12 @@ public sealed class MapPictureTests : IDisposable
 			rooms[at].Object.Zone = new(_ => Task.FromResult<AnyOptionalSharpObject>(map));
 		}
 
+		AnySharpObject harbour = objects.CreateThing(60, "Harbour", rooms[0], builder);
+		var inner = new Dictionary<string, string>();
 		SharpExit[] exits = [Exit(30, "North", 0, 1), Exit(31, "South", 1, 0), Exit(32, "North", 1, 2), Exit(33, "South", 2, 1)];
 		var mediator = Substitute.For<IMediator>();
-		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(call => ValueTask.FromResult<AnyOptionalSharpObject>(call.Arg<GetObjectNodeQuery>().DBRef.Number is >= 10 and < 15 and var number ? new AnySharpObject(rooms[number - 10]) : map));
-		mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(_ => rooms.Select(room => room.Object).ToAsyncEnumerable());
+		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(call => ValueTask.FromResult<AnyOptionalSharpObject>(call.Arg<GetObjectNodeQuery>().DBRef.Number is >= 10 and < 15 and var number ? new AnySharpObject(rooms[number - 10]) : call.Arg<GetObjectNodeQuery>().DBRef.Number == 60 ? harbour : map));
+		mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(_ => rooms.Select(room => room.Object).Concat(inner.Count == 0 ? [] : [harbour.Object()]).ToAsyncEnumerable());
 		mediator.CreateStream(Arg.Any<GetExitsQuery>(), Arg.Any<CancellationToken>()).Returns(call => (call.Arg<GetExitsQuery>().DBRef switch
 		{
 			DBRef { Number: 10 } => exits[..1],
@@ -292,7 +303,7 @@ public sealed class MapPictureTests : IDisposable
 		}).ToAsyncEnumerable());
 		var attributes = Substitute.For<IAttributeService>();
 		attributes.GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(), IAttributeService.AttributeMode.Read, false)
-			.Returns(call => ValueTask.FromResult<OptionalSharpAttributeOrError>(values.TryGetValue((call.ArgAt<AnySharpObject>(1).Object().DBRef.Number, call.ArgAt<string>(2)), out var value)
+			.Returns(call => ValueTask.FromResult<OptionalSharpAttributeOrError>((call.ArgAt<AnySharpObject>(1).Object().DBRef.Number == 60 ? inner.TryGetValue(call.ArgAt<string>(2), out var value) : values.TryGetValue((call.ArgAt<AnySharpObject>(1).Object().DBRef.Number, call.ArgAt<string>(2)), out value))
 				? new[] { new SharpAttribute("a", "a", "a", [], null, "a", null!, null!, null!) { Value = MarkupText.Plain(value) } }
 				: new None()));
 		attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(), false, Arg.Any<IAttributeService.AttributePatternMode>())
@@ -316,6 +327,7 @@ public sealed class MapPictureTests : IDisposable
 			Assets = assets,
 			Land = new(),
 			Pictures = new(tiles, Store(), attributes, Catalog([]), new(attributes, new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapSoftcode>.Instance), NullLogger<MapPictureService>.Instance),
+			Harbour = inner,
 			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>()),
 			Attributes = attributes,
 			Builder = builder,
@@ -931,6 +943,89 @@ public sealed class MapPictureTests : IDisposable
 		scene.Land.Item = tile;
 
 		await Assert.That((await StandingAsync(scene, scene.Viewer)).Count).IsEqualTo(0);
+	}
+
+	// ── Maps inside the map ─────────────────────────────────────────────────
+
+	/// <summary>Puts the map Harbour on a place, with <paramref name="more"/> attributes as <c>NAME=value</c>.</summary>
+	private static void PutHarbour(Scene scene, int x, int y, params string[] more)
+	{
+		foreach (var (name, value) in new[] { $"{WorldMapReader.KindAttribute}={MapKinds.Coordinates}", $"MAP`COORDS`X={x}", $"MAP`COORDS`Y={y}" }.Concat(more).Select(line => (line[..line.IndexOf('=')], line[(line.IndexOf('=') + 1)..])))
+			scene.Harbour[name] = value;
+	}
+
+	private static async Task<IReadOnlyList<MapRegionPictureDto>> RegionsAsync(Scene scene, AnySharpObject viewer, MapLook look = default) =>
+		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -40, -40, 110, 110), 0, look, true, default)).Expect<MapPicturesDto>().Regions;
+
+	[Test]
+	[Arguments("", 14)]
+	[Arguments("MAP`TILE=painted-land/painted/house", 12)]
+	[Arguments("MAP`TILE=none", 0)]
+	[Arguments("MAP`SIZE`W=3", 0)]
+	[Arguments("MAP`SIZE`W=3;MAP`LANDMARK=village", 14)]
+	public async Task AMapInsideThisOneIsATownUnlessItSaysOtherwise(string attributes, int width)
+	{
+		var scene = await TwoSetsAsync();
+		PutHarbour(scene, 8, 6, attributes.Split(';', StringSplitOptions.RemoveEmptyEntries));
+
+		var pictures = await RegionsAsync(scene, scene.Viewer);
+
+		await Assert.That((await StandingAsync(scene, scene.Viewer)).Width).IsEqualTo(width);
+		await Assert.That(pictures.Select(picture => (picture.Id, picture.Width))).IsEquivalentTo(width == 0 ? [] : new[] { ("#60", width) }).Because("the link that opens it is as wide as its picture");
+	}
+
+	[Test]
+	public async Task ATownThatIsOnThePlaceAlreadyIsTheMapsPicture()
+	{
+		var scene = await SceneAsync();
+		var before = await StandingAsync(scene, scene.Builder);
+		PutHarbour(scene, 60, 60);
+
+		await Assert.That(before.Count).IsEqualTo(1).Because("the builder sees the village");
+		await Assert.That(await StandingAsync(scene, scene.Builder)).IsEqualTo(before);
+		var list = await ListAsync(scene, scene.Builder, apart: true);
+		var (things, region) = (list.Standing!.Things, list.Regions.Single());
+		var house = list.Standing.Cuts[things[0]];
+		await Assert.That((region.Id, region.Left + region.Width / 2, region.Top + region.Height, region.Width, region.Height)).IsEqualTo(("#60", things[2], things[3], house.Width, house.Height))
+			.Because("the link that opens the map lies over the house");
+	}
+
+	[Test]
+	public async Task AMapOnAHiddenPlaceHasNoPicture()
+	{
+		var scene = await SceneAsync();
+		PutHarbour(scene, 8, 6);
+		scene.Land.Hidden = (8, 6);
+
+		await Assert.That(await RegionsAsync(scene, scene.Viewer)).IsEmpty();
+		await Assert.That((await StandingAsync(scene, scene.Viewer)).Count).IsEqualTo(0);
+	}
+
+	[Test]
+	public async Task ABuilderSeesAMapMoveBeforeItIsApplied()
+	{
+		var scene = await SceneAsync();
+		PutHarbour(scene, 8, 6);
+		var stored = (await RegionsAsync(scene, scene.Builder)).Single();
+		var trying = new MapLook(null, null, Rooms: new Dictionary<string, string> { ["#60" + MapRoomKeys.At] = "10,6,0" });
+
+		await Assert.That((await RegionsAsync(scene, scene.Builder, trying)).Single().Left - stored.Left).IsEqualTo(32).Because("a place is 16 pixels wide");
+		await Assert.That((await RegionsAsync(scene, scene.Builder, new(null, null, Rooms: new Dictionary<string, string> { ["#60" + MapRoomKeys.At] = "" })))).IsEmpty();
+	}
+
+	[Test]
+	public async Task AMapInsideATownStandsClearOfItsHousesAndNoneStandsInTheRoomsOfABuilding()
+	{
+		var scene = await TownAsync();
+		PutHarbour(scene, 6, 1);
+		var town = await TownListAsync(scene, apart: true);
+		var indoors = await TownAsync(set: TileMapFixture.RoomsSet(indoors: true));
+		PutHarbour(indoors, 6, 1);
+
+		var region = town.Regions.Single();
+		await Assert.That(region.Id).IsEqualTo("#60");
+		await Assert.That(region.Left + region.Width / 2).IsEqualTo(6 * TileRoomsSpec.Spacing * 16).Because("it stands in the middle of its cell");
+		await Assert.That((await TownListAsync(indoors, apart: true)).Regions).IsEmpty();
 	}
 
 	[Test]

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Client.Components.Map;
 using SharpMUSH.Library.API;
@@ -78,6 +79,26 @@ public class MapPlanTests
 
 		await Assert.That(Commands(plan.Changes[0])).IsEquivalentTo(["&MAP`SIZE`W #10=", "&MAP`SIZE`H #10="]);
 		await Assert.That(plan.Preview().Rooms.Single().Size).IsNull();
+	}
+
+	[Test]
+	public async Task AMapInsideIsMovedAndGivenAPictureAsARoomIs()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])) with { Regions = [new("#60", "Harbour", [2, 0, 0], null) { Editable = true }] });
+
+		plan.Move(new(plan.Preview()), "#60", 3, 1);
+		plan.Size("#60", 2, 2);
+		plan.SetRoomLandmark("#60", "castle");
+
+		await Assert.That(JsonNode.DeepEquals(JsonNode.Parse(plan.RoomTiles()), JsonNode.Parse("{\"#60/landmark\":\"castle\",\"#60/at\":\"3,1,0\",\"#60/size\":\"2,2\"}"))).IsTrue().Because(plan.RoomTiles());
+		var shown = plan.Preview().Regions.Single();
+		await Assert.That((shown.Position![0], shown.Size![0], shown.Landmark)).IsEqualTo((3d, 2d, "castle"));
+		await Assert.That(plan.Changes.SelectMany(Commands)).Contains("&MAP`LANDMARK #60=castle").And.Contains("&MAP`COORDS`X #60=3");
+
+		plan.Move(new(plan.Preview()), "#60", 2, 0);
+		plan.Size("#60", 1, 1);
+		plan.SetRoomLandmark("#60", "");
+		await Assert.That(plan.RoomTiles()).IsEqualTo("");
 	}
 
 	[Test]
@@ -811,6 +832,14 @@ public class MapPlanTests
 		var step = plan.Changes.Single().Steps.Single();
 		await Assert.That(step).IsEqualTo(new MapStep("@world/room #50/4,5,0=#12:1793148715366", "num(worldcell(#50,4,5,0,room))", "#12"));
 		await Assert.That(MapPlan.Worked(step, "#12")).IsTrue();
+	}
+
+	[Test]
+	public async Task ARoomEnteredFromAnotherMapHasAWayIn()
+	{
+		var map = Grid(Room("#10", "Road", [0, 0, 0]) with { EnteredFromOutside = true }, Room("#11", "Moor", [1, 0, 0]));
+
+		await Assert.That(new MapPlan(map).NoWayIn().Select(room => room.Name)).IsEquivalentTo(["Moor"]);
 	}
 
 	[Test]

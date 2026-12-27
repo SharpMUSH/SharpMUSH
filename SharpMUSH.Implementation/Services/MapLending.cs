@@ -9,8 +9,10 @@ namespace SharpMUSH.Implementation.Services;
 /// their own data, and what its legend gives a terrain type.
 /// </summary>
 /// <param name="set">The map's set, at the size it is drawn.</param>
-internal sealed class MapLending(TiledMap map, TileSet set, TileMapService tiles, CancellationToken ct)
+/// <param name="regions">The maps inside it on the level drawn.</param>
+internal sealed class MapLending(TiledMap map, TileSet set, IReadOnlyList<MapRegionSpot> regions, TileMapService tiles, CancellationToken ct)
 {
+	private readonly Dictionary<(int X, int Y), MapRegionSpot> _regions = regions.DistinctBy(region => (region.X, region.Y)).ToDictionary(region => (region.X, region.Y));
 	private readonly Dictionary<(string Name, double Size, bool Item), int> _known = [];
 	private readonly List<TileLoan> _loans = [];
 	private readonly SortedDictionary<int, TileSet> _pages = [];
@@ -29,10 +31,28 @@ internal sealed class MapLending(TiledMap map, TileSet set, TileMapService tiles
 		return TilePictureName.Read(named) is { } picture && await LoanAsync(picture, 1, item: false) is >= 0 and var loan ? set.FirstLoan + loan : set.Code(type, named);
 	}
 
+	/// <summary>A place with what a builder is trying on it, and with the picture of a map that stands there.</summary>
+	public MapCellDto With(MapCellDto place)
+	{
+		if (map.TriedItems.TryGetValue((place.X, place.Y), out var tried)) place = place with { Tile = tried.Tile, TileSize = tried.Size, Ground = tried.Under ?? place.Ground };
+		if (!_regions.TryGetValue((place.X, place.Y), out var region) || region.Yields && Stands(place)) return place;
+		return place with { Tile = region.Tile, TileSize = region.Size };
+	}
+
+	/// <summary>The map inside this one that stands on a place; null for none.</summary>
+	public MapRegionSpot? RegionAt(int x, int y) => _regions.GetValueOrDefault((x, y));
+
+	/// <summary>What stands on a place by itself, once <see cref="ItemAsync"/> has given its number.</summary>
+	public TileSet.Cover Item(int number) => _loans[number].Covers[0];
+
+	/// <summary>Whether a place already shows a town or a building.</summary>
+	private bool Stands(MapCellDto place) => place.Tile is not null
+		|| StandardTypes.Of(place.Type)?.Group == StandardTypeGroup.Town && set.Landmark(map.Legend.GetValueOrDefault(place.Type) ?? place.Type) is not null;
+
 	/// <summary>The ground named to lie under what is on a place, as the set numbers it; -1 when it names none, or one the set does not have.</summary>
 	public int Under(MapCellDto place)
 	{
-		var ground = map.TriedItems.GetValueOrDefault((place.X, place.Y))?.Under ?? place.Ground;
+		var ground = place.Ground;
 		return string.IsNullOrEmpty(ground) ? -1 : set.Code(ground, map.Legend.GetValueOrDefault(ground) ?? ground) is var code && !set.IsWay(code) ? code : -1;
 	}
 
@@ -46,8 +66,7 @@ internal sealed class MapLending(TiledMap map, TileSet set, TileMapService tiles
 	/// <summary>The number of the loan that stands on a place by itself; -1 when it has none, or names a picture there is not.</summary>
 	public async ValueTask<int> ItemAsync(MapCellDto place)
 	{
-		var (tile, size) = map.TriedItems.TryGetValue((place.X, place.Y), out var tried) ? (tried.Tile, tried.Size) : (place.Tile, place.TileSize ?? 1);
-		return TilePictureName.Read(tile) is { } picture ? await LoanAsync(picture, size, item: true) : -1;
+		return TilePictureName.Read(place.Tile) is { } picture ? await LoanAsync(picture, place.TileSize ?? 1, item: true) : -1;
 	}
 
 	/// <summary>What may stand on a place, whichever of the two it is.</summary>

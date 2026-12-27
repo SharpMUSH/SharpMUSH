@@ -339,7 +339,7 @@
                 _ => Layout.Spot(room),
             };
             (_width, _height) = room.Room.Size is [var w, var h, ..] ? (w, h) : (1, 1);
-            if (chosen || turned) await LoadDescriptionAsync(id, room);
+            if ((chosen || turned) && !room.Region) await LoadDescriptionAsync(id, room);
         }
     }
 
@@ -571,7 +571,7 @@
         var problem = DigProblem();
         <section class="map-builder-section" aria-labelledby="map-spot-title">
             <h3 id="map-spot-title" class="map-builder-title">@(Layout.IsGraph ? Loc["NavMapPoint", Num(x), Num(y)] : Loc["NavMapCell", Num(x), Num(y)])</h3>
-            @if (Selected is { } id && Layout.Rooms.TryGetValue(id, out var chosen) && chosen.Room.Editable && !chosen.Region)
+            @if (Selected is { } id && Layout.Rooms.TryGetValue(id, out var chosen) && chosen.Room.Editable)
             {
                 <MudButton Variant="Variant.Outlined" OnClick="() => MoveHereAsync(id, x, y)">@Loc["NavMapMoveHere", chosen.Room.Name]</MudButton>
             }
@@ -693,22 +693,7 @@
                 {
                     <p class="map-note map-builder-keys">@Loc[Layout.Resizable ? "NavMapMoveHint" : "NavMapMoveHintHex"]</p>
                 }
-                <div class="map-builder-row map-builder-row--numbers">
-                    <MudNumericField T="double?" Value="_x" ValueChanged="x => { _x = x; return SavePlaceAsync(); }" Label="X" Variant="Variant.Outlined" Margin="Margin.Dense" Class="map-builder-x" />
-                    <MudNumericField T="double?" Value="_y" ValueChanged="y => { _y = y; return SavePlaceAsync(); }" Label="Y" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    @if (!Layout.IsGraph)
-                    {
-                        <MudNumericField T="int" Value="_z" ValueChanged="z => { _z = z; return SavePlaceAsync(); }" Label="@Loc["NavMapLevelField"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    }
-                </div>
-                @if (Layout.Map.Map.Kind == MapKinds.Compass && room.Room.Position is not null)
-                {
-                    <MudButton Variant="Variant.Outlined" OnClick="() => UnplaceAsync(room.Room.Id)">@Loc["NavMapClearPlace"]</MudButton>
-                }
-                <div class="map-builder-row map-builder-row--numbers">
-                    <MudNumericField T="double" Value="_width" ValueChanged="width => { _width = width; return SaveSizeAsync(); }" Min="LeastSize" Step="@(Layout.IsGraph ? 1 : MapPlan.LeastSize)" Label="@Loc["NavMapWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                    <MudNumericField T="double" Value="_height" ValueChanged="height => { _height = height; return SaveSizeAsync(); }" Min="LeastSize" Step="@(Layout.IsGraph ? 1 : MapPlan.LeastSize)" Label="@Loc["NavMapHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                </div>
+                @Whereabouts(room)
                 @if (Layout.IsGraph)
                 {
                     <p class="map-note">@Loc["NavMapPictureUnits", MapLayout.GraphRoom]</p>
@@ -758,6 +743,57 @@
                 <div class="map-builder-row">
                     <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="() => RemoveAsync(room.Room.Id)">@Loc["NavMapTakeOff"]</MudButton>
                 </div>
+            }
+        </section>
+    };
+
+    /// <summary>The fields for where what is chosen is, and its size.</summary>
+    /// <param name="room">The room, on a compass map, that its exits may place instead.</param>
+    private RenderFragment Whereabouts(MapPlacement? room = null) => __builder =>
+    {
+        <div class="map-builder-row map-builder-row--numbers">
+            <MudNumericField T="double?" Value="_x" ValueChanged="x => { _x = x; return SavePlaceAsync(); }" Label="X" Variant="Variant.Outlined" Margin="Margin.Dense" Class="map-builder-x" />
+            <MudNumericField T="double?" Value="_y" ValueChanged="y => { _y = y; return SavePlaceAsync(); }" Label="Y" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            @if (!Layout.IsGraph)
+            {
+                <MudNumericField T="int" Value="_z" ValueChanged="z => { _z = z; return SavePlaceAsync(); }" Label="@Loc["NavMapLevelField"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            }
+        </div>
+        @if (room is not null && Layout.Map.Map.Kind == MapKinds.Compass && room.Room.Position is not null)
+        {
+            <MudButton Variant="Variant.Outlined" OnClick="() => UnplaceAsync(room.Room.Id)">@Loc["NavMapClearPlace"]</MudButton>
+        }
+        <div class="map-builder-row map-builder-row--numbers">
+            <MudNumericField T="double" Value="_width" ValueChanged="width => { _width = width; return SaveSizeAsync(); }" Min="@(room is null ? 1 : LeastSize)" Step="@(room is null || Layout.IsGraph ? 1 : MapPlan.LeastSize)" Label="@Loc["NavMapWidth"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudNumericField T="double" Value="_height" ValueChanged="height => { _height = height; return SaveSizeAsync(); }" Min="@(room is null ? 1 : LeastSize)" Step="@(room is null || Layout.IsGraph ? 1 : MapPlan.LeastSize)" Label="@Loc["NavMapHeight"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </div>
+    };
+
+    /// <summary>A map inside this one: where it stands, and the picture that opens it.</summary>
+    private RenderFragment RegionEditor(MapPlacement region) => __builder =>
+    {
+        <section class="map-builder-section" aria-labelledby="map-edit-title">
+            <h3 id="map-edit-title" class="map-builder-title">@region.Room.Name</h3>
+            <p class="map-note">@Loc["NavMapRegionNote"]</p>
+            <div class="map-builder-row">
+                <MudButton Variant="Variant.Outlined" Href="@($"/map/{region.Room.Id[1..]}")">@Loc["NavMapRegionOpen"]</MudButton>
+            </div>
+            @if (!region.Room.Editable)
+            {
+                <p class="map-note">@Loc["NavMapLocked"]</p>
+            }
+            else
+            {
+                @if (!region.Placed)
+                {
+                    <p class="map-note">@Loc["NavMapUnplaced"]</p>
+                }
+                @if (!Layout.IsGraph && Layout.Map.Tiles?.At(region.Level) is { Set: not null } tiles)
+                {
+                    <MapRegionPicture Plan="Plan" Region="region.Room" Layout="Layout" Tiles="tiles" Shelf="Shelf" OnChanged="() => OnChanged.InvokeAsync(region.Room.Id)" />
+                }
+                <h4 class="map-builder-subtitle">@Loc["NavMapRoomPlace"]</h4>
+                @Whereabouts()
             }
         </section>
     };
@@ -1207,7 +1243,11 @@
                 <MapRooms Plan="Plan" Layout="Layout" Rooms="Group" Shelf="Shelf" OneWay="Draw.OneWay" OnChanged="() => OnChanged.InvokeAsync(null)" />
             </section>
         }
-        else if (Selected is { } id && Layout.Rooms.TryGetValue(id, out var room) && !room.Region)
+        else if (Selected is { } inner && Layout.Rooms.TryGetValue(inner, out var region) && region.Region)
+        {
+            @RegionEditor(region)
+        }
+        else if (Selected is { } id && Layout.Rooms.TryGetValue(id, out var room))
         {
             @RoomEditor(room)
             @SightFrom()

@@ -18,7 +18,7 @@ public sealed partial class RoomPlan
 	private int Margin => TileRoomsSpec.Past(_spacing);
 
 	/// <summary>The furthest cell a room is drawn at, either way: past it a place's pixels no longer fit an <see cref="int"/>.</summary>
-	private const int Furthest = 500_000;
+	internal const int Furthest = 500_000;
 
 	/// <summary>A number for each kind of random choice, different from those of <see cref="TileNoise"/>, so that one choice does not affect another.</summary>
 	private const int Shared = 40, Woods = 41, HouseKind = 42, HouseLook = 43, Single = 44, Garden = 45, CornerKind = 46, Afloat = 47, Look = 48, Fringe = 49, Window = 50, Piece = 51, Loose = 52, Bending = 53;
@@ -194,6 +194,9 @@ public sealed partial class RoomPlan
 		/// <summary>Rooms whose buildings are drawn without their roofs and front walls.</summary>
 		public required IReadOnlySet<string>? Open { get; init; }
 
+		/// <summary>The pictures of the maps inside this one, and the level they are on.</summary>
+		public required (int Level, IReadOnlyList<MapRegionSpot> Spots) Regions { get; init; }
+
 		/// <summary>The rooms to draw alone; null for the whole level.</summary>
 		public required IReadOnlySet<string>? Within { get; init; }
 
@@ -206,7 +209,8 @@ public sealed partial class RoomPlan
 		/// <summary>The exits between two rooms that are drawn, by the level they lead from, in the order of their dbrefs.</summary>
 		public required ILookup<int, MapExitDto> Exits { get; init; }
 
-		public static Building Of(MapDto map, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without, IReadOnlySet<string>? open, IReadOnlySet<string>? within)
+		public static Building Of(MapDto map, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without, IReadOnlySet<string>? open, IReadOnlySet<string>? within,
+			(int Level, IReadOnlyList<MapRegionSpot> Spots) regions)
 		{
 			var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 			var rooms = map.Rooms.DistinctBy(room => room.Id).Where(room => without?.Contains(room.Id) != true).OrderBy(room => CompassPlaces.Number(room.Id))
@@ -223,6 +227,7 @@ public sealed partial class RoomPlan
 				Seed = seed,
 				Places = places,
 				Open = open,
+				Regions = regions,
 				Within = within,
 				Rooms = rooms.ToLookup(room => room.Cell.Z, room => (room.Room, room.Cell.X, room.Cell.Y)),
 				LevelOf = levels,
@@ -251,6 +256,9 @@ public sealed partial class RoomPlan
 	}
 
 	private readonly Building _building;
+
+	/// <summary>Whether the level has nothing to draw.</summary>
+	private readonly bool _empty;
 	private readonly int _level;
 	private readonly List<Stair> _stairs = [];
 
@@ -289,10 +297,19 @@ public sealed partial class RoomPlan
 				for (var atX = 0; atX < drawn.Width; atX++) _cells.TryAdd((drawn.X + atX, drawn.Y + atY), drawn);
 		}
 
-		if (_rooms.Count == 0) return;
+		var spots = building.Regions is var (on, there) && on == level ? there : [];
+		_empty = _rooms.Count + spots.Count == 0;
+		if (_empty) return;
 		_within = building.Within;
 		if (!_spec.Indoors) Pave();
-		Own = Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
+		var ends = _rooms.Select(room => (room.Left, room.Bottom, room.Right, room.Top)).Concat(spots.Select(spot => (Left: spot.X, Bottom: spot.Y, Right: spot.X, Top: spot.Y))).ToList();
+		Own = Box = (ends.Min(end => end.Left) - Margin, ends.Min(end => end.Bottom) - Margin, ends.Max(end => end.Right) + Margin, ends.Max(end => end.Top) + Margin);
+		foreach (var spot in spots)
+		{
+			var cover = TilePictureName.Read(spot.Tile) is { } name && string.Equals(name.Set, _key, StringComparison.OrdinalIgnoreCase) ? _set.Covers.FirstOrDefault(cover => TileSet.PictureOf(cover) == name.Picture) : null;
+			// The size of a picture from another set is not known yet. This leaves space for a large one.
+			_taken.UnionWith(Footprint(spot.X, spot.Y, new(new(_key, ""), (double)(cover?.Width ?? 2 * _set.Side) / _set.Side, (double)(cover?.Height ?? 2 * _set.Side) / _set.Side)));
+		}
 
 		var byId = _rooms.ToDictionary(room => room.Id);
 		// An exit and its way back are one street: with a kind of its own on only one of them, that is what both are drawn as.
@@ -330,11 +347,12 @@ public sealed partial class RoomPlan
 	/// <param name="without">Rooms to leave out of the picture; the others stay where they are.</param>
 	/// <param name="open">Rooms whose buildings are drawn without their roofs and front walls.</param>
 	/// <param name="within">Rooms to draw alone, each with the walls around it and nothing past them; null to draw the whole level.</param>
+	/// <param name="regions">The pictures on the level of the maps inside this one, which nothing else is to stand on.</param>
 	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null,
-		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null)
-		: this(Building.Of(map, set, key, legend, seed, without, open, within), level)
+		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null, IReadOnlyList<MapRegionSpot>? regions = null)
+		: this(Building.Of(map, set, key, legend, seed, without, open, within, (level, regions ?? [])), level)
 	{
-		if (_rooms.Count == 0) return;
+		if (_empty) return;
 		Edge = Raised ? null : _spec.Indoors && _level == _building.Ground ? _spec.Around[^1] : _spec.Around[0];
 		Under = Raised ? LookDown() : null;
 		if (!_spec.Indoors)
@@ -1417,10 +1435,11 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 	/// <summary>The same map with the places of <paramref name="level"/>, and the space they take.</summary>
 	/// <param name="open">Rooms whose buildings have no roof.</param>
 	/// <param name="within">Rooms to lay out alone; null for all.</param>
+	/// <param name="regions">The pictures of the maps inside this one.</param>
 	public (RoomMapSource Source, MapSpaceDto Space) On(int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed,
-		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null)
+		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null, IReadOnlyList<MapRegionSpot>? regions = null)
 	{
-		var plan = new RoomPlan(rooms, level, set, key, legend, seed, _without, open, within);
+		var plan = new RoomPlan(rooms, level, set, key, legend, seed, _without, open, within, regions);
 		var (left, bottom, right, top) = plan.Box;
 		return right > left ? (new(rooms) { _plan = plan, _level = level }, new(MapSpaces.Square, left, bottom, right, top, [level])) : (this, Nowhere);
 	}
