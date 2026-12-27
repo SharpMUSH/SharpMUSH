@@ -191,6 +191,9 @@ public sealed partial class RoomPlan
 		/// <summary>Rooms whose buildings are drawn without their roofs and front walls.</summary>
 		public required IReadOnlySet<string>? Open { get; init; }
 
+		/// <summary>The rooms to draw alone; null for the whole level.</summary>
+		public required IReadOnlySet<string>? Within { get; init; }
+
 		/// <summary>The rooms of each level that are drawn, in the order of their dbrefs, with their cells.</summary>
 		public required ILookup<int, (MapRoomDto Room, int X, int Y)> Rooms { get; init; }
 
@@ -200,7 +203,7 @@ public sealed partial class RoomPlan
 		/// <summary>The exits between two rooms that are drawn, by the level they lead from, in the order of their dbrefs.</summary>
 		public required ILookup<int, MapExitDto> Exits { get; init; }
 
-		public static Building Of(MapDto map, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without, IReadOnlySet<string>? open)
+		public static Building Of(MapDto map, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without, IReadOnlySet<string>? open, IReadOnlySet<string>? within)
 		{
 			var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
 			var rooms = map.Rooms.DistinctBy(room => room.Id).Where(room => without?.Contains(room.Id) != true).OrderBy(room => CompassPlaces.Number(room.Id))
@@ -217,6 +220,7 @@ public sealed partial class RoomPlan
 				Seed = seed,
 				Places = places,
 				Open = open,
+				Within = within,
 				Rooms = rooms.ToLookup(room => room.Cell.Z, room => (room.Room, room.Cell.X, room.Cell.Y)),
 				LevelOf = levels,
 				Exits = map.Exits.Where(exit => exit.Destination is { } to && levels.ContainsKey(exit.Source) && levels.ContainsKey(to))
@@ -282,6 +286,7 @@ public sealed partial class RoomPlan
 		}
 
 		if (_rooms.Count == 0) return;
+		_within = building.Within;
 		if (!_spec.Indoors) Pave();
 		Own = Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
 
@@ -294,13 +299,14 @@ public sealed partial class RoomPlan
 				&& CompassPlaces.IsStreet(exit, building.Places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells)) joined.Add((from, to, Street(exit) ?? kinds[Ends(exit)].FirstOrDefault()));
 		_joined = [.. joined.Select(exit => (exit.From, exit.To))];
 		if (_spec.Building.Count > 0) House(_joined, building.Open);
+		_halls.UnionWith(_joined.Where(way => IsBoth(way.From, way.To)).SelectMany(way => Hall(way.From, way.To)));
 		var bending = new List<(Room From, Room To, string? Kind)>();
 		foreach (var (from, to, kind) in joined)
 		{
 			// Past the wall of a building, an exit is no longer part of the street.
 			if (_enclosed.Contains(from.Id) && _enclosed.Contains(to.Id)) continue;
 			if (from.Bends && to.Bends) bending.Add((from, to, kind));
-			else Join(from, to, kind);
+			else Join(ToDoor(from, to), ToDoor(to, from), kind);
 			Merge(from, to);
 		}
 
@@ -322,9 +328,8 @@ public sealed partial class RoomPlan
 	/// <param name="within">Rooms to draw alone, each with the walls around it and nothing past them; null to draw the whole level.</param>
 	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null,
 		IReadOnlySet<string>? open = null, IReadOnlySet<string>? within = null)
-		: this(Building.Of(map, set, key, legend, seed, without, open), level)
+		: this(Building.Of(map, set, key, legend, seed, without, open, within), level)
 	{
-		_within = within;
 		if (_rooms.Count == 0) return;
 		Edge = Raised ? null : _spec.Indoors && _level == _building.Ground ? _spec.Around[^1] : _spec.Around[0];
 		Under = Raised ? LookDown() : null;
@@ -1059,15 +1064,16 @@ public sealed partial class RoomPlan
 
 	/// <summary>
 	/// Paves the ground under and around each building that belongs to the town, so that none stands across the edge of the paving,
-	/// and gives a building whose room names a terrain that terrain.
+	/// and gives a building whose room names a terrain that terrain. A building without its roof keeps the paving it has with one.
 	/// </summary>
 	private void Yards()
 	{
-		foreach (var ((x, y), name) in _standing)
+		var roofless = _buildings.Where(building => building.Open).SelectMany(building => building.Places).Where(place => !_standing.ContainsKey(place));
+		foreach (var ((x, y), name) in _standing.Select(at => (at.Key, (TilePictureName?)at.Value)).Concat(roofless.Select(place => (place, (TilePictureName?)null))))
 		{
 			var own = _grounded.GetValueOrDefault((x, y))?.Land;
 			if (own is null && !Belongs(x, y)) continue;
-			var half = _set.Covers.FirstOrDefault(cover => TileSet.PictureOf(cover) == name.Picture) is { } cover && cover.Width > Narrow * _set.Side ? 2 : 1;
+			var half = _set.Covers.FirstOrDefault(cover => TileSet.PictureOf(cover) == name?.Picture) is { } cover && cover.Width > Narrow * _set.Side ? 2 : 1;
 			for (var dy = -1; dy <= 1; dy++)
 				for (var dx = -half; dx <= half; dx++)
 					if (!IsWet(x + dx, y + dy) && RoomAt(x + dx, y + dy) is null && (own is not null || !_yards.ContainsKey((x + dx, y + dy)))) _yards[(x + dx, y + dy)] = own ?? _built;

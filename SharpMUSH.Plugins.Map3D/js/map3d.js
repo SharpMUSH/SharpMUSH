@@ -6,7 +6,7 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, SIDES, STEP, clamp, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
+import { HEX, SIDES, STEP, byPlace, clamp, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
 import { BEAM, BEAM_INK, CLIFF, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, surface, tube } from './shapes.js';
 import { groundAt, pieces, sideParts, slopesOver } from './slopes.js';
@@ -709,16 +709,7 @@ class Map3D {
 	}
 
 	/** A part of the floor under a wall, its left, top, width and depth, cut where another place with a height of its own begins. */
-	byPlace(level, [x, z, w, d]) {
-		if (!level.rise) return [[x, z, w, d]];
-		const { tall } = level.tiles.walls;
-		const cuts = (from, long) => {
-			const all = [from];
-			for (let side = Math.floor(from + 0.5) + 0.5; side < from + long; side++) if (side > from) all.push(side);
-			return all.map((start, i) => [start, (all[i + 1] ?? from + long) - start]);
-		};
-		return cuts(z - tall, d).flatMap(([top, deep]) => cuts(x, w).map(([left, wide]) => [left, top + tall, wide, deep]));
-	}
+	byPlace(level, part) { return level.rise ? byPlace(part, level.tiles.walls.tall) : [part]; }
 
 	/** Notes what stands so near a level's sides that its top may be past them. */
 	overhang(level) {
@@ -1645,8 +1636,10 @@ class Map3D {
 		gl.uniform1f(p.tall, walls.tall);
 		this.grounded(level, p, alpha, picture => {
 			if (picture.tops.length === 0) return;
-			if (!picture.walled || stale) picture.walled = instances(gl, this.shapes.flat, picture.tops.flatMap(top => this.byPlace(level, top))
+			if (picture.relieved !== level.relieved) picture.walled = instances(gl, this.shapes.flat, picture.tops.flatMap(top => this.byPlace(level, top))
 				.flatMap(([x, z, w, d]) => [x, z, w, d, this.wallLift(level, x + w / 2, z + d / 2), 0, 0, 0, 0, 0, 0, 0]), picture.walled);
+			// A picture that was out of view is still to be built again.
+			picture.relieved = level.relieved;
 			this.paint(picture.walled);
 		});
 		if (stale) walls.painted = instances(gl, this.shapes.flat, [...this.wallSteps(level), ...walls.sides.flatMap(({ on, into: [dx, dz], shade, cut: [left, top, wide, high] }) => this.byPlace(level, on).flatMap(([x, z, w, d]) => {
