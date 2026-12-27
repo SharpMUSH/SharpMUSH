@@ -6407,6 +6407,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Région {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Une carte à l’intérieur de celle-ci. La choisir sur la carte l’ouvre.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Ouvrir cette carte</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Image sur la carte extérieure</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Afficher une image</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Choisissez son aspect vu de l’extérieur. Sans choix, c’est une ville.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Elle couvre plus d’un lieu : ce n’est qu’un contour tant que vous n’avez pas choisi un point de repère ou une image.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Aucun choix</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Selon son point de repère</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Niveau supérieur</value>
   </data>

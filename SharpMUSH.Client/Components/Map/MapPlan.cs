@@ -296,7 +296,7 @@ public sealed partial class MapPlan(MapDto map)
 	public void SetRoomTile(string room, string tile)
 	{
 		_changes.RemoveAll(change => change.Key == $"tile:{room}");
-		if ((Map.Rooms.FirstOrDefault(stored => stored.Id == room)?.Tile ?? "") == tile) return;
+		if ((Room(room)?.Tile ?? "") == tile) return;
 		Upsert(new($"tile:{room}", MapChangeKind.RoomTile, room, Name(room), [Set(room, MapAttributes.Tile, tile)]) { Other = tile });
 	}
 
@@ -370,14 +370,23 @@ public sealed partial class MapPlan(MapDto map)
 
 	/// <summary>
 	/// What the changed rooms and exits are drawn as, as a JSON object: the ground or picture of each by dbref, where empty text lets the terrain and
-	/// landmark decide, and its terrain and landmark, the shape of its streets, or the kind of street of an exit, by the dbref with <see cref="MapRoomKeys"/>. The shape of the map's streets is
-	/// there too. An empty string when none changes.
+	/// landmark decide, and its terrain and landmark, the shape of its streets, or the kind of street of an exit, by the dbref with <see cref="MapRoomKeys"/>. A map inside this one also has its place and size. The shape of the map's
+	/// streets is there too. An empty string when none changes.
 	/// </summary>
 	public string RoomTiles()
 	{
 		var changed = _changes.Where(change => RoomKey(change) is not null).ToDictionary(change => RoomKey(change)!, change => change.Other!);
+		foreach (var region in Map.Regions.Where(region => _changes.Any(change => change.Room == region.Id)))
+		{
+			var planned = Planned(region);
+			if (!Same(planned.Position, region.Position)) changed[region.Id + MapRoomKeys.At] = Written(planned.Position);
+			if (!Same(planned.Size, region.Size)) changed[region.Id + MapRoomKeys.Size] = Written(planned.Size);
+		}
 		if (PlannedStreets() is var streets && streets != Map.Streets) changed[MapRoomKeys.Streets] = streets ?? "";
 		return changed.Count > 0 ? JsonSerializer.Serialize(changed) : "";
+
+		static bool Same(double[]? one, double[]? other) => (one ?? []).SequenceEqual(other ?? []);
+		static string Written(double[]? numbers) => string.Join(',', (numbers ?? []).Select(Num));
 	}
 
 	private static string? RoomKey(MapChange change) => change.Kind switch
@@ -1378,6 +1387,7 @@ public sealed partial class MapPlan(MapDto map)
 				Parent = Changed("map:parent") is { } moving ? (Value(moving) == "#-1" ? null : Value(moving)) : Map.Map.Parent,
 			},
 			Rooms = rooms,
+			Regions = [.. Map.Regions.Select(Planned)],
 			Exits = exits,
 			LevelNames = levels,
 			Backdrop = Changed("map:backdrop") is { } backdrop ? NullIfEmpty(Own(Value(backdrop))) : Map.Backdrop,
@@ -1416,7 +1426,7 @@ public sealed partial class MapPlan(MapDto map)
 		for (var at = 0; at < known.Count; at++) known.AddRange(ways[known[at]].Where(joined.Add));
 		var reached = preview.Exits.Where(exit => exit.Destination is not null && exit.Destination != exit.Source)
 			.Select(exit => exit.Destination!).ToHashSet();
-		return [.. preview.Rooms.Where(room => room.Editable && !room.OnPlace && room.Id != Map.Here && (!reached.Contains(room.Id) || _dug.ContainsKey(room.Id) && !joined.Contains(room.Id)))];
+		return [.. preview.Rooms.Where(room => room is { Editable: true, OnPlace: false, EnteredFromOutside: false } && room.Id != Map.Here && (!reached.Contains(room.Id) || _dug.ContainsKey(room.Id) && !joined.Contains(room.Id)))];
 	}
 
 	/// <summary>
@@ -1692,7 +1702,7 @@ public sealed partial class MapPlan(MapDto map)
 	}
 
 	private MapRoomDto? Room(string id) =>
-		Map.Rooms.FirstOrDefault(room => room.Id == id) ?? _added.GetValueOrDefault(id) ?? _dug.GetValueOrDefault(id);
+		Map.Rooms.FirstOrDefault(room => room.Id == id) ?? Map.Regions.FirstOrDefault(region => region.Id == id) ?? _added.GetValueOrDefault(id) ?? _dug.GetValueOrDefault(id);
 
 	private string Name(string id) => Room(id)?.Name ?? _elsewhere.GetValueOrDefault(id) ?? id;
 

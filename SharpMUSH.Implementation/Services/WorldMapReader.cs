@@ -176,11 +176,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		{
 			if (!string.Equals(member.Type, "ROOM", StringComparison.OrdinalIgnoreCase))
 			{
-				if (!placesOnly && regions.Count < MaxMaps && member.DBRef != map.Object().DBRef
-					&& await MapAsync(viewer, member.DBRef.Number, ct) is { } region)
+				if (!placesOnly && regions.Count < MaxMaps && await RegionAsync(viewer, map, member, position, ct) is { } region)
 				{
-					regions.Add(new($"#{member.DBRef.Number}", region.Object().Name, await NumbersAsync(region, region, position, ct),
-						Positive(await NumbersAsync(region, region, Size, ct))));
+					regions.Add(region.Dto with { Editable = canEdit && await permissions.Controls(viewer, region.Map) });
 				}
 				continue;
 			}
@@ -231,6 +229,8 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			rooms.RemoveAll(entry => unseen.Contains(entry.Room.Object().DBRef.Number));
 		}
 
+		if (land is not null) regions = await FoundAsync(viewer, land, regions, ct);
+
 		var onMap = rooms.Select(entry => entry.Room.Object().DBRef.Number).ToHashSet();
 		// People are shown only on the places the viewer sees now.
 		var inSight = placesOnly || land is null ? null : await land.InSightAsync(viewer, perceived, ct) is IReadOnlySet<(int X, int Y, int Level)> now ? now : null;
@@ -277,7 +277,9 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var where = (await viewer.Where()).Object();
 		var here = where.DBRef.Number;
 		var nearby = canEdit ? await NearbyAsync(viewer, exits, onMap, ct) : [];
-		return new MapDto(summary, Positive(await NumbersAsync(map, map, Size, ct)), [.. rooms.Select(entry => entry.Dto)], exits,
+		var entered = canEdit ? await EnteredFromOutsideAsync(viewer, rooms, exits, onMap, ct) : [];
+		return new MapDto(summary, Positive(await NumbersAsync(map, map, Size, ct)),
+			[.. rooms.Select(entry => entered.Contains(entry.Dto.Id) ? entry.Dto with { EnteredFromOutside = true } : entry.Dto)], exits,
 			onMap.Contains(here) ? $"#{here}" : null, truncated)
 		{
 			Regions = regions,
@@ -402,6 +404,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var set = look.Set ?? await SetAsync(map, land.Source is RoomMapSource, level, shown, ct);
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
+		var regions = MapKinds.Parse(await OwnValueAsync(map, map, KindAttribute)) is MapKinds.Graph ? [] : Tried(await RegionsAsync(viewer, map, ct), look.Rooms);
 		var legend = await LegendAsync(map, shown, ct);
 		return new TiledMap(map, look.Ground is { } ground ? land.With(ground) : land, set, palette?.Holder,
 			look.Seed ?? Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
@@ -410,11 +413,100 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		{
 			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
 			Pictures = [.. (await PicturesAsync(map, look.Pictures, shown, ct)).Select(picture => picture with { Spec = picture.Spec.Drawn })],
+			Regions = land.Source is RoomMapSource ? regions : await FoundAsync(viewer, land, regions, ct),
 			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
 			Heights = Heights(legend, look.Heights),
 			TriedEdge = look.Edge,
 		};
+	}
+
+	/// <summary>
+	/// The map <paramref name="member"/> of <paramref name="map"/>'s zone, with where it stands and what it is drawn as; null when it is
+	/// no map, or not one <paramref name="viewer"/> may see.
+	/// </summary>
+	private async Task<(AnySharpObject Map, MapRoomDto Dto)?> RegionAsync(AnySharpObject viewer, AnySharpObject map, SharpObject member, IReadOnlyList<string> position, CancellationToken ct)
+	{
+		if (member.DBRef == map.Object().DBRef || await MapAsync(viewer, member.DBRef.Number, ct) is not { } region) return null;
+		return (region, new($"#{member.DBRef.Number}", region.Object().Name, await NumbersAsync(region, region, position, ct), Positive(await NumbersAsync(region, region, Size, ct)))
+		{
+			Tile = await OwnValueAsync(region, region, TileAttribute) is { Length: > 0 } tile ? tile.Trim().ToLowerInvariant() : null,
+			Landmark = await OwnValueAsync(region, region, LandmarkAttribute) is { Length: > 0 } landmark ? landmark.Trim().ToLowerInvariant() : null,
+		});
+	}
+
+	/// <summary>The maps inside <paramref name="map"/>, a map of places or of rooms in cells, that <paramref name="viewer"/> may see.</summary>
+	private async Task<List<MapRoomDto>> RegionsAsync(AnySharpObject viewer, AnySharpObject map, CancellationToken ct)
+	{
+		var regions = new List<MapRoomDto>();
+		await foreach (var member in mediator.CreateStream(new GetObjectsByZoneQuery(map.Object().DBRef), ct))
+		{
+			if (regions.Count == MaxMaps) break;
+			if (!string.Equals(member.Type, "ROOM", StringComparison.OrdinalIgnoreCase) && await RegionAsync(viewer, map, member, Coordinates, ct) is { } region) regions.Add(region.Dto);
+		}
+
+		return regions;
+	}
+
+	/// <summary><paramref name="regions"/> where and as a builder is <paramref name="trying"/> them, by dbref and <see cref="MapRoomKeys"/>.</summary>
+	private static List<MapRoomDto> Tried(List<MapRoomDto> regions, IReadOnlyDictionary<string, string>? trying)
+	{
+		if (trying is not { Count: > 0 }) return regions;
+		return [.. regions.Select(region => region with
+		{
+			Tile = Given(region.Id, region.Tile),
+			Landmark = Given(region.Id + MapRoomKeys.Landmark, region.Landmark),
+			Position = trying.TryGetValue(region.Id + MapRoomKeys.At, out var at) ? Numbers(at, 3) : region.Position,
+			Size = trying.TryGetValue(region.Id + MapRoomKeys.Size, out var size) ? Positive(Numbers(size, 2)) : region.Size,
+		})];
+
+		string? Given(string key, string? stored) =>
+			!trying.TryGetValue(key, out var given) ? stored : string.IsNullOrWhiteSpace(given) ? null : given.Trim().ToLowerInvariant();
+
+		static double[]? Numbers(string text, int count)
+		{
+			var parts = text.Split(',');
+			var numbers = new double[parts.Length];
+			for (var i = 0; i < parts.Length; i++)
+				if (!double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[i])) return null;
+			return numbers.Length == count ? numbers : null;
+		}
+	}
+
+	/// <summary>
+	/// Those of <paramref name="regions"/> that <paramref name="viewer"/> may know of on <paramref name="land"/>: not the ones on a place that is
+	/// hidden from them, or that they have yet to see on a map they explore. One beside the land, or with no place, always shows.
+	/// </summary>
+	private static async Task<List<MapRoomDto>> FoundAsync(AnySharpObject viewer, MapLand land, List<MapRoomDto> regions, CancellationToken ct)
+	{
+		var found = new List<(MapRoomDto Region, IReadOnlyList<(int X, int Y, int Level)> Places)>();
+		foreach (var region in regions)
+		{
+			var places = Places(region);
+			var hidden = places.Count > 0;
+			foreach (var (x, y, level) in places) hidden = hidden && await land.HiddenAsync(viewer, x, y, level, ct);
+			if (!hidden) found.Add((region, places));
+		}
+
+		if (found.All(entry => entry.Places.Count == 0) || await land.SeenAsync(viewer, [.. found.SelectMany(entry => entry.Places).Distinct()], ct) is not IReadOnlySet<(int X, int Y, int Level)> seen)
+			return [.. found.Select(entry => entry.Region)];
+		return [.. found.Where(entry => entry.Places.Count == 0 || entry.Places.Any(seen.Contains)).Select(entry => entry.Region)];
+
+		// A large region is looked at in a few places, evenly spread.
+		List<(int X, int Y, int Level)> Places(MapRoomDto region)
+		{
+			const int most = 8;
+			if (Level(region.Position) is not var (left, bottom, level) || !land.Space.Levels.Contains(level)) return [];
+			var (wide, high) = region.Size is [var w, var h, ..] ? (Math.Min(w, int.MaxValue / 4), Math.Min(h, int.MaxValue / 4)) : (1, 1);
+			return
+			[
+				.. from y in Spread(bottom, high) from x in Spread(left, wide)
+					 where x >= land.Space.Left && x <= land.Space.Right && y >= land.Space.Bottom && y <= land.Space.Top select (x, y, level),
+			];
+
+			static IEnumerable<int> Spread(int from, double length) =>
+				Enumerable.Range(0, (int)Math.Min(most, length)).Select(at => from + (int)(length <= most ? at : at * (length - 1) / (most - 1))).Distinct();
+		}
 	}
 
 	/// <summary>
@@ -786,6 +878,27 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			if (await land.SeenAsync(viewer, hidden ? [] : [place], ct) is IReadOnlySet<(int X, int Y, int Level)> seen && !seen.Contains(place)) return default;
 			return (true, inSight is null || !hidden && inSight.Contains(place));
 		}
+	}
+
+	/// <summary>
+	/// The rooms <paramref name="viewer"/> may edit that no exit on the map leads to, and that an exit they can see leads to from a room
+	/// off the map, such as the gate of a town with a map of its own.
+	/// </summary>
+	private async Task<HashSet<string>> EnteredFromOutsideAsync(AnySharpObject viewer,
+		IReadOnlyList<(AnySharpObject Room, MapRoomDto Dto)> rooms, List<MapExitDto> exits, HashSet<int> onMap, CancellationToken ct)
+	{
+		var reached = exits.Where(exit => exit.Destination != exit.Source).Select(exit => exit.Destination).ToHashSet();
+		var entered = new HashSet<string>();
+		foreach (var (room, dto) in rooms.Where(entry => entry.Dto is { Editable: true, OnPlace: false } && !reached.Contains(entry.Dto.Id)))
+			await foreach (var exit in mediator.CreateStream(new GetEntrancesQuery(room.Object().DBRef), ct))
+			{
+				if (onMap.Contains((await exit.Location.WithCancellation(ct)).Object().DBRef.Number)
+					|| await exit.Object.IsGoingAsync() || !await VisibleAsync(viewer, new AnySharpObject(exit), ct)) continue;
+				entered.Add(dto.Id);
+				break;
+			}
+
+		return entered;
 	}
 
 	/// <summary>
@@ -1282,6 +1395,12 @@ public sealed record TiledMap(AnySharpObject Map, MapLand Land, string Set, AnyS
 
 	/// <summary>The pictures it and the maps around it bring themselves, in order of id.</summary>
 	public IReadOnlyList<MapOwnPicture> Pictures { get; init; } = [];
+
+	/// <summary>The maps inside it that the viewer may see, each at its place.</summary>
+	public IReadOnlyList<MapRoomDto> Regions { get; init; } = [];
+
+	/// <summary>Those of <see cref="Regions"/> with a picture, on the level drawn.</summary>
+	public IReadOnlyList<MapRegionSpot> Spots { get; init; } = [];
 
 	/// <summary>How high the ground of terrain types is; 0 for one that is not listed.</summary>
 	public IReadOnlyDictionary<string, int> Heights { get; init; } = new Dictionary<string, int>();

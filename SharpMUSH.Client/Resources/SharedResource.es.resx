@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Región {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Un mapa dentro de este. Al elegirlo en el mapa, se abre.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Abrir este mapa</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Imagen en el mapa exterior</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Mostrar una imagen</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Elija cómo se ve desde fuera. Si no elige nada, es una ciudad.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Ocupa más de un lugar, así que es solo un contorno hasta que elija un punto de referencia o una imagen.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Nada elegido</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Según su punto de referencia</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Subir de nivel</value>
   </data>

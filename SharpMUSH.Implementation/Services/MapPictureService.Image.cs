@@ -57,7 +57,7 @@ public sealed partial class MapPictureService
 		if (TileLattice.For(map.Space.Kind, set.Side) is not { } lattice) return new Error<string>(NoTileSet);
 
 		var level = spec.Centre.Z;
-		var lending = new MapLending(map, set, tiles, ct);
+		var lending = new MapLending(map, set, map.Spots, tiles, ct);
 		if (spec.Mark is not null && await lending.ItemAsync(new(spec.Centre.X, spec.Centre.Y, "") { Tile = spec.Mark }) < 0) return new Error<string>(NoPicture);
 		var effects = await EffectsAsync(map, level, viewer, ct);
 		var fill = Filled(map, set, lattice, EdgeOf(map, effects));
@@ -133,7 +133,7 @@ public sealed partial class MapPictureService
 		var set = found.At(side);
 		if (set.Side != side || TileLattice.For(map.Space.Kind, side) is not { } lattice) return null;
 
-		var lending = new MapLending(map, set, tiles, ct);
+		var lending = new MapLending(map, set, map.Spots, tiles, ct);
 		var effects = await EffectsAsync(map, level, viewer, ct);
 		var fill = Filled(map, set, lattice, EdgeOf(map, effects));
 		var (land, _, unseen) = await LandAsync(map, set, lattice, lending, viewer, level, area, fill, ct);

@@ -36,6 +36,7 @@ public class WorldMapReaderTests
 		_mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(call =>
 			(_zones.GetValueOrDefault(call.Arg<GetObjectsByZoneQuery>().Zone is DBRef zone ? zone.Number : -1) ?? []).ToAsyncEnumerable());
 		_mediator.CreateStream(Arg.Any<GetExitsQuery>(), Arg.Any<CancellationToken>()).Returns(AsyncEnumerable.Empty<SharpExit>());
+		_mediator.CreateStream(Arg.Any<GetEntrancesQuery>(), Arg.Any<CancellationToken>()).Returns(AsyncEnumerable.Empty<SharpExit>());
 		_reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Any<DBRef>(), Arg.Any<CancellationToken>()).Returns(true);
 		_connections.GetAll().Returns(_ => _connected.ToAsyncEnumerable());
 		_permissions.CanExamine(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>()).Returns(false);
@@ -801,6 +802,33 @@ public class WorldMapReaderTests
 		await Assert.That(map.Rooms.Select(room => (room.Name, room.Editable))).IsEquivalentTo([("Quay", true), ("Theirs", false)]);
 		await Assert.That(map.Nearby.Select(room => room.Id)).IsEquivalentTo(["#20"])
 			.Because("the cellar is not the builder's, and the grotto is on the caves map already");
+	}
+
+	[Test]
+	public async Task ARoomEnteredFromAnotherMapIsMarkedForWhoEditsIt()
+	{
+		var isle = Map(50, "Isle", MapKinds.Coordinates);
+		var town = Map(51, "Town", MapKinds.Compass);
+		var road = Room(10, "Road", isle);
+		var field = Room(11, "Field", isle);
+		Room(12, "Moor", isle);
+		var gate = Room(20, "Gate", town);
+		SharpExit[] ways = [_objects.CreateExit(100, "Out", [], gate, road).Expect<SharpExit>(), _objects.CreateExit(101, "Over", [], road, field).Expect<SharpExit>()];
+		_mediator.CreateStream(Arg.Any<GetEntrancesQuery>(), Arg.Any<CancellationToken>()).Returns(call =>
+			call.Arg<GetEntrancesQuery>().Destination.Number switch
+			{
+				10 => new[] { ways[0] }.ToAsyncEnumerable(),
+				11 => new[] { ways[1] }.ToAsyncEnumerable(),
+				_ => AsyncEnumerable.Empty<SharpExit>(),
+			});
+		_permissions.Controls(_builder, Arg.Any<AnySharpObject>()).Returns(true);
+
+		var built = (await Reader.ReadAsync(_builder, 50, default)).Expect<MapDto>();
+		await Assert.That(built.Rooms.Where(room => room.EnteredFromOutside).Select(room => room.Name)).IsEquivalentTo(["Road"])
+			.Because("the way to the field starts on this map, and none leads to the moor");
+
+		var seen = (await Reader.ReadAsync(_viewer, 50, default)).Expect<MapDto>();
+		await Assert.That(seen.Rooms.Any(room => room.EnteredFromOutside)).IsFalse();
 	}
 
 	[Test]

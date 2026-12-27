@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Område {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Et kart inne i dette. Når det velges på kartet, åpnes det.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Åpne dette kartet</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Bilde på det ytre kartet</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Vis et bilde</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Velg hvordan det ser ut utenfra. Hvis du ikke velger noe, er det en by.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Det dekker mer enn ett sted, så det er bare et omriss til du velger et landemerke eller et bilde.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Ingenting valgt</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Bestemmes av landemerket</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Et nivå opp</value>
   </data>
