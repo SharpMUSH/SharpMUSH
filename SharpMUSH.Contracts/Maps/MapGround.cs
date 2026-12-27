@@ -15,15 +15,23 @@ public sealed record MapGround(int Level, IReadOnlyDictionary<(int X, int Y), st
 	public const int Beside = 8;
 
 	/// <summary>Reads the text that <see cref="Write"/> gives: <c>x,y=</c>, followed by <see cref="LandRows"/>.</summary>
-	public static Result<MapGround> Read(string text, int level)
+	public static Result<MapGround> Read(string text, int level) =>
+		ReadPlaces(text, type => type.Length > 0 && LandTypes.IsType(type) ? type : new Error<string>($"'{type}' can't be a terrain type. Use letters, digits, _ and -.")) switch
+		{
+			IReadOnlyDictionary<(int X, int Y), string?> places => new MapGround(level, places),
+			Error<string> error => error,
+		};
+
+	/// <summary>Reads <c>x,y=</c>, followed by <see cref="LandRows"/> with values that <paramref name="value"/> reads.</summary>
+	internal static Result<IReadOnlyDictionary<(int X, int Y), string?>> ReadPlaces(string text, Func<string, Result<string>> value)
 	{
 		if (text.Split('=', 2) is not [var start, var rows] || start.Split(',') is not [var across, var up]
 			|| !int.TryParse(across, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var x)
 			|| !int.TryParse(up, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var y)
 			|| Math.Abs((long)x) > Furthest || Math.Abs((long)y) > Furthest) return new Error<string>("Give the first place, an =, and then the rows. Example: 3,4=g:grass|3g");
-		return LandRows.Read(rows, Most, type => type.Length > 0 && LandTypes.IsType(type)) switch
+		return LandRows.Read(rows, Most, value) switch
 		{
-			LandRows read => new MapGround(level, read.Places.ToDictionary(place => (x + place.Right, y - place.Down), place => place.Type)),
+			LandRows read => read.Places.ToDictionary(place => (x + place.Right, y - place.Down), place => place.Type),
 			Error<string> error => error,
 		};
 	}

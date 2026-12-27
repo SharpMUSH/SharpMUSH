@@ -447,8 +447,8 @@ public sealed record MapSpriteDto(string Sheet, MapCutDto Cut, int Variants, str
 public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Tiles, IReadOnlyDictionary<string, string> Effects, int? Seed = null,
 	string? Reality = null)
 {
-	/// <summary>What the plan leaves standing on single places, as <see cref="MapItemSpot.Write"/> gives it; null for no change.</summary>
-	public string? Items { get; init; }
+	/// <summary>The heights, pictures and other details the plan paints on places, as <see cref="MapDetails.Write"/> gives them; null for no change.</summary>
+	public string? Details { get; init; }
 
 	/// <summary>The pictures the plan has the map bring, by id, as written; null for no change.</summary>
 	public IReadOnlyDictionary<string, string>? Pictures { get; init; }
@@ -471,10 +471,10 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 
 /// <summary>
 /// Asks for the pictures of a window of a map with a builder's plan applied (<c>POST api/maps/{dbref}/pictures</c>). It takes the same settings
-/// as the GET address of <see cref="MapPicturesDto"/>, and the terrain the plan paints, which can be too long for an address.
+/// as the GET address of <see cref="MapPicturesDto"/>, and what the plan paints, which can be too long for an address.
 /// </summary>
-/// <param name="Ground">The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>.</param>
-public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string Ground)
+/// <param name="Ground">The terrain the plan paints on the level, in the form of <see cref="MapGround.Write"/>; null when it paints none.</param>
+public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Right, int Top, int Detail, string? Ground = null)
 {
 	/// <summary>The tile set in the plan; null for the map's own.</summary>
 	public string? Tiles { get; init; }
@@ -488,8 +488,8 @@ public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Rig
 	/// <summary>How many tiles apart the plan sets the rooms (<see cref="MapDto.Spacing"/>); null for the map's own.</summary>
 	public int? Spacing { get; init; }
 
-	/// <summary>The items on the map after the plan, in the form of <see cref="MapItemSpot.Write"/>; null when the plan changes none.</summary>
-	public string? Items { get; init; }
+	/// <summary>The heights, pictures and other details the plan paints on places, in the form of <see cref="MapDetails.Write"/>; null when the plan changes none.</summary>
+	public string? Details { get; init; }
 
 	/// <summary>The uploaded pictures the plan changes, as a JSON object of settings by picture id; null when it changes none.</summary>
 	public string? Own { get; init; }

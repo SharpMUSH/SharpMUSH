@@ -144,20 +144,32 @@ public sealed partial class MapPlan
 	}
 
 	/// <summary>
-	/// The softcode that reads the terrain <paramref name="change"/> will paint over. Run it before the change, for undo. Null when the change
-	/// paints nothing, or the plan moves places after it: put back, the terrain would be where they no longer are.
+	/// The softcode that reads the terrain or details <paramref name="change"/> will paint over. Run it before the change, for undo. Null when the
+	/// change paints nothing or a detail of one place, or the plan moves places after it: put back, the terrain would be where they no longer are.
 	/// </summary>
-	public string? ReadBefore(MapChange change) => _paints.TryGetValue(change.Key, out var paints) && Settled
-		? $"worldrows({paints.Land},{paints.Left},{paints.Top},{paints.Level},{paints.Right - paints.Left + 1},{paints.Top - paints.Bottom + 1})"
-		: null;
+	public string? ReadBefore(MapChange change)
+	{
+		if (!Settled) return null;
+		if (_paints.TryGetValue(change.Key, out var paints))
+			return $"worldrows({paints.Land},{paints.Left},{paints.Top},{paints.Level},{paints.Right - paints.Left + 1},{paints.Top - paints.Bottom + 1})";
+		if (_details.GetValueOrDefault(change.Key) is not { Places.Count: > 1 } details) return null;
+		var (left, right, bottom, top) = Box(details);
+		return $"worldrows({details.Land},{left},{top},{details.Level},{right - left + 1},{top - bottom + 1},{details.Kind})";
+	}
+
+	private static (int Left, int Right, int Bottom, int Top) Box(Details details) => (details.Places.Keys.Min(place => place.X), details.Places.Keys.Max(place => place.X),
+		details.Places.Keys.Min(place => place.Y), details.Places.Keys.Max(place => place.Y));
 
 	/// <summary>
-	/// The commands that restore the terrain <paramref name="change"/> painted over, from the result of <see cref="ReadBefore"/>; empty when that
+	/// The commands that restore what <paramref name="change"/> painted over, from the result of <see cref="ReadBefore"/>; empty when that
 	/// result is an error.
 	/// </summary>
 	public IReadOnlyList<MapStep> Undo(MapChange change, string? read)
 	{
-		if (read is null || !read.Contains('|') || !_paints.TryGetValue(change.Key, out var paints)) return [];
+		if (read is null || !read.Contains('|')) return [];
+		if (_details.TryGetValue(change.Key, out var details) && Box(details) is var (left, _, _, top))
+			return [new($"@world/paint/{details.Kind}/rows {details.Land}/{Place(left, top, details.Level)}={read.Trim()}", ReadBefore(change)!, read.Trim())];
+		if (!_paints.TryGetValue(change.Key, out var paints)) return [];
 		var painted = new MapStep($"@world/paint/rows {paints.Land}/{Place(paints.Left, paints.Top, paints.Level)}={read.Trim()}", ReadBefore(change)!, read.Trim());
 		return paints.Before is { } before ? [painted, Set(Map.Map.Id, MapRealities.Branch(paints.Reality, MapAttributes.Land), before)] : [painted];
 	}

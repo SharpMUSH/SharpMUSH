@@ -60,10 +60,42 @@ public class WorldCommandIntegrationTests
 		await Assert.That(await Eval($"strmatch(worldrows({map},20,20,0,5,3),worldrows({map},-2,4,0,5,3))")).IsEqualTo("1");
 
 		foreach (var (wrong, told) in ((string, string)[])[
-			("3g", "Give the terrain types, a |, and then the rows"), ("g=grass|g", "I don't understand the type 'g=grass'"), ("g:Two|g", "'Two' can't be a terrain type"), ("g:grass g:sand|g", "is used for two types"),
+			("3g", "Give the terrain types, a |, and then the rows"), ("g=grass|g", "I don't understand 'g=grass'"), ("g:Two|g", "'Two' can't be a terrain type"), ("g:grass g:sand|g", "The letter g stands for two things"),
 			("g:grass|3x", "letter x, but no type has that letter"), ("g:grass|999999g", "at most 262144 places at once")])
 			await Assert.That(string.Join("\n", await God($"@world/paint/rows {map}/0,0={wrong}", told))).Contains(told);
 		await Assert.That(await Eval($"worldrows({map},0,0,0,0,5)/[worldrows({map},x,0,0,1,1)]")).IsEqualTo("#-1 BAD WIDTH/#-1 BAD PLACE");
+	}
+
+	[Test]
+	public async Task DetailsArePaintedOverManyPlacesAndReadBackTheSame()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Details");
+		await God($"@create {map}", map);
+		await God($"@world/create {map}", map);
+		await God($"@world/paint {map}/0,0:9,9=forest", "places");
+		await God($"&MAP`LEGEND`FOREST`HEIGHT {map}=1", map);
+
+		await Assert.That(await God($"@world/paint/height {map}/2,2:4,4=3", "height")).Contains("Set the height of 9 places.");
+		await Assert.That(await God($"@world/paint/decor {map}/0,0:9,1=none", "decoration")).Contains("Set the decoration of 20 places.");
+		await Assert.That(await God($"@world/paint/tile {map}/3,3=tiles-scifi/frontier/wreck on sand*2", "picture")).Contains("Set the picture of 1 place.");
+		await Assert.That(await God($"@world/paint/ground {map}/3,3=water", "ground")).Contains("Set the ground of 1 place.");
+		await Assert.That(await Eval($"worldcell({map},3,3,,height tile ground decor)/[worldcell({map},0,0,,height tile ground decor)]"))
+			.IsEqualTo("3|tiles-scifi/frontier/wreck on sand*2|water|all/1|||none");
+		var described = string.Join("\n", await God($"@world {map}/3,3", ": "));
+		await Assert.That(described).Contains("Height: 3").And.Contains("Picture: tiles-scifi/frontier/wreck on sand*2").And.Contains("Ground: water");
+
+		await Assert.That(await God($"@world/paint/height/rows {map}/0,9=a:1 b:2|2a2b/.3b/4-", "height")).Contains("Set the height of 11 places.");
+		await Assert.That(await Eval($"worldrows({map},0,9,0,4,2,height)")).IsEqualTo("a:1 b:2|2a2b/-3b");
+		await God($"@world/paint/tile/rows {map}/20,20=[worldrows({map},2,4,0,3,3,tile)]", "picture");
+		await Assert.That(await Eval($"strmatch(worldrows({map},20,20,0,3,3,tile),worldrows({map},2,4,0,3,3,tile))")).IsEqualTo("1");
+		await Assert.That(await God($"@world/paint/height {map}/2,2:4,4=", "height")).Contains("Removed the height setting of 9 places.");
+		await Assert.That(await Eval($"worldcell({map},3,3,,height)/[worldrows({map},0,0,0,1,1,weather)]")).IsEqualTo("1/#-1 BAD FIELD");
+
+		foreach (var (wrong, told) in ((string, string)[])[
+			("height {0}/0,0=tall", "'tall' is not a height."), ("tile {0}/0,0=grass", "'grass' is not the name of a picture."), ("ground {0}/0,0=deep water", "'deep water' can't be a ground."),
+			("decor {0}/0,0=some", "'some' is not a choice for decoration."), ("height/decor {0}/0,0=1", "Paint one kind of detail at a time"), ("height/rows {0}/0,0=3", "Give the values, each with a letter"),
+			("height {0}=3", "Which places?")])
+			await Assert.That(string.Join("\n", await God($"@world/paint/{string.Format(wrong, map)}", told))).Contains(told);
 	}
 
 	[Test]
@@ -383,7 +415,7 @@ public class WorldCommandIntegrationTests
 			await Assert.That(await Eval($"strlen({call})")).IsEqualTo(ErrorMessages.Returns.OutputTooLarge).Because(call);
 
 		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,18)])")).StartsWith("grass|grass");
-		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,24)])")).IsEqualTo("#-1 BAD FIELD");
+		await Assert.That(await Eval($"worldcell({map},0,0,0,[repeat(type%b,30)])")).IsEqualTo("#-1 BAD FIELD");
 
 		// JSON gives a field named twice once, so it counts once.
 		await God($"&MAP`LEGEND`GRASS`LABEL {map}={new string('x', 10000)}", map);

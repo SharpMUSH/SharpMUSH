@@ -77,6 +77,15 @@ public enum WorldPlaceField
 
 	/// <summary>Its sides where sight is set apart from the map's rules, each as <c>&lt;side&gt;:&lt;clear or blocked&gt;</c>.</summary>
 	Panes,
+
+	/// <summary>The picture chosen for it, with its size after a <c>*</c>.</summary>
+	Tile,
+
+	/// <summary>The ground chosen for under its road, bridge or picture.</summary>
+	Ground,
+
+	/// <summary>Whether the trees and other things the tile set puts on the ground are drawn there: <c>all</c> or <c>none</c>.</summary>
+	Decor,
 }
 
 /// <summary>What there is to know of a <see cref="WorldPlaceField"/>.</summary>
@@ -84,14 +93,15 @@ public static class WorldPlaceFields
 {
 	/// <summary>
 	/// What <c>json</c> alone gives of a place: every field but its ways, which are the same for most places of a map, its
-	/// position a second time, and what it does to sight.
+	/// position a second time, what it does to sight, and how it is drawn with a tile set.
 	/// </summary>
 	public static readonly IReadOnlyList<WorldPlaceField> All = [.. Enum.GetValues<WorldPlaceField>().Where(field => field < WorldPlaceField.Ways)];
 
 	/// <summary>Whether the field is read from, or hidden by, what is kept about a place beyond its terrain.</summary>
 	public static bool NeedsRecords(WorldPlaceField field) => field is WorldPlaceField.Icon or WorldPlaceField.Tone
 		or WorldPlaceField.Image or WorldPlaceField.Name or WorldPlaceField.Room or WorldPlaceField.Walls or WorldPlaceField.Data
-		or WorldPlaceField.Permanent or WorldPlaceField.Height or WorldPlaceField.Screens or WorldPlaceField.Panes;
+		or WorldPlaceField.Permanent or WorldPlaceField.Height or WorldPlaceField.Screens or WorldPlaceField.Panes
+		or WorldPlaceField.Tile or WorldPlaceField.Ground or WorldPlaceField.Decor;
 }
 
 /// <summary>How the World plugin's sides are given to <see cref="MapSight"/>.</summary>
@@ -204,8 +214,8 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 	/// <summary>A text the place's data gives under <c>render</c>, or null.</summary>
 	public string? Render(WorldPosition at, string key) => WorldPlaceData.Render(WorldPlaceData.Parse(Place(at)?.Data), key);
 
-	/// <summary>How high the place's data says its ground is; null when its terrain type decides, or the place is hidden from the reader.</summary>
-	public int? Height(WorldPosition at) => WorldPlaceData.Height(WorldPlaceData.Parse(Place(at)?.Data));
+	/// <summary>The height, picture and other details of a place, as the reader may see them: nothing for a hidden one.</summary>
+	public WorldDetail Detail(WorldPosition at) => Hidden(at) ? default : Level(at.Z)?.Details.GetValueOrDefault((at.X, at.Y)) ?? default;
 
 	/// <summary>
 	/// The place's sides that are not open, as it sees them, with the state of each: <c>wall</c> (or a one-way side the
@@ -267,13 +277,10 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 			if (record.Type(terrain) is { } type) kinds[terrain] = await legend.SightAsync(type);
 		}
 		var rules = await legend.SightRulesAsync();
-		var own = new Dictionary<(int, int), int>();
-		foreach (var (at, place) in Level(level) is { } read ? read.Places : new Dictionary<(int X, int Y), WorldPlaceRecord>())
-			if (place.Data?.Contains("height", StringComparison.Ordinal) == true && WorldPlaceData.Height(WorldPlaceData.Parse(place.Data)) is { } height) own[at] = height;
 		return new MapSight(record.Space, (x, y) =>
 			{
 				var kind = kinds.GetValueOrDefault(Cell(new WorldPosition(x, y, level)).Terrain);
-				return own.TryGetValue((x, y), out var height) ? kind with { Height = height } : kind;
+				return Level(level)?.Details.GetValueOrDefault((x, y)).Level is { } height ? kind with { Height = height } : kind;
 			},
 			(x, y, dx, dy) => Shut(new WorldPosition(x, y, level), WorldSight.Side(record.Space, dx, dy), rules));
 	}

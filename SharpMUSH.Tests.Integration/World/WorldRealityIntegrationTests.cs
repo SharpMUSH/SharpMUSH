@@ -351,16 +351,18 @@ public class WorldRealityIntegrationTests
 	public async Task AnItemStandsInOneRealityAlone()
 	{
 		var (map, number) = await WildsAsync();
-		await God($"@world/data/merge {map}/2,2={{\"render\":{{\"tile\":\"a/b/castle\",\"tile_size\":2}}}}");
-		await God($"@world/data/merge {map}/umbra/2,2={{\"render\":{{\"tile\":\"\",\"tile_size\":null}}}}");
-		await God($"@world/data/merge {map}/umbra/3,3={{\"render\":{{\"tile\":\"a/b/ruin\",\"tile_size\":1}}}}");
+		await God($"@world/paint/tile {map}/2,2=a/b/castle*2");
+		await God($"@world/paint/tile {map}/umbra/2,2=none");
+		await God($"@world/paint/tile {map}/umbra/3,3=a/b/ruin*0.5");
 		var god = await Object(1);
 		async Task<string[]> Items(string reality) => [.. (await Factory.Services.GetServices<IWorldMapSource>().OfType<IWorldMapRealitySource>().First()
 			.CellsAsync(god, await Object(number), new(0, 2, 2, 3, 3), reality, [], CancellationToken.None)).Cells.Where(cell => cell.Tile is not null)
 			.Select(cell => $"{cell.X},{cell.Y} {cell.Tile} {cell.TileSize}")];
 
 		await Assert.That(await Items("normal")).IsEquivalentTo(["2,2 a/b/castle 2"]);
-		await Assert.That(await Items("umbra")).IsEquivalentTo(["3,3 a/b/ruin 1"]).Because("an empty picture takes the ordinary one away");
+		await Assert.That(await Items("umbra")).IsEquivalentTo(["3,3 a/b/ruin 0.5"]).Because("none hides the ordinary one");
+		await God($"@world/paint/tile {map}/umbra/2,2=");
+		await Assert.That(await Items("umbra")).IsEquivalentTo(["2,2 a/b/castle 2", "3,3 a/b/ruin 0.5"]);
 	}
 
 	[Test]

@@ -118,7 +118,7 @@ public class MapStampTests
 		await Assert.That(plan.PastePlaces(Copy(plan, (0, 0), (1, 0)), plan.Preview(stored), 6, 0)).IsTrue();
 
 		await Assert.That((At(plan, 5, 0)!.Height, At(plan, 6, 0)!.Height)).IsEqualTo((3, null));
-		await Assert.That(Commands(plan)).Contains("""@world/data/merge #50/5,0,0={"render":{"height":3}}""").And.Contains("""@world/data/merge #50/6,0,0={"render":{"height":null}}""");
+		await Assert.That(Commands(plan)).Contains("@world/paint/height/rows #50/5,0,0=a:3|a-").Because("the copied heights go down in one command");
 	}
 
 	[Test]

@@ -9,7 +9,7 @@ public sealed partial class MapPlan
 {
 	/// <summary>
 	/// Pastes places with the middle of <paramref name="stamp"/> on (<paramref name="x"/>, <paramref name="y"/>) of the level on show. Each place
-	/// becomes as the copied one, whatever was there: its terrain, name and items, and the sides between two of them. A side around them changes
+	/// becomes as the copied one, whatever was there: its terrain, name, items and other details, and the sides between two of them. A side around them changes
 	/// only where the copy has something on it.
 	/// </summary>
 	/// <param name="shown">The places on show, as planned. They hold every place that is pasted on.</param>
@@ -21,17 +21,25 @@ public sealed partial class MapPlan
 		var standing = shown.Walls.Select(wall => new MapSide(wall.X, wall.Y, wall.Side)).Concat(shown.Panes.Select(pane => new MapSide(pane.X, pane.Y, pane.Side))).Select(Owner).ToHashSet();
 		var changed = PaintEach(stamp.Places.Select(place => ((place.X + x, place.Y + y), place.Type))
 			.Where(place => there.GetValueOrDefault(place.Item1)?.Type != place.Type).ToDictionary(place => place.Item1, place => place.Type), z);
+		var details = MapDetail.Kinds.ToDictionary(kind => kind, _ => new Dictionary<(int X, int Y), string?>());
 		foreach (var place in stamp.Places)
 		{
 			var (atX, atY) = (place.X + x, place.Y + y);
-			var now = there.GetValueOrDefault((atX, atY));
-			// A picture the other map brings itself is not on this one.
-			var tile = place.Tile?.StartsWith(OwnPictures, StringComparison.Ordinal) == true && stamp.Map != Map.Map.Id ? null : place.Tile;
-			if ((now?.Name ?? "") != (place.Name ?? "")) Do(() => NamePlace(atX, atY, z, place.Name ?? ""));
-			if (now?.Tile != tile || tile is not null && (now?.TileSize ?? 1) != place.Size) Do(() => SetItem(atX, atY, z, tile, place.Size));
-			if ((now?.Ground ?? "") != (place.Ground ?? "")) Do(() => PlaceGround((now ?? new(atX, atY, place.Type)) with { Tile = tile, TileSize = place.Size }, z, place.Ground ?? ""));
-			if (now?.Height != place.Height) Do(() => PlaceHeight((now ?? new(atX, atY, place.Type)) with { Tile = tile, TileSize = place.Size }, z, place.Height));
+			var now = there.GetValueOrDefault((atX, atY)) ?? new(atX, atY, place.Type);
+			if ((now.Name ?? "") != (place.Name ?? ""))
+			{
+				NamePlace(atX, atY, z, place.Name ?? "");
+				changed = true;
+			}
+			foreach (var kind in MapDetail.Kinds)
+			{
+				var copied = place.Details.GetValueOrDefault(kind);
+				// A picture the other map brings itself is not on this one.
+				if (kind == MapDetail.Tile && copied?.StartsWith(OwnPictures, StringComparison.Ordinal) == true && stamp.Map != Map.Map.Id) copied = null;
+				if (now.Detail(kind) != copied) details[kind][(atX, atY)] = copied;
+			}
 		}
+		foreach (var (kind, places) in details) changed |= PaintDetail(kind, places, z);
 		foreach (var group in stamp.Sides.GroupBy(side => (side.State, side.Sight, Reason: side.Reason ?? "")))
 		{
 			var sides = group.Select(side => side.At with { X = side.At.X + x, Y = side.At.Y + y });
@@ -40,12 +48,6 @@ public sealed partial class MapPlan
 			changed |= DrawSides(sides, z, Brush(state, sight), reason, literal: true);
 		}
 		return changed;
-
-		void Do(Action change)
-		{
-			change();
-			changed = true;
-		}
 	}
 
 	/// <summary>What the names of the pictures a map brings itself begin with.</summary>
@@ -190,13 +192,9 @@ public sealed partial class MapPlan
 			.Where(side => side.Side is not ("u" or "d")).Select(Owner).Distinct()
 			.Where(side => MapSides.Beyond(SpaceKind, side.X, side.Y, side.Side) is var (beyondX, beyondY, _) && (places.Contains((side.X, side.Y)) || places.Contains((beyondX, beyondY)))).ToList();
 		DrawSides(standing, z, MapWallBrush.Erase, "");
-		foreach (var cell in there)
-		{
-			if (cell.Ground is not null) PlaceGround(cell, z, "");
-			if (cell.Height is not null) PlaceHeight(cell, z, null);
-			if (cell.Tile is not null) SetItem(cell.X, cell.Y, z, null);
-			if (cell.Name is not null) NamePlace(cell.X, cell.Y, z, "");
-		}
+		foreach (var kind in MapDetail.Kinds)
+			PaintDetail(kind, there.Where(cell => cell.Detail(kind) is not null).ToDictionary(cell => (cell.X, cell.Y), _ => (string?)null), z);
+		foreach (var cell in there.Where(cell => cell.Name is not null)) NamePlace(cell.X, cell.Y, z, "");
 		PaintPlaces([.. there.Select(cell => (cell.X, cell.Y))], z, "");
 	}
 

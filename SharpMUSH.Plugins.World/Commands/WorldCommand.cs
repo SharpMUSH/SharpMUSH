@@ -44,7 +44,7 @@ public static partial class WorldCommand
 
 	private static bool IsType(string text) => text.Length <= MaxTypeLength && TypePattern().IsMatch(text);
 
-	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "WALL", "LOCK", "SIGHT", "LINK", "MOVE", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
+	[SharpCommand(Name = "@WORLD", Switches = ["CREATE", "PAINT", "HEIGHT", "TILE", "GROUND", "DECOR", "WALL", "LOCK", "SIGHT", "LINK", "MOVE", "PLACE", "DATA", "MERGE", "CLEAR", "ROOM", "SWEEP", "ROWS", "REVEAL", "FORGET", "SHARE"],
 		Behavior = CB.Default | CB.EqSplit | CB.NoParse, MinArgs = 0, MaxArgs = 2, ParameterNames = ["target", "value"])]
 	public static async ValueTask<Option<CallState>> World(IMUSHCodeParser parser, SharpCommandAttribute _2)
 	{
@@ -105,6 +105,8 @@ public static partial class WorldCommand
 		var only = reality is null ? "" : $" in {reality}";
 		if (store.Map(land) is not { } record) return await Say($"{name} is not a world map.", "#-1 NOT A WORLD MAP");
 
+		if (switches.Contains("PAINT") && MapDetail.Kinds.Where(each => switches.Contains(each.ToUpperInvariant())).ToList() is { Count: > 0 } kinds)
+			return kinds.Count == 1 ? await PaintDetailAsync(kinds[0]) : await Say("Paint one kind of detail at a time: /height, /tile, /ground or /decor.", "#-1 BAD SWITCH");
 		if (switches.Contains("PAINT")) return switches.Contains("ROWS") ? await PaintRowsAsync() : await PaintAsync();
 		if (switches.Contains("REVEAL")) return await ExploredAsync(IdSetChange.Add);
 		if (switches.Contains("FORGET")) return await ExploredAsync(IdSetChange.Remove);
@@ -216,6 +218,44 @@ public static partial class WorldCommand
 			return await store.PaintAsync(land, level, places) is { } painted
 				? await Say(await NotedAsync($"Painted {Places(painted)}{only}."), painted.ToString())
 				: await Say($"{name} has as many terrain types as it can hold.", "#-1 TOO MANY TYPES");
+		}
+
+		// Paints heights, pictures, grounds or decoration, on a box of places or in rows.
+		async ValueTask<Option<CallState>> PaintDetailAsync(string kind)
+		{
+			List<(int X, int Y, string? Value)> places;
+			int level;
+			if (switches.Contains("ROWS"))
+			{
+				if (parts.Length < 2 || WorldPosition.Parse(parts[1]) is not { } start)
+					return await Say($"Give the place where the first row starts: @world/paint/{kind}/rows <map>/<x>,<y>[,<z>]=<rows>", "#-1 NO PLACE");
+				var given = LandRows.Read(value ?? "", WorldStore.MaxPaint, text => MapDetail.Read(kind, text));
+				if (given is not LandRows rows) return await Say(given is Error<string> error ? error.Value : "", "#-1 BAD ROWS");
+				(level, places) = (start.Z, [.. rows.Places.Select(place => (start.X + place.Right, start.Y - place.Down, place.Type))]);
+				if (places.Any(place => !WorldGrid.InReach(place.X, place.Y, level))) return await Say("Some of these places are too far out. Start the rows closer to 0,0.", "#-1 BAD PLACE");
+			}
+			else
+			{
+				if (parts.Length < 2) return await Say("Which places? Give them as <map>/<x>,<y>[,<z>][:<x2>,<y2>].", "#-1 NO PLACE");
+				if (await BoxAsync() is not { } box) return new CallState("#-1 BAD PLACE");
+				if (box.Count > WorldStore.MaxPaint)
+					return await Say($"That is {box.Count} places, more than {WorldStore.MaxPaint} at once; paint it in parts.", "#-1 TOO MANY PLACES");
+				string? painted = null;
+				if (!string.IsNullOrWhiteSpace(value))
+				{
+					var read = MapDetail.Read(kind, value);
+					if (read is not string text) return await Say(read is Error<string> error ? error.Value : "", $"#-1 BAD {kind.ToUpperInvariant()}");
+					painted = text;
+				}
+				(level, places) = (box.From.Z, [.. box.Places.Select(place => (place.X, place.Y, painted))]);
+			}
+
+			if (await store.PaintDetailAsync(land, level, kind, places) is not { } count)
+				return await Say($"{name} has as many different values of {kind} as it can hold.", "#-1 TOO MANY VALUES");
+			var word = DetailWord(kind);
+			return await Say(places.All(place => place.Value is null)
+				? $"Removed the {word} setting of {Places(count)}{only}.{(reality is null ? "" : " The ordinary setting applies there again.")}"
+				: await NotedAsync($"Set the {word} of {Places(count)}{only}."), count.ToString());
 		}
 
 		async ValueTask<Option<CallState>> WallAsync(WorldBox places)
@@ -629,6 +669,18 @@ public static partial class WorldCommand
 				: $"{found.Object().Name} now stands on {place} to stay.", $"#{room.Number}");
 		}
 
+		static string DetailWord(string kind, bool capital = false) => (kind, capital) switch
+		{
+			(MapDetail.Height, false) => "height",
+			(MapDetail.Height, _) => "Height",
+			(MapDetail.Tile, false) => "picture",
+			(MapDetail.Tile, _) => "Picture",
+			(MapDetail.Ground, false) => "ground",
+			(MapDetail.Ground, _) => "Ground",
+			(_, false) => "decoration",
+			_ => "Decoration",
+		};
+
 		async ValueTask<string> DescribePlaceAsync(WorldPosition place)
 		{
 			var legend = new WorldLegend(attributes, map, reality);
@@ -673,6 +725,9 @@ public static partial class WorldCommand
 				};
 				lines.Add($"Way {link.Names}: to {link.X},{link.Y},{link.Z}{what}{(link.Reason is null ? "" : $" ({link.Reason})")}");
 			}
+			var detail = store.Window(land, place.Z, place.X, place.Y, place.X, place.Y)?.Details.GetValueOrDefault((place.X, place.Y)) ?? default;
+			foreach (var kind in MapDetail.Kinds)
+				if (detail[kind] is { } set) lines.Add($"{DetailWord(kind, capital: true)}: {set}");
 			if (held?.Data is { } data) lines.Add($"Data: {data}");
 			if (await parser.ServiceProvider.GetRequiredService<WorldRooms>().StandingAsync(dbref, place) is { } standing)
 				lines.Add($"Room: #{standing.Number}{(store.Room(standing) is { Permanent: true } ? ", to stay" : ", lent")}");

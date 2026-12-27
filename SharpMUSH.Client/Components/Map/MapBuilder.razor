@@ -1428,6 +1428,21 @@
     {
         <section class="map-builder-section" aria-labelledby="map-paint-title">
             <h3 id="map-paint-title" class="map-builder-title">@Loc["NavMapPaintTitle"]</h3>
+            @if (PaintKinds is { Count: > 1 } kinds)
+            {
+                <div class="map-paint-tools" role="group" aria-label="@Loc["NavMapPaintKinds"]">
+                    @foreach (var kind in kinds)
+                    {
+                        <button type="button" class="map-terrain" @key="kind" aria-pressed="@(PaintKind == kind ? "true" : "false")" @onclick="@(() => Draw.Detail.Kind = kind.Length == 0 ? null : kind)">@Loc[$"NavMapPaintKind{kind}"]</button>
+                    }
+                </div>
+            }
+            @if (PaintKind.Length > 0)
+            {
+                <MapDetailPaint Brush="Draw.Detail" Shelf="Shelf" Tiles="LevelTiles" OnChanged="StateHasChanged" />
+            }
+            else
+            {
             <p class="map-note">@Loc["NavMapPaintNote"]</p>
             @if (!Layout.HasWays || Layout.Map.Legend.Count > 0)
             {
@@ -1458,12 +1473,13 @@
             <MudTextField T="string" @bind-Value="Draw.Paint" Label="@Loc["NavMapTerrain"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                           HelperText="@Loc["NavMapTerrainNote"]" Error="@(!PaintTypeValid)" />
             <MapTerrainPicker @bind-Value="Draw.Paint" Shelf="Shelf" Tiles="LevelTiles" Legend="Layout.Map.Legend" />
+            }
             @if (!Layout.HasWays)
             {
                 <div class="map-paint-tools" role="group" aria-label="@Loc["NavMapPaintTools"]">
                     @foreach (var shape in PaintShapes)
                     {
-                        <button type="button" class="map-terrain" @key="shape" aria-pressed="@(Draw.Shape == shape ? "true" : "false")" disabled="@(!PaintTypeValid)" @onclick="() => PaintWithAsync(shape)">
+                        <button type="button" class="map-terrain" @key="shape" aria-pressed="@(Draw.Shape == shape ? "true" : "false")" disabled="@(!PaintReady)" @onclick="() => PaintWithAsync(shape)">
                             <MudIcon Icon="@MapDrawIcons.Shape(shape)" Size="Size.Small" />
                             @Loc[$"NavMapPaint{shape}"]
                         </button>
@@ -1487,9 +1503,17 @@
                 <MudNumericField T="int" @bind-Value="_paintY2" Label="@Loc["NavMapPaintToY"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
             <div class="map-builder-row">
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FormatPaint" Disabled="@(!PaintTypeValid || PaintTooLarge)" OnClick="PaintAsync">@Loc[Draw.Paint.Trim().Length == 0 ? "NavMapWallsopen" : "NavMapPaint"]</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FormatPaint" Disabled="@(!PaintReady || PaintTooLarge || PaintUnread)" OnClick="PaintAsync">@Loc[PaintKind.Length == 0 && Draw.Paint.Trim().Length == 0 ? "NavMapWallsopen" : "NavMapPaint"]</MudButton>
                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="() => OnChooseArea.InvokeAsync((_paintX, _paintY, _paintX2, _paintY2))">@Loc["NavMapCopyNumbers"]</MudButton>
             </div>
+            @if (PaintTooLarge)
+            {
+                <p class="map-note" role="alert">@Loc["NavMapPaintTooLarge", MostPainted.ToString("N0", System.Globalization.CultureInfo.CurrentCulture)]</p>
+            }
+            else if (PaintUnread)
+            {
+                <p class="map-note" role="alert">@Loc["NavMapPaintUnread"]</p>
+            }
             </MapFold>
         </section>
     };
@@ -1510,11 +1534,25 @@
         await OnPlacing.InvokeAsync();
     }
 
-    /// <summary>Paints the places a builder drew over with the terrain type chosen on the Land tab.</summary>
+    /// <summary>What the paint tools can paint on this map: terrain (empty) and the kinds of <see cref="MapDetail"/> that show on it.</summary>
+    private IReadOnlyList<string> PaintKinds =>
+    [
+        "",
+        .. Layout is { HasWays: false, Map.Sight: not null } ? [MapDetail.Height] : Array.Empty<string>(),
+        .. HasItems ? [MapDetail.Tile, MapDetail.Decor] : Array.Empty<string>(),
+    ];
+
+    private string PaintKind => Draw.Detail.Kind is { } kind && PaintKinds.Contains(kind) ? kind : "";
+
+    /// <summary>What is to be painted has been chosen.</summary>
+    private bool PaintReady => PaintKind.Length > 0 ? Draw.Detail.Ready : PaintTypeValid;
+
+    /// <summary>Paints the places a builder drew over with what is chosen on the Land tab.</summary>
     public async Task PaintAsync(IReadOnlyList<(int X, int Y)> places)
     {
-        if (!PaintTypeValid || places.Count == 0) return;
-        Plan.PaintPlaces(places, Level, Draw.Paint);
+        if (!PaintReady || places.Count == 0) return;
+        if (PaintKind.Length > 0) Plan.PaintDetail(PaintKind, Draw.Detail.Values(places, Cells, Layout.Map.Legend), Level);
+        else Plan.PaintPlaces(places, Level, Draw.Paint);
         await OnChanged.InvokeAsync(null);
     }
 
@@ -1699,8 +1737,14 @@
     /// <summary>A terrain type is letters, digits, <c>_</c> and <c>-</c>, at most 32; empty erases.</summary>
     private bool PaintTypeValid => Draw.Paint.Trim() is var type && type.Length <= 32 && type.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
-    /// <summary>One paint covers at most 262144 places, as <c>@world/paint</c> allows.</summary>
-    private bool PaintTooLarge => (Math.Abs((long)_paintX2 - _paintX) + 1) * (Math.Abs((long)_paintY2 - _paintY) + 1) > 262144;
+    /// <summary>The most places one paint by coordinates covers: for terrain, as many as <c>@world/paint</c> allows.</summary>
+    private int MostPainted => PaintKind.Length > 0 ? MapDrawStroke.MostPlaces : 262144;
+
+    private bool PaintTooLarge => (Math.Abs((long)_paintX2 - _paintX) + 1) * (Math.Abs((long)_paintY2 - _paintY) + 1) > MostPainted;
+
+    /// <summary>The change needs the height of places that are not in view, so it can't be worked out.</summary>
+    private bool PaintUnread => PaintKind.Length > 0 && Draw.Detail.ReadsHeights
+        && !(Cells is { } cells && cells.Level == Level && MapDetailBrush.InView(cells, (_paintX, _paintY)) && MapDetailBrush.InView(cells, (_paintX2, _paintY2)));
 
     private async Task CreateWorldAsync(string space)
     {
@@ -1716,6 +1760,12 @@
 
     private async Task PaintAsync()
     {
+        if (PaintKind.Length > 0)
+        {
+            var (left, bottom) = (Math.Min(_paintX, _paintX2), Math.Min(_paintY, _paintY2));
+            await PaintAsync([.. from y in Enumerable.Range(bottom, Math.Abs(_paintY2 - _paintY) + 1) from x in Enumerable.Range(left, Math.Abs(_paintX2 - _paintX) + 1) select (x, y)]);
+            return;
+        }
         Plan.Paint(_paintX, _paintY, _paintX2, _paintY2, Level, Draw.Paint);
         await OnChanged.InvokeAsync(null);
     }
@@ -1742,16 +1792,16 @@
 
     private async Task PlaceGroundAsync(MapCellDto place, string ground)
     {
-        Plan.PlaceGround(place, Level, ground);
+        Plan.PlaceGround(place.X, place.Y, Level, ground);
         await OnChanged.InvokeAsync(null);
     }
 
     /// <summary>The height the legend gives a terrain type, which a place without one of its own has.</summary>
-    private string TypeHeight(string type) => MapPlan.HeightText(Layout.Map.Legend.FirstOrDefault(entry => entry.Type == type && !entry.Inherited)?.Height ?? 0);
+    private string TypeHeight(string type) => MapPlan.HeightText(MapDetailBrush.OfType(Layout.Map.Legend, type));
 
     private async Task PlaceHeightAsync(MapCellDto place, int? height)
     {
-        Plan.PlaceHeight(place, Level, height);
+        Plan.PlaceHeight(place.X, place.Y, Level, height);
         await OnChanged.InvokeAsync(null);
     }
 

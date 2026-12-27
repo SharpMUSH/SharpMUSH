@@ -157,7 +157,7 @@ else
         MapChangeKind.Place or MapChangeKind.Unplace or MapChangeKind.Size => "Places",
         MapChangeKind.Join or MapChangeKind.RenameExit or MapChangeKind.ExitStreet or MapChangeKind.RemoveExit or MapChangeKind.OpenWays or MapChangeKind.Link or MapChangeKind.Unlink => "Exits",
         MapChangeKind.Side or MapChangeKind.SideSight or MapChangeKind.Walls => "Walls",
-        MapChangeKind.Paint or MapChangeKind.Paste or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceGround or MapChangeKind.PlaceHeight or MapChangeKind.PlaceRoom
+        MapChangeKind.Paint or MapChangeKind.Paste or MapChangeKind.Land or MapChangeKind.Item or MapChangeKind.NamePlace or MapChangeKind.HidePlace or MapChangeKind.PlaceGround or MapChangeKind.PlaceHeight or MapChangeKind.PlaceDecor or MapChangeKind.PlaceRoom
             or MapChangeKind.MovePlaces or MapChangeKind.Reveal or MapChangeKind.Forget or MapChangeKind.Share => "Land",
         _ => "Map",
     };
@@ -194,11 +194,14 @@ else
         { Kind: MapChangeKind.Paste } => Loc["NavMapPlanPaste", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.Land } => Loc["NavMapPlanLand", int.Parse(change.Other!, CultureInfo.InvariantCulture).ToString("N0", CultureInfo.CurrentCulture)],
         { Kind: MapChangeKind.NamePlace, Other.Length: 0 } => Loc["NavMapPlanUnnamePlace", change.Name],
+        { Places: > 1 and var several } => SeveralPlaces(change, several.ToString("N0", CultureInfo.CurrentCulture)),
         { Kind: MapChangeKind.Item, Other.Length: 0 } => Loc["NavMapPlanClearItem", change.Name],
-        { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, MapNames.Picture(change.Other!, Tiles)],
+        { Kind: MapChangeKind.Item } => Loc["NavMapPlanItem", change.Name, PictureName(change.Other!)],
         { Kind: MapChangeKind.PlaceGround, Other.Length: 0 } => Loc["NavMapPlanClearPlaceGround", change.Name],
         { Kind: MapChangeKind.PlaceGround } => Loc["NavMapPlanPlaceGround", change.Name, MapNames.Words(change.Other!)],
         { Kind: MapChangeKind.PlaceHeight, Other.Length: 0 } => Loc["NavMapPlanClearPlaceHeight", change.Name],
+        { Kind: MapChangeKind.PlaceDecor, Other: MapDetail.None } => Loc["NavMapPlanPlaceDecor", change.Name],
+        { Kind: MapChangeKind.PlaceDecor } => Loc["NavMapPlanClearPlaceDecor", change.Name],
         { Kind: MapChangeKind.RoomTile, Other.Length: 0 } => Loc["NavMapPlanClearRoomTile", change.Name],
         { Kind: MapChangeKind.RoomTile } => Loc["NavMapPlanRoomTile", change.Name, MapNames.Words(MapNames.Picture(change.Other!, Tiles))],
         { Kind: MapChangeKind.HidePlace, Other.Length: 0 } => Loc["NavMapPlanShowPlace", change.Name],
@@ -207,6 +210,21 @@ else
         { Kind: MapChangeKind.Link } => Loc["NavMapPlanLink", change.Other ?? "", change.Name],
         _ => Loc[$"NavMapPlan{change.Kind}", change.Name, change.Other ?? ""],
     };
+
+    /// <summary>What a change that paints a detail on many places does: the same on each, or a different value on some.</summary>
+    private string SeveralPlaces(MapChange change, string count) => (change.Kind, change.Other) switch
+    {
+        (MapChangeKind.PlaceDecor, MapDetail.None) => Loc["NavMapPlanPlaceDecorPlaces", count],
+        (_, null) => Loc[$"NavMapPlanMix{change.Kind}Places", count],
+        (_, "") => Loc[$"NavMapPlanClear{change.Kind}Places", count],
+        (MapChangeKind.Item, var tile) => Loc["NavMapPlanItemPlaces", count, PictureName(tile)],
+        (MapChangeKind.PlaceGround, var ground) => Loc["NavMapPlanPlaceGroundPlaces", count, MapNames.Words(ground)],
+        (_, var other) => Loc[$"NavMapPlan{change.Kind}Places", count, other],
+    };
+
+    /// <summary>What a picture is called, with its size when that is not the ordinary one.</summary>
+    private string PictureName(string text) => MapDetail.TilePicture(text) is var (tile, size)
+        ? $"{MapNames.Picture(tile, Tiles)}{(size == 1 ? "" : $" ({size:0.##} ×)")}" : text;
 
     private string TerrainName(string type) =>
         Legend.FirstOrDefault(entry => entry.Type == type) is { } entry && entry.Label != type ? entry.Label : MapNames.Words(type);

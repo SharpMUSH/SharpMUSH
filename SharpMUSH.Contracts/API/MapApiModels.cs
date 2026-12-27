@@ -1,3 +1,5 @@
+using System.Globalization;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Library.API;
@@ -494,6 +496,9 @@ public sealed record MapCellDto(int X, int Y, string Type)
 	/// <summary>How high the place's ground is, where it is not as high as its terrain type's; null for as high as that.</summary>
 	public int? Height { get; init; }
 
+	/// <summary>Only the ground of the place is drawn, without the trees, stones and other things the tile set puts there.</summary>
+	public bool Bare { get; init; }
+
 	/// <summary>What the place is called on the map overriding the legend's label; null to use the legend's.</summary>
 	public string? Label { get; init; }
 
@@ -508,6 +513,30 @@ public sealed record MapCellDto(int X, int Y, string Type)
 
 	/// <summary>How many connected players the viewer may know are on the place.</summary>
 	public int People { get; init; }
+
+	/// <summary>The place with <paramref name="value"/> for a kind of <see cref="MapDetail"/>; null takes away what it has of that kind.</summary>
+	public MapCellDto With(string kind, string? value)
+	{
+		var given = value is null or MapDetail.None ? null : value;
+		return kind switch
+		{
+			MapDetail.Height => this with { Height = given is null ? null : MapSight.Height(given) },
+			MapDetail.Tile => MapDetail.TilePicture(given) is var (tile, size) ? this with { Tile = tile, TileSize = size == 1 ? null : size } : this with { Tile = null, TileSize = null },
+			MapDetail.Ground => this with { Ground = given },
+			MapDetail.Decor => this with { Bare = value == MapDetail.None },
+			_ => this,
+		};
+	}
+
+	/// <summary>What the place has of a kind of <see cref="MapDetail"/>, as it is painted; null for nothing.</summary>
+	public string? Detail(string kind) => kind switch
+	{
+		MapDetail.Height => Height?.ToString(CultureInfo.InvariantCulture),
+		MapDetail.Tile => Tile is null ? null : MapDetail.TileText(Tile, TileSize ?? 1),
+		MapDetail.Ground => Ground,
+		MapDetail.Decor => Bare ? MapDetail.None : null,
+		_ => null,
+	};
 }
 
 /// <summary>One labelled value in a place's panel.</summary>

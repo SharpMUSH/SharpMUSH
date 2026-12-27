@@ -3,7 +3,7 @@ using SharpMUSH.Library.Maps;
 
 namespace SharpMUSH.Tests.Applications;
 
-/// <summary>How the pictures on single places are written: their names, the ones a builder tries, and those a map brings.</summary>
+/// <summary>How the pictures on single places are written: their names, and those a map brings.</summary>
 public class MapItemTextTests
 {
 	[Test]
@@ -23,30 +23,6 @@ public class MapItemTextTests
 	[Arguments("../../etc/passwd")]
 	[Arguments("a/b/c\"d")]
 	public async Task WhatNamesNoPictureIsNone(string? text) => await Assert.That(TilePictureName.Read(text)).IsNull();
-
-	[Test]
-	public async Task WhatABuilderTriesFitsInAnAddress()
-	{
-		MapItemSpot[] spots = [new(12, 4, "tiles-scifi/frontier/wreck", 2), new(-3, 9, null), new(0, -1, "own/balloon", 0.75), new(1, 1, "own/balloon"),
-			new(5, 2, null) { Under = "water" }, new(5, 3, "own/balloon", 2) { Under = "" },
-			new(6, 2, null) { Height = "3" }, new(6, 3, null) { Height = "" }, new(6, 4, "own/balloon", 2) { Under = "water", Height = "-12" }];
-
-		var text = MapItemSpot.Write(spots);
-
-		await Assert.That(text).IsEqualTo("12,4=tiles-scifi/frontier/wreck*2;-3,9=;0,-1=own/balloon*0.75;1,1=own/balloon;5,2=^water;5,3=own/balloon*2^;6,2=~3;6,3=~;6,4=own/balloon*2^water~-12");
-		await Assert.That(MapItemSpot.Read(text)).IsEquivalentTo(spots);
-	}
-
-	[Test]
-	public async Task WhatIsTooMuchOrCannotBeReadIsLeftOut()
-	{
-		var many = MapItemSpot.Write(Enumerable.Range(0, 1000).Select(x => new MapItemSpot(x, 0, "tiles-scifi/frontier/wreck")));
-
-		await Assert.That(many.Length).IsLessThanOrEqualTo(MapItemSpot.LongestText);
-		await Assert.That(MapItemSpot.Read(many).Count).IsGreaterThan(100);
-		await Assert.That(MapItemSpot.Read("1,2=own/a*9;x,2=own/a;1=own/a;=own/a;3,3=nonsense;4,4=own/b")).IsEquivalentTo([new MapItemSpot(4, 4, "own/b")]);
-		await Assert.That(MapItemSpot.Read(null)).IsEmpty();
-	}
 
 	[Test]
 	[Arguments("""{"picture":"/api/wiki-assets/ab/balloon.png"}""")]

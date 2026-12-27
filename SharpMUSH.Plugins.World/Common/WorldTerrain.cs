@@ -129,18 +129,31 @@ public static class WorldPlaceData
 			? trimmed
 			: null;
 
-	/// <summary>The least and the most a place's picture is made smaller or larger.</summary>
-	public const double LeastTileSize = 0.25, MostTileSize = 4;
+	/// <summary>
+	/// What the data sets of a kind of <see cref="MapDetail"/>, under <c>render</c>: <c>height</c>, <c>tile</c> with <c>tile_size</c>, or <c>ground</c>.
+	/// An empty text sets it to nothing. Null when the data does not set it, or its value can't be read.
+	/// </summary>
+	public static string? Detail(JsonObject? data, string kind)
+	{
+		if (kind == MapDetail.Decor || (data?["render"] as JsonObject)?[kind] is not JsonValue value) return null;
+		var text = Text(value).Trim();
+		if (text.Length == 0) return MapDetail.None;
+		if (kind == MapDetail.Height && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)) text = MapSight.Height(text).ToString(CultureInfo.InvariantCulture);
+		if (kind == MapDetail.Tile && (data["render"] as JsonObject)?["tile_size"] is JsonValue given && given.TryGetValue<double>(out var size) && double.IsFinite(size))
+			text = MapDetail.TileText(text, Math.Clamp(size, TilePictureName.LeastSize, TilePictureName.MostSize));
+		return MapDetail.Read(kind, text) is string read ? read : null;
+	}
 
-	/// <summary>How large the picture in <c>render.tile</c> is (<c>render.tile_size</c>), within what a map draws; null when it is not given.</summary>
-	public static double? TileSize(JsonObject? data) =>
-		data?["render"] is JsonObject render && render["tile_size"] is JsonValue value && value.TryGetValue<double>(out var size) && double.IsFinite(size)
-			? Math.Clamp(size, LeastTileSize, MostTileSize)
-			: null;
-
-	/// <summary>How high the place's ground is (<c>render.height</c>), a whole number; null when it is not given, and the terrain type decides.</summary>
-	public static int? Height(JsonObject? data) => (data?["render"] as JsonObject)?["height"] is JsonValue value && Text(value).Trim() is { Length: > 0 } text
-		&& int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) ? MapSight.Height(text) : null;
+	/// <summary><paramref name="data"/> without what it sets of a kind of <see cref="MapDetail"/>; null when nothing else is left.</summary>
+	public static string? Without(string data, string kind)
+	{
+		if (Parse(data) is not { } parsed || parsed["render"] is not JsonObject render) return data;
+		var removed = render.Remove(kind);
+		if (kind == MapDetail.Tile) removed |= render.Remove("tile_size");
+		if (!removed) return data;
+		if (render.Count == 0) parsed.Remove("render");
+		return parsed.Count == 0 ? null : parsed.ToJsonString();
+	}
 
 	public static bool Hidden(JsonObject? data) =>
 		data?["render"] is JsonObject render && render["hidden"] is JsonValue value && value.TryGetValue<bool>(out var hidden) && hidden;

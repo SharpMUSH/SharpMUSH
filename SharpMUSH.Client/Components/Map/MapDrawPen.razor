@@ -128,7 +128,7 @@
     {
         var (x, y) = At(e);
         if (Tool.Shape == MapDrawShape.Fill && (_terrain is null || _read != (Layout, Cells))) (_terrain, _read) = (new(Layout, Cells), (Layout, Cells));
-        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain, _spots, Tool.Apart, string.Equals(Tool.Paint.Trim(), WallTerrain, StringComparison.OrdinalIgnoreCase));
+        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain, _spots, Tool.Apart, Tool.Detail.Kind is null && string.Equals(Tool.Paint.Trim(), WallTerrain, StringComparison.OrdinalIgnoreCase));
     }
 
     private void Down(PointerEventArgs e)

@@ -313,7 +313,7 @@
                     {
                         var chosen = Chosen(place);
                         var item = Editing && place.Tile is not null || Joining;
-                        <button type="button" class="map-room map-room--place @(item && !Joining ? "map-room--item" : null) @(item && !Placing ? "map-room--movable" : null) @(chosen ? "map-room--selected" : null) @(_labelled.Contains((place.X, place.Y)) ? "map-room--labelled" : null)" style="@PlaceButtonBox(place.X, place.Y) @PlaceStyle(place)"
+                        <button type="button" class="map-room map-room--place @(item && !Joining ? "map-room--item" : null) @(item && !Placing ? "map-room--movable" : null) @(chosen ? "map-room--selected" : null) @(_labelled.Contains((place.X, place.Y)) ? "map-room--labelled" : null) @(item && !chosen && !Joining && (place.Name ?? place.Label) is null ? "map-room--unnamed" : null)" style="@PlaceButtonBox(place.X, place.Y) @PlaceStyle(place)"
                                 aria-pressed="@(chosen ? "true" : "false")" aria-label="@PlaceLabel(place)" title="@PlaceName(place)"
                                 data-room-id="@(item ? Joining ? PlaceId(place.X, place.Y) : ItemId(place.X, place.Y) : null)" data-map-drag="@(item && !Placing ? "box" : null)" aria-describedby="@(item ? HintId : null)"
                                 @onclick="click => ClickAsync(place, click)">

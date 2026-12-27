@@ -624,7 +624,8 @@ span.map-room-icon {
 	margin-top: calc(var(--space-3) * var(--map-zoom) + 2px);
 }
 
-/* A joined place whose name would lie over another's shows it when it is pointed at. */
+/* A joined place whose name would lie over another's shows it when it is pointed at, and so does a chosen picture on a place without a name. */
+.map-figure .map-room--place.map-room--unnamed:not(:hover, :focus-visible) .map-room-name,
 .map-figure[data-ways] .map-room--place:not(.map-room--labelled, :hover, :focus-visible) .map-room-name {
 	display: none;
 }

@@ -1,0 +1,95 @@
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* What the paint tools give each place when they paint heights, pictures or decoration in place of terrain. *@
+@switch (Brush.Kind)
+{
+    case MapDetail.Height:
+        <p class="map-note">@Loc["NavMapPaintHeightNote"]</p>
+        <div class="map-detail-row">
+            <MudSelect T="MapHeightChange" Value="Brush.Change" ValueChanged="change => Set(() => Brush.Change = change)" Label="@Loc["NavMapPaintHeightHow"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                @foreach (var change in Enum.GetValues<MapHeightChange>())
+                {
+                    <MudSelectItem T="MapHeightChange" Value="change">@Loc[$"NavMapPaintHeight{change}"]</MudSelectItem>
+                }
+            </MudSelect>
+            @if (Brush.Change != MapHeightChange.Type)
+            {
+                <MudNumericField T="int" Value="Brush.Height" ValueChanged="height => Set(() => Brush.Height = height)" Label="@Loc[Brush.Change == MapHeightChange.Set ? "NavMapPaintHeightTo" : "NavMapPaintHeightBy"]"
+                                 Min="@(Brush.Change == MapHeightChange.Set ? -MapSight.MostHeight : 1)" Max="@(Brush.Change == MapHeightChange.Set ? MapSight.MostHeight : MapDetailBrush.MostStep)" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" />
+            }
+        </div>
+        break;
+    case MapDetail.Tile:
+        <p class="map-note">@Loc["NavMapPaintTileNote"]</p>
+        <div class="map-detail-row" role="group" aria-label="@Loc["NavMapPaintKindtile"]">
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Park" aria-expanded="@(_open ? "true" : "false")" OnClick="() => _open = !_open">@Loc[_open ? "NavMapItemClose" : "NavMapPaintTileChoose"]</MudButton>
+            <MudCheckBox T="bool" Value="Brush.Clears" ValueChanged="clears => Set(() => Brush.Clears = clears)" Label="@Loc["NavMapPaintTileClear"]" Dense="true" />
+        </div>
+        @if (_open)
+        {
+            <MapPicturePicker Shelf="Shelf" First="@(Own is { } mine ? [mine] : [])" Chosen="@(TilePictureName.Read(Brush.Tile) is { } armed ? $"{armed.Set}/{armed.Picture}" : null)" OnChoose="Take" />
+        }
+        @if (!Brush.Clears && Brush.Tile is { } tile)
+        {
+            <div class="map-detail-chosen" role="status">
+                @if (Found is var (picture, variant))
+                {
+                    <MapPictureThumb Picture="picture" Variant="variant" />
+                }
+                <strong>@(Found?.Picture.Label ?? MapNames.Picture(tile, Tiles))</strong>
+            </div>
+            <div class="map-detail-row">
+                <MudSelect T="double" Value="Brush.Size" ValueChanged="size => Set(() => Brush.Size = size)" Label="@Loc["NavMapItemSize"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    @foreach (var size in MapItems.Sizes)
+                    {
+                        <MudSelectItem T="double" Value="size">@($"{size:0.##} ×")</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="int" Value="Brush.Share" ValueChanged="share => Set(() => Brush.Share = share)" Label="@Loc["NavMapPaintShare"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    @foreach (var share in MapDetailBrush.Shares)
+                    {
+                        <MudSelectItem T="int" Value="share">@Loc[$"NavMapPaintShare{share}"]</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+        }
+        break;
+    case MapDetail.Decor:
+        <p class="map-note">@Loc["NavMapPaintDecorNote"]</p>
+        <div class="map-detail-row">
+            <MudSelect T="bool" Value="Brush.Bare" ValueChanged="bare => Set(() => Brush.Bare = bare)" Label="@Loc["NavMapPaintKinddecor"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                <MudSelectItem T="bool" Value="true">@Loc["NavMapPaintDecorNone"]</MudSelectItem>
+                <MudSelectItem T="bool" Value="false">@Loc["NavMapPaintDecorAll"]</MudSelectItem>
+            </MudSelect>
+        </div>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public MapDetailBrush Brush { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+
+    /// <summary>The map's tile settings, as the plan leaves them.</summary>
+    [Parameter] public MapTilesDto? Tiles { get; set; }
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool _open;
+
+    private MapPictureGroup? Own => Tiles is { } tiles ? MapPictureShelf.Own(tiles, Loc["NavMapItemOwn"]) : null;
+
+    private (MapPictureChoice Picture, int Variant)? Found => MapPictureShelf.Find(Own is { } own ? Shelf.Groups.Append(own) : Shelf.Groups, Brush.Tile);
+
+    private Task Take(MapPictureChoice picture)
+    {
+        _open = false;
+        return Set(() => (Brush.Tile, Brush.Clears) = (picture.Name, false));
+    }
+
+    private Task Set(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+}

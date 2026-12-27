@@ -54,9 +54,9 @@ Put the reality between the map and the place in any of these switches of [@worl
 - `@world/wall <map>/<reality>/<x>,<y>[,<z>]/<side>=[<state>[,<reason>]]`, and `/lock` and `/sight` the same way
 - `@world/link <map>/<reality>/<x>,<y>[,<z>]=<way>`, on a graph map
 - `@world/place <map>/<reality>/<x>,<y>[,<z>]=[<name>]`
-- `@world/data/merge` and `@world/data/clear`
+- `@world/data/merge`, `@world/data/clear`, and `@world/paint/height`, `/tile`, `/ground` and `/decor`
 
-Only what you give differs there: a place painted for the umbra keeps its ordinary name, sides and data. With nothing after `=`, the place, side or way is as it ordinarily is again. The name `none` leaves a place without one there. A side you lock for one reality keeps the ordinary key until you give another. A side that is a wall in every reality is opened in one with `open`:
+Only what you give differs there. With nothing after `=`, the place, side or way is as it ordinarily is again. The name `none` leaves a place without one there. A side you lock for one reality keeps the ordinary key until you give another. A side that is a wall in every reality is opened in one with `open`:
 
 ```sharp
 > @world/wall Wilds/4,4/n=wall,A fallen oak blocks the path.
@@ -77,17 +77,17 @@ Rooms are not painted: `@world/room` puts a room on a place in every reality. Gi
 
 ## Items in one reality
 
-An item, such as a ruin, stands in one reality alone when its data is given for that one. In a place's data `null` puts the ordinary value back, so an empty picture takes an ordinary item away there (see [world tile items]):
+An item, such as a ruin, stands in one reality alone when it is painted for that one. `none` hides an ordinary item there, and an empty value shows the ordinary one again (see [world tile items]):
 
 ```sharp
-> @world/data/merge Wilds/umbra/2,3={"render":{"tile":"tiles-horror/gothic/crypt"}}
-> @world/data/merge Wilds/umbra/4,1={"render":{"tile":""}}
+> @world/paint/tile Wilds/umbra/2,3=tiles-horror/gothic/crypt
+> @world/paint/tile Wilds/umbra/4,1=none
 ```
 
 Output:
 ```
-Set the data of 2,3,0 in umbra.
-Set the data of 4,1,0 in umbra.
+Set the picture of 1 place in umbra.
+Set the picture of 1 place in umbra.
 ```
 
 ## Settings of one reality

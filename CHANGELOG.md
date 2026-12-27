@@ -11,6 +11,11 @@ Two version numbers matter:
 
 ### Added
 
+- World maps have details that are painted over many places at once, like terrain: the height of the ground, a picture from
+  any tile set, the ground under a road or picture, and whether the tile set's trees and stones are drawn. In Edit map,
+  the Land tab paints them with the brush, the box and the fill, raises or lowers the ground, and can put a picture on
+  only some of the places. The commands are `@world/paint/height`, `/tile`, `/ground` and `/decor`, with `/rows` for
+  places of different values, and `worldrows()` reads a detail back. See `help @world paint details`.
 - Maps can show streets and the insides of buildings together. Rooms indoors that exits join share one roof, and it
   comes off the building a player is in, or one they click in the portal. Edit map shows every building open. It needs a
   tile set that draws roofs, such as the new Oak and Thatch in Fantasy Tiles, which draws the insides with Oak and Thatch

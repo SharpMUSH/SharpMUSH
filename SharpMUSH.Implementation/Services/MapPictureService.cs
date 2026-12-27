@@ -138,7 +138,7 @@ public sealed partial class MapPictureService(
 		if (inside is not var (within, name, page) || laid.Buildings.Where(building => building.Open).SelectMany(building => building.Rooms).ToHashSet() is not { Count: > 0 } shown)
 			return new(drawn, set) { Buildings = laid.Buildings };
 		var (furnished, _) = rooms.On(level, within, name, map.Legend, map.Seed, within: shown);
-		return new(drawn, set) { Buildings = laid.Buildings, Inside = new(Drawn(furnished, space) with { TriedItems = new Dictionary<(int X, int Y), MapItemSpot>() }, within, page) };
+		return new(drawn, set) { Buildings = laid.Buildings, Inside = new(Drawn(furnished, space), within, page) };
 
 		// The legend has already been applied to the rooms, and does not apply to the streets and houses between them.
 		TiledMap Drawn(RoomMapSource source, MapSpaceDto over) => map with { Land = map.Land with { Source = source, Space = over }, Legend = new Dictionary<string, string>(), Heights = new Dictionary<string, int>() };
@@ -247,7 +247,7 @@ public sealed partial class MapPictureService(
 		var palettes = Palettes(map, set, rooms is null ? lending.Pages : rooms.Pages.UnionBy(lending.Pages, page => page.Key));
 		// What a builder tries on single places is for the level they have open.
 		var under = !apart && over < MapPicturesDto.MaxUnder && FloorUnder(map, window.Level) is { } next && ShowsThrough(land, window, map.Space)
-			&& await ListAsync(reader, viewer, number, window with { Level = next }, detail, look with { Items = null, Ground = null, Edge = null }, false, reality, open, over + 1, ct) is MapPicturesDto { Pictures.Count: > 0 } beneath
+			&& await ListAsync(reader, viewer, number, window with { Level = next }, detail, look with { Details = null, Ground = null, Edge = null }, false, reality, open, over + 1, ct) is MapPicturesDto { Pictures.Count: > 0 } beneath
 			? beneath : null;
 		return new MapPicturesDto(map.Set, window.Level, Side, Math.Max(composed.Frames, rooms?.Set.Frames ?? 1), palettes, await PaletteAsync(map, palettes, viewer, window.Level),
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
@@ -279,7 +279,7 @@ public sealed partial class MapPictureService(
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
 		// The map is being edited, and then all of its buildings are open.
-		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms, Spacing: tried.Spacing, Heights: tried.Heights), tried.Level, tried.Reality, ct, open: new(null, All: true)) is not { Map: { Tried: true } map, Set: var found } tiled
+		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Details: tried.Details is null ? null : MapDetails.Read(tried.Details, tried.Level), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms, Spacing: tried.Spacing, Heights: tried.Heights), tried.Level, tried.Reality, ct, open: new(null, All: true)) is not { Map: { Tried: true } map, Set: var found } tiled
 			|| Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var lending = new MapLending(map, set, map.Spots, tiles, ct);
@@ -658,6 +658,8 @@ public sealed partial class MapPictureService(
 			}
 			else if (region is { Yields: true } && place.Tile is null && code >= 0) towns.Add(region);
 			else if (rooms?.Cleared(place.X, place.Y) == true) grid.Bare.Add((place.X, place.Y));
+			// A road has nothing of the set's standing on it, and a bare one would have no slopes and bridges.
+			else if (place.Bare && code >= 0 && !lending.Set.IsWay(code)) grid.Bare.Add((place.X, place.Y));
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();

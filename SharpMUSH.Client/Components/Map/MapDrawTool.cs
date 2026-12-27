@@ -58,6 +58,9 @@ public sealed class MapDrawTool
 	/// <summary>The terrain type that a brush, a box or a fill paints on a world map; empty to erase.</summary>
 	public string Paint { get; set; } = "";
 
+	/// <summary>What the brush, the box and the fill paint in place of terrain.</summary>
+	public MapDetailBrush Detail { get; } = new();
+
 	/// <summary>How many places wide the brush is.</summary>
 	public int Size { get; set; } = 1;
 

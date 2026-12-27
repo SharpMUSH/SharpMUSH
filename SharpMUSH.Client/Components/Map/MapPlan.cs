@@ -30,6 +30,9 @@ public sealed record MapChange(string Key, MapChangeKind Kind, string Room, stri
 	/// <summary>How many places the change paints with each terrain type, the most first; empty when the review need not list them.</summary>
 	public IReadOnlyList<(string Type, int Places)> Painted { get; init; } = [];
 
+	/// <summary>How many places a change paints heights, pictures or other details on.</summary>
+	public int Places { get; init; } = 1;
+
 	/// <summary>The reality the change is for alone; null for every one.</summary>
 	public string? Reality { get; init; }
 
@@ -106,6 +109,7 @@ public enum MapChangeKind
 	HidePlace,
 	PlaceGround,
 	PlaceHeight,
+	PlaceDecor,
 	MovePlaces,
 	PlaceRoom,
 	Link,
@@ -1109,128 +1113,10 @@ public sealed partial class MapPlan(MapDto map)
 		{ Other = hidden ? "1" : "", Reality = Reality });
 	}
 
-	private const string ItemKey = "item:";
-
-	private readonly Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> _items = new();
-
 	/// <summary>The places as the map holds them, where the page has read them: putting back what one of them has is no change.</summary>
 	public MapCellsDto? Stored { get; set; }
 
 	private MapCellDto? StoredAt(int x, int y, int z) => Stored is { } read && read.Level == z ? read.Cells.FirstOrDefault(cell => cell.X == x && cell.Y == y) : null;
-
-	/// <summary>
-	/// Stands picture <paramref name="tile"/>, of any tile set or the map's own (<see cref="TilePictureName"/>), on place
-	/// (x, y, z), <paramref name="size"/> times as large as on maps of its own set; null takes away what stands there.
-	/// </summary>
-	public void SetItem(int x, int y, int z, string? tile, double size = 1)
-	{
-		var id = Map.Map.Id;
-		var at = Place(x, y, z);
-		var spot = new MapItemSpot(x, y, tile, Math.Clamp(Math.Round(size, 2), MapItemSpot.LeastSize, MapItemSpot.MostSize));
-		if (StoredAt(x, y, z) is { } stored && stored.Tile == tile && (tile is null || (stored.TileSize ?? 1) == spot.Size))
-		{
-			_changes.RemoveAll(change => change.Key == Scoped($"{ItemKey}{at}"));
-			return;
-		}
-
-		_items[(Reality, x, y, z)] = spot;
-		// In one reality a null leaves the ordinary picture and its size to show, so taking either away is written out.
-		var given = tile is null ? Reality is null ? "null" : "\"\"" : $"\"{tile}\"";
-		var scale = tile is null || (spot.Size == 1 && Reality is null) ? "null" : Num(spot.Size);
-		Upsert(new(Scoped($"{ItemKey}{at}"), MapChangeKind.Item, id, at,
-			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"tile\":{given},\"tile_size\":{scale}}}}}",
-				tile is null
-					? Reality is null ? $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"tile\":*))" : $"not(strmatch(worldcell({Land},{x},{y},{z},data),*\"tile\":\"\"*))"
-					: $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"tile\":\"{tile}\"*))", tile is null ? "0" : "1")])
-		{ Other = tile ?? "", Reality = Reality });
-	}
-
-	private const string UnderKey = "under:";
-
-	private readonly Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> _unders = new();
-
-	/// <summary>
-	/// Puts a terrain type or ground under the road, bridge or picture on <paramref name="place"/> of level <paramref name="z"/>;
-	/// empty gives it that of the land around it.
-	/// </summary>
-	public void PlaceGround(MapCellDto place, int z, string ground)
-	{
-		var id = Map.Map.Id;
-		var (x, y) = (place.X, place.Y);
-		var at = Place(x, y, z);
-		var stored = StoredAt(x, y, z);
-		if (stored is not null && (stored.Ground ?? "") == ground)
-		{
-			_changes.RemoveAll(change => change.Key == Scoped($"{UnderKey}{at}"));
-			return;
-		}
-
-		_unders[(Reality, x, y, z)] = new(x, y, (stored ?? place).Tile, (stored ?? place).TileSize ?? 1) { Under = ground };
-		// In one reality a null leaves the ordinary ground to show, so taking it away is written out.
-		var given = ground.Length > 0 ? $"\"{ground}\"" : Reality is null ? "null" : "\"\"";
-		Upsert(new(Scoped($"{UnderKey}{at}"), MapChangeKind.PlaceGround, id, at,
-			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"ground\":{given}}}}}",
-				ground.Length > 0 || Reality is not null
-					? $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"ground\":\"{ground}\"*))"
-					: $"t(strmatch(worldcell({Land},{x},{y},{z},data),*\"ground\":*))", ground.Length > 0 || Reality is not null ? "1" : "0")])
-		{ Other = ground, Reality = Reality });
-	}
-
-	private const string HeightKey = "height:";
-
-	private readonly Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> _raised = new();
-
-	/// <summary>Gives <paramref name="place"/> of level <paramref name="z"/> a height of its own; null leaves it as high as its terrain type.</summary>
-	public void PlaceHeight(MapCellDto place, int z, int? height)
-	{
-		var id = Map.Map.Id;
-		var (x, y) = (place.X, place.Y);
-		var at = Place(x, y, z);
-		var stored = StoredAt(x, y, z);
-		if (stored is not null && stored.Height == height)
-		{
-			_changes.RemoveAll(change => change.Key == Scoped($"{HeightKey}{at}"));
-			return;
-		}
-
-		var written = HeightText(height);
-		_raised[(Reality, x, y, z)] = new(x, y, (stored ?? place).Tile, (stored ?? place).TileSize ?? 1) { Height = written };
-		// In one reality a null leaves the ordinary height to count, so taking it away is written out.
-		var given = height is null ? Reality is null ? "null" : "\"\"" : written;
-		Upsert(new(Scoped($"{HeightKey}{at}"), MapChangeKind.PlaceHeight, id, at,
-			[new($"@world/data/merge {Land}/{at}={{\"render\":{{\"height\":{given}}}}}",
-				height is not null ? $"json_query(worldcell({Land},{x},{y},{z},data),get,render,height)"
-					: $"isnum(json_query(worldcell({Land},{x},{y},{z},data),get,render,height))", height is not null ? written : "0")])
-		{ Other = written, Reality = Reality });
-	}
-
-	/// <summary>
-	/// Moves what stands on one place to another on the same level, with the name of the place it leaves when the one it
-	/// goes to has none.
-	/// </summary>
-	public void MoveItem(MapCellDto from, MapCellDto to, int z)
-	{
-		if (from.Tile is not { } tile || (from.X, from.Y) == (to.X, to.Y)) return;
-		SetItem(to.X, to.Y, z, tile, from.TileSize ?? 1);
-		SetItem(from.X, from.Y, z, null);
-		if (string.IsNullOrEmpty(from.Name) || !string.IsNullOrEmpty(to.Name)) return;
-		NamePlace(to.X, to.Y, z, from.Name);
-		NamePlace(from.X, from.Y, z, "");
-	}
-
-	/// <summary>What the plan leaves standing on the places of level <paramref name="z"/> that it changes, the ground it puts under them, and their heights.</summary>
-	public IReadOnlyList<MapItemSpot> Items(int z)
-	{
-		var spots = Planned(_items, ItemKey).ToDictionary(spot => (spot.X, spot.Y));
-		foreach (var under in Planned(_unders, UnderKey))
-			spots[(under.X, under.Y)] = spots.TryGetValue((under.X, under.Y), out var item) ? item with { Under = under.Under } : under;
-		foreach (var raised in Planned(_raised, HeightKey))
-			spots[(raised.X, raised.Y)] = spots.TryGetValue((raised.X, raised.Y), out var item) ? item with { Height = raised.Height } : raised;
-		return [.. spots.Values];
-
-		IEnumerable<MapItemSpot> Planned(Dictionary<(string? Reality, int X, int Y, int Z), MapItemSpot> given, string key) =>
-			given.Where(spot => spot.Key.Reality == Reality && spot.Key.Z == z && Changed($"{key}{Place(spot.Key.X, spot.Key.Y, z)}") is not null).Select(spot => spot.Value);
-	}
 
 	/// <summary><paramref name="cells"/> with the terrain, items and names the plan puts on them, and what it does to movement and sight at their sides.</summary>
 	public MapCellsDto Preview(MapCellsDto cells)
@@ -1259,16 +1145,12 @@ public sealed partial class MapPlan(MapDto map)
 	{
 		if (SpaceKind == MapSpaces.Graph) return PlannedPlaces(cells);
 		cells = PlannedSides(Ground(cells).Over(cells));
-		var items = Items(cells.Level).ToDictionary(item => (item.X, item.Y));
+		cells = Painting(cells).Over(cells);
 		var names = _changes.Where(change => change is { Kind: MapChangeKind.NamePlace, Other: not null } && change.Reality == Reality).ToDictionary(change => change.Name, change => change.Other!, StringComparer.Ordinal);
-		if (items.Count == 0 && names.Count == 0) return cells;
-		return cells with { Cells = [.. cells.Cells.Select(Shown)] };
+		return names.Count == 0 ? cells : cells with { Cells = [.. cells.Cells.Select(Shown)] };
 
-		MapCellDto Shown(MapCellDto cell)
-		{
-			if (items.TryGetValue((cell.X, cell.Y), out var item)) cell = cell with { Tile = item.Tile, TileSize = item.Tile is null || item.Size == 1 ? null : item.Size, Ground = item.Under is null ? cell.Ground : NullIfEmpty(item.Under), Height = item.Height is null ? cell.Height : HeightOf(item.Height) };
-			return names.TryGetValue(Place(cell.X, cell.Y, cells.Level), out var name) ? cell with { Name = NullIfEmpty(name) } : cell;
-		}
+		MapCellDto Shown(MapCellDto cell) =>
+			names.TryGetValue(Place(cell.X, cell.Y, cells.Level), out var name) ? cell with { Name = NullIfEmpty(name) } : cell;
 	}
 
 	/// <summary>Places <paramref name="room"/> on place (x, y, z) to stay; empty takes the placed room off it.</summary>
