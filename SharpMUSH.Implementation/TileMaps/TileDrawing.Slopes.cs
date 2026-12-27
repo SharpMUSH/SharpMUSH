@@ -27,15 +27,9 @@ public abstract partial class TileDrawing
 	/// <summary>The slopes of the roads between the places in a rectangle, those that go in and out of it included.</summary>
 	public static IEnumerable<TileSlope> Slopes(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
-		if (grid.Heights.Count == 0 || set.Ways.Count == 0) return [];
-		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
-		return new Ways(drawing).Slopes().Where(slope => Inside(slope.From) || Inside(slope.To));
-
-		bool Inside((int X, int Y) place)
-		{
-			var (x, y) = lattice.Centre(place.X, place.Y);
-			return x >= left && x < left + width && y >= top && y < top + height;
-		}
+		var relief = new TileRelief();
+		Relief(relief, set, lattice, grid, seed, left, top, width, height);
+		return relief.Slopes;
 	}
 
 	/// <summary>
@@ -90,7 +84,9 @@ public abstract partial class TileDrawing
 	private void Slope(Ways ways, TileSlope slope, float[] risen, float[]? lines)
 	{
 		var ((cx, cy), (tx, ty)) = (_lattice.Centre(slope.From.X, slope.From.Y), _lattice.Centre(slope.To.X, slope.To.Y));
-		var (low, high) = (HeightAt(slope.From.X, slope.From.Y), HeightAt(slope.To.X, slope.To.Y));
+		// The ground under a bridge stays level.
+		var bridged = false;
+		var (low, high) = (Road(slope.From, slope.To), Road(slope.To, slope.From));
 		var (start, end) = (Math.Min(0, slope.Start), Math.Max(1, slope.Start + slope.Length));
 		var length = MathF.Sqrt((tx - cx) * (tx - cx) + (ty - cy) * (ty - cy));
 		var (ux, uy) = ((tx - cx) / length, (ty - cy) / length);
@@ -106,7 +102,7 @@ public abstract partial class TileDrawing
 			{
 				var (x, y, at) = (px + 1 - x0, py + 1 - y0, py * _w + px);
 				var (along, across) = ((x * ux + y * uy) / length, (y * ux - x * uy) / _side);
-				if (_layer[at] < 0 || along < start || along > end) continue;
+				if (_layer[at] < 0 || along < start || along > end || bridged && _spans.ContainsKey(_lattice.At(_x0 + px, _y0 + py))) continue;
 				var (follows, done) = slope.At(along, across);
 				if (follows <= 0) continue;
 				_gap[at] = Math.Max(_gap[at], follows);
@@ -127,6 +123,14 @@ public abstract partial class TileDrawing
 					Bank(at, -uy * side, ux * side, Cliff(Math.Abs(high - low)) * Math.Abs(above / (high - low)), (int)MathF.Floor((Math.Abs(across) - slope.Half) * _side), above < 0);
 				}
 			}
+		}
+
+		// A road may be the one on a bridge or one that goes through under it.
+		int Road((int X, int Y) place, (int X, int Y) other)
+		{
+			if (!_spans.TryGetValue(place, out var span) || !span.Goes(Side((other.X - place.X, other.Y - place.Y)))) return HeightAt(place.X, place.Y);
+			bridged = true;
+			return span.Deck;
 		}
 
 		(int From, int To) Range(int centre, int step, int size)

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
 import { STEP, byPlace, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { bridgesOver, edgesOf, leadsTo, pierOf } from '../../SharpMUSH.Plugins.Map3D/js/bridges.js';
 import { groundAt, slopesOver } from '../../SharpMUSH.Plugins.Map3D/js/slopes.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
@@ -340,4 +341,44 @@ test('a slanting road moves the ground beside it, and not that of places past it
                 if (Math.hypot(cx + dx - 1, cz + dz + 1) > 0.05) near(at(place, cx + dx, cz + dz), lift(...place));
         }
     }
+});
+
+/** The bridge on the place 0,0 that goes the ways given as bits, with half the width of its road in thousandths of a tile. */
+const bridge = (kind, leads, { lanes = 0, half = 250 } = {}) => bridgesOver(kind, [0, 0, 1, leads, lanes, half, 5, 6, 7]).get('0,0');
+
+test('a bridge has an edge along both sides of its road, from one end of the place to the other', () => {
+    for (const [kind, sides] of [['square', 4], ['hex', 6], ['pointy-hex', 6]]) {
+        for (let side = 0; side < sides / 2; side++) {
+            const over = bridge(kind, 1 << side | 1 << side + sides / 2), edges = edgesOf(over);
+            const [ex, ez] = placeCentre(kind, ...over.ways[0].step), long = Math.hypot(ex - over.x, ez - over.z);
+            const total = facing => edges.filter(edge => Math.abs(Math.sin((edge[3] - facing) / 2)) < 0.001).reduce((sum, edge) => sum + edge[2], 0);
+            for (const turn of [-1, 1]) near(total(over.ways[0].angle + turn * Math.PI / 2), long);
+            for (const [x, z] of edges) assert.ok(Math.abs((x - over.x) * -Math.sin(over.ways[0].angle) + (z - over.z) * Math.cos(over.ways[0].angle)) - over.half < 0.001);
+        }
+    }
+});
+
+test('a wide bridge has an edge only on the side with no other lane', () => {
+    const over = bridge('square', 0b0101, { lanes: 0b0010 });
+    assert.ok(edgesOf(over).length > 0);
+    for (const [, z] of edgesOf(over)) assert.ok(z > over.z, 'the lane to the north has its own edge there');
+});
+
+test('the edge of a bend and of a crossing has no gap and leaves the ways open', () => {
+    const ends = ([x, z, long, facing]) => [-1, 1].map(end => [x - Math.sin(facing) * end * long / 2, z + Math.cos(facing) * end * long / 2]);
+    for (const [kind, leads] of [['square', 0b0011], ['square', 0b0111], ['square', 0b1111], ['hex', 0b000101], ['pointy-hex', 0b010101]]) {
+        const over = bridge(kind, leads), points = edgesOf(over).filter(edge => edge[2] > 0.001).flatMap(ends);
+        const alone = points.filter((point, i) => !points.some((other, j) => i !== j && Math.hypot(point[0] - other[0], point[1] - other[1]) < 0.01));
+        // Only where a way leaves the place does an edge end, once on each side of the road.
+        assert.equal(alone.length, 2 * over.ways.length, `${kind} ${leads.toString(2)}`);
+        for (const [x, z] of alone) assert.ok(over.ways.some(({ angle, far }) => Math.abs((x - over.x) * Math.cos(angle) + (z - over.z) * Math.sin(angle) - far) < 0.001));
+    }
+});
+
+test('a pier stands under the road, and the road goes only to the places it leads to', () => {
+    const over = bridge('square', 0b0101);
+    for (const [x, z] of pierOf(over)) assert.ok(Math.hypot(x - over.x, z - over.z) < over.half);
+    assert.ok(leadsTo(over, [0, 0], [1, 0]) && leadsTo(over, [0, 0], [-1, 0]));
+    assert.ok(!leadsTo(over, [0, 0], [0, 1]), 'a road to the north goes under it');
+    assert.deepEqual([over.under, over.deck, over.edge, over.pier], [1, 5, 6, 7]);
 });

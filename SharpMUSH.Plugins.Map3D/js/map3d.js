@@ -6,10 +6,11 @@
 // is 1/96 of a cell.
 
 import { colourOf } from './colours.js';
-import { HEX, SIDES, STEP, byPlace, clamp, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
+import { HEX, SIDES, STEP, byPlace, clamp, chunks, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
 import { block } from './block.js';
-import { BEAM, BEAM_INK, BLOCK, CLIFF, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
+import { BEAM, BEAM_INK, BLOCK, CLIFF, DECAL, DECAL_INK, DECK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, surface, tube } from './shapes.js';
+import { bridgesOver, edgesOf, leadsTo, pierOf, thickness } from './bridges.js';
 import { groundAt, pieces, sideParts, slopesOver } from './slopes.js';
 
 const UNIT = 96;
@@ -250,7 +251,7 @@ class Map3D {
 			solid: standing ? this.solid(given, over) : [],
 			blocks: standing ? this.blocks(given) : [],
 			walls: this.walls(given),
-			rock: rock ? { sheet: dyer.sheet(rock), cloth: null, cuts: given.cliffs.cuts, types: given.cliffs.types } : null,
+			rock: rock ? { sheet: dyer.sheet(rock), cloth: null, cuts: given.cliffs.cuts, types: given.cliffs.types, falls: new Map(chunks(given.cliffs.falls ?? [], 5).map(([x, y, toX, toY, cut]) => [`${x},${y},${toX},${toY}`, given.cliffs.cuts[cut]])) } : null,
 			air: sky ? { sheet: dyer.sheet(sky), cloth: null } : null,
 			over,
 			// Ground past the places, as far as it goes: the pictures are empty outside it.
@@ -468,6 +469,7 @@ class Map3D {
 			this.programs.block ??= program(gl, BLOCK, spriteInk(AIR + EFFECTS));
 			this.programs.raised ??= program(gl, RAISED, groundInk(AIR + EFFECTS, true));
 			this.programs.cliff ??= program(gl, CLIFF, cliffInk(AIR + EFFECTS));
+			this.programs.deck ??= program(gl, DECK, spriteInk(AIR + EFFECTS));
 			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + EFFECTS));
 		}
 		return this.dyers[name];
@@ -671,6 +673,7 @@ class Map3D {
 		if (level.tiles?.edge) heights.add(level.tiles.edgeHeight);
 		Object.assign(level, relief(heights, this.headroom), { sorted: null, relieved: (level.relieved ?? 0) + 1 });
 		level.slopes = slopesOver(this.kind, level.rise ? level.tiles?.cliffs?.slopes : null);
+		level.bridges = bridgesOver(this.kind, level.rise ? level.tiles?.cliffs?.bridges : null);
 	}
 
 	/** How high over the lowest the highest ground of a level may be drawn, so that it stays under the level above. */
@@ -700,11 +703,27 @@ class Map3D {
 
 	liftAt(level, x, z) { return level.rise ? this.groundOf(level, ...placeAt(this.kind, x, z), x, z) : 0; }
 
-	/** How far over it the ground of a place is at a point of it: the place's own height, or on and beside a road that climbs that of the slope. */
-	groundOf(level, x, y, px, pz) {
-		const lift = this.liftOf(level, x, y), slopes = this.laid(level) && level.slopes.get(`${x},${y}`);
-		return slopes ? groundAt(slopes, [x, y], (x, y) => this.liftOf(level, x, y), px, pz) : lift;
+	/** The same, but of the ground under a high bridge, unless the road from it to the place `to` is the one on the bridge. */
+	landOf(level, x, y, to = null) {
+		const bridge = this.laid(level) && level.bridges.get(`${x},${y}`);
+		return bridge && !(to && leadsTo(bridge, [x, y], to)) ? this.raised(level, bridge.under) : this.liftOf(level, x, y);
 	}
+
+	/** How far over it the ground of a place is at a point of it: the place's own height, or on and beside a road that climbs that of the slope. A bridge is level. */
+	groundOf(level, x, y, px, pz) { return this.laid(level) && level.bridges.has(`${x},${y}`) ? this.liftOf(level, x, y) : this.landAt(level, x, y, px, pz); }
+
+	/** The same, but of the ground under a high bridge. */
+	landAt(level, x, y, px, pz) {
+		const slopes = this.laid(level) && level.slopes.get(`${x},${y}`), bridge = this.laid(level) && level.bridges.get(`${x},${y}`);
+		if (!slopes) return this.landOf(level, x, y);
+		const is = place => place[0] === x && place[1] === y;
+		// The road on a bridge climbs up to it, not under it.
+		const own = bridge ? slopes.filter(({ from, to }) => is(from) || is(to) ? !leadsTo(bridge, [x, y], is(from) ? to : from) : !this.carries(level, from, to)) : slopes;
+		return groundAt(own, [x, y], (x, y, to) => this.landOf(level, x, y, to), px, pz);
+	}
+
+	/** Whether the road between two places is on a high bridge at one of them. */
+	carries(level, from, to) { return [[from, to], [to, from]].some(([one, other]) => level.bridges.has(one.join()) && leadsTo(level.bridges.get(one.join()), one, other)); }
 
 	/** How much higher the ground at a point is than the rest of its place, because of a road that climbs there. */
 	slopeAt(level, x, z) {
@@ -1017,7 +1036,7 @@ class Map3D {
 	 * them. Ground past the edge that is higher than the lowest place is raised in the same way, and then every place is.
 	 */
 	buildRelief(level, places, decks) {
-		const { gl, kind } = this, { cells, rise, tiles } = level, tops = [], strips = [], sides = [], sloped = [];
+		const { gl, kind } = this, { cells, rise, tiles } = level, tops = [], strips = [], sides = [], sloped = [], carried = [], decked = [];
 		const plain = [PLAIN, ...this.ground(null), 1];
 		level.whole = true;
 		this.liftSmoke(level);
@@ -1026,11 +1045,12 @@ class Map3D {
 			const cap = (onto, x, lift, z, w = 1, d = 1) => onto.push([x, lift, z, 0, w, 0, d, 0, 0, 0, 0, 0]);
 			level.whole = sea === 0;
 			for (let i = 0; i < cells.cells.length; i += 4) {
-				const [x, y] = [cells.cells[i], cells.cells[i + 1]], [cx, cz] = placeCentre(kind, x, y), look = cells.palette[cells.cells[i + 2]], lift = this.raised(level, look.height);
+				const [x, y] = [cells.cells[i], cells.cells[i + 1]], [cx, cz] = placeCentre(kind, x, y), look = cells.palette[cells.cells[i + 2]], lift = this.landOf(level, x, y);
 				if (level.slopes.has(`${x},${y}`)) sloped.push([cx, cz, this.surface(level, x, y)]);
 				else if (lift > 0 || !level.whole) cap(tops, cx, lift, cz);
 				if (rock) this.cliffs(sides, level, x, y, lift, rock.cuts[rock.types[look.type] ?? 0]);
 			}
+			if (rock) for (const [at, bridge] of level.bridges) if (level.found.has(at)) this.bridge(decked, carried, level, at.split(',').map(Number), bridge);
 			if (!level.whole) {
 				const b = level.land, strip = (left, top, right, bottom) => {
 					if (right <= left || bottom <= top) return;
@@ -1067,17 +1087,29 @@ class Map3D {
 		level.sloped = surface(gl, points, level.sloped);
 		level.strips = instances(gl, this.shapes.flat, strips.flat(), level.strips);
 		level.cliffs = instances(gl, this.shapes.flat, sides, level.cliffs);
+		level.decked = instances(gl, this.shapes.flat, decked, level.decked);
+		level.carried = instances(gl, this.shapes.flat, carried, level.carried);
+	}
+
+	/** Adds a high bridge on one place: the road, the edge below it and its pier. */
+	bridge(decked, carried, level, [x, y], bridge) {
+		const { across, down, rock: { cuts } } = level.tiles, lift = this.liftOf(level, x, y), [deck, edge, pier] = [bridge.deck, bridge.edge, bridge.pier].map(cut => cuts[cut]);
+		const under = this.landOf(level, x, y), thick = Math.min(thickness(bridge), lift - under), part = ({ left, top, width, height }) => [left, top, width, height];
+		decked.push(bridge.x, lift, bridge.z, 0, deck.width * across / UNIT, 1, deck.height * down / UNIT, 0, ...part(deck));
+		for (const [px, pz, long, angle] of edgesOf(bridge)) carried.push(px, lift - thick, pz, 0, long, thick, angle, 0, ...part(edge));
+		if (pier) for (const [px, pz, long, angle] of pierOf(bridge)) carried.push(px, under, pz, 0, long, lift - thick - under, angle, 0, ...part(pier));
 	}
 
 	/** The ground of a place with a slope, as triangles: three numbers for each corner. */
 	surface(level, x, y) {
 		const found = [];
-		for (const [px, pz] of pieces(outline(this.kind), ...placeCentre(this.kind, x, y))) found.push(px, this.groundOf(level, x, y, px, pz), pz);
+		for (const [px, pz] of pieces(outline(this.kind), ...placeCentre(this.kind, x, y))) found.push(px, this.landAt(level, x, y, px, pz), pz);
 		return found;
 	}
 
 	/** How high the lowest ground of a place is. */
 	lowest(level, x, y, lift) {
+		if (this.laid(level) && level.bridges.has(`${x},${y}`)) lift = this.landOf(level, x, y);
 		if (!this.laid(level) || !level.slopes.has(`${x},${y}`)) return lift;
 		return this.surface(level, x, y).reduce((low, part, i) => i % 3 === 1 ? Math.min(low, part) : low, lift);
 	}
@@ -1108,14 +1140,15 @@ class Map3D {
 		for (const { angle, foot: [fx, fz], beside: [bx, by] } of this.around(x, y)) {
 			// Explored land goes on where the character has not been.
 			if (level.found.has(`${x},${y}`) && level.unknown.has(`${bx},${by}`)) continue;
-			const under = this.liftOf(level, bx, by), long = this.six ? 0.5 : 1, strip = [cut.left, cut.top, cut.width, cut.height];
+			const under = this.landOf(level, bx, by), long = this.six ? 0.5 : 1, fall = level.tiles.rock.falls.get(`${x},${y},${bx},${by}`);
+			const strip = fall ? [fall.left, fall.top, fall.width, -fall.frames] : [cut.left, cut.top, cut.width, cut.height];
 			if (!level.slopes.has(`${x},${y}`) && !level.slopes.has(`${bx},${by}`)) {
 				if (under < lift) sides.push(fx, under, fz, 0, long, lift - under, angle, 0, ...strip);
 				continue;
 			}
 			// Beside a road that climbs, the two grounds come together, so the side is drawn in parts that get lower.
 			const ends = sideParts([fx, fz], [-Math.sin(angle), Math.cos(angle)], long, this.six > 0)
-				.map(([px, pz]) => [px, pz, this.groundOf(level, bx, by, px, pz), this.groundOf(level, x, y, px, pz)]);
+				.map(([px, pz]) => [px, pz, this.landAt(level, bx, by, px, pz), this.landAt(level, x, y, px, pz)]);
 			for (let i = 1; i < ends.length; i++) {
 				const [[ax, az, low, high], [ex, ez, nextLow, nextHigh]] = [ends[i - 1], ends[i]], [here, next] = [Math.max(0, high - low), Math.max(0, nextHigh - nextLow)];
 				if (here + next > 0.002) sides.push((ax + ex) / 2, low, (az + ez) / 2, nextLow - low, long / (ends.length - 1), here, angle, next - here, ...strip);
@@ -1539,6 +1572,7 @@ class Map3D {
 			}
 			const { standing } = tiles;
 			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1) || [...tiles.solid, ...tiles.blocks].some(({ moves }) => moves);
+			if (tiles.rock?.falls.size > 0) moves = true;
 			if (moves) next = Math.min(next, shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS);
 			if (!standing || standing.stamp === colours) continue;
 			standing.stamp = colours;
@@ -1642,7 +1676,14 @@ class Map3D {
 		gl.uniform1f(p.grain, UNIT / tiles.across);
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, tiles.rock.cloth.texture);
+		gl.uniform1f(p.frame, tiles.step.first % 4);
 		this.paint(level.cliffs);
+		if (!level.decked?.many) return;
+		// Ground that is nearer hides a bridge, and it hides what is behind it.
+		gl.depthMask(true);
+		this.paint(level.carried);
+		this.sprites(level, m, alpha, [tiles.rock.cloth, tiles.rock.cloth], level.decked, null, 'deck');
+		gl.depthMask(false);
 	}
 
 	/** Draws the copies in `array`, or the one shape in it, out of each ground picture in view. */
@@ -2085,7 +2126,7 @@ class Map3D {
 		on(canvas, 'webglcontextrestored', () => {
 			this.prepare();
 			this.pictureUrl = undefined;
-			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tops = level.sloped = level.strips = level.cliffs = level.tiles = null;
+			for (const level of this.levels) level.places = level.deck = level.covers = level.boxes = level.stands = level.shadows = level.marks = level.decals = level.sheet = level.things = level.shades = level.airborne = level.tops = level.sloped = level.strips = level.cliffs = level.decked = level.carried = level.tiles = null;
 			this.detail = 0;
 			if (!this.scene) return;
 			this.loadPicture();

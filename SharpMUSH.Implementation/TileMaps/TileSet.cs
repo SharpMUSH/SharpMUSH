@@ -100,16 +100,28 @@ public sealed partial class TileSet
 		Art Dark(Art tiles) => new(Side, Side, [.. Enumerable.Range(0, Side * Side).Select(at => Shaded(Shaded(tiles.At(at % Side, at / Side))))]);
 	});
 
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<int, TileFall> _falling = [];
+
+	/// <summary>What a liquid looks like where it falls down a cliff.</summary>
+	internal TileFall FallOf(int layer) => _falling.GetOrAdd(layer, of => TileFall.Of(this, Layers[of]));
+
 	private TileSheet? _cliffSheet;
 	private readonly System.Collections.Concurrent.ConcurrentDictionary<Art, Cover> _strips = [];
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<int, Cover> _fallStrips = [];
 
 	/// <summary>The strips of <see cref="FaceOf"/> on one sheet, for a view that raises the ground.</summary>
-	public TileSheet CliffSheet => _cliffSheet ??= new(Enumerable.Range(0, Layers.Count).Select(Strip), Side, Shaded);
+	public TileSheet CliffSheet => _cliffSheet ??= SheetOf([]);
 
-	/// <summary>The number on <see cref="CliffSheet"/> of the strip under a place, by its <see cref="Code"/>.</summary>
+	/// <summary>The number on <see cref="CliffSheet"/>, and on any <see cref="SheetOf"/>, of the strip under a place, by its <see cref="Code"/>.</summary>
 	public int CliffUnder(int code) => CliffSheet.Number(Strip(code >= 0 && code < Grounds.Count ? Grounds[code].Layer : Open));
 
+	/// <summary>A sheet with the strips under the set's grounds, and more pictures after them.</summary>
+	internal TileSheet SheetOf(IEnumerable<Cover> more) => new(Enumerable.Range(0, Layers.Count).Select(Strip).Concat(more), Side, Shaded);
+
 	private Cover Strip(int layer) => _strips.GetOrAdd(FaceOf(layer), strip => new(new("cliff"), strip));
+
+	/// <summary>The strip of a liquid that falls down a cliff.</summary>
+	internal Cover FallStrip(int layer) => _fallStrips.GetOrAdd(layer, of => FallOf(of).Strip());
 
 	/// <summary>
 	/// What a place of terrain <paramref name="type"/> is drawn as: a ground's number, or past the last of them a kind of
@@ -158,6 +170,10 @@ public sealed partial class TileSet
 		public int Frames { get; init; } = 1;
 		public int[] Weights { get; init; } = [];
 		public bool Liquid { get; init; }
+
+		/// <summary>Whether it runs down a cliff as a waterfall.</summary>
+		public bool Falls { get; init; }
+
 		public bool Straight { get; init; }
 		public bool Worn { get; init; }
 		public Art? Bank { get; init; }
@@ -313,7 +329,7 @@ public sealed partial class TileSet
 				{
 					deep = layers.Count;
 					var middle = Tiles(ground.Deep, ground.Frames, ground.Texture);
-					layers.Add(new Layer { Tiles = middle, Variants = Count(middle, ground.Frames), Texture = ground.Texture, Frames = ground.Frames, Liquid = true, DeepOf = deep + 1 });
+					layers.Add(new Layer { Tiles = middle, Variants = Count(middle, ground.Frames), Texture = ground.Texture, Frames = ground.Frames, Liquid = true, Falls = Falls(ground), DeepOf = deep + 1 });
 				}
 
 				layerOf[ground.Id] = layers.Count;
@@ -326,6 +342,7 @@ public sealed partial class TileSet
 					Frames = ground.Frames,
 					Weights = [.. ground.Weights],
 					Liquid = ground.Liquid,
+					Falls = Falls(ground),
 					Straight = ground.Straight,
 					Worn = ground.Straight && ground.Worn,
 					Diagonal = ground.Diagonal,

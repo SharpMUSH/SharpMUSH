@@ -237,6 +237,20 @@ public sealed record MapCliffsDto(string Address, IReadOnlyList<MapCutDto> Cuts,
 	/// its width in thousandths of a tile; and where the same slope goes on beside it, 1 for the left, 2 for the right and 3 for both. Null when there are none.
 	/// </summary>
 	public IReadOnlyList<int>? Slopes { get; init; }
+
+	/// <summary>
+	/// The sides where a liquid falls to one beside it that is lower, five numbers for each: the x and y of both places, and the number of its strip. That
+	/// picture is a tile wide and a tile and a quarter high: streaks to repeat all the way down, then the spray at the foot, the lowest row of which is the
+	/// bright line at the top. Null when there are none.
+	/// </summary>
+	public IReadOnlyList<int>? Falls { get; init; }
+
+	/// <summary>
+	/// The places where a road is on a high bridge, nine numbers for each: its x and y; how high the ground under it is; where the road goes and where other lanes of it are
+	/// beside it, a bit for each side from the east on against the clock; half the width of the road in thousandths of a tile; and the numbers of three pictures: the road from
+	/// above, the edge below it, and the side of a pier, which is -1 for none. The height of the place's terrain is that of the road. Null when there are none.
+	/// </summary>
+	public IReadOnlyList<int>? Bridges { get; init; }
 }
 
 /// <summary>A picture on a sheet, in pixels: its variants are side by side from its corner, each with its frames below it.</summary>

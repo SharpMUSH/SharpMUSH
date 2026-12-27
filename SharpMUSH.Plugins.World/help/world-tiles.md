@@ -17,6 +17,8 @@
     {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
     {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
     {"id": "high-ground-roads", "heading": "Roads on hills", "lookup": "world tile heights roads", "aliases": ["world slopes", "world ramps"]},
+    {"id": "high-bridges", "heading": "High bridges", "lookup": "world tile high bridges", "aliases": ["world high bridges", "world viaducts"]},
+    {"id": "waterfalls", "heading": "Waterfalls", "lookup": "world tile waterfalls", "aliases": ["world waterfalls"]},
     {"id": "high-ground-example", "heading": "A hill with a road", "lookup": "world tile heights example"},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world roofs"]},
@@ -66,6 +68,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 - [world tile scale], [world tile inner maps]: scale, maps in maps
 - [world tiles example], [world tile heights example]: an island, a hill
 - [world tile heights roads], [world tile bridges]: roads and bridges
+- [world tile high bridges], [world tile waterfalls]: over valleys, cliffs
 - [world tile types], [world standard types], [world tile items]
 - [world standard landmarks], [world town kinds]: buildings
 - [world tiles rooms], [world tile buildings], [world towns]: houses
@@ -282,6 +285,46 @@ A road slopes where it goes from a place of one height to a place of another. Th
 - A road that leads to a village or another landmark, or to a bridge, climbs before it. The landmark and the bridge stay level
 
 For an example, see [world tile heights example].
+
+## High bridges
+
+A road over a valley is a high bridge where the ground on both sides of it is at least 2 lower than the road. There is nothing to set: give the places of the road the height of the hills it joins. The ground of the valley goes on under the bridge, and so does a river or another road that crosses there.
+
+This makes a road from one hill to another, over a valley with a river:
+
+```sharp
+> @create Gorge
+> @world/create Gorge
+> &MAP`TILES Gorge=tiles-fantasy/overworld
+> &MAP`LEGEND`HILLTOP`TILE Gorge=grass
+> &MAP`LEGEND`HILLTOP`HEIGHT Gorge=4
+> &MAP`LEGEND`ROAD`HEIGHT Gorge=4
+> @world/paint Gorge/0,0:6,6=hilltop
+> @world/paint Gorge/2,0:4,4=grass
+> @world/paint Gorge/3,0:3,4=water
+> @world/paint Gorge/0,2:6,2=road
+> think iter(0 1 2 3 4 5 6, worldcell(Gorge, ##, 2, 0, height)) - [worldcell(Gorge, 3, 1, 0, height)]
+```
+
+Output of the last line: 4 4 4 4 4 4 4 - 0
+
+- Over ground only 1 lower, the road has banks of earth
+- On a square map a bridge can be up to four places wide. A single road can also turn on a bridge, or meet another bridge of the same height
+- A road that changes height, or runs from corner to corner, stands on solid ground there, and so does the last place before a village
+
+## Waterfalls
+
+Where water comes to lower water, it falls down the cliff between them. There is nothing to set but the heights, for example with a type of its own for the upper part of the river:
+
+```sharp
+> @world/paint Gorge/3,5:3,6=highwater
+> &MAP`LEGEND`HIGHWATER`TILE Gorge=water
+> &MAP`LEGEND`HIGHWATER`HEIGHT Gorge=4
+```
+
+- Lava and other liquids fall in the same way, and so does the edge of an island in the sky where the water meets open air
+- Water over dry land keeps the cliff, so let the river go on at the foot of it
+- The higher the cliff, the higher the fall
 
 ## A hill with a road
 

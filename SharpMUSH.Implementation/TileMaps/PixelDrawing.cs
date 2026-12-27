@@ -20,6 +20,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 		Light(standing, light);
 		var shaded = Shaded(standing, apart);
 		var edges = new Edges(this);
+		var bridges = Bridges();
 		var moves = Moves(apart ? [] : standing);
 		for (var frame = 0; frame < frames.Length; frame++)
 		{
@@ -36,6 +37,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			Lay(scattered, picture);
 			for (var at = 0; at < picture.Length; at++)
 				if (shaded[at] * 16 > Dither[((_top + at / _width) & 3) * 4 + ((_left + at % _width) & 3)]) picture[at] = _set.Shade[picture[at]];
+			for (var at = 0; at < bridges.Length; at++) if (bridges[at] != 0) picture[at] = (ushort)bridges[at];
 			if (!apart) Stand(standing, picture, frame);
 			frames[frame] = picture;
 		}
@@ -324,7 +326,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				if (_layer[at] < 0 && edges.Face[at] == 0) continue;
 				if (edges.Face[at] != 0)
 				{
-					picture[at] = (byte)edges.Face[at];
+					picture[at] = (byte)(Fall(at, frame) is not 0 and var water ? water : edges.Face[at]);
 					continue;
 				}
 
