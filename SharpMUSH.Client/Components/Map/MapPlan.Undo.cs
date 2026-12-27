@@ -112,11 +112,15 @@ public sealed partial class MapPlan
 		foreach (var (key, (from, to, names, back, street)) in plan._joins.ToList())
 		{
 			plan._joins[key] = (Real(from), Real(to), names, back, street);
-			// An exit that was opened, but did not get its kind of street.
-			if (street is null || map.Exits.FirstOrDefault(exit => exit.Source == Real(from) && exit.Destination == Real(to) && exit.Name == First(names)) is not { } opened || Map.Exits.Any(exit => exit.Id == opened.Id)) continue;
-			plan._joins.Remove(key);
-			plan._changes.RemoveAll(change => change.Key == key);
-			plan.SetExitStreet(opened.Id, street);
+			// An exit that was opened, but not its way back, or that did not get its kind of street.
+			if (New(Real(from), Real(to), names) is not { } opened) continue;
+			if (back is not null && New(Real(to), Real(from), back) is null) plan._joins[key] = (Real(to), Real(from), back, null, null);
+			else
+			{
+				plan._joins.Remove(key);
+				plan._changes.RemoveAll(change => change.Key == key);
+			}
+			if (street is not null) plan.SetExitStreet(opened.Id, street);
 		}
 		for (var at = 0; at < plan._changes.Count; at++)
 		{
@@ -156,6 +160,10 @@ public sealed partial class MapPlan
 			if (_dugDescriptions.TryGetValue(key, out var description))
 				plan.Upsert(new($"describe:{room}", MapChangeKind.Describe, room, dug.Name, [Set(room, "DESCRIBE", description)]));
 		}
+
+		// The exit that running the plan opened from one room to the other under these names.
+		MapExitDto? New(string from, string to, string names) => map.Exits.FirstOrDefault(exit =>
+			exit.Source == from && exit.Destination == to && exit.Name == First(names) && !Map.Exits.Any(old => old.Id == exit.Id));
 
 		string Real(string room) => made.TryGetValue(room, out var id) ? id.Split(':')[0] : room;
 	}
