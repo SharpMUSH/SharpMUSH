@@ -12387,4 +12387,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>Utklipte steder: {0}. Kopien har ikke rom som står på dem, nøklene til låste dører eller det som bare settes med softcode.</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>Lag</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>Lag en by eller bygning</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>Graver rommene i en by med gater, butikker og boliger, eller rommene i én bygning. De nye rommene knyttes til rommene ved siden av området. Kartet endres først når du tar planen i bruk.</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>{0} ruter</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>Området har {0} ruter. Det kan ha høyst {1} ruter, og høyst {2} i én retning. Velg et mindre område.</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>En by trenger minst {0} ruter i hver retning. Velg et større område.</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>En bygning med dette området og {0} etasjer kan få {1} rom. Det kan lages høyst {2} rom om gangen. Velg færre etasjer eller et mindre område.</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>Bygning</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>Gater</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>Veikryss</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>Jevne kvartaler</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>Svingete</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>Ringgate</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>Gatenavn</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>Skilt med komma. Hovedgaten får det første navnet.</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>Storgata, Torggata, Kirkesmuget, Møllesmuget, Brugata, Brønnsmuget, Garversmuget, Hagesmuget</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>Særskilte bygninger, én av hver</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>Butikker</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>Boliger</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>Bygningstype</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>Etasjer</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>Med kjeller</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>Samme startverdi og innstillinger gir alltid de samme rommene.</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>Lag byen</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>Lag bygningen</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>I planen: {0} rom og {1} utganger. Hvis du endrer området eller en innstilling, blir de laget på nytt.</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>Ingen utgang fører til dem fra kartets andre rom, fordi området ikke ligger ved siden av et rom du kan endre.</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>Ingenting ble laget: det er alt rom der det skulle begynne. Velg et annet område.</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>Torget</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>Gate</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>Inngang</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>Korridor</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>Trapp</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>Rom</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>Rådhus</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>Sal</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>Vertshus</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>Tempel</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>Smie</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>Bibliotek</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>Stall</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>Kaserne</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>Tårn</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>Borg</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>Havn</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>Butikk</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>Hus</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>Kjøkken</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>Soverom</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>Bad</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>Kjeller</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>Celle</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>Fengsel</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>Annen bygning</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Tegn området på kartet</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Dra over området på kartet.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Behold og lag en til</value>
+  </data>
 </root>

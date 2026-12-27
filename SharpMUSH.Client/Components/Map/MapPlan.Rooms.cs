@@ -140,16 +140,8 @@ public sealed partial class MapPlan
 			var name = names[cell];
 			if (from is not var (source, at))
 				return dug[cell] = Dig(name, cell.X, cell.Y, z, null, "", null, Map.Map.Kind == MapKinds.Compass && drawn.Rooms.Count == 0 && dug.Count == 0 && (cell.X, cell.Y, z) == (0, 0, 0));
-			var direction = Direction(at, cell);
-			var to = ways.Name(source, direction?.To, name);
-			var back = oneWay ? null : direction?.Back ?? ways.Name("", null, Name(source));
-			// A compass map puts a room where its exit leads: a stored place as well would hold it there when later rooms need the space.
-			var byExits = Map.Map.Kind == MapKinds.Compass && to == direction?.To
-				&& (dug.ContainsValue(source) || drawn.Rooms.TryGetValue(source, out var placed) && drawn.Spot(placed) == (at.X, at.Y, z));
-			var key = Dig(name, cell.X, cell.Y, z, source, to, back, byExits);
-			ways.Add(source, key, to.Split(';'));
-			if (back is not null) ways.Add(key, source, back.Split(';'));
-			return dug[cell] = key;
+			var settled = dug.ContainsValue(source) || drawn.Rooms.TryGetValue(source, out var placed) && drawn.Spot(placed) == (at.X, at.Y, z);
+			return dug[cell] = DigBeside(ways, name, (cell.X, cell.Y, z), source, Direction(at, cell), settled, oneWay);
 		}
 
 		void Link(string from, string to, (string To, string Back)? direction)
@@ -212,6 +204,19 @@ public sealed partial class MapPlan
 					if (cells.GetValueOrDefault(beside) is { } other && other != id && seen.Add((id, other)) && LinkRooms(ways, id, other, Direction(at, beside), oneWay)) joined++;
 		}
 		return joined;
+	}
+
+	/// <summary>Digs a room joined to <paramref name="source"/>, with exits named for <paramref name="direction"/> where those names are free.</summary>
+	/// <param name="settled">Whether <paramref name="source"/> is on the cell next to it, so that on a compass map the exit alone puts the room there.</param>
+	private string DigBeside(Ways ways, string name, (int X, int Y, int Z) cell, string source, (string To, string Back)? direction, bool settled, bool oneWay)
+	{
+		var to = ways.Name(source, direction?.To, name);
+		var back = oneWay ? null : direction?.Back ?? ways.Name("", null, Name(source));
+		// A compass map puts a room where its exit leads: a stored place as well would hold it there when later rooms need the space.
+		var key = Dig(name, cell.X, cell.Y, cell.Z, source, to, back, Map.Map.Kind == MapKinds.Compass && settled && to == direction?.To);
+		ways.Add(source, key, to.Split(';'));
+		if (back is not null) ways.Add(key, source, back.Split(';'));
+		return key;
 	}
 
 	private bool LinkRooms(Ways ways, string from, string to, (string To, string Back)? direction, bool oneWay)

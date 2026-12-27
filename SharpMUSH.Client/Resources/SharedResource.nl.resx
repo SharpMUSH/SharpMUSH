@@ -12387,4 +12387,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>Geknipte plaatsen: {0}. De kopie bevat niet de kamers die erop staan, de sleutels van gesloten deuren en wat alleen softcode instelt.</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>Maken</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>Een stad of gebouw maken</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>Graaft de kamers van een stad met straten, winkels en woonhuizen, of de kamers van één gebouw. De nieuwe kamers worden verbonden met de kamers naast het gebied. De kaart verandert pas als je het plan toepast.</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>{0} vakken</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>Het gebied heeft {0} vakken. Het mag hoogstens {1} vakken hebben, en hoogstens {2} in één richting. Kies een kleiner gebied.</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>Een stad heeft in elke richting minstens {0} vakken nodig. Kies een groter gebied.</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>Een gebouw met dit gebied en {0} verdiepingen kan {1} kamers krijgen. Er kunnen hoogstens {2} kamers tegelijk worden gemaakt. Kies minder verdiepingen of een kleiner gebied.</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>Stad</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>Gebouw</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>Straten</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>Kruispunt</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>Gelijke blokken</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>Kronkelig</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>Ringstraat</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>Straatnamen</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>Gescheiden door komma’s. De hoofdstraat krijgt de eerste naam.</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>Hoofdstraat, Marktstraat, Kerksteeg, Molensteeg, Brugstraat, Putsteeg, Looierssteeg, Tuinsteeg</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>Bijzondere gebouwen, van elk één</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>Winkels</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>Woonhuizen</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>Soort gebouw</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>Verdiepingen</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>Met een kelder</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>Hetzelfde startgetal en dezelfde instellingen geven altijd dezelfde kamers.</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>Stad maken</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>Gebouw maken</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>In het plan: {0} kamers en {1} uitgangen. Als je het gebied of een instelling wijzigt, worden ze opnieuw gemaakt.</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>Er leidt geen uitgang naartoe vanuit de andere kamers van de kaart, omdat het gebied niet naast een kamer ligt die je mag wijzigen.</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>Er is niets gemaakt: waar het zou beginnen, staan al kamers. Kies een ander gebied.</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>Marktplein</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>Straat</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>Ingang</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>Gang</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>Trap</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>Kamer</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>Stadhuis</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>Zaal</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>Herberg</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>Tempel</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>Smederij</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>Bibliotheek</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>Stal</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>Kazerne</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>Toren</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>Kasteel</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>Haven</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>Winkel</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>Huis</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>Keuken</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>Slaapkamer</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>Badkamer</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>Kelder</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>Cel</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>Gevangenis</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>Ander gebouw</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Gebied op de kaart tekenen</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Sleep over het gebied op de kaart.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Behouden en nog een maken</value>
+  </data>
 </root>

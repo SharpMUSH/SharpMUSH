@@ -134,6 +134,10 @@ Two version numbers matter:
   villages and roads, or with a cave. You set how much there is of each and see the result on the map before you apply
   it. Another seed gives different land. New land connects to the land around the area, and named places, items and
   permanent rooms are kept. After you apply it, you can undo it. The map stores the settings in ``MAP`SEED`LAND``.
+- Edit map makes towns and buildings on compass and coordinates maps. The **Make** tab digs the rooms of a town, with
+  streets, shops, homes and the special buildings you tick, or the rooms inside one building, with up to 8 floors and a
+  cellar. You draw the area on the map, and the new rooms are joined to the rooms beside it. You see the rooms before you
+  apply them, and another seed gives a different town. See `help world towns`.
 - On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
 - `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
   of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
@@ -263,6 +267,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- On World maps drawn with a tile set, a road several places wide that ends at the edge of the map lies on the land beside it.
+  It showed a strip of the set's first ground there, such as beach.
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`
   package now sends 2147483647, as a room and as the room an exit leads to.
 - The portal addresses the reader formally in German, Spanish, Romanian, Croatian, Hungarian, Chinese, Bulgarian, Russian
