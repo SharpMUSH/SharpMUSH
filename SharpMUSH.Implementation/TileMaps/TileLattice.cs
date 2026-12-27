@@ -87,8 +87,8 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 	public (int Left, int Bottom, int Right, int Top) Near(int reach, int px, int py, int width, int height)
 	{
 		var (left, bottom, right, top) = Box(px - reach, py - reach, width + 2 * reach, height + 2 * reach);
-		// What a place is drawn as takes its neighbours, and a road's ground takes theirs, or those past a broad bridge.
-		const int more = 2 + TileDrawing.Broadest - 1;
+		// What a place is drawn as takes its neighbours, and a road's ground takes theirs, or those past a broad bridge or a water gate.
+		const int more = 2 + TileDrawing.Broadest;
 		return (left - more, bottom - more, right + more, top + more);
 	}
 

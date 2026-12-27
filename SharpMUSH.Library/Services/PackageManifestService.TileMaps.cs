@@ -43,11 +43,11 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall");
-	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
+	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "diagonal", "water", "joins", "of", "part");
 	private static readonly IReadOnlySet<string> KnownTileWallPictureKeys = Keys("file", "depth", "light");
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "building", "inside", "wall", "wall_width", "facing");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "rows", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "building", "inside", "wall", "wall_width", "facing");
 	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back");
 	private static readonly IReadOnlySet<string> KnownTileFacingKeys = Keys("north", "east", "west");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
@@ -243,7 +243,8 @@ public partial class PackageManifestService
 				Merge = Named("merge", land, "a type of ground this set draws"),
 				Building = Streets("building") ? [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))] : [],
 				Inside = Inside(),
-				Wall = Wall(),
+				Wall = Wall("wall"),
+				Rows = Wall("rows"),
 				Facing = Facing(),
 			};
 
@@ -322,12 +323,12 @@ public partial class PackageManifestService
 				return true;
 			}
 
-			string? Wall()
+			string? Wall(string key)
 			{
-				if (Text(entry, "wall")?.ToLowerInvariant() is not { } id) return null;
-				if (layout == "indoors") Error($"{path}.wall", "'wall' is only for 'layout: streets'.");
-				else if (grounds.FirstOrDefault(ground => ground.Id == id) is not { Wall.Of: null }) Error($"{path}.wall", $"'{id}' is not a ground of this set with a 'wall' of its own.");
-				else if (grounds.First(ground => ground.Id == id).Types.Count == 0) Error($"{path}.wall", $"'{id}' needs 'types' to stand around a town.");
+				if (Text(entry, key)?.ToLowerInvariant() is not { } id) return null;
+				if (layout == "indoors") Error($"{path}.{key}", $"'{key}' is only for 'layout: streets'.");
+				else if (grounds.FirstOrDefault(ground => ground.Id == id) is not { Wall.Of: null }) Error($"{path}.{key}", $"'{id}' is not a ground of this set with a 'wall' of its own.");
+				else if (grounds.First(ground => ground.Id == id).Types.Count == 0) Error($"{path}.{key}", $"'{id}' needs 'types' to stand in a town.");
 				return id;
 			}
 
@@ -491,6 +492,8 @@ public partial class PackageManifestService
 				Gate = Named("gate", KnownTileWallPictureKeys, TileWallSpec.GatePieces),
 				Hex = Named("hex", KnownTileWallPictureKeys, TileWallSpec.HexPieces),
 				Pointy = Named("pointy", KnownTileWallPictureKeys, TileWallSpec.HexPieces),
+				Diagonal = Named("diagonal", KnownTileWallPictureKeys, TileWallSpec.DiagonalPieces),
+				Water = Named("water", KnownTileWallPictureKeys, TileWallSpec.WaterPieces),
 				Joins = Types(entry, "joins", path),
 			}, pictures);
 

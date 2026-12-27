@@ -55,6 +55,9 @@ public sealed class MapDrawTool
 	/// <summary>How many cells apart the places are that a drag adds to a map of joined places: side by side, no way shows between them.</summary>
 	public int Apart { get; set; } = 2;
 
+	/// <summary>The terrain type that a brush, a box or a fill paints on a world map; empty to erase.</summary>
+	public string Paint { get; set; } = "";
+
 	/// <summary>How many places wide the brush is.</summary>
 	public int Size { get; set; } = 1;
 

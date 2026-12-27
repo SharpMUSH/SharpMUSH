@@ -79,6 +79,9 @@
     /// <summary>The most places drawn one by one while a drag goes on; of a larger area only the outline is drawn.</summary>
     private const int MostShown = 3000;
 
+    /// <summary>The terrain that every tile set draws as the wall of a town.</summary>
+    private const string WallTerrain = "wall";
+
     private MapWallGround? _terrain;
     private (MapLayout?, MapCellsDto?) _read;
     private MapDrawStroke? _stroke;
@@ -125,7 +128,7 @@
     {
         var (x, y) = At(e);
         if (Tool.Shape == MapDrawShape.Fill && (_terrain is null || _read != (Layout, Cells))) (_terrain, _read) = (new(Layout, Cells), (Layout, Cells));
-        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain, _spots, Tool.Apart);
+        return new(Layout, Level, Tool.Shape ?? MapDrawShape.Choose, x, y, Tool.Size, _terrain, _spots, Tool.Apart, Tool.Paint.Trim() == WallTerrain);
     }
 
     private void Down(PointerEventArgs e)

@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-fantasy
 title: Fantasy Tiles
-version: 1.15.0
+version: 1.16.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: Pixel art lands, streets with houses to step into, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps.
+description: Pixel art lands, streets with houses to step into, caverns and dungeons, a painted land, a walled city, a blossom valley, islands in the void and cities in the sky, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -268,6 +268,8 @@ tile_maps:
           gate: { file: tiles/overworld/town-wall-gate.png, depth: tiles/overworld/town-wall-gate-depth.png }
           hex: { file: tiles/overworld/town-wall-hex.png, depth: tiles/overworld/town-wall-hex-depth.png }
           pointy: { file: tiles/overworld/town-wall-pointy.png, depth: tiles/overworld/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/overworld/town-wall-diagonal.png, depth: tiles/overworld/town-wall-diagonal-depth.png }
+          water: { file: tiles/overworld/town-wall-water.png, depth: tiles/overworld/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
@@ -510,6 +512,8 @@ tile_maps:
           gate: { file: tiles/land/town-wall-gate.webp, depth: tiles/land/town-wall-gate-depth.png }
           hex: { file: tiles/land/town-wall-hex.webp, depth: tiles/land/town-wall-hex-depth.png }
           pointy: { file: tiles/land/town-wall-pointy.webp, depth: tiles/land/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/land/town-wall-diagonal.webp, depth: tiles/land/town-wall-diagonal-depth.png }
+          water: { file: tiles/land/town-wall-water.webp, depth: tiles/land/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
@@ -580,6 +584,259 @@ tile_maps:
       buildings: [village, town, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, house-north, house-east, house-west]
       land: [hills]
       houses: [houses, plots]
+      # The same houses seen from behind and from the side, for the plots south, west and east of a street.
+      facing:
+        houses: { north: houses-north, east: houses-east, west: houses-west }
+    palettes:
+      - { id: autumn, name: Autumn, grade: { hue: -28, saturation: 12, highlights: "#ffc46a", strength: 35 }, light: { clouds: 20, mist: 15, blur: 30 } }
+      - { id: winter, name: Winter, grade: { saturation: -55, brightness: 25, highlights: "#e8f2ff", shadows: "#5a74a8", strength: 45 }, light: { mist: 25, blur: 30 } }
+      - { id: night, name: Night, night: true, light: { glow: 45, mist: 15, blur: 40 } }
+    sky:
+      - { id: gull, name: Gulls, file: tiles/land/gull.webp, frames: 4, speed: 1.6, height: 2.5 }
+      - { id: crow, name: Crows, file: tiles/land/crow.webp, frames: 4, speed: 1.9, height: 2 }
+      - { id: dragon, name: Dragon, file: tiles/land/dragon.webp, frames: 4, speed: 1.4, height: 4 }
+      - { id: leaf, name: Falling leaves, file: tiles/land/leaf.webp, variants: 2, frames: 4, motion: fall, speed: 0.8, height: 4 }
+  - id: walled-city
+    name: Walled City
+    scale: district
+    genres: [Fantasy, Medieval Fantasy, High Fantasy, Epic Fantasy, Classical Fantasy]
+    sample:
+      - plains wall wall wall wall wall wall wall wall wall wall plains
+      - plains wall houses houses houses city houses temple city houses wall plains
+      - plains wall houses city city city houses city city houses wall plains
+      - road road city city city city city city city houses wall plains
+      - plains wall houses city market city inn city houses houses wall plains
+      - plains wall wall wall wall wall wall wall wall wall wall plains
+    style: smooth
+    size: 64
+    light: { clouds: 25, blur: 30 }
+    # Lowest first: where two meet, the later one blends over the earlier.
+    ground:
+      - id: water
+        types: [water, river, lake, sea, ocean]
+        category: water
+        tiles: tiles/land/water.webp
+        texture: true
+        frames: 4
+        liquid: true
+        diagonal: true
+        deep: tiles/land/deep.webp
+        foam: tiles/land/foam.webp
+      - id: sand
+        types: [beach, sand, shore, desert]
+        category: ground
+        tiles: tiles/land/sand.webp
+        texture: true
+        soft: 30
+        rim: tiles/land/wet.png
+        scatter:
+          - { file: tiles/land/pebbles.webp, variants: 4, count: 3, chance: 0.12 }
+          - { file: tiles/land/tufts.webp, variants: 8, kinds: 2, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } }
+      - id: grass
+        types: [field, grass, plains, plain, grassland, meadow]
+        category: ground
+        tiles: tiles/land/grass.webp
+        texture: true
+        soft: 45
+        bank: tiles/land/bank.webp
+        patch: { tiles: tiles/land/meadow.webp, size: 4, chance: 0.18 }
+        scatter:
+          - { file: tiles/land/tufts.webp, variants: 8, kinds: 2, count: 4, chance: 0.35 }
+          - { file: tiles/land/blooms.webp, variants: 18, kinds: 6, count: 8, clump: { size: 3, chance: 0.16 } }
+          - { file: tiles/land/blooms.webp, variants: 18, kinds: 6, count: 2, chance: 0.06 }
+          - { file: tiles/land/caps.webp, variants: 9, kinds: 3, count: 9, chance: 0.012, spread: 70, ring: true }
+        cover:
+          - { file: tiles/land/trees.webp, category: plants, tags: [trees], variants: 18, kinds: 6, frames: 4, chance: 0.04, stray: 16, shadow: cast }
+          - { file: tiles/land/bushes.webp, category: plants, variants: 10, kinds: 5, chance: 0.05, stray: 26 }
+          - { file: tiles/land/trees.webp, category: plants, tags: [trees], variants: 18, kinds: 6, frames: 4, chance: 0.5, clump: { size: 5, chance: 0.1 }, stray: 24, shadow: cast }
+          - { file: tiles/land/bushes.webp, category: plants, variants: 10, kinds: 5, chance: 0.45, clump: { size: 4, chance: 0.12 }, stray: 26 }
+      - id: hills
+        types: [hills, hill, highland]
+        category: rocks
+        on: grass
+        cover:
+          - { file: tiles/land/hills.webp, variants: 8, stray: 20, chance: 0.85, depth: 0.31 }
+      - id: forest
+        types: [forest, wood, woods, jungle]
+        category: plants
+        tags: [trees]
+        tiles: tiles/land/forest.webp
+        texture: true
+        soft: 55
+        bank: tiles/land/bank.webp
+        scatter:
+          - { file: tiles/land/caps.webp, variants: 9, kinds: 3, count: 5, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 45 }
+          - { file: tiles/land/caps.webp, variants: 9, kinds: 3, count: 9, chance: 0.04, spread: 70, ring: true }
+        cover:
+          - { file: tiles/land/trees.webp, category: plants, tags: [trees], variants: 18, kinds: 6, frames: 4, chance: 0.88, stray: 13, shadow: cast, between: true }
+          - { file: tiles/land/undergrowth.webp, category: plants, variants: 8, chance: 0.8, stray: 12, shadow: cast }
+      - id: rock
+        types: [mountain, mountains, peak, rock]
+        category: rocks
+        tags: [stone]
+        tiles: tiles/land/rock.webp
+        texture: true
+        soft: 45
+        cover:
+          - { file: tiles/land/peaks.webp, variants: 8, stray: 30, soft: 60, group: true, shadow: cast, depth: 0.47 }
+          - { file: tiles/land/crags.webp, variants: 6, stray: 32, soft: 60, between: true, shadow: cast, depth: 0.22 }
+      - id: cliffs
+        types: [cliff, cliffs, plateau, mesa]
+        category: rocks
+        tags: [stone]
+        tiles: tiles/land/rock.webp
+        texture: true
+        cliff: tiles/land/cliff.webp
+        rim: tiles/land/rim-light.png
+        rim_shade: tiles/land/rim-dark.png
+      - id: paving
+        types: [city, street, plaza, square, paving]
+        category: ground
+        tags: [paved]
+        tiles: tiles/land/paving.webp
+        texture: true
+        straight: true
+        worn: true
+        overlay:
+          - { tiles: tiles/land/paving-light.webp, size: 5, chance: 0.3 }
+          - { tiles: tiles/land/paving-dark.webp, size: 5, chance: 0.3 }
+          - { tiles: tiles/land/paving-moss.webp, size: 2, chance: 0.08 }
+          - { tiles: tiles/land/paving-grass.webp, size: 1, chance: 0.9, edge: 1 }
+        bank: tiles/land/quay.webp
+        rim: tiles/land/kerb-light.png
+        rim_shade: tiles/land/kerb-dark.png
+      - id: village
+        types: [houses, house, home, residence, village, town, hamlet, settlement]
+        category: homes
+        tags: [village, city]
+        on: paving
+        light: { colour: "#ffcf8a", reach: 1.6, strength: 30 }
+        wall:
+          file: tiles/walled-city/houses-1.webp
+          depth: tiles/walled-city/houses-1-depth.png
+          looks:
+            - { file: tiles/walled-city/houses-2.webp, depth: tiles/walled-city/houses-2-depth.png }
+            - { file: tiles/walled-city/houses-3.webp, depth: tiles/walled-city/houses-3-depth.png }
+            - { file: tiles/walled-city/houses-4.webp, depth: tiles/walled-city/houses-4-depth.png }
+      - id: cottages
+        types: [cottage, cottages]
+        category: homes
+        tags: [village]
+        on: grass
+        cover:
+          - { file: tiles/land/houses.webp, variants: 20, stray: 10, shadow: cast, depth: 0.34, light: [[0, -8, 110]] }
+      - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/land/blooms.webp, variants: 18, kinds: 6, count: 12 } ] }
+      - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/land/bushes.webp, category: plants, variants: 10, kinds: 5, chance: 0.85, stray: 16 } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/land/steps-up.png, shadow: cast, depth: tiles/land/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/land/steps-down.png, shadow: cast, depth: tiles/land/steps-down-depth.png } ] }
+      - { id: inn, types: [inn, tavern, pub, hotel], category: buildings, tags: [trade, food, beds], on: paving, cover: [ { file: tiles/land/inn.webp, shadow: cast, depth: tiles/land/inn-depth.png, light: [[-15, -9, 106], [16, -9, 106]], smoke: { at: [[-18, -84]], colour: "#d8d2cc", strength: 45, size: 0.55, rise: 1.3 } } ] }
+      - { id: shop, types: [shop, store, shops], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/land/shop.webp, shadow: cast, depth: tiles/land/shop-depth.png, light: [[0, -8, 106]] } ] }
+      - { id: smithy, types: [smithy, forge, blacksmith, workshop], category: buildings, tags: [trade, crafts], on: paving, cover: [ { file: tiles/land/smithy.webp, shadow: cast, depth: tiles/land/smithy-depth.png, light: [[-15, -6, 106]], smoke: { at: [[-15, -76]], colour: "#d8d2cc", strength: 60, size: 0.7, rise: 1.5 } } ] }
+      - { id: library, types: [library, archive, study], category: buildings, tags: [learning, stone], on: paving, cover: [ { file: tiles/land/library.webp, shadow: cast, depth: tiles/land/library-depth.png, light: [[0, -12, 106]] } ] }
+      - { id: hall, types: [hall, palace, town-hall, manor], category: buildings, tags: [city, royal], on: paving, cover: [ { file: tiles/land/town-hall.webp, shadow: cast, depth: tiles/land/town-hall-depth.png, light: [[0, -12, 120]] } ] }
+      - { id: barracks, types: [barracks, guard, garrison], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/barracks.webp, shadow: cast, depth: tiles/land/barracks-depth.png, light: [[0, -9, 106]] } ] }
+      - { id: tower, types: [tower, spire], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/tower.webp, shadow: cast, depth: tiles/land/tower-depth.png, light: [[0, -12, 96]] } ] }
+      - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/land/stable.webp, shadow: cast, depth: tiles/land/stable-depth.png, light: [[0, -6, 72]] } ] }
+      - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/land/prison.webp, shadow: cast, depth: tiles/land/prison-depth.png, light: [[0, -12, 72]] } ] }
+      - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: paving, cover: [ { file: tiles/land/castle.webp, shadow: cast, depth: tiles/land/castle-depth.png, light: [[0, -15, 144]] } ] }
+      - { id: temple, types: [temple, church, shrine, chapel], category: buildings, tags: [sacred, stone], on: paving, cover: [ { file: tiles/land/temple.webp, shadow: cast, depth: tiles/land/temple-depth.png, light: [[0, -12, 120]] } ] }
+      - { id: market, types: [market, marketplace, bazaar, stall, stalls], category: buildings, tags: [trade, food], on: paving, cover: [ { file: tiles/walled-city/stalls.webp, shadow: cast, depth: tiles/walled-city/stalls-depth.png, variants: 4, stray: 5 } ] }
+      - { id: fountain, types: [fountain], category: monuments, tags: [stone], on: paving, cover: [ { file: tiles/walled-city/fountain.webp, shadow: cast, depth: tiles/walled-city/fountain-depth.png, frames: 4 } ] }
+      - { id: well, types: [well], category: monuments, tags: [stone], on: paving, cover: [ { file: tiles/walled-city/well.webp, shadow: cast, depth: tiles/walled-city/well-depth.png } ] }
+      - { id: statue, types: [statue, monument], category: monuments, tags: [stone], on: paving, cover: [ { file: tiles/walled-city/statue.webp, shadow: cast, depth: tiles/walled-city/statue-depth.png } ] }
+      - { id: lamp, types: [lamp, lamppost, streetlight], category: monuments, tags: [paved], on: paving, cover: [ { file: tiles/walled-city/lamp.webp, shadow: cast, depth: tiles/walled-city/lamp-depth.png, light: [[0, -41, 90]] } ] }
+      - { id: garden, types: [garden, gardens, park], category: plants, tags: [flowers], on: paving, cover: [ { file: tiles/walled-city/gardens.webp, depth: tiles/walled-city/gardens-depth.png, variants: 3 } ] }
+      - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/land/houses-north.webp, variants: 6, shadow: cast, stray: 14, light: [[0, -8, 110]], depth: 0.34 } ] }
+      - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/land/houses-east.webp, variants: 6, shadow: cast, stray: 14, light: [[0, -8, 110]], depth: 0.34 } ] }
+      - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/land/houses-west.webp, variants: 6, shadow: cast, stray: 14, light: [[0, -8, 110]], depth: 0.34 } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/land/town-wall.webp
+          depth: tiles/land/town-wall-depth.png
+          tower: { file: tiles/land/town-wall-tower.webp, depth: tiles/land/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/land/town-wall-gate.webp, depth: tiles/land/town-wall-gate-depth.png }
+          hex: { file: tiles/land/town-wall-hex.webp, depth: tiles/land/town-wall-hex-depth.png }
+          pointy: { file: tiles/land/town-wall-pointy.webp, depth: tiles/land/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/land/town-wall-diagonal.webp, depth: tiles/land/town-wall-diagonal-depth.png }
+          water: { file: tiles/land/town-wall-water.webp, depth: tiles/land/town-wall-water-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+    ways:
+      - id: road
+        types: [road, path, trail]
+        joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/land/road.webp
+        rim: tiles/land/road-rim.png
+        width: 26
+        wide: true
+      - id: street
+        types: [road, path, trail]
+        over: [paving]
+        joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/walled-city/street.webp
+        rim: tiles/land/kerb-light.png
+        width: 38
+        wide: true
+      - id: bridge
+        types: [road, path, trail]
+        over: [water]
+        joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/land/bridge.webp
+        rim: tiles/land/bridge-rim.png
+        width: 30
+        wide: true
+        turn: true
+      - id: alley
+        types: [alley]
+        joins: [road, bridge, village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/land/road.webp
+        rim: tiles/land/road-rim.png
+        width: 16
+        wide: true
+      - id: avenue
+        types: [avenue, boulevard]
+        joins: [road, bridge, alley, village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/land/road.webp
+        rim: tiles/land/road-rim.png
+        width: 54
+        wide: true
+      - id: alley-bridge
+        types: [alley]
+        over: [water]
+        joins: [road, bridge, alley, avenue, village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/land/bridge.webp
+        rim: tiles/land/bridge-rim.png
+        width: 19
+        wide: true
+        turn: true
+      - id: avenue-bridge
+        types: [avenue, boulevard]
+        over: [water]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market]
+        tiles: tiles/land/bridge.webp
+        rim: tiles/land/bridge-rim.png
+        width: 54
+        wide: true
+        turn: true
+    # A map of rooms: streets along the exits, with a building beside each room that has one.
+    rooms:
+      wall: town-wall
+      layout: streets
+      room: street
+      exit: road
+      around: [grass, forest]
+      stairs_up: steps-up
+      stairs_down: steps-down
+      merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable]
+      buildings: [village, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, market, fountain, well, statue, garden, cottages, house-north, house-east, house-west]
+      land: [hills]
+      houses: [houses]
+      # In the town, rows of joined houses take the place of the plain ones.
+      rows: village
       # The same houses seen from behind and from the side, for the plots south, west and east of a street.
       facing:
         houses: { north: houses-north, east: houses-east, west: houses-west }
@@ -876,6 +1133,8 @@ tile_maps:
           gate: { file: tiles/blossom/town-wall-gate.png, depth: tiles/blossom/town-wall-gate-depth.png }
           hex: { file: tiles/blossom/town-wall-hex.png, depth: tiles/blossom/town-wall-hex-depth.png }
           pointy: { file: tiles/blossom/town-wall-pointy.png, depth: tiles/blossom/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/blossom/town-wall-diagonal.png, depth: tiles/blossom/town-wall-diagonal-depth.png }
+          water: { file: tiles/blossom/town-wall-water.png, depth: tiles/blossom/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
@@ -1039,6 +1298,8 @@ tile_maps:
           gate: { file: tiles/far-shores/town-wall-gate.png, depth: tiles/far-shores/town-wall-gate-depth.png }
           hex: { file: tiles/far-shores/town-wall-hex.png, depth: tiles/far-shores/town-wall-hex-depth.png }
           pointy: { file: tiles/far-shores/town-wall-pointy.png, depth: tiles/far-shores/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/far-shores/town-wall-diagonal.png, depth: tiles/far-shores/town-wall-diagonal-depth.png }
+          water: { file: tiles/far-shores/town-wall-water.png, depth: tiles/far-shores/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
@@ -1171,6 +1432,8 @@ tile_maps:
           gate: { file: tiles/skylands/town-wall-gate.png, depth: tiles/skylands/town-wall-gate-depth.png }
           hex: { file: tiles/skylands/town-wall-hex.png, depth: tiles/skylands/town-wall-hex-depth.png }
           pointy: { file: tiles/skylands/town-wall-pointy.png, depth: tiles/skylands/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/skylands/town-wall-diagonal.png, depth: tiles/skylands/town-wall-diagonal-depth.png }
+          water: { file: tiles/skylands/town-wall-water.png, depth: tiles/skylands/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }

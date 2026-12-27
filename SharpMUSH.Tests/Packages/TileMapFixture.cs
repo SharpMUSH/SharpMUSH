@@ -224,22 +224,26 @@ internal static class TileMapFixture
 		.Replace("around: [water, grass]", "around: [wall, grass]"), ("t/face.png", Png(16, face, (_, _) => Bank)));
 
 	/// <summary>The colour of the first picture of a town wall, of its towers, its gates and its pieces on a hex map. Each picture after it is one step lighter.</summary>
-	public const uint Wall = 0x900000, Tower = 0x009000, Gate = 0x000090, Hex = 0x909000, Step = 0x030303;
+	public const uint Wall = 0x900000, Tower = 0x009000, Gate = 0x000090, Hex = 0x909000, Diagonal = 0x900090, Arch = 0x009090, Step = 0x030303;
 
 	/// <summary><see cref="RoomsSet"/> with a town wall that runs up to the village, its gates and its towers, and <paramref name="keys"/> more for the wall.</summary>
-	public static string WalledTown(string keys = "", string tower = "") => RoomsSet()
+	public static string WalledTown(string keys = "", string tower = "", string use = "wall") => RoomsSet()
 		.Replace("    ways:", $$"""
 		      - { id: wall, types: [wall], wall: { file: t/wall.png, tower: { file: t/tower.png{{tower}} }, gate: { file: t/gate.png }, hex: { file: t/hex.png }, joins: [village]{{keys}} } }
 		      - { id: gate, types: [gate], wall: { of: wall, part: gate } }
 		      - { id: turret, types: [turret], wall: { of: wall, part: tower } }
 		    ways:
 		""")
-		.Replace("rooms: {", "rooms: { wall: wall,");
+		.Replace("rooms: {", $"rooms: {{ {use}: wall,");
 
-	/// <summary>The set of <see cref="WalledTown"/>. Each picture of its wall is in a colour of its own, those in <c>t/wall2.png</c> numbered on from the first, and those for hex maps in a row of their own too.</summary>
-	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "") => CompiledAsync(WalledTown(keys, tower),
+	/// <summary>The set of <see cref="WalledTown"/>. Each picture of its wall is in a colour of its own, those in <c>t/wall2.png</c> numbered on from the first, and those for hex maps in a row of their own too. The first four diagonal ones show only at the top of a place.</summary>
+	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "", string use = "wall") => CompiledAsync(WalledTown(keys, tower, use),
 		("t/wall.png", Pieces(TileWallSpec.Pieces, Wall)), ("t/wall2.png", Pieces(TileWallSpec.Pieces, Wall + TileWallSpec.Pieces * Step)), ("t/tower.png", Pieces(TileWallSpec.Pieces, Tower)), ("t/gate.png", Pieces(TileWallSpec.GatePieces, Gate)),
-		("t/hex.png", Png(16 * TileWallSpec.HexPieces, TileWallSpec.HexPieces, (x, y) => x / 16 == y ? Hex + (uint)y * Step : null)));
+		("t/hex.png", Png(16 * TileWallSpec.HexPieces, TileWallSpec.HexPieces, (x, y) => x / 16 == y ? Hex + (uint)y * Step : null)),
+		("t/diagonal.png", Png(16 * TileWallSpec.DiagonalPieces, 16, (x, y) => x >= 4 * 16 || y == 0 ? Diagonal + (uint)(x / 16) * Step : null)), ("t/arch.png", Pieces(TileWallSpec.WaterPieces, Arch)));
+
+	/// <summary>The keys of a wall in <see cref="WalledTown"/> that runs diagonally too, and has a gate for water.</summary>
+	public const string Slanting = ", diagonal: { file: t/diagonal.png }, water: { file: t/arch.png }";
 
 	private static byte[] Pieces(int count, uint first) => Png(16 * count, 16, (x, _) => first + (uint)(x / 16) * Step);
 

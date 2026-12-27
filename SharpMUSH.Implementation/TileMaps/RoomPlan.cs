@@ -767,7 +767,7 @@ public sealed partial class RoomPlan
 	{
 		if (_spec.Indoors) return Inside(x, y);
 		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id) && !_opened.Contains(room.Id)) return own;
-		return _streets.Contains((x, y)) ? _kinds.GetValueOrDefault((x, y), _spec.Exit) : _walled is not null && _wall.Contains((x, y)) ? _walled : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
+		return _streets.Contains((x, y)) ? _kinds.GetValueOrDefault((x, y), _spec.Exit) : _walled is not null && _wall.Contains((x, y)) ? _walled : _rows.Contains((x, y)) ? _row! : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
 	}
 
 	private string? Inside(int x, int y)
@@ -1099,11 +1099,10 @@ public sealed partial class RoomPlan
 	}
 
 	/// <summary>Whether the plot a place is on has a room of the town beside it.</summary>
-	private bool Belongs(int x, int y)
-	{
-		var (left, bottom) = ((int)Math.Floor((double)x / _spacing), (int)Math.Floor((double)y / _spacing));
-		return Enumerable.Range(0, 4).Any(at => _cells.TryGetValue((left + at % 2, bottom + at / 2), out var room) && room.Land == _built);
-	}
+	private bool Belongs(int x, int y) => Paves((int)Math.Floor((double)x / _spacing), (int)Math.Floor((double)y / _spacing));
+
+	/// <summary>Whether the plot at cell <paramref name="left"/>, <paramref name="bottom"/> has a room of the town beside it.</summary>
+	private bool Paves(int left, int bottom) => Enumerable.Range(0, 4).Any(at => _cells.TryGetValue((left + at % 2, bottom + at / 2), out var room) && room.Land == _built);
 
 	/// <summary>The plots beside a room, the land between four cells, by the cell at their south-west corner: those on its north side first.</summary>
 	private static IEnumerable<(int X, int Y)> Plots(Room room)
@@ -1210,11 +1209,13 @@ public sealed partial class RoomPlan
 	private void Fill()
 	{
 		var (houses, gardens) = (Pictures(_spec.Houses), Pictures(_spec.Gardens));
+		Rows();
 		if (houses.Count == 0) return;
 		var plots = _rooms.Where(room => room.Land == _built && !IsGate(room) || room.Housed && room.Land == _open && !Around(room, 1).Any(beside => beside.Land == _built)).SelectMany(Plots).Distinct().OrderByDescending(plot => plot.Y).ThenBy(plot => plot.X);
 		foreach (var (x, y) in plots)
 		{
 			var (left, bottom) = (x * _spacing, y * _spacing);
+			if (_row is not null && Paves(x, y)) continue;
 			var (below, above) = (Street(x, y), Street(x, y + 1));
 			if (!below && !above && !Runs(left, bottom + _spacing / 2, 1, 0) && !Runs(left + _spacing, bottom + _spacing / 2, 1, 0)) continue;
 			var around = new[] { (x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1) }.Count(_cells.ContainsKey);

@@ -30,4 +30,7 @@ public sealed partial class TileSet
 
 	/// <summary>Whether a wall runs up to a place drawn as <paramref name="code"/>, such as a castle, without the place being a part of it.</summary>
 	internal bool RunsUpTo(WallPiece wall, int code) => code >= 0 && code < Grounds.Count && wall.Spec.Joins.Contains(Spec.Grounds[code].Id);
+
+	/// <summary>Whether a place drawn as <paramref name="code"/> is water.</summary>
+	internal bool IsWater(int code) => code >= 0 && code < Grounds.Count && Spec.Grounds[code].Liquid;
 }

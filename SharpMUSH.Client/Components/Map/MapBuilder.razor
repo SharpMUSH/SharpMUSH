@@ -286,7 +286,7 @@
     private MapPlacement? _shown;
 
     /// <summary>Painting starts with a type to paint with: an empty one erases.</summary>
-    protected override void OnInitialized() => _paintType = Layout.Map.Legend.FirstOrDefault()?.Type ?? "";
+    protected override void OnInitialized() => Draw.Paint = Layout.Map.Legend.FirstOrDefault()?.Type ?? "";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -1241,7 +1241,6 @@
     // ---- world map ------------------------------------------------------------------------------------------------
 
     private int _paintX, _paintY, _paintX2, _paintY2;
-    private string _paintType = "";
     private string _placeName = "";
     private string _placeRoom = "";
     private string? _placeRoomProblem;
@@ -1290,7 +1289,7 @@
     {
         var place = PlaceAt(x, y);
         _placeRead = Cells?.Level == Level ? Level : null;
-        (_paintX, _paintY, _paintX2, _paintY2, _paintType) = (x, y, x, y, place?.Type ?? _paintType);
+        (_paintX, _paintY, _paintX2, _paintY2, Draw.Paint) = (x, y, x, y, place?.Type ?? Draw.Paint);
         (_placeName, _placeRoom, _placeRoomProblem) = (place?.Name ?? "", place?.Room ?? "", null);
         (_linkX, _linkY, _linkZ) = (x, y, Level);
         ChooseSide(Sides.Contains(_side) ? _side : Sides.FirstOrDefault() ?? "");
@@ -1395,8 +1394,8 @@
                 <div class="map-terrains" role="group" aria-label="@Loc["NavMapTerrainTypes"]">
                     @foreach (var entry in Layout.Map.Legend)
                     {
-                        <button type="button" class="map-terrain" @key="entry.Type" aria-pressed="@(string.Equals(entry.Type, _paintType.Trim(), StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
-                                @onclick="() => _paintType = entry.Type">
+                        <button type="button" class="map-terrain" @key="entry.Type" aria-pressed="@(string.Equals(entry.Type, Draw.Paint.Trim(), StringComparison.OrdinalIgnoreCase) ? "true" : "false")"
+                                @onclick="() => Draw.Paint = entry.Type">
                             <span class="map-settings-swatch" style="@MapLegendStyle.Style(entry)" aria-hidden="true">
                                 @if (MapLegendStyle.Svg(entry.Icon) is { } svg)
                                 {
@@ -1410,15 +1409,15 @@
                             @entry.Label
                         </button>
                     }
-                    <button type="button" class="map-terrain" aria-pressed="@(_paintType.Trim().Length == 0 ? "true" : "false")" @onclick="@(() => _paintType = "")">
+                    <button type="button" class="map-terrain" aria-pressed="@(Draw.Paint.Trim().Length == 0 ? "true" : "false")" @onclick="@(() => Draw.Paint = "")">
                         <MudIcon Icon="@MapWallIcons.Brush("open")" Size="Size.Small" />
                         @Loc["NavMapWallsopen"]
                     </button>
                 </div>
             }
-            <MudTextField T="string" @bind-Value="_paintType" Label="@Loc["NavMapTerrain"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
+            <MudTextField T="string" @bind-Value="Draw.Paint" Label="@Loc["NavMapTerrain"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
                           HelperText="@Loc["NavMapTerrainNote"]" Error="@(!PaintTypeValid)" />
-            <MapTerrainPicker @bind-Value="_paintType" Shelf="Shelf" Tiles="LevelTiles" Legend="Layout.Map.Legend" />
+            <MapTerrainPicker @bind-Value="Draw.Paint" Shelf="Shelf" Tiles="LevelTiles" Legend="Layout.Map.Legend" />
             @if (!Layout.HasWays)
             {
                 <div class="map-paint-tools" role="group" aria-label="@Loc["NavMapPaintTools"]">
@@ -1448,7 +1447,7 @@
                 <MudNumericField T="int" @bind-Value="_paintY2" Label="@Loc["NavMapPaintToY"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </div>
             <div class="map-builder-row">
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FormatPaint" Disabled="@(!PaintTypeValid || PaintTooLarge)" OnClick="PaintAsync">@Loc[_paintType.Trim().Length == 0 ? "NavMapWallsopen" : "NavMapPaint"]</MudButton>
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.FormatPaint" Disabled="@(!PaintTypeValid || PaintTooLarge)" OnClick="PaintAsync">@Loc[Draw.Paint.Trim().Length == 0 ? "NavMapWallsopen" : "NavMapPaint"]</MudButton>
                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.HighlightAlt" OnClick="() => OnChooseArea.InvokeAsync((_paintX, _paintY, _paintX2, _paintY2))">@Loc["NavMapCopyNumbers"]</MudButton>
             </div>
             </MapFold>
@@ -1475,7 +1474,7 @@
     public async Task PaintAsync(IReadOnlyList<(int X, int Y)> places)
     {
         if (!PaintTypeValid || places.Count == 0) return;
-        Plan.PaintPlaces(places, Level, _paintType);
+        Plan.PaintPlaces(places, Level, Draw.Paint);
         await OnChanged.InvokeAsync(null);
     }
 
@@ -1658,7 +1657,7 @@
     }
 
     /// <summary>A terrain type is letters, digits, <c>_</c> and <c>-</c>, at most 32; empty erases.</summary>
-    private bool PaintTypeValid => _paintType.Trim() is var type && type.Length <= 32 && type.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
+    private bool PaintTypeValid => Draw.Paint.Trim() is var type && type.Length <= 32 && type.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
     /// <summary>One paint covers at most 262144 places, as <c>@world/paint</c> allows.</summary>
     private bool PaintTooLarge => (Math.Abs((long)_paintX2 - _paintX) + 1) * (Math.Abs((long)_paintY2 - _paintY) + 1) > 262144;
@@ -1677,7 +1676,7 @@
 
     private async Task PaintAsync()
     {
-        Plan.Paint(_paintX, _paintY, _paintX2, _paintY2, Level, _paintType);
+        Plan.Paint(_paintX, _paintY, _paintX2, _paintY2, Level, Draw.Paint);
         await OnChanged.InvokeAsync(null);
     }
 

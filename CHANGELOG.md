@@ -84,6 +84,9 @@ Two version numbers matter:
   different ways. Trees of one kind stand together, bushes grow in thickets, flowers in beds and mushrooms in clusters and rings.
   Most outdoor sets draw two more terrain types, `flowers` and `bushes`. A tile set of your own can do the same with
   `kinds:`, `clump:` and `scatter:`, and a pixel set can have 127 colours instead of 120 (package format 1.34).
+- The tile set Walled City (`tiles-fantasy/walled-city`), for a map of a whole city where one place is a row of houses. Places
+  painted `houses` join into rows and blocks, with market stalls, a fountain, a well, a statue, street lamps, gardens and a wall round it.
+  On a map of rooms, rows of houses stand along cobbled streets. A tile set of your own can do the same with `rows:` (package format 1.34).
 - The furniture of a tile set can stand along the back wall of a room (`stands: wall`) or away from the walls and
   from each other (`stands: apart`), so that rooms keep open floor for people (package format 1.34).
 - On tile maps a road goes straight through a gate, or any other picture it leads to from both sides, with no gap in the middle.
@@ -194,6 +197,10 @@ Two version numbers matter:
   puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
   Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
   and `help world tile gatehouse`.
+- Town walls can run diagonally, with gates and towers, and water goes through them by a water gate. On a map of rooms the wall
+  follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and
+  `water:` of its wall. In Edit map a wall drawn at a slant is one straight line.
+  See `help world tile wall shapes`.
 - Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
   with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
   transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, and the 3D

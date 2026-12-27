@@ -34,6 +34,7 @@ public class TileWallTests
 					'G' => "gate",
 					'T' => "turret",
 					'=' => "road",
+					'~' => "water",
 					'v' => "village",
 					'f' => "mountain",
 					'D' => "door",
@@ -61,7 +62,7 @@ public class TileWallTests
 
 		static string Named(uint colour)
 		{
-			foreach (var (first, name, count) in new[] { (Wall, "w", 32), (Tower, "t", 16), (Gate, "g", 2) })
+			foreach (var (first, name, count) in new[] { (Wall, "w", 32), (Tower, "t", 16), (Gate, "g", 2), (Diagonal, "d", 18), (Arch, "a", 4) })
 				if (colour >= first && (colour - first) % Step == 0 && (colour - first) / Step < count) return name + (colour - first) / Step;
 			return "-";
 		}
@@ -124,6 +125,47 @@ public class TileWallTests
 	{
 		await Assert.That(Pieces(await WalledTownAsync(), ["######", "======"])).IsEquivalentTo(["t2 w10 w10 w10 w10 t8", "- - - - - -"]);
 		await Assert.That(Pieces(await WalledTownAsync(), [".#.#.", ".#=#.", ".#=#.", ".#=#.", ".#.#."])[2]).IsEqualTo("- w5 - w5 -").Because("the road runs between two walls");
+	}
+
+	[Test]
+	public async Task AWallRunsThroughCornersWhereTheSetHasPicturesForThat()
+	{
+		string[] rows = [".####.", "#....#", "#....#", ".####."];
+
+		await Assert.That(Pieces(await WalledTownAsync(Slanting), rows)).IsEquivalentTo(["- d8 w10 w10 d13 -", "d11 - - - - d10", "d6 - - - - d7", "- d9 w10 w10 d12 -"]);
+		await Assert.That(Pieces(await WalledTownAsync(), rows)).IsEquivalentTo(["- t2 w10 w10 t8 -", "t4 - - - - t4", "t1 - - - - t1", "- t2 w10 w10 t8 -"]);
+		await Assert.That(Pieces(await WalledTownAsync(Slanting), ["...#", "..#.", ".#..", "#..."])).IsEquivalentTo(["- - - t0", "- - d4 -", "- d4 - -", "t0 - - -"]);
+		await Assert.That(Pieces(await WalledTownAsync(Slanting), ["#...", ".#..", "..#.", "...#"])).IsEquivalentTo(["t0 - - -", "- d5 - -", "- - d5 -", "- - - t0"]);
+	}
+
+	[Test]
+	public async Task AWallHasATowerWhereItTurnsBetweenTwoStraightStretches()
+		=> await Assert.That(Pieces(await WalledTownAsync(Slanting), ["###...", "...#..", "....#.", ".....#"])).IsEquivalentTo(["t2 w10 t8 - - -", "- - - d5 - -", "- - - - d5 -", "- - - - - t0"]);
+
+	[Test]
+	public async Task AWallThatFillsTheStepsGoesRoundThem()
+		=> await Assert.That(Pieces(await WalledTownAsync(Slanting), ["##.", ".##"])).IsEquivalentTo(["t2 t12 -", "- t3 t8"]);
+
+	[Test]
+	public async Task ARoadGoesThroughASlantingWallByAGate()
+	{
+		var set = await WalledTownAsync(Slanting);
+
+		await Assert.That(Pieces(set, ["..=.#", "..=#.", "..=..", ".#=..", "#.=.."])).IsEquivalentTo(["- - - - t0", "- - - d4 -", "- - d14 - -", "- d4 - - -", "t0 - - - -"]);
+		await Assert.That(Pieces(set, ["#....", ".#...", "=====", "...#.", "....#"])).IsEquivalentTo(["t0 - - - -", "- d5 - - -", "- - d17 - -", "- - - d5 -", "- - - - t0"]);
+		await Assert.That(Pieces(set, ["#.=....", ".#=....", "..=####", "..=...."])).IsEquivalentTo(["t0 - - - - - -", "- d5 - - - - -", "- - g0 w10 w10 w10 t8", "- - - - - - -"]).Because("the gate is where the wall turns");
+	}
+
+	[Test]
+	public async Task WaterRunsThroughAWallByAWaterGate()
+	{
+		var set = await WalledTownAsync(Slanting);
+
+		await Assert.That(Pieces(set, ["..~~..", "##~~##", "..~~.."])).IsEquivalentTo(["- - - - - -", "t2 w10 a0 a0 w10 t8", "- - - - - -"]);
+		await Assert.That(Pieces(set, [".#.", ".#.", "~~~", ".#.", ".#."])).IsEquivalentTo(["- t4 -", "- w5 -", "- a1 -", "- w5 -", "- t1 -"]);
+		await Assert.That(Pieces(set, ["#...", ".#~~", ".~~.", "~~.#"])).IsEquivalentTo(["t0 - - -", "- d5 - -", "- - a3 -", "- - - t0"]);
+		await Assert.That(Pieces(set, ["#~~~~#"])).IsEquivalentTo(["t0 - - - - t0"]).Because("wider water is a gap in the wall");
+		await Assert.That(Pieces(await WalledTownAsync(), ["#~#"])).IsEquivalentTo(["t0 - t0"]).Because("the set has no picture for it");
 	}
 
 	[Test]
