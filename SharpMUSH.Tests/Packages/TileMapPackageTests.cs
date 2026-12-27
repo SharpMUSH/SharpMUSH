@@ -131,6 +131,20 @@ public class TileMapPackageTests
 		await Assert.That((sets[0].Rooms!.Inside, sets[0].Rooms!.Building.Single().Door, sets[0].Rooms!.Building.Single().Ridge)).IsEqualTo(("den", "door", "ridge"));
 	}
 
+	/// <summary>A level roof has no ridge, so its set names no picture for one.</summary>
+	[Test]
+	public async Task ALevelRoofNeedsNoRidge()
+	{
+		const string Sloping = "roof: roof, ridge: ridge, chimney: chimney, behind: behind,", Level = "flat: true, roof: roof, chimney: chimney,";
+		TileBuildingSpec Building(string roof) =>
+			Parse(Manifest(sets: TownSet().Replace(Sloping, roof))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps[0].Rooms!.Building.Single();
+		(string, string, string?, bool) Kind(TileBuildingSpec building) => (building.Ridge, building.Behind, building.Chimney, building.Flat);
+
+		await Assert.That(Kind(Building(Sloping))).IsEqualTo(("ridge", "behind", "chimney", false));
+		await Assert.That(Kind(Building(Level))).IsEqualTo(("roof", "roof", "chimney", true));
+		await Assert.That(Kind(Building(Level + " behind: behind,"))).IsEqualTo(("roof", "behind", "chimney", true));
+	}
+
 	[Test]
 	[Arguments("    scale: overworld\n", "", "'scale' is required: how much ground one tile covers, one of galactic, planetary, overworld, district, room.")]
 	[Arguments("scale: overworld", "scale: town", "'scale' is required: how much ground one tile covers, one of galactic, planetary, overworld, district, room.")]
@@ -138,6 +152,10 @@ public class TileMapPackageTests
 	[Arguments("front: front,", "front: door,", "'door' needs at least three variants: the left end, the right end, and one to go between.")]
 	[Arguments("front: front,", "front: gate,", "'front' needs a picture that stands on one of the set's grounds, not 'gate'.")]
 	[Arguments("front: front,", "", "'front' needs a picture")]
+	[Arguments("ridge: ridge, ", "", "'ridge' needs a picture")]
+	[Arguments("ridge: ridge, ", "flat: false, ", "'ridge' needs a picture")]
+	[Arguments("ridge: ridge, ", "flat: level, ", "'flat' is true or false")]
+	[Arguments("back: back }", "back: back }, { flat: true, front: front, roof: roof, back: back }", "'roof' is used for a level roof and a sloping one. Give each its own picture.")]
 	[Arguments("layout: indoors,", "layout: indoors, inside: land,", "'inside' is only for 'layout: streets'.")]
 	public async Task AMistakeInAScaleOrARoofIsNamed(string good, string bad, string message)
 	{

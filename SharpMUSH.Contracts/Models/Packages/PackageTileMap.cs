@@ -221,6 +221,12 @@ public sealed record TileBuildingSpec(string Front, string Roof, string Ridge, s
 	/// <summary>The ridge with a chimney (<c>chimney:</c>), at one place of each roof. All its variants go between the ends. Null for none.</summary>
 	public string? Chimney { get; init; }
 
+	/// <summary>
+	/// Whether the roof is level (<c>flat:</c>). It then has no ridge: <see cref="Ridge"/> and <see cref="Behind"/> are the <see cref="Roof"/> unless the set
+	/// names others, and the <see cref="Chimney"/> is whatever stands in the middle of the roof, such as a water tank.
+	/// </summary>
+	public bool Flat { get; init; }
+
 	/// <summary>Every picture it names.</summary>
 	[System.Text.Json.Serialization.JsonIgnore]
 	public IEnumerable<string> Pictures => new[] { Front, Roof, Ridge, Behind, Back, Door, Window, Chimney }.OfType<string>();

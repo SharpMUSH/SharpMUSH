@@ -17,6 +17,10 @@ Two version numbers matter:
   Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
   roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
   `help world tile buildings`.
+- Main Street, a tile set for present-day towns at Room scale, in Modern Tiles. It has houses, shops, offices, workshops
+  and public buildings along paved streets with cars and lamps. Their roofs open, and Main Street Rooms draws the insides:
+  28 kinds of room, such as a diner, a hospital ward, a classroom and a garage. A building in a tile set can have a level
+  roof: write `flat: true` in its entry under `building:`.
 - Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. A tile
   set turns it on: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
   have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn

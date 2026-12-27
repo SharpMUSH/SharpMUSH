@@ -16,7 +16,8 @@ public sealed partial class TileSet
 	/// <param name="Plain">The variant of <paramref name="Front"/> with a plain wall; -1 for the start of each variant of its own.</param>
 	/// <param name="Inset">How far the wall at the left end is from the edge of the roof.</param>
 	/// <param name="Chimney">The parts of its chimney for each variant, as the 3D view reads them; null without one.</param>
-	internal sealed record Roofed(int Eaves, int Deep, Cover Front, int Plain, int Inset, IReadOnlyList<IReadOnlyList<int>>? Chimney);
+	/// <param name="Flat">Whether the roof is level.</param>
+	internal sealed record Roofed(int Eaves, int Deep, Cover Front, int Plain, int Inset, IReadOnlyList<IReadOnlyList<int>>? Chimney, bool Flat = false);
 
 	/// <summary>
 	/// The pictures that are drawn as solid buildings: each with a roof of its own, and the pieces that the buildings of rooms are put together from. One
@@ -40,7 +41,7 @@ public sealed partial class TileSet
 		{
 			if (pieces[kind.Roof].FirstOrDefault() is not { Spec.Float: > 0 } above || pieces[kind.Front].MaxBy(cover => cover.Spec.Variants) is not { Spec.Variants: > 2, Height: > 0 } front) continue;
 			if ((int)Math.Round(above.Spec.Float * Side) is not (> 0 and var eaves)) continue;
-			var piece = new Roofed(eaves, Side, front, 2, Inset(front), null);
+			var piece = new Roofed(eaves, Side, front, 2, Inset(front), null, kind.Flat);
 			foreach (var cover in kind.Pictures.SelectMany(name => pieces[name])) roofs[cover] = piece;
 			foreach (var cover in pieces[kind.Chimney ?? ""]) roofs[cover] = piece with { Chimney = Chimneys(cover, cover.Height - piece.Eaves - Side, Side) };
 		}

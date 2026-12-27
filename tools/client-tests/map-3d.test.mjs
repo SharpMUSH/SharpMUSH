@@ -201,6 +201,19 @@ test('the roof of a building of rooms slopes up from its front and back walls to
     assert.deepEqual(roof.map(part => [part.top, part.height]), [[0, 32], [16, 16], [0, 16], [0, 32]]);
 });
 
+test('a level roof ends at the walls, and what stands on it is not sunk into it', () => {
+    const level = more => HOUSE.map(each => ({ ...each, ...more, roof: { ...each.roof, flat: true } })), { parts } = solid(level(), house, OVER);
+    const roof = parts.filter(part => part.side === 'roof');
+    for (const part of roof) (alike(part.up, 48), alike(part.tilt, 0), assert.ok(part.z <= 0 && part.z - part.h >= -96));
+    alike(roof.reduce((sum, part) => sum + part.w * part.h, 0), 96 * 96, 'all of it');
+    for (const side of ['west', 'east']) assert.ok(parts.filter(part => part.side === side && part.cut).every(part => part.up + Math.max(...part.cut) <= 48), 'no gable');
+
+    // A tank of 12 by 20 on the middle row, whose lowest row is on the roof.
+    const tank = { left: 500, top: 0, width: 32, height: 100, frames: 1, roof: { ...PIECE, flat: true, chimney: [[10, 0, 12, 20]] } }, things = house.map((number, i) => i === 20 ? 4 : number);
+    const stands = solid([...level(), tank], things, OVER).parts.filter(part => part.left === 510 && part.width === 12);
+    alike(Math.min(...stands.map(part => part.up)), 48);
+});
+
 test('the walls of a building stand on the edges of the places it covers', () => {
     const { parts } = solid(HOUSE, house, OVER), on = side => parts.filter(part => part.side === side && !part.cut);
 

@@ -196,7 +196,7 @@ const PITCH = 0.5, OVER = 0.07;
 const REPEATED = 0.75;
 
 /**
- * The solid buildings among what stands on a level. Two halves of a roof slope up from the walls to a ridge, a chimney stands on the ridge, and the
+ * The solid buildings among what stands on a level. Two halves of a roof slope up from the walls to a ridge, or it is level. A chimney stands on its middle, and the
  * walls that the pictures do not show are like the plain part of the front wall, up to the roof at both ends. All in pixels.
  * @param {object[]} cuts The pictures; one that is a building, or a piece of one, has a `roof`.
  * @param {number[]} things Five numbers for each thing: its picture, its variant, the point it stands on, and its light.
@@ -227,10 +227,10 @@ export function solid(cuts, things, roofs) {
 
 	/** Adds a building, or a piece of one. `beside` gives the piece so many to the east and to the north of it. */
 	function build(piece, beside) {
-		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney, whole } = cut.roof;
-		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), over = OVER * eaves;
+		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney, whole, flat } = cut.roof;
+		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), pitch = flat ? 0 : PITCH, over = flat ? 0 : OVER * eaves;
 		const add = (side, part, from) => parts.push({ side, thing: piece.thing, phase: light & 3, lamps: corners(side, part), tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
-		const high = far => eaves + PITCH * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
+		const high = far => eaves + pitch * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
 		// The ridge divides the piece it is over. What is under a chimney is the ridge beside it, not one with the end of the roof on it.
 		const halves = roof.ridge > back && roof.ridge < z ? [[back, roof.ridge], [roof.ridge, z]] : [[back, z]];
 		const near = chimney && [-1, 1].map(way => beside(way, 0)).filter(one => one && !one.cut.roof.chimney && one.roof === roof);
@@ -292,7 +292,7 @@ export function solid(cuts, things, roofs) {
 
 		// A chimney is as deep as it is wide, and goes so far into the roof that no part of its foot is over it.
 		function stack(boxes) {
-			const [, lowest, broad, last] = boxes.slice(-4), foot = high(roof.ridge) - PITCH * broad / 2;
+			const [, lowest, broad, last] = boxes.slice(-4), foot = high(roof.ridge) - pitch * broad / 2;
 			for (let i = 0; i < boxes.length; i += 4) {
 				const [from, down, across, tall] = boxes.slice(i, i + 4), middle = x - width / 2 + from + across / 2, up = foot + lowest + last - down - tall;
 				const part = { left: cut.left + variant * width + from, width: across, top: cut.top + down, height: tall };
