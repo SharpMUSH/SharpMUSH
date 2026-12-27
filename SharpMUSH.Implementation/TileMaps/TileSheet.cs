@@ -35,6 +35,9 @@ public sealed class TileSheet
 	/// <param name="Cover">The picture it is from; null for the face of a wall.</param>
 	private sealed record Piece(TileSet.Cover? Cover, int X, int Y, TileSet.Art Pixels, int Up = 0, int Back = 0)
 	{
+		/// <summary>Whether the lamps in the picture light it.</summary>
+		public bool Lit { get; init; } = true;
+
 		public int Left { get; set; }
 		public int Top { get; set; }
 
@@ -55,10 +58,13 @@ public sealed class TileSheet
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
-		var cuts = _covers.Select(cover => (Cover: cover, Slices: cover.Back is null || roofs?.ContainsKey(cover) == true ? null
-			: Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade)).ToList())).ToList();
-		var whole = cuts.Select(cut => cut.Slices is null ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
-		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
+		var solids = _covers.Select(cover => Enumerable.Range(0, cover.Spec.Variants)
+			.Select(variant => roofs?.ContainsKey(cover) == true || piece?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant)).ToList()).ToList();
+		var sides = solids.Select((all, number) => all.Select(solid => solid is null ? null : new { Side = Part(number, solid.Side(shade)), Rear = Part(number, solid.Rear(shade)) }).ToList()).ToList();
+		var cuts = _covers.Select((cover, number) => (Cover: cover, Slices: cover.Back is null || roofs?.ContainsKey(cover) == true ? null
+			: solids[number].Select((solid, variant) => solid is null ? Slices(cover, variant, thick, shade) : []).ToList())).ToList();
+		var whole = cuts.Select((cut, number) => cut.Slices is null || solids[number].Any(solid => solid is not null) ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
+		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices), .. sides.SelectMany(parts => parts).SelectMany(part => part is null ? (Piece[])[] : [part.Side, part.Rear])];
 		var face = wall is null ? null : new Piece(null, 0, 0, wall);
 		if (face is not null) _pieces.Add(face);
 		_width = 256;
@@ -71,8 +77,14 @@ public sealed class TileSheet
 			Slices = cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
 			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
+			Solid = solids[number].All(solid => solid is null) ? null : solids[number].Select((solid, variant) => solid is not null && sides[number][variant] is { } side
+				? new MapSolidCutDto(solid.Surfaces(), solid.Ends, Corner(side.Side), Corner(side.Rear), solid.Tall) : null).ToList(),
 		})];
 		Wall = face is null ? null : new(face.Left, face.Top, face.Width, face.Height, 1);
+
+		Piece Part(int number, TileSet.Art art) => new(_covers[number], 0, 0, art) { Lit = false };
+
+		static IReadOnlyList<int> Corner(Piece part) => [part.Left, part.Top, part.Width];
 
 		MapRoofCutDto Solid(TileSet.Roofed roof)
 		{
@@ -216,7 +228,7 @@ public sealed class TileSheet
 					if (piece.Pixels.At(x, y) is not (not 0 and var pixel)) continue;
 					var at = ((piece.Top + y) * across + piece.Left + x) * 4;
 					var (inX, inY) = ((piece.X + x) % (cover?.Width ?? piece.Width), piece.Y + y % piece.Height);
-					var lamps = cover?.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y)) ?? [];
+					var lamps = !piece.Lit ? [] : cover?.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y)) ?? [];
 					if (smooth)
 					{
 						var light = lamps.Select(lamp => SmoothDrawing.Shine(lamp.Reach, lamp.X, lamp.Y)).DefaultIfEmpty(0f).Max();

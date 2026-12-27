@@ -236,6 +236,22 @@ void main() {
 	gl_Position = upright(vec3(on.x, y + 0.003, on.y) + up * high, high);
 }`;
 
+// A solid thing: `p` is a point of it, to the east, up and to the north, in pixels of its picture, `sheet` the part of the sheet its picture is in, `uv` where on the
+// sheet the point is, and `size` how many places a pixel is across and up, and how many frames it has.
+export const BLOCK = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float tall; layout(location=6) in vec2 uv; layout(location=7) in vec2 light;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 size;
+uniform mat4 view; uniform float y, frame;
+out vec2 at, next; out float vHeight, vOver; flat out vec4 part, partNext; flat out float vShade; out float vLamps; out vec2 vFoot;
+void main() {
+	float phase = floor(foot.w / 8.0), first = mod(frame + phase, size.z), second = mod(frame + phase + 1.0, size.z);
+	part = vec4(n, tall) + vec4(0.0, first * tall, 0.0, 0.0); partNext = vec4(n, tall) + vec4(0.0, second * tall, 0.0, 0.0);
+	at = uv + vec2(0.0, first * tall); next = uv + vec2(0.0, second * tall);
+	vec3 point = vec3(foot.x + p.x * size.x, y + 0.004 + foot.y + p.y * size.y, foot.z - p.z * size.y);
+	vLamps = mod(foot.w, 8.0) / 4.0; vOver = 1.0; vShade = light.x; vFoot = point.xz * 16.0; vHeight = p.y * size.y * 16.0;
+	gl_Position = view * vec4(point, 1.0);
+}`;
+
 export const spriteInk = air => `#version 300 es
 precision highp float; precision highp int; in vec2 at, next; in float vHeight, vOver; flat in vec4 part, partNext; flat in float vShade; in float vLamps; in vec2 vFoot;
 uniform sampler2D picture, lit; uniform float alpha, melt; out vec4 pixel;

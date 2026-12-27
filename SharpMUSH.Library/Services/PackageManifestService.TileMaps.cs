@@ -40,7 +40,7 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms", "solid");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall");
 	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
@@ -54,7 +54,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "roof", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "solid", "roof", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -146,6 +146,7 @@ public partial class PackageManifestService
 		/// <summary>The side of the set's tiles, which every other size in it is measured against, and whether its pictures keep every colour.</summary>
 		private int _size = 16;
 		private bool _smooth;
+		private bool _solid = true;
 
 		private readonly List<string> _files = [];
 
@@ -156,6 +157,7 @@ public partial class PackageManifestService
 			_size = Number(entry, "size", path, 16, 16, MaxTileSize);
 			if (_size % 8 != 0) Error($"{path}.size", $"'size' is a multiple of 8, from 16 to {MaxTileSize}.");
 			_smooth = Style(entry, path);
+			_solid = Switch(entry, "solid", path, true);
 			var grounds = new List<TileGroundSpec>();
 			foreach (var (ground, at) in List(entry, "ground", $"{path}.ground", KnownTileGroundKeys, MaxTileGrounds, required: true))
 			{
@@ -554,6 +556,7 @@ public partial class PackageManifestService
 			Float = Amount(entry, "float", path, 0, 0, MaxTileFloat),
 			Depth = Pictured(entry, "depth") ? 0 : Amount(entry, "depth", path, 0, 0, MaxTileDepth),
 			DepthFile = Pictured(entry, "depth") ? Picture(entry, "depth", path) : null,
+			Solid = Switch(entry, "solid", path, _solid),
 			Roof = Roof(entry, path),
 			Light = Lights(entry, path),
 			Flame = Flame(entry, path),
@@ -873,11 +876,12 @@ public partial class PackageManifestService
 			return types;
 		}
 
-		private bool Switch(Dictionary<string, object?> entry, string key, string path)
+		private bool Switch(Dictionary<string, object?> entry, string key, string path, bool otherwise = false)
 		{
 			switch (Text(entry, key)?.ToLowerInvariant())
 			{
-				case null or "false" or "no" or "off": return false;
+				case null: return otherwise;
+				case "false" or "no" or "off": return false;
 				case "true" or "yes" or "on": return true;
 				default:
 					Error($"{path}.{key}", $"'{key}' is true or false.");
