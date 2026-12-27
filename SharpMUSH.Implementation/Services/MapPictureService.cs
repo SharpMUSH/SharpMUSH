@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 14;
+	private const int DrawingVersion = 15;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -392,9 +392,12 @@ public sealed partial class MapPictureService(
 				Top = cut.Top + under,
 				Roof = cut.Roof is { } roof ? roof with { Side = [.. roof.Side.Select((number, at) => at % 3 == 1 ? number + under : number)] } : null,
 				Slices = cut.Slices?.Select(slices => (IReadOnlyList<int>)[.. slices.Select((number, at) => at % 7 == 1 ? number + under : number)]).ToList(),
+				Solid = cut.Solid?.Select(solid => solid is null ? null : solid with { Side = Lower(solid.Side), Rear = Lower(solid.Rear) }).ToList(),
 			})],
 			Numbers(all))
 		{ Heights = Heights(all) }, inside.Wall is { } face ? face with { Top = face.Top + under } : null);
+
+		IReadOnlyList<int> Lower(IReadOnlyList<int> corner) => [corner[0], corner[1] + under, corner[2]];
 
 		MapStandingDto Walled(MapStandingDto standing, MapCutDto? wall) => walls.Count == 0 ? standing : standing with { Walls = walls, Wall = wall };
 

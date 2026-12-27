@@ -11160,13 +11160,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Rutor över marken</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Djupet används i 2,5D- och 3D-vyn. Bilden får en framvägg och ett platt tak.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Djupbild (valfritt)</value>
+    <value>Djupbild</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>En grå kopia av bilden, för en annan form än en vägg och ett tak. Svart är framsidan och vitt är baksidan.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12593,6 +12593,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behåll och skapa en till</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Form i 3D-vyn</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Platt bild</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Block med platt tak</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Hus med sluttande tak</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Form från en djupbild</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Den är alltid vänd mot betraktaren. Använd den för träd, personer och skyltar.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Ange framväggens höjd. Resten av bilden är taket, som sluttar upp mot en nock längs mitten.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Framväggens höjd i rutor</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Skola</value>

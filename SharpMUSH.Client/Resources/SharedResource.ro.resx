@@ -11160,13 +11160,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Pătrate deasupra solului</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Adâncimea este pentru vederile 2,5D și 3D. Imaginea primește un perete în față și un acoperiș plat.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Imagine de adâncime (opțional)</value>
+    <value>Imagine de adâncime</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>O copie gri a imaginii, pentru altă formă decât un perete și un acoperiș. Negrul este în față, iar albul în spate.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12593,6 +12593,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Păstrează și creează altele</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Forma în vederea 3D</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Imagine plată</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Bloc cu acoperiș plat</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Casă cu acoperiș înclinat</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Formă dintr-o imagine de adâncime</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Este mereu orientată spre privitor. Potrivită pentru copaci, oameni și indicatoare.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Indicați înălțimea peretelui din față. Restul imaginii este acoperișul, care urcă spre o coamă la mijloc.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Înălțimea peretelui din față în pătrate</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Școală</value>

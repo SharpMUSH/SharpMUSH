@@ -6,6 +6,9 @@ public sealed partial class TileSet
 	/// <summary>The fewest rows of roof that are drawn as one.</summary>
 	private const int LeastRoof = 4;
 
+	/// <summary>The fewest rows above the roof that are a chimney; fewer are its rounded edge.</summary>
+	private const int LeastChimney = 3;
+
 	/// <summary>A picture of a building, or of a piece of one, in pixels.</summary>
 	/// <param name="Eaves">How high above the ground its roof begins.</param>
 	/// <param name="Deep">How many rows of roof it has.</param>
@@ -28,7 +31,7 @@ public sealed partial class TileSet
 			var peak = Enumerable.Range(0, cover.Height).FirstOrDefault(y => Enumerable.Range(0, cover.Width).Count(x => cover.Picture.At(x, y) != 0) * 2 > cover.Width);
 			var deep = cover.Height - eaves - peak;
 			if (eaves < 1 || deep < LeastRoof || Inset(cover) is var inset && inset >= Math.Min(Side, cover.Width)) continue;
-			roofs[cover] = new(eaves, deep, cover, -1, inset, Chimneys(cover, peak, deep));
+			roofs[cover] = new(eaves, deep, cover, -1, inset, peak < LeastChimney ? null : Chimneys(cover, peak, deep));
 		}
 
 		// Pieces of one name come from one picture. Its first is the picture itself.
