@@ -26,7 +26,7 @@ public abstract class TileDrawing
 
 	private protected readonly TileSet _set;
 	private protected readonly TileLattice _lattice;
-	private readonly TileGrid _grid;
+	private protected readonly TileGrid _grid;
 	private protected readonly int _seed, _left, _top, _width, _height;
 
 	/// <summary>The side of a tile, and how far outside the picture the ground is worked out, for the edges that reach in.</summary>
@@ -185,15 +185,14 @@ public abstract class TileDrawing
 		if (_grid.Under.TryGetValue((x, y), out var named) && named < _set.Grounds.Count && !_set.IsOwnGround(code)) return _set.Grounds[named].Layer;
 		if (code < _set.Grounds.Count) return _set.Grounds[code].Layer;
 		if (_set.IsWay(code)) return _set.WayKinds[code - _set.Grounds.Count].Select(way => _set.Ways[way].On).FirstOrDefault(on => on >= 0, -1) is >= 0 and var under ? under : UnderWay(x, y);
-		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y, _set.Open);
+		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y);
 	}
 
 	/// <summary>
 	/// The ground a way crosses: a liquid with some on both sides of it, else the ground most of its neighbours have, else
-	/// the set's first dry ground. The same goes for a place with something of another set's on it.
+	/// the nearest past the places of a broad way, else the set's open ground. The same goes for a place with something of another set's on it.
 	/// </summary>
-	/// <param name="otherwise">The ground with none beside it; -1 for the first dry one.</param>
-	private int UnderWay(int x, int y, int otherwise = -1)
+	private int UnderWay(int x, int y)
 	{
 		int Beside((int X, int Y) step) => _grid[x + step.X, y + step.Y] is var code && code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1;
 		var sides = _lattice.Sides;
@@ -213,10 +212,8 @@ public abstract class TileDrawing
 		for (var layer = 0; layer < counts.Length; layer++)
 			if (counts[layer] > 0 && (most < 0 || counts[layer] > counts[most])) most = layer;
 		if (most >= 0) return most;
-		if (otherwise >= 0) return otherwise;
-		for (var layer = 0; layer < _set.Layers.Count; layer++)
-			if (!_set.Layers[layer].Liquid) return layer;
-		return 0;
+		return _lattice.Around.Take(sides).Select(step => Past(x, y, step.X, step.Y)).Where(past => past.Layer >= 0 && !_set.Layers[past.Layer].Liquid)
+			.OrderBy(past => past.Steps).Select(past => past.Layer).FirstOrDefault(_set.Open);
 	}
 
 	/// <summary>
@@ -230,24 +227,24 @@ public abstract class TileDrawing
 		if (sides.Any(step => _grid[x + step.X, y + step.Y] is >= 0 and var code && !_set.IsWay(code) && !(code < _set.Grounds.Count && _set.Layers[_set.Grounds[code].Layer].Liquid))) return -1;
 		foreach (var (dx, dy) in sides.Take(sides.Length / 2))
 		{
-			var (here, there) = (Past(dx, dy), Past(-dx, -dy));
+			var (here, there) = (Past(x, y, dx, dy), Past(x, y, -dx, -dy));
 			if (here.Layer >= 0 && here.Layer == there.Layer && _set.Layers[here.Layer].Liquid && here.Steps + there.Steps <= Broadest + 1) return here.Layer;
 		}
 
 		return -1;
+	}
 
-		// The first ground on from the place in one direction, over the way's own places.
-		(int Layer, int Steps) Past(int dx, int dy)
+	/// <summary>The first ground on from a place in one direction, over the places of ways, and how many steps away it is; -1 for none.</summary>
+	private (int Layer, int Steps) Past(int x, int y, int dx, int dy)
+	{
+		for (var steps = 1; steps <= Broadest; steps++)
 		{
-			for (var steps = 1; steps <= Broadest; steps++)
-			{
-				var code = _grid[x + steps * dx, y + steps * dy];
-				if (_set.IsWay(code)) continue;
-				return (code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1, steps);
-			}
-
-			return (-1, Broadest);
+			var code = _grid[x + steps * dx, y + steps * dy];
+			if (_set.IsWay(code)) continue;
+			return (code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1, steps);
 		}
+
+		return (-1, Broadest);
 	}
 
 	// ---- where the grounds meet
@@ -1008,7 +1005,7 @@ public abstract class TileDrawing
 	{
 		var (cx, cy) = _lattice.Centre(x, y);
 		var code = Bare(x, y);
-		if (_grid.Items.TryGetValue((x, y), out var item) && _grid[x, y] >= 0)
+		if (_grid.Items.TryGetValue((x, y), out var item) && (_grid[x, y] >= 0 || _grid.Open))
 		{
 			var (across, down) = _grid.Off.GetValueOrDefault((x, y));
 			Add(_set.Loans[item].Covers[0], 0, x, y, cx + (int)Math.Round(across * _side), cy + Scaled(7) + (int)Math.Round(down * _side));

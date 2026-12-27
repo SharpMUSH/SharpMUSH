@@ -107,6 +107,9 @@ public class TileMapPackageTests
 	[Arguments("{ room", "{ side_door: house, room", "'side_door' is only for 'layout: indoors'.")]
 	[Arguments("{ room", "{ windows: [house], room", "'windows' is only for 'layout: indoors'.")]
 	[Arguments("{ room", "{ merge: [inn], room", "'inn' is not a type of ground this set draws.")]
+	[Arguments("{ room", "{ stairs_up: ladder, room", "rooms.stairs_up: 'ladder' is not a picture that stands on one of the set's grounds.")]
+	[Arguments("{ room", "{ stairs_down: trees:3, room", "'trees:3' is not one of the variants of 'trees': it has 2, numbered from 1.")]
+	[Arguments("{ room", "{ stairs_down: trees:0, room", "'trees:0' is not one of the variants of 'trees': it has 2, numbered from 1.")]
 	[Arguments("{ room", "{ facing: { inn: { north: house } }, room", "'inn' is not a picture that stands on one of the set's grounds.")]
 	[Arguments("{ room", "{ facing: { house: { north: inn } }, room", "'inn' is not a picture that stands on one of the set's grounds.")]
 	[Arguments("{ room", "{ facing: { house: house }, room", "Name the pictures of the building's other sides: 'north', 'east' and 'west'.")]
@@ -117,6 +120,15 @@ public class TileMapPackageTests
 		var errors = Errors(Manifest(sets: RoomsSet().Replace(good, bad)));
 
 		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
+	public async Task ASetNamesItsStairs()
+	{
+		var rooms = Parse(Manifest(sets: RoomsSet(indoors: true).Replace("{ layout", "{ stairs_up: house, stairs_down: trees:2, layout")))
+			.Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps.Single().Rooms!;
+
+		await Assert.That((rooms.StairsUp, rooms.StairsDown)).IsEqualTo(("house", "trees:2"));
 	}
 
 	[Test]

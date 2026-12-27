@@ -187,8 +187,8 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				{
 					var at = y * w + x;
 					var layer = d._layer[at];
-					if (layer < 0) continue;
-					var wet = layers[layer].Liquid;
+					if (layer < 0 && !d._grid.Open) continue;
+					var wet = layer >= 0 && layers[layer].Liquid;
 					for (var down = 1; down <= d._side; down++)
 					{
 						var above = d._layer[at - down * w];
@@ -239,7 +239,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 
 					bool Meets(int other, bool shaded, bool upright)
 					{
-						if (d._layer[other] == layer || d._set.RimOf(layer, d._layer[other]) is not { } edge) return false;
+						if (d._layer[other] == layer || (d._layer[other] < 0 ? d._grid.Open ? d._set.RimOf(layer) : null : d._set.RimOf(layer, d._layer[other])) is not { } edge) return false;
 						(depth[at], strips[at]) = (1, shaded ? edge.Shade : edge.Rim);
 						columns[at] = strips[at] == layers[layer].Rim || strips[at] == layers[layer].RimShade ? -1 : upright ? 1 : 0;
 						return true;
@@ -313,7 +313,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 			for (var px = 0; px < _w; px++)
 			{
 				var at = py * _w + px;
-				if (_layer[at] < 0) continue;
+				if (_layer[at] < 0 && edges.Face[at] == 0) continue;
 				if (edges.Face[at] != 0)
 				{
 					picture[at] = (byte)edges.Face[at];
