@@ -30,7 +30,11 @@ public sealed record DrawnPicture(string? Url, double W, double H);
 
 /// <summary>How the places of one look are drawn: their tone's custom property, their icon, and what they are called.</summary>
 /// <param name="Type">The terrain type, by which a tile set says which places it draws.</param>
-public sealed record DrawnKind(string Type, string Label, string? Token, string? Svg, string? Glyph);
+public sealed record DrawnKind(string Type, string Label, string? Token, string? Svg, string? Glyph)
+{
+	/// <summary>How high their ground is.</summary>
+	public int Height { get; init; }
+}
 
 /// <summary>
 /// One level's tile pictures in the palette its map asks for. Their corner 0, 0 is at <paramref name="X"/>, <paramref name="Y"/>
@@ -46,6 +50,12 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 
 	/// <summary>How many of their tiles there are from one place to the next.</summary>
 	public int CellTiles { get; init; } = 1;
+
+	/// <summary>The cliffs under high ground; null when the ground is level.</summary>
+	public MapCliffsDto? Cliffs { get; init; }
+
+	/// <summary>How high the ground past the map's edge is.</summary>
+	public int EdgeHeight { get; init; }
 
 	/// <summary>The colour past the edge of a slanted map, for a set with no sky; null for a sky.</summary>
 	public int? Beyond { get; init; }
@@ -181,19 +191,20 @@ public static class MapDrawing
 	{
 		var legend = map.Legend.ToDictionary(entry => entry.Type, StringComparer.OrdinalIgnoreCase);
 		var rooms = map.Rooms.Select(room => room.Id).ToHashSet();
-		var looks = new Dictionary<(string, string?, string?, string?), int>();
+		var looks = new Dictionary<(string, string?, string?, string?, int), int>();
 		var palette = new List<DrawnKind>();
 		var numbers = new List<int>(cells.Cells.Count * 4);
 		var names = new List<DrawnName>();
 		foreach (var cell in cells.Cells)
 		{
-			var look = (cell.Type, cell.Tone, cell.Icon, cell.Label);
+			var kind = legend.GetValueOrDefault(cell.Type);
+			var height = cell.Height ?? (kind is { Inherited: false } ? kind.Height : null) ?? 0;
+			var look = (cell.Type, cell.Tone, cell.Icon, cell.Label, height);
 			if (!looks.TryGetValue(look, out var index))
 			{
 				index = looks[look] = palette.Count;
-				var kind = legend.GetValueOrDefault(cell.Type);
 				var (svg, glyph) = Icon(host, cell.Icon ?? kind?.Icon);
-				palette.Add(new DrawnKind(cell.Type, cell.Label ?? kind?.Label ?? cell.Type, host.ToneToken(cell.Tone ?? kind?.Tone), svg, glyph));
+				palette.Add(new DrawnKind(cell.Type, cell.Label ?? kind?.Label ?? cell.Type, host.ToneToken(cell.Tone ?? kind?.Tone), svg, glyph) { Height = height });
 			}
 
 			var stands = cell.Room is { } room && rooms.Contains(room);
@@ -245,6 +256,8 @@ public static class MapDrawing
 		Roofed = read.Pictures.Buildings.Where(building => !building.Open)
 			.SelectMany(building => building.Rooms.Where(room => room != building.Entrance).Select(room => (Room: room, building.Entrance))).ToDictionary(hidden => hidden.Room, hidden => hidden.Entrance),
 		Roofs = [.. read.Pictures.Buildings.SelectMany(building => building.Roofs)],
+		Cliffs = read.Pictures.Cliffs,
+		EdgeHeight = read.Pictures.EdgeHeight,
 	};
 
 	/// <summary>The palette to show the pictures in, for this reader: the one the map asks for, as its night effects change it.</summary>

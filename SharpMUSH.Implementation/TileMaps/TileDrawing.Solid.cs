@@ -20,7 +20,7 @@ public abstract partial class TileDrawing
 		// The floor next to a wall comes from the rows above it, which can be above the picture.
 		var more = 2 * tall;
 		var drawing = Of(set, lattice, grid, seed, left, top - more, width, height + more);
-		var drawn = drawing.Run(apart: true);
+		var drawn = drawing.Painted(apart: true);
 		var (across, down) = (drawn.Width / width, drawn.Height / (height + more));
 		var picture = new TilePicture(drawn.Width, height * down, new byte[drawn.Width * height * down * 4]);
 		for (var x = 0; x < width; x++)

@@ -8,7 +8,8 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// <param name="Phase">The frame it starts on.</param>
 /// <param name="Light">The lamp light on the ground where it stands, 0 to 4.</param>
 /// <param name="Lying">How many pixels of its height are its length along the floor.</param>
-public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light, int Lying = 0)
+/// <param name="Height">How high that ground is.</param>
+public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light, int Lying = 0, int Height = 0)
 {
 	/// <summary>The length along the floor of what is on the face of a wall.</summary>
 	public const int OnWall = -1;

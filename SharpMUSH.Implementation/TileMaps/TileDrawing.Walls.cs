@@ -77,7 +77,7 @@ public abstract partial class TileDrawing
 
 			TileSet.Cover Look() => wall.Ground.Cover[TileNoise.At(d._seed, x, y, TileNoise.Variant) % wall.Spec.Looks];
 
-			Thing Piece(TileSet.Cover cover, int number, int order = 0) => new(cover, number, cx, foot, 0) { Order = order };
+			Thing Piece(TileSet.Cover cover, int number, int order = 0) => new(cover, number, cx, foot, 0, d.HeightAt(x, y)) { Order = order };
 		}
 
 		/// <summary>The sides of a square place on which the wall goes on: 1 for the north, 2 for the east, 4 for the south and 8 for the west, added up.</summary>

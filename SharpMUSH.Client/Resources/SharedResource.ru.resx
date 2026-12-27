@@ -12255,6 +12255,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Дать месту {0} землю вокруг него</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Высота земли в этом месте. Оставьте пустым, чтобы использовать высоту местности. Дорога через холм может иметь высоту холма.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Установить высоту земли места {0} на {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Дать месту {0} высоту его местности</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Улицы и тропы</value>
   </data>

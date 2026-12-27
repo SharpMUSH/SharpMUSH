@@ -17946,6 +17946,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Give place {0} the ground around it</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>How high the ground of this place is. Leave it empty for the height of its terrain. A road across a hill can have the height of the hill.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Set the ground height of place {0} to {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Give place {0} the height of its terrain</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Streets and paths</value>
   </data>

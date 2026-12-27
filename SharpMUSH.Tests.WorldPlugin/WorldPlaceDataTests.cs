@@ -1,3 +1,4 @@
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Plugins.World.Common;
 using SharpMUSH.Plugins.World.Storage;
 
@@ -65,4 +66,17 @@ public class WorldPlaceDataTests
 	[Arguments(-33, -2, 31)]
 	public async Task APlaceSplitsIntoItsTileAndColumn(int x, int tile, int offset) =>
 		await Assert.That(WorldGrid.Split(x)).IsEqualTo((tile, offset));
+
+	[Test]
+	[Arguments("""{"render":{"height":3}}""", 3)]
+	[Arguments("""{"render":{"height":"-2"}}""", -2)]
+	[Arguments("""{"render":{"height":5000}}""", MapSight.MostHeight)]
+	[Arguments("""{"render":{"height":0}}""", 0)]
+	[Arguments("""{"render":{"height":""}}""", null)]
+	[Arguments("""{"render":{"height":"tall"}}""", null)]
+	[Arguments("""{"render":{"height":[1]}}""", null)]
+	[Arguments("""{"height":3}""", null)]
+	[Arguments("", null)]
+	public async Task APlacesHeightIsAWholeNumberUnderRender(string data, int? height) =>
+		await Assert.That(WorldPlaceData.Height(WorldPlaceData.Parse(data))).IsEqualTo(height);
 }

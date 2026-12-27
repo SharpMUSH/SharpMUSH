@@ -12255,6 +12255,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Plaats {0} de grond eromheen geven</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Hoe hoog de grond van deze plaats is. Laat leeg voor de hoogte van het terrein. Een weg over een heuvel kan zo hoog zijn als de heuvel.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Hoogte van de grond van plaats {0} op {1} zetten</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Plaats {0} de hoogte van het terrein geven</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Straten en paden</value>
   </data>

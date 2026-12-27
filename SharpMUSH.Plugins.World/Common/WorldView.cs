@@ -69,7 +69,7 @@ public enum WorldPlaceField
 	/// <summary>What its type does to sight: <c>clear</c>, <c>near</c> or <c>blocked</c>.</summary>
 	Sight,
 
-	/// <summary>How high its type's ground is.</summary>
+	/// <summary>How high its ground is: its own height, else its type's.</summary>
 	Height,
 
 	/// <summary>Its sides sight does not pass, by letter.</summary>
@@ -91,7 +91,7 @@ public static class WorldPlaceFields
 	/// <summary>Whether the field is read from, or hidden by, what is kept about a place beyond its terrain.</summary>
 	public static bool NeedsRecords(WorldPlaceField field) => field is WorldPlaceField.Icon or WorldPlaceField.Tone
 		or WorldPlaceField.Image or WorldPlaceField.Name or WorldPlaceField.Room or WorldPlaceField.Walls or WorldPlaceField.Data
-		or WorldPlaceField.Permanent or WorldPlaceField.Screens or WorldPlaceField.Panes;
+		or WorldPlaceField.Permanent or WorldPlaceField.Height or WorldPlaceField.Screens or WorldPlaceField.Panes;
 }
 
 /// <summary>How the World plugin's sides are given to <see cref="MapSight"/>.</summary>
@@ -204,6 +204,9 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 	/// <summary>A text the place's data gives under <c>render</c>, or null.</summary>
 	public string? Render(WorldPosition at, string key) => WorldPlaceData.Render(WorldPlaceData.Parse(Place(at)?.Data), key);
 
+	/// <summary>How high the place's data says its ground is; null when its terrain type decides, or the place is hidden from the reader.</summary>
+	public int? Height(WorldPosition at) => WorldPlaceData.Height(WorldPlaceData.Parse(Place(at)?.Data));
+
 	/// <summary>
 	/// The place's sides that are not open, as it sees them, with the state of each: <c>wall</c> (or a one-way side the
 	/// wrong way round), <c>oneway</c> or <c>lock</c>. A side shared with a hidden place is left out, and a hidden place
@@ -264,7 +267,14 @@ public sealed class WorldView(WorldStore store, WorldLand map, WorldMapRecord re
 			if (record.Type(terrain) is { } type) kinds[terrain] = await legend.SightAsync(type);
 		}
 		var rules = await legend.SightRulesAsync();
-		return new MapSight(record.Space, (x, y) => kinds.GetValueOrDefault(Cell(new WorldPosition(x, y, level)).Terrain),
+		var own = new Dictionary<(int, int), int>();
+		foreach (var (at, place) in Level(level) is { } read ? read.Places : new Dictionary<(int X, int Y), WorldPlaceRecord>())
+			if (place.Data?.Contains("height", StringComparison.Ordinal) == true && WorldPlaceData.Height(WorldPlaceData.Parse(place.Data)) is { } height) own[at] = height;
+		return new MapSight(record.Space, (x, y) =>
+			{
+				var kind = kinds.GetValueOrDefault(Cell(new WorldPosition(x, y, level)).Terrain);
+				return own.TryGetValue((x, y), out var height) ? kind with { Height = height } : kind;
+			},
 			(x, y, dx, dy) => Shut(new WorldPosition(x, y, level), WorldSight.Side(record.Space, dx, dy), rules));
 	}
 

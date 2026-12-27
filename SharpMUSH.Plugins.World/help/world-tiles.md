@@ -13,6 +13,9 @@
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
     {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
+    {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
+    {"id": "high-ground-roads", "heading": "Roads on hills", "lookup": "world tile heights roads", "aliases": ["world slopes", "world ramps"]},
+    {"id": "high-ground-example", "heading": "A hill with a road", "lookup": "world tile heights example"},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world roofs"]},
     {"id": "scale", "heading": "Scale", "lookup": "world tile scale", "aliases": ["world scale", "map scale"]},
@@ -46,9 +49,7 @@
 -->
 # World Tiles
 
-A tile set draws the World map as pictures, for a painted map or one of rooms.
-
-Choose one in the portal, in Edit map on the Map tab, or name it on the map. A painted map without one takes that of the map it is in; `none` draws it plain.
+A tile set draws the World map as pictures, for a painted map or one of rooms. Choose one in the portal, in Edit map on the Map tab, or name it on the map. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld
@@ -57,18 +58,19 @@ Choose one in the portal, in Edit map on the Map tab, or name it on the map. A p
 Output: ``Wilds/MAP`TILES - Set.``
 
 - [world tile list]: the sets that come with the map
-- [world tiles example], [world tile bridges]: an island, and roads
+- [world tiles example], [world tile heights example]: an island, a hill
+- [world tile heights], [world tile heights roads]: hills and slopes
+- [world tile bridges], [world tile scale]: roads, and scale
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tile buildings], [world towns]: towns, houses
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
-- [world tiles stairs], [world tiles floors]: stairs and floors
+- [world tiles stairs], [world tiles floors], [world tiles levels]: floors, and a set for each
 - [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
 - [world own pictures], [world tile sets]: pictures and sets of your own
 - [world palettes], [world own palettes], [world light]: colours
 - [world tiles 3d], [world tile effects]: the 3D view, torches, birds
 - [world fog], [world weather], [world sky], [world tile light]: each one
 - [world tile night], [world tile time], [world tile edge]: night, edges
-- [world tile scale], [world tiles levels]: how close up, and a set per level
 
 ## Sets that come with the map
 
@@ -214,6 +216,50 @@ The town then has a wall around it, with a gate at that room and wherever anothe
 In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
 
 The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and `manor-house`, `wall` is the wall between rooms.
+
+## High ground
+
+Where two places have different heights, the tile set draws a cliff between them, and high ground throws a shadow to its right. The larger the difference, the taller the cliff. A map whose places are all of one height is drawn with no cliffs.
+
+- `` &MAP`LEGEND`<type>`HEIGHT <map>=<number> ``: how high every place of a type is, from -1000 to 1000. The default is 0
+- `@world/data/merge <map>/<x>,<y>[,<z>]={"render":{"height":<number>}}`: how high one place is, whatever its type. `null` in place of the number removes it, and the type decides again
+
+Heights also decide what people can see: see [world sight heights].
+
+In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
+
+A road that goes from one height to another climbs there, and the cliff has a gap for it: see [world tile heights roads].
+
+The cliff is the picture the tile set has for the edge of its mountains. A set with none draws the ground itself, darker. Maps of rooms are drawn level.
+
+For an example, see [world tile heights example].
+
+## Roads on hills
+
+A road slopes where it goes from a place of one height to a place of another. The ground slopes with it on both sides, and the cliff gets lower towards the road, with a gap where the road goes through. This works in every direction, up and down, on square and hex maps, in the flat, 2.5D and 3D views.
+
+- Give the places of the road the height of the hill they are on. A road is a type of its own, with a height of 0 unless you set another. On a hill, a road of height 0 is drawn as a trench
+- The road climbs on the lower ground, before it reaches the hill. A difference of 1 or 2 takes one place, and a larger one takes two if the road is straight and level there. For a gentle slope, let the height rise by 1 from place to place
+- Where the road turns or meets another just before the hill, the slope goes from the middle of that place to the middle of the next
+- A road that leads to a village or another landmark, or to a bridge, climbs before it. The landmark and the bridge stay level
+
+For an example, see [world tile heights example].
+
+## A hill with a road
+
+This makes a hill on the island of [world tiles example], with a road that climbs it. `hilltop` is a type of the map's own, which the set draws as grass:
+
+```sharp
+> @world/paint Isle/13,3:18,6=hilltop
+> &MAP`LEGEND`HILLTOP`TILE Isle=grass
+> &MAP`LEGEND`HILLTOP`HEIGHT Isle=2
+> @world/paint Isle/11,4:15,4=road
+> @world/data/merge Isle/14,4={"render":{"height":1}}
+> @world/data/merge Isle/15,4={"render":{"height":2}}
+> think iter(12 13 14 15, worldcell(Isle, ##, 4, 0, height))
+```
+
+Output of the last line: 0 0 1 2
 
 ## Maps of rooms
 
@@ -788,7 +834,7 @@ The package format reference in the SharpMUSH docs says how to write either.
 
 ## 3D and 2.5D
 
-The World map's 3D view draws the same tile pictures: the ground lies flat, and trees, houses and mountains stand up on it. Palettes and light work there too.
+The World map's 3D view draws the same tile pictures. High ground is raised, with cliffs at its sides (see [world tile heights]), and trees, houses and mountains stand up on the ground. On a map with several levels, high ground is drawn lower where the level above leaves less room. Palettes and light work there too.
 
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.
