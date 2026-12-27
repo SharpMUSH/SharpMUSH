@@ -197,7 +197,7 @@ Two version numbers matter:
 - Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road crosses it.
   `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the type `gatehouse`
   puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
-  Skyline. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
+  Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
   and `help world tile gatehouse`.
 - Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
   with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is

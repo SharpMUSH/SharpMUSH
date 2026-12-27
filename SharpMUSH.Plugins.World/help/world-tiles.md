@@ -209,7 +209,7 @@ Painted 1 place as wall-tower.
 
 A gate is at most two places wide. A wider road leaves a gap in the wall. A road beside a wall has no gate.
 
-All the sets for land and towns in [world tile list] draw such walls, except `skyline`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
+All the sets for land and towns in [world tile list] draw such walls, except `skyline` and `oak-and-thatch`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
 
 On a map of rooms, see [world tile gatehouse].
 

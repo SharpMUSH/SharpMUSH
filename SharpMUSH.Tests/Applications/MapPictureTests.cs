@@ -298,6 +298,7 @@ public sealed class MapPictureTests : IDisposable
 		attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(), false, Arg.Any<IAttributeService.AttributePatternMode>())
 			.Returns(ValueTask.FromResult<SharpAttributesOrError>(Array.Empty<SharpAttribute>()));
 		var permissions = Substitute.For<IPermissionService>();
+		permissions.Controls(builder, Arg.Any<AnySharpObject>()).Returns(true);
 		var reality = Substitute.For<IRealityPolicy>();
 		reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Any<DBRef>(), Arg.Any<CancellationToken>()).Returns(true);
 		var assets = Substitute.For<IWikiAssetService>();
@@ -460,6 +461,31 @@ public sealed class MapPictureTests : IDisposable
 		// The other door is between the two rooms.
 		var gates = standing.Cuts.Index().Where(cut => (cut.Item.Width, cut.Item.Height) == (11, 7)).Select(cut => cut.Index).ToHashSet();
 		await Assert.That(standing.Things.Chunk(5).Where(thing => gates.Contains(thing[0])).OrderByDescending(thing => thing[3]).Take(1).Select(thing => (thing[2], thing[3]))).IsEquivalentTo([((building.Box[0] + building.Box[2]) / 2, building.Box[3] + 1)]);
+	}
+
+	[Test]
+	[Arguments("#12")]
+	[Arguments("#12:5")]
+	public async Task ABuildingOpensForARoomNamedWithItsCreationTimeOrWithout(string room)
+	{
+		var list = await TownListAsync(await TownAsync(), room);
+
+		await Assert.That(list.Buildings.Count(building => building.Open)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task TheFloorOfAnOpenBuildingGivesLightAlsoWhileAnEffectIsTried()
+	{
+		var scene = await TownAsync(set: TileMapFixture.TownSet().Replace("tiles: t/floor.png,", "tiles: t/floor.png, light: { colour: \"#ffa040\", strength: 80, reach: 2 },"));
+
+		var closed = await TownListAsync(scene);
+		var open = await TownListAsync(scene, MapBuildingDto.All);
+		var tried = (await scene.Pictures.TryEffectsAsync(scene.Reader, scene.Builder, 50, new(0, -20, -20, 40, 40, 0, null, new Dictionary<string, string>()), default)).Expect<MapEffectsDto>();
+
+		await Assert.That(closed.Effects).IsNull();
+		var lights = open.Effects!.Effects.Single().Points!;
+		await Assert.That(lights).IsNotEmpty();
+		await Assert.That(tried.Effects.Single().Points!).IsEquivalentTo(lights);
 	}
 
 	[Test]

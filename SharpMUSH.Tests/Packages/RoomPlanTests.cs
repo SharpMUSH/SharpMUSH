@@ -708,6 +708,8 @@ public class RoomPlanTests
 		await Assert.That(plan.Buildings.Select(building => building.Open).ToArray()).IsEquivalentTo([true, false]);
 		await Assert.That(Raised(plan, plan.Buildings[0])).IsEmpty();
 		await Assert.That(plan.Buildings[0].Roofs).IsEmpty();
+		var closed = Plan(await TownAsync(), Inn());
+		await Assert.That(Places(plan).Select(place => (place.X, place.Y, place.Type))).IsEquivalentTo(Places(closed).Select(place => (place.X, place.Y, place.Type))).Because("the ground around a building stays as it is");
 		await Assert.That(Raised(plan, plan.Buildings[1])).IsNotEmpty();
 	}
 
@@ -869,6 +871,64 @@ public class RoomPlanTests
 		var indoors = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]"));
 		var inside = new RoomPlan(map, 0, indoors, "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(2), Id(3) });
 		await Assert.That((inside.At(half - 1, spacing)?.Type, inside.At(half, spacing)?.Type)).IsEqualTo(("mountain", "water")).Because("the wall inside is under the edge of the roof");
+	}
+
+	private static Task<TileSet> DenAsync() => TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]"));
+
+	[Test]
+	public async Task AStreetAcrossACornerComesToTheDoorOfABuilding()
+	{
+		var map = Map([(0, 0, 0, null), (1, 1, 0, "inside")], (0, 1));
+
+		var streets = Plan(await TownAsync(), map);
+		var inside = new RoomPlan(map, 0, await DenAsync(), "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(1) });
+
+		await Assert.That(streets.Buildings.Single().Doors.Single()).IsEqualTo((Cell, Cell - 2));
+		await Assert.That(Enumerable.Range(1, Cell).Select(x => streets.At(x, Cell - 3)?.Type).Distinct().Single()).IsEqualTo("road");
+		await Assert.That((inside.At(Cell, Cell - 2)?.Type, inside.At(Cell - 2, Cell - 2)?.Type)).IsEqualTo(("mountain", "water")).Because("the way in is where the door is, and not at the corner");
+	}
+
+	[Test]
+	public async Task ACorridorBetweenRoomsFarApartIsPartOfTheBuilding()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 3, 0, "inside")], (0, 1), (1, 2));
+
+		var building = Plan(await TownAsync(), map).Buildings.Single();
+		var inside = new RoomPlan(map, 0, await DenAsync(), "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(1), Id(2) });
+
+		await Assert.That(building.Roofs).IsEquivalentTo([new PlanRoof(-2, Cell - 2, 2, Cell + 2), new PlanRoof(-1, Cell + 3, 1, 3 * Cell - 3), new PlanRoof(-2, 3 * Cell - 2, 2, 3 * Cell + 2)]);
+		await Assert.That((inside.At(0, 2 * Cell)?.Type, inside.At(1, 2 * Cell)?.Type, inside.At(2, 2 * Cell))).IsEqualTo(("mountain", "water", null));
+	}
+
+	[Test]
+	public async Task ACorridorPastAnotherRoomIsNoPartOfTheBuilding()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 3, 0, "inside"), (0, 2, 0, null)], (0, 1), (1, 2));
+
+		var plan = Plan(await TownAsync(), map);
+
+		await Assert.That(plan.Buildings.Single().Places.Contains((0, 2 * Cell))).IsFalse();
+	}
+
+	[Test]
+	public async Task BuildingsOnTheSameSpotAreDrawnAsOne()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 1, 0, "cellar")], (0, 1));
+
+		var building = Plan(await TownAsync(), map).Buildings.Single();
+		var open = new RoomPlan(map, 0, await TownAsync(), "small-land/land", NoLegend, 0, open: new HashSet<string> { Id(2) }).Buildings.Single();
+
+		await Assert.That((building.Rooms.Count, building.Places.Count, building.Open)).IsEqualTo((2, 25, false));
+		await Assert.That(open.Open).IsTrue();
+	}
+
+	[Test]
+	public async Task AFrontWithTooFewRowsForItsFramesIsAMistakeInTheSet()
+	{
+		var town = TileMapFixture.TownSet().Replace("file: t/front.png,", "file: t/front.png, frames: 2,").Replace("file: t/roof.png,", "file: t/roof.png, float: 1,");
+
+		await Assert.That(town).IsNotEqualTo(TileMapFixture.TownSet());
+		await Assert.That((await TileMapFixture.ResultAsync(town, [.. TileMapFixture.TownPictures.Where(picture => picture.File != "t/front.png"), ("t/front.png", TileMapFixture.Png(64, 1, (_, _) => TileMapFixture.Front))])).Expect<Error<string>>().Value).Contains("front");
 	}
 
 	[Test]

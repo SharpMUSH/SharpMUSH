@@ -1194,8 +1194,15 @@ public readonly record struct MapOpen(IReadOnlyList<string>? Rooms, bool All = f
 		string.Equals(text?.Trim(), MapBuildingDto.All, StringComparison.OrdinalIgnoreCase) ? new(null, true)
 		: new(text?.Split(',', Most + 1, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(Most).ToList());
 
-	/// <summary>The rooms of <paramref name="map"/> whose buildings are open.</summary>
-	public IReadOnlySet<string> In(MapDto map) => All ? map.Rooms.Select(room => room.Id).ToHashSet() : [.. Rooms ?? [], .. map.Here is { } here ? [here] : (string[])[]];
+	/// <summary>The rooms of <paramref name="map"/> whose buildings are open. A room is the one of its number, with its creation time or without.</summary>
+	public IReadOnlySet<string> In(MapDto map)
+	{
+		if (All) return map.Rooms.Select(room => room.Id).ToHashSet();
+		var numbers = (Rooms ?? []).Append(map.Here ?? "").Select(Number).ToHashSet(StringComparer.Ordinal);
+		return map.Rooms.Select(room => room.Id).Where(id => numbers.Contains(Number(id))).ToHashSet();
+
+		static string Number(string room) => room.Split(':')[0];
+	}
 }
 
 /// <summary>An effect as written on a map.</summary>

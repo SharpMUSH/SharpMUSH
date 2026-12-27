@@ -38,7 +38,7 @@ public sealed partial class TileSet
 		var pieces = Covers.ToLookup(PictureOf);
 		foreach (var kind in Spec.Rooms?.Building ?? [])
 		{
-			if (pieces[kind.Roof].FirstOrDefault() is not { Spec.Float: > 0 } above || pieces[kind.Front].MaxBy(cover => cover.Spec.Variants) is not { Spec.Variants: > 2 } front) continue;
+			if (pieces[kind.Roof].FirstOrDefault() is not { Spec.Float: > 0 } above || pieces[kind.Front].MaxBy(cover => cover.Spec.Variants) is not { Spec.Variants: > 2, Height: > 0 } front) continue;
 			if ((int)Math.Round(above.Spec.Float * Side) is not (> 0 and var eaves)) continue;
 			var piece = new Roofed(eaves, Side, front, 2, Inset(front), null);
 			foreach (var cover in kind.Pictures.SelectMany(name => pieces[name])) roofs[cover] = piece;

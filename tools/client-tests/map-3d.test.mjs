@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, byPlace, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
 import { groundAt, slopesOver } from '../../SharpMUSH.Plugins.Map3D/js/slopes.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
@@ -142,6 +142,16 @@ test('a wide map and a tall tower on its far side are both within the view, clos
     assert.ok(Math.min(...x) > sides[0] - 0.01 && Math.max(...x) < sides[1] + 0.01, `across: ${x}`);
     assert.ok(Math.min(...y) > sides[2] - 0.01 && Math.max(...y) < sides[3] + 0.01, `upward: ${y}`);
     assert.ok(Math.max(...x) - Math.min(...x) > 1.8 || Math.max(...y) - Math.min(...y) > 1.65, 'it is no further away than it must be');
+});
+
+test('a wall over several places is cut where one place ends and the next begins', () => {
+    const cut = part => byPlace(part, 0.5).map(piece => piece.map(number => Math.round(number * 1000) / 1000));
+    assert.deepEqual(cut([0, 0.75, 2, 0.25]), [[0, 0.75, 1, 0.25], [1, 0.75, 1, 0.25]]);
+    assert.deepEqual(cut([0.25, 0.25, 0.5, 1]), [[0.25, 0.25, 0.5, 0.25], [0.25, 0.5, 0.5, 0.75]], 'a wall is as far south of its place as it is high');
+    for (const part of [[-1.25, -2.5, 3, 0.25], [0.375, 1, 0.25, 4]]) for (const [x, z, w, d] of byPlace(part, 0.5)) {
+        const corners = [0.01, 0.99].flatMap(a => [0.01, 0.99].map(b => placeAt('square', x + a * w, z - 0.5 + b * d).join()));
+        assert.equal(new Set(corners).size, 1);
+    }
 });
 
 test('a browser without WebGL gets no drawing', () => {

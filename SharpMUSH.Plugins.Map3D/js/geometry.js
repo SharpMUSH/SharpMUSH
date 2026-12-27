@@ -83,6 +83,16 @@ export const past = (beyond, light) => beyond === null ? light.haze : [16, 8, 0]
 /** How much of a level that is not the chosen one shows at a transparency from 0 to 1: at the most, a trace of it is left. */
 export const seen = clear => mix(1, 0.08, clear);
 
+/** The pieces of a part of a square map, its left, top, width and depth, that are each in one place. The places are `tall` further north than the part. */
+export function byPlace([x, z, w, d], tall) {
+	const cuts = (from, long) => {
+		const all = [from];
+		for (let side = Math.floor(from) + 1; side < from + long; side++) all.push(side);
+		return all.map((start, i) => [start, (all[i + 1] ?? from + long) - start]);
+	};
+	return cuts(z - tall, d).flatMap(([top, deep]) => cuts(x, w).map(([left, wide]) => [left, top + tall, wide, deep]));
+}
+
 /**
  * The nearest thing a ray meets: `tops` are the planes to try, each `{ y, hit(x, z) }` with `hit` giving what stands
  * there or null.
