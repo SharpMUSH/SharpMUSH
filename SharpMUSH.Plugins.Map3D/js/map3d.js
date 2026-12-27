@@ -207,6 +207,12 @@ class Map3D {
 		const [standing, sky] = await Promise.all([given.standing && this.bitmap(given.standing.address), over?.flocks[0] && this.bitmap(over.flocks[0].sheet), ...Array.from({ length: PICTURES * 2 }, read)]);
 		const onto = target(), dyer = onto && this.dyer(given.smooth);
 		if (!dyer) return;
+		// What stands on the ground is one picture, and a set with much of it makes one too large for this browser: the level keeps what it has.
+		if (standing && Math.max(standing.width, standing.height) > this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE)) {
+			for (const one of [standing, sky, ...sheets.map(sheet => sheet.bitmap)]) one?.close();
+			void this.dotnet.invokeMethodAsync('TooLarge', level);
+			return true;
+		}
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing);
 		const frames = sheet => sheet.width / side * (sheet.height / side);
 		const made = {

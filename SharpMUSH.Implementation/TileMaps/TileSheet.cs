@@ -42,6 +42,28 @@ public sealed class TileSheet
 		public int Height => Pixels.Height / (Cover?.Spec.Frames ?? 1);
 	}
 
+	/// <summary>A picture's pieces on the sheet: itself, or the slices of each of its variants.</summary>
+	private sealed class Cut(Piece? whole, List<List<Piece>>? slices)
+	{
+		public Piece? Whole { get; } = whole;
+		public List<List<Piece>>? Slices { get; } = slices;
+	}
+
+	/// <summary>Two covers whose pixels, depth and lamps are the same, wherever each of them stands.</summary>
+	private sealed class SamePicture : IEqualityComparer<TileSet.Cover>
+	{
+		public static readonly SamePicture Comparer = new();
+
+		public bool Equals(TileSet.Cover? one, TileSet.Cover? other) => ReferenceEquals(one, other)
+			|| one is not null && other is not null && (one.Width, one.Height, one.Spec.Variants, one.Spec.Frames, one.Spec.Float) == (other.Width, other.Height, other.Spec.Variants, other.Spec.Frames, other.Spec.Float)
+				&& one.Spec.Painted.SequenceEqual(other.Spec.Painted) && Same(one.Picture, other.Picture) && Same(one.Back, other.Back);
+
+		public int GetHashCode(TileSet.Cover cover) => HashCode.Combine(cover.Spec.File, cover.Width, cover.Height, cover.Spec.Variants, cover.Spec.Frames);
+
+		private static bool Same(TileSet.Art? one, TileSet.Art? other) =>
+			ReferenceEquals(one, other) || one is not null && other is not null && one.Width == other.Width && one.Pixels.AsSpan().SequenceEqual(other.Pixels);
+	}
+
 	private readonly List<TileSet.Cover> _covers;
 	private readonly List<Piece> _pieces = [];
 	private readonly int _width, _height;
@@ -55,10 +77,13 @@ public sealed class TileSheet
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
-		var cuts = _covers.Select(cover => (Cover: cover, Slices: cover.Back is null || roofs?.ContainsKey(cover) == true ? null
-			: Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade)).ToList())).ToList();
-		var whole = cuts.Select(cut => cut.Slices is null ? new Piece(cut.Cover, 0, 0, cut.Cover.Picture) : null).ToList();
-		_pieces = [.. whole.OfType<Piece>(), .. cuts.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
+		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet.
+		var shared = new Dictionary<TileSet.Cover, Cut>(SamePicture.Comparer);
+		var cuts = _covers.Select(cover => (Cover: cover, Cut: roofs?.ContainsKey(cover) == true ? Whole(cover) : shared.TryGetValue(cover, out var same) ? same
+			: shared[cover] = cover.Back is null ? Whole(cover) : new(null, [.. Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade))]))).ToList();
+		var whole = cuts.Select(cut => cut.Cut.Whole).ToList();
+		var once = cuts.Select(cut => cut.Cut).Distinct().ToList();
+		_pieces = [.. once.Select(cut => cut.Whole).OfType<Piece>(), .. once.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
 		var face = wall is null ? null : new Piece(null, 0, 0, wall);
 		if (face is not null) _pieces.Add(face);
 		_width = 256;
@@ -68,11 +93,13 @@ public sealed class TileSheet
 		Cuts = [.. cuts.Select((cut, number) => new MapCutDto(whole[number]?.Left ?? 0, whole[number]?.Top ?? 0, cut.Cover.Width, cut.Cover.Height, cut.Cover.Spec.Frames)
 		{
 			Joins = piece?.Invoke(cut.Cover) ?? false,
-			Slices = cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
+			Slices = cut.Cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
 			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
 		})];
 		Wall = face is null ? null : new(face.Left, face.Top, face.Width, face.Height, 1);
+
+		static Cut Whole(TileSet.Cover cover) => new(new Piece(cover, 0, 0, cover.Picture), null);
 
 		MapRoofCutDto Solid(TileSet.Roofed roof)
 		{

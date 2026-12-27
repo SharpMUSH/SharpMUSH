@@ -136,6 +136,10 @@
     /// <summary>The map has tile pictures, how large they were asked for, and the read that is newest.</summary>
     private bool _pictured;
     private int _detail = 32;
+
+    /// <summary>The largest size of tile pictures the browser can take, in pixels of a place, and the size each level was last read at.</summary>
+    private int _finest = int.MaxValue;
+    private readonly Dictionary<int, int> _details = [];
     private int _picturesAsked;
 
     /// <summary>The pictures read last for each level. Levels can have different tile sets, and so different palettes.</summary>
@@ -324,14 +328,15 @@
                 if (level == on) _backdrop = null;
                 continue;
             }
-            var read = await host.ReadPicturesAsync(level, left, bottom, right, top, MapDrawing.Detail(_detail, right - left + 1, top - bottom + 1, level == on, _levels.Count));
+            var detail = MapDrawing.Detail(Math.Min(_detail, _finest), right - left + 1, top - bottom + 1, level == on, _levels.Count);
+            var read = await host.ReadPicturesAsync(level, left, bottom, right, top, detail);
             if (asked != _picturesAsked || _closed) return;
             if (read is null) continue;
             if (!_pictured)
             {
                 (_pictured, _) = (true, FollowPaletteAsync());
             }
-            _pictures[level] = read.Pictures;
+            (_pictures[level], _details[level]) = (read.Pictures, detail);
             if (level == on) _backdrop = SharpMUSH.Library.Maps.MapBackdrop.Css(read.Pictures.Effects);
             StateHasChanged();
             await _drawing!.InvokeVoidAsync("pictures", level, MapDrawing.Pictures(read));
@@ -446,6 +451,15 @@
     {
         if (_closed || pixels <= _detail) return;
         _detail = pixels;
+        await ReadPicturesAsync();
+    }
+
+    /// <summary>The browser can't hold a level's pictures at the size they were read at, so they are read at half of it.</summary>
+    [JSInvokable]
+    public async Task TooLarge(int level)
+    {
+        if (_closed || !_details.TryGetValue(level, out var detail) || detail <= 16 || detail > _finest) return;
+        _finest = detail / 2;
         await ReadPicturesAsync();
     }
 
