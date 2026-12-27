@@ -83,7 +83,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 
 - `tiles-fantasy`: `overworld`, `land` (smooth), `walled-city` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`, `oak-and-thatch`, `oak-and-thatch-rooms`
 - `tiles-modern`: `long-highway`, `city`, `main-street`, `main-street-rooms`, `manor-house`, `skyline`
-- `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`, `cloud-colony`
+- `tiles-scifi`: `star-map`, `from-orbit`, `station`, `frontier`, `neon-city`, `cloud-colony`
 - `tiles-horror`: `gothic`, `storm-sky`
 - `tiles-historical`: `middle-sea`, `steamworks`, `front-line`, `air-age`
 - `tiles-adventure`: `lost-jungle`, `wasteland`, `sky-isles`

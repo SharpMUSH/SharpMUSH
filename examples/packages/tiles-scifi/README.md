@@ -2,7 +2,7 @@
 
 # Science Fiction Tiles
 
-A star map, a space station, a frontier world, a neon city and a colony in the clouds, for World maps. It comes with the World map package.
+A star map, a planet seen from space, a space station, a frontier world, a neon city and a colony in the clouds, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -58,6 +58,72 @@ On a map of rooms: rooms are places in space joined by dotted lanes.
 | `hole` | black-hole, singularity |
 | `fleet` | fleet, ship, ships |
 | `lane` | lane, route, road, path, trail |
+
+## From Orbit
+
+A whole planet seen from space: oceans, deserts, jungles and ice caps, with cities, spaceports, volcanoes and storms.
+
+![A whole planet seen from space: oceans, deserts, jungles and ice caps, with cities, spaceports, volcanoes and storms.](shots/from-orbit.webp)
+
+Palettes: Night side, Red world, Ice age, Poisoned world, Tactical display.
+
+For a sky effect: Clouds, Satellites, Shuttles.
+
+On a map of rooms: the rooms stand on plains, and exits are travel routes between them. A room with the landmark `city` has a city beside it, `spaceport` a spaceport.
+
+| Drawn as | Terrain types |
+|---|---|
+| `space` | space, void, vacuum, stars |
+| `ocean` | water, sea, ocean, lake, pond |
+| `reef` | reef, shallows, lagoon, coral, bay |
+| `desert` | desert, dunes, beach, sand, shore |
+| `rust` | red-desert, mars, regolith, dust |
+| `savanna` | savanna, veldt, scrub, bushes |
+| `steppe` | steppe, prairie, meadow, flowers, garden |
+| `plains` | field, grass, plains, plain, grassland, pasture, temperate |
+| `farmland` | farmland, farm, crops, fields, orchard |
+| `wetland` | swamp, marsh, wetland, delta, bog |
+| `forest` | forest, wood, woods, park |
+| `jungle` | jungle, rainforest, tropics |
+| `taiga` | taiga, boreal, pine-forest |
+| `xeno` | alien, xenoflora, spores, fungus |
+| `waste` | wasteland, barren, ash, blight, dead-zone |
+| `salt` | salt-flat, salt, playa |
+| `tundra` | tundra, permafrost |
+| `ice` | ice, snow, glacier, ice-cap, polar |
+| `lava` | lava, magma, volcanic |
+| `highland` | hills, hill, highland, plateau, upland |
+| `badlands` | badlands, canyon, mesa, cliffs |
+| `mountains` | mountain, mountains, rock, peak, stone, cliff, range |
+| `sprawl` | megacity, ecumenopolis, urban, street, square, plaza, paving, floor, inside, corridor |
+| `volcano` | volcano, caldera |
+| `islands` | island, islands, archipelago, atoll |
+| `crater` | crater, impact, sinkhole |
+| `city` | city, metropolis, downtown, building, buildings, home, apartments |
+| `settlement` | town, village, settlement, colony, suburb |
+| `capital` | capital, arcology, citadel, palace, hall |
+| `dome` | dome, dome-city, greenhouse, habitat, biodome |
+| `spaceport` | spaceport, airport, airfield, station, landing-pad, launch-site, terminal |
+| `elevator` | space-elevator, elevator, tether, tower, spire |
+| `fortress` | castle, fortress, fort, stronghold, garrison, barracks, prison, bunker |
+| `outpost` | outpost, camp, base, scout-post, trading-post |
+| `array` | antenna, observatory, radio, telescope, laboratory, research |
+| `factory` | factory, industry, industrial, refinery, foundry, warehouse, works, scrapyard, shipyard |
+| `reactor` | reactor, power-plant, power-station, engine, shield-generator |
+| `solar` | solar-farm, solar, collectors |
+| `mine` | mine, quarry, excavation, cave, cavern, underground, tunnel |
+| `temple` | temple, shrine, church, monastery, pyramid, monument, academy, library, school |
+| `ruins` | ruins, ruin, rubble, ghost-town, graveyard |
+| `wreck` | wreck, crash-site, derelict, debris |
+| `harbour` | port, harbour, harbor, dock, docks |
+| `sea-city` | sea-city, platform, oil-rig, rig, underwater |
+| `ship` | ship, ships, boat, boats, navy, ferry |
+| `crystals` | crystal, crystals, gems |
+| `hive` | hive, nest, spawning-ground, lair, dungeon |
+| `cyclone` | storm, hurricane, cyclone, whirlpool, maelstrom |
+| `river` | river, stream |
+| `route` | road, route, highway, path, trail |
+| `rail` | rail, railway, maglev, tracks, monorail |
 
 ## Space Station
 

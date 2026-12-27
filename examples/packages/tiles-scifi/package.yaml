@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.16.0
+version: 1.17.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A star map, a space station, a frontier world, a neon city and a colony in the clouds, for World maps.
+description: A star map, a planet seen from space, a space station, a frontier world, a neon city and a colony in the clouds, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -567,6 +567,92 @@ tile_maps:
     sky:
       - { id: skiff, name: Skiffs, file: tiles/cloud-colony/skiff.png, frames: 2, speed: 3, height: 2 }
       - { id: ray, name: Gas rays, file: tiles/cloud-colony/ray.png, frames: 4, speed: 0.7, height: 3 }
+  - id: from-orbit
+    name: From Orbit
+    scale: planetary
+    genres: [Science Fiction, Military Science Fiction, Star Wars, Exploration, Time Travel, Multiverse, Post-Apocalyptic]
+    size: 32
+    sample:
+      - ice tundra taiga forest mountains mountains highland plains water water
+      - water islands forest city plains mountains steppe farmland capital capital
+      - water water jungle route route route route plains capital capital
+      - water water jungle jungle spaceport spaceport desert route route route
+      - storm water water jungle spaceport spaceport desert desert volcano lava
+      - water water water reef desert desert ruins desert wasteland space
+    light: { clouds: 26, glow: 30, blur: 20 }
+    beyond: "#04050c"
+    ground:
+      - { id: space, types: [space, void, vacuum, stars], category: space, tiles: tiles/from-orbit/space.png, texture: true, rim: tiles/from-orbit/air.png }
+      - { id: ocean, types: [water, sea, ocean, lake, pond], category: water, tiles: tiles/from-orbit/ocean.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/from-orbit/abyss.png, foam: tiles/from-orbit/shelf.png }
+      - { id: reef, types: [reef, shallows, lagoon, coral, bay], category: water, tags: [water], tiles: tiles/from-orbit/reef.png, texture: true }
+      - { id: desert, types: [desert, dunes, beach, sand, shore], category: ground, tiles: tiles/from-orbit/desert.png, texture: true, bank: tiles/from-orbit/coast.png }
+      - { id: rust, types: [red-desert, mars, regolith, dust], category: ground, tiles: tiles/from-orbit/rust.png, texture: true, bank: tiles/from-orbit/coast-rock.png }
+      - { id: savanna, types: [savanna, veldt, scrub, bushes], category: ground, tiles: tiles/from-orbit/savanna.png, texture: true, bank: tiles/from-orbit/coast.png }
+      - { id: steppe, types: [steppe, prairie, meadow, flowers, garden], category: ground, tiles: tiles/from-orbit/steppe.png, texture: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: plains, types: [field, grass, plains, plain, grassland, pasture, temperate], category: ground, tiles: tiles/from-orbit/plains.png, texture: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: farmland, types: [farmland, farm, crops, fields, orchard], category: plants, tags: [farm, crops], tiles: tiles/from-orbit/farmland.png, texture: true, straight: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: wetland, types: [swamp, marsh, wetland, delta, bog], category: plants, tags: [water], tiles: tiles/from-orbit/wetland.png, texture: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: forest, types: [forest, wood, woods, park], category: plants, tags: [trees], tiles: tiles/from-orbit/forest.png, texture: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: jungle, types: [jungle, rainforest, tropics], category: plants, tags: [trees], tiles: tiles/from-orbit/jungle.png, texture: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: taiga, types: [taiga, boreal, pine-forest], category: plants, tags: [trees], tiles: tiles/from-orbit/taiga.png, texture: true, bank: tiles/from-orbit/coast-green.png }
+      - { id: xeno, types: [alien, xenoflora, spores, fungus], category: plants, tags: [danger], tiles: tiles/from-orbit/xeno.png, texture: true, bank: tiles/from-orbit/coast-dark.png }
+      - { id: waste, types: [wasteland, barren, ash, blight, dead-zone], category: ground, tiles: tiles/from-orbit/waste.png, texture: true, bank: tiles/from-orbit/coast-dark.png }
+      - { id: salt, types: [salt-flat, salt, playa], category: ground, tiles: tiles/from-orbit/salt.png, texture: true, bank: tiles/from-orbit/coast.png }
+      - { id: tundra, types: [tundra, permafrost], category: ground, tiles: tiles/from-orbit/tundra.png, texture: true, bank: tiles/from-orbit/coast-rock.png }
+      - { id: ice, types: [ice, snow, glacier, ice-cap, polar], category: ground, tiles: tiles/from-orbit/ice.png, texture: true, bank: tiles/from-orbit/ice-edge.png, rim: tiles/from-orbit/rim-ice.png }
+      - { id: lava, types: [lava, magma, volcanic], category: rocks, tags: [danger, stone], tiles: tiles/from-orbit/lava.png, texture: true, frames: 4, bank: tiles/from-orbit/coast-dark.png }
+      - { id: highland, types: [hills, hill, highland, plateau, upland], category: rocks, tiles: tiles/from-orbit/highland.png, texture: true, bank: tiles/from-orbit/coast-rock.png, cover: [ { file: tiles/from-orbit/range.png, depth: tiles/from-orbit/range-depth.png, category: rocks, tags: [stone], variants: 4, chance: 0.1, stray: 6 } ] }
+      - { id: badlands, types: [badlands, canyon, mesa, cliffs], category: rocks, tags: [stone], tiles: tiles/from-orbit/badlands.png, texture: true, bank: tiles/from-orbit/coast-rock.png, cover: [ { file: tiles/from-orbit/range-red.png, depth: tiles/from-orbit/range-red-depth.png, variants: 3, chance: 0.3, stray: 6 } ] }
+      - { id: mountains, types: [mountain, mountains, rock, peak, stone, cliff, range], category: rocks, tags: [stone], tiles: tiles/from-orbit/mountains.png, texture: true, bank: tiles/from-orbit/coast-rock.png, cover: [ { file: tiles/from-orbit/range.png, depth: tiles/from-orbit/range-depth.png, variants: 4, chance: 0.34, stray: 6 } ] }
+      - { id: sprawl, types: [megacity, ecumenopolis, urban, street, square, plaza, paving, floor, inside, corridor], category: buildings, tags: [city], tiles: tiles/from-orbit/sprawl.png, texture: true, straight: true, bank: tiles/from-orbit/coast-city.png, cover: [ { file: tiles/from-orbit/spires.png, depth: tiles/from-orbit/spires-depth.png, variants: 4, chance: 0.35, stray: 5, light: [[0, -8, 34]] } ] }
+      - { id: volcano, types: [volcano, caldera], category: rocks, tags: [danger, stone], on: waste, cover: [ { file: tiles/from-orbit/volcano.png, depth: tiles/from-orbit/volcano-depth.png, variants: 2, shadow: cast, light: [[0, -18, 50]], smoke: { at: [[0, -26], [0, -30]], colour: "#8a8488", strength: 60, size: 1.0, rise: 2.0 } } ] }
+      - { id: islands, types: [island, islands, archipelago, atoll], category: ground, tags: [water], on: ocean, cover: [ { file: tiles/from-orbit/islands.png, depth: tiles/from-orbit/islands-depth.png, category: rocks, variants: 6, stray: 2 } ] }
+      - { id: crater, types: [crater, impact, sinkhole], category: rocks, tags: [stone], on: waste, cover: [ { file: tiles/from-orbit/crater.png, depth: tiles/from-orbit/crater-depth.png, variants: 3, stray: 2 } ] }
+      - { id: city, types: [city, metropolis, downtown, building, buildings, home, apartments], category: buildings, tags: [city], on: plains, cover: [ { file: tiles/from-orbit/city.png, depth: tiles/from-orbit/city-depth.png, variants: 8, stray: 1, light: [[0, -14, 60]] } ] }
+      - { id: settlement, types: [town, village, settlement, colony, suburb], category: buildings, tags: [village], on: plains, cover: [ { file: tiles/from-orbit/settlement.png, depth: tiles/from-orbit/settlement-depth.png, variants: 6, stray: 4, light: [[0, -8, 34]] } ] }
+      - { id: capital, types: [capital, arcology, citadel, palace, hall], category: buildings, tags: [city, royal], on: plains, cover: [ { file: tiles/from-orbit/capital.png, depth: tiles/from-orbit/capital-depth.png, variants: 2, landmark: true, light: [[0, -30, 96]] }, { file: tiles/from-orbit/capital-small.png, depth: tiles/from-orbit/capital-small-depth.png, variants: 3, light: [[0, -14, 60]] } ] }
+      - { id: dome, types: [dome, dome-city, greenhouse, habitat, biodome], category: buildings, tags: [city, glass], on: waste, cover: [ { file: tiles/from-orbit/dome.png, depth: tiles/from-orbit/dome-depth.png, variants: 2, light: [[0, -8, 50]] } ] }
+      - { id: spaceport, types: [spaceport, airport, airfield, station, landing-pad, launch-site, terminal], category: buildings, tags: [travel, spaceship], on: plains, cover: [ { file: tiles/from-orbit/spaceport.png, depth: tiles/from-orbit/spaceport-depth.png, landmark: true, light: [[0, -22, 90]] }, { file: tiles/from-orbit/spaceport-small.png, depth: tiles/from-orbit/spaceport-small-depth.png, light: [[0, -10, 46]] } ] }
+      - { id: elevator, types: [space-elevator, elevator, tether, tower, spire], category: buildings, tags: [travel, metal], on: plains, cover: [ { file: tiles/from-orbit/elevator.png, depth: tiles/from-orbit/elevator-depth.png, frames: 4, light: [[0, -14, 50]] } ] }
+      - { id: fortress, types: [castle, fortress, fort, stronghold, garrison, barracks, prison, bunker], category: buildings, tags: [military], on: plains, cover: [ { file: tiles/from-orbit/fortress.png, depth: tiles/from-orbit/fortress-depth.png, variants: 2, solid: true, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: outpost, types: [outpost, camp, base, scout-post, trading-post], category: buildings, tags: [military], on: waste, cover: [ { file: tiles/from-orbit/outpost.png, depth: tiles/from-orbit/outpost-depth.png, light: [[0, -8, 40]] } ] }
+      - { id: array, types: [antenna, observatory, radio, telescope, laboratory, research], category: buildings, tags: [learning, metal], on: plains, cover: [ { file: tiles/from-orbit/array.png, depth: tiles/from-orbit/array-depth.png, light: [[0, -8, 36]] } ] }
+      - { id: factory, types: [factory, industry, industrial, refinery, foundry, warehouse, works, scrapyard, shipyard], category: buildings, tags: [industry], on: waste, cover: [ { file: tiles/from-orbit/factory.png, depth: tiles/from-orbit/factory-depth.png, variants: 2, light: [[0, -8, 44]], smoke: { at: [[8, -34], [10, -32]], colour: "#a8a0a0", strength: 50, size: 0.7, rise: 1.6 } } ] }
+      - { id: reactor, types: [reactor, power-plant, power-station, engine, shield-generator], category: buildings, tags: [industry], on: waste, cover: [ { file: tiles/from-orbit/reactor.png, depth: tiles/from-orbit/reactor-depth.png, frames: 4, light: [[0, -14, 60]], flame: { colour: "#7af0ff", strength: 45, flicker: 6 } } ] }
+      - { id: solar, types: [solar-farm, solar, collectors], category: objects, tags: [industry], on: desert, cover: [ { file: tiles/from-orbit/solar.png, depth: tiles/from-orbit/solar-depth.png, solid: true, shadow: cast } ] }
+      - { id: mine, types: [mine, quarry, excavation, cave, cavern, underground, tunnel], category: rocks, tags: [entrance, stone], on: plains, cover: [ { file: tiles/from-orbit/mine.png, depth: tiles/from-orbit/mine-depth.png, variants: 2 } ] }
+      - { id: temple, types: [temple, shrine, church, monastery, pyramid, monument, academy, library, school], category: buildings, tags: [sacred], on: plains, cover: [ { file: tiles/from-orbit/temple.png, depth: tiles/from-orbit/temple-depth.png, variants: 2, solid: true, shadow: cast, light: [[0, -28, 40]] } ] }
+      - { id: ruins, types: [ruins, ruin, rubble, ghost-town, graveyard], category: buildings, tags: [ruined], on: waste, cover: [ { file: tiles/from-orbit/ruins.png, depth: tiles/from-orbit/ruins-depth.png, variants: 3, shadow: cast } ] }
+      - { id: wreck, types: [wreck, crash-site, derelict, debris], category: objects, tags: [ruined, spaceship], on: waste, cover: [ { file: tiles/from-orbit/wreck.png, depth: tiles/from-orbit/wreck-depth.png, shadow: cast } ] }
+      - { id: harbour, types: [port, harbour, harbor, dock, docks], category: buildings, tags: [water, trade], on: plains, cover: [ { file: tiles/from-orbit/harbour.png, depth: tiles/from-orbit/harbour-depth.png, solid: true, shadow: cast, light: [[0, -8, 40]] } ] }
+      - { id: sea-city, types: [sea-city, platform, oil-rig, rig, underwater], category: buildings, tags: [city, water], on: ocean, cover: [ { file: tiles/from-orbit/sea-city.png, depth: tiles/from-orbit/sea-city-depth.png, solid: true, shadow: cast, light: [[0, -10, 50]] } ] }
+      - { id: ship, types: [ship, ships, boat, boats, navy, ferry], category: vehicles, tags: [water], on: ocean, cover: [ { file: tiles/from-orbit/ship.png, depth: tiles/from-orbit/ship-depth.png, variants: 2, stray: 4, shadow: cast } ] }
+      - { id: crystals, types: [crystal, crystals, gems], category: rocks, tags: [magic], on: xeno, cover: [ { file: tiles/from-orbit/crystals.png, depth: tiles/from-orbit/crystals-depth.png, variants: 3, shadow: cast, light: [[0, -8, 40]] } ] }
+      - { id: hive, types: [hive, nest, spawning-ground, lair, dungeon], category: rocks, tags: [danger], on: xeno, cover: [ { file: tiles/from-orbit/hive.png, depth: tiles/from-orbit/hive-depth.png, variants: 2, shadow: cast, light: [[0, -14, 36]] } ] }
+      - { id: cyclone, types: [storm, hurricane, cyclone, whirlpool, maelstrom], category: objects, tags: [danger, water], on: ocean, cover: [ { file: tiles/from-orbit/cyclone.png, depth: tiles/from-orbit/cyclone-depth.png, frames: 4 } ] }
+    ways:
+      - { id: river, types: [river, stream], joins: [ocean, reef], tiles: tiles/from-orbit/river.png, rim: tiles/from-orbit/river-rim.png, width: 5, wide: true }
+      - { id: route, types: [road, route, highway, path, trail], joins: [city, settlement, capital, dome, spaceport, elevator, fortress, outpost, array, factory, reactor, temple, ruins, harbour, sea-city, sprawl, sea-lane], tiles: tiles/from-orbit/route.png, rim: tiles/from-orbit/route-rim.png, width: 3, wide: true }
+      - { id: sea-lane, types: [road, route, highway, path, trail, sea-lane], over: [ocean, reef], joins: [city, settlement, capital, dome, spaceport, elevator, fortress, outpost, array, factory, reactor, temple, ruins, harbour, sea-city, sprawl, route], tiles: tiles/from-orbit/sealane.png, width: 3, wide: true, turn: true }
+      - { id: rail, types: [rail, railway, maglev, tracks, monorail], joins: [city, settlement, capital, dome, spaceport, elevator, fortress, outpost, array, factory, reactor, temple, ruins, harbour, sea-city, sprawl], tiles: tiles/from-orbit/rail.png, rim: tiles/from-orbit/rail-rim.png, width: 5, wide: true, turn: true }
+    rooms:
+      layout: streets
+      room: plains
+      exit: route
+      around: [plains, forest]
+      merge: [forest, jungle, taiga, farmland, wetland, desert, mountains, highland, ocean, ice]
+      buildings: [city, settlement, capital, dome, spaceport, elevator, fortress, outpost, array, factory, reactor, temple, ruins, harbour, sea-city, volcano, crater, mine, crystals, hive, wreck]
+      afloat: [ship]
+    palettes:
+      - { id: night, name: Night side, colours: tiles/from-orbit/windows.png, night: true, light: { glow: 70, mist: 6, blur: 24 } }
+      - { id: red-world, name: Red world, grade: { hue: -48, saturation: -4, shadows: "#40201c", highlights: "#ffc89c", strength: 55 }, light: { clouds: 6, blur: 20 } }
+      - { id: ice-age, name: Ice age, grade: { saturation: -56, brightness: 16, shadows: "#3c5478", highlights: "#f4faff", strength: 55 }, light: { blur: 24 } }
+      - { id: toxic, name: Poisoned world, grade: { hue: 24, saturation: -10, shadows: "#28301c", highlights: "#e8e888", strength: 50 }, light: { mist: 16, blur: 26 } }
+      - { id: tactical, name: Tactical display, night: true, grade: { saturation: -96, shadows: "#04141c", highlights: "#7af0ff", contrast: 18, strength: 85 }, light: { glow: 40, blur: 16 } }
+    sky:
+      - { id: cloud, name: Clouds, file: tiles/from-orbit/clouds.png, variants: 4, speed: 0.5, height: 5 }
+      - { id: satellite, name: Satellites, file: tiles/from-orbit/satellite.png, frames: 2, speed: 1.6, height: 7 }
+      - { id: shuttle, name: Shuttles, file: tiles/from-orbit/shuttle.png, frames: 2, speed: 2.6, height: 6 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:
