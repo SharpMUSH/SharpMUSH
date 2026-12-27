@@ -121,6 +121,8 @@ Two version numbers matter:
   kinds of effect, such as petals, sunbeams, neon rain, grave mist, smog and dust storms. A set in any package can name its
   `genres`, give the small land on its card in the map settings (`sample:`), draw four places as one large picture
   (`landmark:`) and let smoke rise from its pictures (`smoke:`), all in package format 1.34. See `help world tile list`.
+- The game keeps everything a tile set package says about its sets, including settings the server does not know yet. After an
+  update the server uses the ones it has learned, and the package need not be installed again.
 - The tile sets that come with the World map have new mountains, hills and grass, deserts with cactuses, bones and rocks, and
   ruins of many pieces. What stands on wild land no longer stands in rows, large mountains included, and the edge of a
   `patch:` in a pixel set bends within a tile, as it does in a smooth one.
