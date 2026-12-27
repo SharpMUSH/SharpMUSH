@@ -252,10 +252,12 @@ public sealed partial class RoomPlan
 	/// <summary>
 	/// Whether nothing stands on a place inside a room, whatever its ground has: its middle, the way to each exit, and some
 	/// of the places along its south side, so that a store room or a library is not full from wall to wall. In a set with doors
-	/// the corridors are clear too, and a room's furniture is what <see cref="Arrange"/> put there.
+	/// the corridors are clear too, and a room's furniture is what <see cref="Arrange"/> put there. In a town, a building stands on
+	/// bare paving: no street lamp or tree is in its rooms while its roof is off.
 	/// </summary>
 	public bool Cleared(int x, int y)
 	{
+		if (_covered.Contains((x, y))) return true;
 		if (!_spec.Indoors) return false;
 		var room = Floor(x, y);
 		if (room is not null && OwnAt(room) == (x, y)) return false;

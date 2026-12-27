@@ -438,6 +438,22 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(standing.Things.Chunk(5).Where(thing => gates.Contains(thing[0])).OrderByDescending(thing => thing[3]).Take(1).Select(thing => (thing[2], thing[3]))).IsEquivalentTo([((building.Box[0] + building.Box[2]) / 2, building.Box[3] + 1)]);
 	}
 
+	[Test]
+	public async Task AStreetLampDoesNotStandInARoomOfAnOpenBuilding()
+	{
+		var set = TileMapFixture.TownSet();
+		var paving = set.IndexOf("tiles: t/rock.png }", StringComparison.Ordinal);
+		var scene = await TownAsync(set: set[..paving] + "tiles: t/rock.png, cover: [ { file: t/lamp.png, light: [[0, -4, 24]], flame: { colour: \"#ffa040\", strength: 80, flicker: 50 } } ] }" + set[(paving + "tiles: t/rock.png }".Length)..],
+			more: new() { ["t/lamp.png"] = TileMapFixture.Png(5, 9, (_, _) => TileMapFixture.Trunk) });
+
+		var open = await TownListAsync(scene, MapBuildingDto.All, apart: true);
+
+		var lamp = open.Standing!.Cuts.Index().Single(cut => (cut.Item.Width, cut.Item.Height) == (5, 9)).Index;
+		var lamps = open.Standing.Things.Chunk(5).Where(thing => thing[0] == lamp).Select(thing => (X: thing[2], Y: thing[3])).ToList();
+		await Assert.That(lamps).IsNotEmpty().Because("the street has them");
+		await Assert.That(lamps.Where(at => open.Buildings.Any(building => at.X >= building.Box[0] && at.X < building.Box[2] && at.Y >= building.Box[1] && at.Y < building.Box[3]))).IsEmpty();
+	}
+
 	/// <summary>The pictures over the whole of <see cref="Land"/> and 40 places past it.</summary>
 	private static async Task<MapPicturesDto> ListAsync(Scene scene, AnySharpObject viewer, bool apart = false) =>
 		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -40, -40, 110, 110), 0, default, apart, default)).Expect<MapPicturesDto>();
