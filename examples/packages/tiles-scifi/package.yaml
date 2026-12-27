@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.17.0
+version: 1.18.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A star map, a planet seen from space, a space station, a frontier world, a neon city and a colony in the clouds, for World maps.
+description: A star map, a planet seen from space, a space station, a frontier world, a neon city, its streets with rooms inside the buildings, and a colony in the clouds, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -653,6 +653,255 @@ tile_maps:
       - { id: cloud, name: Clouds, file: tiles/from-orbit/clouds.png, variants: 4, speed: 0.5, height: 5 }
       - { id: satellite, name: Satellites, file: tiles/from-orbit/satellite.png, frames: 2, speed: 1.6, height: 7 }
       - { id: shuttle, name: Shuttles, file: tiles/from-orbit/shuttle.png, frames: 2, speed: 2.6, height: 6 }
+  - id: neon-row
+    name: Neon Row
+    scale: room
+    genres: [Science Fiction, Cyberpunk, Anime, Crime]
+    size: 32
+    sample:
+      - forest home road grass apartments home home grass
+      - forest allotment road allotment grass allotment grass allotment
+      - road road road road road road road road
+      - market shop road plaza fountain plaza parking parking
+      - plaza plaza road restaurant plaza temple plaza nightclub
+      - forest water road plaza car plaza lamp plaza
+    light: { glow: 50, mist: 12, blur: 25 }
+    ground:
+      - { id: water, types: [water, sea, ocean, river, lake, stream, pond], category: water, tiles: tiles/neon-row/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/neon-row/deep.png, foam: tiles/neon-row/foam.png }
+      - { id: sand, types: [beach, sand, shore, desert, dunes], category: ground, tiles: tiles/neon-row/sand.png, texture: true, bank: tiles/neon-row/bank-sand.png, scatter: [ { file: tiles/neon-row/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/neon-row/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, pasture], category: ground, tiles: tiles/neon-row/grass.png, texture: true, bank: tiles/neon-row/bank.png, rim: tiles/neon-row/rim-grass.png, scatter: [ { file: tiles/neon-row/tufts.png, variants: 4, count: 2, chance: 0.4 }, { file: tiles/neon-row/blooms.png, variants: 9, kinds: 3, count: 5, clump: { size: 3, chance: 0.16 } }, { file: tiles/neon-row/blooms.png, variants: 9, kinds: 3, count: 2, chance: 0.06 }, { file: tiles/neon-row/caps.png, variants: 3, count: 6, chance: 0.012, spread: 90, ring: true } ], cover: [ { file: tiles/neon-row/trees.png, depth: tiles/neon-row/trees-depth.png, category: plants, tags: [trees], variants: 8, kinds: 4, frames: 4, chance: 0.22, shadow: cast, clump: { size: 5, chance: 0.1 }, stray: 5 }, { file: tiles/neon-row/bush.png, depth: tiles/neon-row/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.04, shadow: cast, stray: 7 }, { file: tiles/neon-row/bush.png, depth: tiles/neon-row/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.4, shadow: cast, clump: { size: 4, chance: 0.12 }, stray: 5 }, { file: tiles/neon-row/boulders.png, depth: tiles/neon-row/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 6 } ] }
+      - { id: meadow, types: [meadow, garden, flowers, flowerbed], category: plants, tags: [flowers], tiles: tiles/neon-row/meadow.png, texture: true, bank: tiles/neon-row/bank.png, rim: tiles/neon-row/rim-grass.png, scatter: [ { file: tiles/neon-row/blooms.png, variants: 9, kinds: 3, count: 7, clump: { size: 2, chance: 0.7 } }, { file: tiles/neon-row/tufts.png, variants: 4, count: 2, chance: 0.4 } ] }
+      - { id: soil, types: [farmland, farm, crops], category: plants, tags: [farm, crops], tiles: tiles/neon-row/soil.png, texture: true, straight: true, bank: tiles/neon-row/bank.png, cover: [ { file: tiles/neon-row/crops.png, depth: tiles/neon-row/crops-depth.png, variants: 4 } ] }
+      - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/neon-row/hills.png, depth: tiles/neon-row/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/neon-row/forest.png, texture: true, bank: tiles/neon-row/bank.png, rim: tiles/neon-row/rim-forest.png, scatter: [ { file: tiles/neon-row/caps.png, variants: 3, count: 3, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 60 }, { file: tiles/neon-row/caps.png, variants: 3, count: 6, chance: 0.04, spread: 90, ring: true } ], cover: [ { file: tiles/neon-row/trees.png, depth: tiles/neon-row/trees-depth.png, category: plants, tags: [trees], variants: 8, kinds: 4, frames: 4, chance: 0.9, shadow: cast, between: true, stray: 3 }, { file: tiles/neon-row/undergrowth.png, depth: tiles/neon-row/undergrowth-depth.png, category: plants, variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
+      - { id: rock, types: [mountain, mountains, peak, rock, stone, cliff], category: rocks, tags: [stone], tiles: tiles/neon-row/rock.png, texture: true, bank: tiles/neon-row/cliff.png, cliff: tiles/neon-row/cliff.png, scatter: [ { file: tiles/neon-row/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/neon-row/peaks.png, depth: tiles/neon-row/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/neon-row/crags.png, depth: tiles/neon-row/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: bushes, types: [bushes, shrubs, undergrowth, hedge], category: plants, on: grass, cover: [ { file: tiles/neon-row/bush.png, depth: tiles/neon-row/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.6, shadow: cast, stray: 13 }, { file: tiles/neon-row/bush.png, depth: tiles/neon-row/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.5, shadow: cast, stray: 15 } ] }
+      - { id: paving, types: [city, square, plaza, paving, floor], category: ground, tags: [paved], tiles: tiles/neon-row/paving.png, texture: true, straight: true, bank: tiles/neon-row/quay.png, rim: tiles/neon-row/kerb.png }
+      - id: raised
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/neon-row/stack-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/stack-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/neon-row/stack-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/stack-roof.png, variants: 15, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/stack-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/stack-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/rust-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/rust-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/neon-row/rust-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/rust-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/rust-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/rust-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - id: raised1
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/neon-row/jade-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/jade-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/neon-row/jade-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/jade-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/jade-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/jade-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/arcade-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/arcade-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/neon-row/arcade-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/arcade-roof.png, variants: 15, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/arcade-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/arcade-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - id: raised2
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/neon-row/corp-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/corp-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/neon-row/corp-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/corp-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/corp-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[-4, -34], [4, -34]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/neon-row/corp-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/plant-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/plant-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/neon-row/plant-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/neon-row/plant-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/neon-row/plant-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[-4, -48], [4, -48]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/neon-row/plant-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - { id: home, types: [home, house, houses, cottage, residential, town, village, suburb, suburbs, building], category: homes, tags: [village], on: paving, cover: [ { file: tiles/neon-row/home.png, variants: 5, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: flats, types: [apartments, tenement, dormitory, tower-block], category: homes, tags: [city], on: paving, cover: [ { file: tiles/neon-row/flats.png, depth: tiles/neon-row/flats-depth.png, variants: 3, solid: true, shadow: cast, light: [[0, -14, 60], [0, -52, 44]] } ] }
+      - { id: offices, types: [office, offices, skyscraper, high-rise, bank], category: buildings, tags: [city, trade], on: paving, cover: [ { file: tiles/neon-row/offices.png, depth: tiles/neon-row/offices-depth.png, variants: 2, solid: true, shadow: cast, light: [[0, -14, 60], [0, -70, 46]] } ] }
+      - { id: inn, types: [inn, hotel, motel, hostel], category: buildings, tags: [beds, trade], on: paving, cover: [ { file: tiles/neon-row/inn.png, depth: tiles/neon-row/inn-depth.png, solid: true, shadow: cast, light: [[0, -14, 60], [22, -58, 50]] } ] }
+      - { id: shop, types: [shop, shops, store, bakery, boutique, mall, supermarket], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/neon-row/shop.png, variants: 3, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: noodles, types: [restaurant, diner, cafe, canteen, food-court], category: buildings, tags: [food, trade], on: paving, cover: [ { file: tiles/neon-row/noodles.png, depth: tiles/neon-row/noodles-depth.png, solid: false, shadow: cast, light: [[0, -20, 70]], smoke: { at: [[0, -46]], colour: "#d8d4e8", strength: 34, size: 0.6, rise: 1.2 } } ] }
+      - { id: club, types: [nightclub, bar, pub, tavern, club, casino], category: buildings, tags: [food, music], on: paving, cover: [ { file: tiles/neon-row/club.png, depth: 2, solid: true, shadow: cast, light: [[0, -34, 70]] } ] }
+      - { id: clinic, types: [hospital, clinic, healer, infirmary, surgery], category: buildings, tags: [health], on: paving, cover: [ { file: tiles/neon-row/clinic.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: precinct, types: [police, sheriff, guard], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/neon-row/precinct.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: firehouse, types: [fire-station, firehouse], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/neon-row/firehouse.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: academy, types: [school, academy, university, college, kindergarten], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/neon-row/academy.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: hall, types: [hall, town-hall, city-hall, government, courthouse, court, palace, manor], category: buildings, tags: [law, city], on: paving, cover: [ { file: tiles/neon-row/hall.png, depth: tiles/neon-row/hall-depth.png, solid: false, shadow: cast, light: [[0, -14, 70], [0, -78, 60]] } ] }
+      - { id: library, types: [library, archive, museum, gallery], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/neon-row/library.png, depth: tiles/neon-row/library-depth.png, solid: true, shadow: cast, light: [[0, -34, 70]] } ] }
+      - { id: theatre, types: [theatre, theater, cinema, playhouse, stage], category: buildings, tags: [music], on: paving, cover: [ { file: tiles/neon-row/theatre.png, depth: 2, solid: true, shadow: cast, light: [[0, -28, 60], [0, -62, 70]] } ] }
+      - { id: station, types: [station, bus-station, train-station, depot, terminal, airport], category: buildings, tags: [transport], on: paving, cover: [ { file: tiles/neon-row/station.png, depth: tiles/neon-row/station-depth.png, solid: false, shadow: cast, light: [[0, -34, 80]] } ] }
+      - { id: factory, types: [factory, warehouse, industry, industrial, plant, works, mill, scrapyard], category: buildings, tags: [work], on: paving, cover: [ { file: tiles/neon-row/factory.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: garage, types: [garage, smithy, workshop, mechanic, forge], category: buildings, tags: [work, vehicles], on: paving, cover: [ { file: tiles/neon-row/garage.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: barracks, types: [barracks, garrison, armory, armoury, bunker], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/neon-row/barracks.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: prison, types: [prison, jail, cells, castle, fort, fortress], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/neon-row/prison.png, depth: tiles/neon-row/prison-depth.png, solid: false, shadow: cast, light: [[0, -30, 60]] } ] }
+      - { id: laboratory, types: [laboratory, lab, observatory, antenna], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/neon-row/laboratory.png, depth: tiles/neon-row/laboratory-depth.png, solid: false, shadow: cast, light: [[0, -14, 60], [-18, -44, 40]] } ] }
+      - { id: growhouse, types: [stable, stables, barn, farmhouse, ranch, greenhouse, nursery, florist], category: buildings, tags: [animals, farm], on: paving, cover: [ { file: tiles/neon-row/growhouse.png, depth: tiles/neon-row/growhouse-depth.png, solid: true, shadow: cast, light: [[0, -30, 60]] } ] }
+      - { id: shrine, types: [temple, church, chapel, shrine, cathedral, mosque, synagogue], category: buildings, tags: [sacred], on: paving, cover: [ { file: tiles/neon-row/shrine.png, depth: tiles/neon-row/shrine-depth.png, solid: false, shadow: cast, light: [[0, -20, 60], [0, -44, 60]] } ] }
+      - { id: tower, types: [tower, water-tower, spire, lighthouse, radio], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/neon-row/tower.png, depth: tiles/neon-row/tower-depth.png, solid: false, shadow: cast, light: [[0, -76, 60]] } ] }
+      - { id: arena, types: [arena, stadium, sports, gym], category: buildings, tags: [games], on: paving, cover: [ { file: tiles/neon-row/arena.png, depth: tiles/neon-row/arena-depth.png, solid: false, shadow: cast, light: [[0, -20, 80]] } ] }
+      - { id: charger, types: [gas-station, petrol-station, service-station, fuel], category: buildings, tags: [vehicles, trade], on: paving, cover: [ { file: tiles/neon-row/charger.png, depth: tiles/neon-row/charger-depth.png, solid: false, shadow: cast, light: [[-22, -20, 44], [22, -20, 44]] } ] }
+      - { id: cars, types: [car, cars, vehicle, taxi], category: vehicles, tags: [street], on: paving, cover: [ { file: tiles/neon-row/cars.png, depth: tiles/neon-row/cars-depth.png, variants: 6, shadow: cast, stray: 2 } ] }
+      - { id: yard, types: [street-furniture], category: objects, tags: [street], on: paving, cover: [ { file: tiles/neon-row/props.png, depth: tiles/neon-row/props-depth.png, variants: 8, chance: 1, stray: 3, shadow: cast } ] }
+      - { id: lot, types: [parking, parking-lot, car-park], category: ground, tags: [paved, vehicles], tiles: tiles/neon-row/lot.png, texture: true, straight: true, bank: tiles/neon-row/quay.png, rim: tiles/neon-row/kerb.png, cover: [ { file: tiles/neon-row/cars-front.png, depth: tiles/neon-row/cars-front-depth.png, category: vehicles, variants: 6, shadow: cast, chance: 0.6 } ] }
+      - { id: patch, types: [allotment, back-garden, backyard, kitchen-garden], category: plants, tags: [flowers], on: grass, cover: [ { file: tiles/neon-row/patch.png, depth: tiles/neon-row/patch-depth.png, variants: 4, chance: 1, shadow: cast } ] }
+      - { id: playground, types: [playground, play-park, camp], category: objects, tags: [games], on: grass, cover: [ { file: tiles/neon-row/playground.png, depth: tiles/neon-row/playground-depth.png, solid: false, shadow: cast } ] }
+      - { id: graves, types: [graveyard, cemetery, graves, tomb], category: monuments, tags: [stone, sacred], on: grass, cover: [ { file: tiles/neon-row/graves.png, depth: tiles/neon-row/graves-depth.png, variants: 2, solid: false, shadow: cast, light: [[0, -18, 40]] } ] }
+      - { id: market, types: [market, bazaar, farmers-market, fair], category: buildings, tags: [trade, food], on: paving, cover: [ { file: tiles/neon-row/market.png, depth: tiles/neon-row/market-depth.png, variants: 3, solid: false, shadow: cast, light: [[0, -18, 48]] } ] }
+      - { id: fountain, types: [fountain, monument, memorial, statue], category: monuments, tags: [light, stone], on: paving, cover: [ { file: tiles/neon-row/fountain.png, depth: tiles/neon-row/fountain-depth.png, frames: 4, solid: false, shadow: cast, light: [[0, -44, 80]] } ] }
+      - { id: lamps, types: [lamp, lantern, streetlight, street-lamp], category: objects, tags: [street, light], on: paving, cover: [ { file: tiles/neon-row/lamp.png, depth: tiles/neon-row/lamp-depth.png, shadow: cast, light: [[7, -50, 76]] } ] }
+      - { id: street-trees, types: [street-tree, arcade-of-trees], category: plants, tags: [trees, street], on: paving, cover: [ { file: tiles/neon-row/street-tree.png, depth: tiles/neon-row/street-tree-depth.png, variants: 3, frames: 4, shadow: cast, stray: 2 } ] }
+      - { id: dock, types: [harbour, harbor, port, dock, docks, pier, marina], category: buildings, tags: [water, transport], on: water, cover: [ { file: tiles/neon-row/dock.png, depth: tiles/neon-row/dock-depth.png, solid: false, light: [[28, -46, 40]] } ] }
+      - { id: boats, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/neon-row/boat.png, depth: tiles/neon-row/boat-depth.png, shadow: cast, solid: false } ] }
+      - { id: ruins, types: [ruins, ruin, rubble], category: monuments, tags: [stone, danger], on: grass, cover: [ { file: tiles/neon-row/ruins.png, depth: tiles/neon-row/ruins-depth.png, variants: 3, stray: 4, solid: false, shadow: cast } ] }
+      - { id: cave, types: [cave, cavern, tunnel, mine, underground, catacomb, crypt, sewer, dungeon, subway], category: rocks, tags: [stone, danger], on: grass, cover: [ { file: tiles/neon-row/cave.png, depth: tiles/neon-row/cave-depth.png, solid: false, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/neon-row/steps-up.png, depth: tiles/neon-row/steps-up-depth.png, shadow: cast } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/neon-row/steps-down.png, depth: tiles/neon-row/steps-down-depth.png, shadow: cast } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/neon-row/town-wall.png
+          depth: tiles/neon-row/town-wall-depth.png
+          tower: { file: tiles/neon-row/town-wall-tower.png, depth: tiles/neon-row/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/neon-row/town-wall-gate.png, depth: tiles/neon-row/town-wall-gate-depth.png }
+          hex: { file: tiles/neon-row/town-wall-hex.png, depth: tiles/neon-row/town-wall-hex-depth.png }
+          pointy: { file: tiles/neon-row/town-wall-pointy.png, depth: tiles/neon-row/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/neon-row/town-wall-diagonal.png, depth: tiles/neon-row/town-wall-diagonal-depth.png }
+          water: { file: tiles/neon-row/town-wall-water.png, depth: tiles/neon-row/town-wall-water-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+    ways:
+      - { id: road, types: [road, street, path, trail], joins: [paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/road.png, rim: tiles/neon-row/road-rim.png, width: 20, wide: true, turn: true }
+      - { id: road-span, types: [road, street, path, trail], over: [water], joins: [road, paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/road-span.png, rim: tiles/neon-row/road-span-rim.png, width: 20, wide: true, turn: true }
+      - { id: alley, types: [alley], joins: [road, road-span, paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/alley.png, rim: tiles/neon-row/alley-rim.png, width: 10, wide: true, turn: true }
+      - { id: alley-span, types: [alley], over: [water], joins: [road, road-span, alley, paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/alley-span.png, rim: tiles/neon-row/alley-span-rim.png, width: 10, wide: true, turn: true }
+      - { id: avenue, types: [avenue, boulevard], joins: [road, road-span, alley, alley-span, paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/avenue.png, rim: tiles/neon-row/avenue-rim.png, width: 28, wide: true, turn: true }
+      - { id: avenue-span, types: [avenue, boulevard], over: [water], joins: [road, road-span, alley, alley-span, avenue, paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/avenue-span.png, rim: tiles/neon-row/avenue-span-rim.png, width: 28, wide: true, turn: true }
+      - { id: bridge, types: [bridge], on: water, joins: [road, road-span, alley, alley-span, avenue, avenue-span, paving, home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/neon-row/bridge.png, rim: tiles/neon-row/bridge-rim.png, width: 20, wide: true, turn: true }
+    rooms:
+      wall: town-wall
+      layout: streets
+      room: plaza
+      inside: neon-row-rooms
+      stairs_up: steps-up
+      stairs_down: steps-down
+      building:
+        - { flat: true, front: stack-front, door: stack-door, window: stack-window, roof: stack-roof, chimney: stack-chimney, back: stack-back }
+        - { flat: true, front: rust-front, door: rust-door, window: rust-window, roof: rust-roof, chimney: rust-chimney, back: rust-back }
+        - { flat: true, front: jade-front, door: jade-door, window: jade-window, roof: jade-roof, chimney: jade-chimney, back: jade-back }
+        - { types: [shop, market, inn, restaurant, nightclub, bakery, theatre], flat: true, front: arcade-front, door: arcade-door, window: arcade-window, roof: arcade-roof, chimney: arcade-chimney, back: arcade-back }
+        - { types: [hospital, school, police, office, library, hall, museum, laboratory, station, fire-station, barracks], flat: true, front: corp-front, door: corp-door, window: corp-window, roof: corp-roof, chimney: corp-chimney, back: corp-back }
+        - { types: [smithy, garage, factory, warehouse, prison, stable, scrapyard], flat: true, front: plant-front, door: plant-door, window: plant-window, roof: plant-roof, chimney: plant-chimney, back: plant-back }
+      exit: road
+      around: [grass, forest]
+      merge: [temple, library, hall, hospital, school, market, stadium, parking, forest, water, farm]
+      buildings: [home, flats, offices, inn, shop, noodles, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, growhouse, shrine, tower, arena, charger, graves, market, fountain]
+      land: [hills]
+      houses: [props, street-tree, cars, patch, props]
+      gardens: [patch]
+      corners: [lamp]
+      afloat: [boat]
+    palettes:
+      - { id: night, name: Night, colours: tiles/neon-row/windows.png, night: true, light: { glow: 60, mist: 10, blur: 35 } }
+      - { id: rain, name: Rain, night: true, grade: { hue: 14, saturation: -14, shadows: "#101c3c", highlights: "#b8d8ff", strength: 40 }, light: { glow: 60, mist: 34, blur: 34 } }
+      - { id: smog, name: Smog, grade: { hue: -34, saturation: -18, shadows: "#4a2c2c", highlights: "#ffc478", strength: 55 }, light: { mist: 40, blur: 34 } }
+      - { id: clear, name: Clear day, grade: { brightness: 22, saturation: -10, highlights: "#f4f8ff", strength: 40 }, light: { mist: 4 } }
+    sky:
+      - { id: drone, name: Drones, file: tiles/neon-row/drone.png, frames: 2, speed: 1.4, height: 3 }
+      - { id: rain, name: Rain, file: tiles/neon-row/rain.png, variants: 3, motion: fall, speed: 3, height: 4 }
+  - id: neon-row-rooms
+    name: Neon Row Rooms
+    scale: room
+    genres: [Science Fiction, Cyberpunk, Anime, Crime]
+    size: 32
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall home home wall kitchen kitchen wall office office wall
+      - wall home home hall kitchen kitchen hall office office wall
+      - wall wall hall hall hall hall hall hall wall wall
+      - wall hospital hospital hall nightclub nightclub hall shop shop wall
+      - wall hospital hospital wall nightclub nightclub wall shop shop wall
+      - garden garden garden garden garden garden garden garden garden garden
+    light: { glow: 55, blur: 28 }
+    beyond: "#16182a"
+    ground:
+      - { id: lawn, types: [garden, grass, field, park, outside, plains, meadow], category: ground, tiles: tiles/neon-row-rooms/lawn.png, texture: true, bank: tiles/neon-row-rooms/bank.png, scatter: [ { file: tiles/neon-row-rooms/tufts.png, variants: 4, count: 3, chance: 0.3 }, { file: tiles/neon-row-rooms/blooms.png, variants: 6, kinds: 2, count: 4, clump: { size: 3, chance: 0.2 } } ], cover: [ { file: tiles/neon-row-rooms/trees.png, depth: tiles/neon-row-rooms/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 2, frames: 4, chance: 0.06, shadow: cast, stray: 5 }, { file: tiles/neon-row-rooms/bush.png, depth: tiles/neon-row-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 0.12, shadow: cast, stray: 6 } ] }
+      - { id: flowers, types: [flowers, flowerbed, farmland, farm], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/neon-row-rooms/bush.png, depth: tiles/neon-row-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 1, shadow: cast, stray: 3 } ] }
+      - { id: forest, types: [forest, wood, woods, trees], category: plants, tags: [trees], on: lawn, cover: [ { file: tiles/neon-row-rooms/trees.png, depth: tiles/neon-row-rooms/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 2, frames: 4, chance: 0.9, shadow: cast, stray: 4 } ] }
+      - { id: pond, types: [water, pond, river, lake, sea], category: water, tiles: tiles/neon-row-rooms/pond.png, texture: true, frames: 4, liquid: true, diagonal: true, foam: tiles/neon-row-rooms/foam.png }
+      - { id: floor, types: [hall, hallway, corridor, passage, room, inside, floor, side-door, lobby, foyer, gallery-hall, city, plaza], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-floor.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-floor.png, cover: [ { file: tiles/neon-row-rooms/hall-pieces.png, depth: tiles/neon-row-rooms/hall-pieces-depth.png, variants: 4, category: furniture, chance: 0.07, shadow: cast } ] }
+      - { id: mat, types: [mat-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-mat.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-mat.png }
+      - { id: tile, types: [tile-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-tile.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-tile.png }
+      - { id: clean, types: [clinic-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-clean.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-clean.png }
+      - { id: grate, types: [grate-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-grate.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-grate.png }
+      - { id: marble, types: [marble], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-marble.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-marble.png }
+      - { id: dance, types: [dance-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-dance.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-dance.png }
+      - { id: ring, types: [court-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-ring.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-ring.png }
+      - { id: plush, types: [red-carpet], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-plush.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-plush.png }
+      - { id: earth, types: [earth-floor], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/floor-earth.png, texture: true, straight: true, rim: tiles/neon-row-rooms/skirt-earth.png }
+      - { id: living, types: [home, house, houses, cottage, living-room, lounge, parlour, common-room, town, village, residential, apartments, tenement, dormitory, suburb, building, fireplace, hearth], category: furniture, tags: [seats], on: floor, cover: [ { file: tiles/neon-row-rooms/living.png, depth: tiles/neon-row-rooms/living-depth.png, variants: 5, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: kitchen, types: [kitchen, pantry, scullery, canteen-kitchen], category: furniture, tags: [food], on: tile, cover: [ { file: tiles/neon-row-rooms/kitchen.png, depth: tiles/neon-row-rooms/kitchen-depth.png, variants: 4, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: laundry, types: [laundry, laundromat, utility-room], category: furniture, tags: [water], on: tile, cover: [ { file: tiles/neon-row-rooms/laundry.png, depth: tiles/neon-row-rooms/laundry-depth.png, variants: 3, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: bedroom, types: [bedroom, quarters, guest-room, inn, hotel, motel, hostel, suite], category: furniture, tags: [beds], on: mat, cover: [ { file: tiles/neon-row-rooms/bedroom.png, depth: tiles/neon-row-rooms/bedroom-depth.png, variants: 5, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: bath, types: [bathroom, bath, washroom, restroom, toilet, bathhouse], category: furniture, tags: [water], on: tile, cover: [ { file: tiles/neon-row-rooms/bath.png, depth: tiles/neon-row-rooms/bath-depth.png, variants: 4, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: diner, types: [restaurant, diner, cafe, canteen, dining, dining-room, food-court, bakery], category: furniture, tags: [food, seats], on: tile, cover: [ { file: tiles/neon-row-rooms/diner.png, depth: tiles/neon-row-rooms/diner-depth.png, variants: 5, shadow: cast, light: [[0, -14, 54]] } ] }
+      - { id: club, types: [nightclub, bar, pub, tavern, club, casino, disco, taproom], category: furniture, tags: [food, music], on: dance, cover: [ { file: tiles/neon-row-rooms/club.png, depth: tiles/neon-row-rooms/club-depth.png, variants: 5, shadow: cast, light: [[0, -16, 60]] } ] }
+      - { id: arcade, types: [arcade, game-room, playroom, playground], category: furniture, tags: [games], on: mat, cover: [ { file: tiles/neon-row-rooms/arcade.png, depth: tiles/neon-row-rooms/arcade-depth.png, variants: 4, shadow: cast, light: [[0, -20, 50]] } ] }
+      - { id: shop, types: [shop, shops, store, stores, market, trade, boutique, mall, supermarket, florist], category: furniture, tags: [trade, storage], on: tile, cover: [ { file: tiles/neon-row-rooms/shop.png, depth: tiles/neon-row-rooms/shop-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: office, types: [office, offices, skyscraper, high-rise, bank, reception, headquarters], category: furniture, tags: [work], on: marble, cover: [ { file: tiles/neon-row-rooms/office.png, depth: tiles/neon-row-rooms/office-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: ward, types: [hospital, clinic, healer, infirmary, surgery, sickroom, morgue], category: furniture, tags: [health, beds], on: clean, cover: [ { file: tiles/neon-row-rooms/ward.png, depth: tiles/neon-row-rooms/ward-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: classroom, types: [school, classroom, academy, university, college, kindergarten], category: furniture, tags: [learning, seats], on: floor, cover: [ { file: tiles/neon-row-rooms/classroom.png, depth: tiles/neon-row-rooms/classroom-depth.png, variants: 4, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: library, types: [library, archive, study, records, bookshop], category: furniture, tags: [learning, storage], on: marble, cover: [ { file: tiles/neon-row-rooms/library.png, depth: tiles/neon-row-rooms/library-depth.png, variants: 5, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: museum, types: [museum, gallery], category: furniture, tags: [learning], on: marble, cover: [ { file: tiles/neon-row-rooms/museum.png, depth: tiles/neon-row-rooms/museum-depth.png, variants: 4, shadow: cast, light: [[0, -18, 46]] } ] }
+      - { id: laboratory, types: [laboratory, lab, observatory, antenna, server-room, power-plant], category: furniture, tags: [learning, work], on: clean, cover: [ { file: tiles/neon-row-rooms/laboratory.png, depth: tiles/neon-row-rooms/laboratory-depth.png, variants: 5, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: police, types: [police, sheriff, guard, guardroom, garrison], category: furniture, tags: [law, work], on: floor, cover: [ { file: tiles/neon-row-rooms/police.png, depth: tiles/neon-row-rooms/police-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: firehouse, types: [fire-station, firehouse], category: furniture, tags: [law], on: grate, cover: [ { file: tiles/neon-row-rooms/firehouse.png, depth: tiles/neon-row-rooms/firehouse-depth.png, variants: 4, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: cells, types: [prison, jail, cell, cells, brig, dungeon, castle, fort, fortress], category: furniture, tags: [law], on: grate, cover: [ { file: tiles/neon-row-rooms/cells.png, depth: tiles/neon-row-rooms/cells-depth.png, variants: 4, shadow: cast, light: [[0, -14, 30]] } ] }
+      - { id: barracks, types: [barracks, armory, armoury, bunker, tower, spire], category: furniture, tags: [military, beds], on: grate, cover: [ { file: tiles/neon-row-rooms/barracks.png, depth: tiles/neon-row-rooms/barracks-depth.png, variants: 5, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: garage, types: [garage, smithy, forge, workshop, mechanic, mine, gas-station, scrapyard], category: furniture, tags: [work, vehicles], on: grate, cover: [ { file: tiles/neon-row-rooms/garage.png, depth: tiles/neon-row-rooms/garage-depth.png, variants: 4, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: factory, types: [factory, industry, industrial, plant, works, mill], category: furniture, tags: [work], on: grate, cover: [ { file: tiles/neon-row-rooms/factory.png, depth: tiles/neon-row-rooms/factory-depth.png, variants: 5, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: storage, types: [warehouse, storage, storeroom, cellar, basement, vault, attic, dock, port, harbour, harbor], category: furniture, tags: [storage], on: grate, cover: [ { file: tiles/neon-row-rooms/storage.png, depth: tiles/neon-row-rooms/storage-depth.png, variants: 4, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: gym, types: [arena, stadium, sports, gym, dojo, court], category: furniture, tags: [games], on: ring, cover: [ { file: tiles/neon-row-rooms/gym.png, depth: tiles/neon-row-rooms/gym-depth.png, variants: 4, shadow: cast, light: [[0, -16, 46]] } ] }
+      - { id: theatre, types: [theatre, theater, cinema, playhouse, stage, auditorium], category: furniture, tags: [music, seats], on: plush, cover: [ { file: tiles/neon-row-rooms/theatre.png, depth: tiles/neon-row-rooms/theatre-depth.png, variants: 4, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: chapel, types: [temple, church, shrine, chapel, cathedral, mosque, synagogue], category: furniture, tags: [sacred, seats], on: marble, cover: [ { file: tiles/neon-row-rooms/chapel.png, depth: tiles/neon-row-rooms/chapel-depth.png, variants: 5, shadow: cast, light: [[0, -18, 50]] } ] }
+      - { id: station, types: [station, bus-station, train-station, depot, terminal, airport, waiting-room, checkpoint], category: furniture, tags: [transport, seats], on: marble, cover: [ { file: tiles/neon-row-rooms/station.png, depth: tiles/neon-row-rooms/station-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: hall-of-state, types: [town-hall, city-hall, government, courthouse, court-room, palace, manor, throne, throne-room, great-hall], category: furniture, tags: [law, seats], on: plush, cover: [ { file: tiles/neon-row-rooms/hall-of-state.png, depth: tiles/neon-row-rooms/hall-of-state-depth.png, variants: 6, shadow: cast, light: [[0, -18, 50]] } ] }
+      - { id: barn, types: [stable, stables, barn, farmhouse, ranch, greenhouse, nursery], category: furniture, tags: [animals, farm], on: earth, cover: [ { file: tiles/neon-row-rooms/barn.png, depth: tiles/neon-row-rooms/barn-depth.png, variants: 4, shadow: cast, light: [[0, -14, 36]] } ] }
+      - { id: steps, types: [stairs, staircase, stairway, stairs-up, upstairs], category: furniture, tags: [entrance], on: floor, cover: [ { file: tiles/neon-row-rooms/steps.png, depth: tiles/neon-row-rooms/steps-depth.png, shadow: cast } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [indoors, entrance], on: floor, cover: [ { file: tiles/neon-row-rooms/steps-down.png, depth: tiles/neon-row-rooms/steps-down-depth.png, shadow: cast } ] }
+      - { id: door, types: [door, doorway], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/neon-row-rooms/door.png, depth: tiles/neon-row-rooms/door-depth.png } ] }
+      - { id: front-door, types: [front-door, entrance, porch, gate], category: objects, tags: [entrance], on: lawn, cover: [ { file: tiles/neon-row-rooms/front-door.png, light: [[0, -14, 40]] } ] }
+      - { id: window, types: [window], category: objects, tags: [indoors], on: floor, cover: [ { file: tiles/neon-row-rooms/window.png, variants: 2, light: [[0, -6, 34]] } ] }
+      - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/neon-row-rooms/wall.png, texture: true, straight: true, bank: tiles/neon-row-rooms/face.png, cliff: tiles/neon-row-rooms/face.png, rim: tiles/neon-row-rooms/wall-rim.png }
+    ways:
+      - { id: path, types: [path, road, trail, street], joins: [front-door, floor], tiles: tiles/neon-row-rooms/path.png, rim: tiles/neon-row-rooms/path-rim.png, width: 14, wide: true }
+    rooms:
+      layout: indoors
+      room: hall
+      exit: hallway
+      around: [wall, garden]
+      stairs_up: steps
+      stairs_down: steps-down
+      merge: [hall, corridor, home, kitchen, bedroom, restaurant, nightclub, shop, office, hospital, school, library, museum, laboratory, police, prison, barracks, garage, factory, storage, gym, theatre, temple, station, stable, garden, forest, water, flowers]
+      door: door
+      wall_width: 10
+      front_door: front-door
+      windows: [window]
+    palettes:
+      - { id: night, name: Evening, colours: tiles/neon-row-rooms/windows.png, night: true, light: { glow: 60, blur: 25 } }
+    sky:
+      - { id: mote, name: Specks in the light, file: tiles/neon-row-rooms/mote.png, variants: 3, motion: flutter, speed: 0.15, height: 0.6 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:
