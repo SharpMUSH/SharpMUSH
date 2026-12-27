@@ -26,7 +26,7 @@ public abstract class TileDrawing
 
 	private protected readonly TileSet _set;
 	private protected readonly TileLattice _lattice;
-	private readonly TileGrid _grid;
+	private protected readonly TileGrid _grid;
 	private protected readonly int _seed, _left, _top, _width, _height;
 
 	/// <summary>The side of a tile, and how far outside the picture the ground is worked out, for the edges that reach in.</summary>
@@ -1005,7 +1005,7 @@ public abstract class TileDrawing
 	{
 		var (cx, cy) = _lattice.Centre(x, y);
 		var code = Bare(x, y);
-		if (_grid.Items.TryGetValue((x, y), out var item) && _grid[x, y] >= 0)
+		if (_grid.Items.TryGetValue((x, y), out var item) && (_grid[x, y] >= 0 || _grid.Open))
 		{
 			var (across, down) = _grid.Off.GetValueOrDefault((x, y));
 			Add(_set.Loans[item].Covers[0], 0, x, y, cx + (int)Math.Round(across * _side), cy + Scaled(7) + (int)Math.Round(down * _side));

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.13.0
+version: 1.14.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -113,6 +113,8 @@ tile_maps:
       - { id: tower, types: [tower, spire], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/gothic/tower.png, shadow: cast, depth: tiles/gothic/tower-depth.png, light: [[0, -8, 40]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals, wooden], on: paving, cover: [ { file: tiles/gothic/stable.png, shadow: cast, depth: tiles/gothic/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military, stone], on: paving, cover: [ { file: tiles/gothic/prison.png, shadow: cast, depth: tiles/gothic/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/gothic/steps-up.png, shadow: cast, depth: tiles/gothic/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/gothic/steps-down.png, shadow: cast, depth: tiles/gothic/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-west-depth.png } ] }
@@ -157,6 +159,8 @@ tile_maps:
       room: street
       exit: road
       around: [grass, dead-forest]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [church, chapel, cathedral, abbey, library, hall, barracks, castle, estate, asylum, prison, stable]
       buildings: [crypt, village, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
       land: [hills, dead-wood, graveyard]
@@ -228,6 +232,8 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/tower.png, shadow: cast, depth: tiles/storm-sky/tower-depth.png, light: [[0, -56, 44]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: paving, cover: [ { file: tiles/storm-sky/stable.png, shadow: cast, depth: tiles/storm-sky/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/storm-sky/prison.png, shadow: cast, depth: tiles/storm-sky/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/storm-sky/steps-up.png, shadow: cast, depth: tiles/storm-sky/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/storm-sky/steps-down.png, shadow: cast, depth: tiles/storm-sky/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-north.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-east.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-west.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-west-depth.png } ] }
@@ -271,6 +277,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, chapel, hall, castle, fort, shrine, library, barracks, prison, stable]
       buildings: [village, graves, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
       land: [hills]

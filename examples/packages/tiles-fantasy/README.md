@@ -18,7 +18,7 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
-A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. A room with an exit to another level gets stairs. To choose the picture in the game, name it on the room:
 
 ```
 &MAP`TILE here=<ground>
@@ -85,6 +85,8 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Painted Land
 
@@ -132,6 +134,8 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Cavern
 
@@ -156,6 +160,8 @@ On a map of rooms: rooms are caves joined by tunnels, with solid rock around the
 | `rock` | rock, stone, wall |
 | `path` | path, road, trail |
 | `planks` | path, road, trail |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Dungeon
 
@@ -252,6 +258,8 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Far Shores
 
@@ -308,6 +316,8 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Skylands
 
@@ -365,6 +375,8 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Light, weather and air
 
