@@ -58,7 +58,7 @@ else
                 {
                     <button @key="(at, building)" type="button" class="map-make-chip" title="@Loc["NavMapMakeSpecialRemove", Name(building, true)]" aria-label="@Loc["NavMapMakeSpecialRemove", Name(building, true)]"
                             @onclick="() => SetAsync(Recipe with { Buildings = [.. Recipe.Buildings.Where((_, other) => other != at)] })">
-                        @Name(building, true) <MudIcon Icon="@Icons.Material.Filled.Close" Size="Size.Small" />
+                        @Name(building, true) <MudIcon Icon="@Icons.Material.Outlined.Close" Size="Size.Small" />
                     </button>
                 }
             </fieldset>
