@@ -7099,6 +7099,12 @@
   <data name="NavMapLevelDown" xml:space="preserve">
     <value>Poziom niżej</value>
   </data>
+  <data name="NavMapStairsUp" xml:space="preserve">
+    <value>W górę: {0}</value>
+  </data>
+  <data name="NavMapStairsDown" xml:space="preserve">
+    <value>W dół: {0}</value>
+  </data>
   <data name="NavMapGettingThere" xml:space="preserve">
     <value>Jak tam dotrzeć</value>
   </data>

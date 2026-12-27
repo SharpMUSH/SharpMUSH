@@ -19,6 +19,8 @@
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
     {"id": "towns", "heading": "Making towns and buildings", "lookup": "world towns", "aliases": ["world buildings", "make a town"]},
+    {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
+    {"id": "floors", "heading": "Floors", "lookup": "world tiles floors", "aliases": ["world floors"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
@@ -59,6 +61,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tiles streets], [world towns]: towns
 - [world tiles bends], [world tiles sizes]: shape and distance
+- [world tiles stairs], [world tiles floors]: stairs and floors
 - [world tile items], [world own pictures]: a castle, a wreck
 - [world palettes], [world own palettes], [world light]: colours
 - [world tile effects], [world tile night], [world tile time]: light
@@ -315,6 +318,49 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 - Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
 - Another seed gives other streets and buildings with the same settings.
 - An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200, and a cellar counts as a floor.
+
+## Stairs
+
+On a map of rooms, a room has stairs when one of its exits, whatever its name, leads to a room on another level. It has one picture of stairs up and one of stairs down at most.
+
+This puts the Landing Stage, #107, on the floor over the Hall of Clocks, #106, and joins the two. The Clockhouse is a coordinates map, both rooms have the same X and Y in it, and you stand in the Hall of Clocks:
+
+```sharp
+> &MAP`TILES Clockhouse=tiles-modern/manor-house
+> &MAP`COORDS`Z #107=1
+> @open Up;u=#107,Down;d
+```
+
+Output:
+```
+Clockhouse/MAP`TILES - Set.
+Landing Stage/MAP`COORDS`Z - Set.
+Opened exit #109
+Trying to link...
+Linked exit #109 to #107
+Opened exit #110
+Trying to link...
+Linked exit #110 to #106
+```
+
+In the portal, the stairs have a button with an arrow. It shows the other level and selects the room there; your character stays where they are. When a set has no picture of stairs, as `star-map`, or the room has no space for one, the button is in the corner of the room.
+
+See also: [world tiles floors]
+
+## Floors
+
+A floor is a level of a map. Where an upper floor has no rooms, it is transparent:
+
+- The flat map, the Map card and `mapimage()` show the floor under it there. Up to three lower floors show.
+- The 3D and 2.5D views draw every level, so the lower ones show around and between the rooms.
+
+On a map of rooms, the ground floor is level 0, or the lowest level when that is above 0. If a level under 0 has an outdoor room in an indoor tile set, such as a garden, that level is the ground floor. It has the land of its tile set around it. Under it, the rooms of `manor-house`, `station`, `cavern` and `dungeon` are in solid rock or wall. The 3D and 2.5D views leave that rock out, so that it does not darken the ground floor.
+
+On a painted map, every level above 0 is transparent where nothing is painted. An `edge` effect puts ground there: see [world tile edge].
+
+A level can have a tile set of its own: see [world tiles levels].
+
+On a painted map, the terrain types `stairs-up` and `stairs-down` draw the stairs. `dungeon` has one type, `stairs`, and `star-map` has none.
 
 ## A tile set for one level
 

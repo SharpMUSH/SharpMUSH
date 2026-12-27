@@ -24,6 +24,12 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>What has been taken off every one of <see cref="Heights"/>, so that level ground is drawn the same at any height.</summary>
 	public int Lowest { get; set; }
 
+	/// <summary>
+	/// Whether an empty place is the air beside a floor above the ground: what ends there has its rim and the face of its cliff, as it does beside
+	/// lower ground. Otherwise the drawing just stops there.
+	/// </summary>
+	public bool Open { get; init; }
+
 	public static TileGrid Empty(int left, int bottom, int right, int top)
 	{
 		var codes = new short[(right - left + 1) * (top - bottom + 1)];

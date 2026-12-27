@@ -1,3 +1,4 @@
+using System.Globalization;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
@@ -140,44 +141,136 @@ public sealed class RoomPlan
 	private readonly string _open;
 
 	/// <summary>The box of places the level takes.</summary>
-	public (int Left, int Bottom, int Right, int Top) Box { get; }
+	public (int Left, int Bottom, int Right, int Top) Box { get; private set; }
 
-	/// <param name="set">The set, at any size, with a <see cref="PackageTileMapSpec.Rooms"/>.</param>
-	/// <param name="key">What maps name the set by, <c>package/set</c>.</param>
-	/// <param name="legend">What the map draws each terrain type as, where its legend says so.</param>
-	/// <param name="without">Rooms to leave out of the picture; the others stay where they are.</param>
-	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null)
+	/// <summary>The type of the ground past the edge of the level; null on a floor above the ground, which has none.</summary>
+	public string? Edge { get; }
+
+	/// <summary>The floor under this one, which shows where this one has nothing; null on the ground floor and under it.</summary>
+	public int? Under { get; }
+
+	/// <summary>
+	/// The box of places the level's own rooms take. <see cref="Box"/> is larger on an upper floor when the floors under it are larger,
+	/// because they show around it.
+	/// </summary>
+	public (int Left, int Bottom, int Right, int Top) Own { get; }
+
+	/// <summary>The exits that lead from this level to another, one up and one down for each room at most.</summary>
+	public IReadOnlyList<Stair> Stairs => _stairs;
+
+	/// <summary>An exit from a room to one on another level.</summary>
+	/// <param name="Room">The room it leads from.</param>
+	/// <param name="To">The room it leads to.</param>
+	/// <param name="At">The place its picture stands on; null when the set has no picture for it, or the room has no space for one.</param>
+	public sealed record Stair(string Room, string To, bool Up, (int X, int Y)? At);
+
+	/// <summary>What the levels of one map share: where each room is, and the levels laid out so far.</summary>
+	private sealed class Building
 	{
-		(_set, _key, _spec, _seed, _legend, _spacing) = (set, key, set.Spec.Rooms!, seed, legend, map.Spacing);
-		_liquids = [.. set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
-		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
-		_built = set.Code(_spec.Room, null) is >= 0 and var code && code < set.Grounds.Count ? Word(set.Spec.Grounds[code]) : _spec.Room;
-		_open = Ground(ground => ground.Types.Contains(_spec.Around[0])) ?? _spec.Around[0];
-		if (_spec.Indoors && set.Code(_spec.Around[0], null) is >= 0 and var wall && wall < set.Grounds.Count && set.Layers[set.Grounds[wall].Layer].Cliff is { } face)
-			(_tall, _ahead) = (face.Height * 2 > set.Side, Math.Max(0, (float)face.Height / set.Side - 0.62f));
+		private readonly Dictionary<int, RoomPlan> _laid = [];
 
-		var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
-		foreach (var room in map.Rooms.DistinctBy(room => room.Id).OrderBy(room => CompassPlaces.Number(room.Id)))
+		public required MapDto Map { get; init; }
+		public required TileSet Set { get; init; }
+		public required string Key { get; init; }
+		public required IReadOnlyDictionary<string, string> Legend { get; init; }
+		public required int Seed { get; init; }
+		public required CompassPlaces? Places { get; init; }
+
+		/// <summary>The rooms of each level that are drawn, in the order of their dbrefs, with their cells.</summary>
+		public required ILookup<int, (MapRoomDto Room, int X, int Y)> Rooms { get; init; }
+
+		/// <summary>The level of every room that is drawn.</summary>
+		public required IReadOnlyDictionary<string, int> LevelOf { get; init; }
+
+		/// <summary>The exits between two rooms that are drawn, by the level they lead from, in the order of their dbrefs.</summary>
+		public required ILookup<int, MapExitDto> Exits { get; init; }
+
+		public static Building Of(MapDto map, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without)
 		{
-			if ((places is null ? CompassPlaces.StoredCell(room) : places.Cells[room.Id]) is not { } cell || cell.Z != level || Math.Abs(cell.X) > Furthest || Math.Abs(cell.Y) > Furthest) continue;
-			if (without?.Contains(room.Id) == true) continue;
-			var drawn = Drawn(room, legend, cell.X, cell.Y) with { Bends = Wide && !_spec.Indoors && (room.Streets ?? map.Streets) == StreetShapes.Bending };
+			var places = map.Map.Kind == MapKinds.Compass ? CompassPlaces.Of(map) : null;
+			var rooms = map.Rooms.DistinctBy(room => room.Id).Where(room => without?.Contains(room.Id) != true).OrderBy(room => CompassPlaces.Number(room.Id))
+				.Select(room => (Room: room, Cell: places is null ? CompassPlaces.StoredCell(room) : places.Cells[room.Id]))
+				.Where(room => room.Cell is var (x, y, _) && Math.Abs(x) <= Furthest && Math.Abs(y) <= Furthest)
+				.Select(room => (room.Room, Cell: room.Cell.GetValueOrDefault())).ToList();
+			var levels = rooms.ToDictionary(room => room.Room.Id, room => room.Cell.Z);
+			return new()
+			{
+				Map = map,
+				Set = set,
+				Key = key,
+				Legend = legend,
+				Seed = seed,
+				Places = places,
+				Rooms = rooms.ToLookup(room => room.Cell.Z, room => (room.Room, room.Cell.X, room.Cell.Y)),
+				LevelOf = levels,
+				Exits = map.Exits.Where(exit => exit.Destination is { } to && levels.ContainsKey(exit.Source) && levels.ContainsKey(to))
+					.OrderBy(exit => CompassPlaces.Number(exit.Id)).ToLookup(exit => levels[exit.Source]),
+			};
+		}
+
+		/// <summary>The rooms and corridors of a level, with nothing standing in them.</summary>
+		public RoomPlan On(int level) => _laid.TryGetValue(level, out var plan) ? plan : _laid[level] = new(this, level);
+
+		/// <summary>
+		/// The level of the ground floor: 0, or the lowest level when that is higher. When a lower level has a room in the open, such as a
+		/// garden, it is that one.
+		/// </summary>
+		public int Ground => _ground ??= FindGround();
+
+		private int? _ground;
+
+		private int FindGround()
+		{
+			var levels = Rooms.Select(level => level.Key).Order().ToList();
+			var ground = levels is [> 0 and var lowest, ..] ? lowest : 0;
+			return levels.TakeWhile(level => level < ground).Where(level => On(level).HasOpen).Append(ground).First();
+		}
+	}
+
+	private readonly Building _building;
+	private readonly int _level;
+	private readonly List<Stair> _stairs = [];
+
+	/// <summary>The places that stairs stand on.</summary>
+	private readonly HashSet<(int X, int Y)> _climbed = [];
+
+	/// <summary>Whether the level is above the ground floor. Such a floor has no land around it: the places with none of its own are empty.</summary>
+	private bool Raised => _level > _building.Ground;
+
+	/// <summary>Whether a room of the level is on open land.</summary>
+	private bool HasOpen => _rooms.Any(room => _outdoors.Contains(room.Land));
+
+	/// <summary>Lays out the rooms, streets and corridors of a level, and nothing that stands there.</summary>
+	private RoomPlan(Building building, int level)
+	{
+		(_building, _level, _set, _key, _spec, _seed, _legend, _spacing) = (building, level, building.Set, building.Key, building.Set.Spec.Rooms!, building.Seed, building.Legend, building.Map.Spacing);
+		_liquids = [.. _set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
+		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. _set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
+		_built = _set.Code(_spec.Room, null) is >= 0 and var code && code < _set.Grounds.Count ? Word(_set.Spec.Grounds[code]) : _spec.Room;
+		_open = Ground(ground => ground.Types.Contains(_spec.Around[0])) ?? _spec.Around[0];
+		Edge = _spec.Around[0];
+		if (_spec.Indoors && _set.Code(_spec.Around[0], null) is >= 0 and var wall && wall < _set.Grounds.Count && _set.Layers[_set.Grounds[wall].Layer].Cliff is { } face)
+			(_tall, _ahead) = (face.Height * 2 > _set.Side, Math.Max(0, (float)face.Height / _set.Side - 0.62f));
+
+		foreach (var (room, x, y) in building.Rooms[level])
+		{
+			var drawn = Drawn(room, _legend, x, y) with { Bends = Wide && !_spec.Indoors && (room.Streets ?? building.Map.Streets) == StreetShapes.Bending };
 			_rooms.Add(drawn);
-			for (var y = 0; y < drawn.Height; y++)
-				for (var x = 0; x < drawn.Width; x++) _cells.TryAdd((drawn.X + x, drawn.Y + y), drawn);
+			for (var atY = 0; atY < drawn.Height; atY++)
+				for (var atX = 0; atX < drawn.Width; atX++) _cells.TryAdd((drawn.X + atX, drawn.Y + atY), drawn);
 		}
 
 		if (_rooms.Count == 0) return;
 		if (!_spec.Indoors) Pave();
-		Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
+		Own = Box = (_rooms.Min(room => room.Left) - Margin, _rooms.Min(room => room.Bottom) - Margin, _rooms.Max(room => room.Right) + Margin, _rooms.Max(room => room.Top) + Margin);
 
 		var byId = _rooms.ToDictionary(room => room.Id);
 		// An exit and its way back are one street: with a kind of its own on only one of them, that is what both are drawn as.
-		var kinds = map.Exits.Where(exit => Street(exit) is not null).ToLookup(exit => Ends(exit), Street);
+		var kinds = building.Exits[level].Where(exit => Street(exit) is not null).ToLookup(exit => Ends(exit), Street);
 		var bending = new List<(Room From, Room To, string? Kind)>();
-		foreach (var exit in map.Exits.Where(exit => exit.Destination is not null))
+		foreach (var exit in building.Exits[level])
 			if (byId.TryGetValue(exit.Source, out var from) && byId.TryGetValue(exit.Destination!, out var to)
-				&& CompassPlaces.IsStreet(exit, places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells))
+				&& CompassPlaces.IsStreet(exit, building.Places?.Strays.Contains(exit.Id) ?? false, from.Cells, to.Cells))
 			{
 				var kind = Street(exit) ?? kinds[Ends(exit)].FirstOrDefault();
 				if (from.Bends && to.Bends) bending.Add((from, to, kind));
@@ -191,13 +284,103 @@ public sealed class RoomPlan
 			Join(from, to, kind);
 		Mend();
 		_without.UnionWith(_merged.Values.Distinct().SelectMany(rooms => rooms.Except([Main(rooms)])).Select(room => room.Id));
-		if (_spec.Indoors) Furnish();
-		else Build();
 		// An exit from an indoor room to an outdoor one continues outside as a path.
 		_paths.UnionWith(_streets.Where(at => Near(at.X, at.Y).Any(room => _outdoors.Contains(room.Land) && room.HasFloor(at.X, at.Y))));
-		if (_spec.Indoors) Doors();
-		if (_spec.Indoors) Arrange();
 	}
+
+	/// <param name="set">The set, at any size, with a <see cref="PackageTileMapSpec.Rooms"/>.</param>
+	/// <param name="key">What maps name the set by, <c>package/set</c>.</param>
+	/// <param name="legend">What the map draws each terrain type as, where its legend says so.</param>
+	/// <param name="without">Rooms to leave out of the picture; the others stay where they are.</param>
+	public RoomPlan(MapDto map, int level, TileSet set, string key, IReadOnlyDictionary<string, string> legend, int seed, IReadOnlySet<string>? without = null)
+		: this(Building.Of(map, set, key, legend, seed, without), level)
+	{
+		if (_rooms.Count == 0) return;
+		Edge = Raised ? null : _spec.Indoors && _level == _building.Ground ? _spec.Around[^1] : _spec.Around[0];
+		Under = Raised ? LookDown() : null;
+		if (!_spec.Indoors)
+		{
+			Build();
+			return;
+		}
+
+		foreach (var climb in Climbs()) Climb(climb);
+		Furnish();
+		Doors();
+		Arrange();
+	}
+
+	// ---- floors above and below
+
+	/// <summary>
+	/// The nearest floor below, down to the ground floor. Widens the picture to all of the floors below when one picture of a level can
+	/// hold that many places.
+	/// </summary>
+	private int? LookDown()
+	{
+		var beneath = _building.Rooms.Select(rooms => rooms.Key).Where(level => level >= _building.Ground && level < _level).OrderDescending().ToList();
+		var all = beneath.Select(level => _building.On(level).Own).Append(Own).ToList();
+		var whole = (Left: all.Min(box => box.Left), Bottom: all.Min(box => box.Bottom), Right: all.Max(box => box.Right), Top: all.Max(box => box.Top));
+		if (whole.Right - whole.Left < MapCellsDto.MaxSide && whole.Top - whole.Bottom < MapCellsDto.MaxSide) Box = whole;
+		return beneath is [var nearest, ..] ? nearest : null;
+	}
+
+	/// <summary>The exits to other levels: for each room, the first that leads down and the first that leads up.</summary>
+	private IEnumerable<(Room From, MapExitDto Exit, bool Up)> Climbs()
+	{
+		var byId = _rooms.ToDictionary(room => room.Id);
+		return _building.Exits[_level].Where(exit => _building.LevelOf[exit.Destination!] != _level)
+			.Select(exit => (From: byId[exit.Source], Exit: exit, Up: _building.LevelOf[exit.Destination!] > _level))
+			.DistinctBy(climb => (climb.From.Id, climb.Up)).OrderBy(climb => climb.Up);
+	}
+
+	/// <summary>Puts the stairs of an exit in its room.</summary>
+	private void Climb((Room From, MapExitDto Exit, bool Up) climb)
+	{
+		var (room, exit, up) = climb;
+		(int X, int Y)? at = null;
+		if (Steps(up) is { } picture)
+		{
+			at = _spec.Indoors ? StairsAt(room, _building.On(_building.LevelOf[exit.Destination!]), exit.Destination!, up) : Corner(room, picture);
+			if (at is { } place)
+			{
+				_climbed.Add(place);
+				_standing[place] = picture.Name;
+				if (_spec.Indoors && !_outdoors.Contains(room.Land) && Floor(place.X, place.Y + 1) is null) _off[place] = (0, _ahead);
+			}
+
+			// A room that is a stairwell has these stairs instead of those of its type.
+			if (_spec.Indoors && room.Own is { } own && _set.Grounds[_set.Code(own, null)].Cover.Any(cover => TileSet.PictureOf(cover) == picture.Name.Picture)) _without.Add(room.Id);
+		}
+
+		_stairs.Add(new(room.Id, exit.Destination!, up, at));
+	}
+
+	/// <summary>The set's picture of stairs that lead up or down.</summary>
+	private Standing? Steps(bool up)
+	{
+		if ((up ? _spec.StairsUp : _spec.StairsDown)?.Split(':') is not [var name, .. var variant]) return null;
+		return Pictures([name]) is [var cover, ..] ? Named(cover, variant is [var number] ? int.Parse(number, CultureInfo.InvariantCulture) - 1 : 0) : null;
+	}
+
+	/// <summary>
+	/// The place for stairs in an indoor room: one that is free in the room on the other level too, when one is above the other, so
+	/// that the stairs up and the stairs down are in the same corner. Against the north wall is best. The stairs from one level to the
+	/// next start on the other side of the room than those to the level after, so that a room in the middle has space for both.
+	/// </summary>
+	private (int X, int Y)? StairsAt(Room room, RoomPlan other, string to, bool up)
+	{
+		var beyond = other._rooms.First(each => each.Id == to);
+		var (lower, middle) = up ? (_level, room.Left + room.Right) : (other._level, beyond.Left + beyond.Right);
+		var side = TileNoise.Mod(lower, 2) == 0 ? 1 : -1;
+		var free = Places(room).Where(at => IsClear(room, at.X, at.Y)).Select(at => (at.X, at.Y)).ToList();
+		var both = free.Where(at => other.Floor(at.X, at.Y)?.Id == to && other.IsClear(beyond, at.X, at.Y)).ToList();
+		return (both.Count > 0 ? both : free).OrderBy(at => Floor(at.X, at.Y + 1) is null && (both.Count == 0 || other.Floor(at.X, at.Y + 1) is null) ? 0 : 1)
+			.ThenBy(at => -Math.Sign(2 * at.X - middle) * side).ThenByDescending(at => Math.Abs(2 * at.X - middle)).ThenByDescending(at => at.Y)
+			.Select(at => ((int X, int Y)?)at).FirstOrDefault();
+	}
+
+	private bool IsClear(Room room, int x, int y) => HasSpace(room, x, y) && !_paths.Contains((x, y));
 
 	/// <summary>
 	/// The place <paramref name="centre"/> names on the map of rooms <paramref name="map"/>: the one its room is at, or that of a
@@ -213,12 +396,13 @@ public sealed class RoomPlan
 			: CompassPlaces.StoredCell(room);
 	}
 
-	/// <summary>The place at <paramref name="x"/>, <paramref name="y"/>, inside <see cref="Box"/>.</summary>
-	public MapCellDto At(int x, int y) => new(x, y, Type(x, y))
+	/// <summary>The place at <paramref name="x"/>, <paramref name="y"/>, inside <see cref="Box"/>; null where a floor above the ground has nothing. A place with no type has a picture and no ground.</summary>
+	public MapCellDto? At(int x, int y)
 	{
-		Id = RoomAt(x, y)?.Id,
-		Tile = _standing.TryGetValue((x, y), out var picture) ? picture.ToString() : null,
-	};
+		var picture = _standing.GetValueOrDefault((x, y))?.ToString();
+		var type = Type(x, y);
+		return type is null && (picture is null || !_spec.Indoors) ? null : new(x, y, type ?? "") { Id = RoomAt(x, y)?.Id, Tile = picture };
+	}
 
 	/// <summary>
 	/// Whether nothing stands on a place inside a room, whatever its ground has: its middle, the way to each exit, and some
@@ -231,7 +415,7 @@ public sealed class RoomPlan
 		var room = Floor(x, y);
 		if (room is not null && OwnAt(room) == (x, y)) return false;
 		if (_spec.Door is not null && (Corridor(x, y) || room is not null && !_outdoors.Contains(room.Land) && (Furniture(room) is not null || !HasSpace(room, x, y)))) return true;
-		return room is not null && (_streets.Contains((x, y)) || _between.ContainsKey((x, y)) || room.Holds(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
+		return room is not null && (_streets.Contains((x, y)) || _between.ContainsKey((x, y)) || room.Holds(x, y) || _climbed.Contains((x, y + 1)) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
 	}
 
 	/// <summary>
@@ -532,27 +716,40 @@ public sealed class RoomPlan
 
 	// ---- the ground
 
-	private string Type(int x, int y)
+	/// <summary>The terrain type of a place; null for none.</summary>
+	private string? Type(int x, int y)
 	{
 		if (_spec.Indoors) return Inside(x, y);
 		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id)) return own;
 		return _streets.Contains((x, y)) ? _kinds.GetValueOrDefault((x, y), _spec.Exit) : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
 	}
 
-	private string Inside(int x, int y)
+	private string? Inside(int x, int y)
 	{
 		var room = Floor(x, y);
 		if (room?.Own is { } own && OwnAt(room) == (x, y)) return own;
 		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
 		if (room is not null) return room.Land;
 		if (Corridor(x, y)) return _spec.Exit;
-		if (_spec.Around.Count == 1) return _spec.Around[0];
+		if (InBuilding(x, y)) return _spec.Around[0];
+		return Raised ? null : _level < _building.Ground ? _spec.Around[0] : _spec.Around[^1];
+	}
+
+	/// <summary>Whether the level is an indoor one under the ground floor.</summary>
+	public bool IsBuried => _spec.Indoors && _level < _building.Ground;
+
+	/// <summary>Whether a place is only the rock or wall that fills an indoor level under the ground floor, away from its rooms, corridors and paths.</summary>
+	public bool IsRock(int x, int y) => IsBuried && !_paths.Contains((x, y)) && Floor(x, y) is null && !InBuilding(x, y);
+
+	/// <summary>Whether a place is in an indoor room or a corridor, or in the wall around one.</summary>
+	private bool InBuilding(int x, int y)
+	{
 		// The wall of a room keeps to its cells, so it is thicker around a small room.
-		if (Near(x, y).Any(other => !_outdoors.Contains(other.Land) && other.Holds(x, y, _spacing / 2))) return _spec.Around[0];
+		if (Near(x, y).Any(other => !_outdoors.Contains(other.Land) && other.Holds(x, y, _spacing / 2))) return true;
 		for (var dy = -1; dy <= 1; dy++)
 			for (var dx = -1; dx <= 1; dx++)
-				if (Corridor(x + dx, y + dy)) return _spec.Around[0];
-		return _spec.Around[1];
+				if (Corridor(x + dx, y + dy)) return true;
+		return false;
 	}
 
 	/// <summary>
@@ -564,24 +761,27 @@ public sealed class RoomPlan
 
 	/// <summary>
 	/// The land at a place no street crosses: that of the room it is nearest to. Between two, built ground comes before
-	/// open land, and open lands meet along a ragged line.
+	/// open land, and open lands meet along a ragged line. A floor above the ground has only the land of its rooms.
 	/// </summary>
-	private string Outside(int x, int y)
+	private string? Outside(int x, int y)
 	{
 		var near = Near(x, y).ToList();
 		if (near.Count > 0)
 		{
 			var lands = near.Select(room => room.Land).Distinct(StringComparer.Ordinal).ToList();
-			if (lands.Contains(_built)) return Wide && !NearStreet(x, y) ? _open : _built;
-			if (near.Count < Owners(x, y)) lands.Add(_spec.Around[0]);
+			if (lands.Contains(_built)) return !Wide || NearStreet(x, y) ? _built : Raised ? null : _open;
+			if (near.Count < Owners(x, y) && !Raised) lands.Add(_spec.Around[0]);
 			return lands.Count == 1 || TileNoise.InPatch(_seed, x, y, 3, 0.5, Shared) ? lands[0] : lands[1];
 		}
 
+		if (Raised) return null;
 		return _spec.Around.Count > 1 && !_rooms.Any(room => room.Holds(x, y, _spacing + 1)) && TileNoise.InPatch(_seed, x, y, 5, 0.4, Woods) ? _spec.Around[1] : _spec.Around[0];
 	}
 
+	private bool IsWet(int x, int y) => Outside(x, y) is { } land && _liquids.Contains(land);
+
 	/// <summary>The land of the rooms nearest a place, leaving out those of the town.</summary>
-	private string Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? _spec.Around[0];
+	private string? Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? (Raised ? null : _spec.Around[0]);
 
 	/// <summary>The cells a place on one axis belongs to: the nearest, or both when it is midway.</summary>
 	private (int First, int Last) Cells(int at)
@@ -633,7 +833,7 @@ public sealed class RoomPlan
 	/// </summary>
 	private bool HasSpace(Room room, int x, int y) => !Taken(x, y) && (Floor(x, y + 1) is null || !Taken(x, y + 1)) && !(y < room.Bottom && x >= room.Left && x <= room.Right);
 
-	private bool Taken(int x, int y) => _streets.Contains((x, y)) || Near(x, y).Any(room => room.Holds(x, y));
+	private bool Taken(int x, int y) => _streets.Contains((x, y)) || _climbed.Contains((x, y)) || Near(x, y).Any(room => room.Holds(x, y));
 
 	/// <summary>
 	/// The pictures that fill a room of this kind: those of its floor, such as the shelves of a library, else those of what it is for
@@ -779,7 +979,7 @@ public sealed class RoomPlan
 	}
 
 	/// <summary>Whether a place is on the open land around an indoor map, and not in a room, a corridor or a wall.</summary>
-	private bool IsOpen(int x, int y) => _spec.Around.Count > 1 && (_paths.Contains((x, y)) || Inside(x, y) is var type && (type == _spec.Around[1] || _outdoors.Contains(type)));
+	private bool IsOpen(int x, int y) => _spec.Around.Count > 1 && (_paths.Contains((x, y)) || Inside(x, y) is var type && (type is null || type == _spec.Around[1] || _outdoors.Contains(type)));
 
 	private void Build()
 	{
@@ -792,6 +992,7 @@ public sealed class RoomPlan
 				if (room.Terrain) _grounded[at] = room;
 			}
 
+		foreach (var climb in Climbs()) Climb(climb);
 		var (corners, afloat) = (Pictures(_spec.Corners), Pictures(_spec.Afloat));
 		foreach (var room in _rooms)
 		{
@@ -821,7 +1022,7 @@ public sealed class RoomPlan
 			var half = _set.Covers.FirstOrDefault(cover => TileSet.PictureOf(cover) == name.Picture) is { } cover && cover.Width > Narrow * _set.Side ? 2 : 1;
 			for (var dy = -1; dy <= 1; dy++)
 				for (var dx = -half; dx <= half; dx++)
-					if (!_liquids.Contains(Outside(x + dx, y + dy)) && RoomAt(x + dx, y + dy) is null && (own is not null || !_yards.ContainsKey((x + dx, y + dy)))) _yards[(x + dx, y + dy)] = own ?? _built;
+					if (!IsWet(x + dx, y + dy) && RoomAt(x + dx, y + dy) is null && (own is not null || !_yards.ContainsKey((x + dx, y + dy)))) _yards[(x + dx, y + dy)] = own ?? _built;
 		}
 
 		foreach (var room in _rooms.Where(room => room.Land == _built))
@@ -895,7 +1096,7 @@ public sealed class RoomPlan
 		{
 			var (x, y) = spots[i];
 			if (TileNoise.Share(_seed, x, y, Afloat) > (i == 0 ? 0.8 : 0.3)) continue;
-			if (!Enumerable.Range(-1, 3).All(dx => !_streets.Contains((x + dx, y)) && !_taken.Contains((x + dx, y)) && _liquids.Contains(Outside(x + dx, y)))) continue;
+			if (!Enumerable.Range(-1, 3).All(dx => !_streets.Contains((x + dx, y)) && !_taken.Contains((x + dx, y)) && IsWet(x + dx, y))) continue;
 			var chance = TileNoise.At(_seed, x, y, Afloat + 100);
 			_standing[(x, y)] = Named(afloat[chance % afloat.Count], chance / afloat.Count).Name;
 			_taken.Add((x, y));
@@ -919,7 +1120,7 @@ public sealed class RoomPlan
 	private bool Fits(int x, int y, Standing picture) => Footprint(x, y, picture).All(at => Free(at.X, at.Y));
 
 	/// <summary>Whether a place is dry, off the street and holds nothing.</summary>
-	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_corners.Contains((x, y)) && !_taken.Contains((x, y)) && !_liquids.Contains(Outside(x, y)) && RoomAt(x, y)?.Own is null;
+	private bool Free(int x, int y) => !_streets.Contains((x, y)) && !_corners.Contains((x, y)) && !_taken.Contains((x, y)) && !IsWet(x, y) && RoomAt(x, y)?.Own is null;
 
 	private bool Put(int x, int y, Standing picture)
 	{
@@ -1124,6 +1325,25 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 	/// <inheritdoc cref="RoomPlan.Cleared"/>
 	public bool Cleared(int x, int y) => _plan?.Cleared(x, y) ?? false;
 
+	/// <inheritdoc cref="RoomPlan.IsBuried"/>
+	public bool IsBuried => _plan?.IsBuried ?? false;
+
+	/// <inheritdoc cref="RoomPlan.IsRock"/>
+	public bool IsRock(int x, int y) => _plan?.IsRock(x, y) ?? false;
+
+	/// <inheritdoc cref="RoomPlan.Stairs"/>
+	public IReadOnlyList<RoomPlan.Stair> Stairs => _plan?.Stairs ?? [];
+
+	/// <inheritdoc cref="RoomPlan.Edge"/>
+	public string? Edge => _plan?.Edge;
+
+	/// <inheritdoc cref="RoomPlan.Under"/>
+	public int? Under => _plan?.Under;
+
+	/// <summary><paramref name="window"/>, or all that is drawn of the level when the window holds all of the level's own rooms: on an upper floor, what shows of the floors under it too.</summary>
+	public MapWindow Whole(MapWindow window) => _plan is { Own: var own, Box: var box } && window.Left <= own.Left && window.Bottom <= own.Bottom && window.Right >= own.Right && window.Top >= own.Top
+		? new(window.Level, Math.Min(window.Left, box.Left), Math.Min(window.Bottom, box.Bottom), Math.Max(window.Right, box.Right), Math.Max(window.Top, box.Top)) : window;
+
 	/// <inheritdoc cref="RoomPlan.Off"/>
 	public (float Across, float Down) Off(int x, int y) => _plan?.Off(x, y) ?? default;
 
@@ -1143,7 +1363,8 @@ internal sealed class RoomMapSource(MapDto rooms) : IWorldMapSource
 		if (_plan is { Box: var (left, bottom, right, top) } plan && window.Level == _level)
 		{
 			for (var y = Math.Min(top, window.Top); y >= Math.Max(bottom, window.Bottom); y--)
-				for (var x = Math.Max(left, window.Left); x <= Math.Min(right, window.Right); x++) cells.Add(plan.At(x, y));
+				for (var x = Math.Max(left, window.Left); x <= Math.Min(right, window.Right); x++)
+					if (plan.At(x, y) is { } place) cells.Add(place);
 		}
 
 		return new(new MapCellsDto(window.Level, window.Left, window.Bottom, window.Right, window.Top, cells, [], false));

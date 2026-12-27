@@ -113,12 +113,20 @@ public sealed partial class MapPictureService(
 	/// <param name="look">What a builder is trying on the map before setting it.</param>
 	/// <param name="apart">Lists what stands on the ground beside the pictures, instead of drawing it in them.</param>
 	/// <param name="reality">The reality to draw it in, as <see cref="WorldMapReader.ReadAsync"/> has it.</param>
-	public async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
-		MapLook look, bool apart, CancellationToken ct, string? reality = null)
+	public Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
+		MapLook look, bool apart, CancellationToken ct, string? reality = null) => ListAsync(reader, viewer, number, window, detail, look, apart, reality, 0, ct);
+
+	/// <param name="over">How many floors this one is seen through.</param>
+	private async Task<Found<MapPicturesDto>> ListAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapWindow window, int detail,
+		MapLook look, bool apart, string? reality, int over, CancellationToken ct)
 	{
 		if (await TiledAsync(reader, viewer, number, look, window.Level, reality, ct) is not var (map, found)) return new NotFound();
+		var rooms = map.Land.Source as RoomMapSource;
+		window = rooms?.Whole(window) ?? window;
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
-		var edge = map.TriedEdge is not { } tried ? EdgeOf(map, found, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
+		// Where every level is drawn, the rock around the rooms of a cellar would show through the ground floor as a dark square.
+		var hollow = apart && rooms is { IsBuried: true };
+		var edge = map.TriedEdge is not { } tried ? hollow ? MapEdge.Of(effects) : EdgeOf(map, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
@@ -129,7 +137,8 @@ public sealed partial class MapPictureService(
 		var things = new List<TileThing>();
 		var slopes = new HashSet<TileSlope>();
 		var given = new Given();
-		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct);
+		// Nothing covers the unexplored land of a floor seen through another, so none is drawn there.
+		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct, hollow ? place => new(rooms!.IsRock(place.X, place.Y) ? null : place) : null, onward: over == 0);
 		var composed = lending.Set;
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
@@ -148,14 +157,19 @@ public sealed partial class MapPictureService(
 			}
 		}
 
-		var over = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
+		var laid = MapEffects.Of(effects, set, lattice, places, given.Flames, given.Smokes, () => Sheet(set, set.SkySheet, "sky"), Brought);
 		Forget();
 		var palettes = Palettes(map, set, lending.Pages);
+		// What a builder tries on single places is for the level they have open.
+		var under = !apart && over < MapPicturesDto.MaxUnder && FloorUnder(map, window.Level) is { } next && ShowsThrough(land, window, map.Space)
+			&& await ListAsync(reader, viewer, number, window with { Level = next }, detail, look with { Items = null, Ground = null, Edge = null }, false, reality, over + 1, ct) is MapPicturesDto { Pictures.Count: > 0 } floor
+			? floor : null;
 		return new MapPicturesDto(map.Set, window.Level, Side, composed.Frames, palettes, await PaletteAsync(map, palettes, viewer, window.Level),
 			[.. places.Where(place => place.Code >= 0).Select(place => place.Type).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], pictures)
 		{
 			Size = set.Side,
-			CellTiles = map.Land.Source is RoomMapSource shown ? shown.Rooms.Spacing : 1,
+			CellTiles = rooms?.Rooms.Spacing ?? 1,
+			Stairs = [.. (rooms?.Stairs ?? []).Select(stair => new MapStairDto(stair.Room, stair.To, stair.Up, stair.At?.X, stair.At?.Y))],
 			Smooth = set.Smooth,
 			Beyond = set.Spec.Beyond,
 			Standing = apart && things.Count > 0 ? Standing(composed, things) : null,
@@ -163,7 +177,8 @@ public sealed partial class MapPictureService(
 			EdgeHeight = fill?.Height ?? 0,
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
-			Effects = over.Effects.Count == 0 ? null : over,
+			Effects = laid.Effects.Count == 0 ? null : laid,
+			Under = under,
 			Stamp = MapEffects.Stamp(effects),
 		};
 	}
@@ -312,8 +327,25 @@ public sealed partial class MapPictureService(
 	}
 
 	/// <summary>The ground past the map's edge: that of its effects, or on a map of rooms with none, what the set puts between the rooms.</summary>
-	private static MapEdge? EdgeOf(TiledMap map, TileSet set, IReadOnlyList<MapEffectSpec> effects) =>
-		MapEdge.Of(effects) ?? (map.Land.Source is RoomMapSource && set.Spec.Rooms is { } rooms ? new(rooms.Indoors ? rooms.Around[^1] : rooms.Around[0], RoomsEdge) : null);
+	private static MapEdge? EdgeOf(TiledMap map, IReadOnlyList<MapEffectSpec> effects) =>
+		MapEdge.Of(effects) ?? (map.Land.Source is RoomMapSource { Edge: { } edge } ? new(edge, RoomsEdge) : null);
+
+	/// <summary>
+	/// The floor that shows through the empty places of <paramref name="level"/>: the next one down, for a level above the ground. Null for level 0
+	/// and those under it, where an empty place is the edge of the world and not the air above a floor.
+	/// </summary>
+	private static int? FloorUnder(TiledMap map, int level) => map.Land.Source is RoomMapSource rooms ? rooms.Under
+		: map.Space.Levels.Where(other => other >= 0 && other < level).Select(other => (int?)other).Max();
+
+	/// <summary>Whether any place of <paramref name="window"/> has no ground.</summary>
+	private static bool ShowsThrough(TileGrid? land, MapWindow window, MapSpaceDto space)
+	{
+		if (land is null) return true;
+		for (var y = Math.Max(window.Bottom, space.Bottom); y <= Math.Min(window.Top, space.Top); y++)
+			for (var x = Math.Max(window.Left, space.Left); x <= Math.Min(window.Right, space.Right); x++)
+				if (land[x, y] < 0) return true;
+		return false;
+	}
 
 	/// <summary>How many places of ground a map of rooms has past what is laid out.</summary>
 	private const int RoomsEdge = 2;
@@ -409,8 +441,9 @@ public sealed partial class MapPictureService(
 	/// would be drawn along that edge. <c>Unseen</c> has every place that <paramref name="viewer"/> has not seen, those included.
 	/// </summary>
 	/// <param name="change">Takes a place as it is on the map and returns the place to draw, or null to leave it empty.</param>
+	/// <param name="onward">Whether to draw ground past the edge of the land they have seen.</param>
 	private static async Task<(TileGrid? Land, IReadOnlyList<EffectPlace> Places, IReadOnlySet<(int X, int Y)> Unseen)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, MapLending lending, AnySharpObject viewer, int level,
-		Area area, Fill? fill, CancellationToken ct, Func<MapCellDto, ValueTask<MapCellDto?>>? change = null)
+		Area area, Fill? fill, CancellationToken ct, Func<MapCellDto, ValueTask<MapCellDto?>>? change = null, bool onward = true)
 	{
 		var space = map.Space;
 		var (left, bottom, right, top) = Near(Math.Max(set.Reach, TileSet.LentReach * set.Side));
@@ -425,6 +458,7 @@ public sealed partial class MapPictureService(
 		if (window.Right < window.Left || window.Top < window.Bottom || !space.Levels.Contains(level)) return (null, [], new HashSet<(int X, int Y)>());
 
 		var grid = fill is null ? TileGrid.Empty(window.Left, window.Bottom, window.Right, window.Top) : TileGrid.Empty(left, bottom, right, top);
+		if (map.Land.Source is RoomMapSource { Under: not null }) grid = grid with { Open = true };
 		if (fill is { } filled)
 		{
 			Array.Fill(grid.Codes, (short)filled.Code);
@@ -458,7 +492,7 @@ public sealed partial class MapPictureService(
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();
-		GoOn(grid, lattice, window, unseen);
+		if (onward) GoOn(grid, lattice, window, unseen);
 		return (grid, places, unseen);
 
 		(int Left, int Bottom, int Right, int Top) Near(int reach) =>
@@ -515,7 +549,7 @@ public sealed partial class MapPictureService(
 	private static TileGrid? Part(TileGrid land, TileSet set, TileLattice lattice, Area area)
 	{
 		var (left, top, width, height) = area;
-		var grid = TileGrid.Around(set, lattice, left, top, width, height);
+		var grid = TileGrid.Around(set, lattice, left, top, width, height) with { Open = land.Open };
 		var any = false;
 		var (lowest, highest) = (int.MaxValue, int.MinValue);
 		for (var placeY = Math.Max(grid.Bottom, land.Bottom); placeY < Math.Min(grid.Bottom + grid.Height, land.Bottom + land.Height); placeY++)
@@ -523,7 +557,8 @@ public sealed partial class MapPictureService(
 			for (var placeX = Math.Max(grid.Left, land.Left); placeX < Math.Min(grid.Left + grid.Width, land.Left + land.Width); placeX++)
 			{
 				var code = land[placeX, placeY];
-				if (code < 0) continue;
+				// The windows of an upper floor's outer walls stand on the empty places south of them.
+				if (code < 0 && !(land.Open && land.Items.ContainsKey((placeX, placeY)))) continue;
 				grid[placeX, placeY] = code;
 				var tall = land.Heights.GetValueOrDefault((placeX, placeY));
 				(lowest, highest) = (Math.Min(lowest, tall), Math.Max(highest, tall));
@@ -548,7 +583,7 @@ public sealed partial class MapPictureService(
 	private static byte[] Contents(Recipe recipe)
 	{
 		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Off.Count > 0 ? $"off {string.Join('|', recipe.Grid.Off.OrderBy(place => place.Key).Select(place => FormattableString.Invariant($"{place.Key}{place.Value.Across},{place.Value.Down}")))}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}{(recipe.Grid.Heights.Count > 0 ? $"heights {string.Join('|', recipe.Grid.Heights.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));
+			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Grid.Open ? "open|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Off.Count > 0 ? $"off {string.Join('|', recipe.Grid.Off.OrderBy(place => place.Key).Select(place => FormattableString.Invariant($"{place.Key}{place.Value.Across},{place.Value.Down}")))}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}{(recipe.Grid.Heights.Count > 0 ? $"heights {string.Join('|', recipe.Grid.Heights.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));
 		if (recipe.Set.Loans.Count == 0) return [.. head, .. MemoryMarshal.AsBytes<short>(recipe.Grid.Codes)];
 
 		// Which number a loan has depends on what else is in view, so those here are numbered again in the order they are met.
