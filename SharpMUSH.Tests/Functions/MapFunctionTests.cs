@@ -198,7 +198,7 @@ public class MapFunctionTests
 		var package = TestIsolationHelpers.GenerateUniqueName("town").ToLowerInvariant().Replace('_', '-');
 		var tiles = WebAppFactoryArg.Services.GetRequiredService<TileMapService>();
 		var set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.RoomsSet()))).PackagedTileMaps.Single();
-		await tiles.ReplacePackageSetsAsync(package, [new StoredTileMap { Package = package, Set = set }]);
+		await tiles.ReplacePackageSetsAsync(package, [set]);
 		await God($"&MAP`TILES {map}={package}/land");
 		await God($"&ENVIRONMENT {shop}");
 

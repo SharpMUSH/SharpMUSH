@@ -21,8 +21,12 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 	/// <summary>Whether it can draw a map of rooms.</summary>
 	public bool Rooms { get; init; }
 
+	/// <summary>What it draws those rooms as, one of <see cref="TileLayouts.All"/>; null when it draws none.</summary>
+	public string? Layout { get; init; }
+
 	/// <summary>Whether it draws those rooms as the inside of a building or a cave.</summary>
-	public bool Indoors { get; init; }
+	[JsonIgnore]
+	public bool Indoors => Layout == TileLayouts.Indoors;
 
 	/// <summary>The installed set that draws the rooms inside this set's buildings; null when it puts no roofs over rooms, or that set is not there.</summary>
 	public string? Inside { get; init; }
@@ -42,8 +46,12 @@ public sealed record TileMapSummaryDto(string Key, string Name, string Package, 
 	/// </summary>
 	public string GroundPictures { get; init; } = "";
 
+	/// <summary>How its pictures are drawn, one of <see cref="TileStyles.All"/>.</summary>
+	public string Style { get; init; } = TileStyles.Pixel;
+
 	/// <summary>Whether the set is painted: its pictures blur when enlarged instead of keeping hard pixels.</summary>
-	public bool Smooth { get; init; }
+	[JsonIgnore]
+	public bool Smooth => Style == TileStyles.Smooth;
 }
 
 /// <param name="Id">The ground's id in its set.</param>

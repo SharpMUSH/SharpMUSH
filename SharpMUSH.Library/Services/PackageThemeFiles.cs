@@ -32,7 +32,7 @@ public static partial class PackageThemeFiles
 	/// <summary>The largest picture a tile set may carry.</summary>
 	public const int MaxTileBytes = 512 * 1024;
 
-	/// <summary>The most picture bytes one tile map package may carry in all: the game keeps them in one record.</summary>
+	/// <summary>The most picture bytes one tile map package may carry in all.</summary>
 	public const long MaxTileTotalBytes = 4L * 1024 * 1024;
 
 	/// <summary>The largest picture of one of a map effect's particles, the largest backdrop, and the most bytes all of a package's map effects may have.</summary>
@@ -305,12 +305,16 @@ public static partial class PackageThemeFiles
 				cancellationToken.ThrowIfCancellationRequested();
 				switch (await files.ReadFileAsync(tile.File, Math.Min(MaxTileBytes, tileBytes), cancellationToken))
 				{
+					case byte[] bytes when Problem(tile.File, bytes) is not null && tile.Unknown:
+						break;
 					case byte[] bytes when Problem(tile.File, bytes) is { } problem:
 						problems.Add($"{set.Id}: {problem}");
 						break;
 					case byte[] bytes:
 						tileBytes -= bytes.LongLength;
 						tiles.Add(tile with { Content = bytes });
+						break;
+					case NotFound or PackageFileTooLarge when tile.Unknown:
 						break;
 					case NotFound:
 						problems.Add($"{set.Id}: {tile.File} is not in the package.");

@@ -254,8 +254,8 @@ public sealed class MapPictureTests : IDisposable
 
 		var assets = Substitute.For<IWikiAssetService>();
 		var tiles = TileMapPackageTests.TileMapsInMemory(assets);
-		await tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap { Package = "small-land", Set = (await (effects is null ? TileMapFixture.LoadedAsync()
-			: TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))).PackagedTileMaps.Single() }]);
+		await tiles.ReplacePackageSetsAsync("small-land", [(await (effects is null ? TileMapFixture.LoadedAsync()
+			: TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.LitSet), TileMapFixture.LitPictures()))).PackagedTileMaps.Single()]);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
 		var land = new Land();
@@ -317,8 +317,7 @@ public sealed class MapPictureTests : IDisposable
 		var pictures = TileMapFixture.FloweringPictures();
 		foreach (var (file, png) in TileMapFixture.TownPictures) pictures[file] = png;
 		foreach (var (file, png) in more ?? []) pictures[file] = png;
-		await tiles.ReplacePackageSetsAsync("small-land", [.. (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: set ?? TileMapFixture.TownSet()), pictures)).PackagedTileMaps
-			.Select(spec => new StoredTileMap { Package = "small-land", Set = spec })]);
+		await tiles.ReplacePackageSetsAsync("small-land", (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: set ?? TileMapFixture.TownSet()), pictures)).PackagedTileMaps);
 		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
 		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
 		return new()
@@ -879,11 +878,7 @@ public sealed class MapPictureTests : IDisposable
 	public async Task TheSidesOfWallsAreListedForTheViewerWhoSeesTheRoomBetweenThem()
 	{
 		var scene = await SceneAsync();
-		await scene.Tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap
-		{
-			Package = "small-land",
-			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.HouseSet(6)), TileMapFixture.HousePictures())).PackagedTileMaps.Single(),
-		}]);
+		await scene.Tiles.ReplacePackageSetsAsync("small-land", [(await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.HouseSet(6)), TileMapFixture.HousePictures())).PackagedTileMaps.Single()]);
 		scene.Land.Beyond = "wall";
 
 		var given = (await ListAsync(scene, scene.Builder, apart: true)).Standing!;
@@ -905,11 +900,7 @@ public sealed class MapPictureTests : IDisposable
 	private async Task<Scene> TwoSetsAsync(string house = "")
 	{
 		var scene = await SceneAsync();
-		await scene.Tiles.ReplacePackageSetsAsync("painted-land", [new StoredTileMap
-		{
-			Package = "painted-land",
-			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.SmoothSet.Replace("file: s/house.png,", $"file: s/house.png, {house}")), TileMapFixture.SmoothPictures())).PackagedTileMaps.Single(),
-		}]);
+		await scene.Tiles.ReplacePackageSetsAsync("painted-land", [(await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.SmoothSet.Replace("file: s/house.png,", $"file: s/house.png, {house}")), TileMapFixture.SmoothPictures())).PackagedTileMaps.Single()]);
 		return scene;
 	}
 

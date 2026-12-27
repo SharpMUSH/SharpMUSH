@@ -239,6 +239,8 @@ public class BundledPackagesTests
 			foreach (var set in loaded.PackagedTileMaps)
 			{
 				var ready = tiles.Compile(set);
+				var stored = PackageManifestService.ReadTileMap(set.Source).Expect<PackageTileMapSpec>();
+				await Assert.That(tiles.Compile(stored with { Files = set.Files }).Expect<TileSet>().Version).IsEqualTo(ready.Expect<TileSet>().Version).Because($"{descriptor.PackageId}/{set.Id} must be the same set after it is stored");
 				await Assert.That(ready is TileSet).IsTrue().Because($"{descriptor.PackageId}/{set.Id}: {(ready is Error<string> error ? error.Value : "")}");
 				await Assert.That(StandardTypes.All.SelectMany(type => type.Words).Where(word => ready.Expect<TileSet>().Code(word) < 0)).IsEmpty()
 					.Because($"{descriptor.PackageId}/{set.Id} must draw every standard type");

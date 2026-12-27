@@ -1,40 +1,49 @@
 using Mediator;
-using SharpMUSH.Implementation.Services;
 using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
+using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Implementation.Handlers.Database;
 
 /// <summary>
-/// The game's installed tile sets. Read for every picture of a map, and large with its own pictures in it, so cached until
-/// a package changes them. The cached record is also what the sets made ready to draw with are kept by.
+/// The game's installed tile sets, without their pictures. Read for every picture of a map, so cached until a package
+/// changes them. The sets made ready to draw with are kept by the cached records.
 /// </summary>
-public record GetTileMapsQuery : IQuery<TileMapsData>, ICacheable
+public record GetTileSetsQuery : IQuery<IReadOnlyList<StoredTileSet>>, ICacheable
 {
-	public const string Key = "tile-maps";
+	public const string Key = "tile-sets";
 
 	public string CacheKey => Key;
 	public string[] CacheTags => [];
 }
 
-/// <summary>Stores the game's installed tile sets over the ones it has.</summary>
-public record SetTileMapsCommand(TileMapsData Data) : ICommand, ICacheInvalidating
+/// <summary>The bytes of tile set pictures, by hash. Not cached: a set's pictures are read once, when it is made ready to draw with.</summary>
+public record GetTilePicturesQuery(IReadOnlyCollection<string> Hashes) : IQuery<IReadOnlyDictionary<string, byte[]>>;
+
+/// <summary>Replaces the sets a package installed. See <see cref="ITileSetStore.ReplaceTileSetsAsync"/>.</summary>
+public record ReplaceTileSetsCommand(string Package, IReadOnlyList<StoredTileSet> Sets, IReadOnlyDictionary<string, byte[]> Pictures) : ICommand, ICacheInvalidating
 {
-	public string[] CacheKeys => [GetTileMapsQuery.Key];
+	public string[] CacheKeys => [GetTileSetsQuery.Key];
 	public string[] CacheTags => [];
 }
 
-public class GetTileMapsQueryHandler(IExpandedDataStore store) : IQueryHandler<GetTileMapsQuery, TileMapsData>
+public class GetTileSetsQueryHandler(ITileSetStore store) : IQueryHandler<GetTileSetsQuery, IReadOnlyList<StoredTileSet>>
 {
-	public async ValueTask<TileMapsData> Handle(GetTileMapsQuery query, CancellationToken cancellationToken)
-		=> await store.GetExpandedServerData<TileMapsData>(nameof(TileMapsData), cancellationToken) ?? new TileMapsData();
+	public ValueTask<IReadOnlyList<StoredTileSet>> Handle(GetTileSetsQuery query, CancellationToken cancellationToken)
+		=> store.GetTileSetsAsync(cancellationToken);
 }
 
-public class SetTileMapsCommandHandler(IExpandedDataStore store) : ICommandHandler<SetTileMapsCommand>
+public class GetTilePicturesQueryHandler(ITileSetStore store) : IQueryHandler<GetTilePicturesQuery, IReadOnlyDictionary<string, byte[]>>
 {
-	public async ValueTask<Unit> Handle(SetTileMapsCommand command, CancellationToken cancellationToken)
+	public ValueTask<IReadOnlyDictionary<string, byte[]>> Handle(GetTilePicturesQuery query, CancellationToken cancellationToken)
+		=> store.GetTilePicturesAsync(query.Hashes, cancellationToken);
+}
+
+public class ReplaceTileSetsCommandHandler(ITileSetStore store) : ICommandHandler<ReplaceTileSetsCommand>
+{
+	public async ValueTask<Unit> Handle(ReplaceTileSetsCommand command, CancellationToken cancellationToken)
 	{
-		await store.SetExpandedServerData(nameof(TileMapsData), command.Data, cancellationToken);
+		await store.ReplaceTileSetsAsync(command.Package, command.Sets, command.Pictures, cancellationToken);
 		return Unit.Value;
 	}
 }

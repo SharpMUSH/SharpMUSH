@@ -193,7 +193,7 @@ public sealed partial class TileSet
 		{
 			Back = deep <= 0 ? null : depth is null ? Walls(art, art.Width, art.Height / frames, deep) : Behind(art, depth, deep),
 		}, side);
-		return new(new(id, id, []) { Smooth = true }, spec.Write(), side)
+		return new(new(id, id, []) { Style = TileStyles.Smooth }, spec.Write(), side)
 		{
 			Grounds = [new(0, [cover], [])],
 			Palettes = [new(TilePaletteIds.Own, "", Grid(colour => colour), null)],

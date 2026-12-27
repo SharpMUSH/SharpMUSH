@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
 
@@ -16,12 +17,18 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// <summary>The side of a tile, in pixels (<c>size:</c>): 16 to 128, a multiple of 8. Every other size in the set is in the same pixels.</summary>
 	public int Size { get; init; } = 16;
 
+	/// <summary>How its pictures are drawn (<c>style:</c>), one of <see cref="TileStyles.All"/>.</summary>
+	public string Style { get; init; } = TileStyles.Pixel;
+
+	/// <summary>Whether its style is <see cref="TileStyles.Smooth"/>.</summary>
+	[JsonIgnore]
+	public bool Smooth => Style == TileStyles.Smooth;
+
 	/// <summary>
-	/// Whether the pictures are painted rather than pixelled (<c>style: smooth</c>): they keep every colour and any
-	/// see-through edge, and grounds blend into each other. Otherwise each pixel keeps a sharp edge and the set has at most
-	/// 127 colours (<c>style: pixel</c>).
+	/// Its entry in the manifest, as JSON, with the settings this server does not know; empty for a set that did not come from a
+	/// manifest.
 	/// </summary>
-	public bool Smooth { get; init; }
+	public string Source { get; init; } = "";
 
 	/// <summary>How much ground one of its tiles covers (<c>scale:</c>, format 1.34), one of <see cref="TileScales.All"/>. Every set says it.</summary>
 	public string Scale { get; init; } = "";
@@ -60,7 +67,31 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	public IReadOnlyList<PackageTileFile> Files { get; init; } = [];
 
 	/// <summary>Whether every picture has been read from the package.</summary>
-	public bool Loaded => Files.All(file => file.Content is not null);
+	public bool Loaded => Files.All(file => file.Content is not null || file.Unknown);
+}
+
+/// <summary>How a tile set's pictures are drawn.</summary>
+public static class TileStyles
+{
+	/// <summary>Each pixel keeps a sharp edge, and the set has at most 127 colours.</summary>
+	public const string Pixel = "pixel";
+
+	/// <summary>The pictures keep every colour and any see-through edge, and grounds blend into each other.</summary>
+	public const string Smooth = "smooth";
+
+	public static IReadOnlyList<string> All { get; } = [Pixel, Smooth];
+}
+
+/// <summary>How a tile set draws maps of rooms.</summary>
+public static class TileLayouts
+{
+	/// <summary>A room is a point where streets meet, and buildings stand beside the streets.</summary>
+	public const string Streets = "streets";
+
+	/// <summary>Each room is a floor with a wall around it.</summary>
+	public const string Indoors = "indoors";
+
+	public static IReadOnlyList<string> All { get; } = [Streets, Indoors];
 }
 
 /// <summary>How much ground one tile covers, from the most to the least. A town, a forest or a harbour can be drawn at several of them.</summary>
@@ -104,11 +135,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// <summary>How many tiles past the outermost rooms are drawn when rooms are <paramref name="spacing"/> tiles apart: enough for a town's wall, which is as far away as the next room is.</summary>
 	public static int Past(int spacing) => Math.Max(Beyond, spacing + 1);
 
-	/// <summary>
-	/// Whether each room is a floor with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
-	/// point where streets meet, and buildings stand beside the streets (<c>layout: streets</c>).
-	/// </summary>
-	public bool Indoors { get; init; }
+	/// <summary>What a room is drawn as (<c>layout:</c>), one of <see cref="TileLayouts.All"/>.</summary>
+	public string Layout { get; init; } = TileLayouts.Streets;
+
+	/// <summary>Whether its layout is <see cref="TileLayouts.Indoors"/>.</summary>
+	[JsonIgnore]
+	public bool Indoors => Layout == TileLayouts.Indoors;
 
 	/// <summary>
 	/// The ids of the grounds whose picture stands beside the room, off the street (<c>buildings:</c>). The picture of any
@@ -241,7 +273,14 @@ public sealed record TileFacingSpec(string? North, string? East, string? West);
 /// <summary>A picture in a tile map package, PNG or WebP.</summary>
 /// <param name="File">Its path in the package.</param>
 /// <param name="Content">Its bytes, read before the package is planned; null until then.</param>
-public sealed record PackageTileFile(string File, byte[]? Content = null);
+public sealed record PackageTileFile(string File, byte[]? Content = null)
+{
+	/// <summary>
+	/// Whether only a setting this server does not know names it. It is kept, so that a newer server has it, and may be missing from
+	/// the package.
+	/// </summary>
+	public bool Unknown { get; init; }
+}
 
 /// <summary>What places of some terrain types are drawn as.</summary>
 /// <param name="Id">Its id within the set, a lower-case slug: what a map's legend may name (<c>MAP`LEGEND`&lt;type&gt;`TILE</c>).</param>
