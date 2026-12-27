@@ -11,14 +11,15 @@ public sealed partial class RoomPlan
 
 	/// <summary>
 	/// Puts a house on every free place beside a street of the town. Houses side by side are one row, so those around a block close it,
-	/// with a yard of open land in the middle where there is space for one. A place with no house beside it stays empty.
+	/// with a yard of open land in the middle where there is space for one. A place with no house beside it stays empty, and so
+	/// does the land of a room beside the town.
 	/// </summary>
 	private void Rows()
 	{
 		if (_spec.Rows is null || Ground(ground => ground.Id == _spec.Rows) is not { } type) return;
 		_row = type;
 		_rows.UnionWith(_rooms.Where(room => room.Land == _built && !IsGate(room)).SelectMany(Plots).Distinct().SelectMany(plot => Block(plot.X, plot.Y))
-			.Where(at => Free(at.X, at.Y) && Beside(at, _streets.Contains)));
+			.Where(at => Free(at.X, at.Y) && Beside(at, _streets.Contains) && Near(at.X, at.Y).All(room => room.Land == _built)));
 		_rows.RemoveWhere(at => !Beside(at, _rows.Contains));
 		_taken.UnionWith(_rows);
 		foreach (var at in _rooms.SelectMany(Plots).Distinct().SelectMany(plot => Block(plot.X, plot.Y)).Where(at => Free(at.X, at.Y) && Steps.All(step => IsClosed(at.X + step.X, at.Y + step.Y))))

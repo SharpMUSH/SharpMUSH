@@ -134,6 +134,9 @@ public sealed partial class RoomPlan
 	private readonly Dictionary<string, string?> _types = [];
 	private readonly HashSet<string> _liquids;
 
+	/// <summary>The types of land that a wall is open for: the liquid ones, and rivers.</summary>
+	private readonly HashSet<string> _waters;
+
 	/// <summary>The places of the wall that have a door on their face.</summary>
 	private readonly HashSet<(int X, int Y)> _closed = [];
 	private readonly HashSet<string> _outdoors;
@@ -268,6 +271,7 @@ public sealed partial class RoomPlan
 	{
 		(_building, _level, _set, _key, _spec, _seed, _legend, _spacing) = (building, level, building.Set, building.Key, building.Set.Spec.Rooms!, building.Seed, building.Legend, building.Map.Spacing);
 		_liquids = [.. _set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
+		_waters = [.. _set.Spec.Grounds.Where(TileSet.IsWater).SelectMany(ground => ground.Types)];
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. _set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
 		_built = _set.Code(_spec.Room, null) is >= 0 and var code && code < _set.Grounds.Count ? Word(_set.Spec.Grounds[code]) : _spec.Room;
 		_open = Ground(ground => ground.Types.Contains(_spec.Around[0])) ?? _spec.Around[0];

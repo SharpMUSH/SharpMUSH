@@ -229,7 +229,7 @@ Output: `Painted 36 places.`
 - Leave the steps between them empty. A wall that fills them goes around each one.
 - In Edit map, drag the brush at a slant.
 - A road through a diagonal wall has a gate too.
-- Water up to three places wide runs through the wall by a water gate. Wider water leaves a gap. Paint the wall first and the river after it.
+- Water up to three places wide runs through the wall by a water gate. Wider water leaves a gap, and so does any water on a hex map. Paint the wall first and the river after it.
 
 On a map of rooms the wall runs diagonally where the rooms at the edge of the town go up or down in steps. Rooms of water at the edge are outside it, and the wall is open there.
 

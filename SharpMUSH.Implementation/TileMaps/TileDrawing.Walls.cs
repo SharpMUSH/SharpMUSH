@@ -82,6 +82,7 @@ public abstract partial class TileDrawing
 				{
 					var other = d._grid[x + sideX + dx, y + sideY + dy];
 					if (sideX + dx + sideY + dy < 0 && (water ? d._set.IsWater(other) : d._set.IsWay(other))) continue;
+					if (Along(wall, x + sideX, y + sideY) && Along(wall, x + dx, y + dy)) continue;
 					if (Own(x + dx, y + dy)?.Family == wall.Family && IsOpen(wall, x, y, dx, dy) && Opened(wall, water) is { } opening) return opening;
 				}
 			}
@@ -96,9 +97,18 @@ public abstract partial class TileDrawing
 			return wall.Spec.Gate >= 0 || d._lattice.Hex && Hex(wall) is not null ? wall with { Part = TileWallPart.Gate } : null;
 		}
 
-		/// <summary>Whether a wall goes by a place in a line that is not the one along <paramref name="dx"/>, <paramref name="dy"/>.</summary>
-		private bool Along(TileSet.WallPiece wall, int x, int y, int dx, int dy) => d._lattice.Around.Take(d._lattice.Sides / 2)
-			.Any(step => step != (dx, dy) && step != (-dx, -dy) && Own(x + step.X, y + step.Y)?.Family == wall.Family && Own(x - step.X, y - step.Y)?.Family == wall.Family);
+		/// <summary>Whether a wall goes by a place in a line that is not the one along <paramref name="dx"/>, <paramref name="dy"/>, if those are given.</summary>
+		private bool Along(TileSet.WallPiece wall, int x, int y, int dx = 0, int dy = 0)
+		{
+			var steps = d._lattice.Around.Take(d._lattice.Sides / 2);
+			if (wall.Spec.Diagonal >= 0 && !d._lattice.Hex) steps = steps.Concat(Corner.Take(2).Where(step => IsClear(step.X, step.Y) && IsClear(-step.X, -step.Y)));
+			return steps.Any(step => step != (dx, dy) && step != (-dx, -dy) && IsWall(step.X, step.Y) && IsWall(-step.X, -step.Y));
+
+			bool IsWall(int atX, int atY) => Own(x + atX, y + atY)?.Family == wall.Family;
+
+			// Whether a wall can run through a corner: it does not when a place beside the corner is a part of it.
+			bool IsClear(int atX, int atY) => !IsWall(atX, 0) && !IsWall(0, atY);
+		}
 
 		/// <summary>Whether neither of the two places beside a corner of a place is a part of <paramref name="wall"/>. It runs through the corner only then.</summary>
 		private bool IsOpen(TileSet.WallPiece wall, int x, int y, int dx, int dy) => AcrossSides(x + dx, y)?.Family != wall.Family && AcrossSides(x, y + dy)?.Family != wall.Family;
@@ -157,7 +167,7 @@ public abstract partial class TileDrawing
 
 		/// <summary>The corners through which the wall goes on: 1 for the north-east, 2 for the south-east, 4 for the south-west and 8 for the north-west, added up.</summary>
 		private int Corners(TileSet.WallPiece wall, int x, int y) => wall.Spec.Diagonal < 0 ? 0 : Enumerable.Range(0, Corner.Length).Sum(corner =>
-			At(x + Corner[corner].X, y + Corner[corner].Y)?.Family == wall.Family && IsOpen(wall, x, y, Corner[corner].X, Corner[corner].Y) ? 1 << corner : 0);
+			Joins(wall, x + Corner[corner].X, y + Corner[corner].Y) && IsOpen(wall, x, y, Corner[corner].X, Corner[corner].Y) ? 1 << corner : 0);
 
 		/// <summary>The one picture for a wall that goes on in just two directions, through a corner and straight on or a little to one side; null for any other.</summary>
 		private static int? Slant(int sides, int corners)

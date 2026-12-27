@@ -35,7 +35,7 @@ public sealed partial class RoomPlan
 		if (gates.Count == 0 || Ground(ground => ground.Id == _spec.Wall) is not { } type) return;
 		var town = Groups(exits, gates).MaxBy(group => group.Count(room => room.Land == _built));
 		if (town is null || town.All(room => room.Land != _built)) return;
-		var water = town.ToLookup(room => _liquids.Contains(room.Land));
+		var water = town.ToLookup(room => _waters.Contains(room.Land));
 		var inside = Filled(water[false].SelectMany(CellsOf));
 		inside = Filled(inside.Concat(water[true].Where(room => CellsOf(room).All(cell => IsBetween(inside, cell))).SelectMany(CellsOf)));
 		var within = _rooms.Where(room => gates.Contains(room.Id) && CellsOf(room).All(cell => IsBetween(inside, cell))).ToList();
@@ -55,7 +55,7 @@ public sealed partial class RoomPlan
 
 		void Raise(int x, int y)
 		{
-			if (!IsInside(x, y) && !IsWet(x, y) && !others.Any(room => room.Holds(x, y, 1))) _wall.Add((x, y));
+			if (!IsInside(x, y) && !(Outside(x, y) is { } land && _waters.Contains(land)) && !others.Any(room => room.Holds(x, y, 1))) _wall.Add((x, y));
 		}
 
 		bool IsInside(int x, int y)

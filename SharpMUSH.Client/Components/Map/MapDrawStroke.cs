@@ -115,7 +115,7 @@ public sealed class MapDrawStroke(MapLayout layout, int level, MapDrawShape shap
 
 		if (_path.Count > 1 && _nearest > Near && Math.Abs(cell.X - _path[^2].X) == 1 && Math.Abs(cell.Y - _path[^2].Y) == 1) _path.RemoveAt(_path.Count - 1);
 		Take(cell);
-		_nearest = near;
+		if (_path[^1] == cell) _nearest = near;
 	}
 
 	/// <summary>Adds the cell at a point of the drag to a path of cells, and those between when it does not touch the last. Going back over the last cell takes it away.</summary>

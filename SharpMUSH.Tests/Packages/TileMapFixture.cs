@@ -237,7 +237,7 @@ internal static class TileMapFixture
 		.Replace("rooms: {", $"rooms: {{ {use}: wall,");
 
 	/// <summary>The set of <see cref="WalledTown"/>. Each picture of its wall is in a colour of its own, those in <c>t/wall2.png</c> numbered on from the first, and those for hex maps in a row of their own too. The first four diagonal ones show only at the top of a place.</summary>
-	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "", string use = "wall") => CompiledAsync(WalledTown(keys, tower, use),
+	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "", string use = "wall", string? set = null) => CompiledAsync(set ?? WalledTown(keys, tower, use),
 		("t/wall.png", Pieces(TileWallSpec.Pieces, Wall)), ("t/wall2.png", Pieces(TileWallSpec.Pieces, Wall + TileWallSpec.Pieces * Step)), ("t/tower.png", Pieces(TileWallSpec.Pieces, Tower)), ("t/gate.png", Pieces(TileWallSpec.GatePieces, Gate)),
 		("t/hex.png", Png(16 * TileWallSpec.HexPieces, TileWallSpec.HexPieces, (x, y) => x / 16 == y ? Hex + (uint)y * Step : null)),
 		("t/diagonal.png", Png(16 * TileWallSpec.DiagonalPieces, 16, (x, y) => x >= 4 * 16 || y == 0 ? Diagonal + (uint)(x / 16) * Step : null)), ("t/arch.png", Pieces(TileWallSpec.WaterPieces, Arch)));

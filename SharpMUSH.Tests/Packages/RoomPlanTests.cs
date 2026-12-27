@@ -444,6 +444,16 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	public async Task RowsOfHousesStayOffTheLandBesideATown()
+	{
+		var plan = Plan(await TileMapFixture.WalledTownAsync(use: "rows"), Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, "grass")], (0, 1), (1, 2)));
+		var rows = Places(plan).Where(place => place.Type == "wall").Select(place => place.X).ToList();
+
+		await Assert.That(rows).IsNotEmpty();
+		await Assert.That(rows.Max()).IsLessThan(Cell + (Cell + 1) / 2);
+	}
+
+	[Test]
 	public async Task ARiverGoesOutThroughTheWallOfATown()
 	{
 		var plan = Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, "water"), (2, 0, 0, null), (1, 1, 0, "water"), (1, -1, 0, "water"), (3, 0, 0, "gate")], (0, 1), (1, 2), (1, 3), (1, 4), (2, 5)));

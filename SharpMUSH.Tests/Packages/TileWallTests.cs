@@ -169,6 +169,26 @@ public class TileWallTests
 	}
 
 	[Test]
+	public async Task ARiverThatIsNotLiquidRunsThroughAWallTooAndOtherLandDoesNot()
+	{
+		var river = WalledTown(Slanting).Replace("types: [water, sea]", "types: [water, river]").Replace(", liquid: true, deep: t/deep.png", "");
+		string[] rows = [".~.", "#~#", ".~."];
+
+		await Assert.That(Pieces(await WalledTownAsync(set: river), rows)[1]).IsEqualTo("t2 a0 t8");
+		await Assert.That(Pieces(await WalledTownAsync(set: river.Replace("[water, river]", "[water, paddy]")), rows)[1]).IsEqualTo("t0 - t0");
+	}
+
+	[Test]
+	public async Task ARoadBetweenTwoSlantingWallsHasNoGate()
+		=> await Assert.That(Pieces(await WalledTownAsync(Slanting), ["#..#.....", ".#..#....", "..#==#...", "...#==#..", "....#..#.", ".....#..#"])).IsEquivalentTo(["t0 - - t0 - - - - -", "- d5 - - d5 - - - -", "- - d5 - - d5 - - -", "- - - d5 - - d5 - -", "- - - - d5 - - d5 -", "- - - - - t0 - - t0"]);
+
+	[Test]
+	public async Task ASlantingWallRunsUpToWhatItJoinsAndNotToOtherLand()
+	{
+		await Assert.That(Pieces(await WalledTownAsync(Slanting), ["v...", ".#..", "..#.", "...f"])).IsEquivalentTo(["- - - -", "- d5 - -", "- - t0 -", "- - - -"]);
+	}
+
+	[Test]
 	public async Task AWallRunsUpToWhatItJoinsAndNotToOtherLand()
 		=> await Assert.That(Pieces(await WalledTownAsync(), ["v##f"]).Single()).IsEqualTo("- w10 t8 -");
 
