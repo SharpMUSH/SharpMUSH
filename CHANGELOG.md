@@ -106,6 +106,11 @@ Two version numbers matter:
   the portal and in the world functions. Places are marked as seen as characters walk. `@world/reveal`, `@world/forget` and
   `@world/share` change the marks, for characters or for everyone, and `worldexplored()` tells what a character has seen. Edit
   map has all of this too. See `help world explored`.
+- Maps with a tile set show how high the ground is. Where two places have different heights, the set draws a cliff between
+  them and a shadow beside it, and the 3D view raises the ground with everything that stands on it. Roads slope from one
+  height to the next, with a gap in the cliff, on square and hex maps. A place can have a height of its own, for a road on
+  a hill or a single rock: set Ground height under Selection in Edit map, or `height` in the `render` data of the place.
+  Copy and paste in Edit map keep it. It also counts for what people can see. See `help world tile heights`.
 - Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
   default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
   `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from

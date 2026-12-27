@@ -173,7 +173,7 @@ public static class WorldFunctions
 			WorldPlaceField.Walls => Walls(view.Walls(at)),
 			WorldPlaceField.Coords => at.ToString(),
 			WorldPlaceField.Sight => (await reading.Legend.SightAsync(type)).Sight.ToString().ToLowerInvariant(),
-			WorldPlaceField.Height => (await reading.Legend.SightAsync(type)).Height,
+			WorldPlaceField.Height => view.Height(at) ?? (await reading.Legend.SightAsync(type)).Height,
 			WorldPlaceField.Screens => WorldItems.Of([.. view.Screens(at, await reading.Legend.SightRulesAsync())]),
 			WorldPlaceField.Permanent => await StandingAsync(parser, reading, view, at) is { } room && reading.Store.Room(room) is { Permanent: true },
 			_ => await StandingAsync(parser, reading, view, at) is { } room ? $"#{room.Number}" : "",

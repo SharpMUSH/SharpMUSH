@@ -12228,6 +12228,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Gi sted {0} samme bakke som rundt det</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Hvor høy bakken på dette stedet er. La feltet stå tomt for terrengets høyde. En vei over en ås kan være like høy som åsen.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Sett bakkens høyde på sted {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Gi sted {0} terrengets høyde</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Gater og stier</value>
   </data>

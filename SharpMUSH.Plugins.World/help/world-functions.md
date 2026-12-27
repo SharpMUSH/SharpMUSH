@@ -108,7 +108,8 @@ Output: forest/Old Oak
 - `walls`: its sides that are not open, as `<side>:<state>` with spaces between. The state is `wall`, `oneway` or `lock`, as [worldway()] gives it. Terrain is not counted
 - `level`: its level
 - `x` and `y`: where it is, and `coords`: the same as `x,y,z`
-- `sight` and `height`: how its type affects the view, and how high its ground is (see [world sight])
+- `sight`: how its type affects the view (see [world sight])
+- `height`: how high its ground is: its own height from its data's `render`, else its type's (see [world sight heights])
 - `screens`: its sides that block the view. `panes`: its sides set with [@world sight], as `<side>:<clear or blocked>`
 - `data`: the JSON [@world data] keeps there
 - `permanent`: 1 when the room on it was placed there to stay, else 0

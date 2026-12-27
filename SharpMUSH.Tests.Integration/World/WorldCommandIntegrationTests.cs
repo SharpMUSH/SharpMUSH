@@ -148,6 +148,14 @@ public class WorldCommandIntegrationTests
 		await God($"&MAP`LEGEND`TOWER`HEIGHT {map}=3", map);
 		await Assert.That(await Eval($"worldline({map},2 1,6 1)/[worldline({map},2 2,6 2)]/[worldcell({map},2,2,0,sight height)]")).IsEqualTo("0/1/clear|3");
 
+		await God($"@world/data/merge {map}/2,2={{\"render\":{{\"height\":0}}}}", "Set the data");
+		await God($"@world/data/merge {map}/2,1={{\"render\":{{\"height\":5}}}}", "Set the data");
+		await Assert.That(await Eval($"worldline({map},2 1,6 1)/[worldline({map},2 2,6 2)]/[worldcell({map},2,2,0,height)]/[worldcell({map},2,1,0,height)]")).IsEqualTo("1/0/0/5")
+			.Because("a height of the place's own counts in place of its type's");
+		await God($"@world/data/merge {map}/2,1={{\"render\":{{\"height\":null}}}}", "Set the data");
+		await God($"@world/data/merge {map}/2,2={{\"render\":{{\"height\":null}}}}", "Set the data");
+		await Assert.That(await Eval($"worldline({map},2 1,6 1)/[worldcell({map},2,2,0,height)]")).IsEqualTo("0/3");
+
 		await Assert.That(await God($"@world/sight {map}/1,1/e=clear", "see through")).Contains("People can now see through the east side of 1,1,0.");
 		await Assert.That(await Eval($"worldline({map},0 1,2 1)/[worldcell({map},2,1,0,panes)]/[worldcell({map},2,1,0,screens)]")).IsEqualTo("1/w:clear/");
 		await Assert.That(string.Join('\n', await God($"@world {map}/1,1", "Sight"))).Contains("Sight east: clear");

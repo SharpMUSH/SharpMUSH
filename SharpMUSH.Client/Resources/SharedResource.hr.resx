@@ -12228,6 +12228,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Mjestu {0} daj okolno tlo</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Visina tla na ovom mjestu. Ostavite prazno za visinu terena. Cesta preko brda može imati visinu brda.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Postavi visinu tla mjesta {0} na {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Daj mjestu {0} visinu njegova terena</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Ulice i staze</value>
   </data>

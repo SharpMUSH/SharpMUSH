@@ -110,6 +110,18 @@ public class MapStampTests
 	}
 
 	[Test]
+	public async Task ThePlacesOfACopyKeepTheirHeight()
+	{
+		var stored = Stored with { Cells = [new(0, 0, "road") { Height = 3 }, new(1, 0, "grass"), new(5, 0, "grass"), new(6, 0, "grass") { Height = 2 }], Walls = [], Panes = [] };
+		var plan = Plan(stored: stored);
+
+		await Assert.That(plan.PastePlaces(Copy(plan, (0, 0), (1, 0)), plan.Preview(stored), 6, 0)).IsTrue();
+
+		await Assert.That((At(plan, 5, 0)!.Height, At(plan, 6, 0)!.Height)).IsEqualTo((3, null));
+		await Assert.That(Commands(plan)).Contains("""@world/data/merge #50/5,0,0={"render":{"height":3}}""").And.Contains("""@world/data/merge #50/6,0,0={"render":{"height":null}}""");
+	}
+
+	[Test]
 	public async Task AWallCopiedWithoutAReasonTakesAwayTheReasonOfTheWallItReplaces()
 	{
 		var stored = Stored with { Cells = [new(0, 0, "grass"), new(5, 0, "grass")], Walls = [new(0, 0, "n", MapWallKinds.Wall, null), new(5, 0, "n", MapWallKinds.Wall, "A cliff.")], Panes = [] };

@@ -176,6 +176,7 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				Tile = WorldPlaceData.Render(data, "tile"),
 				TileSize = WorldPlaceData.TileSize(data),
 				Ground = WorldPlaceData.Render(data, "ground")?.ToLowerInvariant(),
+				Height = WorldPlaceData.Height(data),
 				Badge = WorldPlaceData.Render(data, "badge"),
 				Image = WorldPlaceData.Render(data, "image"),
 				Info = WorldPlaceData.Info(data),

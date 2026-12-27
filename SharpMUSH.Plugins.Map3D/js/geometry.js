@@ -55,6 +55,25 @@ export function fullGap(levels, width) {
 /** The height of the top of the level `index` places from the lowest, for a spread from 0 to 1. */
 export const levelHeight = (index, spread, gap) => index * (STEP + spread * gap);
 
+/** How high ground is for each step of a terrain's height, and the most the highest ground is over the lowest on one level. */
+const RISE = 0.35, HIGHEST = 3;
+
+/** How much of the space up to the next level raised ground may take, and how far the levels are spread from which that space counts. */
+const HEADROOM = 0.6, OPEN = 0.2;
+
+/** How high over the lowest the highest ground of one of so many levels may be drawn, so that it stays under the level above. */
+export const headroom = (levels, spread, gap) => levels < 2 ? HIGHEST : Math.min(HIGHEST, HEADROOM * (STEP + (spread < OPEN ? 0 : OPEN * gap)));
+
+/**
+ * How ground of these heights is drawn when it may be no higher than `room`: the lowest height, how far up each step from it goes, and how far
+ * over it each height is, the highest first. Level ground has no steps.
+ */
+export function relief(heights, room) {
+	const all = [...new Set(heights)].sort((a, b) => b - a), lowest = all.at(-1) ?? 0, range = all.length > 1 ? all[0] - lowest : 0;
+	const rise = range ? Math.min(RISE, room / range) : 0;
+	return { lowest, rise, lifts: range ? all.map(height => (height - lowest) * rise) : [0] };
+}
+
 /** How much of a level above the chosen one shows: a ghost while the levels are closed, all of it once spread. */
 export const ghost = spread => mix(0.14, 1, smooth(0.12, 0.45, spread));
 

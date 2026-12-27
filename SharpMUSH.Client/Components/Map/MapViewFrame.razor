@@ -127,6 +127,7 @@
         {
             Pictures = [.. read.Pictures.Select(picture => picture with { Address = ApiUrl.Resolve(picture.Address) })],
             Effects = read.Effects?.Resolved(),
+            Cliffs = read.Cliffs is { } cliffs ? cliffs with { Address = ApiUrl.Resolve(cliffs.Address) } : null,
             Standing = read.Standing is { } standing ? standing with { Address = ApiUrl.Resolve(standing.Address) } : null,
         };
         return new MapViewPictures(pictures, x, y, across, down);

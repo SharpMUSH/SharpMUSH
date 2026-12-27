@@ -12228,6 +12228,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>让地点 {0} 使用周围的地面</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>此地点的地面高度。留空则使用其地形的高度。穿过山丘的道路可以与山丘同高。</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>将地点 {0} 的地面高度设为 {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>让地点 {0} 使用其地形的高度</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>街道和小路</value>
   </data>

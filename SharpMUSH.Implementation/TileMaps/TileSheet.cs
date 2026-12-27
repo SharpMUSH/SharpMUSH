@@ -7,7 +7,8 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// <param name="X">The position of the middle of its bottom edge, in pixels of the map.</param>
 /// <param name="Phase">The frame it starts on.</param>
 /// <param name="Light">The lamp light on the ground where it stands, 0 to 4.</param>
-public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light);
+/// <param name="Height">How high that ground is.</param>
+public readonly record struct TileThing(int Cut, int Variant, int X, int Y, int Phase, int Light, int Height);
 
 /// <summary>
 /// All the object pictures of a tile set on one sheet. A picture with a depth is cut into slices. Each slice holds the pixels that are about the

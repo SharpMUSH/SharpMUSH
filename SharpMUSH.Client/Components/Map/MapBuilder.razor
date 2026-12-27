@@ -1499,6 +1499,14 @@
             {
                 <MapPlaceGround Place="lying" Shelf="Shelf" Tiles="LevelTiles" Legend="Layout.Map.Legend" ValueChanged="ground => PlaceGroundAsync(lying, ground)" />
             }
+            @if (Layout.Map.Sight is not null && place is { } raised)
+            {
+                <div class="map-builder-row">
+                    <MudNumericField T="int?" Value="raised.Height" ValueChanged="height => PlaceHeightAsync(raised, height)" Label="@Loc["NavMapSettingsGround"]" Class="map-place-height"
+                                     Placeholder="@TypeHeight(raised.Type)" Min="-MapSight.MostHeight" Max="MapSight.MostHeight" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <FieldHelp Id="map-place-height-help" Field="@Loc["NavMapSettingsGround"]" Text="@([Loc["NavMapPlaceHeightNote"].Value])" />
+                </div>
+            }
             @if (Layout.HasWays)
             {
                 <MapTerrainSelect Value="@place!.Type" ValueChanged="type => ChangeTypeAsync(x, y, type)" Legend="Layout.Map.Legend" Cells="Cells" />
@@ -1696,6 +1704,15 @@
     private async Task PlaceGroundAsync(MapCellDto place, string ground)
     {
         Plan.PlaceGround(place, Level, ground);
+        await OnChanged.InvokeAsync(null);
+    }
+
+    /// <summary>The height the legend gives a terrain type, which a place without one of its own has.</summary>
+    private string TypeHeight(string type) => MapPlan.HeightText(Layout.Map.Legend.FirstOrDefault(entry => entry.Type == type && !entry.Inherited)?.Height ?? 0);
+
+    private async Task PlaceHeightAsync(MapCellDto place, int? height)
+    {
+        Plan.PlaceHeight(place, Level, height);
         await OnChanged.InvokeAsync(null);
     }
 

@@ -12228,6 +12228,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Дай на място {0} земята наоколо</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Височината на земята на това място. Оставете празно за височината на терена. Път през хълм може да има височината на хълма.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Задаване на височината на земята на място {0} на {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Даване на място {0} на височината на терена му</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Улици и пътеки</value>
   </data>

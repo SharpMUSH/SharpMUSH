@@ -147,6 +147,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// <summary>What stands on the ground, when it was asked for apart from it; null when it is in the pictures.</summary>
 	public MapStandingDto? Standing { get; init; }
 
+	/// <summary>The cliffs between places of different heights, for a view that raises the ground; null when it is level or the cliffs are in the pictures.</summary>
+	public MapCliffsDto? Cliffs { get; init; }
+
 	/// <summary>The light, fog, darkness and creatures on this level; null when it has none.</summary>
 	public MapEffectsDto? Effects { get; init; }
 
@@ -155,6 +158,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// and south of the corner of picture 0, 0. The pictures are empty outside it.
 	/// </summary>
 	public IReadOnlyList<int>? Edge { get; init; }
+
+	/// <summary>How high the ground past the map's edge is.</summary>
+	public int EdgeHeight { get; init; }
 
 	/// <summary>
 	/// The box the level's pictures take, in the same pixels as <see cref="Edge"/>: its places, and the treetops, towers and
@@ -188,7 +194,24 @@ public sealed record MapStairDto(string Room, string To, bool Up, int? X = null,
 /// the point its bottom middle stands on, in pixels east and south of the corner of picture 0, 0, and four times the lamp
 /// light there, 0 to 4, plus the frame it starts on.
 /// </param>
-public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things);
+public sealed record MapStandingDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyList<int> Things)
+{
+	/// <summary>How high the ground under each of <see cref="Things"/> is; null when all of it is level.</summary>
+	public IReadOnlyList<int>? Heights { get; init; }
+}
+
+/// <summary>The sides of high ground, as strips that repeat from left to right.</summary>
+/// <param name="Address">Where the sheet with the strips is served; its pixels are as those of the pictures.</param>
+/// <param name="Types">The number in <paramref name="Cuts"/> of the strip under each terrain type.</param>
+public sealed record MapCliffsDto(string Address, IReadOnlyList<MapCutDto> Cuts, IReadOnlyDictionary<string, int> Types)
+{
+	/// <summary>
+	/// The roads that slope between two places of different heights, eight numbers for each: the x and y of both places; where it starts to climb or
+	/// go down and for how long, in halves of the way from the middle of the first place to that of the second, less than 0 for before the first; half
+	/// its width in thousandths of a tile; and where the same slope goes on beside it, 1 for the left, 2 for the right and 3 for both. Null when there are none.
+	/// </summary>
+	public IReadOnlyList<int>? Slopes { get; init; }
+}
 
 /// <summary>A picture on a sheet, in pixels: its variants are side by side from its corner, each with its frames below it.</summary>
 public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Frames)
@@ -308,6 +331,9 @@ public sealed record MapEffectsRequest(int Level, int Left, int Bottom, int Righ
 	/// <summary>What the plan draws terrain types as, where that changes; empty text for as the set decides, null for no change.</summary>
 	public IReadOnlyDictionary<string, string>? Types { get; init; }
 
+	/// <summary>How high the plan makes terrain types, where that changes; empty text for as high as a type with no height, null for no change.</summary>
+	public IReadOnlyDictionary<string, string>? Heights { get; init; }
+
 	/// <summary>What the plan draws rooms as, by dbref, where that changes. Empty text lets the room's type decide. Null for no change.</summary>
 	public IReadOnlyDictionary<string, string>? Rooms { get; init; }
 
@@ -345,6 +371,9 @@ public sealed record MapPicturesRequest(int Level, int Left, int Bottom, int Rig
 
 	/// <summary>The pictures the plan chooses for terrain types, as a JSON object by type; null when it changes none.</summary>
 	public string? Types { get; init; }
+
+	/// <summary>The heights the plan gives terrain types, as a JSON object by type; null when it changes none.</summary>
+	public string? Heights { get; init; }
 
 	/// <summary>The pictures the plan chooses for rooms, as a JSON object by dbref; null when it changes none.</summary>
 	public string? Rooms { get; init; }

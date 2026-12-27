@@ -192,6 +192,17 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	public async Task APlaceIsAsHighAsItSaysElseAsItsTypeOnTheMapItself()
+	{
+		var map = Wilds with { Legend = [new("hill", "Hill", null, null) { Height = 2 }, new("peak", "Peak", null, null) { Height = 5, Inherited = true }] };
+		var cells = new MapCellsDto(0, 0, 0, 3, 0, [new(0, 0, "hill"), new(1, 0, "hill") { Height = 4 }, new(2, 0, "peak"), new(3, 0, "hill") { Height = 0 }], [], false);
+
+		var places = MapDrawing.Places(map, cells, Host());
+
+		await Assert.That(places.Palette.Select(kind => kind.Height)).IsEquivalentTo([2, 4, 0, 0]);
+	}
+
+	[Test]
 	[Arguments(128, 64, 44, true, 1, 64)]
 	[Arguments(32, 64, 44, true, 1, 32)]
 	[Arguments(128, 244, 244, true, 1, 16)]
@@ -206,7 +217,7 @@ public class MapDrawingTests
 	{
 		var pictures = new MapPicturesDto("land/painted", 0, MapPicturesDto.PictureSide, 4, [new("day", "", "000000", null), new("night", "Night", "000000", null)], "night",
 			["forest"], [new(0, -1, "/api/map-pictures/abc.webp")])
-		{ Size = 32, Smooth = true, Effects = new([32, 0, 0, -32], [new([new("tint", new Dictionary<string, MapSetting>())])]), Edge = [-16, -16, 48, 16] };
+		{ Size = 32, Smooth = true, Effects = new([32, 0, 0, -32], [new([new("tint", new Dictionary<string, MapSetting>())])]), Edge = [-16, -16, 48, 16], EdgeHeight = 3, Cliffs = new("/api/map-pictures/cliffs.webp", [], new Dictionary<string, int> { ["forest"] = 0 }) };
 
 		var drawn = MapDrawing.Pictures(new MapViewPictures(pictures, 48, -48, 3, 3));
 
@@ -214,6 +225,7 @@ public class MapDrawingTests
 		await Assert.That(drawn.Palette.Id).IsEqualTo("night");
 		await Assert.That(drawn.Effects).IsEqualTo(pictures.Effects);
 		await Assert.That(drawn.Edge!).IsEquivalentTo([-16, -16, 48, 16]);
+		await Assert.That((drawn.EdgeHeight, drawn.Cliffs)).IsEqualTo((3, pictures.Cliffs));
 		await Assert.That(MapDrawing.Palette(pictures with { Palette = "gone" }).Id).IsEqualTo("day");
 	}
 

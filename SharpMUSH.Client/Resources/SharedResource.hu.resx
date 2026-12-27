@@ -12228,6 +12228,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>{0} hely: a környező talaj</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>A talaj magassága ezen a helyen. Hagyd üresen a terep magasságához. Egy dombon átvezető út olyan magas lehet, mint a domb.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>A(z) {0} hely talajmagasságának beállítása erre: {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>A(z) {0} hely a terepe magasságát kapja</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Utcák és ösvények</value>
   </data>
