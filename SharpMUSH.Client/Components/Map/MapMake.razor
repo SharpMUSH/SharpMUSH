@@ -197,9 +197,8 @@ else
         if (Tool.Open) Tool.Hide();
         else
         {
-            var first = Tool.Streets.Length == 0;
             Tool.Show(Plan, Layout, Level);
-            if (first)
+            if (!Tool.Chosen)
             {
                 Choose(TownKinds.For([]), null);
                 var before = Tool.Recipe;

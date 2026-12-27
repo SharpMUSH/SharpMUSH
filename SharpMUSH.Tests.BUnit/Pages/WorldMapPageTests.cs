@@ -2845,6 +2845,24 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheSettingsStayWhenTheFormIsClosedAndOpenedWithoutStreetNames()
+	{
+		var cut = await MakeAsync();
+		await cut.InvokeAsync(() => Kinds(cut).Instance.ValueChanged.InvokeAsync("colony"));
+		var streets = cut.FindComponents<MudTextField<string>>().Single(field => field.Instance.Label == "NavMapMakeStreets");
+		await cut.InvokeAsync(() => streets.Instance.ValueChanged.InvokeAsync(""));
+
+		await Click(cut, "NavMapPaletteClose");
+		await Click(cut, "NavMapLandStart");
+
+		await Assert.That(Kinds(cut).Instance.Value).IsEqualTo("colony");
+		await Assert.That(cut.FindAll(".map-make-chip").Select(chip => chip.TextContent.Trim())).Contains("NavMapMadespaceport");
+
+		static IRenderedComponent<MudSelect<string>> Kinds(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
+			cut.FindComponents<MudSelect<string>>().Single(select => select.Instance.Label == "NavMapTownKind");
+	}
+
+	[Test]
 	public async Task AMadeTownCanBeRemovedFromThePlan()
 	{
 		var cut = await MakeAsync();

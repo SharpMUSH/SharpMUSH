@@ -23,6 +23,9 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide
 	/// <summary>The street names of the kind of town chosen last.</summary>
 	private string _given = "";
 
+	/// <summary>A kind of town was chosen before, by the form or by the builder, so that opening the form again keeps the settings.</summary>
+	public bool Chosen => _given.Length > 0;
+
 	public RoomRecipe Recipe { get; set; } = new(Next());
 
 	/// <summary>The kind of town chosen last, one of <see cref="TownKinds"/>. Its settings may have been changed since.</summary>
