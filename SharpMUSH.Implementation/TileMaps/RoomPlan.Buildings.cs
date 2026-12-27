@@ -43,7 +43,7 @@ public sealed partial class RoomPlan
 
 	/// <summary>Finds the buildings: the rooms indoors that exits join, and the door each exit to the outside goes through.</summary>
 	/// <param name="open">Rooms whose buildings have no roof.</param>
-	private void House(List<(Room From, Room To)> joined, IReadOnlySet<string>? open)
+	private void House(IReadOnlyList<(Room From, Room To)> joined, IReadOnlySet<string>? open)
 	{
 		var rooms = _rooms.Where(room => room.Within).ToDictionary(room => room.Id);
 		var beside = joined.SelectMany(way => new[] { (way.From, way.To), (From: way.To, To: way.From) }).ToLookup(way => way.From.Id, way => way.To);

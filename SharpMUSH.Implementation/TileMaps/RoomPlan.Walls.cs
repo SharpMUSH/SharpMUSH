@@ -49,7 +49,7 @@ public sealed partial class RoomPlan
 
 		void Raise(int x, int y)
 		{
-			if (!IsInside(x, y) && !_liquids.Contains(Outside(x, y)) && !others.Any(room => room.Holds(x, y, 1))) _wall.Add((x, y));
+			if (!IsInside(x, y) && !IsWet(x, y) && !others.Any(room => room.Holds(x, y, 1))) _wall.Add((x, y));
 		}
 
 		bool IsInside(int x, int y)

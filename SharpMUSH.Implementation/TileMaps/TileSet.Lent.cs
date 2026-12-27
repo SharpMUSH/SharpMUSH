@@ -58,6 +58,9 @@ public sealed partial class TileSet
 		return own ?? (other < layer && Layers[layer] is { Rim: { } rim, RimShade: { } shade } ? new(rim, shade) : null);
 	}
 
+	/// <summary>The ordinary rim of a layer; null for none.</summary>
+	internal Edge? RimOf(int layer) => Layers[layer] is { Rim: { } rim, RimShade: { } shade } ? new(rim, shade) : null;
+
 	/// <summary>What may stand on a place drawn as <paramref name="code"/>.</summary>
 	internal IReadOnlyList<Cover> Standing(int code) => code < 0 || IsWay(code) ? [] : code < Grounds.Count ? Grounds[code].Cover : Loans[code - FirstLoan].Covers;
 

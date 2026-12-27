@@ -23,8 +23,12 @@
 <div class="map-frame @(Editing ? "map-frame--editing" : null) @(Placing ? "map-frame--placing" : null) @(Layout.IsGraph && _backdrop is null ? "map-frame--blank" : null)" style="@Backdrop()" tabindex="-1" @ref="_frame">
     <figure class="map-figure" style="width: @Px(_width * Zoom); height: @Px(_height * Zoom); background-size: @Px(DotSpacing) @Px(DotSpacing);"
             data-ways="@Layout.HasWays" data-snap="@Num(Snap)" data-picture="@PictureBox()" data-inset="@Num(Inset * Zoom)" data-origin="@($"{Num(_left)},{Num(_top)},{Num(Zoom)}")">
-        @if (_pictured.Count > 0)
+        @if (_pictured.Count > 0 || _under.Count > 0)
         {
+            @foreach (var floor in Enumerable.Reverse(_under))
+            {
+                <MapPictures @key="floor.Pictures.Level" Under="true" Layout="Layout" Pictures="floor.Pictures" Palette="floor.Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
+            }
             <MapPictures Layout="Layout" Pictures="Pictures!" Palette="Palette" Left="_left" Top="_top" Zoom="Zoom" OnGone="OnPicturesGone" />
         }
         <svg viewBox="@Num(_left) @Num(_top) @Num(_width) @Num(_height)" class="map-svg" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -391,6 +395,13 @@
                     }
                 </MapLayer>
             }
+            @foreach (var (stair, room, style) in Stairs())
+            {
+                <button type="button" class="map-stair" style="@style" data-stair="@stair.Room" title="@Climb(stair, room)" aria-label="@Climb(stair, room)"
+                        @key="stair" @onclick="() => OnClimb.InvokeAsync(stair.To)">
+                    <MudIcon Icon="@(stair.Up ? Icons.Material.Outlined.ArrowUpward : Icons.Material.Outlined.ArrowDownward)" Size="Size.Small" />
+                </button>
+            }
             @if (!Editing && Standing() is { } standing)
             {
                 <MapMarker Marker="Layout.Map.Marker" Place="@MarkerPlace(standing)" Style="@MarkerSpot(standing)" Walks="@(!_still && _walked)" />
@@ -464,6 +475,9 @@
 
     [Parameter] public string? Selected { get; set; }
     [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    /// <summary>The reader chose a room's stairs: the room on another level that they lead to.</summary>
+    [Parameter] public EventCallback<string> OnClimb { get; set; }
 
     /// <summary>Builder mode: empty cells are buttons, and a click on a picture chooses a spot.</summary>
     [Parameter] public bool Editing { get; set; }
@@ -648,6 +662,9 @@
 
     /// <summary>The terrain types the pictures draw on the level on show.</summary>
     private IReadOnlySet<string> _pictured = new HashSet<string>();
+
+    /// <summary>The floors that show through the level's empty places, in their colours, the nearest first. Weather and creatures are drawn on the level itself alone.</summary>
+    private readonly List<(MapPicturesDto Pictures, MapPaletteDto Palette)> _under = [];
 
     /// <summary>The pictures that draw rooms and the streets between them, by column and row. A large map has them only around the view.</summary>
     private HashSet<(int X, int Y)> _town = [];
@@ -834,6 +851,9 @@
         (_places, _walls, _panes) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls, cells.Panes) : ([], [], []);
         _town = Layout.Space is null && !Layout.IsGraph && Pictures is { CellTiles: > 1 } drawnRooms && drawnRooms.Level == Level ? [.. drawnRooms.Pictures.Select(picture => (picture.X, picture.Y))] : [];
         _pictured = (_places.Count > 0 || _town.Count > 0) && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
+        _under.Clear();
+        for (var floor = Pictures is { Under: { } first } over && over.Level == Level ? first : null; floor is not null; floor = floor.Under)
+            _under.Add((floor with { Effects = null }, MapNight.Shown(floor)));
         _elsewhere = Layout.Space is not null && Cells is { } drawnCells && drawnCells.Level == Level ? drawnCells.Elsewhere : [];
         _elsewhereLine = string.Concat(Layout.Outline(_elsewhere.Select(place => (place.X, place.Y)).ToHashSet())
             .Select(side => $"M{Num(side.X1)} {Num(side.Y1)}L{Num(side.X2)} {Num(side.Y2)}"));
@@ -905,8 +925,9 @@
             // Every graph map leaves the same room, so the drawing does not shift as ways scroll in and out of view. A way's name stands beside its line, and a way to another level reaches out of its place: room for both.
             bounds = (bounds.Left - WayRoom, bounds.Top - MapLayout.Cell, bounds.Right + WayRoom, bounds.Bottom + MapLayout.Cell);
         }
-        if (_pictured.Count > 0 && Pictures is { } tiled && (tiled.Edge ?? tiled.Reach) is [var west, var north, var east, var south])
+        foreach (var tiled in _pictured.Count > 0 || _under.Count > 0 ? _under.Select(floor => floor.Pictures).Append(Pictures!) : [])
         {
+            if ((tiled.Edge ?? tiled.Reach) is not [var west, var north, var east, var south]) continue;
             // Ground past the places is part of the map to scroll over, and so are the towers and treetops that stand out past them.
             var (originX, originY, across, down) = Layout.Pictures(tiled.Size);
             bounds = (Math.Min(bounds.Left, originX + west * across), Math.Min(bounds.Top, originY + north * down),
@@ -1074,6 +1095,27 @@
 
     /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it. So is every room a tile set draws.</summary>
     private bool Pin(MapPlacement room) => InTown(room) || _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
+
+    /// <summary>
+    /// The stairs of the rooms that a tile set's picture shows, and where their buttons are: over the picture of the stairs, or in the
+    /// room's upper left corner when it has none.
+    /// </summary>
+    private IEnumerable<(MapStairDto Stair, MapPlacement To, string Style)> Stairs()
+    {
+        if (_town.Count == 0 || Pictures is not { Stairs.Count: > 0 } pictures) yield break;
+        var rooms = _rooms.ToDictionary(room => room.Room.Id);
+        var tile = Layout.TileWidth;
+        foreach (var stair in pictures.Stairs)
+        {
+            if (!rooms.TryGetValue(stair.Room, out var room) || !InTown(room) || !Layout.Rooms.TryGetValue(stair.To, out var to)) continue;
+            var (x, y) = stair is { X: { } east, Y: { } north }
+                ? ((MapLayout.Cell / 2) + east * tile, -(MapLayout.Cell / 2) - north * tile)
+                : (room.X + Inset + tile / 2 + (stair.Up ? 0 : tile), room.Y + Inset + tile / 2);
+            yield return (stair, to, BoxAt(x - tile / 2, y - tile / 2, tile, tile));
+        }
+    }
+
+    private string Climb(MapStairDto stair, MapPlacement to) => Loc[stair.Up ? "NavMapStairsUp" : "NavMapStairsDown", to.Room.Name].Value;
 
     /// <summary>
     /// A zoom keeps the middle of the view where it was: the frame scrolls by as much as the drawing grew or shrank.
