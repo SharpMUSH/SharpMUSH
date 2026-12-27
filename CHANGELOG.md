@@ -21,7 +21,7 @@ Two version numbers matter:
   building whose picture has a depth is, with no change to its tile set. Trees, people and signs stay flat pictures that
   face you, and so do hills and houses drawn at an angle. A tile set can turn this off for one picture or for all of them
   with `solid: false`. A picture uploaded in Edit map can be a flat picture, a block, a house or a shape from a depth
-  picture. See `help world own pictures`.
+  picture. See `help world picture shapes`.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
   map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
