@@ -91,12 +91,12 @@ public class WorldRoomStoreTests
 		await Assert.That(_store.StandingAt(Map, 1, 1, 0)).IsNull();
 		await Assert.That(_store.Releases().Select(release => release.Room)).IsEquivalentTo([Lent]);
 
-		await _store.DropReleaseAsync(Lent);
 		var builder = new DBRef(10);
 		var stranger = new DBRef(11);
 		var strangers = new DBRef(4403, 4000);
 		await _store.AddSpareAsync(Kept, builder, 20);
-		await _store.AddSpareAsync(Lent, builder, 10);
+		await Assert.That(await _store.FinishReleaseAsync(Lent, _store.Releases()[0].Record, builder, 10)).IsTrue();
+		await Assert.That(_store.Releases()).IsEmpty();
 		await _store.AddSpareAsync(strangers, stranger, 5);
 		await Assert.That(_store.Spares().Select(spare => spare.Room).ToList()).IsEquivalentTo([strangers, Lent, Kept]);
 		await Assert.That(_store.Spares()[0].Room).IsEqualTo(strangers);
@@ -126,14 +126,52 @@ public class WorldRoomStoreTests
 	}
 
 	[Test]
+	public async Task ARoomPlacedToStaySinceItWasListedIsNeitherGivenBackNorMadeSpare()
+	{
+		await _store.LendAsync(Map, 1, 1, 0, Lent);
+		var lent = _store.Room(Lent)!;
+		await _store.PlaceRoomAsync(Map, 1, 1, 0, Lent);
+		await Assert.That(await _store.GiveBackAsync(Lent, lent)).IsFalse();
+		await Assert.That(_store.StandingAt(Map, 1, 1, 0)).IsEqualTo(Lent);
+
+		await _store.LendAsync(Map, 2, 2, 0, Kept);
+		await Assert.That(await _store.GiveBackAsync(Kept, _store.Room(Kept)!)).IsTrue();
+		var release = _store.Release(Kept)!;
+		await _store.PlaceRoomAsync(Map, 3, 3, 0, Kept);
+		await Assert.That(await _store.FinishReleaseAsync(Kept, release, new DBRef(10), 1)).IsFalse();
+		await Assert.That(_store.Spares()).IsEmpty();
+		await Assert.That(_store.StandingAt(Map, 3, 3, 0)).IsEqualTo(Kept);
+	}
+
+	[Test]
+	public async Task ASpareLentSinceItWasListedIsNotClaimed()
+	{
+		var builder = new DBRef(10);
+		await _store.AddSpareAsync(Lent, builder, 1);
+		await _store.AddSpareAsync(Kept, builder, 2);
+		var listed = _store.Spares();
+		await Assert.That(await _store.TakeSpareAsync(builder)).IsEqualTo(Lent);
+		await _store.LendAsync(Map, 1, 1, 0, Lent);
+
+		await Assert.That(await _store.ClaimSpareAsync(Lent, listed[0].Record)).IsFalse();
+		await Assert.That(_store.StandingAt(Map, 1, 1, 0)).IsEqualTo(Lent);
+
+		await _store.UnstandAsync(Lent, release: true);
+		await _store.AddSpareAsync(Lent, builder, 3);
+		await Assert.That(await _store.ClaimSpareAsync(Lent, listed[0].Record)).IsFalse().Because("it was lent and came back");
+		await Assert.That(await _store.ClaimSpareAsync(Kept, listed[1].Record)).IsTrue();
+		await Assert.That(_store.Spares().Select(spare => spare.Room)).IsEquivalentTo([Lent]);
+	}
+
+	[Test]
 	public async Task SparesPastTheKeepOrWaitingAWeekAreDestroyedOldestFirst()
 	{
 		var week = (long)WorldRooms.SpareMaxIdle.TotalMilliseconds;
 		var spares = Enumerable.Range(0, WorldRooms.SpareKeep + 2)
 			.Select(i => (new DBRef(5000 + i, i), new WorldSpareRecord(i, week + i)))
 			.ToList();
-		await Assert.That(WorldRooms.Surplus(spares, week + 10)).IsEquivalentTo([new DBRef(5000, 0), new DBRef(5001, 1)]);
-		await Assert.That(WorldRooms.Surplus(spares[..3], 2 * week + 1)).IsEquivalentTo([new DBRef(5000, 0), new DBRef(5001, 1)]);
-		await Assert.That(WorldRooms.Surplus(spares[2..4], 2 * week + 1)).IsEmpty();
+		await Assert.That(WorldRooms.Surplus(spares, week + 10).Select(spare => spare.Room)).IsEquivalentTo([new DBRef(5000, 0), new DBRef(5001, 1)]);
+		await Assert.That(WorldRooms.Surplus(spares[..3], 2 * week + 1).Select(spare => spare.Room)).IsEquivalentTo([new DBRef(5000, 0), new DBRef(5001, 1)]);
+		await Assert.That(WorldRooms.Surplus(spares[2..4], 2 * week + 1).Select(spare => spare.Room)).IsEmpty();
 	}
 }

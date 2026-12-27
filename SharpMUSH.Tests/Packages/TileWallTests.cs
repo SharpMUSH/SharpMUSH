@@ -235,7 +235,8 @@ public class TileWallTests
 		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
 		var (x, y) = lattice.Centre(4, 2);
 
-		var gap = Enumerable.Range(0, 48).Where(down => Draw(set, rows).At(4, 4, down: down) is Rock).ToList();
+		var picture = Draw(set, rows);
+		var gap = Enumerable.Range(0, 48).Where(down => picture.At(4, 4, down: down) is Rock).ToList();
 		await Assert.That((gap[0] + gap[^1] + 1) / 2).IsBetween(31, 33).Because("the middle of the place is two places down");
 
 		// The slanted view looks down at 0.62 radians, so a wall hides this much of the floor behind it.

@@ -471,6 +471,22 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	[Arguments("mountain", TileMapFixture.Rock)]
+	[Arguments("grass", TileMapFixture.Grass)]
+	public async Task ABroadRoadThatEndsWithTheMapLiesOnTheLandBesideIt(string land, uint ground)
+	{
+		// In this set, the first dry ground is one that is not on the map.
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land")
+			.Replace("      - id: grass\n", "      - { id: beach, types: [beach], tiles: t/bridge.png }\n      - id: grass\n"));
+
+		// The middle place of the road's end, three places wide, with nothing of the map to the right of it.
+		var end = Shown(set, Draw(set, MapSpaces.Square, -8, -8, 16, 16, land: (x, y) => x > 0 ? null : y is >= -1 and <= 1 ? "road" : land), 16, 16).ToList();
+
+		await Assert.That(end).Contains(ground);
+		await Assert.That(end).DoesNotContain(TileMapFixture.Plank);
+	}
+
+	[Test]
 	public async Task ARoadRunsOnUnderAGateBetweenTwoStretchesOfIt()
 	{
 		var set = await TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land")
