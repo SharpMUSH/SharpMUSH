@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-horror
 title: Horror Tiles
-version: 1.17.0
+version: 1.18.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A moor with bare woods, graveyards and a manor, and dead land in a stormy sky, for World maps.
+description: A moor with bare woods, graveyards and a manor, a foggy town with rooms inside its buildings, and dead land in a stormy sky, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -333,6 +333,274 @@ tile_maps:
     sky:
       - { id: raven, name: Ravens, file: tiles/storm-sky/raven.png, frames: 2, speed: 2, height: 2 }
       - { id: ghost, name: Ghosts, file: tiles/storm-sky/ghost.png, frames: 2, motion: flutter, speed: 0.8, height: 1 }
+  - id: candle-lane
+    name: Candle Lane
+    scale: room
+    genres: [Horror, Gothic, Dark Fantasy, Paranormal, Mystery, Suspense, Frankenstein, Weird Fiction]
+    size: 32
+    sample:
+      - forest villa road grass apartments home graves grass
+      - forest allotment road mausoleum grass allotment grass gallows
+      - road road road road road road road road
+      - market shop road plaza fountain plaza theatre plaza
+      - plaza plaza road restaurant plaza church plaza nightclub
+      - forest water road plaza car plaza lamp plaza
+    light: { blur: 26, clouds: 14, mist: 10 }
+    ground:
+      - { id: water, types: [water, sea, ocean, river, lake, stream, pond], category: water, tiles: tiles/candle-lane/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/candle-lane/deep.png, foam: tiles/candle-lane/foam.png }
+      - { id: sand, types: [beach, sand, shore, desert, dunes], category: ground, tiles: tiles/candle-lane/sand.png, texture: true, bank: tiles/candle-lane/bank-sand.png, scatter: [ { file: tiles/candle-lane/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/candle-lane/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, pasture], category: ground, tiles: tiles/candle-lane/grass.png, texture: true, bank: tiles/candle-lane/bank.png, rim: tiles/candle-lane/rim-grass.png, scatter: [ { file: tiles/candle-lane/tufts.png, variants: 4, count: 2, chance: 0.4 }, { file: tiles/candle-lane/blooms.png, variants: 9, kinds: 3, count: 5, clump: { size: 3, chance: 0.16 } }, { file: tiles/candle-lane/blooms.png, variants: 9, kinds: 3, count: 2, chance: 0.06 }, { file: tiles/candle-lane/caps.png, variants: 6, kinds: 2, count: 6, chance: 0.012, spread: 90, ring: true } ], cover: [ { file: tiles/candle-lane/trees.png, depth: tiles/candle-lane/trees-depth.png, category: plants, tags: [trees], variants: 8, kinds: 4, frames: 4, chance: 0.16, shadow: cast, clump: { size: 5, chance: 0.1 }, stray: 5 }, { file: tiles/candle-lane/bush.png, depth: tiles/candle-lane/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.04, shadow: cast, stray: 7 }, { file: tiles/candle-lane/bush.png, depth: tiles/candle-lane/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.4, shadow: cast, clump: { size: 4, chance: 0.12 }, stray: 5 }, { file: tiles/candle-lane/boulders.png, depth: tiles/candle-lane/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 6 } ] }
+      - { id: meadow, types: [meadow, garden, flowers, flowerbed], category: plants, tags: [flowers], tiles: tiles/candle-lane/meadow.png, texture: true, bank: tiles/candle-lane/bank.png, rim: tiles/candle-lane/rim-grass.png, scatter: [ { file: tiles/candle-lane/blooms.png, variants: 9, kinds: 3, count: 7, clump: { size: 2, chance: 0.7 } }, { file: tiles/candle-lane/tufts.png, variants: 4, count: 2, chance: 0.4 } ] }
+      - { id: soil, types: [farmland, farm, crops], category: plants, tags: [farm, crops], tiles: tiles/candle-lane/soil.png, texture: true, straight: true, bank: tiles/candle-lane/bank.png, cover: [ { file: tiles/candle-lane/crops.png, depth: tiles/candle-lane/crops-depth.png, variants: 4 } ] }
+      - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/candle-lane/hills.png, depth: tiles/candle-lane/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/candle-lane/forest.png, texture: true, bank: tiles/candle-lane/bank.png, rim: tiles/candle-lane/rim-forest.png, scatter: [ { file: tiles/candle-lane/caps.png, variants: 6, kinds: 2, count: 3, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 60 }, { file: tiles/candle-lane/caps.png, variants: 6, kinds: 2, count: 6, chance: 0.04, spread: 90, ring: true } ], cover: [ { file: tiles/candle-lane/trees.png, depth: tiles/candle-lane/trees-depth.png, category: plants, tags: [trees], variants: 8, kinds: 4, frames: 4, chance: 0.9, shadow: cast, between: true, stray: 3 }, { file: tiles/candle-lane/undergrowth.png, depth: tiles/candle-lane/undergrowth-depth.png, category: plants, variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
+      - { id: rock, types: [mountain, mountains, peak, rock, stone, cliff], category: rocks, tags: [stone], tiles: tiles/candle-lane/rock.png, texture: true, bank: tiles/candle-lane/cliff.png, cliff: tiles/candle-lane/cliff.png, scatter: [ { file: tiles/candle-lane/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/candle-lane/peaks.png, depth: tiles/candle-lane/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/candle-lane/crags.png, depth: tiles/candle-lane/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: bushes, types: [bushes, shrubs, undergrowth, hedge], category: plants, on: grass, cover: [ { file: tiles/candle-lane/bush.png, depth: tiles/candle-lane/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.6, shadow: cast, stray: 13 }, { file: tiles/candle-lane/bush.png, depth: tiles/candle-lane/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.5, shadow: cast, stray: 15 } ] }
+      - { id: paving, types: [city, square, courtyard, plaza, paving, floor], category: ground, tags: [paved], tiles: tiles/candle-lane/paving.png, texture: true, straight: true, bank: tiles/candle-lane/quay.png, rim: tiles/candle-lane/kerb.png, worn: true, overlay: [ { tiles: tiles/candle-lane/paving-moss.png, size: 2, chance: 0.1 }, { tiles: tiles/candle-lane/paving-grass.png, size: 1, chance: 0.9, edge: 1 } ] }
+      - id: raised
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/candle-lane/cottage-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/cottage-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/candle-lane/cottage-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/cottage-roof.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/cottage-ridge.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/cottage-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[2, -46], [-4, -46]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/candle-lane/cottage-behind.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/cottage-back.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/dark-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/dark-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/candle-lane/dark-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/dark-roof.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+      - id: raised1
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/candle-lane/dark-ridge.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/dark-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[2, -46], [-4, -46]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/candle-lane/dark-behind.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/dark-back.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/brick-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/brick-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/candle-lane/brick-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/brick-roof.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/brick-ridge.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/brick-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[2, -46], [-4, -46]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/candle-lane/brick-behind.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/brick-back.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+      - id: raised2
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/candle-lane/shops-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/shops-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/candle-lane/shops-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/shops-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/shops-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/shops-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/public-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/public-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/candle-lane/public-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/public-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/public-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/public-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - id: raised3
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/candle-lane/works-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/works-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/candle-lane/works-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/candle-lane/works-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/candle-lane/works-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[-4, -34], [4, -34]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/candle-lane/works-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - { id: home, types: [home, house, houses, cottage, residential, town, village, suburb, suburbs, building], category: homes, tags: [village], on: paving, cover: [ { file: tiles/candle-lane/home.png, variants: 5, roof: 1.5, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: villa, types: [villa, estate, mansion, haunted-house], category: homes, tags: [village, wealth], on: paving, cover: [ { file: tiles/candle-lane/villa.png, depth: tiles/candle-lane/villa-depth.png, solid: false, shadow: cast, light: [[-40, -52, 44], [6, -16, 50]] } ] }
+      - { id: flats, types: [apartments, tenement, dormitory, tower-block, insula], category: homes, tags: [city], on: paving, cover: [ { file: tiles/candle-lane/flats.png, depth: tiles/candle-lane/flats-depth.png, variants: 2, solid: false, shadow: cast, light: [[0, -8, 56], [0, -44, 44]] } ] }
+      - { id: inn, types: [inn, hotel, motel, hostel], category: buildings, tags: [beds, trade], on: paving, cover: [ { file: tiles/candle-lane/inn.png, roof: 1.5, shadow: cast, light: [[0, -20, 60]] } ] }
+      - { id: shop, types: [shop, shops, store, bakery, boutique, mall, supermarket], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/candle-lane/shop.png, variants: 3, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: diner, types: [restaurant, diner, cafe, canteen, food-court], category: buildings, tags: [food, trade], on: paving, cover: [ { file: tiles/candle-lane/diner.png, depth: tiles/candle-lane/diner-depth.png, solid: false, shadow: cast, light: [[-28, -20, 60], [34, -14, 40]], smoke: { at: [[-34, -88]], colour: "#b4b0bc", strength: 44, size: 0.7, rise: 1.6 } } ] }
+      - { id: club, types: [nightclub, bar, pub, tavern, club, casino], category: buildings, tags: [food, music], on: paving, cover: [ { file: tiles/candle-lane/club.png, roof: 1.5, shadow: cast, light: [[0, -34, 64]] } ] }
+      - { id: clinic, types: [hospital, clinic, healer, infirmary, surgery], category: buildings, tags: [health], on: paving, cover: [ { file: tiles/candle-lane/clinic.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: precinct, types: [police, sheriff, guard], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/candle-lane/precinct.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: firehouse, types: [fire-station, firehouse], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/candle-lane/firehouse.png, depth: tiles/candle-lane/firehouse-depth.png, solid: false, shadow: cast, light: [[-6, -12, 50]] } ] }
+      - { id: academy, types: [school, academy, university, college, kindergarten], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/candle-lane/academy.png, depth: tiles/candle-lane/academy-depth.png, solid: false, shadow: cast, light: [[0, -16, 60]] } ] }
+      - { id: hall, types: [hall, town-hall, city-hall, government, courthouse, court, palace, manor], category: buildings, tags: [law, city], on: paving, cover: [ { file: tiles/candle-lane/hall.png, depth: tiles/candle-lane/hall-depth.png, solid: false, shadow: cast, light: [[0, -16, 64], [0, -72, 44]] } ] }
+      - { id: library, types: [library, archive, museum, gallery], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/candle-lane/library.png, depth: tiles/candle-lane/library-depth.png, solid: false, shadow: cast, light: [[0, -16, 64], [0, -46, 56]] } ] }
+      - { id: theatre, types: [theatre, theater, cinema, playhouse, stage], category: buildings, tags: [music], on: paving, cover: [ { file: tiles/candle-lane/theatre.png, depth: tiles/candle-lane/theatre-depth.png, solid: false, shadow: cast, light: [[0, -14, 70]] } ] }
+      - { id: station, types: [station, bus-station, train-station, depot, terminal, airport], category: buildings, tags: [transport], on: paving, cover: [ { file: tiles/candle-lane/station.png, depth: tiles/candle-lane/station-depth.png, solid: false, shadow: cast, light: [[8, -20, 60]] } ] }
+      - { id: factory, types: [factory, warehouse, industry, industrial, plant, works, mill], category: buildings, tags: [work], on: paving, cover: [ { file: tiles/candle-lane/factory.png, depth: tiles/candle-lane/factory-depth.png, solid: false, shadow: cast, light: [[4, -14, 50]], smoke: { at: [[-34, -116]], colour: "#8c8894", strength: 60, size: 1.1, rise: 1.9 } } ] }
+      - { id: garage, types: [garage, smithy, workshop, mechanic, forge, gas-station], category: buildings, tags: [work, vehicles], on: paving, cover: [ { file: tiles/candle-lane/garage.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: barracks, types: [barracks, garrison, armory, armoury, bunker, castle, fort, fortress], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/candle-lane/barracks.png, depth: tiles/candle-lane/barracks-depth.png, solid: false, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: prison, types: [prison, jail, cells, asylum], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/candle-lane/prison.png, depth: tiles/candle-lane/prison-depth.png, solid: false, shadow: cast, light: [[0, -16, 44]] } ] }
+      - { id: laboratory, types: [laboratory, lab, observatory, antenna], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/candle-lane/laboratory.png, depth: tiles/candle-lane/laboratory-depth.png, solid: false, shadow: cast, light: [[-18, -26, 56], [-18, -98, 60]] } ] }
+      - { id: farm-yard, types: [stable, stables, barn, farmhouse, ranch, greenhouse, nursery, florist], category: buildings, tags: [animals, farm], on: paving, cover: [ { file: tiles/candle-lane/farm-yard.png, depth: tiles/candle-lane/farm-yard-depth.png, solid: false, shadow: cast, light: [[0, -20, 50]] } ] }
+      - { id: temple, types: [temple, church, chapel, shrine, cathedral, mosque, synagogue], category: buildings, tags: [sacred], on: paving, cover: [ { file: tiles/candle-lane/temple.png, depth: tiles/candle-lane/temple-depth.png, solid: false, shadow: cast, light: [[-20, -14, 56], [24, -20, 50], [-20, -58, 44]] } ] }
+      - { id: tower, types: [tower, water-tower, spire, lighthouse, radio], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/candle-lane/tower.png, depth: tiles/candle-lane/tower-depth.png, solid: false, shadow: cast, light: [[0, -104, 60]] } ] }
+      - { id: arena, types: [arena, stadium, sports, circus, carnival, fairground], category: buildings, tags: [games], on: paving, cover: [ { file: tiles/candle-lane/arena.png, depth: tiles/candle-lane/arena-depth.png, solid: false, shadow: cast, light: [[0, -12, 76]] } ] }
+      - { id: baths, types: [baths, bathhouse, gym, spa, swimming-pool], category: buildings, tags: [water, health], on: paving, cover: [ { file: tiles/candle-lane/baths.png, depth: tiles/candle-lane/baths-depth.png, solid: false, shadow: cast, light: [[0, -14, 60]], smoke: { at: [[0, -86]], colour: "#d8dcdc", strength: 40, size: 1, rise: 1.8 } } ] }
+      - { id: cars, types: [car, cars, vehicle, taxi, wreck, cart, wagon, hearse, parking, parking-lot, car-park], category: vehicles, tags: [street], on: paving, cover: [ { file: tiles/candle-lane/cars.png, depth: tiles/candle-lane/cars-depth.png, variants: 5, shadow: cast, stray: 2 } ] }
+      - { id: yard, types: [street-furniture], category: objects, tags: [street], on: paving, cover: [ { file: tiles/candle-lane/props.png, depth: tiles/candle-lane/props-depth.png, variants: 10, chance: 1, stray: 3, shadow: cast } ] }
+      - { id: patch, types: [allotment, back-garden, backyard, kitchen-garden], category: plants, tags: [flowers], on: grass, cover: [ { file: tiles/candle-lane/patch.png, depth: tiles/candle-lane/patch-depth.png, variants: 4, chance: 1, shadow: cast } ] }
+      - { id: playground, types: [playground, play-park, camp], category: objects, tags: [games], on: grass, cover: [ { file: tiles/candle-lane/playground.png, depth: tiles/candle-lane/playground-depth.png, solid: false, shadow: cast } ] }
+      - { id: graves, types: [graveyard, cemetery, graves], category: monuments, tags: [stone, sacred], on: grass, cover: [ { file: tiles/candle-lane/graves.png, depth: tiles/candle-lane/graves-depth.png, variants: 3, solid: false, shadow: cast } ] }
+      - { id: vault, types: [tomb, mausoleum, crypt], category: monuments, tags: [stone, sacred], on: grass, cover: [ { file: tiles/candle-lane/vault.png, depth: tiles/candle-lane/vault-depth.png, solid: false, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: market, types: [market, bazaar, farmers-market, fair], category: buildings, tags: [trade, food], on: paving, cover: [ { file: tiles/candle-lane/market.png, depth: tiles/candle-lane/market-depth.png, variants: 3, solid: false, shadow: cast, light: [[0, -18, 48]] } ] }
+      - { id: fountain, types: [fountain, well], category: monuments, tags: [water, stone], on: paving, cover: [ { file: tiles/candle-lane/fountain.png, depth: tiles/candle-lane/fountain-depth.png, frames: 4, solid: false, shadow: cast } ] }
+      - { id: monument, types: [monument, memorial, triumphal-arch, statue, gate], category: monuments, tags: [stone], on: paving, cover: [ { file: tiles/candle-lane/monument.png, depth: tiles/candle-lane/monument-depth.png, solid: false, shadow: cast } ] }
+      - { id: gallows, types: [gallows, scaffold], category: monuments, tags: [law, danger], on: paving, cover: [ { file: tiles/candle-lane/gallows.png, depth: tiles/candle-lane/gallows-depth.png, solid: false, shadow: cast } ] }
+      - { id: lamps, types: [lamp, lantern, streetlight, street-lamp, torch], category: objects, tags: [street, light], on: paving, cover: [ { file: tiles/candle-lane/lamp.png, depth: tiles/candle-lane/lamp-depth.png, shadow: cast, light: [[0, -44, 76]], flame: { colour: "#ffd088", strength: 22, flicker: 5 } } ] }
+      - { id: street-trees, types: [street-tree, arcade-of-trees], category: plants, tags: [trees, street], on: paving, cover: [ { file: tiles/candle-lane/street-tree.png, depth: tiles/candle-lane/street-tree-depth.png, variants: 3, frames: 4, shadow: cast, stray: 2 } ] }
+      - { id: dock, types: [harbour, harbor, port, dock, docks, pier, marina], category: buildings, tags: [water, transport], on: water, cover: [ { file: tiles/candle-lane/dock.png, depth: tiles/candle-lane/dock-depth.png, solid: false, light: [[-24, -24, 40]] } ] }
+      - { id: boats, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/candle-lane/boat.png, depth: tiles/candle-lane/boat-depth.png, shadow: cast, solid: false } ] }
+      - { id: ruins, types: [ruins, ruin, rubble], category: monuments, tags: [stone, danger], on: grass, cover: [ { file: tiles/candle-lane/ruins.png, depth: tiles/candle-lane/ruins-depth.png, variants: 3, stray: 4, solid: false, shadow: cast } ] }
+      - { id: cave, types: [cave, cavern, tunnel, mine, underground, catacomb, sewer, dungeon, subway], category: rocks, tags: [stone, danger], on: grass, cover: [ { file: tiles/candle-lane/cave.png, depth: tiles/candle-lane/cave-depth.png, solid: false, shadow: cast, light: [[0, -16, 44]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/candle-lane/steps-up.png, depth: tiles/candle-lane/steps-up-depth.png, shadow: cast } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/candle-lane/steps-down.png, depth: tiles/candle-lane/steps-down-depth.png, shadow: cast } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/candle-lane/town-wall.png
+          depth: tiles/candle-lane/town-wall-depth.png
+          tower: { file: tiles/candle-lane/town-wall-tower.png, depth: tiles/candle-lane/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/candle-lane/town-wall-gate.png, depth: tiles/candle-lane/town-wall-gate-depth.png }
+          hex: { file: tiles/candle-lane/town-wall-hex.png, depth: tiles/candle-lane/town-wall-hex-depth.png }
+          pointy: { file: tiles/candle-lane/town-wall-pointy.png, depth: tiles/candle-lane/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/candle-lane/town-wall-diagonal.png, depth: tiles/candle-lane/town-wall-diagonal-depth.png }
+          water: { file: tiles/candle-lane/town-wall-water.png, depth: tiles/candle-lane/town-wall-water-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+    ways:
+      - { id: road, types: [road, street, path, trail], joins: [paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/road.png, rim: tiles/candle-lane/road-rim.png, width: 20, wide: true, turn: true }
+      - { id: road-span, types: [road, street, path, trail], over: [water], joins: [road, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/road-span.png, rim: tiles/candle-lane/road-span-rim.png, width: 20, wide: true, turn: true }
+      - { id: alley, types: [alley], joins: [road, road-span, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/alley.png, rim: tiles/candle-lane/alley-rim.png, width: 10, wide: true, turn: true }
+      - { id: alley-span, types: [alley], over: [water], joins: [road, road-span, alley, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/alley-span.png, rim: tiles/candle-lane/alley-span-rim.png, width: 10, wide: true, turn: true }
+      - { id: avenue, types: [avenue, boulevard], joins: [road, road-span, alley, alley-span, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/avenue.png, rim: tiles/candle-lane/avenue-rim.png, width: 28, wide: true, turn: true }
+      - { id: avenue-span, types: [avenue, boulevard], over: [water], joins: [road, road-span, alley, alley-span, avenue, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/avenue-span.png, rim: tiles/candle-lane/avenue-span-rim.png, width: 28, wide: true, turn: true }
+      - { id: bridge, types: [bridge], on: water, joins: [road, road-span, alley, alley-span, avenue, avenue-span, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows, cars, dock, steps-up, steps-down, cave], tiles: tiles/candle-lane/bridge.png, rim: tiles/candle-lane/bridge-rim.png, width: 20, wide: true, turn: true }
+    rooms:
+      wall: town-wall
+      layout: streets
+      room: plaza
+      inside: candle-lane-rooms
+      stairs_up: steps-up
+      stairs_down: steps-down
+      building:
+        - { front: cottage-front, door: cottage-door, window: cottage-window, roof: cottage-roof, ridge: cottage-ridge, chimney: cottage-chimney, behind: cottage-behind, back: cottage-back }
+        - { front: dark-front, door: dark-door, window: dark-window, roof: dark-roof, ridge: dark-ridge, chimney: dark-chimney, behind: dark-behind, back: dark-back }
+        - { types: [apartments, tenement, dormitory, inn, hotel, hostel], front: brick-front, door: brick-door, window: brick-window, roof: brick-roof, ridge: brick-ridge, chimney: brick-chimney, behind: brick-behind, back: brick-back }
+        - { types: [shop, market, restaurant, nightclub, bar, bakery], flat: true, front: shops-front, door: shops-door, window: shops-window, roof: shops-roof, chimney: shops-chimney, back: shops-back }
+        - { types: [hospital, school, police, office, library, hall, museum, laboratory, station, temple, theatre, bathhouse, court, palace], flat: true, front: public-front, door: public-door, window: public-window, roof: public-roof, chimney: public-chimney, back: public-back }
+        - { types: [smithy, garage, factory, warehouse, prison, stable, fire-station, barracks], flat: true, front: works-front, door: works-door, window: works-window, roof: works-roof, chimney: works-chimney, back: works-back }
+      exit: road
+      around: [grass, forest]
+      merge: [temple, library, hall, hospital, school, market, stadium, forest, water, farm]
+      buildings: [home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, vault, market, fountain, monument, gallows]
+      land: [hills]
+      houses: [props, street-tree, cars, patch, props]
+      gardens: [patch]
+      corners: [lamp]
+      afloat: [boat]
+    palettes:
+      - { id: night, name: Night, colours: tiles/candle-lane/windows.png, night: true, light: { glow: 60, mist: 10, blur: 35 } }
+      - { id: thick-fog, name: Thick fog, grade: { saturation: -46, brightness: 8, shadows: "#5c6470", highlights: "#dce0e0", strength: 54 }, light: { mist: 46, blur: 34 } }
+      - { id: blood-moon, name: Blood moon, grade: { hue: -6, saturation: 8, brightness: -16, shadows: "#2c0c1c", highlights: "#f08c70", strength: 58 }, light: { mist: 16, blur: 34 } }
+      - { id: old-plate, name: Old photograph, grade: { saturation: -88, shadows: "#34241c", highlights: "#f0e0c0", strength: 62 } }
+    sky:
+      - { id: raven, name: Ravens, file: tiles/candle-lane/raven.png, frames: 2, speed: 2, height: 3 }
+      - { id: bat, name: Bats, file: tiles/candle-lane/bat.png, frames: 2, motion: flutter, speed: 1.6, height: 3 }
+  - id: candle-lane-rooms
+    name: Candle Lane Rooms
+    scale: room
+    genres: [Horror, Gothic, Dark Fantasy, Paranormal, Mystery, Suspense, Frankenstein, Weird Fiction]
+    size: 32
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall home home wall kitchen kitchen wall library library wall
+      - wall home home hall kitchen kitchen hall library library wall
+      - wall wall hall hall hall hall hall hall wall wall
+      - wall laboratory laboratory hall crypt crypt hall theatre theatre wall
+      - wall laboratory laboratory wall crypt crypt wall theatre theatre wall
+      - garden garden garden garden garden garden garden garden garden garden
+    light: { glow: 62, blur: 30 }
+    beyond: "#1c1824"
+    ground:
+      - { id: lawn, types: [garden, grass, field, park, outside, plains, meadow], category: ground, tiles: tiles/candle-lane-rooms/lawn.png, texture: true, bank: tiles/candle-lane-rooms/bank.png, scatter: [ { file: tiles/candle-lane-rooms/tufts.png, variants: 4, count: 3, chance: 0.3 }, { file: tiles/candle-lane-rooms/blooms.png, variants: 6, kinds: 2, count: 4, clump: { size: 3, chance: 0.2 } } ], cover: [ { file: tiles/candle-lane-rooms/trees.png, depth: tiles/candle-lane-rooms/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 2, frames: 4, chance: 0.06, shadow: cast, stray: 5 }, { file: tiles/candle-lane-rooms/bush.png, depth: tiles/candle-lane-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 0.12, shadow: cast, stray: 6 } ] }
+      - { id: flowers, types: [flowers, flowerbed, farmland, farm], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/candle-lane-rooms/bush.png, depth: tiles/candle-lane-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 1, shadow: cast, stray: 3 } ] }
+      - { id: forest, types: [forest, wood, woods, trees], category: plants, tags: [trees], on: lawn, cover: [ { file: tiles/candle-lane-rooms/trees.png, depth: tiles/candle-lane-rooms/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 2, frames: 4, chance: 0.9, shadow: cast, stray: 4 } ] }
+      - { id: pond, types: [water, pond, river, lake, sea], category: water, tiles: tiles/candle-lane-rooms/pond.png, texture: true, frames: 4, liquid: true, diagonal: true, foam: tiles/candle-lane-rooms/foam.png }
+      - { id: floor, types: [hall, hallway, corridor, passage, room, inside, floor, side-door, lobby, foyer, gallery-hall, atrium, city, plaza], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-floor.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-floor.png, cover: [ { file: tiles/candle-lane-rooms/hall-pieces.png, depth: tiles/candle-lane-rooms/hall-pieces-depth.png, variants: 4, category: furniture, chance: 0.07, shadow: cast } ] }
+      - { id: paper, types: [patterned-carpet], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-paper.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-paper.png }
+      - { id: check, types: [checkered-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-check.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-check.png }
+      - { id: rug, types: [blue-carpet], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-rug.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-rug.png }
+      - { id: stone, types: [stone-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-stone.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-stone.png }
+      - { id: dark, types: [dark-boards], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-dark.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-dark.png }
+      - { id: tiles, types: [tiled-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-tiles.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-tiles.png }
+      - { id: brick, types: [brick-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-brick.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-brick.png }
+      - { id: earth, types: [earth-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-earth.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-earth.png }
+      - { id: red, types: [red-carpet], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-red.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-red.png }
+      - { id: straw, types: [straw-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-straw.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-straw.png }
+      - { id: grave, types: [grave-slabs], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-grave.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-grave.png }
+      - { id: sand, types: [sand-floor], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-sand.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-sand.png }
+      - { id: green, types: [green-carpet], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/floor-green.png, texture: true, straight: true, rim: tiles/candle-lane-rooms/skirt-green.png }
+      - { id: living, types: [home, house, houses, cottage, living-room, lounge, parlour, common-room, town, village, residential, apartments, tenement, dormitory, suburb, building, fireplace, hearth, villa], category: furniture, tags: [seats], on: paper, cover: [ { file: tiles/candle-lane-rooms/living.png, depth: tiles/candle-lane-rooms/living-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: kitchen, types: [kitchen, pantry, scullery, canteen-kitchen], category: furniture, tags: [food], on: check, cover: [ { file: tiles/candle-lane-rooms/kitchen.png, depth: tiles/candle-lane-rooms/kitchen-depth.png, variants: 4, shadow: cast, light: [[0, -10, 50]] } ] }
+      - { id: laundry, types: [laundry, laundromat, utility-room], category: furniture, tags: [water], on: brick, cover: [ { file: tiles/candle-lane-rooms/laundry.png, depth: tiles/candle-lane-rooms/laundry-depth.png, variants: 3, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: bedroom, types: [bedroom, quarters, guest-room, inn, hotel, motel, hostel, suite], category: furniture, tags: [beds], on: rug, cover: [ { file: tiles/candle-lane-rooms/bedroom.png, depth: tiles/candle-lane-rooms/bedroom-depth.png, variants: 5, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: bath, types: [bathroom, bath, baths, washroom, restroom, toilet, bathhouse, spa, swimming-pool], category: furniture, tags: [water], on: tiles, cover: [ { file: tiles/candle-lane-rooms/bath.png, depth: tiles/candle-lane-rooms/bath-depth.png, variants: 5, shadow: cast, light: [[0, -12, 40]] } ] }
+      - { id: diner, types: [restaurant, diner, cafe, canteen, dining, dining-room, food-court, bakery], category: furniture, tags: [food, seats], on: paper, cover: [ { file: tiles/candle-lane-rooms/diner.png, depth: tiles/candle-lane-rooms/diner-depth.png, variants: 5, shadow: cast, light: [[0, -14, 54]] } ] }
+      - { id: club, types: [nightclub, bar, pub, tavern, club, casino, disco, taproom], category: furniture, tags: [food, music], on: dark, cover: [ { file: tiles/candle-lane-rooms/club.png, depth: tiles/candle-lane-rooms/club-depth.png, variants: 5, shadow: cast, light: [[0, -14, 60]] } ] }
+      - { id: arcade, types: [arcade, game-room, playroom, playground], category: furniture, tags: [games], on: green, cover: [ { file: tiles/candle-lane-rooms/arcade.png, depth: tiles/candle-lane-rooms/arcade-depth.png, variants: 4, shadow: cast, light: [[0, -18, 46]] } ] }
+      - { id: shop, types: [shop, shops, store, stores, market, trade, boutique, mall, supermarket, florist], category: furniture, tags: [trade, storage], on: dark, cover: [ { file: tiles/candle-lane-rooms/shop.png, depth: tiles/candle-lane-rooms/shop-depth.png, variants: 5, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: office, types: [office, offices, skyscraper, high-rise, bank, reception, headquarters], category: furniture, tags: [work], on: green, cover: [ { file: tiles/candle-lane-rooms/office.png, depth: tiles/candle-lane-rooms/office-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: ward, types: [hospital, clinic, healer, infirmary, surgery, sickroom, morgue, asylum], category: furniture, tags: [health, beds], on: tiles, cover: [ { file: tiles/candle-lane-rooms/ward.png, depth: tiles/candle-lane-rooms/ward-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: classroom, types: [school, classroom, academy, university, college, kindergarten], category: furniture, tags: [learning, seats], on: dark, cover: [ { file: tiles/candle-lane-rooms/classroom.png, depth: tiles/candle-lane-rooms/classroom-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: library, types: [library, archive, study, records, bookshop], category: furniture, tags: [learning, storage], on: rug, cover: [ { file: tiles/candle-lane-rooms/library.png, depth: tiles/candle-lane-rooms/library-depth.png, variants: 6, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: museum, types: [museum, gallery], category: furniture, tags: [learning], on: red, cover: [ { file: tiles/candle-lane-rooms/museum.png, depth: tiles/candle-lane-rooms/museum-depth.png, variants: 4, shadow: cast, light: [[0, -16, 46]] } ] }
+      - { id: laboratory, types: [laboratory, lab, observatory, antenna, server-room, power-plant], category: furniture, tags: [learning, work], on: stone, cover: [ { file: tiles/candle-lane-rooms/laboratory.png, depth: tiles/candle-lane-rooms/laboratory-depth.png, variants: 5, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: police, types: [police, sheriff, guard, guardroom, garrison], category: furniture, tags: [law], on: dark, cover: [ { file: tiles/candle-lane-rooms/police.png, depth: tiles/candle-lane-rooms/police-depth.png, variants: 4, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: firehouse, types: [fire-station, firehouse], category: furniture, tags: [law], on: brick, cover: [ { file: tiles/candle-lane-rooms/firehouse.png, depth: tiles/candle-lane-rooms/firehouse-depth.png, variants: 4, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: cells, types: [prison, jail, cell, cells, brig, dungeon, castle, fort, fortress], category: furniture, tags: [law], on: stone, cover: [ { file: tiles/candle-lane-rooms/cells.png, depth: tiles/candle-lane-rooms/cells-depth.png, variants: 5, shadow: cast, light: [[0, -14, 30]] } ] }
+      - { id: barracks, types: [barracks, armory, armoury, bunker, tower, spire], category: furniture, tags: [military, beds], on: stone, cover: [ { file: tiles/candle-lane-rooms/barracks.png, depth: tiles/candle-lane-rooms/barracks-depth.png, variants: 5, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: garage, types: [garage, smithy, forge, workshop, mechanic, mine, gas-station, scrapyard], category: furniture, tags: [work, vehicles], on: brick, cover: [ { file: tiles/candle-lane-rooms/garage.png, depth: tiles/candle-lane-rooms/garage-depth.png, variants: 4, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: factory, types: [factory, industry, industrial, plant, works, mill], category: furniture, tags: [work], on: brick, cover: [ { file: tiles/candle-lane-rooms/factory.png, depth: tiles/candle-lane-rooms/factory-depth.png, variants: 4, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: storage, types: [warehouse, storage, storeroom, cellar, basement, vault, dock, port, harbour, harbor], category: furniture, tags: [storage], on: stone, cover: [ { file: tiles/candle-lane-rooms/storage.png, depth: tiles/candle-lane-rooms/storage-depth.png, variants: 4, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: attic, types: [attic, loft, haunted-room], category: furniture, tags: [storage, danger], on: dark, cover: [ { file: tiles/candle-lane-rooms/attic.png, depth: tiles/candle-lane-rooms/attic-depth.png, variants: 4, shadow: cast, light: [[0, -14, 26]] } ] }
+      - { id: gym, types: [arena, stadium, sports, gym, dojo, court, circus, carnival], category: furniture, tags: [games], on: sand, cover: [ { file: tiles/candle-lane-rooms/gym.png, depth: tiles/candle-lane-rooms/gym-depth.png, variants: 4, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: theatre, types: [theatre, theater, cinema, playhouse, stage, auditorium], category: furniture, tags: [music, seats], on: red, cover: [ { file: tiles/candle-lane-rooms/theatre.png, depth: tiles/candle-lane-rooms/theatre-depth.png, variants: 5, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: chapel, types: [temple, church, shrine, chapel, cathedral, mosque, synagogue], category: furniture, tags: [sacred], on: grave, cover: [ { file: tiles/candle-lane-rooms/chapel.png, depth: tiles/candle-lane-rooms/chapel-depth.png, variants: 6, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: crypt, types: [crypt, tomb, mausoleum, catacomb, ossuary], category: furniture, tags: [sacred, danger], on: grave, cover: [ { file: tiles/candle-lane-rooms/crypt.png, depth: tiles/candle-lane-rooms/crypt-depth.png, variants: 5, shadow: cast, light: [[0, -14, 34]] } ] }
+      - { id: ritual, types: [ritual-chamber, ritual-room, seance, sanctum, witch, coven], category: furniture, tags: [sacred, danger], on: stone, cover: [ { file: tiles/candle-lane-rooms/ritual.png, depth: tiles/candle-lane-rooms/ritual-depth.png, variants: 4, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: station, types: [station, bus-station, train-station, depot, terminal, airport, waiting-room, checkpoint], category: furniture, tags: [transport, seats], on: check, cover: [ { file: tiles/candle-lane-rooms/station.png, depth: tiles/candle-lane-rooms/station-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: hall-of-state, types: [town-hall, city-hall, government, courthouse, court-room, palace, manor, throne, throne-room, great-hall, senate], category: furniture, tags: [law, seats], on: red, cover: [ { file: tiles/candle-lane-rooms/hall-of-state.png, depth: tiles/candle-lane-rooms/hall-of-state-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: barn, types: [stable, stables, barn, farmhouse, ranch, greenhouse, nursery], category: furniture, tags: [animals, farm], on: straw, cover: [ { file: tiles/candle-lane-rooms/barn.png, depth: tiles/candle-lane-rooms/barn-depth.png, variants: 5, shadow: cast, light: [[0, -14, 36]] } ] }
+      - { id: steps, types: [stairs, staircase, stairway, stairs-up, upstairs], category: furniture, tags: [entrance], on: floor, cover: [ { file: tiles/candle-lane-rooms/steps.png, depth: tiles/candle-lane-rooms/steps-depth.png, shadow: cast } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [indoors, entrance], on: floor, cover: [ { file: tiles/candle-lane-rooms/steps-down.png, depth: tiles/candle-lane-rooms/steps-down-depth.png, shadow: cast } ] }
+      - { id: door, types: [door, doorway], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/candle-lane-rooms/door.png, depth: tiles/candle-lane-rooms/door-depth.png } ] }
+      - { id: front-door, types: [front-door, entrance, porch, gate], category: objects, tags: [entrance], on: lawn, cover: [ { file: tiles/candle-lane-rooms/front-door.png, light: [[0, -14, 40]] } ] }
+      - { id: window, types: [window], category: objects, tags: [indoors], on: floor, cover: [ { file: tiles/candle-lane-rooms/window.png, variants: 2, light: [[0, -6, 34]] } ] }
+      - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/candle-lane-rooms/wall.png, texture: true, straight: true, bank: tiles/candle-lane-rooms/face.png, cliff: tiles/candle-lane-rooms/face.png, rim: tiles/candle-lane-rooms/wall-rim.png }
+    ways:
+      - { id: path, types: [path, road, trail, street], joins: [front-door, floor], tiles: tiles/candle-lane-rooms/path.png, rim: tiles/candle-lane-rooms/path-rim.png, width: 14, wide: true }
+    rooms:
+      layout: indoors
+      room: hall
+      exit: hallway
+      around: [wall, garden]
+      stairs_up: steps
+      stairs_down: steps-down
+      merge: [hall, corridor, home, kitchen, bedroom, bath, restaurant, nightclub, shop, office, hospital, school, library, museum, laboratory, police, prison, barracks, garage, factory, storage, gym, theatre, temple, crypt, attic, station, stable, garden, forest, water, flowers]
+      door: door
+      wall_width: 10
+      front_door: front-door
+      windows: [window]
+    palettes:
+      - { id: night, name: Evening, colours: tiles/candle-lane-rooms/windows.png, night: true, light: { glow: 60, blur: 25 } }
+    sky:
+      - { id: mote, name: Dust in the light, file: tiles/candle-lane-rooms/mote.png, variants: 3, motion: flutter, speed: 0.15, height: 0.6 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:

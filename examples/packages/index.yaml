@@ -744,8 +744,8 @@ packages:
   - path: tiles-horror/
     name: Horror Tiles
     package: tiles-horror
-    version: 1.17.0
-    description: A moor with bare woods, graveyards and a manor, and dead land in a stormy sky, for World maps.
+    version: 1.18.0
+    description: A moor with bare woods, graveyards and a manor, a foggy town with rooms inside its buildings, and dead land in a stormy sky, for World maps.
   - path: tiles-historical/
     name: Historical Tiles
     package: tiles-historical
