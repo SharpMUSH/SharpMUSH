@@ -1,4 +1,9 @@
+using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using SharpMUSH.Implementation.Services;
+using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
@@ -105,6 +110,120 @@ public class WorldRoomIntegrationTests
 		await God($"@tel {heronRef}=#0", heron);
 		await God("@world/sweep", "Took back");
 		await Assert.That(await Eval($"name({room})")).IsEqualTo("Spare room");
+	}
+
+	[Test]
+	public async Task ASpareLentWhileASweepDestroysOthersIsKept()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Heath");
+		await God($"@create {map}", map);
+		var mapRef = await Eval($"num({map})");
+		await God($"@world/create {mapRef}", map);
+		await God($"@world/paint {mapRef}/0,0:2,2=hill", "places");
+		await Eval($"worldroom({mapRef},0,0)[worldroom({mapRef},0,1)]");
+		await God("@world/sweep", "Took back");
+
+		// Every spare has waited long enough to be destroyed, and a place is lent one while the first is.
+		var destruction = Substitute.For<IObjectDestructionService>();
+		var destroyed = new List<string>();
+		string? lent = null;
+		destruction.FreeObjectAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<CancellationToken>())
+			.Returns(call => FreeAsync(call.ArgAt<IMUSHCodeParser>(0), call.ArgAt<AnySharpObject>(1)));
+		await SweepAsync(destruction, DateTimeOffset.UtcNow.AddDays(8));
+
+		await Assert.That(lent).StartsWith("#");
+		await Assert.That(destroyed).IsNotEmpty().Because("the other spares are destroyed as usual");
+		await Assert.That(destroyed).DoesNotContain(lent!);
+		await Assert.That(await Eval($"type({destroyed[0]})")).IsNotEqualTo("ROOM");
+		await Assert.That(await Eval($"name({lent})/[worldplace({lent})]/[worldcell({mapRef},2,2,,room)]"))
+			.IsEqualTo($"hill (2,2,0)/2,2,0/{lent}");
+
+		var walker = await TestIsolationHelpers.CreateTestPlayerAsync(WebAppFactoryArg.Services,
+			WebAppFactoryArg.Services.GetRequiredService<IMediator>(), "Walker");
+		await God($"@tel #{walker.Number}={lent}", "");
+		await Assert.That(await Eval($"loc(#{walker.Number})")).IsEqualTo(lent!);
+		await God($"@tel #{walker.Number}=#0", "");
+		await Assert.That(await Eval($"loc(#{walker.Number})")).IsEqualTo("#0");
+
+		async ValueTask<bool> FreeAsync(IMUSHCodeParser parser, AnySharpObject room)
+		{
+			lent ??= await Eval($"worldroom({mapRef},2,2)");
+			destroyed.Add($"#{room.Object().DBRef.Number}");
+			return await WebAppFactoryArg.Services.GetRequiredService<IObjectDestructionService>().FreeObjectAsync(parser, room);
+		}
+	}
+
+	[Test]
+	public async Task ARoomLentWhileTwoSweepsAreAskedForStaysWhereItIsLent()
+	{
+		var map = TestIsolationHelpers.GenerateUniqueName("Downs");
+		await God($"@create {map}", map);
+		var mapRef = await Eval($"num({map})");
+		await God($"@world/create {mapRef}", map);
+		await God($"@world/paint {mapRef}/0,0:2,2=hill", "places");
+
+		// With no other spares left, the places below can be lent only the two rooms given back here, or new ones.
+		await God("@world/sweep", "Took back");
+		await SweepAsync(WebAppFactoryArg.Services.GetRequiredService<IObjectDestructionService>(), DateTimeOffset.UtcNow.AddDays(8));
+		await Eval($"worldroom({mapRef},0,0)[worldroom({mapRef},0,1)]");
+
+		// While the first sweep tidies the first room, a second is asked for and two places are lent rooms.
+		var sweeps = 0;
+		var tidying = false;
+		var time = Substitute.For<TimeProvider>();
+		time.GetUtcNow().Returns(_ =>
+		{
+			sweeps++;
+			return DateTimeOffset.UtcNow;
+		});
+		Task? second = null;
+		string[] lent = [];
+		Func<TimeSpan?, Task> sweep = null!;
+		var cleanup = Substitute.For<IFreedObjectCleanup>();
+		cleanup.ObjectsFreedAsync(Arg.Any<IReadOnlyCollection<DBRef>>(), Arg.Any<CancellationToken>()).Returns(_ => new ValueTask(TidyingAsync()));
+		sweep = Sweeper(time, (IEnumerable<IFreedObjectCleanup>)[cleanup]);
+		await sweep(TimeSpan.Zero);
+		await second!;
+
+		await Assert.That(lent.Length).IsEqualTo(2);
+		await Assert.That(await Eval($"name({lent[0]})/[name({lent[1]})]")).IsEqualTo("hill (2,2,0)/hill (2,1,0)");
+		await Assert.That(lent).DoesNotContain(await Eval($"worldroom({mapRef},2,0)")).Because("a room on one place is not lent to another");
+		await Assert.That(await Eval($"worldcell({mapRef},2,2,,room)/[worldcell({mapRef},2,1,,room)]")).IsEqualTo($"{lent[0]}/{lent[1]}");
+
+		async Task TidyingAsync()
+		{
+			if (tidying) return;
+			tidying = true;
+			var before = sweeps;
+			second = sweep(null);
+			// A sweep reads the time as it begins, so this one has begun beside the first; one that waits its turn has not.
+			if (sweeps > before) await second;
+			lent = [await Eval($"worldroom({mapRef},2,2)"), await Eval($"worldroom({mapRef},2,1)")];
+		}
+	}
+
+	/// <summary>Sweeps at <paramref name="now"/>, giving back every empty room, and destroys through <paramref name="destruction"/>.</summary>
+	private async Task SweepAsync(IObjectDestructionService destruction, DateTimeOffset now)
+	{
+		var time = Substitute.For<TimeProvider>();
+		time.GetUtcNow().Returns(now);
+		await Sweeper(destruction, time)(TimeSpan.Zero);
+	}
+
+	/// <summary>
+	/// Runs sweeps with <paramref name="services"/> in place of the server's own, each given how long a room must have
+	/// been empty. The plugin is loaded at runtime, so its types are reached by name; each server in a test run loads
+	/// its own copy, and this takes the copy of the server under test.
+	/// </summary>
+	private Func<TimeSpan?, Task> Sweeper(params object[] services)
+	{
+		var type = WebAppFactoryArg.Services.GetRequiredService<PluginCatalog>().Plugins
+			.Select(plugin => plugin.GetType().Assembly)
+			.First(assembly => assembly.GetName().Name == "SharpMUSH.Plugins.World")
+			.GetType("SharpMUSH.Plugins.World.Common.WorldRooms", throwOnError: true)!;
+		var rooms = ActivatorUtilities.CreateInstance(WebAppFactoryArg.Services, type, services);
+		return grace => ((ValueTask<(int Returned, int Destroyed)>)type.GetMethod("SweepAsync")!
+			.Invoke(rooms, [Parser, grace, CancellationToken.None])!).AsTask();
 	}
 
 	[Test]
