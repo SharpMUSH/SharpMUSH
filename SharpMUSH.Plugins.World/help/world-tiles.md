@@ -89,7 +89,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 - `tiles-scifi`: `star-map`, `from-orbit`, `station`, `frontier`, `neon-city`, `neon-row`, `neon-row-rooms`, `cloud-colony`
 - `tiles-horror`: `gothic`, `storm-sky`
 - `tiles-historical`: `middle-sea`, `steamworks`, `front-line`, `air-age`
-- `tiles-adventure`: `lost-jungle`, `wasteland`, `sky-isles`
+- `tiles-adventure`: `lost-jungle`, `wasteland`, `tin-town`, `tin-town-rooms`, `sky-isles`
 
 `skylands`, `skyline`, `cloud-colony`, `storm-sky`, `air-age` and `sky-isles` are for a map in the sky. In those sets `sky` is open air and `cloud` is a bank of cloud. Any land you paint over them hangs in the air, and a `road` across the air is a bridge.
 
@@ -371,7 +371,7 @@ The Forge/MAP`TILE - Set.
 
 ## Buildings with roofs
 
-`tiles-fantasy/oak-and-thatch`, `tiles-modern/main-street` and `tiles-scifi/neon-row` put roofs on the rooms indoors, so streets and the insides of houses are on one map. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
+`tiles-fantasy/oak-and-thatch`, `tiles-modern/main-street`, `tiles-scifi/neon-row` and `tiles-adventure/tin-town` put roofs on the rooms indoors, so streets and the insides of houses are on one map. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
 
 ```sharp
 > &MAP`TILES Bellhaven=tiles-fantasy/oak-and-thatch
