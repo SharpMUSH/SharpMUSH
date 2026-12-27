@@ -75,6 +75,8 @@ Two version numbers matter:
   slot `engine/map-effect` puts effects on every map, for each player. A plugin draws with a script of its own through
   `engine/map-effect-kind`. Map settings offers all of them, and a map can leave a package's effects out. See
   `help world tile effects packages`.
+- Long Highway, a new tile set in Modern Tiles, draws a present-day country at Overworld scale: cities, suburbs, highways,
+  railways, farms, airports, power stations, mountains and desert. See `help world tile list`.
 - Twenty-four tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon,
   Blossom, Far Shores, Skylands), Modern (City, Manor House, Skyline), Science Fiction (Star Map, Station, Frontier, Neon
   City, Cloud Colony), Horror (Gothic, Storm Sky), Historical (Middle Sea, Steamworks, Front Line, Air Age) and Adventure
@@ -202,7 +204,7 @@ Two version numbers matter:
 - Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road crosses it.
   `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the type `gatehouse`
   puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
-  Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
+  Long Highway, Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
   and `help world tile gatehouse`.
 - Town walls can run diagonally, with gates and towers, and water goes through them by a water gate. On a map of rooms the wall
   follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and

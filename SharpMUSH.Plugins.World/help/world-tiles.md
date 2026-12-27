@@ -82,7 +82,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 ## Sets that come with the map
 
 - `tiles-fantasy`: `overworld`, `land` (smooth), `walled-city` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`, `oak-and-thatch`, `oak-and-thatch-rooms`
-- `tiles-modern`: `city`, `manor-house`, `skyline`
+- `tiles-modern`: `long-highway`, `city`, `manor-house`, `skyline`
 - `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`, `cloud-colony`
 - `tiles-horror`: `gothic`, `storm-sky`
 - `tiles-historical`: `middle-sea`, `steamworks`, `front-line`, `air-age`
@@ -214,7 +214,7 @@ A gate is at most two places wide. A wider road leaves a gap in the wall. A road
 
 The wall can also run diagonally and open for a river: see [world tile wall shapes].
 
-All the sets for land and towns in [world tile list] draw such walls, except `skyline` and `oak-and-thatch`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
+All the sets for land and towns in [world tile list] draw such walls, except `long-highway`, `skyline` and `oak-and-thatch`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
 
 On a map of rooms, see [world tile gatehouse].
 
