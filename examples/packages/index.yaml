@@ -734,8 +734,8 @@ packages:
   - path: tiles-modern/
     name: Modern Tiles
     package: tiles-modern
-    version: 1.14.0
-    description: A present-day city, the rooms of a great house and skyscraper roofs above the clouds, for World maps.
+    version: 1.15.0
+    description: A present-day country, a city, the rooms of a great house and skyscraper roofs above the clouds, for World maps.
   - path: tiles-scifi/
     name: Science Fiction Tiles
     package: tiles-scifi
