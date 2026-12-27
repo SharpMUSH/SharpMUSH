@@ -11683,7 +11683,7 @@
     <value>房间与可见性</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>绘制地形</value>
+    <value>绘制</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>从 x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>地图上的其他房间没有通往它们的出口，因为没有城门紧邻您可以更改的陆地房间。</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>绘制内容</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>地形</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>高度</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>图片</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>装饰</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>更改地面的高度，再选下面的工具，然后在地图上拖动。地形保持不变。</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>更改方式</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>设定高度</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>升高</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>降低</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>使用地形类型的高度</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>高度</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>级数</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>选择图片，再选下面的工具，然后在地图上拖动。每个地点得到一张图片，并取代原有的图片。</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>选择图片</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>移除图片</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>得到图片的地点</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>每个地点</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>约一半</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>约四分之一</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>约十分之一</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>图块集会在某些地形上绘制树木、石头和其他东西。选择是否绘制它们，再选下面的工具，然后在地图上拖动。</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>只绘制地面</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>绘制装饰</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>此区域太大。一次最多绘制 {0} 个地点。</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>升高或降低需要知道每个地点当前的高度。请移动或缩放地图，直到能看到整个区域。</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>在地点 {0} 只绘制地面</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>在地点 {0} 绘制装饰</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>在 {0} 个地点只绘制地面</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>在 {0} 个地点绘制装饰</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>更改 {0} 个地点的装饰</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>在 {0} 个地点放置{1}</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>移除 {0} 个地点上的物件</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>更改 {0} 个地点上的物件</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>在 {0} 个地点下方铺设{1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>让 {0} 个地点使用周围的地面</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>更改 {0} 个地点下方的地面</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>将 {0} 个地点的地面高度设为 {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>让 {0} 个地点使用其地形的高度</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>更改 {0} 个地点的地面高度</value>
   </data>
 </root>

@@ -11683,7 +11683,7 @@
     <value>Szoba és láthatóság</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Terep festése</value>
+    <value>Festés</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>x-től</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>A térkép többi szobájából nem vezet hozzájuk kijárat, mert egyik kapu sincs olyan szárazföldi szoba mellett, amelyet módosíthat.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>Mit fest</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Terep</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Magasság</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Képek</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Díszítés</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Módosítsa a talaj magasságát, majd válasszon lent egy eszközt, és húzza az egeret a térképen. A terep nem változik.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Módosítás</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Magasság megadása</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Emelés</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Süllyesztés</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>A tereptípus magasságának használata</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Magasság</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Szintek</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Válasszon képet, majd lent egy eszközt, és húzza az egeret a térképen. Minden hely egy képet kap, amely a mostani helyére kerül.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Kép kiválasztása</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Képek eltávolítása</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>A képet megkapó helyek</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Minden hely</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Körülbelül a fele</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Körülbelül a negyede</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Körülbelül minden tizedik</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>A csempekészlet egyes terepekre fákat, köveket és más dolgokat rajzol. Válassza ki, hogy megjelenjenek-e, majd lent egy eszközt, és húzza az egeret a térképen.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Csak a talaj rajzolása</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>A díszítés rajzolása</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Ez a terület túl nagy. Egyszerre legfeljebb {0} helyet fessen.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>Az emeléshez vagy süllyesztéshez minden hely jelenlegi magassága kell. Mozgassa vagy nagyítsa a térképet, amíg a teljes terület látszik.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Csak a talaj rajzolása a(z) {0} helyen</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>A díszítés rajzolása a(z) {0} helyen</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Csak a talaj rajzolása {0} helyen</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>A díszítés rajzolása {0} helyen</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>{0} hely díszítésének módosítása</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>{1} {0} helyre</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Tárgyak levétele {0} helyről</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Tárgyak módosítása {0} helyen</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>{1} {0} hely alá</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>{0} hely a környező talajt kapja</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Talaj módosítása {0} hely alatt</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>{0} hely talajmagasságának beállítása erre: {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>{0} hely a terepe magasságát kapja</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>{0} hely talajmagasságának módosítása</value>
   </data>
 </root>

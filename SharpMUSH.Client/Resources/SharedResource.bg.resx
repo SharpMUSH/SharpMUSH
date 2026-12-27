@@ -11683,7 +11683,7 @@
     <value>Стая и видимост</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Оцветяване на терен</value>
+    <value>Оцветяване</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>От x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>Никой изход от другите стаи на картата не води до тях, защото никоя порта не е до стая на сушата, която може да променяте.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>Какво да се оцвети</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Терен</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Височина</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Картинки</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Украса</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Променете височината на земята, после изберете инструмент отдолу и плъзнете по картата. Теренът остава същият.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Промяна</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Задаване на височината</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Повдигане</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Снижаване</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>Използване на височината на типа терен</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Височина</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Нива</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Изберете картинка, после инструмент отдолу и плъзнете по картата. Всяко място получава една картинка, която заменя сегашната.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Избор на картинка</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Премахване на картинки</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>Места, които получават картинката</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Всяко място</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Около половината</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Около една четвърт</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Около едно от десет</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>Наборът плочки рисува дървета, камъни и други неща върху някои терени. Изберете дали да се рисуват, после инструмент отдолу и плъзнете по картата.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Рисуване само на земята</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>Рисуване на украсата</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Тази област е твърде голяма. Оцветявайте най-много {0} места наведнъж.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>За повдигане или снижаване е нужна сегашната височина на всяко място. Преместете или мащабирайте картата, докато се вижда цялата област.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Рисуване само на земята на място {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>Рисуване на украсата на място {0}</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Рисуване само на земята на {0} места</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>Рисуване на украсата на {0} места</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>Промяна на украсата на {0} места</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>Поставяне на {1} на {0} места</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Махане на обектите от {0} места</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Промяна на обектите на {0} места</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>Поставяне на {1} под {0} места</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>Даване на {0} места на земята наоколо</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Промяна на земята под {0} места</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>Задаване на височината на земята на {0} места на {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>Даване на {0} места на височината на терена им</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>Промяна на височината на земята на {0} места</value>
   </data>
 </root>

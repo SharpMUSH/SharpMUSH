@@ -11683,7 +11683,7 @@
     <value>Cameră și vizibilitate</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Pictează terenul</value>
+    <value>Pictează</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>De la x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>Nicio ieșire din celelalte camere ale hărții nu duce la ele, pentru că nicio poartă nu este lângă o cameră de pe uscat pe care o puteți modifica.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>Ce se pictează</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Înălțime</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Imagini</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Decor</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Schimbați înălțimea solului, apoi alegeți o unealtă de mai jos și trageți pe hartă. Terenul rămâne același.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Schimbare</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Stabilește înălțimea</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Ridică</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Coboară</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>Folosește înălțimea tipului de teren</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Înălțime</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Niveluri</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Alegeți o imagine, apoi o unealtă de mai jos și trageți pe hartă. Fiecare loc primește o imagine, care o înlocuiește pe cea existentă.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Alege o imagine</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Elimină imaginile</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>Locuri care primesc imaginea</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Fiecare loc</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Cam jumătate</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Cam un sfert</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Cam unul din zece</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>Setul de dale desenează copaci, pietre și alte lucruri pe unele terenuri. Alegeți dacă se desenează, apoi o unealtă de mai jos și trageți pe hartă.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Desenează doar solul</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>Desenează decorul</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Zona este prea mare. Numărul maxim de locuri pictate odată: {0}.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>Pentru a ridica sau a coborî este nevoie de înălțimea actuală a fiecărui loc. Mutați sau măriți harta până se vede toată zona.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Desenează doar solul pe locul {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>Desenează decorul pe locul {0}</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Desenează doar solul (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>Desenează decorul (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>Schimbă decorul (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>Pune {1} (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Ia obiectele (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Schimbă obiectele (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>Pune {1} dedesubt (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>Dă locurilor solul din jur (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Schimbă solul de dedesubt (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>Setează înălțimea solului la {1} (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>Dă locurilor înălțimea terenului lor (locuri: {0})</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>Schimbă înălțimea solului (locuri: {0})</value>
   </data>
 </root>

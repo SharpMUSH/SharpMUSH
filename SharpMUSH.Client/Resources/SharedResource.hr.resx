@@ -11683,7 +11683,7 @@
     <value>Soba i vidljivost</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Oboji teren</value>
+    <value>Bojenje</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>Od x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>Nijedan izlaz iz drugih soba karte ne vodi do njih jer nijedna vrata nisu uz sobu na kopnu koju smijete mijenjati.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>Što obojiti</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Teren</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Visina</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Slike</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Ukrasi</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Promijenite visinu tla, zatim odaberite alat ispod i povucite po karti. Teren ostaje isti.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Promjena</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Postavi visinu</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Povisi</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Snizi</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>Koristi visinu vrste terena</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Visina</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Razine</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Odaberite sliku, zatim alat ispod i povucite po karti. Svako mjesto dobiva jednu sliku, koja zamjenjuje postojeću.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Odaberi sliku</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Ukloni slike</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>Mjesta koja dobivaju sliku</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Svako mjesto</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Otprilike polovica</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Otprilike četvrtina</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Otprilike jedno od deset</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>Skup pločica na nekim terenima crta drveće, kamenje i druge stvari. Odaberite hoće li se crtati, zatim alat ispod i povucite po karti.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Crtaj samo tlo</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>Crtaj ukrase</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Ovo je područje preveliko. Najveći broj mjesta koja možete obojiti odjednom: {0}.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>Za povisivanje ili snižavanje potrebna je sadašnja visina svakog mjesta. Pomaknite ili zumirajte kartu dok se ne vidi cijelo područje.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Crtaj samo tlo na mjestu {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>Crtaj ukrase na mjestu {0}</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Crtaj samo tlo (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>Crtaj ukrase (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>Promijeni ukrase (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>Stavi {1} na mjesta: {0}</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Ukloni predmete s mjesta (ukupno: {0})</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Promijeni predmete (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>Stavi {1} ispod mjesta (ukupno: {0})</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>Daj mjestima okolno tlo (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Promijeni tlo (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>Postavi visinu tla na {1} (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>Daj mjestima visinu njihova terena (mjesta: {0})</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>Promijeni visinu tla (mjesta: {0})</value>
   </data>
 </root>

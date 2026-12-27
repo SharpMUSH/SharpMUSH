@@ -11683,7 +11683,7 @@
     <value>Rom og synlighet</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Mal terreng</value>
+    <value>Mal</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>Fra x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>Ingen utgang fører til dem fra kartets andre rom, fordi ingen port ligger ved siden av et rom på land som du kan endre.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>Hva som skal males</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Terreng</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Høyde</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Pynt</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Endre hvor høy bakken er, velg så et verktøy nedenfor, og dra på kartet. Terrenget forblir det samme.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Endring</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Sett høyden</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Hev</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Senk</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>Bruk terrengtypens høyde</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Høyde</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Nivåer</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Velg et bilde, så et verktøy nedenfor, og dra på kartet. Hvert sted får ett bilde, som erstatter det som er der.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Velg et bilde</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Fjern bilder</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>Steder som får bildet</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Alle steder</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Omtrent halvparten</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Omtrent en fjerdedel</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Omtrent ett av ti</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>Flissettet tegner trær, steiner og andre ting på noe terreng. Velg om de skal tegnes, så et verktøy nedenfor, og dra på kartet.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Tegn bare bakken</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>Tegn pynten</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Dette området er for stort. Mal høyst {0} steder om gangen.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>For å heve eller senke må den nåværende høyden på hvert sted være kjent. Flytt eller zoom kartet til hele området er synlig.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Tegn bare bakken på sted {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>Tegn pynten på sted {0}</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Tegn bare bakken på {0} steder</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>Tegn pynten på {0} steder</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>Endre pynten på {0} steder</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>Sett {1} på {0} steder</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Fjern gjenstandene fra {0} steder</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Endre gjenstandene på {0} steder</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>Legg {1} under {0} steder</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>Gi {0} steder samme bakke som rundt dem</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Endre bakken under {0} steder</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>Sett bakkens høyde på {0} steder til {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>Gi {0} steder høyden til terrenget sitt</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>Endre bakkens høyde på {0} steder</value>
   </data>
 </root>
