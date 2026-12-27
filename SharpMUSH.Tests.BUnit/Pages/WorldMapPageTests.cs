@@ -1772,7 +1772,7 @@ public class WorldMapPageTests : TrackingBunitContext
 	[Test]
 	public async Task TileSetsAreListedByTheirScale()
 	{
-		_api.TileSets = [WorldMapApiHandler.Overworld with { Scale = "overworld" }, WorldMapApiHandler.Overworld with { Key = "land/house", Name = "House", Scale = "room", Indoors = true }];
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Scale = "overworld" }, WorldMapApiHandler.Overworld with { Key = "land/house", Name = "House", Scale = "room", Rooms = true, Layout = TileLayouts.Indoors }];
 		var cut = await EditTownAsync();
 		await PressAsync(cut, "NavMapEdit");
 		await TabAsync(cut, "Map");

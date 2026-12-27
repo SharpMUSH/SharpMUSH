@@ -309,14 +309,14 @@ public sealed partial class TileSet
 
 		public TileSet Build()
 		{
-			foreach (var file in spec.Files)
+			foreach (var file in spec.Files.Where(file => !file.Unknown))
 			{
 				if (file.Content is null) Problems.Add($"{file.File} has not been read.");
 				else if (codec.Read(file.Content) is TilePicture picture) _pictures[file.File] = picture;
 				else Problems.Add($"{file.File} is not a picture that can be read.");
 			}
 
-			var set = new TileSet(spec, VersionOf(spec), _side);
+			var set = new TileSet(spec with { Files = [] }, VersionOf(spec), _side);
 			var layers = new List<Layer>();
 			var layerOf = new Dictionary<string, int>(StringComparer.Ordinal);
 			foreach (var ground in spec.Grounds.Where(ground => ground.IsLand))

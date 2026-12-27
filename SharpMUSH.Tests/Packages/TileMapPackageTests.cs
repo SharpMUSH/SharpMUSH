@@ -1,4 +1,5 @@
 using Mediator;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SharpMUSH.Implementation.Handlers.Database;
 using SharpMUSH.Implementation.Services;
@@ -365,6 +366,31 @@ public class TileMapPackageTests
 		await Assert.That(error.Value).Contains("land: t/rock.png is not in the package.");
 	}
 
+	[Test]
+	public async Task PicturesForANewerServerLeaveRoomForTheOnesTheNextSetNeeds()
+	{
+		static byte[] Large(byte[] picture) => [.. picture, .. new byte[PackageThemeFiles.MaxTileBytes - picture.Length]];
+
+		var manifest = Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest;
+		var set = manifest.PackagedTileMaps.Single();
+		var picture = Pictures()["t/rock.png"];
+		var needed = Enumerable.Range(0, 4).Select(i => $"t/needed-{i}.png").ToList();
+		var newer = Enumerable.Range(0, 6).Select(i => $"t/newer-{i}.png").ToList();
+		var files = needed.Concat(newer).ToDictionary(file => file, _ => Large(picture));
+
+		var loaded = (await PackageThemeFiles.LoadAsync(manifest with
+		{
+			TileMaps =
+			[
+				set with { Id = "first", Files = [.. newer.Select(file => new PackageTileFile(file) { Unknown = true })] },
+				set with { Id = "second", Files = [.. needed.Select(file => new PackageTileFile(file))] },
+			],
+		}, new Files(files))).Expect<PackageManifest>();
+
+		await Assert.That(loaded.PackagedTileMaps[1].Files.Select(file => file.File).ToArray()).IsEquivalentTo(needed.ToArray());
+		await Assert.That(loaded.PackagedTileMaps[0].Files.Count).IsEqualTo(4);
+	}
+
 	// ── Installing ──────────────────────────────────────────────────────────
 
 	private sealed class World
@@ -397,16 +423,37 @@ public class TileMapPackageTests
 					new Dictionary<string, string>(), []), fileSource: new Files(pictures ?? Pictures()));
 	}
 
-	/// <summary>A service whose record is stored as JSON, as the database stores it.</summary>
-	internal static TileMapService TileMapsInMemory(IWikiAssetService? assets = null)
+	/// <summary>A service over a store in memory, which keeps what it is given as the database does.</summary>
+	internal static TileMapService TileMapsInMemory(IWikiAssetService? assets = null, TileSetsInMemory? store = null)
 	{
-		var stored = JsonSerializer.Serialize(new TileMapsData());
+		store ??= new();
 		var mediator = Substitute.For<IMediator>();
-		mediator.Send(Arg.Any<GetTileMapsQuery>(), Arg.Any<CancellationToken>())
-			.Returns(_ => ValueTask.FromResult(JsonSerializer.Deserialize<TileMapsData>(stored)!));
-		mediator.When(m => m.Send(Arg.Any<SetTileMapsCommand>(), Arg.Any<CancellationToken>()))
-			.Do(call => stored = JsonSerializer.Serialize(call.Arg<SetTileMapsCommand>().Data));
-		return new TileMapService(mediator, new TilePictureCodec(), assets ?? Substitute.For<IWikiAssetService>());
+		mediator.Send(Arg.Any<GetTileSetsQuery>(), Arg.Any<CancellationToken>()).Returns(_ => store.GetTileSetsAsync());
+		mediator.Send(Arg.Any<GetTilePicturesQuery>(), Arg.Any<CancellationToken>()).Returns(call => store.GetTilePicturesAsync(call.Arg<GetTilePicturesQuery>().Hashes));
+		mediator.When(m => m.Send(Arg.Any<ReplaceTileSetsCommand>(), Arg.Any<CancellationToken>())).Do(call =>
+			store.Replace(call.Arg<ReplaceTileSetsCommand>()));
+		return new TileMapService(mediator, new TilePictureCodec(), assets ?? Substitute.For<IWikiAssetService>(), NullLogger<TileMapService>.Instance);
+	}
+
+	internal sealed class TileSetsInMemory
+	{
+		public List<StoredTileSet> Sets { get; private set; } = [];
+		public Dictionary<string, byte[]> Pictures { get; } = [];
+
+		public ValueTask<IReadOnlyList<StoredTileSet>> GetTileSetsAsync() => ValueTask.FromResult<IReadOnlyList<StoredTileSet>>(Sets);
+
+		public ValueTask<IReadOnlyDictionary<string, byte[]>> GetTilePicturesAsync(IReadOnlyCollection<string> hashes) =>
+			ValueTask.FromResult<IReadOnlyDictionary<string, byte[]>>(Pictures.Where(picture => hashes.Contains(picture.Key)).ToDictionary());
+
+		public void Replace(ReplaceTileSetsCommand command)
+		{
+			foreach (var (hash, bytes) in command.Pictures) Pictures[hash] = bytes;
+			Sets =
+			[
+				.. Sets.Select(set => set.Package != command.Package ? set : command.Sets.FirstOrDefault(other => other.Id == set.Id)).OfType<StoredTileSet>(),
+				.. command.Sets.Where(set => Sets.All(other => other.Key != set.Key)),
+			];
+		}
 	}
 
 	[Test]

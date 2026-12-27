@@ -200,6 +200,10 @@ public static class Tables
 	public static readonly TableDef Layout = TableDef.Node("layout");
 	/// <summary>The forms the game has shown, by id: <c>form()</c> and <c>formtrigger()</c>. See <c>LightningDatabase.Forms.cs</c>.</summary>
 	public static readonly RecordTable<FormRecord> Form = TableDef.Node("form").Holding(Codec.Types.FormRecord);
+	/// <summary>The installed tile sets, by package + 0x00 + set id. See <c>LightningDatabase.TileSets.cs</c>.</summary>
+	public static readonly RecordTable<TileSetRecord> TileSet = TableDef.Node("tile.set").Holding(Codec.Types.TileSetRecord);
+	/// <summary>The pictures of the installed tile sets: the SHA-256 of a picture, in hex → its bytes.</summary>
+	public static readonly TableDef TilePicture = TableDef.Node("tile.picture");
 
 	/// <summary>The portal navigation layout: one row, <c>main</c>. See <c>LightningDatabase.NavLayout.cs</c>.</summary>
 	public static readonly RecordTable<NavLayout> NavLayout = TableDef.Node("nav.layout").Holding(Codec.Types.NavLayout);

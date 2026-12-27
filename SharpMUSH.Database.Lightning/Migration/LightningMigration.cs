@@ -57,6 +57,7 @@ public partial class LightningDatabase
 		CoreMigration.FormatOnly(4, FormMigrationId),
 		CoreMigration.FormatOnly(5, IdSetMigrationId),
 		CoreMigration.FormatOnly(5, RoleLimitMigrationId),
+		CoreMigration.InOneWriteJob(5, TileSetMigrationId, (_, tx) => RemoveTileSetDocument(tx)),
 	];
 
 	/// <summary>The world format this server writes and the newest it opens: the last core migration's.</summary>

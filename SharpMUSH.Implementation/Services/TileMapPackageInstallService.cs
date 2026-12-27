@@ -153,10 +153,8 @@ public sealed class TileMapPackageInstallService(
 
 		// Read everything the compensation needs before the first write, so a failed read leaves nothing changed.
 		var previousDependencies = await registry.GetPackageDependenciesAsync(manifest.Name);
-		var previous = stored.Sets.Where(set => set.Package == manifest.Name).ToList();
-		var credits = PackageCredits.Of(manifest);
-		if (await tiles.ReplacePackageSetsAsync(manifest.Name,
-			[.. manifest.PackagedTileMaps.Select(set => new StoredTileMap { Package = manifest.Name, Set = set, Credits = credits })]) is Error<string> refused)
+		var previous = await tiles.BeforeAsync(manifest.Name);
+		if (await tiles.ReplacePackageSetsAsync(manifest.Name, manifest.PackagedTileMaps, PackageCredits.Of(manifest), manifest.Format) is Error<string> refused)
 		{
 			return new Error<string>($"Plan is blocked: {refused.Value}");
 		}
@@ -190,7 +188,7 @@ public sealed class TileMapPackageInstallService(
 
 	/// <summary>Puts back the install row, the dependencies and the sets that came before, each tried whatever the others do.</summary>
 	private async Task<List<Exception>> UndoApplyAsync(string packageId, InstalledPackageRecord? installed,
-		IReadOnlyList<PackageDependencyRecord> previousDependencies, IReadOnlyList<StoredTileMap> previous)
+		IReadOnlyList<PackageDependencyRecord> previousDependencies, TileSetsBefore previous)
 	{
 		var failures = new List<Exception>();
 		foreach (var step in new Func<Task>[]
@@ -203,7 +201,7 @@ public sealed class TileMapPackageInstallService(
 			async () => await registry.SetPackageDependenciesAsync(packageId, previousDependencies),
 			async () =>
 			{
-				if (await tiles.ReplacePackageSetsAsync(packageId, previous) is Error<string> error)
+				if (await tiles.PutBackAsync(packageId, previous) is Error<string> error)
 					throw new InvalidOperationException($"The previous tile sets could not be put back: {error.Value}");
 			},
 		})
@@ -273,7 +271,7 @@ public sealed class TileMapPackageInstallService(
 				$"Cannot uninstall '{packageId}': {string.Join(", ", dependents.Select(d => d.PackageId))} depend(s) on it. Uninstall them first or force-remove.");
 		}
 
-		var previous = (await tiles.GetStoredAsync()).Sets.Where(set => set.Package == packageId).ToList();
+		var previous = await tiles.BeforeAsync(packageId);
 		if (await tiles.ReplacePackageSetsAsync(packageId, []) is Error<string> error)
 		{
 			return new Error<string>($"Cannot uninstall '{packageId}': {error.Value}");
@@ -285,7 +283,7 @@ public sealed class TileMapPackageInstallService(
 		}
 		catch
 		{
-			await tiles.ReplacePackageSetsAsync(packageId, previous);
+			await tiles.PutBackAsync(packageId, previous);
 			throw;
 		}
 

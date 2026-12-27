@@ -11,6 +11,7 @@ namespace SharpMUSH.Database.Lightning.Store;
 [JsonSerializable(typeof(ObjectRecord))]
 [JsonSerializable(typeof(RecoverRecord))]
 [JsonSerializable(typeof(FormRecord))]
+[JsonSerializable(typeof(TileSetRecord))]
 [JsonSerializable(typeof(ObjectHeaderRecord))]
 [JsonSerializable(typeof(LockRecord))]
 [JsonSerializable(typeof(AttrMetaRecord))]

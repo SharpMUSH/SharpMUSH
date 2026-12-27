@@ -140,6 +140,38 @@ public partial class PackageManifestService
 		return sets;
 	}
 
+	/// <summary>
+	/// The set that <paramref name="source"/> describes (<see cref="PackageTileMapSpec.Source"/>), read as this server reads a manifest,
+	/// or every mistake this server finds in it.
+	/// </summary>
+	public static Result<PackageTileMapSpec> ReadTileMap(string source)
+	{
+		if (Read(JsonNode.Parse(source)) is not Dictionary<object, object> entry) return new Error<string>("It is not a tile set.");
+		var issues = new List<PackageManifestIssue>();
+		var set = new TileMapReader(issues).Read(Normalize(entry), "set");
+		var errors = issues.Where(issue => issue.Severity == PackageManifestIssueSeverity.Error).Select(issue => $"{issue.Path}: {issue.Message}").ToList();
+		return errors.Count > 0 ? new Error<string>(string.Join(' ', errors)) : set;
+
+		// As the manifest's YAML is read: every value is text.
+		static object? Read(JsonNode? node) => node switch
+		{
+			JsonObject map => map.ToDictionary(pair => (object)pair.Key, pair => Read(pair.Value)!),
+			JsonArray list => list.Select(item => Read(item)!).ToList(),
+			_ => node?.GetValue<string>(),
+		};
+	}
+
+	/// <summary>A part of a manifest as JSON, for <see cref="ReadTileMap"/>.</summary>
+	private static JsonNode Written(object? node) => node switch
+	{
+		Dictionary<string, object?> map => new JsonObject(map.Select(pair => KeyValuePair.Create(pair.Key, Item(pair.Value)))),
+		Dictionary<object, object> map => new JsonObject(map.Select(pair => KeyValuePair.Create(pair.Key.ToString() ?? "", Item(pair.Value)))),
+		List<object> list => new JsonArray([.. list.Select(Item)]),
+		_ => JsonValue.Create(node?.ToString() ?? "")!,
+	};
+
+	private static JsonNode? Item(object? node) => node is null ? null : Written(node);
+
 	/// <summary>Reads one tile set, noting each picture it names and every mistake.</summary>
 	private sealed class TileMapReader(List<PackageManifestIssue> issues)
 	{
@@ -156,7 +188,8 @@ public partial class PackageManifestService
 			var name = Name(entry, path);
 			_size = Number(entry, "size", path, 16, 16, MaxTileSize);
 			if (_size % 8 != 0) Error($"{path}.size", $"'size' is a multiple of 8, from 16 to {MaxTileSize}.");
-			_smooth = Style(entry, path);
+			var style = Style(entry, path);
+			_smooth = style == TileStyles.Smooth;
 			_solid = Switch(entry, "solid", path);
 			var grounds = new List<TileGroundSpec>();
 			foreach (var (ground, at) in List(entry, "ground", $"{path}.ground", KnownTileGroundKeys, MaxTileGrounds, required: true))
@@ -182,22 +215,36 @@ public partial class PackageManifestService
 				Error($"{path}.ground", $"The type '{type.Key}' is drawn as two things.");
 			}
 
+			var rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways);
+			var light = Light(entry, path);
+			var known = _files.Distinct(StringComparer.Ordinal).ToList();
 			return new PackageTileMapSpec(id, name, grounds)
 			{
 				Size = _size,
-				Smooth = _smooth,
+				Style = style,
 				Scale = Scale(entry, path),
 				Genres = Genres(entry, path),
 				Sample = Sample(entry, path, [.. grounds.SelectMany(ground => ground.Types), .. ways.SelectMany(way => way.Types)]),
 				Ways = ways,
 				Palettes = palettes,
-				Light = Light(entry, path),
+				Light = light,
 				Beyond = Beyond(entry, path),
 				Sky = sky,
-				Rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways),
-				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
+				Rooms = rooms,
+				Files = [.. known.Select(file => new PackageTileFile(file)), .. PicturesIn(entry).Distinct(StringComparer.Ordinal).Except(known).Select(file => new PackageTileFile(file) { Unknown = true })],
+				Source = Written(entry).ToJsonString(),
 			};
 		}
+
+		/// <summary>Every picture that anything in <paramref name="node"/> names, whether or not this server knows the setting.</summary>
+		private static IEnumerable<string> PicturesIn(object? node) => node switch
+		{
+			Dictionary<string, object?> map => map.Values.SelectMany(PicturesIn),
+			Dictionary<object, object> map => map.Values.SelectMany(PicturesIn),
+			List<object> list => list.SelectMany(PicturesIn),
+			string text when PictureFile(text) is { } file => [file],
+			_ => [],
+		};
 
 		private string Scale(Dictionary<string, object?> entry, string path)
 		{
@@ -222,13 +269,13 @@ public partial class PackageManifestService
 			var ids = grounds.Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
 			var pictures = grounds.SelectMany(ground => ground.Cover).Select(cover => Path.GetFileNameWithoutExtension(cover.File).ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
 			var variants = grounds.SelectMany(ground => ground.Cover).ToLookup(cover => Path.GetFileNameWithoutExtension(cover.File).ToLowerInvariant(), cover => cover.Variants);
-			var layout = Text(entry, "layout")?.ToLowerInvariant() ?? "streets";
-			if (layout is not ("streets" or "indoors")) Error($"{path}.layout", $"'{layout}' is not a layout: it is 'streets' or 'indoors'.");
+			var layout = Text(entry, "layout")?.ToLowerInvariant() ?? TileLayouts.Streets;
+			if (!TileLayouts.All.Contains(layout)) Error($"{path}.layout", $"'{layout}' is not a layout: it is 'streets' or 'indoors'.");
 			var around = Named("around", land, "a type of ground this set draws");
 			if (around.Count is 0 or > 2) Error($"{path}.around", "'around' needs one or two terrain types.");
 			return new(One("room", land), One("exit", drawn), around)
 			{
-				Indoors = layout == "indoors",
+				Layout = layout,
 				Buildings = Named("buildings", ids, "a ground of this set"),
 				Land = Named("land", ids, "a ground of this set"),
 				Houses = Named("houses", pictures, "a picture that stands on one of the set's grounds"),
@@ -828,11 +875,11 @@ public partial class PackageManifestService
 		}
 
 		/// <summary>Whether the set is smooth.</summary>
-		private bool Style(Dictionary<string, object?> entry, string path)
+		private string Style(Dictionary<string, object?> entry, string path)
 		{
-			var style = Text(entry, "style")?.ToLowerInvariant() ?? "pixel";
-			if (style is not ("pixel" or "smooth")) Error($"{path}.style", $"'{style}' is not a style: it is 'pixel' or 'smooth'.");
-			return style == "smooth";
+			var style = Text(entry, "style")?.ToLowerInvariant() ?? TileStyles.Pixel;
+			if (!TileStyles.All.Contains(style)) Error($"{path}.style", $"'{style}' is not a style: it is 'pixel' or 'smooth'.");
+			return style;
 		}
 
 		private MapLightDto? Light(Dictionary<string, object?> entry, string path)
@@ -880,8 +927,7 @@ public partial class PackageManifestService
 		private string? Picture(Dictionary<string, object?> entry, string key, string path)
 		{
 			if (Text(entry, key) is not { } given) return null;
-			if (PackageFilePath.Normalize(given) is not { } file || !TilePictureEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
-				|| !PackageThemeFiles.SafePath().IsMatch(file))
+			if (PictureFile(given) is not { } file)
 			{
 				Error($"{path}.{key}", $"'{given}' is not a picture in the package: a relative path of {SafePathCharacters} ending in .png or .webp.");
 				return null;
@@ -890,6 +936,11 @@ public partial class PackageManifestService
 			_files.Add(file);
 			return file;
 		}
+
+		/// <summary><paramref name="given"/> as the path of a picture in the package; null when it cannot be one.</summary>
+		private static string? PictureFile(string given) =>
+			PackageFilePath.Normalize(given.Trim()) is { } file && TilePictureEndings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+				&& PackageThemeFiles.SafePath().IsMatch(file) ? file : null;
 
 		private string Required(string? file, string path)
 		{
