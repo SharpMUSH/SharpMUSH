@@ -1,3 +1,5 @@
+using SharpMUSH.Library.Models.Packages;
+
 namespace SharpMUSH.Implementation.TileMaps;
 
 /// <summary>
@@ -36,7 +38,14 @@ internal sealed class TileSolid
 		public bool Wall => To - From >= LeastWall && 4 * (Far - Near) <= To - From;
 	}
 
+	/// <summary>How many pixels over the ground the lowest part of a wall may be and still stand on it.</summary>
+	private const int Ground = 2;
+
+	/// <summary>The part of a wall's picture on each side of a column that counts when the gap between two battlements, or the place of a chimney, is closed: one in so many.</summary>
+	private const int Gap = 10;
+
 	private readonly TileSet.Cover _cover;
+	private readonly TileSolid? _face;
 	private readonly int _left, _even;
 	private readonly List<Part>[] _columns;
 	private readonly int[][] _heights;
@@ -45,28 +54,35 @@ internal sealed class TileSolid
 	public int Deep { get; }
 	public int Tall { get; }
 
-	private TileSolid(TileSet.Cover cover, int variant)
+	/// <param name="wide">How many columns of the picture it is.</param>
+	/// <param name="face">For a piece of a wall, that wall from the front, which its sides are drawn like.</param>
+	private TileSolid(TileSet.Cover cover, int left, int wide, TileSet.WallFace? face = null)
 	{
-		(_cover, _left, _even) = (cover, variant * cover.Width, Math.Max(1, (int)Math.Round((double)cover.Width / Across)));
-		_columns = [.. Enumerable.Range(0, cover.Width).Select(Column)];
+		(_cover, _left, _even, _face) = (cover, left, Math.Max(1, (int)Math.Round((double)cover.Width / Across)), face is null ? null : new(face.Cover, face.First, face.Side));
+		_columns = [.. Enumerable.Range(0, wide).Select(Column)];
+		var middle = face is null ? null : Middle(face);
+		if (middle is { } far) _columns = [.. _columns.Select(column => InFront(column, far))];
 		var parts = _columns.SelectMany(column => column).ToList();
 		Deep = Math.Max(1, parts.Select(part => part.Far).DefaultIfEmpty(0).Max());
 		Tall = Math.Max(1, parts.Select(part => Math.Max(part.From - part.Near, part.To - part.Far)).DefaultIfEmpty(0).Max());
-		Ends = Backs();
+		Ends = face is null ? Backs() : Pieces(middle);
 		_heights = [.. _columns.Select(Heights)];
 	}
 
 	/// <summary>
 	/// The solid of a variant of a picture. Null for a picture that has no depth, is not on the ground, has soft sides that run into the land, or moves in a way that
 	/// changes its shape, for one that its set wants drawn as a picture, and for one whose back cannot be told from it, such as a house that stands at an angle.
+	/// A piece of a wall whose places join is always solid: it does not turn to face the reader, so slices of it would be seen from the side.
 	/// </summary>
-	public static TileSolid? Of(TileSet.Cover cover, int variant)
+	/// <param name="face">For such a piece, what its sides look like; null for any other picture.</param>
+	public static TileSolid? Of(TileSet.Cover cover, int variant, TileSet.WallFace? face = null)
 	{
-		if (cover.Back is not { } back || !cover.Spec.Solid || cover.Spec.Float > 0 || cover.Spec.Soft > 0) return null;
+		if (face?.Cover.Back is null) face = null;
+		if (cover.Back is not { } back || !cover.Spec.Solid && face is null || cover.Spec.Float > 0 || cover.Spec.Soft > 0) return null;
 		var picture = back.Width * cover.Height;
 		for (var at = picture; at < back.Pixels.Length; at++)
 			if (back.Pixels[at] != back.Pixels[at % picture]) return null;
-		var solid = new TileSolid(cover, variant);
+		var solid = new TileSolid(cover, variant * cover.Width, cover.Width, face);
 		return solid.Ends.Count > 0 ? solid : null;
 	}
 
@@ -95,6 +111,45 @@ internal sealed class TileSolid
 		}
 
 		return backs;
+	}
+
+	/// <summary>
+	/// How far back the ridge of a gate or the middle of a tower is, behind which it is as it is in front; null for a piece that shows how far back it goes. The middle
+	/// columns of a roof end halfway across the place.
+	/// </summary>
+	private int? Middle(TileSet.WallFace face)
+	{
+		if (face.Part is not (TileWallPart.Gate or TileWallPart.Tower)) return null;
+		var edge = _columns.Length / 3;
+		int[] ends = [.. _columns[edge..^edge].Where(column => column.Count > 0).Select(column => column[^1].Far).Order()];
+		return ends.Length > 0 && ends[ends.Length / 2] is var far && 16 * far <= 9 * face.Side ? far : null;
+	}
+
+	/// <summary>The part of a column in front of the middle of a tower. The picture shows a little of what is behind that at its sides.</summary>
+	private static List<Part> InFront(List<Part> column, int middle) => [.. column.Where(part => part.Near < middle).Select(part => part.Far <= middle ? part
+		: part with { To = part.From + Math.Max(1, (part.To - part.From) * (middle - part.Near) / (part.Far - part.Near)), Far = middle })];
+
+	/// <summary>
+	/// The backs of a piece of a wall. The wall may go any way, so each column has its own, and gaps between battlements do not make it thinner.
+	/// </summary>
+	private List<int> Pieces(int? middle)
+	{
+		int?[] ends = [.. _columns.Select(column => column.Count == 0 ? null : middle ?? (int?)column[^1].Far)];
+		if (middle is null) ends = Over(Over(ends, Enumerable.Max), Enumerable.Min);
+		var backs = new List<int>();
+		for (var (first, after) = (0, 0); first < ends.Length; first = after)
+		{
+			for (after = first + 1; after < ends.Length && ends[after] == ends[first];) after++;
+			if (ends[first] is { } far) backs.AddRange([first, after - first, far, middle is null ? 0 : 1]);
+		}
+
+		return backs;
+
+		static int?[] Over(int?[] all, Func<IEnumerable<int>, int> pick)
+		{
+			var gap = Math.Max(1, all.Length / Gap);
+			return [.. all.Select((end, x) => end is null ? null : (int?)pick(all[Math.Max(0, x - gap)..Math.Min(all.Length, x + gap + 1)].OfType<int>()))];
+		}
 	}
 
 	/// <summary>The most columns that are as far behind the front as each other at one point of theirs.</summary>
@@ -139,30 +194,37 @@ internal sealed class TileSolid
 	/// <param name="shade">Takes a pixel and gives the darker pixel used in shadow.</param>
 	public TileSet.Art Side(Func<int, int> shade) => Painted(Deep, (back, up) =>
 	{
+		if (_face is not null) return _face.Along(back, up);
 		int[] columns = [.. Enumerable.Range(0, _columns.Length).Where(x => _heights[x][Math.Min(back, Deep)] > up)];
 		if (columns.Length == 0) columns = [.. Enumerable.Range(0, _columns.Length).Where(x => _heights[x].Max() > up)];
-		return columns.Length == 0 ? null : (columns[Math.Min(columns.Length - 1, Outline + back % Math.Max(1, columns.Length - 2 * Outline))], up);
+		return columns.Length == 0 ? null : (columns[Math.Min(columns.Length - 1, Outline + back % Math.Max(1, columns.Length - 2 * Outline))], up, this);
 	}, shade);
 
 	/// <summary>The picture of its back, in the columns of the front.</summary>
 	/// <param name="shade">Takes a pixel and gives the darker pixel used in shadow.</param>
-	public TileSet.Art Rear(Func<int, int> shade) => Painted(_columns.Length, (x, up) => _columns[x].Count == 0 ? null : (x, up), shade);
+	public TileSet.Art Rear(Func<int, int> shade) => Painted(_columns.Length, (x, up) => _columns[x].Count == 0 ? null : _face is not null && !_columns[x].Any(part => part.Wall) ? _face.Along(x, up) : (x, up, this), shade);
+
+	/// <summary>The point of a wall that runs on past this picture of it, at a distance along it and a height; null in its archway.</summary>
+	private (int Column, int Up, TileSolid Of)? Along(int along, int up) =>
+		_columns[along % _columns.Length] is [var low, ..] && (low.From - low.Near is var foot && (foot <= Ground || foot <= up)) ? (along % _columns.Length, up, this) : null;
 
 	/// <summary>A picture as high as the solid in every frame, whose pixels are those of the wall at a column and a height.</summary>
-	private TileSet.Art Painted(int width, Func<int, int, (int Column, int Up)?> from, Func<int, int> shade)
+	private TileSet.Art Painted(int width, Func<int, int, (int Column, int Up, TileSolid Of)?> from, Func<int, int> shade)
 	{
 		var frames = _cover.Spec.Frames;
 		var art = new TileSet.Art(width, Tall * frames, new int[width * Tall * frames]);
 		for (var up = 0; up < Tall; up++)
 			for (var x = 0; x < width; x++)
 			{
-				if (from(x, up) is not { } point || Row(_columns[point.Column], point.Up) is not { } row) continue;
+				if (from(x, up) is not { } point || Row(point.Of._columns[point.Column], point.Up) is not { } row) continue;
 				for (var frame = 0; frame < frames; frame++)
-					art.Pixels[(frame * Tall + Tall - 1 - up) * width + x] = shade(_cover.Picture.At(_left + point.Column, frame * _cover.Height + _cover.Height - 1 - row));
+					art.Pixels[(frame * Tall + Tall - 1 - up) * width + x] = shade(point.Of.Pixel(point.Column, row, frame));
 			}
 
 		return art;
 	}
+
+	private int Pixel(int column, int row, int frame) => _cover.Picture.At(_left + column, (frame % _cover.Spec.Frames + 1) * _cover.Height - 1 - row);
 
 	/// <summary>The row whose pixel a wall has at a height: that of the wall there, or of the nearest wall repeated, or without any wall that of the nearest surface.</summary>
 	private static int? Row(List<Part> column, int up)

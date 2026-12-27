@@ -1,4 +1,5 @@
 using SharpMUSH.Library.API;
+using SharpMUSH.Library.Models.Packages;
 
 namespace SharpMUSH.Implementation.TileMaps;
 
@@ -77,15 +78,16 @@ public sealed class TileSheet
 
 	/// <param name="shade">Takes a pixel and gives the darker pixel used in shadow.</param>
 	/// <param name="wall">The face of the walls between rooms, for a set that has one.</param>
-	/// <param name="piece">Whether a picture is a piece of a wall whose places join.</param>
+	/// <param name="face">For a picture that is a piece of a wall whose places join, what its sides look like; null for any other.</param>
 	/// <param name="roofs">The pictures that are drawn as solid buildings. Each is on the sheet in one piece.</param>
-	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, TileSet.Art? wall = null, Func<TileSet.Cover, bool>? piece = null,
+	internal TileSheet(IEnumerable<TileSet.Cover> covers, int side, Func<int, int> shade, TileSet.Art? wall = null, Func<TileSet.Cover, TileSet.WallFace?>? face = null,
 		IReadOnlyDictionary<TileSet.Cover, TileSet.Roofed>? roofs = null)
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
-		var solids = _covers.Select(cover => Enumerable.Range(0, cover.Spec.Variants)
-			.Select(variant => roofs?.ContainsKey(cover) == true || piece?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant)).ToList()).ToList();
+		var faces = _covers.Select(cover => face?.Invoke(cover)).ToList();
+		var solids = _covers.Select((cover, number) => Enumerable.Range(0, cover.Spec.Variants)
+			.Select(variant => roofs?.ContainsKey(cover) == true ? null : TileSolid.Of(cover, variant, faces[number])).ToList()).ToList();
 		var sides = solids.Select((all, number) => all.Select(solid => solid is null ? null : new { Side = Part(number, solid.Side(shade)), Rear = Part(number, solid.Rear(shade)) }).ToList()).ToList();
 		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet. A solid building has its own.
 		var shared = new Dictionary<TileSet.Cover, Cut>(SamePicture.Comparer);
@@ -94,8 +96,8 @@ public sealed class TileSheet
 		var whole = cuts.Select(cut => cut.Cut.Whole).ToList();
 		var once = cuts.Select(cut => cut.Cut).Distinct().ToList();
 		_pieces = [.. once.Select(cut => cut.Whole).OfType<Piece>(), .. once.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices), .. sides.SelectMany(parts => parts).SelectMany(part => part is null ? (Piece[])[] : [part.Side, part.Rear])];
-		var face = wall is null ? null : new Piece(null, 0, 0, wall);
-		if (face is not null) _pieces.Add(face);
+		var room = wall is null ? null : new Piece(null, 0, 0, wall);
+		if (room is not null) _pieces.Add(room);
 		_width = 256;
 		while (_width < _pieces.Select(piece => piece.Width).DefaultIfEmpty(0).Max()) _width *= 2;
 		while ((_height = Lay(_width)) > Tallest && _width < Tallest) _width *= 2;
@@ -103,20 +105,29 @@ public sealed class TileSheet
 
 		Cuts = [.. cuts.Select((cut, number) => new MapCutDto(whole[number]?.Left ?? 0, whole[number]?.Top ?? 0, cut.Cover.Width, cut.Cover.Height, cut.Cover.Spec.Frames)
 		{
-			Joins = piece?.Invoke(cut.Cover) ?? false,
+			Joins = faces[number] is not null,
 			Slices = cut.Cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
 			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
+			Parts = Parts(number),
 			Solid = solids[number].All(solid => solid is null) ? null : solids[number].Select((solid, variant) => solid is not null && sides[number][variant] is { } side
 				? new MapSolidCutDto(solid.Surfaces(), solid.Ends, Corner(side.Side), Corner(side.Rear), solid.Tall) : null).ToList(),
 		})];
-		Wall = face is null ? null : new(face.Left, face.Top, face.Width, face.Height, 1);
+		Wall = room is null ? null : new(room.Left, room.Top, room.Width, room.Height, 1);
 
 		Cut Made(TileSet.Cover cover, int number)
 		{
 			var slices = cover.Back is null || roofs?.ContainsKey(cover) == true ? null
 				: solids[number].Select((solid, variant) => solid is null ? Slices(cover, variant, thick, shade) : []).ToList();
 			return new(slices is null || solids[number].Any(solid => solid is not null) ? new Piece(cover, 0, 0, cover.Picture) : null, slices);
+		}
+
+		// A tower in a wall is the tower that stands alone and the wall that runs through it: its picture does not show how far back the wall behind it goes.
+		IReadOnlyList<IReadOnlyList<int>>? Parts(int number)
+		{
+			if (faces[number] is not { Part: TileWallPart.Tower } face || _covers.IndexOf(face.Cover) is not (>= 0 and var wall)) return null;
+			return solids[number].Count != TileWallSpec.Pieces || solids[wall].Count != TileWallSpec.Pieces || solids[number][0] is null || solids[wall].Contains(null) ? null
+				: [.. Enumerable.Range(0, TileWallSpec.Pieces).Select(sides => (IReadOnlyList<int>)(sides == 0 ? [number, 0] : [number, 0, wall, sides]))];
 		}
 
 		Piece Part(int number, TileSet.Art art) => new(_covers[number], 0, 0, art) { Lit = false };

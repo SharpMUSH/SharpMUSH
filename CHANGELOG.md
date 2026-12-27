@@ -22,6 +22,8 @@ Two version numbers matter:
   have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
   at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
   picture. See `help world picture shapes`.
+- Town walls are solid in the 2.5D and 3D views, with their towers and gates and the joined houses of Walled City. Turn the
+  map and you see their sides and backs.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
   map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens

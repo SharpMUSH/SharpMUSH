@@ -258,6 +258,12 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 	/// <summary>How the 3D view makes a solid thing of each variant of a picture that has a depth; null for a variant that has slices instead, and for a picture without any.</summary>
 	public IReadOnlyList<MapSolidCutDto?>? Solid { get; init; }
 
+	/// <summary>
+	/// What the solid thing of each variant of a tower in a wall is put together from: two numbers for each part, a picture's place in the list of pictures and one of
+	/// its variants. They are the tower that stands alone and the wall that runs through it. Null for any other picture, whose variants are each one solid thing.
+	/// </summary>
+	public IReadOnlyList<IReadOnlyList<int>>? Parts { get; init; }
+
 	/// <summary>Whether it joins the pictures on the places beside it, as a town's wall does. It then does not turn to face the reader.</summary>
 	public bool Joins { get; init; }
 }

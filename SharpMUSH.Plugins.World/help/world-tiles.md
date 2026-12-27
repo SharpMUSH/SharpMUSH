@@ -945,7 +945,7 @@ The World map's 3D view draws the same tile pictures. High ground is raised, wit
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.
 
-In a tile set with solid buildings, turn the 3D map and you see their sides and backs. In the other sets, buildings turn with you, as trees, people and signs always do.
+In a tile set with solid buildings, turn the 3D map and you see their sides and backs. In the other sets, buildings turn with you, as trees, people and signs always do. Town walls are solid in every set.
 
 There is nothing to set on the map. The buttons are each viewer's own.
 
