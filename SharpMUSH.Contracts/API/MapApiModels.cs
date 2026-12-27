@@ -36,7 +36,8 @@ public sealed record MapDto(MapSummaryDto Map, double[]? Size, IReadOnlyList<Map
 {
 	/// <summary>
 	/// The maps zoned to this one that the viewer may see: the regions inside it, each placed as a room is, from the
-	/// region's own <c>MAP`COORDS</c> or <c>MAP`POS</c> and <c>MAP`SIZE</c>.
+	/// region's own <c>MAP`COORDS</c> or <c>MAP`POS</c> and <c>MAP`SIZE</c>. Its <c>MAP`TILE</c> and <c>MAP`LANDMARK</c> say
+	/// what a tile set draws it as (<c>TilePictureName</c>, <see cref="MapRegionTiles.None"/>).
 	/// </summary>
 	public IReadOnlyList<MapRoomDto> Regions { get; init; } = [];
 
@@ -175,6 +176,12 @@ public sealed record MapRoomDto(string Id, string Name, double[]? Position, doub
 
 	/// <summary>The room stands on a place of the map's <see cref="MapDto.Space"/>: the map's own ways lead to it.</summary>
 	public bool OnPlace { get; init; }
+
+	/// <summary>
+	/// An exit the viewer can see leads here from a room that is not on this map. Read only for a room the viewer may edit that no
+	/// exit on the map leads to; false otherwise.
+	/// </summary>
+	public bool EnteredFromOutside { get; init; }
 
 	/// <summary>
 	/// That place, as x, y and z, when it is not hidden from the viewer; the room's <see cref="Position"/> may be elsewhere,

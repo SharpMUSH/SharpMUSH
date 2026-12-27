@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Region {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Eine Karte in dieser Karte. Wer sie auf der Karte wählt, öffnet sie.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Diese Karte öffnen</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Bild auf der äußeren Karte</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Ein Bild zeigen</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Wählen Sie, wie sie von außen aussieht. Ohne Auswahl ist sie eine Stadt.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Sie nimmt mehr als einen Ort ein. Deshalb ist sie ein Umriss, bis Sie ein Wahrzeichen oder ein Bild wählen.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Nichts gewählt</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Vom Wahrzeichen bestimmt</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Eine Ebene höher</value>
   </data>

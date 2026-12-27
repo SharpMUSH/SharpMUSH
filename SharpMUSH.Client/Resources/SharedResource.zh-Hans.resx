@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>区域 {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>这张地图内的另一张地图。在地图上选择它即可打开。</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>打开这张地图</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>外层地图上的图片</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>显示图片</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>选择它从外面看起来的样子。如果不选择，它就是一座城镇。</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>它占据多个地点，因此在您选择地标或图片之前只显示轮廓。</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>未选择</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>由地标决定</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>上一层</value>
   </data>

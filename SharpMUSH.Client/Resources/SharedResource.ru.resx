@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Регион {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Карта внутри этой. Если выбрать её на карте, она откроется.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Открыть эту карту</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Рисунок на внешней карте</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Показывать рисунок</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Выберите, как она выглядит снаружи. Если ничего не выбрать, это город.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Она занимает больше одного места, поэтому показана контуром, пока вы не выберете ориентир или рисунок.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Ничего не выбрано</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Зависит от ориентира</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Уровнем выше</value>
   </data>

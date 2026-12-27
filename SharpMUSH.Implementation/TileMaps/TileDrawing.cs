@@ -183,6 +183,9 @@ public abstract partial class TileDrawing
 	/// <summary>A distance given for tiles 16 pixels each way, in this set's pixels.</summary>
 	private protected int Scaled(int pixels) => pixels * _side / TileSet.LeastSide;
 
+	/// <summary>How far below the middle of a place of <paramref name="side"/> pixels the foot of what stands there is.</summary>
+	internal static int Foot(int side) => 7 * side / TileSet.LeastSide;
+
 	/// <summary>How far an edge strays at a pixel, about -0.5 to 0.5, bending as often for each tile whatever its size.</summary>
 	private protected float Ragged(int x, int y) => _side == TileSet.LeastSide
 		? TileNoise.Ragged(_seed, x, y)

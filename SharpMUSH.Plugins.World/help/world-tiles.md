@@ -20,6 +20,7 @@
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world roofs"]},
     {"id": "scale", "heading": "Scale", "lookup": "world tile scale", "aliases": ["world scale", "map scale"]},
+    {"id": "inner", "heading": "A map inside a map", "lookup": "world tile inner maps", "aliases": ["world inner maps", "linked maps", "world map links"]},
     {"id": "streets", "heading": "Streets and paths", "lookup": "world tiles streets", "aliases": ["world tile streets", "alley", "avenue"]},
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
@@ -59,13 +60,14 @@ A tile set draws the World map as pictures, for a painted map or one of rooms. C
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-- [world tile list], [world tile sets]: the sets, and making one
-- [world tiles example], [world tile heights example]: an island, a hill
-- [world tile heights], [world tile heights roads]: hills and slopes
-- [world tile bridges], [world tile scale]: roads, and scale
-- [world tile types], [world standard types]: terrain
-- [world standard landmarks], [world town kinds]: buildings
-- [world tiles rooms], [world tile buildings], [world towns]: towns, houses
+- [world tile list], [world tiles example]: the sets, and an island
+- [world tile heights], [world tile scale]: hills, and how close up
+- [world tile heights example], [world tile heights roads]: a hill, its road
+- [world tile bridges], [world tile types]: roads, and terrain
+- [world standard types], [world standard landmarks]: types to use
+- [world tiles rooms], [world tile buildings]: rooms, and houses
+- [world towns], [world town kinds]: towns
+- [world tile inner maps], [world tile sets]: maps in maps, sets
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
 - [world tiles stairs], [world tiles floors]: stairs and floors
 - [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
@@ -74,6 +76,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 - [world tiles 3d], [world tile effects], [world tile light]: views
 - [world fog], [world weather], [world sky]: the air
 - [world tile night], [world tile time], [world tile edge]: night, edges
+- [world tile effects softcode], [world tile effects packages]
 
 ## Sets that come with the map
 
@@ -336,6 +339,35 @@ The scale of a set is how much ground one place covers. The Map tab shows it und
 - `Room`: a room, a stretch of street or a clearing in one place
 
 Streets, woods, houses and caves can all be drawn at Room scale. The scale only helps you choose a set: it changes nothing on the map.
+
+## A map inside a map
+
+A town on an island can have a map of its own. On the island's map it is a picture with its name, and a click on it in the portal opens the town's map. A character's own map changes too, when they walk from one to the other.
+
+In the portal, open the inner map, choose Edit map and its Map tab, and set Inside map. Then edit the outer map: the inner one waits below it. Drag it to its place, and choose its landmark or picture.
+
+In the game, zone the inner map to the outer one, and give it a place:
+
+```sharp
+> @chzone Bellhaven=Orla Isle
+> &MAP`COORDS`X Bellhaven=11
+> &MAP`COORDS`Y Bellhaven=6
+> &MAP`LANDMARK Bellhaven=castle
+```
+
+Output:
+```
+Zone changed.
+Bellhaven/MAP`COORDS`X - Set.
+Bellhaven/MAP`COORDS`Y - Set.
+Bellhaven/MAP`LANDMARK - Set.
+```
+
+- `` MAP`LANDMARK `` chooses what the map looks like from outside. Without one it is a town.
+- `` MAP`TILE `` names a picture of any set instead, such as `tiles-fantasy/overworld/statue`. `none` leaves only an outline.
+- One larger than a place is an outline until you choose. On indoor maps, all are.
+
+To let characters walk in, open exits between a room of the outer map and a room of the inner one.
 
 ## Streets and paths
 

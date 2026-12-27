@@ -180,6 +180,9 @@ public sealed record MapPicturesDto(string Set, int Level, int Side, int Frames,
 	/// </summary>
 	public IReadOnlyList<int>? Reach { get; init; }
 
+	/// <summary>The maps inside this one that have a picture on it, such as a city. The others are outlines the portal draws.</summary>
+	public IReadOnlyList<MapRegionPictureDto> Regions { get; init; } = [];
+
 	/// <summary>Names what the level's effects say: another when one of them changed, for a page left open to read the pictures again.</summary>
 	public string Stamp { get; init; } = "";
 
@@ -292,6 +295,12 @@ public sealed record MapBuildingDto(string Entrance, IReadOnlyList<string> Rooms
 	/// <summary>What stands for every building where a request names rooms to open.</summary>
 	public const string All = "all";
 }
+
+/// <summary>The picture of a map that is inside the one drawn, for a link over it.</summary>
+/// <param name="Id">The map's dbref.</param>
+/// <param name="Left">The left side of the picture's box, in pixels east of the corner of picture 0, 0.</param>
+/// <param name="Top">The top of the box, in pixels south of that corner.</param>
+public sealed record MapRegionPictureDto(string Id, int Left, int Top, int Width, int Height);
 
 /// <summary>One picture and where it goes.</summary>
 /// <param name="X">Pictures east of the one whose left edge is the middle of place 0, 0's column.</param>

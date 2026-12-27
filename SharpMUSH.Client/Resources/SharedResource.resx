@@ -11077,6 +11077,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Region {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>A map inside this one. Players click it on the map to open it.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Open this map</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Picture on the outer map</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Show a picture</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Choose what it looks like from outside. If you choose nothing, it is a town.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>It covers more than one place, so it is an outline until you choose a landmark or a picture.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Nothing chosen</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Decided by its landmark</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Level up</value>
   </data>

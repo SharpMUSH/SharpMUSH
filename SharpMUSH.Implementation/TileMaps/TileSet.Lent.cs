@@ -189,6 +189,13 @@ public sealed partial class TileSet
 	/// <summary>Whether the pictures of <paramref name="inside"/> can lie over this set's own, as the rooms of its buildings.</summary>
 	internal bool Suits(TileSet inside) => inside.Spec.Rooms is { Indoors: true } && inside.Smooth == Smooth && Sizes().All(inside.Sizes().Contains);
 
+	/// <summary>
+	/// The name of the largest picture that places of <paramref name="type"/>, a terrain type or the id of a ground, usually have standing on
+	/// them; null when they have none. Something rarer, such as a lamp post in a street, does not count.
+	/// </summary>
+	public string? Landmark(string type) => Code(type, type) is >= 0 and var code && code < Grounds.Count
+		&& Grounds[code].Cover.Where(cover => cover.Spec.Chance >= 0.4).MaxBy(cover => cover.Width * cover.Height) is { } largest ? PictureOf(largest) : null;
+
 	/// <summary>What a picture is called: its file's name without the folder and ending.</summary>
 	internal static string PictureOf(Cover cover) => Path.GetFileNameWithoutExtension(cover.Spec.File).ToLowerInvariant();
 

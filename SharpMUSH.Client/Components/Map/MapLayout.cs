@@ -264,7 +264,7 @@ public sealed class MapLayout
 	/// </summary>
 	public (int Left, int Bottom, int Right, int Top)? RoomWindow(int level, (int Left, int Bottom, int Right, int Top)? view) =>
 		IsGraph || Space is not null ? null
-			: RoomTiles.Window([.. On(level).Where(room => !room.Region).Select(room => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height))], Map.Spacing,
+			: RoomTiles.Window([.. On(level).Select(room => RoomTiles.Cells(room.X, room.Y, room.Width, room.Height))], Map.Spacing,
 				view is var (left, bottom, right, top) ? ((left + right) / 2d, (bottom + top) / 2d) : null);
 
 	/// <summary>The box around the place at (x, y), in drawing units: its cell, or the box its hexagon fits in.</summary>
@@ -570,9 +570,9 @@ public sealed class MapLayout
 
 	/// <summary>
 	/// Whether the cells <paramref name="columns"/> by <paramref name="rows"/> from the south-west cell (x, y), or on a hex
-	/// map the hexagon at (x, y), hold a room of <paramref name="room"/>'s level other than it.
+	/// map the hexagon at (x, y), hold a room of <paramref name="room"/>'s level other than it. A region may lie over rooms.
 	/// </summary>
-	private bool Taken(MapPlacement room, int x, int y, int columns, int rows) => On(room.Level).Where(other => !other.Region && other.Room.Id != room.Room.Id)
+	private bool Taken(MapPlacement room, int x, int y, int columns, int rows) => !room.Region && On(room.Level).Where(other => !other.Region && other.Room.Id != room.Room.Id)
 		.Any(other =>
 		{
 			var (ox, oy, _) = Spot(other);

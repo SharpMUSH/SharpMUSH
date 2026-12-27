@@ -229,7 +229,7 @@ class Map3D {
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing) || (given.cliffs && !rock);
 		const frames = sheet => sheet.width / side * (sheet.height / side);
 		const made = {
-			...given, types: new Set(given.types), roofed: new Map(Object.entries(given.roofed)),
+			...given, types: new Set(given.types), roofed: new Map(Object.entries(given.roofed)), regions: new Set(given.regions),
 			pictures: sheets.filter(one => one.bitmap).map(one => {
 				const sheet = dyer.sheet(one.bitmap);
 				one.bitmap.close();
@@ -488,10 +488,11 @@ class Map3D {
 		return level.rooms.reduce((all, other) => level.tiles.roofed.get(other.id) === id ? all + other.people : all, people);
 	}
 
-	/** Whether the ground under a room is a picture of a tile set. */
+	/** Whether a tile set draws the ground under a room, or the town or castle that a map inside this one is shown as. */
 	pictured(level, room) {
+		if (room.region) return room.placed && this.laid(level) && level.tiles.regions.has(room.id);
 		// A large town has pictures only around the reader's own room, or the one chosen.
-		if (this.drawnRooms(level)) return room.placed && !room.region && level.tiles.pictures.some(({ box: [x, z, w, d] }) => room.cx >= x && room.cx < x + w && room.cz >= z && room.cz < z + d);
+		if (this.drawnRooms(level)) return room.placed && level.tiles.pictures.some(({ box: [x, z, w, d] }) => room.cx >= x && room.cx < x + w && room.cz >= z && room.cz < z + d);
 		const at = this.laid(level) ? level.found.get(placeAt(this.kind, room.cx, room.cz).join()) : undefined;
 		return at !== undefined && level.tiles.types.has(level.cells.palette[level.cells.cells[at + 2]].type);
 	}
@@ -955,7 +956,7 @@ class Map3D {
 		for (const room of this.inSight(level)) {
 			// The picture shows what stands there.
 			const shown = this.pictured(level, room);
-			if (shown && !this.drawnRooms(level)) continue;
+			if (shown && (room.region || !this.drawnRooms(level))) continue;
 			const here = room.id === this.scene.here || room.id === this.scene.hereRegion, lift = this.liftAt(level, room.cx, room.cz);
 			const token = room.token ?? this.toneUnder(level, room), tint = token ? null : pictureColours.get(room.picture);
 			const top = here ? this.colour('color-mix(in srgb, var(--accent) 60%, var(--surface-2))')

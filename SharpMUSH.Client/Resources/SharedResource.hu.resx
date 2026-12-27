@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>{0} régió</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Egy térkép ezen belül. Ha a térképen kiválasztják, megnyílik.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>A térkép megnyitása</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Kép a külső térképen</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Kép megjelenítése</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Válassza ki, milyen kívülről. Ha semmit sem választ, egy város.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Több helyet foglal el, ezért csak körvonal, amíg tereptárgyat vagy képet nem választ.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Nincs kiválasztva</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>A tereptárgy dönti el</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Egy szinttel feljebb</value>
   </data>

@@ -289,6 +289,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The buildings in the harbour's pictures. One whose room the page asks to open is open, and with <c>all</c> every one is.</summary>
 	public IReadOnlyList<MapBuildingDto> Buildings { get; set; } = [];
 
+	/// <summary>The pictures of the maps inside.</summary>
+	public IReadOnlyList<MapRegionPictureDto> RegionPictures { get; set; } = [];
+
 	/// <summary>Holds the preview of a marker back until it completes, once a test sets it.</summary>
 	public TaskCompletionSource? MarkerHeld { get; set; }
 	public bool MarkerFails { get; set; }
@@ -419,7 +422,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			return Json(new MapPicturesDto("land/overworld", level, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")])
-			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Buildings = [.. Buildings.Select(building => building with { Open = open == MapBuildingDto.All || building.Rooms.Contains(open) })], Stairs = StairsOf?.Invoke(level) ?? [], Under = PicturesUnder });
+			{ Reach = PicturesReach, Regions = RegionPictures, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Buildings = [.. Buildings.Select(building => building with { Open = open == MapBuildingDto.All || building.Rooms.Contains(open) })], Stairs = StairsOf?.Invoke(level) ?? [], Under = PicturesUnder });
 		}
 		if (path == "api/maps/59/effects")
 		{
@@ -1485,6 +1488,33 @@ public class WorldMapPageTests : TrackingBunitContext
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
 		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
 		return cut;
+	}
+
+	[Test]
+	public async Task AMapInsideOpensFromItsPictureAndABuilderChoosesWhatItIsDrawnAs()
+	{
+		_api.RegionPictures = [new("#60", 128, -64, 32, 48)];
+		Arrange();
+		_api.HarbourNow = new(new("#50", "Land", MapKinds.Coordinates, null), null, [new("#10", "Gate", [0, 0, 0], null) { Editable = true }], [], "#10", false)
+		{
+			CanEdit = true,
+			Tiles = Tiles("land/overworld"),
+			Regions = [new("#60", "Harbour", [2, 0, 0], null) { Editable = true }],
+		};
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find("a.map-room--pictured"));
+		await Assert.That(cut.Find("a.map-room--pictured").GetAttribute("href")).IsEqualTo("/map/60");
+
+		await PressAsync(cut, "NavMapEdit");
+		cut.WaitForAssertion(() => cut.Find("button.map-room--region"));
+		await cut.Find("button.map-room--region").ClickAsync(new());
+		cut.WaitForAssertion(() => cut.FindComponent<MapRegionPicture>());
+
+		await Assert.That(cut.Markup).Contains("NavMapRegionNote").And.Contains("NavMapRegionPictureHelp");
+		await Assert.That(cut.FindAll(".map-builder a[href='/map/60']")).Count().IsEqualTo(1);
+		await cut.InvokeAsync(() => cut.FindComponent<MapRegionPicture>().FindComponent<MudCheckBox<bool>>().Instance.ValueChanged.InvokeAsync(false));
+		cut.WaitForAssertion(() => { if (!_api.PicturesAsked[^1].Contains("none")) throw new InvalidOperationException(_api.PicturesAsked[^1]); });
+		await Assert.That(cut.Markup).DoesNotContain("NavMapRegionPictureHelp").Because("there is nothing to choose for one without a picture");
 	}
 
 	private static string Rooms(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => string.Join(' ', cut.FindAll("button.map-room").Select(room => room.GetAttribute("aria-label")!.Split(',')[0]).Order());
