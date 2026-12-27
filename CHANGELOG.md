@@ -17,11 +17,18 @@ Two version numbers matter:
   Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
   roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
   `help world tile buildings`.
-- Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. This is
-  off unless a tile set asks for it: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
+- Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. A tile
+  set turns it on: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
   have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
   at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
   picture. See `help world picture shapes`.
+- Most buildings and furniture in the bundled tile sets are solid in the 2.5D and 3D views. Trees, round towers, boats and
+  houses drawn at an angle still face you, and so do most buildings of the Overworld set. Front Line and Oak and Thatch also
+  have alleys and avenues for the exits between rooms.
+- Every tile set for towns and land that comes with the World map draws `boat`, and its streets, alleys and avenues run up to
+  every building. Alleys and avenues in Walled City are cobbled where they cross the town's paving, and the farm fields of the
+  Overworld set lie flat in the 2.5D and 3D views. Dungeon and Oak and Thatch Rooms have stairs up and stairs down to paint.
+  Station and Cavern draw more types of room, such as a kitchen or a library on a station.
 - Town walls are solid in the 2.5D and 3D views, with their towers and gates and the joined houses of Walled City. Turn the
   map and you see their sides and backs.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
@@ -209,8 +216,8 @@ Two version numbers matter:
   crosses it. `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the
   type `gatehouse` puts a wall around the whole town, with the gate in it also when the room is at a corner or has no exit
   out of the town. Each town with a gate has its own wall, also in the sky, in the sea and on an upper floor. The sets for
-  towns and land that come with the World map have walls in their own style, except Long Highway, Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See
-  `help world tile walls` and `help world tile gatehouse`.
+  towns and land that come with the World map all have walls in their own style. A tile set draws them with `wall:` on a
+  ground (package format 1.34). See `help world tile walls` and `help world tile gatehouse`.
 - Town walls can run diagonally, with gates and towers, and water goes through them by a water gate. On a map of rooms the wall
   follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and
   `water:` of its wall. In Edit map a wall drawn at a slant is one straight line.

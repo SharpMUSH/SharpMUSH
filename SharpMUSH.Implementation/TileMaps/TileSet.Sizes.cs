@@ -83,7 +83,7 @@ public sealed partial class TileSet
 			Edges = Edges(way.Edges),
 			Ends = Edges(way.Ends),
 		})];
-		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded, half.RoomWall, half.FaceOf, half.Roofs());
+		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded, half.RoomWall, half.FaceOf, half.Roofs(), half.Hangs);
 		half.Sky = [.. Sky.Select(cover => new Cover(cover.Spec, Half(cover.Picture, cover.Width, cover.Height)))];
 		half.SkySheet = new(half.Sky, half.Side, half.Shaded);
 		half.Reach = ReachOf(half);

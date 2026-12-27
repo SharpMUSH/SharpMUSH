@@ -26,6 +26,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 
 The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
 
+In the 2.5D and 3D views, most buildings are solid, so you can turn the map and see their sides and backs. Trees, people, round towers and houses drawn at an angle are flat pictures that face you.
+
 ## Middle Sea
 
 White houses, temples, vineyards, olive trees and harbours on a warm coast.
@@ -56,7 +58,7 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `city` | city, street, town, market |
 | `temple` | temple, shrine, church, oracle |
 | `arena` | arena, theatre, stadium |
-| `harbour` | harbour, port, ship |
+| `harbour` | harbour, port, ship, ships, boat, boats |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
@@ -134,6 +136,7 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `rail` | rail, railway, tracks, train |
 | `road` | road, path, trail |
 | `track` | road, path, trail |
@@ -199,8 +202,13 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `trench` | trench, trenches, dugout |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+| `boat` | boat, boats, ship, ships |
 
 ## Air Age
 
@@ -237,7 +245,7 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `chapel` | chapel, church, shrine |
 | `tower` | tower, spire, monument, landmark |
 | `dock` | harbour, dock, port, pier, station, mast |
-| `ship` | ship, ships, airship, zeppelin |
+| `ship` | ship, ships, airship, zeppelin, boat |
 | `balloon` | balloon, balloons, island, islands, islet |
 | `plane` | plane, planes, biplane, aircraft |
 | `flowers` | flowers, flowerbed, wildflowers, heath |

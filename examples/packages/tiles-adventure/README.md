@@ -26,6 +26,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 
 The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
 
+In the 2.5D and 3D views, most buildings are solid, so you can turn the map and see their sides and backs. Trees, people, round towers and houses drawn at an angle are flat pictures that face you.
+
 ## Lost Jungle
 
 Jungle, a stepped temple, ruins, huts and a volcano.
@@ -76,8 +78,13 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+| `boat` | boat, boats, ship, ships |
 
 ## Wasteland
 
@@ -130,6 +137,7 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, highway, street |
 | `trail` | path, trail |
 | `bridge` | road, highway, street, path, trail |
