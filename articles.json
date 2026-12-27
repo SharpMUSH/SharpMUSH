@@ -21165,6 +21165,25 @@
         ]
       },
       {
+        "id": "walls",
+        "lookup": "world tile walls",
+        "heading": "Town walls",
+        "aliases": [
+          "world walls",
+          "town walls",
+          "city walls"
+        ]
+      },
+      {
+        "id": "gatehouse",
+        "lookup": "world tile gatehouse",
+        "heading": "Walled towns",
+        "aliases": [
+          "gatehouse",
+          "world gates"
+        ]
+      },
+      {
         "id": "high-ground",
         "lookup": "world tile heights",
         "heading": "High ground",
@@ -21195,6 +21214,23 @@
         "aliases": [
           "map\u0060tile",
           "town pictures"
+        ]
+      },
+      {
+        "id": "buildings",
+        "lookup": "world tile buildings",
+        "heading": "Buildings with roofs",
+        "aliases": [
+          "world roofs"
+        ]
+      },
+      {
+        "id": "scale",
+        "lookup": "world tile scale",
+        "heading": "Scale",
+        "aliases": [
+          "world scale",
+          "map scale"
         ]
       },
       {

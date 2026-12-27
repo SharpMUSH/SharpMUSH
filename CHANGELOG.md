@@ -11,6 +11,14 @@ Two version numbers matter:
 
 ### Added
 
+- Maps can show streets and the insides of buildings together. Rooms indoors that exits join share one roof, and it
+  comes off the building a player is in, or one they click in the portal. Edit map shows every building open. It needs a
+  tile set that draws roofs, such as the new Oak and Thatch in Fantasy Tiles, which draws the insides with Oak and Thatch
+  Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
+  roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
+  `help world tile buildings`.
+- Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
+  map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
   characters from one function, and characters a minute sent to other people. They are set for everyone and for guests in
   `@config`, for a role with `@role/limit`, and for one player with `@throttle`; the portal has them under Configuration,
@@ -171,13 +179,21 @@ Two version numbers matter:
   Manor House draws a door for each exit, windows to the garden, and garden paths that lead to the doors, level with its hallways.
   Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of
   rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
-  Station and Dungeon draw doors between rooms as well, and Station has portholes. Cavern rooms hold several crystals, mushrooms or stones.
+  Station and Dungeon draw doors between rooms as well, and Station has portholes. Their walls and those of
+  Manor House are thin: the floor runs up to them, doors to the north and south hang on the wall, and a way to the east or west
+  is an opening in it. Nothing in a room is drawn over the top of a wall. In 2.5D and 3D each wall is a solid
+  block with a top and four sides, and doors and windows lie flat on it. A tile set says how wide its walls are with `wall_width:`. Cavern rooms hold several crystals, mushrooms or stones.
   Rooms of the same type that an exit joins are one large room: two libraries are one long library, and three waters one lake.
   Two temple or castle rooms of a town share one building. Bedrooms, cells, shops and homes stay apart. A tile set lists the
   types that do this under `merge:`.
   Behind a slanted map of a cave, a dungeon or space it is dark. A tile set names that colour with `beyond:`.
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
+- Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road crosses it.
+  `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the type `gatehouse`
+  puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
+  Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
+  and `help world tile gatehouse`.
 - Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
   with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
   transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, and the 3D

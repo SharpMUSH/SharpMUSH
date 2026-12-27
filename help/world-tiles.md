@@ -12,10 +12,14 @@
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
     {"id": "standard-landmarks", "heading": "Standard landmarks", "lookup": "world standard landmarks", "aliases": ["landmark types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
+    {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
+    {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
     {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
     {"id": "high-ground-roads", "heading": "Roads on hills", "lookup": "world tile heights roads", "aliases": ["world slopes", "world ramps"]},
     {"id": "high-ground-example", "heading": "A hill with a road", "lookup": "world tile heights example"},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
+    {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world roofs"]},
+    {"id": "scale", "heading": "Scale", "lookup": "world tile scale", "aliases": ["world scale", "map scale"]},
     {"id": "streets", "heading": "Streets and paths", "lookup": "world tiles streets", "aliases": ["world tile streets", "alley", "avenue"]},
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
@@ -47,9 +51,7 @@
 -->
 # World Tiles
 
-A tile set draws a map as pictures on the portal's World map: land, water, roads and towns. It draws painted square and hex maps, and maps of rooms.
-
-Sets for many genres come with the World map, and other packages bring more. Name one on the map in `` MAP`TILES ``, as `<package>/<set>`. A painted map without one takes that of the map it is in; `none` draws it plain. In the portal, choose a set in Edit map, on the Map tab.
+A tile set draws the World map as pictures, for a painted map or one of rooms. Choose one in the portal, in Edit map on the Map tab, or name it on the map. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld
@@ -57,29 +59,32 @@ Sets for many genres come with the World map, and other packages bring more. Nam
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-- [world tile list], [world tile sets]: the sets and their kinds
-- [world tiles example], [world tile bridges]: an island, and roads
+- [world tile list], [world tile sets]: the sets, and making one
+- [world tiles example], [world tile heights example]: an island, a hill
+- [world tile heights], [world tile heights roads]: hills and slopes
+- [world tile bridges], [world tile scale]: roads, and scale
 - [world tile types], [world standard types]: terrain
 - [world standard landmarks], [world town kinds]: buildings
-- [world tiles rooms], [world tiles streets], [world towns]: towns
-- [world tiles bends], [world tiles sizes]: shape and distance
+- [world tiles rooms], [world tile buildings], [world towns]: towns, houses
+- [world tiles streets], [world tiles bends], [world tiles sizes]: streets
 - [world tiles stairs], [world tiles floors]: stairs and floors
-- [world tile items], [world own pictures]: a castle, a wreck
+- [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
+- [world own pictures], [world tiles levels]: your own, and a set per level
 - [world palettes], [world own palettes], [world light]: colours
-- [world tile effects], [world tile night], [world tile time]: light
+- [world tiles 3d], [world tile effects], [world tile light]: views
 - [world fog], [world weather], [world sky]: the air
-- [world tile heights], [world tiles levels], [world tiles 3d]: more
+- [world tile night], [world tile time], [world tile edge]: night, edges
 
 ## Sets that come with the map
 
-- `tiles-fantasy`: `overworld`, `land` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`
+- `tiles-fantasy`: `overworld`, `land` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`, `oak-and-thatch`, `oak-and-thatch-rooms`
 - `tiles-modern`: `city`, `manor-house`, `skyline`
 - `tiles-scifi`: `star-map`, `station`, `frontier`, `neon-city`, `cloud-colony`
 - `tiles-horror`: `gothic`, `storm-sky`
 - `tiles-historical`: `middle-sea`, `steamworks`, `front-line`, `air-age`
 - `tiles-adventure`: `lost-jungle`, `wasteland`, `sky-isles`
 
-The last set of each package is for a map in the sky. In those sets `sky` is open air and `cloud` is a bank of cloud. Any land you paint over them hangs in the air, and a `road` across the air is a bridge.
+`skylands`, `skyline`, `cloud-colony`, `storm-sky`, `air-age` and `sky-isles` are for a map in the sky. In those sets `sky` is open air and `cloud` is a bank of cloud. Any land you paint over them hangs in the air, and a `road` across the air is a bridge.
 
 The Map tab lists the sets that suit the game's `GENRE` and `SUBGENRE` first. Both are MSSP settings.
 
@@ -178,6 +183,51 @@ Set the data of 12,8,0.
 
 A ground that the set does not draw changes nothing.
 
+## Town walls
+
+Places painted `wall` join into one wall, with a tower at each corner and end. Where a road crosses the wall, there is a gate. This is a walled village with a road through it:
+
+```sharp
+> @world/paint Isle/7,3:17,7=wall
+> @world/paint Isle/8,4:16,6=village
+> @world/paint Isle/12,2:12,12=road
+> @world/paint Isle/7,5=wall-tower
+```
+
+Output:
+```
+Painted 55 places as wall.
+Painted 27 places as village.
+Painted 11 places as road.
+Painted 1 place as wall-tower.
+```
+
+- `wall`: a part of the wall
+- `wall-tower`: a tower in the wall
+- `gatehouse`: a gate, also where no road goes through
+
+A gate is at most two places wide. A wider road leaves a gap in the wall. A road beside a wall has no gate.
+
+All the sets for land and towns in [world tile list] draw such walls, except `skyline` and `oak-and-thatch`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
+
+On a map of rooms, see [world tile gatehouse].
+
+## Walled towns
+
+On a map of rooms, set `` ENVIRONMENT `` to `gatehouse` on the room at the edge of the town:
+
+```sharp
+> &ENVIRONMENT East Gate=gatehouse
+```
+
+Output: `East Gate/ENVIRONMENT - Set.`
+
+The town then has a wall around it, with a gate at that room and wherever another street leaves the town. Several rooms may be gates. Without one, a town has no wall.
+
+In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
+
+The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and `manor-house`, `wall` is the wall between rooms.
+
 ## High ground
 
 Where two places have different heights, the tile set draws a cliff between them, and high ground throws a shadow to its right. The larger the difference, the taller the cliff. A map whose places are all of one height is drawn with no cliffs.
@@ -230,6 +280,7 @@ On a compass or coordinates map with a `` MAP`TILES `` of its own, the tile set 
 - A room is drawn as its terrain with its landmark on it: see [world standard types]. A building stands beside the street, on the town's paving unless the room names a terrain. A landmark in `` ENVIRONMENT `` is drawn too, on the ground the set has for it.
 - A room with neither, or with words that are not standard ones and that the set does not list, is a plain street corner or an empty room.
 - The set fills the rest with houses, gardens, trees and lamps, or with rock and walls.
+- A town with a gate has a wall around it: see [world tile gatehouse].
 
 `` MAP`TILE `` on a room chooses what it is drawn as. It holds one of the set's grounds, or the name of a picture of any set, as in [world tile items]. In the portal, select the room in Edit map and choose under Picture on the map.
 
@@ -247,6 +298,44 @@ The Forge/MAP`TILE - Set.
 ```
 
 `` MAP`SEED `` on the map gives other houses and trees along the same streets.
+
+## Buildings with roofs
+
+Some sets put roofs on the rooms indoors, so that streets and the insides of houses are on one map. `tiles-fantasy/oak-and-thatch` does. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
+
+```sharp
+> &MAP`TILES Bellhaven=tiles-fantasy/oak-and-thatch
+> &ENVIRONMENT here=inside
+> &MAP`LANDMARK here=inn
+```
+
+Output:
+```
+Bellhaven/MAP`TILES - Set.
+The Taproom/ENVIRONMENT - Set.
+The Taproom/MAP`LANDMARK - Set.
+```
+
+- The indoor terrains are `inside`, `corridor`, `kitchen`, `bedroom`, `bath`, `cellar` and `prison`, and the other words for them.
+- Indoor rooms that exits join are one building. A street between two of them makes two buildings.
+- A landmark on any of the rooms can choose the roof: an inn has tiles, a smithy slate.
+- The front has a door where an exit leads out to the south.
+
+A player in one of the rooms sees the inside of that building and the roofs of the others. In the 2.5D and 3D views its walls stay up. In the portal, click a building to look inside. A building with its roof on shows only the entrance as a place, with the number of everyone in the building. Edit map shows every building open.
+
+The inside is drawn with another set, which the outdoor set names. When that set is not installed, the roofs stay on.
+
+## Scale
+
+The scale of a set is how much ground one place covers. The Map tab shows it under the set's name, and its Scale buttons list the sets of one scale. The list of pictures can be narrowed by scale too.
+
+- `Galactic`: a star system in one place
+- `Planetary`: a country in one place
+- `Overworld`: a whole town or forest in one place
+- `District`: a building with its plot in one place
+- `Room`: a room, a stretch of street or a clearing in one place
+
+Streets, woods, houses and caves can all be drawn at Room scale. The scale only helps you choose a set: it changes nothing on the map.
 
 ## Streets and paths
 
@@ -415,7 +504,7 @@ A map inside another map takes the set in the other map's `` MAP`TILES ``, never
 
 An item is one picture on one place, from any installed tile set: a castle, a crashed ship, a portal. In the portal, Edit map has an Items tab: choose a picture from any set, click the map to place it, then name, size, move or remove it.
 
-Every picture has a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or `snow`. The portal's list of pictures can be narrowed by category, tags, tile set and words. The game itself adds the tags `moving`, `lit` and `large`. The same list is used to choose terrain for painting, what a type of the legend or a room is drawn as, and the picture of your own marker.
+Every picture has a category, such as Plants, Buildings or Vehicles, and tags such as `ruined` or `snow`. The portal's list of pictures can be narrowed by category, tags, tile set, scale and words. The game itself adds the tags `moving`, `lit` and `large`. The same list is used to choose terrain for painting, what a type of the legend or a room is drawn as, and the picture of your own marker.
 
 It is kept in the place's data under `render`, see [@world data]. The place needs a terrain.
 
@@ -787,4 +876,4 @@ There is nothing to set on the map. The buttons are each viewer's own.
 
 A pixel set has small tiles and few colours, with hard edges. A smooth set has full-colour painted pictures, and its grounds blend into each other. Both draw square and hex maps, and are chosen the same way. A tile is 16 to 128 pixels wide, as the set says; larger ones are for maps seen close up. The portal loads smaller pictures when the map is zoomed out.
 
-A set is a package of `kind: tile_map`: PNG or WebP pictures, and a `package.yaml` that says which terrain types each one draws, and the category and tags of each. The package format reference in the SharpMUSH docs lists every key.
+A set is a package of `kind: tile_map`: PNG or WebP pictures, and a `package.yaml` that says the scale of the set, which terrain types each one draws, and the category and tags of each. The package format reference in the SharpMUSH docs lists every key.
