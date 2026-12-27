@@ -949,20 +949,20 @@ public sealed class MapPictureTests : IDisposable
 	[Test]
 	public async Task ABorrowedPictureKeepsItsDepthAndItsColours()
 	{
-		var scene = await TwoSetsAsync("depth: 0.375,");
+		var scene = await TwoSetsAsync("solid: true, depth: 0.375,");
 		scene.Land.Item = "painted-land/painted/house";
 
 		var list = await ListAsync(scene, scene.Viewer, apart: true);
 		var standing = list.Standing!;
 		var sheet = new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Path.GetFileNameWithoutExtension(standing.Address), default)).Expect<byte[]>()).Expect<TilePicture>();
 
-		var slices = standing.Cuts[standing.Things[0]].Slices!.Single();
-		await Assert.That(slices.Chunk(7).Max(slice => slice[6])).IsEqualTo(6).Because("the borrowed set's tiles are twice as large, so 12 of its pixels are 6 here");
-		var pages = slices.Chunk(7).SelectMany(slice => from y in Enumerable.Range(slice[1], slice[3])
-																										from x in Enumerable.Range(slice[0], slice[2])
-																										let at = (y * sheet.Width + x) * 4
-																										where (sheet.Pixels[at], sheet.Pixels[at + 2]) != (0, 0)
-																										select (int)sheet.Pixels[at + 2]);
+		var solid = standing.Cuts[standing.Things[0]].Solid!.Single()!;
+		await Assert.That(solid.Ends[2]).IsEqualTo(6).Because("the borrowed set's tiles are twice as large, so 12 of its pixels are 6 here");
+		var pages = new[] { solid.Side, solid.Rear }.SelectMany(part => from y in Enumerable.Range(part[1], solid.Tall)
+																																		from x in Enumerable.Range(part[0], part[2])
+																																		let at = (y * sheet.Width + x) * 4
+																																		where (sheet.Pixels[at], sheet.Pixels[at + 2]) != (0, 0)
+																																		select (int)sheet.Pixels[at + 2]);
 		await Assert.That(pages.Distinct().ToArray()).IsEquivalentTo([list.Palettes[0].Pages.Single().Page]).Because("the side walls use the colours of the borrowed set too");
 	}
 
@@ -1133,7 +1133,10 @@ public sealed class MapPictureTests : IDisposable
 		var drawn = TileSet.Of("hall", new(4, 6, hall), new("hall.png", Depth: 0.5, DepthAsset: "depth.png"), new(2, 1, halves));
 		var above = TileSet.Of("hall", new(4, 6, hall), new("hall.png", Float: 1.5));
 
+		var house = TileSet.Of("hall", new(4, 6, hall), new("hall.png") { Roof = 0.5 });
+
 		await Assert.That(Cover(flat).Back).IsNull();
+		await Assert.That((Rows(house).Max(), Cover(house).Spec.Roof)).IsEqualTo((5, 0.5)).Because("the four rows above the wall are its roof");
 		await Assert.That(Rows(walls)).IsEquivalentTo([3, 2, 1, 1, 1, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("the roof is the top two rows, two pixels deep");
 		await Assert.That(Cover(drawn).Back!.Pixels[..4]).IsEquivalentTo([1, 1, 3, 3], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("white is half a tile back");
 		await Assert.That((Cover(above).Height, Cover(above).Spec.Float, Cover(above).Spec.Casts)).IsEqualTo((12, 1.5, false)).Because("six empty rows are below it");

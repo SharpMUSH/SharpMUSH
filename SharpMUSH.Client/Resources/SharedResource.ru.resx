@@ -11160,13 +11160,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Клеток над землёй</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Глубина нужна для видов 2,5D и 3D. У изображения появляются передняя стена и плоская крыша.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Изображение глубины (необязательно)</value>
+    <value>Изображение глубины</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Серая копия изображения для другой формы, чем стена и крыша. Чёрное спереди, белое сзади.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12593,6 +12593,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Оставить и создать ещё</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Форма в 3D-виде</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Плоское изображение</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Блок с плоской крышей</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Дом со скатной крышей</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Форма по изображению глубины</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Всегда повёрнуто к зрителю. Подходит для деревьев, людей и вывесок.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Укажите высоту передней стены. Остальная часть изображения — крыша, которая поднимается к коньку посередине.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Высота передней стены в клетках</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Школа</value>

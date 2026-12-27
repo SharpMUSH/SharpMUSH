@@ -11160,13 +11160,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Polja iznad tla</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Dubina služi za prikaze 2,5D i 3D. Slika dobiva prednji zid i ravan krov.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Slika dubine (neobavezno)</value>
+    <value>Slika dubine</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Siva kopija slike, za oblik koji nije zid i krov. Crno je sprijeda, a bijelo straga.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12593,6 +12593,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Zadrži i stvori još</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Oblik u 3D prikazu</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Ravna slika</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Blok s ravnim krovom</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Kuća s kosim krovom</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Oblik iz slike dubine</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Uvijek je okrenuta prema gledatelju. Prikladna je za drveće, ljude i znakove.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Navedite visinu prednjeg zida. Ostatak slike je krov koji se diže do sljemena po sredini.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Visina prednjeg zida u poljima</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Škola</value>

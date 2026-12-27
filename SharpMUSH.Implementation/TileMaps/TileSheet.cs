@@ -36,6 +36,9 @@ public sealed class TileSheet
 	/// <param name="Cover">The picture it is from; null for the face of a wall.</param>
 	private sealed record Piece(TileSet.Cover? Cover, int X, int Y, TileSet.Art Pixels, int Up = 0, int Back = 0)
 	{
+		/// <summary>Whether the lamps in the picture light it.</summary>
+		public bool Lit { get; init; } = true;
+
 		public int Left { get; set; }
 		public int Top { get; set; }
 
@@ -43,20 +46,20 @@ public sealed class TileSheet
 		public int Height => Pixels.Height / (Cover?.Spec.Frames ?? 1);
 	}
 
-	/// <summary>A picture's pieces on the sheet: itself, or the slices of each of its variants.</summary>
+	/// <summary>A picture's pieces on the sheet: itself, the slices of each of its variants, or both.</summary>
 	private sealed class Cut(Piece? whole, List<List<Piece>>? slices)
 	{
 		public Piece? Whole { get; } = whole;
 		public List<List<Piece>>? Slices { get; } = slices;
 	}
 
-	/// <summary>Two covers whose pixels, depth and lamps are the same, wherever each of them stands.</summary>
+	/// <summary>Two covers whose file, pixels, depth and lamps are the same, wherever each of them stands.</summary>
 	private sealed class SamePicture : IEqualityComparer<TileSet.Cover>
 	{
 		public static readonly SamePicture Comparer = new();
 
 		public bool Equals(TileSet.Cover? one, TileSet.Cover? other) => ReferenceEquals(one, other)
-			|| one is not null && other is not null && (one.Width, one.Height, one.Spec.Variants, one.Spec.Frames, one.Spec.Float) == (other.Width, other.Height, other.Spec.Variants, other.Spec.Frames, other.Spec.Float)
+			|| one is not null && other is not null && (one.Spec.File, one.Width, one.Height, one.Spec.Variants, one.Spec.Frames, one.Spec.Float) == (other.Spec.File, other.Width, other.Height, other.Spec.Variants, other.Spec.Frames, other.Spec.Float)
 				&& one.Spec.Painted.SequenceEqual(other.Spec.Painted) && Same(one.Picture, other.Picture) && Same(one.Back, other.Back);
 
 		public int GetHashCode(TileSet.Cover cover) => HashCode.Combine(cover.Spec.File, cover.Width, cover.Height, cover.Spec.Variants, cover.Spec.Frames);
@@ -78,13 +81,16 @@ public sealed class TileSheet
 	{
 		_covers = [.. covers.Distinct()];
 		var thick = Math.Max(1, side / SlicesToATile);
-		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet.
+		var solids = _covers.Select(cover => Enumerable.Range(0, cover.Spec.Variants)
+			.Select(variant => roofs?.ContainsKey(cover) == true || piece?.Invoke(cover) == true ? null : TileSolid.Of(cover, variant)).ToList()).ToList();
+		var sides = solids.Select((all, number) => all.Select(solid => solid is null ? null : new { Side = Part(number, solid.Side(shade)), Rear = Part(number, solid.Rear(shade)) }).ToList()).ToList();
+		// Grounds that have the same picture, such as the trees of a meadow and of a forest, share it on the sheet. A solid building has its own.
 		var shared = new Dictionary<TileSet.Cover, Cut>(SamePicture.Comparer);
-		var cuts = _covers.Select(cover => (Cover: cover, Cut: roofs?.ContainsKey(cover) == true ? Whole(cover) : shared.TryGetValue(cover, out var same) ? same
-			: shared[cover] = cover.Back is null ? Whole(cover) : new(null, [.. Enumerable.Range(0, cover.Spec.Variants).Select(variant => Slices(cover, variant, thick, shade))]))).ToList();
+		var cuts = _covers.Select((cover, number) => (Cover: cover, Cut: roofs?.ContainsKey(cover) == true || solids[number].Any(solid => solid is not null) ? Made(cover, number)
+			: shared.TryGetValue(cover, out var same) ? same : shared[cover] = Made(cover, number))).ToList();
 		var whole = cuts.Select(cut => cut.Cut.Whole).ToList();
 		var once = cuts.Select(cut => cut.Cut).Distinct().ToList();
-		_pieces = [.. once.Select(cut => cut.Whole).OfType<Piece>(), .. once.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices)];
+		_pieces = [.. once.Select(cut => cut.Whole).OfType<Piece>(), .. once.SelectMany(cut => cut.Slices ?? []).SelectMany(slices => slices), .. sides.SelectMany(parts => parts).SelectMany(part => part is null ? (Piece[])[] : [part.Side, part.Rear])];
 		var face = wall is null ? null : new Piece(null, 0, 0, wall);
 		if (face is not null) _pieces.Add(face);
 		_width = 256;
@@ -97,10 +103,21 @@ public sealed class TileSheet
 			Slices = cut.Cut.Slices?.Select((slices, variant) => (IReadOnlyList<int>)
 				[.. slices.SelectMany(slice => (int[])[slice.Left, slice.Top, slice.Width, slice.Height, slice.X - variant * cut.Cover.Width, slice.Up, slice.Back])]).ToList(),
 			Roof = roofs?.GetValueOrDefault(cut.Cover) is { } roof ? Solid(roof) : null,
+			Solid = solids[number].All(solid => solid is null) ? null : solids[number].Select((solid, variant) => solid is not null && sides[number][variant] is { } side
+				? new MapSolidCutDto(solid.Surfaces(), solid.Ends, Corner(side.Side), Corner(side.Rear), solid.Tall) : null).ToList(),
 		})];
 		Wall = face is null ? null : new(face.Left, face.Top, face.Width, face.Height, 1);
 
-		static Cut Whole(TileSet.Cover cover) => new(new Piece(cover, 0, 0, cover.Picture), null);
+		Cut Made(TileSet.Cover cover, int number)
+		{
+			var slices = cover.Back is null || roofs?.ContainsKey(cover) == true ? null
+				: solids[number].Select((solid, variant) => solid is null ? Slices(cover, variant, thick, shade) : []).ToList();
+			return new(slices is null || solids[number].Any(solid => solid is not null) ? new Piece(cover, 0, 0, cover.Picture) : null, slices);
+		}
+
+		Piece Part(int number, TileSet.Art art) => new(_covers[number], 0, 0, art) { Lit = false };
+
+		static IReadOnlyList<int> Corner(Piece part) => [part.Left, part.Top, part.Width];
 
 		MapRoofCutDto Solid(TileSet.Roofed roof)
 		{
@@ -244,7 +261,7 @@ public sealed class TileSheet
 					if (piece.Pixels.At(x, y) is not (not 0 and var pixel)) continue;
 					var at = ((piece.Top + y) * across + piece.Left + x) * 4;
 					var (inX, inY) = ((piece.X + x) % (cover?.Width ?? piece.Width), piece.Y + y % piece.Height);
-					var lamps = cover?.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y)) ?? [];
+					var lamps = !piece.Lit ? [] : cover?.Spec.Painted.Select(lamp => (lamp.Reach, X: inX - cover.Width / 2 - lamp.X, Y: inY - cover.Height - lamp.Y)) ?? [];
 					if (smooth)
 					{
 						var light = lamps.Select(lamp => SmoothDrawing.Shine(lamp.Reach, lamp.X, lamp.Y)).DefaultIfEmpty(0f).Max();
