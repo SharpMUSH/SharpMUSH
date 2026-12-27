@@ -65,6 +65,9 @@ public sealed record DrawnPictures(double X, double Y, double Across, double Dow
 
 	/// <summary>The roofs of the buildings, as <see cref="MapBuildingDto.Roofs"/> has them, one after another.</summary>
 	public IReadOnlyList<int> Roofs { get; init; } = [];
+
+	/// <summary>The maps inside this one that have a picture there, by dbref.</summary>
+	public IReadOnlyList<string> Regions { get; init; } = [];
 }
 
 /// <summary>One level's places. A place is four numbers in <paramref name="Cells"/>: x, y, its look in <paramref name="Palette"/>, and <see cref="PlaceFlags"/>.</summary>
@@ -241,7 +244,7 @@ public static class MapDrawing
 	public static (int Left, int Bottom, int Right, int Top)? Town(MapViewState state, int level)
 	{
 		if (state.Map.Map.Kind == MapKinds.Graph) return null;
-		var rooms = state.Rooms.Where(room => room.Level == level && room.Placed && !room.Region).ToList();
+		var rooms = state.Rooms.Where(room => room.Level == level && room.Placed).ToList();
 		var middle = rooms.FirstOrDefault(room => room.Room.Id == state.Room) ?? rooms.FirstOrDefault(room => room.Room.Id == state.Map.Here);
 		return RoomTiles.Window([.. rooms.Select(Cells)], state.Map.Spacing, middle is null ? null : Cells(middle) is var (left, bottom, _, _) ? (left, bottom) : null);
 
@@ -256,6 +259,7 @@ public static class MapDrawing
 		Roofed = read.Pictures.Buildings.Where(building => !building.Open)
 			.SelectMany(building => building.Rooms.Where(room => room != building.Entrance).Select(room => (Room: room, building.Entrance))).ToDictionary(hidden => hidden.Room, hidden => hidden.Entrance),
 		Roofs = [.. read.Pictures.Buildings.SelectMany(building => building.Roofs)],
+		Regions = [.. read.Pictures.Regions.Select(region => region.Id)],
 		Cliffs = read.Pictures.Cliffs,
 		EdgeHeight = read.Pictures.EdgeHeight,
 	};

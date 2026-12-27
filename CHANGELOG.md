@@ -24,6 +24,8 @@ Two version numbers matter:
   picture. See `help world picture shapes`.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
   map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
+- A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens
+  the inner map. See `help world tile inner maps`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
   characters from one function, and characters a minute sent to other people. They are set for everyone and for guests in
   `@config`, for a role with `@role/limit`, and for one player with `@throttle`; the portal has them under Configuration,

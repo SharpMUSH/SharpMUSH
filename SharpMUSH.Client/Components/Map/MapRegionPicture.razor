@@ -1,0 +1,57 @@
+@using SharpMUSH.Library.API
+@using SharpMUSH.Library.Maps
+@inject IStringLocalizer<SharedResource> Loc
+
+@* The picture that a map inside the one on show has there: a town or a building by name, one picture of any set, or none. *@
+<h4 class="map-builder-subtitle">@Loc["NavMapRegionPicture"]</h4>
+<MudCheckBox T="bool" Value="@(!Plain)" ValueChanged="ShowAsync" Label="@Loc["NavMapRegionPictured"]" />
+@if (!Plain)
+{
+    <p class="map-note">@Loc[Region.Size is [> 1, ..] or [_, > 1, ..] ? "NavMapRegionPictureLarge" : "NavMapRegionPictureHelp"]</p>
+    <MapRoomType Landmark="true" Value="@(Region.Landmark ?? "")" ValueChanged="LandmarkAsync" Layout="Layout" Tiles="Tiles" Shelf="Shelf" Placeholder="@Loc["NavMapRegionLandmark"]" />
+    @if (_set is { } set)
+    {
+        <MapTileChoice Value="@(Region.Tile ?? "")" ValueChanged="TileAsync" Unset="@Loc["NavMapRegionTileUnset"]" Set="set" Shelf="Shelf" Tiles="Tiles" />
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public MapPlan Plan { get; set; } = default!;
+
+    /// <summary>The map inside, as the plan has it.</summary>
+    [Parameter, EditorRequired] public MapRoomDto Region { get; set; } = default!;
+    [Parameter, EditorRequired] public MapLayout Layout { get; set; } = default!;
+
+    /// <summary>The tile settings of the level it is on.</summary>
+    [Parameter, EditorRequired] public MapTilesDto Tiles { get; set; } = default!;
+    [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private TileMapSummaryDto? _set;
+    private string? _of;
+
+    private bool Plain => MapRegionTiles.IsNone(Region.Tile);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_of == Tiles.Set && _set is not null) return;
+        var key = _of = Tiles.Set;
+        var set = key is null ? null : await Shelf.SetAsync(key);
+        // The map may have another set by now.
+        if (_of == key) _set = set;
+    }
+
+    private Task ShowAsync(bool picture) => TileAsync(picture ? "" : MapRegionTiles.None);
+
+    private Task TileAsync(string tile)
+    {
+        Plan.SetRoomTile(Region.Id, tile);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task LandmarkAsync(string landmark)
+    {
+        Plan.SetRoomLandmark(Region.Id, landmark);
+        return OnChanged.InvokeAsync();
+    }
+}

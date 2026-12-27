@@ -110,6 +110,19 @@ public abstract partial class TileDrawing
 	}
 
 	/// <summary>
+	/// The box, in pixels of the map, of the picture that stands on a place, also when it stands on several places and this is one of them. Null when nothing does.
+	/// </summary>
+	public static (int Left, int Top, int Width, int Height)? StandingAt(TileSet set, TileLattice lattice, TileGrid grid, int seed, int x, int y)
+	{
+		var (left, top) = lattice.Centre(x, y);
+		var drawing = Of(set, lattice, grid, seed, left - set.Side / 2, top - set.Side / 2, set.Side, set.Side);
+		var things = new List<Thing>();
+		var (firstX, firstY) = drawing.FirstOfGroup(x, y);
+		drawing.Stand(things, new(drawing), firstX, firstY);
+		return things is [var thing, ..] ? (thing.X - thing.Cover.Width / 2, thing.Y - thing.Cover.Height, thing.Cover.Width, thing.Cover.Height) : null;
+	}
+
+	/// <summary>
 	/// The flames whose light reaches into a rectangle, each where it burns in pixels of the map and as far as it reaches in
 	/// tiles. One near an edge is among those of both rectangles there.
 	/// </summary>
@@ -182,6 +195,9 @@ public abstract partial class TileDrawing
 
 	/// <summary>A distance given for tiles 16 pixels each way, in this set's pixels.</summary>
 	private protected int Scaled(int pixels) => pixels * _side / TileSet.LeastSide;
+
+	/// <summary>How far below the middle of a place of <paramref name="side"/> pixels the foot of what stands there is.</summary>
+	internal static int Foot(int side) => 7 * side / TileSet.LeastSide;
 
 	/// <summary>How far an edge strays at a pixel, about -0.5 to 0.5, bending as often for each tile whatever its size.</summary>
 	private protected float Ragged(int x, int y) => _side == TileSet.LeastSide
@@ -1427,6 +1443,20 @@ public abstract partial class TileDrawing
 			group.All(at => Bare(left + at.X, bottom + at.Y) == code && HeightAt(left + at.X, bottom + at.Y) == HeightAt(left, bottom)
 				&& _lattice.Around.Take(_lattice.Sides).All(side =>
 					group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[left + at.X + side.X, bottom + at.Y + side.Y] != code));
+	}
+
+	/// <summary>The place that holds the picture standing on (<paramref name="x"/>, <paramref name="y"/>): the first of its group, or the place itself when its picture is not a group's.</summary>
+	private (int X, int Y) FirstOfGroup(int x, int y)
+	{
+		if (Bare(x, y) is not (>= 0 and var code)) return (x, y);
+		var cover = _set.Standing(code);
+		for (var i = 0; i < cover.Count; i++)
+		{
+			if (!cover[i].Spec.Group && Stands(cover[i], i, code, x, y)) return (x, y);
+			if (cover[i].Spec.Group && GroupOf(cover[i], i, code, x, y) is { } first) return first;
+		}
+
+		return (x, y);
 	}
 
 	/// <summary>Where a group's picture stands: under the middle of its places.</summary>

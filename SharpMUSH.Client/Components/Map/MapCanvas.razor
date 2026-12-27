@@ -217,6 +217,7 @@
                 <MapLayer @key="@(("box", group.At))" Of="(group, ChosenOf(group.Of))">
                     @foreach (var (room, vertical, door) in group.Of)
                     {
+                        @if (Pictured(room) is not null) continue;
                         @if (Pin(room))
                         {
                             var (cx, cy) = Centre(room);
@@ -339,16 +340,30 @@
                 </MapLayer>
             }
             <MapLayer Of="(_drawing, Zoom)">
-                @foreach (var room in _rooms.Where(room => room.Region))
+                @foreach (var room in _rooms.Where(room => room.Region && !Movable(room)))
                 {
                     var here = room.Room.Id == Layout.Map.HereRegion;
-                    <a class="map-room map-room--region @(here ? "map-room--here" : null) @Fit(room)" style="@Box(room)"
+                    <a class="map-room map-room--region @(Pictured(room) is null ? null : "map-room--pin map-room--pictured") @(here ? "map-room--here" : null) @Fit(room)" style="@RegionBox(room)"
                        href="@($"/map/{room.Room.Id[1..]}")" title="@room.Room.Name"
                        aria-label="@(here ? $"{Loc["NavMapRegion", room.Room.Name]}, {Loc["NavMapYouAreHere"]}" : Loc["NavMapRegion", room.Room.Name].Value)">
                         <span class="map-room-name">@room.Room.Name</span>
                     </a>
                 }
             </MapLayer>
+            @if (Editing)
+            {
+                <MapLayer Of="(_drawing, Zoom, Selected)">
+                    @foreach (var room in _rooms.Where(room => room.Region && Movable(room)))
+                    {
+                        <button type="button" class="map-room map-room--region map-room--movable @(Pictured(room) is null ? null : "map-room--pin map-room--pictured") @(Chosen(room) ? "map-room--selected" : null) @Fit(room)"
+                                style="@RegionBox(room)" aria-pressed="@(Chosen(room) ? "true" : "false")" aria-label="@Loc["NavMapRegion", room.Room.Name]" title="@room.Room.Name"
+                                aria-describedby="@HintId" aria-keyshortcuts="@MoveKeys" data-room-id="@room.Room.Id" data-map-drag="@(Layout.IsGraph && room.Room.Size is null ? "point" : "box")"
+                                data-map-unplaced="@(room.Placed ? null : "true")" @onclick="e => ClickAsync(room, e)" @key="room.Room.Id" @ref="_buttons[room.Room.Id]">
+                            <span class="map-room-name">@room.Room.Name</span>
+                        </button>
+                    }
+                </MapLayer>
+            }
             @* Of a room on a joined place that is edited, the place is what is chosen and moved. *@
             @foreach (var group in _groups)
             {
@@ -851,6 +866,7 @@
         (_places, _walls, _panes) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls, cells.Panes) : ([], [], []);
         _town = Layout.Space is null && !Layout.IsGraph && Pictures is { CellTiles: > 1 } drawnRooms && drawnRooms.Level == Level ? [.. drawnRooms.Pictures.Select(picture => (picture.X, picture.Y))] : [];
         _pictured = (_places.Count > 0 || _town.Count > 0) && Pictures is { Pictures.Count: > 0 } pictures && pictures.Level == Level ? pictures.Types.ToHashSet(StringComparer.Ordinal) : new HashSet<string>();
+        _regions = _pictured.Count > 0 && Pictures is { } shownRegions ? shownRegions.Regions.DistinctBy(region => region.Id).ToDictionary(region => region.Id) : [];
         _under.Clear();
         for (var floor = Pictures is { Under: { } first } over && over.Level == Level ? first : null; floor is not null; floor = floor.Under)
             _under.Add((floor with { Effects = null }, MapNight.Shown(floor)));
@@ -1093,6 +1109,19 @@
         return _town.Contains(((int)Math.Floor((x - left) / across / pictures.Side), (int)Math.Floor((y - top) / down / pictures.Side)));
     }
 
+    /// <summary>The picture a tile set gives a map inside this one, by its dbref; empty while there are none.</summary>
+    private Dictionary<string, MapRegionPictureDto> _regions = [];
+
+    private MapRegionPictureDto? Pictured(MapPlacement room) => room is { Region: true, Placed: true } ? _regions.GetValueOrDefault(room.Room.Id) : null;
+
+    /// <summary>The box of the button or link that opens a region: around its picture, or the outline.</summary>
+    private string RegionBox(MapPlacement room)
+    {
+        if (Pictured(room) is not { } picture || Pictures is not { } pictures) return Box(room);
+        var (left, top, across, down) = Layout.Pictures(pictures.Size);
+        return BoxAt(left + picture.Left * across, top + picture.Top * down, picture.Width * across, picture.Height * down);
+    }
+
     /// <summary>A room on a picture with no size of its own is a pin at its point, so the picture shows around it. So is every room a tile set draws.</summary>
     private bool Pin(MapPlacement room) => InTown(room) || _backdrop is not null && room.Placed && !room.Region && room.Room.Size is null;
 
@@ -1323,11 +1352,11 @@
     /// <summary>Moving the room <paramref name="id"/> moves the rooms chosen with it. One with no place yet is placed by itself.</summary>
     private bool Together(string id) => Group.Contains(id) && Layout.Rooms.TryGetValue(id, out var room) && room.Placed;
 
-    /// <summary>Whether a builder may move <paramref name="room"/> on the map: theirs, a room, and not standing on a place.</summary>
-    private bool Movable(MapPlacement room) => Editing && room.Room.Editable && !room.Region && !room.Room.OnPlace;
+    /// <summary>Whether a builder may move <paramref name="room"/> on the map: theirs, and not a room that stands on a place.</summary>
+    private bool Movable(MapPlacement room) => Editing && room.Room.Editable && !room.Room.OnPlace;
 
     /// <summary>Whether the chosen room shows corners to resize it by: one a builder may move, on a map whose rooms have sizes.</summary>
-    private bool Resizable(MapPlacement room) => Movable(room) && room.Placed && Layout.Resizable && !Pin(room);
+    private bool Resizable(MapPlacement room) => Movable(room) && room.Placed && Layout.Resizable && !Pin(room) && Pictured(room) is null;
 
     /// <summary>A corner of <paramref name="room"/>'s box, as the box is drawn.</summary>
     private string HandleBox(MapPlacement room, string corner)
@@ -1418,7 +1447,7 @@
     private double DotSpacing => MapLayout.GraphRoom * Zoom is var room && room < 24 ? room * 2 : room / 2;
 
     /// <summary>Where <paramref name="room"/>'s name goes at this zoom: inside it (null), on a label below, or nowhere.</summary>
-    private string? Fit(MapPlacement room) => Pin(room) ? InTown(room) && room.Width * Zoom < TownNameWidth ? "map-room--tiny" : null : ((room.Width - 2 * Inset) * Zoom) switch
+    private string? Fit(MapPlacement room) => Pictured(room) is not null ? null : Pin(room) ? InTown(room) && room.Width * Zoom < TownNameWidth ? "map-room--tiny" : null : ((room.Width - 2 * Inset) * Zoom) switch
     {
         < LabelWidth => "map-room--tiny",
         < NameWidth => "map-room--small",

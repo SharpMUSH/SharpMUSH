@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Регион {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Карта вътре в тази. Изборът ѝ на картата я отваря.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Отваряне на тази карта</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Картинка на външната карта</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Показване на картинка</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Изберете как изглежда отвън. Ако не изберете нищо, тя е град.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Заема повече от едно място, затова е само очертание, докато не изберете забележителност или картинка.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Нищо не е избрано</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Определя се от забележителността</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Ниво нагоре</value>
   </data>

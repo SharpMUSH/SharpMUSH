@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Regiunea {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>O hartă din interiorul acesteia. Când e aleasă pe hartă, se deschide.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Deschide această hartă</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Imaginea de pe harta exterioară</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Arată o imagine</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Alegeți cum arată din afară. Dacă nu alegeți nimic, este un oraș.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Acoperă mai mult de un loc, așa că este doar un contur până când alegeți un reper sau o imagine.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Nimic ales</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Hotărâtă de reper</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Un nivel mai sus</value>
   </data>

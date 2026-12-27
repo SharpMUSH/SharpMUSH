@@ -36,7 +36,7 @@ public sealed partial class MapPictureService(
 	public const int Side = MapPicturesDto.PictureSide;
 
 	/// <summary>Raised when the same places would be drawn differently, so pictures kept from before are not used.</summary>
-	private const int DrawingVersion = 16;
+	private const int DrawingVersion = 17;
 
 	/// <summary>How many listed pictures are remembered for the browser to ask for; past it, the oldest are listed again.</summary>
 	private const int MaxRecipes = 4096;
@@ -119,21 +119,22 @@ public sealed partial class MapPictureService(
 		Func<RoomMapSource, TileSet, ValueTask<RoomMapSource>>? change = null, MapOpen open = default)
 	{
 		if (await reader.TiledAsync(viewer, number, look, ct, reality, level) is not TiledMap map || await tiles.FindAsync(map.Set) is not TileSet set) return null;
-		if (map.Land.Source is not RoomMapSource rooms) return new(map, set);
+		var regions = MapRegionSpot.Of(map, set, level);
+		if (map.Land.Source is not RoomMapSource rooms) return new(map with { Spots = regions }, set);
 		if (set.Spec.Rooms is null) return null;
 		if (change is not null) rooms = await change(rooms, set);
 		var key = map.Set.ToLowerInvariant();
 		// Without a set for the rooms in them, the buildings keep their roofs.
 		var inside = await InsideAsync(set, key);
-		var (laid, space) = rooms.On(level, set, key, map.Legend, map.Seed, inside is null ? null : open.In(rooms.Rooms));
-		if (laid.IsCellar && inside is var (rock, cellar, _))
+		var (laid, space) = rooms.On(level, set, key, map.Legend, map.Seed, inside is null ? null : open.In(rooms.Rooms), regions: regions);
+		if (laid.IsCellar && regions.Count == 0 && inside is var (rock, cellar, _))
 		{
 			// The set for the rooms puts them in rock; the town's own would put lawn and trees around them.
 			var (dug, around) = rooms.On(level, rock, cellar, map.Legend, map.Seed);
 			return new(Drawn(dug, around), rock);
 		}
 
-		var drawn = Drawn(laid, space);
+		var drawn = Drawn(laid, space) with { Spots = regions };
 		if (inside is not var (within, name, page) || laid.Buildings.Where(building => building.Open).SelectMany(building => building.Rooms).ToHashSet() is not { Count: > 0 } shown)
 			return new(drawn, set) { Buildings = laid.Buildings };
 		var (furnished, _) = rooms.On(level, within, name, map.Legend, map.Seed, within: shown);
@@ -196,7 +197,7 @@ public sealed partial class MapPictureService(
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
-		var lending = new MapLending(map, set, tiles, ct);
+		var lending = new MapLending(map, set, map.Spots, tiles, ct);
 		var reach = fill is null && !apart ? await ReachAsync(map, set, lattice, lending, viewer, window.Level, ct) : null;
 		if (reach is { } past) box = Widened(box, lattice.Bounds(map.Space, 0), past);
 		var pictures = new List<MapPictureDto>();
@@ -204,8 +205,9 @@ public sealed partial class MapPictureService(
 		var walls = new List<int>();
 		var slopes = new HashSet<TileSlope>();
 		var given = new Given();
+		var regions = new List<MapRegionPictureDto>();
 		// Nothing covers the unexplored land of a floor seen through another, so none is drawn there.
-		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct, hollow ? place => new(plan!.IsRock(place.X, place.Y) ? null : place) : null, onward: over == 0);
+		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), fill, ct, hollow ? place => new(plan!.IsRock(place.X, place.Y) ? null : place) : null, onward: over == 0, regions: regions);
 		var composed = lending.Set;
 		var rooms = land is null || tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, window.Level, Area.Of(box), ct);
 		if (rooms is not null) given.Flames.UnionWith(rooms.Lights);
@@ -262,6 +264,7 @@ public sealed partial class MapPictureService(
 			Reach = reach is var (left, top, right, bottom) ? [left, top, right, bottom] : null,
 			Edge = fill is { } filled && land is not null ? [filled.Left, filled.Top, filled.Right, filled.Bottom] : null,
 			Effects = laid.Effects.Count == 0 ? null : laid,
+			Regions = regions,
 			Under = under,
 			Stamp = MapEffects.Stamp(effects),
 		};
@@ -279,7 +282,7 @@ public sealed partial class MapPictureService(
 		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms, Spacing: tried.Spacing, Heights: tried.Heights), tried.Level, tried.Reality, ct, open: new(null, All: true)) is not { Map: { Tried: true } map, Set: var found } tiled
 			|| Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
-		var lending = new MapLending(map, set, tiles, ct);
+		var lending = new MapLending(map, set, map.Spots, tiles, ct);
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), null, ct);
 		var composed = lending.Set;
 		var rooms = land is null || tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, window.Level, Area.Of(box), ct);
@@ -443,7 +446,7 @@ public sealed partial class MapPictureService(
 		Func<MapCellDto, ValueTask<MapCellDto?>>? change = null)
 	{
 		var set = inside.Set.At(over.Side);
-		var lending = new MapLending(inside.Map, set, tiles, ct);
+		var lending = new MapLending(inside.Map, set, [], tiles, ct);
 		var (land, places, _) = await LandAsync(inside.Map, set, lattice, lending, viewer, level, area, null, ct, change);
 		return land is null ? null : new(set, lending.Set, land, lattice, inside.Page, over.Smooth ? [] : [new(inside.Page, set), .. lending.Pages.Where(page => page.Key != inside.Page)]) { Lights = MapEffects.Lights(set, lattice, places) };
 	}
@@ -557,7 +560,7 @@ public sealed partial class MapPictureService(
 			foreach (var place in (await map.Land.CellsAsync(viewer, window, [], ct)).Cells)
 			{
 				var (x, y) = lattice.Centre(place.X, place.Y);
-				foreach (var cover in await lending.StandingAsync(place))
+				foreach (var cover in await lending.StandingAsync(lending.With(place)))
 				{
 					// A picture over four places stands between them: half a place in from the side, and on the row below the first.
 					var (half, stray, inward) = (cover.Width / 2, cover.Spec.Stray, cover.Spec.Group ? set.Side / 2 : 0);
@@ -609,9 +612,10 @@ public sealed partial class MapPictureService(
 	/// would be drawn along that edge. <c>Unseen</c> has every place that <paramref name="viewer"/> has not seen, those included.
 	/// </summary>
 	/// <param name="change">Takes a place as it is on the map and returns the place to draw, or null to leave it empty.</param>
+	/// <param name="regions">Told the picture of each map that stands there.</param>
 	/// <param name="onward">Whether to draw ground past the edge of the land they have seen.</param>
 	private static async Task<(TileGrid? Land, IReadOnlyList<EffectPlace> Places, IReadOnlySet<(int X, int Y)> Unseen)> LandAsync(TiledMap map, TileSet set, TileLattice lattice, MapLending lending, AnySharpObject viewer, int level,
-		Area area, Fill? fill, CancellationToken ct, Func<MapCellDto, ValueTask<MapCellDto?>>? change = null, bool onward = true)
+		Area area, Fill? fill, CancellationToken ct, Func<MapCellDto, ValueTask<MapCellDto?>>? change = null, bool onward = true, List<MapRegionPictureDto>? regions = null)
 	{
 		var space = map.Space;
 		var (left, bottom, right, top) = Near(Math.Max(set.Reach, TileSet.LentReach * set.Side));
@@ -634,10 +638,11 @@ public sealed partial class MapPictureService(
 		}
 
 		var places = new List<EffectPlace>();
+		var towns = new List<MapRegionSpot>();
 		var seen = await map.Land.CellsAsync(viewer, window, [], ct);
 		foreach (var stored in seen.Cells)
 		{
-			if ((change is null ? stored : await change(stored)) is not { } place)
+			if ((change is null ? lending.With(stored) : await change(lending.With(stored))) is not { } place)
 			{
 				// The grid may hold the ground of the edge here.
 				grid[stored.X, stored.Y] = -1;
@@ -651,17 +656,38 @@ public sealed partial class MapPictureService(
 			else grid.Heights.Remove((place.X, place.Y));
 			if (lending.Under(place) is >= 0 and var under) grid.Under[(place.X, place.Y)] = under;
 			var rooms = map.Land.Source as RoomMapSource;
+			var region = lending.RegionAt(place.X, place.Y);
 			if (await lending.ItemAsync(place) is >= 0 and var item)
 			{
 				grid.Items[(place.X, place.Y)] = item;
-				if (rooms?.Off(place.X, place.Y) is { } off && off != default) grid.Off[(place.X, place.Y)] = off;
+				if ((region?.Off ?? rooms?.Off(place.X, place.Y)) is { } off && off != default) grid.Off[(place.X, place.Y)] = off;
+				if (region is not null && code >= 0) regions?.Add(Over(region, lending.Item(item)));
 			}
+			else if (region is { Yields: true } && place.Tile is null && code >= 0) towns.Add(region);
 			else if (rooms?.Cleared(place.X, place.Y) == true) grid.Bare.Add((place.X, place.Y));
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();
 		if (onward) GoOn(grid, lattice, window, unseen);
+		regions?.AddRange(towns.Select(Town));
 		return (grid, places, unseen);
+
+		// The box of the town or building that the map's own ground has there, or of the place when the ground draws none.
+		MapRegionPictureDto Town(MapRegionSpot region)
+		{
+			var (x, y) = lattice.Centre(region.X, region.Y);
+			var place = new Area(x - set.Side / 2, y - set.Side / 2, set.Side, set.Side);
+			if (Part(grid, set, lending.Set, lattice, place) is var (with, near) && TileDrawing.StandingAt(with, lattice, near, map.Seed, region.X, region.Y) is var (left, top, width, height))
+				return new(region.Id, left, top, width, height);
+			return new(region.Id, place.Left, place.Top, place.Width, place.Height);
+		}
+
+		// The box of what stands there.
+		MapRegionPictureDto Over(MapRegionSpot region, TileSet.Cover cover)
+		{
+			var (x, y) = lattice.Centre(region.X, region.Y);
+			return new(region.Id, x + (int)Math.Round(region.Off.Across * set.Side) - cover.Width / 2, y + TileDrawing.Foot(set.Side) + (int)Math.Round(region.Off.Down * set.Side) - cover.Height, cover.Width, cover.Height);
+		}
 
 		(int Left, int Bottom, int Right, int Top) Near(int reach) =>
 			lattice.Near(reach, area.Left, area.Top, area.Width, area.Height);

@@ -7093,6 +7093,30 @@
   <data name="NavMapRegion" xml:space="preserve">
     <value>Regio {0}</value>
   </data>
+  <data name="NavMapRegionNote" xml:space="preserve">
+    <value>Een kaart binnen deze kaart. Wie hem op de kaart kiest, opent hem.</value>
+  </data>
+  <data name="NavMapRegionOpen" xml:space="preserve">
+    <value>Deze kaart openen</value>
+  </data>
+  <data name="NavMapRegionPicture" xml:space="preserve">
+    <value>Afbeelding op de buitenste kaart</value>
+  </data>
+  <data name="NavMapRegionPictured" xml:space="preserve">
+    <value>Een afbeelding tonen</value>
+  </data>
+  <data name="NavMapRegionPictureHelp" xml:space="preserve">
+    <value>Kies hoe hij er van buiten uitziet. Als je niets kiest, is het een stad.</value>
+  </data>
+  <data name="NavMapRegionPictureLarge" xml:space="preserve">
+    <value>Hij beslaat meer dan één plek en is daarom een omtrek tot je een herkenningspunt of een afbeelding kiest.</value>
+  </data>
+  <data name="NavMapRegionLandmark" xml:space="preserve">
+    <value>Niets gekozen</value>
+  </data>
+  <data name="NavMapRegionTileUnset" xml:space="preserve">
+    <value>Bepaald door het herkenningspunt</value>
+  </data>
   <data name="NavMapLevelUp" xml:space="preserve">
     <value>Niveau omhoog</value>
   </data>
