@@ -954,6 +954,16 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	[Arguments(1, false)]
+	[Arguments(4, true)]
+	public async Task WhatStandsFarAboveARoofIsAChimneyAndItsRoundedEdgeIsNot(int rows, bool chimney)
+	{
+		var set = await WithHouseAsync("roof: 0.25", house: TileMapFixture.Png(14, 14, (x, y) => y >= rows || x is > 4 and < 9 ? TileMapFixture.House : null));
+
+		await Assert.That(set.Sheet.Cuts.Single(cut => cut.Roof is not null).Roof!.Chimney is not null).IsEqualTo(chimney);
+	}
+
+	[Test]
 	[Arguments("solid: false, depth: 0.375")]
 	[Arguments("soft: 6, depth: 0.375")]
 	[Arguments("float: 1, depth: 0.375")]

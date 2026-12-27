@@ -25,7 +25,7 @@ internal sealed class TileSolid
 	/// <summary>
 	/// The part of the columns whose backs must be in one line, and that part and the same of the fronts together. A house that stands at an angle has neither.
 	/// </summary>
-	private const double Alike = 0.6, Straight = 1.25;
+	private const double Alike = 0.4, Straight = 1.3;
 
 	/// <summary>How many columns a picture has for each pixel that two backs or fronts in one line may be apart.</summary>
 	private const int Across = 24;
