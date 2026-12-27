@@ -12840,4 +12840,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Sentralplassen</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Mur rundt byen</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Det står en port i enden av hver hovedgate, og flissettet tegner en mur fra port til port. De ytterste rutene i området holdes av til muren.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Brede hovedgater (alleer)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Smale sidegater (smug)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Nordporten</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Østporten</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Sørporten</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Vestporten</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Ingen utgang fører til dem fra kartets andre rom, fordi ingen port ligger ved siden av et rom på land som du kan endre.</value>
+  </data>
 </root>

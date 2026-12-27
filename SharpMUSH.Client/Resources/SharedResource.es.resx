@@ -12840,4 +12840,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Plaza Central</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Muralla alrededor de la ciudad</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Hay una puerta al final de cada calle principal, y el juego de teselas dibuja una muralla de puerta a puerta. Las casillas del borde de la zona quedan libres para la muralla.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Calles principales anchas (avenidas)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Calles laterales estrechas (callejones)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Puerta Norte</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Puerta Este</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Puerta Sur</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Puerta Oeste</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Ninguna salida lleva a ellas desde las otras salas del mapa, porque ninguna puerta está junto a una sala en tierra que usted pueda cambiar.</value>
+  </data>
 </root>

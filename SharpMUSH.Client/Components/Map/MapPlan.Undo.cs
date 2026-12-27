@@ -9,7 +9,7 @@ public sealed partial class MapPlan
 	/// <summary>The most steps that can be undone.</summary>
 	private const int MostKept = 100;
 
-	private sealed record State(MapChange[] Changes, KeyValuePair<string, MapRoomDto>[] Dug, KeyValuePair<string, (string? From, string To, string? Back)>[] DugExits,
+	private sealed record State(MapChange[] Changes, KeyValuePair<string, MapRoomDto>[] Dug, KeyValuePair<string, (string? From, string To, string? Back, string? Street)>[] DugExits,
 		KeyValuePair<string, MapRoomDto>[] Added, KeyValuePair<string, string>[] Descriptions, KeyValuePair<string, (string From, string To, string Names, string? Back, string? Street)>[] Joins,
 		KeyValuePair<string, string>[] Elsewhere, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Items,
 		KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Unders, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Raised, KeyValuePair<string, Paints>[] Paints);
@@ -107,8 +107,8 @@ public sealed partial class MapPlan
 		}
 		foreach (var key in _joins.Keys.Where(key => !left.Contains(key))) plan._joins.Remove(key);
 		foreach (var key in _added.Keys.Where(key => !left.Contains($"add:{key}"))) plan._added.Remove(key);
-		foreach (var (key, (from, to, back)) in plan._dugExits.ToList())
-			if (from is not null) plan._dugExits[key] = (Real(from), to, back);
+		foreach (var (key, exit) in plan._dugExits.ToList())
+			if (exit.From is { } from) plan._dugExits[key] = exit with { From = Real(from) };
 		foreach (var (key, (from, to, names, back, street)) in plan._joins.ToList())
 		{
 			plan._joins[key] = (Real(from), Real(to), names, back, street);
@@ -141,7 +141,7 @@ public sealed partial class MapPlan
 		// Plans what the room that key became still lacks, going by the map as it is.
 		void Finish(string key, string room)
 		{
-			var (dug, (from, to, back)) = (_dug[key], _dugExits[key]);
+			var (dug, (from, to, back, street)) = (_dug[key], _dugExits[key]);
 			var stored = map.Rooms.FirstOrDefault(there => there.Id == room);
 			if (stored is null) plan.Add(new(room, dug.Name, null, null) { Editable = true });
 			if (dug.Position is { } position && stored?.Position?.SequenceEqual(position) != true) plan.Place(room, position[0], position[1], IsGraph ? 0 : (int)position[2]);
@@ -154,8 +154,12 @@ public sealed partial class MapPlan
 			if (from is not null)
 			{
 				var (source, ways) = (Real(from), map.Exits);
-				if (!ways.Any(exit => exit.Source == source && exit.Destination == room)) plan.Join(source, room, to, back);
-				else if (back is not null && !ways.Any(exit => exit.Source == room && exit.Destination == source)) plan.Join(room, source, back, null);
+				if (ways.FirstOrDefault(exit => exit.Source == source && exit.Destination == room) is not { } opened) plan.Join(source, room, to, back, street: street);
+				else
+				{
+					if (back is not null && !ways.Any(exit => exit.Source == room && exit.Destination == source)) plan.Join(room, source, back, null, street: street);
+					if (street is not null) plan.SetExitStreet(opened.Id, street);
+				}
 			}
 			if (_dugDescriptions.TryGetValue(key, out var description))
 				plan.Upsert(new($"describe:{room}", MapChangeKind.Describe, room, dug.Name, [Set(room, "DESCRIBE", description)]));

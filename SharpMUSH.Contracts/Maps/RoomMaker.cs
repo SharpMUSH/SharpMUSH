@@ -18,6 +18,15 @@ public sealed partial class RoomMaker
 	/// <summary>The fewest cells a town needs in each direction.</summary>
 	public const int LeastTown = 3;
 
+	/// <summary>The fewest cells a town with walls needs in each direction. The outermost row on each side is for the wall.</summary>
+	public const int LeastWalled = 5;
+
+	/// <summary>What a gate is on the map. A tile set draws a wall around a town with such a room.</summary>
+	public const string GateType = "gatehouse";
+
+	/// <summary>The fewest cells a town needs in each direction with these settings.</summary>
+	public static int Least(RoomRecipe recipe) => recipe.Walls ? LeastWalled : LeastTown;
+
 	/// <summary>The purposes of random numbers. Each purpose gives different numbers for the same cell.</summary>
 	private const int Bend = 300, Lane = 301, Plot = 302, House = 303, Middle = 304, Notch = 320, Door = 321, Use = 322, Fill = 323, Large = 324;
 
@@ -35,7 +44,7 @@ public sealed partial class RoomMaker
 	{
 		if (area.Width < 1 || area.Height < 1 || area.Width > MostSide || area.Height > MostSide || area.Count > MostCells) return RoomAreaProblem.TooLarge;
 		if (recipe.Kind == RoomKinds.Building) return area.Count * recipe.Levels > MostRooms ? RoomAreaProblem.TooManyRooms : null;
-		return area.Width < LeastTown || area.Height < LeastTown ? RoomAreaProblem.TooSmall : null;
+		return Math.Min(area.Width, area.Height) < Least(recipe) ? RoomAreaProblem.TooSmall : null;
 	}
 
 	/// <summary>Makes a town or a building on the free cells of <paramref name="area"/>.</summary>
@@ -51,6 +60,12 @@ public sealed partial class RoomMaker
 	private double Chance(int x, int y, int purpose) => LandChance.Of(_recipe.Seed, x, y, purpose);
 
 	private bool Inside((int X, int Y) at) => at.X >= _x && at.X < _x + _width && at.Y >= _y && at.Y < _y + _height;
+
+	/// <summary>How many cells at each side of the area are for the wall of a town and its gates.</summary>
+	private int Edge => _recipe.Walls ? 1 : 0;
+
+	/// <summary>Whether a cell is for the streets and buildings of the town, and not for its wall.</summary>
+	private bool Within((int X, int Y) at) => at.X >= _x + Edge && at.X < _x + _width - Edge && at.Y >= _y + Edge && at.Y < _y + _height - Edge;
 
 	private bool Free((int X, int Y) at, int level) => Inside(at) && !_there.ContainsKey((at.X, at.Y, level));
 
@@ -92,7 +107,7 @@ public enum RoomAreaProblem
 	/// <summary>It has more than <see cref="RoomMaker.MostCells"/> cells, or more than <see cref="RoomMaker.MostSide"/> in one direction.</summary>
 	TooLarge,
 
-	/// <summary>A town needs <see cref="RoomMaker.LeastTown"/> cells in each direction.</summary>
+	/// <summary>A town needs <see cref="RoomMaker.Least"/> cells in each direction.</summary>
 	TooSmall,
 
 	/// <summary>The floors of the building together could have more than <see cref="RoomMaker.MostRooms"/> rooms.</summary>

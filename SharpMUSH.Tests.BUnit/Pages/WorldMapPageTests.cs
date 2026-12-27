@@ -266,6 +266,10 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 
 	/// <summary>The wilds' tile set settings; null, as from a game whose maps have none, until a test gives them some.</summary>
 	public MapTilesDto? WildsTiles { get; set; }
+
+	/// <summary>The tile sets of the harbour works.</summary>
+	public MapTilesDto? WorksTiles { get; set; }
+
 	public IReadOnlyList<MapLegendDto> WildsLegend { get; set; } = WildsMap.Legend;
 
 	/// <summary>A place with an item, added to the wilds' stored places.</summary>
@@ -285,6 +289,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	/// <summary>The floor that shows through the pictures; null for none.</summary>
 	public MapPicturesDto? PicturesUnder { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
+
+	/// <summary>Holds the list of tile sets back until it completes, once a test sets it.</summary>
+	public TaskCompletionSource? TileSetsHeld { get; set; }
 
 	/// <summary>The buildings in the harbour's pictures. One whose room the page asks to open is open, and with <c>all</c> every one is.</summary>
 	public IReadOnlyList<MapBuildingDto> Buildings { get; set; } = [];
@@ -434,6 +441,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			if (MarkerFails) return new(HttpStatusCode.InternalServerError);
 			if (MarkerHeld is { } held) await held.Task;
 		}
+		if (path == "api/tile-maps" && TileSetsHeld is { } sets) await sets.Task;
 		return path switch
 		{
 			"api/tile-maps/land/overworld/pictures" => Json(new TilePicturesDto("/api/tile-maps/land/overworld/pictures.webp", 64, 32,
@@ -449,7 +457,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/52" => Json(CavesMap),
 			"api/maps/53" => Json(IsleMap),
 			"api/maps/54" => Json(PlainIsleMap),
-			"api/maps/55" => Json(WorksMap with { BuildsLeft = BuildsLeft }),
+			"api/maps/55" => Json(WorksMap with { BuildsLeft = BuildsLeft, Tiles = WorksTiles }),
 			"api/maps/56" => Json(FarMap),
 			"api/maps/57" => Json(ShoreMap),
 			"api/maps/58" => Json(PierMap),
@@ -2963,6 +2971,23 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderMakesATownWithAWallAndWideAndNarrowStreets()
+	{
+		var cut = await MakeAsync();
+		var boxes = cut.FindAll("#map-make-body input[type=checkbox]").Count;
+		for (var box = 0; box < boxes; box++)
+			if (!cut.FindAll("#map-make-body input[type=checkbox]")[box].HasAttribute("checked")) await cut.FindAll("#map-make-body input[type=checkbox]")[box].ChangeAsync(true);
+
+		await Click(cut, "NavMapMakeTown");
+		await Click(cut, "NavMapReview");
+		foreach (var head in cut.FindAll(".map-review-head[aria-expanded=false]")) await head.ClickAsync();
+		var commands = string.Join('\n', cut.FindAll(".map-review-commands").Select(change => change.TextContent));
+
+		await Assert.That(boxes).IsEqualTo(3);
+		await Assert.That(commands).Contains("@dig NavMapMadeGateNorth").And.Contains("=gatehouse").And.Contains("=avenue").And.Contains("=alley");
+	}
+
+	[Test]
 	public async Task TheMakeTabStillSaysWhatWasMadeWhenItIsOpenedAgain()
 	{
 		var cut = await MakeAsync();
@@ -2998,6 +3023,28 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(commands).Contains("@dig NavMapMadeion-well").And.Contains("=ion-well").And.Contains("=greenhouse").And.DoesNotContain("=spaceport");
 
 		static List<string> Chips(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => [.. cut.FindAll(".map-make-chip").Select(chip => chip.TextContent.Trim())];
+	}
+
+	/// <summary>The buildings and streets of the kind show at once, and what the builder changes after that stays when the tile sets come in.</summary>
+	[Test]
+	public async Task AKindOfTownIsChosenBeforeTheTileSetsAreRead()
+	{
+		_api.WorksTiles = Tiles("land/overworld");
+		_api.TileSetsHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var cut = await EditWorksAsync();
+		await TabAsync(cut, "Make");
+		var opened = Click(cut, "NavMapLandStart");
+		cut.WaitForAssertion(() => cut.Find("#map-make-body"));
+		var kinds = cut.FindComponents<MudSelect<string>>().Single(select => select.Instance.Label == "NavMapTownKind");
+
+		var chosen = cut.InvokeAsync(() => kinds.Instance.ValueChanged.InvokeAsync("garrison"));
+		cut.WaitForAssertion(() => cut.FindAll(".map-make-chip").First(chip => chip.TextContent.Contains("NavMapMadecastle")));
+		await cut.Find("input[name=make-homes]").ChangeAsync("7");
+		_api.TileSetsHeld.SetResult();
+		await Task.WhenAll(opened, chosen);
+
+		await Assert.That(cut.FindAll(".map-make-chip").Any(chip => chip.TextContent.Contains("NavMapMadecastle"))).IsTrue();
+		await Assert.That(cut.Find("input[name=make-homes]").GetAttribute("value")).IsEqualTo("7");
 	}
 
 	[Test]

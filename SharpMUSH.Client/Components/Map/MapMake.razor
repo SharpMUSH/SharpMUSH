@@ -52,6 +52,10 @@ else
                 }
             </MudSelect>
             <MudTextField T="string" Value="Tool.Streets" ValueChanged="NameStreetsAsync" Label="@Loc["NavMapMakeStreets"]" HelperText="@Loc["NavMapMakeStreetsHelp"]" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudCheckBox T="bool" Value="Recipe.Avenues" ValueChanged="avenues => SetAsync(Recipe with { Avenues = avenues })" Label="@Loc["NavMapMakeAvenues"]" Dense="true" />
+            <MudCheckBox T="bool" Value="Recipe.Alleys" ValueChanged="alleys => SetAsync(Recipe with { Alleys = alleys })" Label="@Loc["NavMapMakeAlleys"]" Dense="true" />
+            <MudCheckBox T="bool" Value="Recipe.Walls" ValueChanged="walls => SetAsync(Recipe with { Walls = walls })" Label="@Loc["NavMapMakeWalls"]" Dense="true" aria-describedby="map-make-walls-help" />
+            <p id="map-make-walls-help" class="map-note">@Loc["NavMapMakeWallsHelp"]</p>
             <fieldset class="map-make-choices">
                 <legend>@Loc["NavMapMakeSpecial"]</legend>
                 @foreach (var (at, building) in Recipe.Buildings.Index())
@@ -137,7 +141,7 @@ else
     private string Room(RoomAreaProblem? problem) => problem switch
     {
         RoomAreaProblem.TooLarge => Loc["NavMapMakeTooLarge", Count(Tool.Area.Count), RoomMaker.MostCells, RoomMaker.MostSide],
-        RoomAreaProblem.TooSmall => Loc["NavMapMakeTooSmall", RoomMaker.LeastTown],
+        RoomAreaProblem.TooSmall => Loc["NavMapMakeTooSmall", RoomMaker.Least(Recipe)],
         RoomAreaProblem.TooManyRooms => Loc["NavMapMakeTooMany", Recipe.Levels, Count(Tool.Area.Count * Recipe.Levels), RoomMaker.MostRooms],
         _ => Loc["NavMapMakeCells", Count(Tool.Area.Count)],
     };
@@ -146,7 +150,7 @@ else
 
     private string? Said() => _full ? Loc["NavMapMakeFull"].Value
         : !InPlan || Tool.Made is not { } made ? null
-        : made.Alone ? $"{Loc["NavMapMakeMade", made.Rooms, made.Exits]} {Loc["NavMapMakeAlone"]}"
+        : made.Alone ? $"{Loc["NavMapMakeMade", made.Rooms, made.Exits]} {Loc[Recipe is { Kind: RoomKinds.Town, Walls: true } ? "NavMapMakeNoGate" : "NavMapMakeAlone"]}"
         : Loc["NavMapMakeMade", made.Rooms, made.Exits].Value;
 
     /// <summary>The name a made room gets.</summary>
@@ -157,6 +161,13 @@ else
         MadeRoomPart.Entrance => Loc["NavMapMadeEntrance"],
         MadeRoomPart.Corridor => Loc["NavMapMadeCorridor"],
         MadeRoomPart.Stairs => Loc["NavMapMadeStairs"],
+        MadeRoomPart.Gate => Loc[room.Side switch
+        {
+            (0, 1) => "NavMapMadeGateNorth",
+            (1, 0) => "NavMapMadeGateEast",
+            (0, -1) => "NavMapMadeGateSouth",
+            _ => "NavMapMadeGateWest",
+        }],
         _ => Name(room.Type, Town),
     };
 
@@ -265,7 +276,15 @@ else
 
     private async Task ChooseAsync(string town)
     {
-        Choose(TownKinds.All.First(kind => kind.Id == town), Layout.Map.Tiles?.At(Level).Set is { } key ? await Shelf.SetAsync(key) : null);
+        var (kind, read) = (TownKinds.All.First(kind => kind.Id == town), Shelf.SetAsync(Layout.Map.Tiles?.At(Level).Set));
+        // The tile set only decides what stands on the square. The other settings don't wait for it.
+        var known = read.IsCompletedSuccessfully;
+        Choose(kind, known ? read.Result : null);
+        await SetAsync(Recipe);
+        if (known) return;
+        var chosen = Recipe;
+        if (await read is not { } set || Recipe != chosen) return;
+        Choose(kind, set);
         await SetAsync(Recipe);
     }
 

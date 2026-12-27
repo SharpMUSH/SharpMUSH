@@ -18531,4 +18531,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Central Plaza</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Wall around the town</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>A gate stands at the end of each main street, and the tile set draws a wall from gate to gate. The outermost cells of the area are left for the wall.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Wide main streets (avenues)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Narrow side streets (alleys)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>North Gate</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>East Gate</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>South Gate</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>West Gate</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>No exit leads to them from the map's other rooms, because no gate is beside a room on land that you may change.</value>
+  </data>
 </root>

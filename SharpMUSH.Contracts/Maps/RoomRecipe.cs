@@ -60,6 +60,15 @@ public sealed record RoomRecipe(int Seed)
 	/// <summary>What stands in the middle of the square, a landmark type such as <c>fountain</c>; empty for nothing.</summary>
 	public string Centre { get; init; } = "";
 
+	/// <summary>Whether a town has a gate at the end of each main street, so that a tile set draws a wall around it.</summary>
+	public bool Walls { get; init; }
+
+	/// <summary>Whether the main streets of a town are avenues.</summary>
+	public bool Avenues { get; init; }
+
+	/// <summary>Whether the side streets of a town that end between the buildings are alleys.</summary>
+	public bool Alleys { get; init; }
+
 	/// <summary>What a building is, from <see cref="RoomMaker.BuildingTypes"/>.</summary>
 	public string Building { get; init; } = "inn";
 
@@ -95,6 +104,9 @@ public enum MadeRoomPart
 
 	/// <summary>The room with the exits up and down, when it is part of the corridor.</summary>
 	Stairs,
+
+	/// <summary>A gate at the end of a main street of a town with walls. <see cref="MadeRoom.Side"/> says on which side of the town.</summary>
+	Gate,
 }
 
 /// <summary>A room of a made town or building.</summary>
@@ -114,6 +126,9 @@ public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string
 
 	/// <summary>Which street a street room is part of, from 0 for the main street.</summary>
 	public int Street { get; init; }
+
+	/// <summary>For a gate, the way out of the town through it: one of its two numbers is 1 or -1, for east and north or for west and south.</summary>
+	public (int East, int North) Side { get; init; }
 }
 
 /// <summary>Two rooms to join with an exit each way.</summary>
@@ -122,7 +137,11 @@ public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string
 /// <param name="East">1 when the second room is east of the first, -1 when it is west.</param>
 /// <param name="North">1 when the second room is north of the first, -1 when it is south.</param>
 /// <param name="Up">1 when the second room is above the first, -1 when it is below.</param>
-public sealed record MadeWay(int From, int To, int East, int North, int Up);
+public sealed record MadeWay(int From, int To, int East, int North, int Up)
+{
+	/// <summary>The kind of street a tile set draws it as, <c>alley</c> or <c>avenue</c>; null for the ordinary one.</summary>
+	public string? Street { get; init; }
+}
 
 /// <summary>A made room to join with an exit each way to a room that was on the map before.</summary>
 /// <param name="Room">The place of the made room in <see cref="MadeRooms.Rooms"/>.</param>

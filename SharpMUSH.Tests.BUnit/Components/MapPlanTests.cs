@@ -1713,6 +1713,84 @@ public class MapPlanTests
 		await Assert.That(plan.Changes.Select(change => change.Kind)).IsEquivalentTo([MapChangeKind.RemoveExit]);
 	}
 
+	/// <summary>An exit the plan opens, with a new room or between two that are there, gets its kind of street when it is opened, from either end.</summary>
+	[Test]
+	public async Task AnExitThatIsOnlyPlannedIsDrawnAsAnotherKindOfStreet()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Yard", [1, 0, 0])));
+		var pier = plan.Dig("Pier", 0, 1, 0, "#10", "North;n", "South;s");
+		plan.Join("#10", "#11", "East;e", "West;w");
+		MapExitDto Exit(string name) => plan.Preview().Exits.Single(exit => exit.Name == name);
+
+		plan.SetExitStreet(Exit("South").Id, "alley");
+		plan.SetExitStreet(Exit("East").Id, "avenue");
+
+		await Assert.That(new[] { "North", "South", "East", "West" }.Select(name => plan.StreetOf(Exit(name)))).IsEquivalentTo(["alley", "alley", "avenue", "avenue"]);
+		await Assert.That(plan.Changes.Count).IsEqualTo(2).Because("the kind is set by the change that opens the exit");
+		await Assert.That(Commands(plan.Changes[0]).Last()).IsEqualTo("&ENVIRONMENT [first(lexits(#10))]=alley");
+		await Assert.That(Commands(plan.Changes[1]).Last()).IsEqualTo("&ENVIRONMENT [first(lexits(#10))]=avenue");
+
+		plan.Keep();
+		plan.SetExitStreet(Exit("North").Id, "");
+		await Assert.That(plan.StreetOf(Exit("South"))).IsEqualTo("");
+		plan.Undo();
+		await Assert.That(plan.StreetOf(Exit("South"))).IsEqualTo("alley");
+		plan.Remove(pier);
+		await Assert.That(plan.Changes.Count).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task ARoomThatWasDugWithoutTheKindOfItsStreetStillGetsIt()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
+		var pier = plan.Dig("Pier", 1, 0, 0, "#10", "East;e", "West;w", street: "alley");
+		var made = new Dictionary<string, string> { [pier] = "#90:17" };
+		var all = plan.Changes.Select(change => change.Key).ToHashSet();
+		MapDto Now(params MapExitDto[] exits) => Grid(Room("#10", "Quay", [0, 0, 0]), Room("#90", "Pier", [1, 0, 0])) with { Exits = exits };
+
+		await Assert.That(plan.Left(Now(), made, all).Changes.SelectMany(Commands)).IsEquivalentTo(["@open East;e=#90,West;w,#10", "&ENVIRONMENT [first(lexits(#10))]=alley"]);
+		await Assert.That(plan.Left(Now(Way("#91", "East", "#10", "#90"), Way("#92", "West", "#90", "#10")), made, all).Changes.SelectMany(Commands)).IsEquivalentTo(["&ENVIRONMENT #91=alley"]);
+		await Assert.That(plan.Left(Now(Way("#91", "East", "#10", "#90")), made, all).Changes.SelectMany(Commands))
+			.IsEquivalentTo(["@open West;w=#10,,#90", "&ENVIRONMENT [first(lexits(#90))]=alley", "&ENVIRONMENT #91=alley"]).Because("only the way back is missing");
+	}
+
+	/// <summary>The plan opens the way back of an exit that is there: it is drawn as the same street, and a choice for either counts for both.</summary>
+	[Test]
+	public async Task AWayBackThatIsOnlyPlannedIsTheSameStreet()
+	{
+		var map = Grid(Room("#10", "Quay", [0, 0, 0]), Room("#11", "Yard", [1, 0, 0])) with { Exits = [Way("#20", "East", "#10", "#11") with { Environment = "avenue" }] };
+		var plan = new MapPlan(map);
+		plan.Join("#11", "#10", "West;w", null);
+		MapExitDto West() => plan.Preview().Exits.Single(exit => exit.Name == "West");
+		await Assert.That(plan.StreetOf(West())).IsEqualTo("avenue");
+
+		plan.SetExitStreet(West().Id, "alley");
+		await Assert.That(new[] { map.Exits[0], West() }.Select(plan.StreetOf)).IsEquivalentTo(["alley", "alley"]);
+
+		plan.SetExitStreet("#20", "path");
+		await Assert.That(new[] { map.Exits[0], West() }.Select(plan.StreetOf)).IsEquivalentTo(["path", "path"]);
+
+		plan.SetExitStreet(West().Id, "");
+		await Assert.That(new[] { map.Exits[0], West() }.Select(plan.StreetOf)).IsEquivalentTo(["", ""]);
+	}
+
+	[Test]
+	public async Task AMadeTownWithWallsHasGatesAndKindsOfStreets()
+	{
+		var plan = new MapPlan(Grid(Room("#10", "Quay", [-1, 4, 0])));
+		var tool = new MapRoomsTool { Recipe = new(5) { Walls = true, Avenues = true, Alleys = true } };
+		tool.Show(plan, Drawn(plan), 0);
+
+		tool.Make(plan, 0, room => room.Part == MadeRoomPart.Gate ? $"Gate {room.Side}" : room.Type);
+
+		var map = plan.Preview();
+		var gates = map.Rooms.Where(room => room.Landmark == "gatehouse").ToList();
+		await Assert.That(gates.Select(gate => gate.Name)).IsEquivalentTo(["Gate (-1, 0)", "Gate (1, 0)", "Gate (0, 1)", "Gate (0, -1)"]);
+		await Assert.That(gates.All(gate => gate.Environment == "city")).IsTrue();
+		await Assert.That(map.Exits.Single(exit => exit.Source == "#10").Destination).IsEqualTo(gates.Single(gate => gate.Name == "Gate (-1, 0)").Id);
+		await Assert.That(map.Exits.Select(plan.StreetOf).Distinct()).IsEquivalentTo(["", "avenue", "alley"]);
+	}
+
 	[Test]
 	public async Task TheLastChoiceForAStreetCountsFromEitherEnd()
 	{

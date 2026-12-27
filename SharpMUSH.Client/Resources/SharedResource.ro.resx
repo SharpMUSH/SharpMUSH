@@ -12840,4 +12840,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Piața Centrală</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Zid în jurul orașului</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>La capătul fiecărei străzi principale este o poartă, iar setul de dale desenează un zid de la o poartă la alta. Celulele de la marginea zonei rămân libere pentru zid.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Străzi principale late (bulevarde)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Străzi laterale înguste (alei)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Poarta de Nord</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Poarta de Est</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Poarta de Sud</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Poarta de Vest</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Nicio ieșire din celelalte camere ale hărții nu duce la ele, pentru că nicio poartă nu este lângă o cameră de pe uscat pe care o puteți modifica.</value>
+  </data>
 </root>

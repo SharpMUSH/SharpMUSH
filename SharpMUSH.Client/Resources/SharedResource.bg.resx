@@ -12840,4 +12840,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Централен площад</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Стена около града</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>В края на всяка главна улица има порта, а наборът плочки рисува стена от порта до порта. Крайните клетки на областта остават свободни за стената.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Широки главни улици (булеварди)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Тесни странични улици (улички)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Северна порта</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Източна порта</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Южна порта</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Западна порта</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Никой изход от другите стаи на картата не води до тях, защото никоя порта не е до стая на сушата, която може да променяте.</value>
+  </data>
 </root>

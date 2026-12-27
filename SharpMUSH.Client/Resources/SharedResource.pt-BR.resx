@@ -12840,4 +12840,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Praça Central</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Muralha ao redor da cidade</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Há um portão no fim de cada rua principal, e o conjunto de blocos desenha uma muralha de portão a portão. As células da borda da área ficam livres para a muralha.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Ruas principais largas (avenidas)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Ruas laterais estreitas (becos)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Portão Norte</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Portão Leste</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Portão Sul</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Portão Oeste</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Nenhuma saída leva a elas a partir das outras salas do mapa, porque nenhum portão está ao lado de uma sala em terra que você pode mudar.</value>
+  </data>
 </root>

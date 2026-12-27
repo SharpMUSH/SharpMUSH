@@ -12154,4 +12154,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Place centrale</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Mur autour de la ville</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Une porte se trouve au bout de chaque rue principale, et le jeu de tuiles dessine un mur de porte en porte. Les cases au bord de la zone restent libres pour le mur.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Rues principales larges (avenues)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Rues secondaires étroites (ruelles)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Porte Nord</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Porte Est</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Porte Sud</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Porte Ouest</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Aucune sortie n’y mène depuis les autres salles de la carte, car aucune porte n’est à côté d’une salle sur la terre ferme que vous pouvez modifier.</value>
+  </data>
 </root>

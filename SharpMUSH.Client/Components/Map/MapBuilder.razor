@@ -837,7 +837,7 @@
 
     /// <summary>The exits of <paramref name="room"/> the builder may change that a tile set draws a street or path for: those to another room of the map.</summary>
     private IReadOnlyList<MapExitDto> StreetsOf(MapPlacement room) =>
-        [.. Layout.Map.Exits.Where(exit => exit is { Editable: true, Destination: { } to } && exit.Source == room.Room.Id && to != exit.Source && Layout.Rooms.TryGetValue(to, out var there) && there.Level == room.Level)
+        [.. Layout.Map.Exits.Where(exit => (exit.Editable || Plan.Opens(exit)) && exit.Destination is { } to && exit.Source == room.Room.Id && to != exit.Source && Layout.Rooms.TryGetValue(to, out var there) && there.Level == room.Level)
             .OrderBy(exit => exit.Name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>The ways out of <paramref name="room"/>, each the builder controls renamed or destroyed in the plan.</summary>

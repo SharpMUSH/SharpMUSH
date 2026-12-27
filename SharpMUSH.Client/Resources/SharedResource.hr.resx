@@ -12840,4 +12840,31 @@
   <data name="NavMapMadePlaza" xml:space="preserve">
     <value>Središnji trg</value>
   </data>
+  <data name="NavMapMakeWalls" xml:space="preserve">
+    <value>Zid oko grada</value>
+  </data>
+  <data name="NavMapMakeWallsHelp" xml:space="preserve">
+    <value>Na kraju svake glavne ulice stoje vrata, a skup pločica crta zid od vrata do vrata. Rubna polja područja ostaju slobodna za zid.</value>
+  </data>
+  <data name="NavMapMakeAvenues" xml:space="preserve">
+    <value>Široke glavne ulice (avenije)</value>
+  </data>
+  <data name="NavMapMakeAlleys" xml:space="preserve">
+    <value>Uske sporedne ulice (uličice)</value>
+  </data>
+  <data name="NavMapMadeGateNorth" xml:space="preserve">
+    <value>Sjeverna vrata</value>
+  </data>
+  <data name="NavMapMadeGateEast" xml:space="preserve">
+    <value>Istočna vrata</value>
+  </data>
+  <data name="NavMapMadeGateSouth" xml:space="preserve">
+    <value>Južna vrata</value>
+  </data>
+  <data name="NavMapMadeGateWest" xml:space="preserve">
+    <value>Zapadna vrata</value>
+  </data>
+  <data name="NavMapMakeNoGate" xml:space="preserve">
+    <value>Nijedan izlaz iz drugih soba karte ne vodi do njih jer nijedna vrata nisu uz sobu na kopnu koju smijete mijenjati.</value>
+  </data>
 </root>
