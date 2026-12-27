@@ -57,19 +57,18 @@ Choose one in the portal, in Edit map on the Map tab, or name it on the map. A p
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-- [world tile list]: the sets that come with the map
+- [world tile list], [world tile scale]: the sets, and how close up
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tile buildings], [world towns]: towns, houses
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
-- [world tiles stairs], [world tiles floors]: stairs and floors
+- [world tiles stairs], [world tiles floors], [world tiles levels]: floors
 - [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
-- [world own pictures], [world tile sets]: pictures and sets of your own
+- [world own pictures], [world picture shapes], [world tile sets]: your own
 - [world palettes], [world own palettes], [world light]: colours
 - [world tiles 3d], [world tile effects]: the 3D view, torches, birds
 - [world fog], [world weather], [world sky], [world tile light]: each one
 - [world tile night], [world tile time], [world tile edge]: night, edges
-- [world tile scale], [world tiles levels]: how close up, and a set per level
 
 ## Sets that come with the map
 
