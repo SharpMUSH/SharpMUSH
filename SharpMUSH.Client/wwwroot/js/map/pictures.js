@@ -62,8 +62,9 @@ export const overlaps = (place, box) =>
  * `effects`, the level's (MapEffectsDto) or null.
  * The figure has data-pictured while the pictures in view are drawn. `Gone` is called on .NET when the game no longer has a
  * picture it listed: the list it then gives has another address for it.
+ * With `under` they are of a floor seen through the one on show, which data-pictured is not about.
  */
-export function mount(canvas, dotNet) {
+export function mount(canvas, dotNet, under = false) {
     const frame = canvas.closest('.map-frame'), figure = canvas.closest('.map-figure');
     const pictures = new Map();
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -188,7 +189,7 @@ export function mount(canvas, dotNet) {
     /** Draws the land; `flies` when creatures are to go over it. */
     function land(now, across, down, moving, flies) {
         dirty = false;
-        const items = [], under = [];
+        const items = [], former = [];
         let waiting = false, failed = false;
         // Edges on whole pixels, worked out from where they are, so neighbours meet.
         const item = (made, entry, size, place) => ({
@@ -220,13 +221,14 @@ export function mount(canvas, dotNet) {
                 const place = placed({ ...state, scaleX: last.scaleX, scaleY: last.scaleY }, entry), picture = pictures.get(entry.address);
                 if (!picture?.made || !overlaps(place, box)) continue;
                 picture.used = now;
-                under.push(item(picture.made, entry, last.size, place));
+                former.push(item(picture.made, entry, last.size, place));
             }
         } else last = null;
         const part = fade(now), light = lightBetween(lightBefore, lightAfter, part);
-        painter.draw([...under, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, flies);
+        painter.draw([...former, ...items], state, moving ? now / (state.smooth ? MELT_MS : FRAME_MS) % state.frames : 0, part, light, moving ? now : 0, laidOver, flies);
         [shownLight, shownPart] = [light, part];
-        if (failed && !waiting) delete figure.dataset.pictured;
+        if (under) { /* The level on show says whether the map is drawn plain. */ }
+        else if (failed && !waiting) delete figure.dataset.pictured;
         else if (!waiting) figure.dataset.pictured = '';
         forget();
         if (part < 1) soon();
@@ -317,7 +319,7 @@ export function mount(canvas, dotNet) {
             motion.removeEventListener('change', soon);
             canvas.removeEventListener('webglcontextlost', onLost);
             canvas.removeEventListener('webglcontextrestored', onRestored);
-            delete figure.dataset.pictured;
+            if (!under) delete figure.dataset.pictured;
             for (const picture of pictures.values()) picture.bitmap?.close();
             pictures.clear();
             painter?.end();

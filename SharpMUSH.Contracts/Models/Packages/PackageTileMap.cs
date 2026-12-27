@@ -153,6 +153,15 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	public IReadOnlyList<string> Windows { get; init; } = [];
 
 	/// <summary>
+	/// The picture of the stairs in a room with an exit to a room on a higher level (<c>stairs_up:</c>); null for a set without one. As a
+	/// map names pictures, <c>steps:2</c> is the second variant of the picture <c>steps</c>.
+	/// </summary>
+	public string? StairsUp { get; init; }
+
+	/// <summary>The picture of the stairs, or the opening in the floor, in a room with an exit to a room on a lower level (<c>stairs_down:</c>).</summary>
+	public string? StairsDown { get; init; }
+
+	/// <summary>
 	/// The types of room that several rooms side by side share (<c>merge:</c>): joined by exits, they are drawn as one large room,
 	/// or have one building between them. Rooms of any other type each have their own. A standard type stands for the other words for it too.
 	/// </summary>

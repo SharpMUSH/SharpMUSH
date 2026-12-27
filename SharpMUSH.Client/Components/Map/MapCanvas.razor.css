@@ -303,6 +303,41 @@
 	background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
+/* Over a tile set's picture of stairs: an arrow in the corner of the picture, never too small to press, and over the
+   button of its room when that is chosen. */
+.map-stair {
+	position: absolute;
+	z-index: 3;
+	display: flex;
+	align-items: flex-start;
+	justify-content: flex-end;
+	min-width: 24px;
+	min-height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--text);
+	cursor: pointer;
+}
+
+.map-stair:hover {
+	background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.map-stair:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.map-stair ::deep .mud-icon-root {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: var(--surface);
+	box-shadow: 0 0 0 1px var(--border);
+}
+
 /* Too small to hold its name: the name goes on a label below, as a pin's does, and the icon keeps the middle. Smaller
    still, the room keeps both for its tooltip and its screen reader. */
 .map-room--tiny .map-room-name,

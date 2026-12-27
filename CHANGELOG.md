@@ -186,6 +186,13 @@ Two version numbers matter:
   puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
   Skyline. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
   and `help world tile gatehouse`.
+- Tile sets draw stairs and floors on maps of rooms. A room with an exit to another level has a picture of stairs up or down,
+  with a button on the World map and the Map card that shows the other level and selects the room there. An upper floor is
+  transparent where it has no rooms: the flat map, the Map card and `mapimage()` show the floor under it there, and the 3D
+  view shows the levels below. Painted levels above 0 are transparent where nothing is painted. Rooms under the ground
+  floor are in solid rock or wall. All the sets that come with the World map have stairs except Star Map, where the
+  button is in the corner of the room. A tile set names the pictures with `stairs_up` and `stairs_down` under
+  `rooms:` (package format 1.34). See `help world tiles stairs`.
 - Streets and paths of different widths on compass and coordinates maps drawn with a tile set: an exit's `ENVIRONMENT`
   makes it an `alley`, an `avenue` or another way the set draws. ``MAP`SPACING`` on a map puts its rooms 4, 6 or 8 tiles
   apart, and a room indoors can be smaller than its place, with ``MAP`SIZE`W`` and ``MAP`SIZE`H`` down to 0.25. With 6 or 8 tiles

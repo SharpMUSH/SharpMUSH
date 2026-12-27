@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.15.0
+version: 1.16.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -132,6 +132,8 @@ tile_maps:
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/middle-sea/steps-up.png, shadow: cast, depth: tiles/middle-sea/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/middle-sea/steps-down.png, shadow: cast, depth: tiles/middle-sea/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/middle-sea/villas-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/middle-sea/villas-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/middle-sea/villas-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/middle-sea/villas-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/middle-sea/villas-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/middle-sea/villas-west-depth.png } ] }
@@ -178,6 +180,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, library, hall, barracks, castle, fort, prison, stable, arena]
       buildings: [ruins, village, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
       land: [hills, cypress]
@@ -298,6 +302,8 @@ tile_maps:
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/steamworks/steps-up.png, shadow: cast, depth: tiles/steamworks/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/steamworks/steps-down.png, shadow: cast, depth: tiles/steamworks/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/steamworks/terraces-north.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/steamworks/terraces-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/steamworks/terraces-east.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/steamworks/terraces-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/steamworks/terraces-west.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/steamworks/terraces-west-depth.png } ] }
@@ -345,6 +351,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [grass, forest]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, chapel, library, hall, barracks, castle, fort, prison, stable, factory, works]
       buildings: [village, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, house-north, house-east, house-west]
       land: [hills]
@@ -458,6 +466,8 @@ tile_maps:
           pointy: { file: tiles/front-line/town-wall-pointy.png, depth: tiles/front-line/town-wall-pointy-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: mud, cover: [ { file: tiles/front-line/steps-up.png, shadow: cast, depth: tiles/front-line/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: mud, cover: [ { file: tiles/front-line/steps-down.png, shadow: cast, depth: tiles/front-line/steps-down-depth.png } ] }
     ways:
       - { id: trench, types: [trench, trenches, dugout], tiles: tiles/front-line/trench.png, rim: tiles/front-line/bags.png, joins: [bunker], width: 14, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, airfield, camp, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/front-line/road.png, rim: tiles/front-line/road-rim.png, width: 14, wide: true }
@@ -469,6 +479,8 @@ tile_maps:
       room: mud
       exit: trench
       around: [mud, field]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [fort, base, temple, church, shrine, chapel, library, hall, barracks, prison, stable]
       buildings: [tanks, bunker, gun, camp, ruins, village, parked, hangar, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
       land: [hills, crater]
@@ -550,6 +562,8 @@ tile_maps:
           pointy: { file: tiles/air-age/town-wall-pointy.png, depth: tiles/air-age/town-wall-pointy-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/air-age/steps-up.png, shadow: cast, depth: tiles/air-age/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/air-age/steps-down.png, shadow: cast, depth: tiles/air-age/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/air-age/chalets-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -2, 44]], depth: tiles/air-age/chalets-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/air-age/chalets-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -2, 44]], depth: tiles/air-age/chalets-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/air-age/chalets-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -2, 44]], depth: tiles/air-age/chalets-west-depth.png } ] }
@@ -595,6 +609,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, church, chapel, abbey, monastery, library, castle, observatory, factory, works, airport, shrine, hall, barracks, prison, stable]
       buildings: [village, mill, city, chapel, tower, dock, hangar, observatory, monastery, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west]
       land: [hills]

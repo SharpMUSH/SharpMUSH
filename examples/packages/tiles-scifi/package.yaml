@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.13.0
+version: 1.14.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -108,6 +108,8 @@ tile_maps:
       - { id: door, types: [door, doorway, hatch], category: objects, tags: [entrance, indoors, metal], on: floor, cover: [ { file: tiles/station/door.png, light: [[0, -18, 30]] } ] }
       - { id: porthole, types: [porthole, window], category: objects, tags: [indoors, metal], on: floor, cover: [ { file: tiles/station/porthole.png } ] }
       - { id: wall, types: [mountain, rock, wall, bulkhead, hull], category: ground, tags: [indoors, metal], tiles: tiles/station/wall.png, texture: true, straight: true, cliff: tiles/station/face.png, bank: tiles/station/face.png, rim: tiles/station/rim-light.png }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [indoors, entrance], on: floor, cover: [ { file: tiles/station/steps-up.png, shadow: cast, depth: tiles/station/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [indoors, entrance], on: floor, cover: [ { file: tiles/station/steps-down.png, shadow: cast, depth: tiles/station/steps-down-depth.png } ] }
     ways:
       - { id: strip, types: [path, road, tube, conduit], joins: [bridge, reactor, airlock, lift], tiles: tiles/station/strip.png, rim: tiles/station/strip-rim.png, width: 12, turn: true }
     # A map of rooms: a compartment for each room, and a corridor for each exit.
@@ -116,6 +118,8 @@ tile_maps:
       room: corridor
       exit: corridor
       around: [wall, space]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [corridor, hall, deck, concourse, lounge, medbay, infirmary, hospital, lab, laboratory, science, workshop, engineering, engine, maintenance, garden, farm, hydroponics, park, arboretum, observation, foyer, bridge, command, control, operations, reactor, cargo, storage, warehouse, mess, restaurant, bar, club, casino, promenade, hangar, bay, landing]
       door: door
       wall_width: 10
@@ -222,6 +226,8 @@ tile_maps:
           pointy: { file: tiles/frontier/town-wall-pointy.png, depth: tiles/frontier/town-wall-pointy-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/frontier/steps-up.png, shadow: cast, depth: tiles/frontier/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/frontier/steps-down.png, shadow: cast, depth: tiles/frontier/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: sand, cover: [ { file: tiles/frontier/domes-north.png, variants: 6, shadow: cast, stray: 2, light: [[0, -5, 40]], depth: tiles/frontier/domes-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: sand, cover: [ { file: tiles/frontier/domes-east.png, variants: 6, shadow: cast, stray: 2, light: [[0, -5, 40]], depth: tiles/frontier/domes-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: sand, cover: [ { file: tiles/frontier/domes-west.png, variants: 6, shadow: cast, stray: 2, light: [[0, -5, 40]], depth: tiles/frontier/domes-west-depth.png } ] }
@@ -267,6 +273,8 @@ tile_maps:
       room: paving
       exit: road
       around: [sand, scrub]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [castle, fort, base, spaceport, temple, church, shrine, chapel, library, hall, barracks, prison, stable]
       buildings: [wreck, village, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]
       land: [hills, mesa, crystals]
@@ -341,6 +349,8 @@ tile_maps:
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/neon-city/steps-up.png, shadow: cast, depth: tiles/neon-city/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/neon-city/steps-down.png, shadow: cast, depth: tiles/neon-city/steps-down-depth.png } ] }
       - { id: tower-north, types: [tower-north], category: buildings, on: paving, cover: [ { file: tiles/neon-city/towers-north.png, variants: 6, shadow: cast, light: [[0, -4, 46]], depth: tiles/neon-city/towers-north-depth.png } ] }
       - { id: slum-north, types: [slum-north], category: homes, on: paving, cover: [ { file: tiles/neon-city/slums-north.png, variants: 4, shadow: cast, light: [[0, -6, 36]], depth: tiles/neon-city/slums-north-depth.png } ] }
       - { id: bar-north, types: [bar-north], category: buildings, on: paving, cover: [ { file: tiles/neon-city/bars-north.png, variants: 4, shadow: cast, light: [[0, -12, 60]], depth: tiles/neon-city/bars-north-depth.png } ] }
@@ -389,6 +399,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [wasteland]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [hall, factory, works, airport, temple, church, shrine, chapel, library, barracks, castle, fort, prison, stable]
       buildings: [city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north]
       houses: [towers, slums, bars]
@@ -477,6 +489,8 @@ tile_maps:
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: deck, cover: [ { file: tiles/cloud-colony/steps-up.png, shadow: cast, depth: tiles/cloud-colony/steps-up-depth.png } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: deck, cover: [ { file: tiles/cloud-colony/steps-down.png, shadow: cast, depth: tiles/cloud-colony/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: deck, cover: [ { file: tiles/cloud-colony/pods-north.png, variants: 6, shadow: cast, light: [[0, -6, 44]], depth: tiles/cloud-colony/pods-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: deck, cover: [ { file: tiles/cloud-colony/pods-east.png, variants: 6, shadow: cast, light: [[0, -6, 44]], depth: tiles/cloud-colony/pods-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: deck, cover: [ { file: tiles/cloud-colony/pods-west.png, variants: 6, shadow: cast, light: [[0, -6, 44]], depth: tiles/cloud-colony/pods-west-depth.png } ] }
@@ -522,6 +536,8 @@ tile_maps:
       room: plaza
       exit: road
       around: [sky, cloud]
+      stairs_up: steps-up
+      stairs_down: steps-down
       merge: [temple, hall, castle, observatory, factory, works, airport, spaceport, church, shrine, chapel, library, barracks, fort, prison, stable]
       buildings: [homes, city, capital, biodome, pad, dish, reactor, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
       land: [hills]
