@@ -29,6 +29,9 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 	/// <summary>How many of <see cref="Around"/>, from the first, are across a side.</summary>
 	public int Sides { get; } = Hex ? 6 : 4;
 
+	/// <summary>How its rows and columns slant, which is different for each shape of place on tiles of one size.</summary>
+	public (int Row, int Column) Slant => (Ay, Bx);
+
 	public (int X, int Y) Centre(int x, int y) => (x * Ax + y * Bx, x * Ay + y * By);
 
 	/// <summary>The place coordinates of a point in the picture.</summary>

@@ -229,7 +229,7 @@ vec4 falling() {
 	vec2 size = vec2(side, (side + spray) * -part.w);
 	if (along.y < max(1.0, floor(side / 24.0))) return strip(vec2(x, first + side + spray - 1.0), size);
 	vec4 foam = up < spray ? strip(vec2(x, first + side + spray - 1.0 - floor(up)), size) : vec4(0.0);
-	return foam.a > 0.5 ? foam : strip(vec2(x, first + mod(along.y, side)), size);
+	return foam + strip(vec2(x, first + mod(along.y, side)), size) * (1.0 - foam.a);
 }
 void main() {
 	float rows = min(tall, part.w), top = 0.5 * rows, row = along.y;

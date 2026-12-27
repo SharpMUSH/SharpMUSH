@@ -77,7 +77,7 @@ internal sealed class TileRelief
 		// The address names the pictures in the order they are on the sheet.
 		var (liquids, kinds) = (_falls.Values.Distinct().Order().ToList(), _spans.Values.DistinctBy(Kind).OrderBy(Kind).ToList());
 		var sheet = falls.Count + spans.Count == 0 ? set.CliffSheet : set.SheetOf([.. liquids.Select(set.FallStrip), .. kinds.Select(span => set.SpanOf(lattice, span)).SelectMany(covers => (TileSet.Cover[])[covers.Deck, covers.Edge, covers.Pier])]);
-		var name = string.Concat([.. liquids.Select(layer => $"|fall {layer}"), .. kinds.Select(span => $"|{(lattice.Hex ? "hex " : "")}bridge {Kind(span)}")]);
+		var name = string.Concat([.. liquids.Select(layer => $"|fall {layer}"), .. kinds.Select(span => $"|bridge {lattice.Slant} {Kind(span)}")]);
 		return new(address(sheet, $"cliffs{name}"), sheet.Cuts, types.ToDictionary(type => type.Key, type => set.CliffUnder(type.Value)))
 		{
 			Slopes = _slopes.Count == 0 ? null : [.. _slopes.OrderBy(slope => (slope.From, slope.To)).SelectMany(slope =>
@@ -100,7 +100,7 @@ public abstract partial class TileDrawing
 		if (grid.Heights.Count == 0) return;
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		relief.Add(new Ways(drawing).Slopes().Where(slope => Inside(slope.From) || Inside(slope.To)), drawing.Falls().Where(fall => Inside(fall.From)),
-			drawing._spans.Where(span => Inside(span.Key)).Select(span => (span.Key, span.Value)));
+			drawing._spans.Where(span => Inside(span.Key)).Select(span => (span.Key, span.Value with { Deck = grid.Lowest + span.Value.Deck, Under = grid.Lowest + span.Value.Under })));
 
 		bool Inside((int X, int Y) place)
 		{

@@ -143,18 +143,20 @@ public class TileSpanTests
 	private static int Uneven(int x, int y) => Mixed(x, y) == "road" ? 4 : TileNoise.Mod(TileNoise.Mod(y, 9) / 3 + x / 8, 3) * 2;
 
 	[Test]
-	[Arguments(MapSpaces.Square, false)]
-	[Arguments(MapSpaces.Hex, false)]
-	[Arguments(MapSpaces.PointyHex, false)]
-	[Arguments(MapSpaces.Square, true)]
-	[Arguments(MapSpaces.Hex, true)]
-	public async Task BridgesAndFallsGoOnFromOnePictureToTheNext(string space, bool apart)
+	[Arguments(MapSpaces.Square, false, false)]
+	[Arguments(MapSpaces.Hex, false, false)]
+	[Arguments(MapSpaces.PointyHex, false, false)]
+	[Arguments(MapSpaces.Square, true, false)]
+	[Arguments(MapSpaces.Hex, true, false)]
+	[Arguments(MapSpaces.Square, false, true)]
+	[Arguments(MapSpaces.Hex, false, true)]
+	public async Task BridgesAndFallsGoOnFromOnePictureToTheNext(string space, bool apart, bool smooth)
 	{
-		var set = await SetAsync();
+		var set = smooth ? await TileMapFixture.SmoothAsync() : await SetAsync();
 		var lattice = TileLattice.For(space, set.Side)!;
 		var all = new TileRelief();
 		var whole = Draw(-Half, -Half, 2 * Half, all);
-		await Assert.That((all.Spans.Count, all.Falls.Count)).Satisfies(count => count.Item1 > 10 && count.Item2 > 10);
+		await Assert.That((all.Spans.Count, all.Falls.Count)).Satisfies(count => (smooth || count.Item1 > 10) && count.Item2 > 10).Because("there are bridges and falls all over, and the smooth map is all water");
 
 		var (differs, listed) = (0, new TileRelief());
 		foreach (var (left, top) in new[] { (-Half, -Half), (0, -Half), (-Half, 0), (0, 0) })
@@ -170,8 +172,8 @@ public class TileSpanTests
 
 		TilePicture Draw(int left, int top, int side, TileRelief relief)
 		{
-			TileDrawing.Relief(relief, set, lattice, Grid(set, lattice, left, top, side, side, Mixed, Uneven), 7, left, top, side, side);
-			return TileDrawing.Draw(set, lattice, Grid(set, lattice, left, top, side, side, Mixed, Uneven), 7, left, top, side, side, apart);
+			TileDrawing.Relief(relief, set, lattice, Grid(set, lattice, left, top, side, side, (x, y) => smooth ? "water" : Mixed(x, y), Uneven), 7, left, top, side, side);
+			return TileDrawing.Draw(set, lattice, Grid(set, lattice, left, top, side, side, (x, y) => smooth ? "water" : Mixed(x, y), Uneven), 7, left, top, side, side, apart);
 		}
 	}
 
@@ -228,5 +230,31 @@ public class TileSpanTests
 		var moved = (await ReliefAsync(MapSpaces.Square, (x, y) => Land(x, y - 1), (x, y) => Heights(x, y - 1))).Drawn(set, lattice, types, (_, name) => name);
 		await Assert.That((moved.Address, moved.Bridges!.Count)).IsEqualTo((drawn.Address, drawn.Bridges!.Count));
 		await Assert.That(moved.Bridges.Chunk(9).Select(bridge => string.Join(' ', bridge[2..]))).IsEquivalentTo(drawn.Bridges.Chunk(9).Select(bridge => string.Join(' ', bridge[2..])));
+	}
+
+	[Test]
+	public async Task TheGroundUnderABridgeIsAsHighAsTheMapSaysWhateverIsLowestInItsPicture()
+	{
+		var set = await SetAsync();
+		var lattice = TileLattice.Square(set.Side);
+		var grid = Grid(set, lattice, -Half, -Half, 2 * Half, 2 * Half, Road, (x, y) => Valley(x, y, 4));
+		grid.Lowest = 10;
+		var relief = new TileRelief();
+		TileDrawing.Relief(relief, set, lattice, grid, 1, -Half, -Half, 2 * Half, 2 * Half);
+
+		await Assert.That((relief.Spans[(0, 0)].Under, relief.Spans[(0, 0)].Deck)).IsEqualTo((10, 14));
+	}
+
+	[Test]
+	public async Task EachShapeOfPlaceHasBridgePicturesOfItsOwn()
+	{
+		var set = await SetAsync();
+		var addresses = new List<string>();
+		foreach (var space in new[] { MapSpaces.Square, MapSpaces.Hex, MapSpaces.PointyHex })
+			addresses.Add((await ReliefAsync(space, Road, (x, y) => Valley(x, y, 4))).Drawn(set, TileLattice.For(space, set.Side)!, new Dictionary<string, int>(), (_, name) => name).Address);
+
+		await Assert.That(addresses).HasDistinctItems();
+		var span = new TileSpan(4, 0, set.Code("road"), 0b001001, 0, false);
+		await Assert.That(set.Deck(TileLattice.For(MapSpaces.Hex, set.Side)!, span)).IsSameReferenceAs(set.Deck(TileLattice.For(MapSpaces.Hex, set.Side)!, span)).Because("a picture is drawn once for every map of the shape");
 	}
 }

@@ -44,15 +44,15 @@ public sealed partial class TileSet
 
 	internal int OpenGround => GroundOf(Open);
 
-	private readonly System.Collections.Concurrent.ConcurrentDictionary<(TileLattice, int, int, int), Art> _decks = [];
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<((int, int), int, int, int), Art> _decks = [];
 
-	private readonly System.Collections.Concurrent.ConcurrentDictionary<(TileLattice, int, int, int), SpanCovers> _spanCovers = [];
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<((int, int), int, int, int), SpanCovers> _spanCovers = [];
 
 	/// <summary>The pictures of a high bridge on one place, for a view that raises the ground.</summary>
-	internal SpanCovers SpanOf(TileLattice lattice, TileSpan span) => _spanCovers.GetOrAdd((lattice, span.Code, span.Leads, span.Lanes), _ => SpanCovers.Of(this, lattice, span));
+	internal SpanCovers SpanOf(TileLattice lattice, TileSpan span) => _spanCovers.GetOrAdd((lattice.Slant, span.Code, span.Leads, span.Lanes), _ => SpanCovers.Of(this, lattice, span));
 
 	/// <summary>The road of a high bridge on one place, seen from above (<see cref="TileDrawing.Deck"/>).</summary>
-	internal Art Deck(TileLattice lattice, TileSpan span) => _decks.GetOrAdd((lattice, span.Code, span.Leads, span.Lanes), _ => TileDrawing.Deck(this, lattice, span));
+	internal Art Deck(TileLattice lattice, TileSpan span) => _decks.GetOrAdd((lattice.Slant, span.Code, span.Leads, span.Lanes), _ => TileDrawing.Deck(this, lattice, span));
 
 	/// <summary>
 	/// What a road is drawn as on a high bridge, and the ground it is drawn over: what it is over a liquid, or else a way of the set that is always on one.
