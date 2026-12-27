@@ -78,6 +78,8 @@ Two version numbers matter:
   slot `engine/map-effect` puts effects on every map, for each player. A plugin draws with a script of its own through
   `engine/map-effect-kind`. Map settings offers all of them, and a map can leave a package's effects out. See
   `help world tile effects packages`.
+- Long Highway, a new tile set in Modern Tiles, draws a present-day country at Overworld scale: cities, suburbs, highways,
+  railways, farms, airports, power stations, mountains and desert. See `help world tile list`.
 - Twenty-four tile sets come with the World map, in six packages: Fantasy (Overworld, Painted Land, Cavern, Dungeon,
   Blossom, Far Shores, Skylands), Modern (City, Manor House, Skyline), Science Fiction (Star Map, Station, Frontier, Neon
   City, Cloud Colony), Horror (Gothic, Storm Sky), Historical (Middle Sea, Steamworks, Front Line, Air Age) and Adventure

@@ -2,7 +2,7 @@
 
 # Modern Tiles
 
-A present-day city, the rooms of a great house and skyscraper roofs above the clouds, for World maps. It comes with the World map package.
+A present-day country, a city, the rooms of a great house and skyscraper roofs above the clouds, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -26,7 +26,7 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 
 The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
 
-In the 2.5D and 3D views, most buildings and furniture are solid, so you can turn the map and see their sides and backs. Trees, people, round towers and houses drawn at an angle are flat pictures that face you.
+In the 2.5D and 3D views, most buildings and furniture are solid, so you can turn the map and see their sides and backs. Trees, people, round towers and houses drawn at an angle are flat pictures that face you. So are the buildings of Long Highway.
 
 ## City
 
@@ -83,6 +83,74 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+
+## Long Highway
+
+A country of cities, suburbs, towns, farms and desert, joined by highways and railways, where one square is miles across.
+
+![A country of cities, suburbs, towns, farms and desert, joined by highways and railways, where one square is miles across.](shots/long-highway.webp)
+
+Palettes: Night, Autumn, Winter, Old postcard.
+
+For a sky effect: Gulls, Airliners.
+
+Four places in a square are drawn as one large picture for: `city`, `stadium`, `airport`. A larger city has a few of these among its other blocks.
+
+On a map of rooms: rooms are places in open country joined by roads, with suburbs and towns between them. A city stands beside its room, and farmland, wind farms and oil fields spread over theirs.
+
+| Drawn as | Terrain types |
+|---|---|
+| `water` | water, sea, ocean, river, lake, stream, pond |
+| `sand` | beach, sand, shore |
+| `grass` | field, grass, plains, plain, grassland, pasture |
+| `meadow` | meadow, garden, flowers, flowerbed |
+| `hills` | hills, hill, highland |
+| `forest` | forest, wood, woods, jungle |
+| `rock` | mountain, mountains, peak, rock, stone, cliff |
+| `desert` | desert, dunes, wasteland |
+| `canyon` | badlands, canyon, mesa, cliffs |
+| `snow` | snow, ice, tundra, glacier |
+| `marsh` | swamp, marsh, bog, wetland, fen |
+| `bushes` | bushes, shrubs, undergrowth, hedge |
+| `paving` | square, plaza, paving, parking |
+| `town` | town, village, hamlet, settlement |
+| `suburb` | suburb, suburbs, residential, houses, home, neighbourhood |
+| `city` | city, downtown, metropolis, capital, offices, apartments |
+| `diner` | shop, shops, diner, restaurant, kitchen, store, petrol-station, gas-station |
+| `motel` | inn, hotel, motel, bar, tavern, pub |
+| `mall` | market, mall, bazaar, marketplace |
+| `church` | temple, church, chapel, cathedral, shrine |
+| `hospital` | hospital, clinic, apothecary, healer |
+| `campus` | library, school, university, college, academy, archive |
+| `capitol` | hall, government, courthouse, town-hall, capitol, palace, museum, bank |
+| `stadium` | stadium, arena, colosseum, sports |
+| `fair` | fairground, amusement-park, circus, carnival, theatre |
+| `monument` | monument, statue, fountain, well, memorial |
+| `airport` | airport, airfield, airstrip, spaceport, landing-pad |
+| `station` | station, railway-station, train-station, terminal |
+| `port` | harbour, harbor, port, dock, docks, pier |
+| `ship` | boat, boats, ship, ferry |
+| `lighthouse` | lighthouse |
+| `farm` | farmland, farm, crops, field-crops, vineyard, orchard |
+| `ranch` | ranch, stable, stables, corral |
+| `factory` | factory, warehouse, industry, industrial, plant, mill, smithy, forge, workshop, refinery |
+| `power` | power-plant, power-station, reactor, engine |
+| `turbines` | wind-farm, turbines, windmill |
+| `mine` | mine, cave, cavern, tunnel, underground, quarry, dungeon, catacomb, crypt, sewer |
+| `oil` | oil-field, oil, wells |
+| `base` | barracks, base, army, garrison, guard, camp-military, police |
+| `prison` | prison, jail, penitentiary |
+| `fort` | castle, fort, fortress, keep, stronghold, manor |
+| `radio` | tower, spire, broadcast, radio-tower, lookout, observatory |
+| `camp` | camp, campsite, campground, encampment |
+| `ghost-town` | ruins, ruin, ghost-town, rubble, abandoned, graveyard, tomb |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
+| `road` | road, street, path, trail |
+| `bridge` | bridge |
+| `avenue` | avenue, boulevard, highway, motorway |
+| `alley` | alley, track |
+| `rail` | rail, railway, tracks |
 
 ## Manor House
 
