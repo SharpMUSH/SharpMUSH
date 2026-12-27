@@ -262,6 +262,8 @@ Two version numbers matter:
 
 ### Fixed
 
+- On World maps drawn with a tile set, a road several places wide that ends at the edge of the map lies on the land beside it.
+  It showed a strip of the set's first ground there, such as beach.
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`
   package now sends 2147483647, as a room and as the room an exit leads to.
 - The portal addresses the reader formally in German, Spanish, Romanian, Croatian, Hungarian, Chinese, Bulgarian, Russian
