@@ -98,7 +98,7 @@
                         </button>
                     }
                 </div>
-                @if (_kind == PackageContents.TileMap && MapScales.Among(_snapshot.Packages.SelectMany(entry => entry.Scales)) is { Count: > 1 } scales)
+                @if (_kind == PackageContents.TileMap && ScalesOf(_snapshot) is { Count: > 1 } scales)
                 {
                     <div class="lib-chips lib-scales" role="group" aria-label="@Loc["NavMapScale"]">
                         <span class="lib-chips-label">@Loc["NavMapScale"]</span>
@@ -298,6 +298,9 @@
             ? name[(colon + 2)..]
             : name;
 
+    /// <summary>The scales of the tile sets in a remote's packages.</summary>
+    private static IReadOnlyList<string> ScalesOf(PackageRepoSnapshot snapshot) => MapScales.Among(snapshot.Packages.SelectMany(entry => entry.Scales));
+
     private void Choose(PackageContents kind) => (_kind, _scale) = (kind, null);
 
     private bool Expanded(PackageLibraryFamily family)
@@ -385,6 +388,8 @@
             {
                 case PackageRepoSnapshot snapshot:
                     _snapshot = snapshot;
+                    // A scale without a button would hide packages with nothing on the page to say so.
+                    if (_scale is not null && (ScalesOf(snapshot) is not { Count: > 1 } scales || !scales.Contains(_scale))) _scale = null;
                     break;
                 case ApiFailure failure:
                     Snackbar.Add(failure.Message, Severity.Error);
