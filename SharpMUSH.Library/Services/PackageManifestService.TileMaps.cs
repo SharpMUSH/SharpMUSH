@@ -48,7 +48,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
 	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "rows", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "building", "inside", "wall", "wall_width", "facing");
-	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back");
+	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back", "flat");
 	private static readonly IReadOnlySet<string> KnownTileFacingKeys = Keys("north", "east", "west");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
@@ -298,13 +298,19 @@ public partial class PackageManifestService
 
 			TileBuildingSpec Building(Dictionary<string, object?> building, string at)
 			{
-				return new(Piece("front")!, Piece("roof")!, Piece("ridge")!, Piece("behind")!, Piece("back")!)
+				// A level roof is the same in every row but the last.
+				var flat = Switch(building, "flat", at);
+				var roof = Piece("roof")!;
+				return new(Piece("front")!, roof, Row("ridge"), Row("behind"), Piece("back")!)
 				{
+					Flat = flat,
 					Types = Types(building, "types", at),
 					Door = Piece("door", false),
 					Window = Piece("window", false),
 					Chimney = Piece("chimney", false),
 				};
+
+				string Row(string key) => flat && building.GetValueOrDefault(key) is null ? roof : Piece(key)!;
 
 				string? Piece(string key, bool needed = true)
 				{
