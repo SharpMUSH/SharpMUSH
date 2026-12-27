@@ -10474,13 +10474,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Cases au-dessus du sol</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>La profondeur sert aux vues 2,5D et 3D. L’image reçoit un mur de face et un toit plat.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Image de profondeur (facultatif)</value>
+    <value>Image de profondeur</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Une copie grise de l’image, pour une autre forme qu’un mur et un toit. Le noir est devant et le blanc derrière.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -11907,6 +11907,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Conserver et créer d’autres</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Forme dans la vue 3D</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Image plate</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Bloc à toit plat</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Maison à toit en pente</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Forme tirée d’une image de profondeur</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Elle fait toujours face au spectateur. Elle convient aux arbres, aux personnages et aux panneaux.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Indiquez la hauteur du mur de face. Le reste de l’image est le toit, qui monte vers un faîte au milieu.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Hauteur du mur de face en cases</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>École</value>

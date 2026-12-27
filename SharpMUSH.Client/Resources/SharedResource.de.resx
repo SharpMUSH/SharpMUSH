@@ -11160,13 +11160,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Kacheln über dem Boden</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Die Tiefe gilt für die 2,5D- und die 3D-Ansicht. Das Bild bekommt eine Vorderwand und ein flaches Dach.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Tiefenbild (optional)</value>
+    <value>Tiefenbild</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Eine graue Kopie des Bildes für eine andere Form als Wand und Dach. Schwarz ist vorn, Weiß ist hinten.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12593,6 +12593,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behalten und mehr erzeugen</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Form in der 3D-Ansicht</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Flaches Bild</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Block mit flachem Dach</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Haus mit schrägem Dach</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Form aus einem Tiefenbild</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Es ist immer dem Betrachter zugewandt. Geeignet für Bäume, Personen und Schilder.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Gib die Höhe der Vorderwand an. Der Rest des Bildes ist das Dach, das zu einem First in der Mitte ansteigt.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Höhe der Vorderwand in Kacheln</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Schule</value>

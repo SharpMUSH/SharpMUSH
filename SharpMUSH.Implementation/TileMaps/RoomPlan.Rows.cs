@@ -17,16 +17,14 @@ public sealed partial class RoomPlan
 	{
 		if (_spec.Rows is null || Ground(ground => ground.Id == _spec.Rows) is not { } type) return;
 		_row = type;
-		foreach (var (x, y) in _rooms.Where(room => room.Land == _built && !IsGate(room)).SelectMany(Plots).Distinct())
-		{
-			foreach (var at in Block(x, y))
-				if (Free(at.X, at.Y) && Beside(at, _streets.Contains)) _rows.Add(at);
-		}
-
+		_rows.UnionWith(_rooms.Where(room => room.Land == _built && !IsGate(room)).SelectMany(Plots).Distinct().SelectMany(plot => Block(plot.X, plot.Y))
+			.Where(at => Free(at.X, at.Y) && Beside(at, _streets.Contains)));
 		_rows.RemoveWhere(at => !Beside(at, _rows.Contains));
 		_taken.UnionWith(_rows);
-		foreach (var at in _rooms.SelectMany(Plots).Distinct().SelectMany(plot => Block(plot.X, plot.Y)))
-			if (Free(at.X, at.Y) && Steps.All(step => _rows.Contains((at.X + step.X, at.Y + step.Y)) || _yards.ContainsKey((at.X + step.X, at.Y + step.Y)))) _yards[at] = _open;
+		foreach (var at in _rooms.SelectMany(Plots).Distinct().SelectMany(plot => Block(plot.X, plot.Y)).Where(at => Free(at.X, at.Y) && Steps.All(step => IsClosed(at.X + step.X, at.Y + step.Y))))
+			_yards[at] = _open;
+
+		bool IsClosed(int x, int y) => _rows.Contains((x, y)) || _yards.ContainsKey((x, y));
 
 		IEnumerable<(int X, int Y)> Block(int x, int y) =>
 			from up in Enumerable.Range(1, _spacing - 1) from across in Enumerable.Range(1, _spacing - 1) select (x * _spacing + across, y * _spacing + up);
