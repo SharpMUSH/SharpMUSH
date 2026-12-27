@@ -91,7 +91,7 @@ export function block({ surfaces, ends: backs, side, rear, tall }, picture, join
 		const last = one.turn === null && near >= one.back - (joins ? ASLANT : NARROW), narrow = !last && (high.near - low.near <= NARROW && high.far - low.far <= NARROW || [0.2, 0.8].every(part => thin((near + far) / 2, low.up + (high.up - low.up) * part, both)));
 		const at = narrow ? (place, up) => [front[0] + column + 0.5, bottom - up - forward(place)] : (place, up) => [ends[0] + Math.min(ends[2], forward(place)), ends[1] + tall - up];
 		if (joins && last && both.every(Boolean) && far - near <= ASLANT) {
-			const rear = (place, up) => [back[0] + column + 0.5, back[1] + tall - up];
+			const rear = (_place, up) => [back[0] + column + 0.5, back[1] + tall - up];
 			quad(back, NORTH, [corner(near, low.near, rear), corner(far, low.far, rear), corner(far, high.far, rear), corner(near, high.near, rear)]);
 			return;
 		}
@@ -163,7 +163,7 @@ const middle = numbers => numbers.toSorted((a, b) => a - b)[numbers.length >> 1]
  */
 function behind(columns, far, ridge, joins) {
 	const ends = columns.map(parts => parts[parts.length - 1]).map(last => last.to - last.far), fronts = columns.map(parts => front(parts, joins));
-	return columns.map((parts, x) => {
+	return columns.map((_, x) => {
 		// A chimney is higher than the roof beside it, and what is behind it is not.
 		const line = after(fronts[x]), top = middle(ends.slice(Math.max(0, x - BESIDE), x + BESIDE + 1)), low = line.all[0].a.up, lines = line.all.slice();
 		const beside = joins && !ridge ? besides(fronts, x, far) : null;
