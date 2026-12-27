@@ -21175,6 +21175,15 @@
         ]
       },
       {
+        "id": "wall-shapes",
+        "lookup": "world tile wall shapes",
+        "heading": "Shapes of town walls",
+        "aliases": [
+          "diagonal walls",
+          "water gate"
+        ]
+      },
+      {
         "id": "gatehouse",
         "lookup": "world tile gatehouse",
         "heading": "Walled towns",
