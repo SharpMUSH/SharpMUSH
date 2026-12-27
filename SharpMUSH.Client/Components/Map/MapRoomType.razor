@@ -6,13 +6,13 @@
 <div class="map-builder-row map-room-type">
     <MudAutocomplete T="string" Value="_value" ValueChanged="Pick" Text="@_text" TextChanged="@(text => _text = text ?? "")" ToStringFunc="@(type => type ?? "")"
                      SearchFunc="Search" Strict="false" CoerceText="false" MaxItems="null" DebounceInterval="0" ShowProgressIndicator="false" OpenChanged="OpenedAsync" OnBlur="LeftAsync"
-                     Label="@Label" Placeholder="@(Placeholder ?? Loc[Landmark ? "NavMapRoomLandmarkExample" : "NavMapRoomTypeExample"])" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+                     Label="@Named" Placeholder="@(Placeholder ?? Loc[Landmark ? "NavMapRoomLandmarkExample" : "NavMapRoomTypeExample"])" ShrinkLabel="true" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
                      aria-describedby="@HelpId">
         <ItemTemplate Context="type">
             @Row(type)
         </ItemTemplate>
     </MudAutocomplete>
-    <FieldHelp Id="@HelpId" Field="@Label" Text="Help" />
+    <FieldHelp Id="@HelpId" Field="@Named" Text="Help" />
 </div>
 
 @code {
@@ -32,6 +32,15 @@
     [Parameter] public MapTilesDto? Tiles { get; set; }
     [Parameter, EditorRequired] public MapPictureShelf Shelf { get; set; } = default!;
 
+    /// <summary>What the field is called, when it is not for the terrain or landmark of a room; <see cref="About"/> is then its help.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>What the field is for.</summary>
+    [Parameter] public string? About { get; set; }
+
+    /// <summary>The start of the id of the field's help, when there are several on the page.</summary>
+    [Parameter] public string? Id { get; set; }
+
     /// <summary>Shown while the field is empty, in place of an example.</summary>
     [Parameter] public string? Placeholder { get; set; }
 
@@ -44,17 +53,17 @@
     /// <summary>The tile set draws the rooms themselves. On a map whose places are painted it draws those, whatever a room's type is.</summary>
     private bool DrawsRooms => _set is not null && Layout.Space is null;
 
-    private string Label => Loc[Landmark ? "NavMapRoomLandmark" : "NavMapRoomType"];
-    private string HelpId => Landmark ? "map-room-landmark-help" : "map-room-type-help";
+    private string Named => Label ?? Loc[Landmark ? "NavMapRoomLandmark" : "NavMapRoomType"];
+    private string HelpId => $"{Id ?? (Landmark ? "map-room-landmark" : "map-room-type")}-help";
 
     private IReadOnlyList<string> Help =>
     [
-        Loc[Landmark ? "NavMapRoomLandmarkHelp" : "NavMapRoomTypeHelp"],
+        About ?? Loc[Landmark ? "NavMapRoomLandmarkHelp" : "NavMapRoomTypeHelp"],
         .. DrawsRooms && !Landmark ? [Loc["NavMapRoomTypeDrawn", _set!.Name, Loc["NavMapRoomTile"]].Value] : Array.Empty<string>(),
         .. DrawsRooms && !Landmark && _inside is not null ? [Loc["NavMapRoomTypeInside"].Value] : Array.Empty<string>(),
         _set is null ? Loc["NavMapRoomTypeList"] : Loc["NavMapRoomTypeListSet", _set.Name],
         Landmark
-            ? Loc["NavMapRoomLandmarkStandard", Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"]]
+            ? Loc["NavMapRoomLandmarkStandard", Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"], Loc["NavMapRoomTypeModern"]]
             : Loc["NavMapRoomTypeStandard", Loc["NavMapRoomTypeGround"], Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"]],
     ];
 
@@ -154,6 +163,7 @@
         {
             StandardTypeGroup.Town => "NavMapRoomTypeTown",
             StandardTypeGroup.Indoors => "NavMapRoomTypeIndoors",
+            StandardTypeGroup.Modern => "NavMapRoomTypeModern",
             _ => "NavMapRoomTypeGround",
         }],
         MapRoomTypeSource.Legend => Loc["NavMapLegend"],

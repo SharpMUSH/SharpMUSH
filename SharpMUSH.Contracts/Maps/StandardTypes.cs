@@ -6,6 +6,9 @@ public enum StandardTypeGroup
 	Ground,
 	Town,
 	Indoors,
+
+	/// <summary>Buildings of a modern or future place, such as a hospital or a spaceport.</summary>
+	Modern,
 }
 
 /// <summary>A terrain type every tile set can draw.</summary>
@@ -23,8 +26,7 @@ public sealed record StandardType(string Name, StandardTypeGroup Group, IReadOnl
 
 /// <summary>
 /// The terrain types every tile set can draw, whichever words the set lists itself. They are the words the MUD client MudForge
-/// draws, and six for places it has no word for: <c>farmland</c>, <c>castle</c>, <c>tower</c>, <c>harbour</c>,
-/// <c>corridor</c> and <c>prison</c>.
+/// draws, and more for places it has no word for, such as <c>castle</c>, <c>hospital</c> and <c>spaceport</c>.
 /// </summary>
 public static class StandardTypes
 {
@@ -66,6 +68,14 @@ public static class StandardTypes
 		Town("tower", "spire lighthouse", "castle"),
 		Town("stable", "stables", "home"),
 		Town("harbour", "harbor port dock docks pier", "water"),
+		Town("school", "university academy college", "library"),
+		Town("theatre", "theater cinema opera", "hall"),
+		Town("arena", "stadium", "hall"),
+		Town("graveyard", "cemetery graves", "temple"),
+		Town("healer", "apothecary herbalist", "shop"),
+		Town("mill", "windmill watermill", "smithy"),
+		Town("camp", "campsite tents", "home"),
+		Town("outpost", "", "castle"),
 
 		Indoors("inside", "indoors room floor metal", "city"),
 		Indoors("corridor", "passage hallway", "inside"),
@@ -74,6 +84,35 @@ public static class StandardTypes
 		Indoors("bath", "bathroom", "inside"),
 		Indoors("cellar", "vault", "inside"),
 		Indoors("prison", "jail cell brig", "inside"),
+		Indoors("storage", "storeroom cargo", "cellar"),
+		Indoors("armoury", "armory", "barracks"),
+		Indoors("dining", "canteen mess", "kitchen"),
+		Indoors("lounge", "parlour parlor", "inside"),
+		Indoors("classroom", "", "inside"),
+		Indoors("ward", "medbay", "hospital"),
+		Indoors("stage", "", "inside"),
+		Indoors("control", "command", "inside"),
+		Indoors("reactor", "generator", "inside"),
+		Indoors("airlock", "", "corridor"),
+
+		Modern("hospital", "clinic infirmary", "hall"),
+		Modern("police", "police-station", "barracks"),
+		Modern("fire-station", "", "barracks"),
+		Modern("office", "offices bank", "hall"),
+		Modern("restaurant", "cafe diner", "inn"),
+		Modern("nightclub", "club casino", "inn"),
+		Modern("museum", "gallery", "library"),
+		Modern("factory", "works industry plant refinery", "smithy"),
+		Modern("warehouse", "depot", "factory"),
+		Modern("garage", "", "smithy"),
+		Modern("station", "terminus", "hall"),
+		Modern("airport", "hangar", "station"),
+		Modern("spaceport", "starport", "airport"),
+		Modern("laboratory", "lab observatory", "library"),
+		Modern("greenhouse", "biodome hydroponics", "shop"),
+		Modern("bunker", "pillbox", "castle"),
+		Modern("scrapyard", "scrap junkyard", "warehouse"),
+		Modern("antenna", "dish mast", "tower"),
 	];
 
 	private static readonly Dictionary<string, StandardType> ByWord = All
@@ -113,6 +152,8 @@ public static class StandardTypes
 	private static StandardType Town(string name, string others, string instead) => Read(name, StandardTypeGroup.Town, others, instead);
 
 	private static StandardType Indoors(string name, string others, string instead) => Read(name, StandardTypeGroup.Indoors, others, instead);
+
+	private static StandardType Modern(string name, string others, string instead) => Read(name, StandardTypeGroup.Modern, others, instead);
 
 	private static StandardType Read(string name, StandardTypeGroup group, string others, string instead) =>
 		new(name, group, others.Split(' ', StringSplitOptions.RemoveEmptyEntries), instead.Split(' '));

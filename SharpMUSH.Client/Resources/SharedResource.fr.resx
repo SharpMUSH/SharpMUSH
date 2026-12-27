@@ -11537,7 +11537,7 @@
     <value>Un point de repère est ce qui se trouve dans la salle, par exemple une auberge ou un temple. Il est dessiné sur le terrain de la salle. Laissez le champ vide s'il n'y en a pas.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Elle contient aussi les points de repère standard, marqués « {0} » ou « {1} ». Un jeu de tuiles sans image pour l'un d'eux utilise la plus proche qu'il possède. S'il n'en a pas non plus, la salle montre seulement son terrain.</value>
+    <value>Elle contient aussi les points de repère standard, marqués « {0} », « {1} » ou « {2} ». Un jeu de tuiles sans image pour l'un d'eux utilise la plus proche qu'il possède. S'il n'en a pas non plus, la salle montre seulement son terrain.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Définir le point de repère de {0} : {1}</value>
@@ -11568,6 +11568,15 @@
   </data>
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Donner au lieu {0} le sol qui l’entoure</value>
+  </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>La hauteur du sol de ce lieu. Laissez vide pour la hauteur de son terrain. Une route qui traverse une colline peut avoir la hauteur de la colline.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Mettre la hauteur du sol du lieu {0} à {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Donner au lieu {0} la hauteur de son terrain</value>
   </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Rues et chemins</value>
@@ -11777,7 +11786,7 @@
     <value>Grande Rue, Rue du Marché, Rue de l’Église, Rue du Moulin, Rue du Pont, Rue du Puits, Rue des Tanneurs, Rue des Jardins</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Bâtiments particuliers, un de chaque</value>
+    <value>Bâtiments particuliers</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Boutiques</value>
@@ -11922,5 +11931,203 @@
   </data>
   <data name="NavMapItemOwnWalls" xml:space="preserve">
     <value>Hauteur du mur de face en cases</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>École</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Théâtre</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Arène</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Cimetière</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Guérisseur</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Moulin</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Campement</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Avant-poste</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Réserve</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Armurerie</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Salle à manger</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Salon</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Salle de classe</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Chambre de malades</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Scène</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Salle de contrôle</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Réacteur</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Sas</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Hôpital</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Poste de police</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Caserne de pompiers</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Bureau</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Boîte de nuit</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Musée</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Usine</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Entrepôt</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garage</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Gare</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Aéroport</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Port spatial</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laboratoire</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Serre</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Bunker</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Casse</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antenne</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Appartements</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Appartement</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Vaisseau spatial</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Type de ville</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Règle les rues, les bâtiments spéciaux, les boutiques et les habitations. Vous pouvez ensuite tout modifier.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Bourg marchand</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Village agricole</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Ville portuaire</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Ville minière</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Ville de garnison</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Ville universitaire</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Village hanté</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Ville moderne</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Centre-ville</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Quartier industriel</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Base militaire</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Camp d'expédition</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Colonie des terres désolées</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Quartier néon</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Colonie spatiale</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Ajouter un bâtiment</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Choisissez n'importe quel point de repère ou saisissez le vôtre. Ajoutez-le deux fois pour en construire deux. Les premiers de la liste sont placés en premier.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>Au milieu de la place</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Ce qui se trouve sur la place principale, comme une fontaine, une statue ou une horloge. Laissez vide pour une place dégagée.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Moderne</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>fontaine</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>Retirer {0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Rue Principale, Avenue du Parc, Rue de la Gare, Première Rue, Deuxième Rue, Troisième Rue, Rue du Lac, Rue du Jardin</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Allée Centrale, Voie de Transit, Secteur Un, Secteur Deux, Secteur Trois, Rue du Dock, Rue de l'Énergie, Allée du Relais</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Place centrale</value>
   </data>
 </root>

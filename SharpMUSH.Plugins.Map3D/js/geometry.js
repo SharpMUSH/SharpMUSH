@@ -55,6 +55,25 @@ export function fullGap(levels, width) {
 /** The height of the top of the level `index` places from the lowest, for a spread from 0 to 1. */
 export const levelHeight = (index, spread, gap) => index * (STEP + spread * gap);
 
+/** How high ground is for each step of a terrain's height, and the most the highest ground is over the lowest on one level. */
+const RISE = 0.35, HIGHEST = 3;
+
+/** How much of the space up to the next level raised ground may take, and how far the levels are spread from which that space counts. */
+const HEADROOM = 0.6, OPEN = 0.2;
+
+/** How high over the lowest the highest ground of one of so many levels may be drawn, so that it stays under the level above. */
+export const headroom = (levels, spread, gap) => levels < 2 ? HIGHEST : Math.min(HIGHEST, HEADROOM * (STEP + (spread < OPEN ? 0 : OPEN * gap)));
+
+/**
+ * How ground of these heights is drawn when it may be no higher than `room`: the lowest height, how far up each step from it goes, and how far
+ * over it each height is, the highest first. Level ground has no steps.
+ */
+export function relief(heights, room) {
+	const all = [...new Set(heights)].sort((a, b) => b - a), lowest = all.at(-1) ?? 0, range = all.length > 1 ? all[0] - lowest : 0;
+	const rise = range ? Math.min(RISE, room / range) : 0;
+	return { lowest, rise, lifts: range ? all.map(height => (height - lowest) * rise) : [0] };
+}
+
 /** How much of a level above the chosen one shows: a ghost while the levels are closed, all of it once spread. */
 export const ghost = spread => mix(0.14, 1, smooth(0.12, 0.45, spread));
 
@@ -185,13 +204,13 @@ export function solid(cuts, things, roofs) {
 		if (!cut.roof) continue;
 		const { deep, whole } = cut.roof, middle = foot - deep / 2;
 		if (whole) {
-			build({ cut, variant, x, z: foot, foot, light, roof: { top: foot - deep, bottom: foot, ridge: middle } }, () => null);
+			build({ thing: i / 5, cut, variant, x, z: foot, foot, light, roof: { top: foot - deep, bottom: foot, ridge: middle } }, () => null);
 			continue;
 		}
 
 		const roof = blocks.find(({ left, top, right, bottom }) => x > left && x < right && middle > top && middle < bottom);
 		// A picture stands a little inside its place. A wall is on the edge.
-		if (roof) at.set(key(x, foot), { cut, variant, x, z: roof.bottom - deep * Math.floor((roof.bottom - foot) / deep), foot, light, roof });
+		if (roof) at.set(key(x, foot), { thing: i / 5, cut, variant, x, z: roof.bottom - deep * Math.floor((roof.bottom - foot) / deep), foot, light, roof });
 	}
 	for (const piece of at.values()) build(piece, (across, back) => at.get(key(piece.x + across * piece.cut.width, piece.foot - back * piece.cut.roof.deep)));
 	return { parts, chimneys };
@@ -200,7 +219,7 @@ export function solid(cuts, things, roofs) {
 	function build(piece, beside) {
 		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney, whole } = cut.roof;
 		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), over = OVER * eaves;
-		const add = (side, part, from) => parts.push({ side, phase: light & 3, lamps: corners(side, part), tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
+		const add = (side, part, from) => parts.push({ side, thing: piece.thing, phase: light & 3, lamps: corners(side, part), tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
 		const high = far => eaves + PITCH * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
 		// The ridge divides the piece it is over. What is under a chimney is the ridge beside it, not one with the end of the roof on it.
 		const halves = roof.ridge > back && roof.ridge < z ? [[back, roof.ridge], [roof.ridge, z]] : [[back, z]];

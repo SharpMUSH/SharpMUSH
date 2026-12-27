@@ -1395,7 +1395,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string? Reality, string Ground, string RoomTiles, int? Spacing, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored, string Open, string? Here);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string Heights, string? Reality, string Ground, string RoomTiles, int? Spacing, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored, string Open, string? Here);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -1649,6 +1649,7 @@
             Items = read.Items.Length == 0 ? null : read.Items,
             Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
             Types = read.Types.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Types),
+            Heights = read.Heights.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Heights),
             Rooms = read.RoomTiles.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.RoomTiles),
             Spacing = read.Spacing,
         });
@@ -1671,15 +1672,20 @@
             .ToDictionary(own => own.Id, own => own.Text) is { Count: > 0 } changed ? JsonSerializer.Serialize(changed) : "";
 
     /// <summary>What the plan draws terrain types as where that is not as stored, as a JSON object by type, empty text for as the set decides; empty when nothing differs.</summary>
-    private static string PlannedTypes(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored)
+    private static string PlannedTypes(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored) => PlannedLegend(planned, stored, entry => entry.Tile);
+
+    /// <summary>How high the plan makes terrain types where that is not as stored, in the same form.</summary>
+    private static string PlannedHeights(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored) => PlannedLegend(planned, stored, entry => entry.Height is null ? null : MapPlan.HeightText(entry.Height));
+
+    private static string PlannedLegend(IReadOnlyList<MapLegendDto> planned, IReadOnlyList<MapLegendDto> stored, Func<MapLegendDto, string?> value)
     {
-        var (next, before) = (Drawn(planned), Drawn(stored));
+        var (next, before) = (Given(planned), Given(stored));
         var changed = next.Keys.Union(before.Keys).Order(StringComparer.Ordinal).Where(type => next.GetValueOrDefault(type) != before.GetValueOrDefault(type))
             .ToDictionary(type => type, type => next.GetValueOrDefault(type) ?? "");
         return changed.Count > 0 ? JsonSerializer.Serialize(changed) : "";
 
-        static Dictionary<string, string> Drawn(IReadOnlyList<MapLegendDto> legend) =>
-            legend.Where(entry => entry.Tile is not null).ToDictionary(entry => entry.Type, entry => entry.Tile!, StringComparer.Ordinal);
+        Dictionary<string, string> Given(IReadOnlyList<MapLegendDto> legend) =>
+            legend.Where(entry => value(entry) is not null).ToDictionary(entry => entry.Type, entry => value(entry)!, StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -1727,7 +1733,7 @@
         var read = new PictureRead(id, _level, window, Detail(density), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, _level, _kinds ?? MapEffectKinds.BuiltIn) : null,
             _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(_level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
-            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
+            _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", _editing ? PlannedHeights(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
             _editing && _plan is not null && cells is not null ? _plan.Ground(cells).Write() : "", _editing && _plan is not null ? _plan.RoomTiles() : "", Shown.Map.Spacing == _layout.Map.Spacing ? null : Shown.Map.Spacing, cells is null ? _layout.Map.Rooms : null, cells?.Explored, cells is null ? OpenRoofs() : "", cells is null ? _layout.Map.Here : null);
         if (read == _picturesOf && !again)
         {
@@ -1737,10 +1743,10 @@
         (_picturesOf, var asked) = (read, ++_picturesAsked);
         var changed = set == stored.Set ? null : set;
         var result = read.Ground.Length == 0
-            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open)
+            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open)
             : await Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, read.Ground)
             {
-                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality, Open = NullIfEmpty(read.Open),
+                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Heights = NullIfEmpty(read.Heights), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality, Open = NullIfEmpty(read.Open),
             });
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;

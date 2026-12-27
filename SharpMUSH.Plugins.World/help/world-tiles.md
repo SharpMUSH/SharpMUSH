@@ -10,9 +10,13 @@
     {"id": "example", "heading": "A small island", "lookup": "world tiles example", "aliases": ["map`seed"]},
     {"id": "types", "heading": "Terrain types", "lookup": "world tile types"},
     {"id": "standard", "heading": "Standard types", "lookup": "world standard types", "aliases": ["room types", "terrain types"]},
+    {"id": "standard-landmarks", "heading": "Standard landmarks", "lookup": "world standard landmarks", "aliases": ["landmark types"]},
     {"id": "bridges", "heading": "Bridges, roads and rivers", "lookup": "world tile bridges", "aliases": ["world bridges", "world tile roads", "world tile rivers"]},
     {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
     {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
+    {"id": "high-ground", "heading": "High ground", "lookup": "world tile heights", "aliases": ["world cliffs", "world hills"]},
+    {"id": "high-ground-roads", "heading": "Roads on hills", "lookup": "world tile heights roads", "aliases": ["world slopes", "world ramps"]},
+    {"id": "high-ground-example", "heading": "A hill with a road", "lookup": "world tile heights example"},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
     {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world roofs"]},
     {"id": "scale", "heading": "Scale", "lookup": "world tile scale", "aliases": ["world scale", "map scale"]},
@@ -20,6 +24,7 @@
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
     {"id": "towns", "heading": "Making towns and buildings", "lookup": "world towns", "aliases": ["world buildings", "make a town"]},
+    {"id": "town-kinds", "heading": "Kinds of town", "lookup": "world town kinds", "aliases": ["special buildings"]},
     {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
     {"id": "floors", "heading": "Floors", "lookup": "world tiles floors", "aliases": ["world floors"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
@@ -47,9 +52,7 @@
 -->
 # World Tiles
 
-A tile set draws the World map as pictures, for a painted map or one of rooms.
-
-Choose one in the portal, in Edit map on the Map tab, or name it on the map. A painted map without one takes that of the map it is in; `none` draws it plain.
+A tile set draws the World map as pictures, for a painted map or one of rooms. Choose one in the portal, in Edit map on the Map tab, or name it on the map. A painted map without one takes that of the map it is in; `none` draws it plain.
 
 ```sharp
 > &MAP`TILES Wilds=tiles-fantasy/overworld
@@ -57,17 +60,20 @@ Choose one in the portal, in Edit map on the Map tab, or name it on the map. A p
 
 Output: ``Wilds/MAP`TILES - Set.``
 
-- [world tile list], [world tile scale]: the sets, and how close up
-- [world tiles example], [world tile bridges]: an island, and roads
-- [world tile types], [world standard types]: which picture a type gets
+- [world tile list], [world tile sets]: the sets, and making one
+- [world tiles example], [world tile heights example]: an island, a hill
+- [world tile heights], [world tile heights roads]: hills and slopes
+- [world tile bridges], [world tile scale]: roads, and scale
+- [world tile types], [world standard types]: terrain
+- [world standard landmarks], [world town kinds]: buildings
 - [world tiles rooms], [world tile buildings], [world towns]: towns, houses
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
 - [world tiles stairs], [world tiles floors], [world tiles levels]: floors
 - [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
-- [world own pictures], [world picture shapes], [world tile sets]: your own
+- [world own pictures], [world picture shapes]: your own
 - [world palettes], [world own palettes], [world light]: colours
-- [world tiles 3d], [world tile effects]: the 3D view, torches, birds
-- [world fog], [world weather], [world sky], [world tile light]: each one
+- [world tiles 3d], [world tile effects], [world tile light]: views
+- [world fog], [world weather], [world sky]: the air
 - [world tile night], [world tile time], [world tile edge]: night, edges
 
 ## Sets that come with the map
@@ -109,7 +115,7 @@ Paint the lowest ground first and the rest over it. The set draws the coast, the
 
 ## Terrain types
 
-Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `reactor` or `torii`. Most outdoor sets also draw `flowers` and `bushes`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
+Every tile set can draw the types in [world standard types]. Most sets have more types of their own, such as `lift` or `torii`. Most outdoor sets also draw `flowers` and `bushes`. Each package's page in the portal lists them. For a type the set does not know, name one that it does in `` MAP`LEGEND`<type>`TILE ``. A picture of another set can stand there too, by its name in [world tile items]. A type it cannot draw stays plain.
 
 ```sharp
 > @world/paint Isle/16,4:18,6=orchard
@@ -140,11 +146,19 @@ Frost Gate/MAP`LANDMARK - Set.
 These are the standard words, those the MUD client MudForge draws and a few more. All tile sets know them:
 
 - Terrain: `field farmland forest jungle swamp hills mountain rock beach desert wasteland tundra ice lava water cave underground crystal ruins air city town inside corridor`
-- Landmark: `home building shop inn smithy temple library hall castle barracks tower stable harbour kitchen bedroom bath cellar prison`
+- Landmark: `home inn temple castle school hospital factory spaceport kitchen` and many more, see [world standard landmarks]
 
 Other words for these work too, such as `grass` for `field`, `snow` for `tundra` and `tavern` for `inn`. Edit map lists them beside each type.
 
 A set with no picture for a word uses the nearest it has: a `smithy` is drawn as a `shop`, and `tundra` as `rock`. When it has nothing near a landmark, it draws the terrain alone. Edit map says so in the list, as `Drawn as shop` or `No picture in Overworld`.
+
+## Standard landmarks
+
+All tile sets know these words for `` MAP`LANDMARK ``, see [world standard types]:
+
+- A building of a town: `home building shop inn smithy temple library hall castle barracks tower stable harbour school theatre arena graveyard healer mill camp outpost`
+- A modern or future building: `hospital police fire-station office restaurant nightclub museum factory warehouse garage station airport spaceport laboratory greenhouse bunker scrapyard antenna`
+- A room indoors: `kitchen bedroom bath cellar prison storage armoury dining lounge classroom ward stage control reactor airlock`
 
 ## Bridges, roads and rivers
 
@@ -214,6 +228,50 @@ The town then has a wall around it, with a gate at that room and wherever anothe
 In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
 
 The sets in [world tile walls] draw this. In `cavern`, `dungeon`, `station` and `manor-house`, `wall` is the wall between rooms.
+
+## High ground
+
+Where two places have different heights, the tile set draws a cliff between them, and high ground throws a shadow to its right. The larger the difference, the taller the cliff. A map whose places are all of one height is drawn with no cliffs.
+
+- `` &MAP`LEGEND`<type>`HEIGHT <map>=<number> ``: how high every place of a type is, from -1000 to 1000. The default is 0
+- `@world/data/merge <map>/<x>,<y>[,<z>]={"render":{"height":<number>}}`: how high one place is, whatever its type. `null` in place of the number removes it, and the type decides again
+
+Heights also decide what people can see: see [world sight heights].
+
+In the portal, open Edit map. Ground height in the settings of a terrain type sets the type. For one place, select the place and set Ground height under Selection; the field shows the height of its type in grey until the place has its own.
+
+A road that goes from one height to another climbs there, and the cliff has a gap for it: see [world tile heights roads].
+
+The cliff is the picture the tile set has for the edge of its mountains. A set with none draws the ground itself, darker. Maps of rooms are drawn level.
+
+For an example, see [world tile heights example].
+
+## Roads on hills
+
+A road slopes where it goes from a place of one height to a place of another. The ground slopes with it on both sides, and the cliff gets lower towards the road, with a gap where the road goes through. This works in every direction, up and down, on square and hex maps, in the flat, 2.5D and 3D views.
+
+- Give the places of the road the height of the hill they are on. A road is a type of its own, with a height of 0 unless you set another. On a hill, a road of height 0 is drawn as a trench
+- The road climbs on the lower ground, before it reaches the hill. A difference of 1 or 2 takes one place, and a larger one takes two if the road is straight and level there. For a gentle slope, let the height rise by 1 from place to place
+- Where the road turns or meets another just before the hill, the slope goes from the middle of that place to the middle of the next
+- A road that leads to a village or another landmark, or to a bridge, climbs before it. The landmark and the bridge stay level
+
+For an example, see [world tile heights example].
+
+## A hill with a road
+
+This makes a hill on the island of [world tiles example], with a road that climbs it. `hilltop` is a type of the map's own, which the set draws as grass:
+
+```sharp
+> @world/paint Isle/13,3:18,6=hilltop
+> &MAP`LEGEND`HILLTOP`TILE Isle=grass
+> &MAP`LEGEND`HILLTOP`HEIGHT Isle=2
+> @world/paint Isle/11,4:15,4=road
+> @world/data/merge Isle/14,4={"render":{"height":1}}
+> @world/data/merge Isle/15,4={"render":{"height":2}}
+> think iter(12 13 14 15, worldcell(Isle, ##, 4, 0, height))
+```
+
+Output of the last line: 0 0 1 2
 
 ## Maps of rooms
 
@@ -352,7 +410,7 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 
 1. Pick Choose the area and settings, and choose Town or Building.
 2. Pick Draw the area on the map and drag over it, or type its position and size.
-3. For a town, choose the shape of its streets, their names, its special buildings, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
+3. For a town, choose a kind of town, see [world town kinds]. Then change what you like: the shape and names of its streets, its special buildings, what stands on its square, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
 4. Pick Make the town or Make the building. The rooms show on the map. When you change the area or a setting, they are made again.
 5. Pick Review and apply. The rooms are dug when you apply.
 
@@ -360,6 +418,26 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 - Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
 - Another seed gives other streets and buildings with the same settings.
 - An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200, and a cellar counts as a floor.
+
+## Kinds of town
+
+A kind of town sets the shape and names of the streets, the special buildings, the shops and the homes. The form starts with one that suits the map's tile set, such as Space colony for `tiles-scifi/frontier`. Street names you typed yourself stay.
+
+- Older: Market town, Farming village, Port, Mining town, Garrison town, University town, Haunted village
+- Modern: Modern town, City centre, Industrial district, Military base, Expedition camp
+- Future: Wasteland settlement, Neon district, Space colony
+
+A special building is any landmark: one of the [world standard landmarks], one the tile set has a picture for, or a word of your own. Pick Add a building and choose or type it. Add it twice to build two. Click a building in the list to remove it.
+
+Each building looks for the place that suits it:
+
+- Offices and the town hall are on the square; castles and airports are at the edge.
+- A harbour, a mill or a factory stands beside water if there is any.
+- Inns, stables and garages are near where a street comes into the town.
+- Temples, theatres and stations stand at the end of a street.
+- A smithy is near a stable; a hospital is away from a factory.
+- Homes stand together, near the square and away from factories and airports.
+- A word of your own goes about halfway between the square and the edge.
 
 ## Stairs
 
@@ -807,7 +885,7 @@ The package format reference in the SharpMUSH docs says how to write either.
 
 ## 3D and 2.5D
 
-The World map's 3D view draws the same tile pictures: the ground lies flat, and trees, houses and mountains stand up on it. Palettes and light work there too.
+The World map's 3D view draws the same tile pictures. High ground is raised, with cliffs at its sides (see [world tile heights]), and trees, houses and mountains stand up on the ground. On a map with several levels, high ground is drawn lower where the level above leaves less room. Palettes and light work there too.
 
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.

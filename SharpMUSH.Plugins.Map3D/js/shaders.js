@@ -20,7 +20,8 @@ void main() {
 	vec2 local = dot(bend, bend) > 0.0 ? sign(p.xz) * (0.5 * size.xz - round) + bend * round : p.xz * size.xz;
 	vec2 flat2 = vec2(c * local.x - s * local.y, s * local.x + c * local.y) + at.xz;
 	bool slab = size.y < 0.0;
-	float base = slab ? at.y - thick : at.y, tall = slab ? thick : size.y;
+	// Raised ground goes down to the underside of its level.
+	float base = slab ? -thick : at.y, tall = slab ? thick + at.y : size.y;
 	vec3 turned = vec3(c * n.x - s * n.z, n.y, s * n.x + c * n.z);
 	float light = n.y > 0.5 ? 1.0 : 0.68 + 0.14 * dot(turned, normalize(vec3(-0.6, 0.0, 1.0)));
 	vColour = vec4(colour.rgb * light, colour.a * alpha); vLight = light;
@@ -161,13 +162,22 @@ vec4 upright(vec3 point, float high) {
 	return vec4(leans.xy, stands.z / stands.w * leans.w, leans.w);
 }`;
 
-// The top of a wall: a part of the ground's picture, its left, top, width and depth in places, lifted as high as the wall is, leaning as `up` does.
+// The top of a wall: a part of the ground's picture, its left, top, width and depth in places, lifted as high as the wall is and the ground under it, leaning as `up` does.
 export const WALL_TOP = `#version 300 es
-layout(location=0) in vec3 p; layout(location=3) in vec4 wall;
+layout(location=0) in vec3 p; layout(location=3) in vec4 wall; layout(location=4) in vec4 ground;
 uniform mat4 view; uniform float y, side, tall; uniform vec4 box; uniform vec3 up; out vec2 at, place; out float vHeight; ${UPRIGHT}
 void main() {
-	place = wall.xy + (p.xz + 0.5) * wall.zw; at = (place - box.xy) / box.zw * side; vHeight = tall * 16.0;
-	gl_Position = upright(vec3(place.x, y + 0.003, place.y) + up * tall, tall);
+	place = wall.xy + (p.xz + 0.5) * wall.zw; at = (place - box.xy) / box.zw * side; vHeight = (ground.x + tall) * 16.0;
+	gl_Position = upright(vec3(place.x, y + ground.x + 0.003, place.y) + up * tall, tall);
+}`;
+
+// The same on raised places, each drawn by itself: `at` is its middle and how high it is, `size` its width and depth.
+export const RAISED = `#version 300 es
+layout(location=0) in vec3 p; layout(location=3) in vec4 lift; layout(location=4) in vec4 size;
+uniform mat4 view; uniform float y; uniform vec4 box; uniform float side; out vec2 at, place; out float vHeight;
+void main() {
+	vHeight = 0.0; place = lift.xz + p.xz * size.xz; at = (place - box.xy) / box.zw * side;
+	gl_Position = view * vec4(place.x, y + lift.y + p.y * size.y + 0.002, place.y, 1.0);
 }`;
 
 const CRISP = `
@@ -179,15 +189,47 @@ vec2 crisp(vec2 p, vec2 size) {
 	return (first + clamp((p - first - 0.5) / max(step1, vec2(0.0001)) + 0.5, 0.0, 1.0)) / size;
 }`;
 
-export const groundInk = air => `#version 300 es
+export const groundInk = (air, raised = false) => `#version 300 es
 precision highp float; precision highp int; in vec2 at, place; in float vHeight; uniform sampler2D picture, lit; uniform float side, alpha, lamplit; out vec4 pixel;
 ${air}${CRISP}
 void main() {
 	float soft = max(smoothed, step(1.0, fwidth(at.x)));
 	vec2 on = place * 16.0, from = crisp(at, vec2(side));
 	vec4 lamp = lampAt(on, soft), c = mix(texture(picture, from), texture(lit, from), lamplit * lamp.a);
-	if (c.a < 0.004) discard;
+	if (c.a < 0.004${raised ? ' || at.x < 0.0 || at.y < 0.0 || at.x >= side || at.y >= side' : ''}) discard;
 	pixel = vec4(layered(aired(c.rgb / c.a, on, soft), on, soft, lamp, vHeight), 1.0) * c.a * alpha;
+}`;
+
+// A side of high ground, in the strip its tile set has for cliffs: `foot` is its middle, `wall` its length, its height at one end and the way it faces, `cut`
+// the strip on its sheet in pixels, and `grain` how many of those there are to a place. At the other end the foot is `foot.w` higher and the side `wall.w` higher.
+export const CLIFF = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=3) in vec4 foot; layout(location=4) in vec4 wall; layout(location=5) in vec4 cut;
+uniform mat4 view; uniform float y, grain; out vec2 along; out float tall; flat out float light; flat out vec4 part; flat out vec2 vFoot;
+void main() {
+	float c = cos(wall.z), s = sin(wall.z), down = p.z + 0.5;
+	vec2 side = vec2(-s, c), at = foot.xz + side * p.x * wall.x;
+	float end = p.x + 0.5, high = wall.y + wall.w * end;
+	along = vec2(dot(at, side), down * high) * grain; tall = high * grain; part = cut; vFoot = foot.xz * 16.0;
+	// The south side is lit, those to the east and north are not.
+	light = 0.8 + 0.2 * s - 0.08 * c;
+	gl_Position = view * vec4(at.x, y + foot.y + foot.w * end + (1.0 - down) * high, at.y, 1.0);
+}`;
+
+// The top and the foot of the strip stay as they are, and its middle is repeated or left out to fit.
+export const cliffInk = air => `#version 300 es
+precision highp float; precision highp int; in vec2 along; in float tall; flat in float light; flat in vec4 part; flat in vec2 vFoot;
+uniform sampler2D picture; uniform float alpha; out vec4 pixel;
+${air}
+uniform float smoothed;
+void main() {
+	float rows = min(tall, part.w), top = 0.5 * rows, row = along.y;
+	if (row > tall - top) row = part.w - (tall - row);
+	else if (row > top) row = 0.25 * part.w + mod(row - top, 0.5 * part.w);
+	vec2 inside = vec2(mod(along.x, part.z), clamp(row, 0.0, part.w - 0.5));
+	vec4 c = textureLod(picture, (part.xy + clamp(floor(inside) + 0.5, vec2(0.5), part.zw - 0.5)) / vec2(textureSize(picture, 0)), 0.0);
+	if (c.a < 0.5) discard;
+	pixel = vec4(layered(aired(c.rgb / c.a * light, vFoot, 1.0), vFoot, 1.0, lampAt(vFoot, 1.0), 0.0), 1.0) * alpha;
 }`;
 
 // What stands on that ground or is in the air over it, facing the camera from its foot: `size` is its width and height in places, how many frames it
@@ -222,7 +264,7 @@ void main() {
 	gl_Position = upright(stands + behind * (off.z + high * lying) + along * (off.x + p.x * size.x) + up * above, above);
 }`;
 
-// A part of a wall's side: `wall` is where it starts on the floor and how far it goes east and south, `is` how high it is and how light, and `cut` its
+// A part of a wall's side: `wall` is where it starts on the floor and how far it goes east and south, `is` how high it is, how light and how high the ground under it is, and `cut` its
 // part of the sheet.
 export const WALL_SIDE = `#version 300 es
 layout(location=0) in vec3 p; layout(location=3) in vec4 wall; layout(location=4) in vec4 is; layout(location=5) in vec4 cut;
@@ -232,8 +274,8 @@ void main() {
 	vec2 way = p.xz + 0.5, on = wall.xy + way.x * wall.zw;
 	part = partNext = cut; at = next = cut.xy + way * cut.zw;
 	float high = (1.0 - way.y) * is.x;
-	vLamps = 0.0; vOver = 1.0; vShade = is.y; vFoot = on * 16.0; vHeight = high * 16.0;
-	gl_Position = upright(vec3(on.x, y + 0.003, on.y) + up * high, high);
+	vLamps = 0.0; vOver = 1.0; vShade = is.y; vFoot = on * 16.0; vHeight = (is.z + high) * 16.0;
+	gl_Position = upright(vec3(on.x, y + is.z + 0.003, on.y) + up * high, high);
 }`;
 
 // A solid thing: `p` is a point of it, to the east, up and to the north, in pixels of its picture, `sheet` the part of the sheet its picture is in, `uv` where on the

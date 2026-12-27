@@ -138,6 +138,10 @@ public static class WorldPlaceData
 			? Math.Clamp(size, LeastTileSize, MostTileSize)
 			: null;
 
+	/// <summary>How high the place's ground is (<c>render.height</c>), a whole number; null when it is not given, and the terrain type decides.</summary>
+	public static int? Height(JsonObject? data) => (data?["render"] as JsonObject)?["height"] is JsonValue value && Text(value).Trim() is { Length: > 0 } text
+		&& int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) ? MapSight.Height(text) : null;
+
 	public static bool Hidden(JsonObject? data) =>
 		data?["render"] is JsonObject render && render["hidden"] is JsonValue value && value.TryGetValue<bool>(out var hidden) && hidden;
 

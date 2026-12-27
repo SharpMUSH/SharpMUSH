@@ -7,19 +7,8 @@ public sealed partial class RoomMaker
 
 	private readonly HashSet<(int X, int Y)> _streets = [];
 
-	/// <summary>How far from the square each special building prefers to be: 0 beside it, 1 at the edge of the town.</summary>
-	private static double Ideal(string building) => building switch
-	{
-		"hall" => 0,
-		"temple" => 0.15,
-		"inn" or "shop" => 0.2,
-		"library" => 0.35,
-		"smithy" => 0.6,
-		"stable" => 0.7,
-		"tower" => 0.8,
-		"barracks" => 0.85,
-		_ => 1,
-	};
+	/// <summary>The cells of the main streets that have bends.</summary>
+	private readonly HashSet<(int X, int Y)> _bent = [];
 
 	private MadeRooms Town()
 	{
@@ -34,13 +23,21 @@ public sealed partial class RoomMaker
 		LeadOut();
 		var square = _streets.MinBy(at => (Math.Abs(at.X - middle.X) + Math.Abs(at.Y - middle.Y), at.Y, at.X));
 
+		var main = _streets.Where(at => _bent.Count > 0 ? _bent.Contains(at) : at.X == middle.X || at.Y == middle.Y).ToHashSet();
+		var buildings = Buildings(square, main, MostRooms - _streets.Count);
+		Prune(square, main, buildings.Select(building => building.At));
+
 		var names = StreetNames(square);
 		var rooms = new List<MadeRoom>();
 		var index = new Dictionary<(int X, int Y), int>();
 		foreach (var at in _streets.OrderBy(at => at.Y).ThenBy(at => at.X))
 		{
 			index[at] = rooms.Count;
-			rooms.Add(new(at.X, at.Y, _level, at == square && _streets.Count >= 9 ? MadeRoomPart.Square : MadeRoomPart.Street, "city") { Street = names[at] });
+			rooms.Add(new(at.X, at.Y, _level, at == square && _streets.Count >= 9 ? MadeRoomPart.Square : MadeRoomPart.Street, "city")
+			{
+				Street = names[at],
+				Landmark = at == square && _recipe.Centre.Length > 0 ? _recipe.Centre : null,
+			});
 		}
 
 		var ways = new List<MadeWay>();
@@ -48,10 +45,9 @@ public sealed partial class RoomMaker
 			foreach (var (east, north) in new[] { (1, 0), (0, 1) })
 				if (index.TryGetValue((at.X + east, at.Y + north), out var other)) ways.Add(new(room, other, east, north, 0));
 
-		foreach (var (at, building) in Buildings(square, MostRooms - rooms.Count))
+		foreach (var (at, building) in buildings)
 		{
-			// The front of a building is on the south side of its picture, so it opens on a street south of it when there is one.
-			var street = Beside(at).First(_streets.Contains);
+			var street = Front(at);
 			ways.Add(new(index[street], rooms.Count, at.X - street.X, at.Y - street.Y, 0));
 			rooms.Add(new(at.X, at.Y, _level, MadeRoomPart.Room, building));
 		}
@@ -122,7 +118,12 @@ public sealed partial class RoomMaker
 			Add(along, at);
 		}
 
-		void Add(int along, int across) => _streets.Add(column ? (across, along) : (along, across));
+		void Add(int along, int across)
+		{
+			var at = column ? (across, along) : (along, across);
+			_streets.Add(at);
+			_bent.Add(at);
+		}
 	}
 
 	/// <summary>A street around the middle, halfway to the edges of the area.</summary>
@@ -257,31 +258,6 @@ public sealed partial class RoomMaker
 			for (; _streets.Contains(at); at = (at.X + east, at.Y + north)) row.Add(at);
 			return row;
 		}
-	}
-
-	/// <summary>The buildings of the town and the cell of each: the special ones first, then shops, then homes.</summary>
-	private IEnumerable<((int X, int Y) At, string Building)> Buildings((int X, int Y) square, int most)
-	{
-		var steps = Reach(square, _streets);
-		var furthest = Math.Max(1, steps.Values.Max());
-		var plots = _streets.SelectMany(Beside).Where(at => Free(at, _level) && !_streets.Contains(at)).Distinct()
-			.ToDictionary(at => at, at => Beside(at).Where(_streets.Contains).Min(street => steps[street]) / (double)furthest);
-		foreach (var building in _recipe.Buildings.Where(TownBuildings.Contains).Distinct().Concat(Enumerable.Repeat("shop", Math.Clamp(_recipe.Shops, 0, RoomRecipe.MostShops))))
-		{
-			if (most == 0 || plots.Count == 0) yield break;
-			var at = plots.MinBy(plot => (Math.Abs(plot.Value - Ideal(building)) + Chance(plot.Key.X, plot.Key.Y, Plot) * 0.2
-				- (_streets.Contains((plot.Key.X, plot.Key.Y - 1)) ? 0.1 : 0)
-				- (building == "harbour" && ByWater(plot.Key) ? 10 : 0), plot.Key.Y, plot.Key.X)).Key;
-			plots.Remove(at);
-			most--;
-			yield return (at, building);
-		}
-
-		var homes = Math.Min(most, (int)Math.Round(plots.Count * Math.Clamp(_recipe.Homes, 0, 100) / 100d));
-		foreach (var at in plots.OrderBy(plot => plot.Value * 0.4 + Chance(plot.Key.X, plot.Key.Y, House)).ThenBy(plot => plot.Key.Y).ThenBy(plot => plot.Key.X).Take(homes))
-			yield return (at.Key, "home");
-
-		bool ByWater((int X, int Y) at) => Beside(at).Any(cell => _there.TryGetValue((cell.X, cell.Y, _level), out var room) && room.Water);
 	}
 
 	/// <summary>

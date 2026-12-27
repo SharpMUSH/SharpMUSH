@@ -12223,7 +12223,7 @@
     <value>Een herkenningspunt is wat er in de kamer staat, bijvoorbeeld een herberg of een tempel. Het wordt op het terrein van de kamer getekend. Laat het veld leeg als er geen is.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>De lijst bevat ook de standaardherkenningspunten, gemarkeerd met ‘{0}’ of ‘{1}’. Een tegelset zonder afbeelding voor een ervan gebruikt de afbeelding die er het meest op lijkt. Is die er ook niet, dan toont de kamer alleen haar terrein.</value>
+    <value>De lijst bevat ook de standaardherkenningspunten, gemarkeerd met ‘{0}’, ‘{1}’ of ‘{2}’. Een tegelset zonder afbeelding voor een ervan gebruikt de afbeelding die er het meest op lijkt. Is die er ook niet, dan toont de kamer alleen haar terrein.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Herkenningspunt van {0} instellen op {1}</value>
@@ -12254,6 +12254,15 @@
   </data>
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Plaats {0} de grond eromheen geven</value>
+  </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Hoe hoog de grond van deze plaats is. Laat leeg voor de hoogte van het terrein. Een weg over een heuvel kan zo hoog zijn als de heuvel.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Hoogte van de grond van plaats {0} op {1} zetten</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Plaats {0} de hoogte van het terrein geven</value>
   </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Straten en paden</value>
@@ -12463,7 +12472,7 @@
     <value>Hoofdstraat, Marktstraat, Kerksteeg, Molensteeg, Brugstraat, Putsteeg, Looierssteeg, Tuinsteeg</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Bijzondere gebouwen, van elk één</value>
+    <value>Bijzondere gebouwen</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Winkels</value>
@@ -12608,5 +12617,203 @@
   </data>
   <data name="NavMapItemOwnWalls" xml:space="preserve">
     <value>Hoogte van de voorgevel in tegels</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>School</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Theater</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Arena</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Begraafplaats</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Genezer</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Molen</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Kamp</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Buitenpost</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Opslagruimte</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Wapenkamer</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Eetzaal</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Lounge</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Klaslokaal</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Ziekenzaal</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Podium</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Controlekamer</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Reactor</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Luchtsluis</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Ziekenhuis</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Politiebureau</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Brandweerkazerne</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Kantoor</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Nachtclub</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Museum</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Fabriek</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Pakhuis</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garage</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Station</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Luchthaven</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Ruimtehaven</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laboratorium</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Kas</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Bunker</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Schroothoop</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antenne</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Appartementen</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Appartement</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Ruimteschip</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Soort stad</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Stelt de straten, speciale gebouwen, winkels en huizen in. Daarna kun je alles afzonderlijk wijzigen.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Marktstad</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Boerendorp</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Havenstad</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Mijnstad</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Garnizoensstad</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Universiteitsstad</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Spookdorp</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Moderne stad</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Binnenstad</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Industriewijk</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Militaire basis</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Expeditiekamp</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Nederzetting in de woestenij</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Neonwijk</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Ruimtekolonie</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Gebouw toevoegen</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Kies een herkenningspunt of typ er zelf een. Voeg het twee keer toe om er twee te bouwen. Wat bovenaan staat, krijgt het eerst een plek.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>Midden op het plein</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Wat er op het plein staat, zoals een fontein, een standbeeld of een klok. Laat leeg voor een open plein.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Modern</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>fontein</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>{0} verwijderen</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Hoofdstraat, Parklaan, Stationsweg, Eerste Straat, Tweede Straat, Derde Straat, Meerweg, Tuinstraat</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Hoofdpassage, Transitweg, Sector Een, Sector Twee, Sector Drie, Dokstraat, Energiestraat, Relaisweg</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Centraal Plein</value>
   </data>
 </root>
