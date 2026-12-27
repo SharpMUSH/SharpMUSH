@@ -151,6 +151,9 @@ Two version numbers matter:
   height to the next, with a gap in the cliff, on square and hex maps. A place can have a height of its own, for a road on
   a hill or a single rock: set Ground height under Selection in Edit map, or `height` in the `render` data of the place.
   Copy and paste in Edit map keep it. It also counts for what people can see. See `help world tile heights`.
+- A river that comes to a cliff on a World map falls down it, and a road over a valley at least 2 lower than the road runs on
+  a high bridge, with the land, a river or another road under it. Every tile set draws both, on the flat map and in the
+  2.5D and 3D views, from the heights of the places. See `help world tile high bridges` and `help world tile waterfalls`.
 - Line of sight on World maps. Terrain types can block the view and have a ground height, and walls block the view by
   default. `@world/sight` makes a window or a curtain on one side of a place. Each reality can have its own settings.
   `worldsight()` lists the places that can be seen from a place, and `worldline()` checks whether one place can be seen from

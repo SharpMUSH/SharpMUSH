@@ -21211,6 +21211,23 @@
         ]
       },
       {
+        "id": "high-bridges",
+        "lookup": "world tile high bridges",
+        "heading": "High bridges",
+        "aliases": [
+          "world high bridges",
+          "world viaducts"
+        ]
+      },
+      {
+        "id": "waterfalls",
+        "lookup": "world tile waterfalls",
+        "heading": "Waterfalls",
+        "aliases": [
+          "world waterfalls"
+        ]
+      },
+      {
         "id": "high-ground-example",
         "lookup": "world tile heights example",
         "heading": "A hill with a road",
