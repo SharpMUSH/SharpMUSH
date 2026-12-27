@@ -1,13 +1,13 @@
 format: "1.34"
 package: tiles-historical
 title: Historical Tiles
-version: 1.18.0
+version: 1.19.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
 license: MIT
 homepage: https://github.com/SharpMUSH/SharpMUSH
-description: A classical coast, an industrial city, a front line and the first years of flight, for World maps.
+description: A classical coast, an ancient city with rooms inside its buildings, an industrial city, a front line and the first years of flight, for World maps.
 requires_server: ">=0.1"
 
 # These sets come with the World map: a game gets them when it installs that.
@@ -646,6 +646,268 @@ tile_maps:
     sky:
       - { id: biplane, name: Biplanes, file: tiles/air-age/biplane-small.png, frames: 2, speed: 2.2, height: 4 }
       - { id: eagle, name: Eagles, file: tiles/air-age/eagle.png, frames: 2, speed: 1.2, height: 3 }
+  - id: colonnade
+    name: Colonnade
+    scale: room
+    genres: [Historical, Classical Fantasy, Mythology, Spiritual, Christian Fiction, Alternate History]
+    size: 32
+    sample:
+      - forest home road grass apartments home villa grass
+      - forest allotment road allotment grass allotment grass allotment
+      - road road road road road road road road
+      - market shop road plaza fountain plaza bathhouse plaza
+      - plaza plaza road restaurant plaza temple plaza nightclub
+      - forest water road plaza car plaza lamp plaza
+    light: { blur: 22, clouds: 6 }
+    ground:
+      - { id: water, types: [water, sea, ocean, river, lake, stream, pond], category: water, tiles: tiles/colonnade/water.png, texture: true, frames: 4, liquid: true, diagonal: true, deep: tiles/colonnade/deep.png, foam: tiles/colonnade/foam.png }
+      - { id: sand, types: [beach, sand, shore, desert, dunes], category: ground, tiles: tiles/colonnade/sand.png, texture: true, bank: tiles/colonnade/bank-sand.png, scatter: [ { file: tiles/colonnade/pebbles.png, variants: 4, count: 3, chance: 0.12 }, { file: tiles/colonnade/tufts.png, variants: 4, count: 3, chance: 0.5, clump: { size: 3, chance: 0.15 } } ] }
+      - { id: grass, types: [field, grass, plains, plain, grassland, pasture], category: ground, tiles: tiles/colonnade/grass.png, texture: true, bank: tiles/colonnade/bank.png, rim: tiles/colonnade/rim-grass.png, scatter: [ { file: tiles/colonnade/tufts.png, variants: 4, count: 2, chance: 0.4 }, { file: tiles/colonnade/blooms.png, variants: 9, kinds: 3, count: 5, clump: { size: 3, chance: 0.16 } }, { file: tiles/colonnade/blooms.png, variants: 9, kinds: 3, count: 2, chance: 0.06 }, { file: tiles/colonnade/caps.png, variants: 3, count: 6, chance: 0.012, spread: 90, ring: true } ], cover: [ { file: tiles/colonnade/trees.png, depth: tiles/colonnade/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 3, frames: 4, chance: 0.14, shadow: cast, clump: { size: 5, chance: 0.1 }, stray: 5 }, { file: tiles/colonnade/bush.png, depth: tiles/colonnade/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.04, shadow: cast, stray: 7 }, { file: tiles/colonnade/bush.png, depth: tiles/colonnade/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.4, shadow: cast, clump: { size: 4, chance: 0.12 }, stray: 5 }, { file: tiles/colonnade/boulders.png, depth: tiles/colonnade/boulders-depth.png, category: rocks, tags: [stone], variants: 3, chance: 0.02, shadow: cast, stray: 6 } ] }
+      - { id: meadow, types: [meadow, garden, flowers, flowerbed], category: plants, tags: [flowers], tiles: tiles/colonnade/meadow.png, texture: true, bank: tiles/colonnade/bank.png, rim: tiles/colonnade/rim-grass.png, scatter: [ { file: tiles/colonnade/blooms.png, variants: 9, kinds: 3, count: 7, clump: { size: 2, chance: 0.7 } }, { file: tiles/colonnade/tufts.png, variants: 4, count: 2, chance: 0.4 } ] }
+      - { id: soil, types: [farmland, farm, crops], category: plants, tags: [farm, crops], tiles: tiles/colonnade/soil.png, texture: true, straight: true, bank: tiles/colonnade/bank.png, cover: [ { file: tiles/colonnade/crops.png, depth: tiles/colonnade/crops-depth.png, variants: 4 } ] }
+      - { id: hills, types: [hills, hill, highland], category: rocks, on: grass, cover: [ { file: tiles/colonnade/hills.png, depth: tiles/colonnade/hills-depth.png, variants: 3, chance: 0.8, stray: 6, soft: 30 } ] }
+      - { id: forest, types: [forest, wood, woods, jungle], category: plants, tags: [trees], tiles: tiles/colonnade/forest.png, texture: true, bank: tiles/colonnade/bank.png, rim: tiles/colonnade/rim-forest.png, scatter: [ { file: tiles/colonnade/caps.png, variants: 3, count: 3, chance: 0.5, clump: { size: 3, chance: 0.2 }, spread: 60 }, { file: tiles/colonnade/caps.png, variants: 3, count: 6, chance: 0.04, spread: 90, ring: true } ], cover: [ { file: tiles/colonnade/trees.png, depth: tiles/colonnade/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 3, frames: 4, chance: 0.9, shadow: cast, between: true, stray: 3 }, { file: tiles/colonnade/undergrowth.png, depth: tiles/colonnade/undergrowth-depth.png, category: plants, variants: 8, chance: 0.8, shadow: cast, stray: 6 } ] }
+      - { id: rock, types: [mountain, mountains, peak, rock, stone, cliff], category: rocks, tags: [stone], tiles: tiles/colonnade/rock.png, texture: true, bank: tiles/colonnade/cliff.png, cliff: tiles/colonnade/cliff.png, scatter: [ { file: tiles/colonnade/pebbles.png, variants: 4, count: 3, chance: 0.3 } ], cover: [ { file: tiles/colonnade/peaks.png, depth: tiles/colonnade/peaks-depth.png, variants: 3, shadow: cast, group: true, soft: 25 }, { file: tiles/colonnade/crags.png, depth: tiles/colonnade/crags-depth.png, variants: 3, shadow: cast, between: true, soft: 25 } ] }
+      - { id: bushes, types: [bushes, shrubs, undergrowth, hedge], category: plants, on: grass, cover: [ { file: tiles/colonnade/bush.png, depth: tiles/colonnade/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.6, shadow: cast, stray: 13 }, { file: tiles/colonnade/bush.png, depth: tiles/colonnade/bush-depth.png, category: plants, variants: 8, kinds: 4, chance: 0.5, shadow: cast, stray: 15 } ] }
+      - { id: paving, types: [city, square, forum, plaza, paving, floor], category: ground, tags: [paved], tiles: tiles/colonnade/paving.png, texture: true, straight: true, bank: tiles/colonnade/quay.png, rim: tiles/colonnade/kerb.png }
+      - id: raised
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/colonnade/domus-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/domus-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/colonnade/domus-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/domus-roof.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/domus-ridge.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/domus-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[2, -46], [-4, -46]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/colonnade/domus-behind.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/domus-back.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/casa-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/casa-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/colonnade/casa-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/casa-roof.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+      - id: raised1
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/colonnade/casa-ridge.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/casa-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[2, -46], [-4, -46]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/colonnade/casa-behind.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/casa-back.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/insula-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/insula-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/colonnade/insula-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/insula-roof.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/insula-ridge.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/insula-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[2, -46], [-4, -46]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/colonnade/insula-behind.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/insula-back.png, variants: 4, chance: 1, float: 1.5, depth: 1 }
+      - id: raised2
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/colonnade/trade-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/trade-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/colonnade/trade-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/trade-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/trade-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/trade-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/public-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/public-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/colonnade/public-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/public-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/public-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/public-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - id: raised3
+        on: paving
+        category: buildings
+        cover:
+          - { file: tiles/colonnade/works-front.png, variants: 4, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/works-window.png, variants: 2, chance: 1, shadow: cast, depth: 1, light: [[0, -20, 40]] }
+          - { file: tiles/colonnade/works-door.png, variants: 1, chance: 1, shadow: cast, depth: 1 }
+          - { file: tiles/colonnade/works-roof.png, variants: 12, chance: 1, float: 1.5, depth: 1 }
+          - { file: tiles/colonnade/works-chimney.png, variants: 2, chance: 1, float: 1.5, depth: 1, smoke: { at: [[-4, -34], [4, -34]], colour: "#d8d4d0", strength: 40, size: 0.6, rise: 1.5 } }
+          - { file: tiles/colonnade/works-back.png, variants: 3, chance: 1, float: 1.5, depth: 1 }
+      - { id: home, types: [home, house, houses, cottage, residential, town, village, suburb, suburbs, building], category: homes, tags: [village], on: paving, cover: [ { file: tiles/colonnade/home.png, variants: 5, roof: 1.5, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: villa, types: [villa, estate, mansion], category: homes, tags: [village, wealth], on: paving, cover: [ { file: tiles/colonnade/villa.png, depth: tiles/colonnade/villa-depth.png, solid: false, shadow: cast, light: [[0, -16, 60]] } ] }
+      - { id: flats, types: [apartments, tenement, dormitory, tower-block, insula], category: homes, tags: [city], on: paving, cover: [ { file: tiles/colonnade/flats.png, depth: tiles/colonnade/flats-depth.png, variants: 2, solid: false, shadow: cast, light: [[0, -8, 56], [0, -44, 44]] } ] }
+      - { id: inn, types: [inn, hotel, motel, hostel], category: buildings, tags: [beds, trade], on: paving, cover: [ { file: tiles/colonnade/inn.png, roof: 1.5, shadow: cast, light: [[0, -20, 60]] } ] }
+      - { id: shop, types: [shop, shops, store, bakery, boutique, mall, supermarket], category: buildings, tags: [trade], on: paving, cover: [ { file: tiles/colonnade/shop.png, variants: 3, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: diner, types: [restaurant, diner, cafe, canteen, food-court], category: buildings, tags: [food, trade], on: paving, cover: [ { file: tiles/colonnade/diner.png, depth: tiles/colonnade/diner-depth.png, solid: false, shadow: cast, light: [[-20, -20, 60], [34, -20, 40]] } ] }
+      - { id: club, types: [nightclub, bar, pub, tavern, club, casino], category: buildings, tags: [food, music], on: paving, cover: [ { file: tiles/colonnade/club.png, depth: 2, solid: true, shadow: cast, light: [[0, -34, 64]] } ] }
+      - { id: clinic, types: [hospital, clinic, healer, infirmary, surgery], category: buildings, tags: [health], on: paving, cover: [ { file: tiles/colonnade/clinic.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: precinct, types: [police, sheriff, guard], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/colonnade/precinct.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: firehouse, types: [fire-station, firehouse], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/colonnade/firehouse.png, depth: tiles/colonnade/firehouse-depth.png, solid: false, shadow: cast, light: [[0, -16, 50], [26, -60, 36]] } ] }
+      - { id: academy, types: [school, academy, university, college, kindergarten], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/colonnade/academy.png, depth: tiles/colonnade/academy-depth.png, solid: false, shadow: cast, light: [[0, -16, 60]] } ] }
+      - { id: hall, types: [hall, town-hall, city-hall, government, courthouse, court, palace, manor], category: buildings, tags: [law, city], on: paving, cover: [ { file: tiles/colonnade/hall.png, depth: tiles/colonnade/hall-depth.png, solid: false, shadow: cast, light: [[0, -16, 64]] } ] }
+      - { id: library, types: [library, archive, museum, gallery], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/colonnade/library.png, depth: tiles/colonnade/library-depth.png, solid: false, shadow: cast, light: [[0, -16, 64], [0, -46, 56]] } ] }
+      - { id: theatre, types: [theatre, theater, cinema, playhouse, stage], category: buildings, tags: [music], on: paving, cover: [ { file: tiles/colonnade/theatre.png, depth: tiles/colonnade/theatre-depth.png, solid: false, shadow: cast, light: [[0, -20, 76]] } ] }
+      - { id: station, types: [station, bus-station, train-station, depot, terminal, airport], category: buildings, tags: [transport], on: paving, cover: [ { file: tiles/colonnade/station.png, depth: tiles/colonnade/station-depth.png, solid: false, shadow: cast, light: [[8, -20, 60]] } ] }
+      - { id: factory, types: [factory, warehouse, industry, industrial, plant, works, mill], category: buildings, tags: [work], on: paving, cover: [ { file: tiles/colonnade/factory.png, depth: tiles/colonnade/factory-depth.png, solid: false, shadow: cast, light: [[-26, -8, 40], [0, -8, 40]], smoke: { at: [[0, -46]], colour: "#c8bca8", strength: 46, size: 0.9, rise: 1.7 } } ] }
+      - { id: garage, types: [garage, smithy, workshop, mechanic, forge, gas-station], category: buildings, tags: [work, vehicles], on: paving, cover: [ { file: tiles/colonnade/garage.png, depth: 2, solid: true, shadow: cast, light: [[0, -14, 56]] } ] }
+      - { id: barracks, types: [barracks, garrison, armory, armoury, bunker], category: buildings, tags: [military], on: paving, cover: [ { file: tiles/colonnade/barracks.png, depth: tiles/colonnade/barracks-depth.png, solid: false, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: prison, types: [prison, jail, cells, castle, fort, fortress], category: buildings, tags: [law], on: paving, cover: [ { file: tiles/colonnade/prison.png, depth: tiles/colonnade/prison-depth.png, solid: false, shadow: cast, light: [[0, -16, 44]] } ] }
+      - { id: laboratory, types: [laboratory, lab, observatory, antenna], category: buildings, tags: [learning], on: paving, cover: [ { file: tiles/colonnade/laboratory.png, depth: tiles/colonnade/laboratory-depth.png, solid: false, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: farm-yard, types: [stable, stables, barn, farmhouse, ranch, greenhouse, nursery, florist], category: buildings, tags: [animals, farm], on: paving, cover: [ { file: tiles/colonnade/farm-yard.png, depth: tiles/colonnade/farm-yard-depth.png, solid: false, shadow: cast, light: [[0, -20, 50]] } ] }
+      - { id: temple, types: [temple, church, chapel, shrine, cathedral, mosque, synagogue], category: buildings, tags: [sacred], on: paving, cover: [ { file: tiles/colonnade/temple.png, depth: tiles/colonnade/temple-depth.png, solid: false, shadow: cast, light: [[0, -26, 64], [-32, -24, 36], [32, -24, 36]] } ] }
+      - { id: tower, types: [tower, water-tower, spire, lighthouse, radio], category: buildings, tags: [city], on: paving, cover: [ { file: tiles/colonnade/tower.png, depth: tiles/colonnade/tower-depth.png, solid: false, shadow: cast, light: [[0, -104, 60]] } ] }
+      - { id: arena, types: [arena, stadium, sports], category: buildings, tags: [games], on: paving, cover: [ { file: tiles/colonnade/arena.png, depth: tiles/colonnade/arena-depth.png, solid: false, shadow: cast, light: [[0, -40, 84]] } ] }
+      - { id: baths, types: [baths, bathhouse, gym, spa, swimming-pool], category: buildings, tags: [water, health], on: paving, cover: [ { file: tiles/colonnade/baths.png, depth: tiles/colonnade/baths-depth.png, solid: false, shadow: cast, light: [[0, -14, 60]], smoke: { at: [[0, -80]], colour: "#f4f0e8", strength: 40, size: 1, rise: 1.8 } } ] }
+      - { id: cars, types: [car, cars, vehicle, taxi, wreck, cart, wagon], category: vehicles, tags: [street], on: paving, cover: [ { file: tiles/colonnade/cars.png, depth: tiles/colonnade/cars-depth.png, variants: 5, shadow: cast, stray: 2 } ] }
+      - { id: yard, types: [street-furniture], category: objects, tags: [street], on: paving, cover: [ { file: tiles/colonnade/props.png, depth: tiles/colonnade/props-depth.png, variants: 11, chance: 1, stray: 3, shadow: cast } ] }
+      - { id: lot, types: [parking, parking-lot, car-park], category: ground, tags: [paved, vehicles], tiles: tiles/colonnade/lot.png, texture: true, straight: true, bank: tiles/colonnade/quay.png, rim: tiles/colonnade/kerb.png, cover: [ { file: tiles/colonnade/cars-front.png, depth: tiles/colonnade/cars-front-depth.png, category: vehicles, variants: 4, shadow: cast, chance: 0.5 } ] }
+      - { id: patch, types: [allotment, back-garden, backyard, kitchen-garden], category: plants, tags: [flowers], on: grass, cover: [ { file: tiles/colonnade/patch.png, depth: tiles/colonnade/patch-depth.png, variants: 4, chance: 1, shadow: cast } ] }
+      - { id: playground, types: [playground, play-park, camp], category: objects, tags: [games], on: grass, cover: [ { file: tiles/colonnade/playground.png, depth: tiles/colonnade/playground-depth.png, solid: false, shadow: cast } ] }
+      - { id: graves, types: [graveyard, cemetery, graves, tomb], category: monuments, tags: [stone, sacred], on: grass, cover: [ { file: tiles/colonnade/graves.png, depth: tiles/colonnade/graves-depth.png, variants: 2, solid: false, shadow: cast } ] }
+      - { id: market, types: [market, bazaar, farmers-market, fair], category: buildings, tags: [trade, food], on: paving, cover: [ { file: tiles/colonnade/market.png, depth: tiles/colonnade/market-depth.png, variants: 3, solid: false, shadow: cast, light: [[0, -18, 48]] } ] }
+      - { id: fountain, types: [fountain, well], category: monuments, tags: [water, stone], on: paving, cover: [ { file: tiles/colonnade/fountain.png, depth: tiles/colonnade/fountain-depth.png, frames: 4, solid: false, shadow: cast } ] }
+      - { id: monument, types: [monument, memorial, triumphal-arch, statue, gate], category: monuments, tags: [stone], on: paving, cover: [ { file: tiles/colonnade/monument.png, depth: tiles/colonnade/monument-depth.png, solid: false, shadow: cast } ] }
+      - { id: lamps, types: [lamp, lantern, streetlight, street-lamp, torch], category: objects, tags: [street, light], on: paving, cover: [ { file: tiles/colonnade/lamp.png, depth: tiles/colonnade/lamp-depth.png, shadow: cast, light: [[0, -40, 70]], flame: { colour: "#ffc058", strength: 26, flicker: 7 } } ] }
+      - { id: street-trees, types: [street-tree, arcade-of-trees], category: plants, tags: [trees, street], on: paving, cover: [ { file: tiles/colonnade/street-tree.png, depth: tiles/colonnade/street-tree-depth.png, variants: 3, frames: 4, shadow: cast, stray: 2 } ] }
+      - { id: dock, types: [harbour, harbor, port, dock, docks, pier, marina], category: buildings, tags: [water, transport], on: water, cover: [ { file: tiles/colonnade/dock.png, depth: tiles/colonnade/dock-depth.png, solid: false, light: [[-24, -24, 40]] } ] }
+      - { id: boats, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/colonnade/boat.png, depth: tiles/colonnade/boat-depth.png, shadow: cast, solid: false } ] }
+      - { id: ruins, types: [ruins, ruin, rubble], category: monuments, tags: [stone, danger], on: grass, cover: [ { file: tiles/colonnade/ruins.png, depth: tiles/colonnade/ruins-depth.png, variants: 3, stray: 4, solid: false, shadow: cast } ] }
+      - { id: cave, types: [cave, cavern, tunnel, mine, underground, catacomb, crypt, sewer, dungeon, subway], category: rocks, tags: [stone, danger], on: grass, cover: [ { file: tiles/colonnade/cave.png, depth: tiles/colonnade/cave-depth.png, solid: false, shadow: cast, light: [[0, -16, 44]] } ] }
+      - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/colonnade/steps-up.png, depth: tiles/colonnade/steps-up-depth.png, shadow: cast } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/colonnade/steps-down.png, depth: tiles/colonnade/steps-down-depth.png, shadow: cast } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/colonnade/town-wall.png
+          depth: tiles/colonnade/town-wall-depth.png
+          tower: { file: tiles/colonnade/town-wall-tower.png, depth: tiles/colonnade/town-wall-tower-depth.png, every: 6, light: [[0, -22, 26]] }
+          gate: { file: tiles/colonnade/town-wall-gate.png, depth: tiles/colonnade/town-wall-gate-depth.png }
+          hex: { file: tiles/colonnade/town-wall-hex.png, depth: tiles/colonnade/town-wall-hex-depth.png }
+          pointy: { file: tiles/colonnade/town-wall-pointy.png, depth: tiles/colonnade/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/colonnade/town-wall-diagonal.png, depth: tiles/colonnade/town-wall-diagonal-depth.png }
+          water: { file: tiles/colonnade/town-wall-water.png, depth: tiles/colonnade/town-wall-water-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
+    ways:
+      - { id: road, types: [road, street, path, trail], joins: [paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/road.png, rim: tiles/colonnade/road-rim.png, width: 20, wide: true, turn: true }
+      - { id: road-span, types: [road, street, path, trail], over: [water], joins: [road, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/road-span.png, rim: tiles/colonnade/road-span-rim.png, width: 20, wide: true, turn: true }
+      - { id: alley, types: [alley], joins: [road, road-span, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/alley.png, rim: tiles/colonnade/alley-rim.png, width: 10, wide: true, turn: true }
+      - { id: alley-span, types: [alley], over: [water], joins: [road, road-span, alley, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/alley-span.png, rim: tiles/colonnade/alley-span-rim.png, width: 10, wide: true, turn: true }
+      - { id: avenue, types: [avenue, boulevard], joins: [road, road-span, alley, alley-span, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/avenue.png, rim: tiles/colonnade/avenue-rim.png, width: 28, wide: true, turn: true }
+      - { id: avenue-span, types: [avenue, boulevard], over: [water], joins: [road, road-span, alley, alley-span, avenue, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/avenue-span.png, rim: tiles/colonnade/avenue-span-rim.png, width: 28, wide: true, turn: true }
+      - { id: bridge, types: [bridge], on: water, joins: [road, road-span, alley, alley-span, avenue, avenue-span, paving, home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument, cars, lot, dock, steps-up, steps-down, cave], tiles: tiles/colonnade/bridge.png, rim: tiles/colonnade/bridge-rim.png, width: 20, wide: true, turn: true }
+    rooms:
+      wall: town-wall
+      layout: streets
+      room: plaza
+      inside: colonnade-rooms
+      stairs_up: steps-up
+      stairs_down: steps-down
+      building:
+        - { front: domus-front, door: domus-door, window: domus-window, roof: domus-roof, ridge: domus-ridge, chimney: domus-chimney, behind: domus-behind, back: domus-back }
+        - { front: casa-front, door: casa-door, window: casa-window, roof: casa-roof, ridge: casa-ridge, chimney: casa-chimney, behind: casa-behind, back: casa-back }
+        - { types: [apartments, tenement, dormitory, inn, hotel, hostel], front: insula-front, door: insula-door, window: insula-window, roof: insula-roof, ridge: insula-ridge, chimney: insula-chimney, behind: insula-behind, back: insula-back }
+        - { types: [shop, market, restaurant, nightclub, bar, bakery], flat: true, front: trade-front, door: trade-door, window: trade-window, roof: trade-roof, chimney: trade-chimney, back: trade-back }
+        - { types: [hospital, school, police, office, library, hall, museum, laboratory, station, temple, theatre, bathhouse, court, palace], flat: true, front: public-front, door: public-door, window: public-window, roof: public-roof, chimney: public-chimney, back: public-back }
+        - { types: [smithy, garage, factory, warehouse, prison, stable, fire-station, barracks], flat: true, front: works-front, door: works-door, window: works-window, roof: works-roof, chimney: works-chimney, back: works-back }
+      exit: road
+      around: [grass, forest]
+      merge: [temple, library, hall, hospital, school, market, stadium, parking, forest, water, farm]
+      buildings: [home, villa, flats, inn, shop, diner, club, clinic, precinct, firehouse, academy, hall, library, theatre, station, factory, garage, barracks, prison, laboratory, farm-yard, temple, tower, arena, baths, graves, market, fountain, monument]
+      land: [hills]
+      houses: [props, street-tree, cars, patch, props]
+      gardens: [patch]
+      corners: [lamp]
+      afloat: [boat]
+    palettes:
+      - { id: night, name: Night, colours: tiles/colonnade/windows.png, night: true, light: { glow: 60, mist: 10, blur: 35 } }
+      - { id: evening, name: Golden evening, grade: { hue: -8, saturation: 10, shadows: "#5c3050", highlights: "#ffc878", strength: 55 }, light: { mist: 14, blur: 34 } }
+      - { id: rain, name: Winter rain, grade: { saturation: -34, brightness: -6, shadows: "#28384c", highlights: "#d0dce4", strength: 48 }, light: { mist: 30, blur: 30 } }
+      - { id: fresco, name: Fresco, grade: { saturation: -20, shadows: "#6c2820", highlights: "#fce8c0", strength: 60 } }
+    sky:
+      - { id: swallow, name: Swallows, file: tiles/colonnade/swallow.png, frames: 2, speed: 2.4, height: 3 }
+      - { id: petal, name: Petals, file: tiles/colonnade/petal.png, variants: 3, motion: flutter, speed: 0.6, height: 1 }
+  - id: colonnade-rooms
+    name: Colonnade Rooms
+    scale: room
+    genres: [Historical, Classical Fantasy, Mythology, Spiritual, Christian Fiction, Alternate History]
+    size: 32
+    sample:
+      - wall wall wall wall wall wall wall wall wall wall
+      - wall home home wall kitchen kitchen wall office office wall
+      - wall home home hall kitchen kitchen hall office office wall
+      - wall wall hall hall hall hall hall hall wall wall
+      - wall hospital hospital hall nightclub nightclub hall shop shop wall
+      - wall hospital hospital wall nightclub nightclub wall shop shop wall
+      - garden garden garden garden garden garden garden garden garden garden
+    light: { glow: 58, blur: 28 }
+    beyond: "#382820"
+    ground:
+      - { id: lawn, types: [garden, grass, field, park, outside, plains, meadow], category: ground, tiles: tiles/colonnade-rooms/lawn.png, texture: true, bank: tiles/colonnade-rooms/bank.png, scatter: [ { file: tiles/colonnade-rooms/tufts.png, variants: 4, count: 3, chance: 0.3 }, { file: tiles/colonnade-rooms/blooms.png, variants: 6, kinds: 2, count: 4, clump: { size: 3, chance: 0.2 } } ], cover: [ { file: tiles/colonnade-rooms/trees.png, depth: tiles/colonnade-rooms/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 2, frames: 4, chance: 0.06, shadow: cast, stray: 5 }, { file: tiles/colonnade-rooms/bush.png, depth: tiles/colonnade-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 0.12, shadow: cast, stray: 6 } ] }
+      - { id: flowers, types: [flowers, flowerbed, farmland, farm], category: plants, tags: [flowers], on: lawn, cover: [ { file: tiles/colonnade-rooms/bush.png, depth: tiles/colonnade-rooms/bush-depth.png, category: plants, variants: 4, kinds: 2, chance: 1, shadow: cast, stray: 3 } ] }
+      - { id: forest, types: [forest, wood, woods, trees], category: plants, tags: [trees], on: lawn, cover: [ { file: tiles/colonnade-rooms/trees.png, depth: tiles/colonnade-rooms/trees-depth.png, category: plants, tags: [trees], variants: 6, kinds: 2, frames: 4, chance: 0.9, shadow: cast, stray: 4 } ] }
+      - { id: pond, types: [water, pond, river, lake, sea], category: water, tiles: tiles/colonnade-rooms/pond.png, texture: true, frames: 4, liquid: true, diagonal: true, foam: tiles/colonnade-rooms/foam.png }
+      - { id: floor, types: [hall, hallway, corridor, passage, room, inside, floor, side-door, lobby, foyer, gallery-hall, atrium, city, plaza], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-floor.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-floor.png, cover: [ { file: tiles/colonnade-rooms/hall-pieces.png, depth: tiles/colonnade-rooms/hall-pieces-depth.png, variants: 4, category: furniture, chance: 0.07, shadow: cast } ] }
+      - { id: stars, types: [star-mosaic], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-stars.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-stars.png }
+      - { id: sea, types: [fish-mosaic], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-sea.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-sea.png }
+      - { id: waves, types: [wave-mosaic], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-waves.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-waves.png }
+      - { id: tiles, types: [brick-floor], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-tiles.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-tiles.png }
+      - { id: marble, types: [marble], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-marble.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-marble.png }
+      - { id: green, types: [green-marble], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-green.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-green.png }
+      - { id: boards, types: [board-floor], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-boards.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-boards.png }
+      - { id: stone, types: [stone-floor], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-stone.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-stone.png }
+      - { id: sand, types: [sand-floor], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-sand.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-sand.png }
+      - { id: earth, types: [earth-floor], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-earth.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-earth.png }
+      - { id: purple, types: [purple-carpet], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/floor-purple.png, texture: true, straight: true, rim: tiles/colonnade-rooms/skirt-purple.png }
+      - { id: living, types: [home, house, houses, cottage, living-room, lounge, parlour, common-room, town, village, residential, apartments, tenement, dormitory, suburb, building, fireplace, hearth, villa], category: furniture, tags: [seats], on: stars, cover: [ { file: tiles/colonnade-rooms/living.png, depth: tiles/colonnade-rooms/living-depth.png, variants: 5, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: kitchen, types: [kitchen, pantry, scullery, canteen-kitchen], category: furniture, tags: [food], on: tiles, cover: [ { file: tiles/colonnade-rooms/kitchen.png, depth: tiles/colonnade-rooms/kitchen-depth.png, variants: 4, shadow: cast, light: [[0, -10, 50]] } ] }
+      - { id: laundry, types: [laundry, laundromat, utility-room], category: furniture, tags: [water], on: tiles, cover: [ { file: tiles/colonnade-rooms/laundry.png, depth: tiles/colonnade-rooms/laundry-depth.png, variants: 3, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: bedroom, types: [bedroom, quarters, guest-room, inn, hotel, motel, hostel, suite], category: furniture, tags: [beds], on: waves, cover: [ { file: tiles/colonnade-rooms/bedroom.png, depth: tiles/colonnade-rooms/bedroom-depth.png, variants: 5, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: bath, types: [bathroom, bath, baths, washroom, restroom, toilet, bathhouse, spa, swimming-pool], category: furniture, tags: [water], on: sea, cover: [ { file: tiles/colonnade-rooms/bath.png, depth: tiles/colonnade-rooms/bath-depth.png, variants: 5, shadow: cast, light: [[0, -12, 40]] } ] }
+      - { id: diner, types: [restaurant, diner, cafe, canteen, dining, dining-room, food-court, bakery], category: furniture, tags: [food, seats], on: waves, cover: [ { file: tiles/colonnade-rooms/diner.png, depth: tiles/colonnade-rooms/diner-depth.png, variants: 5, shadow: cast, light: [[0, -14, 54]] } ] }
+      - { id: club, types: [nightclub, bar, pub, tavern, club, casino, disco, taproom], category: furniture, tags: [food, music], on: waves, cover: [ { file: tiles/colonnade-rooms/club.png, depth: tiles/colonnade-rooms/club-depth.png, variants: 5, shadow: cast, light: [[0, -14, 60]] } ] }
+      - { id: arcade, types: [arcade, game-room, playroom, playground], category: furniture, tags: [games], on: stars, cover: [ { file: tiles/colonnade-rooms/arcade.png, depth: tiles/colonnade-rooms/arcade-depth.png, variants: 3, shadow: cast, light: [[0, -18, 46]] } ] }
+      - { id: shop, types: [shop, shops, store, stores, market, trade, boutique, mall, supermarket, florist], category: furniture, tags: [trade, storage], on: tiles, cover: [ { file: tiles/colonnade-rooms/shop.png, depth: tiles/colonnade-rooms/shop-depth.png, variants: 5, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: office, types: [office, offices, skyscraper, high-rise, bank, reception, headquarters], category: furniture, tags: [work], on: marble, cover: [ { file: tiles/colonnade-rooms/office.png, depth: tiles/colonnade-rooms/office-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: ward, types: [hospital, clinic, healer, infirmary, surgery, sickroom, morgue], category: furniture, tags: [health, beds], on: green, cover: [ { file: tiles/colonnade-rooms/ward.png, depth: tiles/colonnade-rooms/ward-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: classroom, types: [school, classroom, academy, university, college, kindergarten], category: furniture, tags: [learning, seats], on: marble, cover: [ { file: tiles/colonnade-rooms/classroom.png, depth: tiles/colonnade-rooms/classroom-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: library, types: [library, archive, study, records, bookshop], category: furniture, tags: [learning, storage], on: stars, cover: [ { file: tiles/colonnade-rooms/library.png, depth: tiles/colonnade-rooms/library-depth.png, variants: 6, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: museum, types: [museum, gallery], category: furniture, tags: [learning], on: marble, cover: [ { file: tiles/colonnade-rooms/museum.png, depth: tiles/colonnade-rooms/museum-depth.png, variants: 4, shadow: cast, light: [[0, -16, 46]] } ] }
+      - { id: laboratory, types: [laboratory, lab, observatory, antenna, server-room, power-plant], category: furniture, tags: [learning, work], on: green, cover: [ { file: tiles/colonnade-rooms/laboratory.png, depth: tiles/colonnade-rooms/laboratory-depth.png, variants: 4, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: police, types: [police, sheriff, guard, guardroom, garrison], category: furniture, tags: [law], on: stone, cover: [ { file: tiles/colonnade-rooms/police.png, depth: tiles/colonnade-rooms/police-depth.png, variants: 4, shadow: cast, light: [[0, -14, 44]] } ] }
+      - { id: firehouse, types: [fire-station, firehouse], category: furniture, tags: [law], on: tiles, cover: [ { file: tiles/colonnade-rooms/firehouse.png, depth: tiles/colonnade-rooms/firehouse-depth.png, variants: 4, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: cells, types: [prison, jail, cell, cells, brig, dungeon, castle, fort, fortress], category: furniture, tags: [law], on: stone, cover: [ { file: tiles/colonnade-rooms/cells.png, depth: tiles/colonnade-rooms/cells-depth.png, variants: 4, shadow: cast, light: [[0, -14, 30]] } ] }
+      - { id: barracks, types: [barracks, armory, armoury, bunker, tower, spire], category: furniture, tags: [military, beds], on: stone, cover: [ { file: tiles/colonnade-rooms/barracks.png, depth: tiles/colonnade-rooms/barracks-depth.png, variants: 6, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: garage, types: [garage, smithy, forge, workshop, mechanic, mine, gas-station, scrapyard], category: furniture, tags: [work, vehicles], on: tiles, cover: [ { file: tiles/colonnade-rooms/garage.png, depth: tiles/colonnade-rooms/garage-depth.png, variants: 4, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: factory, types: [factory, industry, industrial, plant, works, mill], category: furniture, tags: [work], on: tiles, cover: [ { file: tiles/colonnade-rooms/factory.png, depth: tiles/colonnade-rooms/factory-depth.png, variants: 5, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: storage, types: [warehouse, storage, storeroom, cellar, basement, vault, attic, dock, port, harbour, harbor], category: furniture, tags: [storage], on: stone, cover: [ { file: tiles/colonnade-rooms/storage.png, depth: tiles/colonnade-rooms/storage-depth.png, variants: 5, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: gym, types: [arena, stadium, sports, gym, dojo, court], category: furniture, tags: [games], on: sand, cover: [ { file: tiles/colonnade-rooms/gym.png, depth: tiles/colonnade-rooms/gym-depth.png, variants: 4, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: theatre, types: [theatre, theater, cinema, playhouse, stage, auditorium], category: furniture, tags: [music, seats], on: marble, cover: [ { file: tiles/colonnade-rooms/theatre.png, depth: tiles/colonnade-rooms/theatre-depth.png, variants: 5, shadow: cast, light: [[0, -14, 40]] } ] }
+      - { id: chapel, types: [temple, church, shrine, chapel, cathedral, mosque, synagogue], category: furniture, tags: [sacred], on: marble, cover: [ { file: tiles/colonnade-rooms/chapel.png, depth: tiles/colonnade-rooms/chapel-depth.png, variants: 5, shadow: cast, light: [[0, -16, 50]] } ] }
+      - { id: station, types: [station, bus-station, train-station, depot, terminal, airport, waiting-room, checkpoint], category: furniture, tags: [transport, seats], on: stone, cover: [ { file: tiles/colonnade-rooms/station.png, depth: tiles/colonnade-rooms/station-depth.png, variants: 5, shadow: cast, light: [[0, -14, 46]] } ] }
+      - { id: hall-of-state, types: [town-hall, city-hall, government, courthouse, court-room, palace, manor, throne, throne-room, great-hall, senate], category: furniture, tags: [law, seats], on: purple, cover: [ { file: tiles/colonnade-rooms/hall-of-state.png, depth: tiles/colonnade-rooms/hall-of-state-depth.png, variants: 6, shadow: cast, light: [[0, -14, 50]] } ] }
+      - { id: barn, types: [stable, stables, barn, farmhouse, ranch, greenhouse, nursery], category: furniture, tags: [animals, farm], on: earth, cover: [ { file: tiles/colonnade-rooms/barn.png, depth: tiles/colonnade-rooms/barn-depth.png, variants: 4, shadow: cast, light: [[0, -14, 36]] } ] }
+      - { id: steps, types: [stairs, staircase, stairway, stairs-up, upstairs], category: furniture, tags: [entrance], on: floor, cover: [ { file: tiles/colonnade-rooms/steps.png, depth: tiles/colonnade-rooms/steps-depth.png, shadow: cast } ] }
+      - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [indoors, entrance], on: floor, cover: [ { file: tiles/colonnade-rooms/steps-down.png, depth: tiles/colonnade-rooms/steps-down-depth.png, shadow: cast } ] }
+      - { id: door, types: [door, doorway], category: objects, tags: [entrance, indoors], on: floor, cover: [ { file: tiles/colonnade-rooms/door.png, depth: tiles/colonnade-rooms/door-depth.png } ] }
+      - { id: front-door, types: [front-door, entrance, porch, gate], category: objects, tags: [entrance], on: lawn, cover: [ { file: tiles/colonnade-rooms/front-door.png, light: [[0, -14, 40]] } ] }
+      - { id: window, types: [window], category: objects, tags: [indoors], on: floor, cover: [ { file: tiles/colonnade-rooms/window.png, variants: 2, light: [[0, -6, 34]] } ] }
+      - { id: wall, types: [rock, mountain, wall], category: ground, tags: [indoors], tiles: tiles/colonnade-rooms/wall.png, texture: true, straight: true, bank: tiles/colonnade-rooms/face.png, cliff: tiles/colonnade-rooms/face.png, rim: tiles/colonnade-rooms/wall-rim.png }
+    ways:
+      - { id: path, types: [path, road, trail, street], joins: [front-door, floor], tiles: tiles/colonnade-rooms/path.png, rim: tiles/colonnade-rooms/path-rim.png, width: 14, wide: true }
+    rooms:
+      layout: indoors
+      room: hall
+      exit: hallway
+      around: [wall, garden]
+      stairs_up: steps
+      stairs_down: steps-down
+      merge: [hall, corridor, home, kitchen, bedroom, bath, restaurant, nightclub, shop, office, hospital, school, library, museum, laboratory, police, prison, barracks, garage, factory, storage, gym, theatre, temple, station, stable, garden, forest, water, flowers]
+      door: door
+      wall_width: 10
+      front_door: front-door
+      windows: [window]
+    palettes:
+      - { id: night, name: Evening, colours: tiles/colonnade-rooms/windows.png, night: true, light: { glow: 60, blur: 25 } }
+    sky:
+      - { id: mote, name: Dust in the light, file: tiles/colonnade-rooms/mote.png, variants: 3, motion: flutter, speed: 0.15, height: 0.6 }
 
 # Kinds of effect that a builder can put on any map.
 map_effects:

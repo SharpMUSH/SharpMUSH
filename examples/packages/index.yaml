@@ -749,8 +749,8 @@ packages:
   - path: tiles-historical/
     name: Historical Tiles
     package: tiles-historical
-    version: 1.18.0
-    description: A classical coast, an industrial city, a front line and the first years of flight, for World maps.
+    version: 1.19.0
+    description: A classical coast, an ancient city with rooms inside its buildings, an industrial city, a front line and the first years of flight, for World maps.
   - path: tiles-adventure/
     name: Adventure Tiles
     package: tiles-adventure

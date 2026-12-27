@@ -27,6 +27,10 @@ Two version numbers matter:
 - Neon Row, a tile set for the streets of a neon city at Room scale, in Science Fiction Tiles. It has stacked homes, noodle
   bars, towers, clinics and workshops along wet streets with hover cars. Their roofs open, and Neon Row Rooms draws the
   insides with furniture of its own, such as sleeping capsules, healing pods and hoverbikes on a stand.
+- Colonnade, a tile set for a city of the ancient world, in Historical Tiles. It has tiled houses, blocks of flats,
+  temples, baths, a theatre and an arena along paved streets, and a wall for a town with a gate. Their roofs open, and
+  Colonnade Rooms draws the insides with mosaic floors and furniture of its own, such as dining couches, oil jars, a loom
+  and a water clock.
 - Tin Town, a tile set for a town built from scrap after the world ended, in Adventure Tiles. It has shacks, buses,
   containers and old concrete buildings along cracked streets, and a wall of scrap for a town with a gate. Their
   roofs open, and Tin Town Rooms draws the insides with furniture of its own, such as car seats, stoves made of drums and a
