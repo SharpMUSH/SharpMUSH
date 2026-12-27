@@ -52,7 +52,7 @@ public sealed partial class RoomPlan
 		{
 			var across = Enumerable.Range(-Ring, 2 * Ring + 1).ToList();
 			_ringed.UnionWith(from cell in town.Inside from dx in across from dy in across select (cell.X * _spacing + dx, cell.Y * _spacing + dy));
-			_ringed.UnionWith(town.Slopes.SelectMany(slope => slope.Places()));
+			_ringed.UnionWith(town.Slopes.SelectMany(slope => slope.Corner()));
 		}
 
 		foreach (var town in towns)
@@ -115,13 +115,14 @@ public sealed partial class RoomPlan
 		return new(town, within, inside, slopes, [.. _rooms.Except(town).Where(room => !gates.Contains(room.Id) && !outside.Contains(room.Id))]);
 	}
 
-	/// <summary>The empty cells on the street from a gate to a room.</summary>
+	/// <summary>The empty cells on the street between a gate and a room, which goes the way that <see cref="Join"/> lays it.</summary>
 	private IEnumerable<(int X, int Y)> Between(Room gate, Room room)
 	{
-		var (x, y) = (gate.X, gate.Y);
-		while ((x, y) != (room.X, room.Y))
+		var (from, to) = string.CompareOrdinal(gate.Id, room.Id) > 0 ? (room, gate) : (gate, room);
+		var (x, y) = (from.X, from.Y);
+		while ((x, y) != (to.X, to.Y))
 		{
-			(x, y) = (x + Math.Sign(room.X - x), y + Math.Sign(room.Y - y));
+			(x, y) = (x + Math.Sign(to.X - x), y + Math.Sign(to.Y - y));
 			if (!_cells.ContainsKey((x, y))) yield return (x, y);
 		}
 	}
@@ -155,6 +156,13 @@ public sealed partial class RoomPlan
 		public IEnumerable<(int X, int Y)> Places()
 		{
 			for (var step = 0; step <= Length; step++) yield return (X - step * Right, Y - (Length - step) * Up);
+		}
+
+		/// <summary>The places from the corner out to the wall, with those of the wall.</summary>
+		public IEnumerable<(int X, int Y)> Corner()
+		{
+			for (var across = 0; across <= Length; across++)
+				for (var down = 0; down <= Length - across; down++) yield return (X - across * Right, Y - down * Up);
 		}
 
 		/// <summary>Whether a place is between the wall and the corner.</summary>
