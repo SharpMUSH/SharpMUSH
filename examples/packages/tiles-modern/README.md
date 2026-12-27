@@ -211,7 +211,7 @@ For a sky effect: Airliners, Balloons.
 
 Four places in a square are drawn as one large picture for: `downtown`, `helipad`, `airport`, `works`, `lone`, `plane`.
 
-On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, with office towers, clouds and balloons between them.
+On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, with office towers, clouds and balloons between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|

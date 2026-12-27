@@ -98,7 +98,7 @@ For a sky effect: Ravens, Ghosts.
 
 Four places in a square are drawn as one large picture for: `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them.
+On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|

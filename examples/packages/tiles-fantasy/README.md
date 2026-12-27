@@ -412,7 +412,7 @@ For a sky effect: Gulls, Dragons.
 
 Four places in a square are drawn as one large picture for: `temple`, `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them.
+On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|

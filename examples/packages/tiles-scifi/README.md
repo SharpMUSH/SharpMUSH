@@ -225,7 +225,7 @@ For a sky effect: Skiffs, Gas rays.
 
 Four places in a square are drawn as one large picture for: `grating`, `capital`, `biodome`, `pad`, `aerostat`.
 
-On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them.
+On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|

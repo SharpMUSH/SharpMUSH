@@ -160,7 +160,7 @@ For a sky effect: Macaws, Sky whales.
 
 Four places in a square are drawn as one large picture for: `wreck`, `volcano`, `temple`, `island`, `ship`.
 
-On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them.
+On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|

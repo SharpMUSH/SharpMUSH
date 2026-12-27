@@ -222,7 +222,7 @@ For a sky effect: Biplanes, Eagles.
 
 Four places in a square are drawn as one large picture for: `hangar`, `monastery`, `tower`, `dock`, `ship`.
 
-On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them.
+On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
