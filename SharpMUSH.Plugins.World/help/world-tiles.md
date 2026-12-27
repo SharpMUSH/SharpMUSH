@@ -14,7 +14,7 @@
     {"id": "walls", "heading": "Town walls", "lookup": "world tile walls", "aliases": ["world walls", "town walls", "city walls"]},
     {"id": "gatehouse", "heading": "Walled towns", "lookup": "world tile gatehouse", "aliases": ["gatehouse", "world gates"]},
     {"id": "rooms", "heading": "Maps of rooms", "lookup": "world tiles rooms", "aliases": ["map`tile", "town pictures"]},
-    {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world buildings", "world roofs"]},
+    {"id": "buildings", "heading": "Buildings with roofs", "lookup": "world tile buildings", "aliases": ["world roofs"]},
     {"id": "scale", "heading": "Scale", "lookup": "world tile scale", "aliases": ["world scale", "map scale"]},
     {"id": "streets", "heading": "Streets and paths", "lookup": "world tiles streets", "aliases": ["world tile streets", "alley", "avenue"]},
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
@@ -59,7 +59,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 - [world tile types], [world standard types]: which picture a type gets
 - [world tiles rooms], [world tile buildings], [world towns]: towns, houses
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
-- [world tile walls], [world tile items]: a town wall, a castle
+- [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
 - [world own pictures], [world tile sets]: pictures and sets of your own
 - [world palettes], [world own palettes], [world light]: colours
 - [world tiles 3d], [world tile effects]: the 3D view, torches, birds

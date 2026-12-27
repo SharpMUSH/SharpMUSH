@@ -27,6 +27,6 @@ public class RoomTilesTests
 	[Test]
 	public async Task RoomsFurtherApartTakeMoreTiles()
 	{
-		await Assert.That(RoomTiles.Window([(0, 0, 0, 0), (2, -1, 3, 0)], 8)).IsEqualTo((-5, -13, 29, 5));
+		await Assert.That(RoomTiles.Window([(0, 0, 0, 0), (2, -1, 3, 0)], 8)).IsEqualTo((-9, -17, 33, 9));
 	}
 }

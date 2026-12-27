@@ -7,8 +7,11 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// </remarks>
 public abstract partial class TileDrawing
 {
-	/// <summary>How wide an opening in a wall is, and how far the one in a wall that runs up the screen is from the south side of its place, in tiles.</summary>
-	private const float Opening = 0.69f, Sill = 0.06f;
+	/// <summary>
+	/// How wide an opening in a wall is, and how far the one in a wall that runs up the screen is from the south side of its place, in tiles. The opening
+	/// is in line with a path, which is in the middle of the place.
+	/// </summary>
+	private const float Opening = 0.69f, Sill = (1 - Opening) / 2;
 
 	/// <summary>What a place is to the walls around it.</summary>
 	private enum Part : byte
@@ -39,7 +42,7 @@ public abstract partial class TileDrawing
 	/// <summary>How much of a place beside a wall's middle is floor, in pixels.</summary>
 	private int Gained => _half > 0 ? (int)(_side / 2f - _half) : 0;
 
-	private static float HalfOf(TileSet set, bool hex) => hex || set.Spec.Rooms is not { Indoors: true, WallWidth: > 0 and var width } ? 0 : width * (float)set.Side / (2 * set.Spec.Size);
+	private static float HalfOf(TileSet set, bool hex) => hex || set.Spec.Rooms is not { Indoors: true, WallWidth: > 0 and var width } ? 0 : width * (float)set.Side / (2f * set.Spec.Size);
 
 	private int FaceOf(int layer) => _set.Layers[layer].Cliff?.Height ?? 0;
 

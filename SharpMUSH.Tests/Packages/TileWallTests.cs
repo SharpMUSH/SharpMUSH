@@ -228,6 +228,24 @@ public class TileWallTests
 	}
 
 	[Test]
+	public async Task AnOpeningInAWallIsInLineWithAPathInFlatAndSlantedViews()
+	{
+		var set = await HouseAsync(6, face: 12);
+		string[] rows = ["#########", "#fff#fff#", "#fffffff#", "#fffffff#", "#fff#fff#", "#########"];
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var (x, y) = lattice.Centre(4, 2);
+
+		var gap = Enumerable.Range(0, 48).Where(down => Draw(set, rows).At(4, 4, down: down) is Rock).ToList();
+		await Assert.That((gap[0] + gap[^1] + 1) / 2).IsBetween(31, 33).Because("the middle of the place is two places down");
+
+		// The slanted view looks down at 0.62 radians, so a wall hides this much of the floor behind it.
+		var hidden = (int)Math.Ceiling(set.Sheet.Wall!.Height / Math.Sin(0.62));
+		var tops = TileDrawing.Solids(set, lattice, Places(set, lattice, rows, Around), 3, Around.Left, Around.Top, Around.Width, Around.Height).Chunk(5).Where(part => part[4] == 0).ToList();
+		await Assert.That(tops.Any(part => x >= part[0] && x < part[0] + part[2] && part[1] < y + 3 + hidden && part[1] + part[3] > y - 3)).IsFalse().Because("no wall stands on the path or hides it");
+		await Assert.That(tops.Any(part => x >= part[0] && x < part[0] + part[2] && part[1] >= y)).IsTrue().Because("the wall goes on past the opening");
+	}
+
+	[Test]
 	public async Task ADoorHangsOnTheFaceOfAWallThatGoesOnOverIt()
 	{
 		string[] rows = ["#####", "#fff#", "##D##", "#fff#", "#####"];

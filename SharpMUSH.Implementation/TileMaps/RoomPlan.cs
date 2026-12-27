@@ -14,7 +14,7 @@ namespace SharpMUSH.Implementation.TileMaps;
 /// </summary>
 public sealed partial class RoomPlan
 {
-	private const int Margin = TileRoomsSpec.Beyond;
+	private int Margin => TileRoomsSpec.Past(_spacing);
 
 	/// <summary>The furthest cell a room is drawn at, either way: past it a place's pixels no longer fit an <see cref="int"/>.</summary>
 	private const int Furthest = 500_000;
@@ -754,9 +754,9 @@ public sealed partial class RoomPlan
 		{
 			for (var x = room.Left; x <= room.Right; x++)
 			{
-				if (Opens(x, room.Top + room.ReachY + 1, 0, 1)) Close(x, room.Top + room.ReachY, door);
+				if (Opens(x, room.Top + room.ReachY + 1, 0, 1)) HangDoor(x, room.Top + room.ReachY, 0, 1, door);
 				var below = room.Bottom - room.ReachY - 2;
-				if (Opens(x, below + 1, 0, -1)) Close(x, below, IsOpen(x, below) ? front ?? door : door);
+				if (Opens(x, below + 1, 0, -1)) HangDoor(x, below, 0, 1, IsOpen(x, below) ? front ?? door : door);
 			}
 
 			for (var y = room.Bottom; y <= room.Top; y++)
@@ -798,14 +798,10 @@ public sealed partial class RoomPlan
 		// Two small rooms with a short corridor between them have one door there.
 		void HangDoor(int x, int y, int alongX, int alongY, TileSet.Cover? cover)
 		{
-			if (!_standing.ContainsKey((x + alongX, y + alongY)) && !_standing.ContainsKey((x - alongX, y - alongY))) Hang(x, y, cover);
-		}
-
-		// A thin wall goes on over a door in its face.
-		void Close(int x, int y, TileSet.Cover? cover)
-		{
-			HangDoor(x, y, 0, 1, cover);
-			if (cover is not null && _spec.WallWidth > 0 && _standing.ContainsKey((x, y))) _closed.Add((x, y + 1));
+			if (_standing.ContainsKey((x + alongX, y + alongY)) || _standing.ContainsKey((x - alongX, y - alongY))) return;
+			Hang(x, y, cover);
+			// A thin wall goes on over a door in it.
+			if (cover is not null && alongY > 0 && _spec.WallWidth > 0) _closed.Add((x, y + 1));
 		}
 
 		void Glaze(int x, int y)

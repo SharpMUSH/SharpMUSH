@@ -378,16 +378,19 @@ public class RoomPlanTests
 		|| plan.At(x + step.Item1, y + step.Item2).Type == "road" && plan.At(x + 2 * step.Item1, y + 2 * step.Item2).Type == "wall");
 
 	[Test]
-	public async Task ATownWithAGateHasAWallAroundIt()
+	[Arguments(4, StreetShapes.Straight)]
+	[Arguments(6, StreetShapes.Bending)]
+	[Arguments(8, StreetShapes.Bending)]
+	public async Task ATownWithAGateHasAWallAroundIt(int cell, string streets)
 	{
 		var set = await TileMapFixture.WalledTownAsync();
-		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (1, 1, 0, null), (2, 0, 0, "gate"), (3, 0, 0, "grass")], (0, 1), (1, 2), (1, 3), (3, 4)));
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (1, 1, 0, null), (2, 0, 0, "gate"), (3, 0, 0, "grass")], (0, 1), (1, 2), (1, 3), (3, 4)) with { Spacing = cell, Streets = streets });
 		var wall = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
 
-		await Assert.That(plan.At(2 * Cell, 0).Type).IsEqualTo("gate");
-		await Assert.That(wall).Contains((-Cell, 0)).And.Contains((0, -Cell)).And.Contains((Cell, 2 * Cell)).And.Contains((2 * Cell, 1));
+		await Assert.That(plan.At(2 * cell, 0).Type).IsEqualTo("gate");
+		await Assert.That(wall).Contains((-cell, 0)).And.Contains((0, -cell)).And.Contains((cell, 2 * cell)).And.Contains((2 * cell, 1));
 		await Assert.That(wall.All(at => Joined(plan, at.X, at.Y) == 2)).IsTrue().Because("the wall goes all the way round, in a single line");
-		await Assert.That(plan.At(3 * Cell, 0).Type).IsNotEqualTo("wall").Because("the road past the gate is outside");
+		await Assert.That(plan.At(3 * cell, 0).Type).IsNotEqualTo("wall").Because("the road past the gate is outside");
 	}
 
 	[Test]
@@ -873,7 +876,7 @@ public class RoomPlanTests
 
 		await Assert.That((plan.At(0, 0).Id, plan.At(spacing, 0).Id)).IsEqualTo((Id(0), Id(1)));
 		await Assert.That(Enumerable.Range(0, spacing + 1).Select(x => plan.At(x, 0).Type)).All(type => type == "road");
-		await Assert.That(plan.Box.Right).IsEqualTo(spacing + TileRoomsSpec.Beyond);
+		await Assert.That(plan.Box.Right).IsEqualTo(spacing + TileRoomsSpec.Past(spacing));
 		await Assert.That(RoomPlan.Centre(map, MapCentre.OfRoom(Id(1)))).IsEqualTo((spacing, 0, 0));
 	}
 

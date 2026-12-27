@@ -43,7 +43,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
 		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall");
-	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
+	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
 	private static readonly IReadOnlySet<string> KnownTileWallPictureKeys = Keys("file", "depth", "light");
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");

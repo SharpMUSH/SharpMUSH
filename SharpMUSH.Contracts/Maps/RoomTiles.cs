@@ -37,7 +37,7 @@ public static class RoomTiles
 	private static (int Low, int High) Span(int first, int last, double? middle, int spacing)
 	{
 		const int most = MapCellsDto.MaxSide, step = most / 4;
-		var (low, high) = (first * spacing - TileRoomsSpec.Beyond, last * spacing + TileRoomsSpec.Beyond);
+		var (low, high) = (first * spacing - TileRoomsSpec.Past(spacing), last * spacing + TileRoomsSpec.Past(spacing));
 		if ((long)high - low < most) return (low, high);
 		var from = middle * spacing - most / 2 ?? ((double)low + high - most) / 2;
 		var start = (int)Math.Clamp(low + Math.Round((from - low) / step) * step, low, high - most + 1);

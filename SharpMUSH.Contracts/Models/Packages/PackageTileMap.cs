@@ -98,8 +98,11 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// <summary>The distances <c>MAP`SPACING</c> may set, in tiles.</summary>
 	public static IReadOnlyList<int> Spacings { get; } = [Spacing, 6, 8];
 
-	/// <summary>How many tiles past the outermost rooms are drawn.</summary>
+	/// <summary>How many tiles past the outermost rooms are drawn, at least.</summary>
 	public const int Beyond = 5;
+
+	/// <summary>How many tiles past the outermost rooms are drawn when rooms are <paramref name="spacing"/> tiles apart: enough for a town's wall, which is as far away as the next room is.</summary>
+	public static int Past(int spacing) => Math.Max(Beyond, spacing + 1);
 
 	/// <summary>
 	/// Whether each room is a floor with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
