@@ -27,6 +27,10 @@ Two version numbers matter:
 - Neon Row, a tile set for the streets of a neon city at Room scale, in Science Fiction Tiles. It has stacked homes, noodle
   bars, towers, clinics and workshops along wet streets with hover cars. Their roofs open, and Neon Row Rooms draws the
   insides with furniture of its own, such as sleeping capsules, healing pods and hoverbikes on a stand.
+- Tin Town, a tile set for a town built from scrap after the world ended, in Adventure Tiles. It has shacks, buses,
+  containers and old concrete buildings along cracked streets, and a wall of scrap for a town with a gate. Their
+  roofs open, and Tin Town Rooms draws the insides with furniture of its own, such as car seats, stoves made of drums and a
+  bar behind the front of a car.
 - Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. A tile
   set turns it on: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
   have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
