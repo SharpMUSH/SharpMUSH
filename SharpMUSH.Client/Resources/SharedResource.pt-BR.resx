@@ -12228,6 +12228,15 @@
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Dar ao lugar {0} o chão ao redor</value>
   </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>A altura do solo deste lugar. Deixe vazio para a altura do seu terreno. Uma estrada que cruza uma colina pode ter a altura da colina.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Definir a altura do solo do lugar {0} como {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Dar ao lugar {0} a altura do seu terreno</value>
+  </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Ruas e caminhos</value>
   </data>

@@ -51,12 +51,13 @@ public class WorldMapService(IHttpClientFactory httpClientFactory, ServerInfoSer
 	/// </summary>
 	public Task<ApiResult<MapPicturesDto>> PicturesAsync(int dbref, int level, (int Left, int Bottom, int Right, int Top) window,
 		int detail = 0, string? tiles = null, int? seed = null, bool apart = false, string? edge = null,
-		string? items = null, string? own = null, string? types = null, string? reality = null, string? rooms = null, int? spacing = null)
+		string? items = null, string? own = null, string? types = null, string? reality = null, string? rooms = null, int? spacing = null, string? heights = null)
 		=> Client.GetFeatureApiAsync<MapPicturesDto>(serverInfo, GameFeatures.WorldMap,
 			$"api/maps/{dbref}/pictures?level={level}&left={window.Left}&bottom={window.Bottom}&right={window.Right}&top={window.Top}&detail={detail}"
 			+ (tiles is null ? "" : $"&tiles={Uri.EscapeDataString(tiles)}") + (seed is null ? "" : $"&seed={seed}") + (apart ? "&apart=true" : "") + (edge is null ? "" : $"&edge={Uri.EscapeDataString(edge)}")
 			+ (string.IsNullOrEmpty(items) ? "" : $"&items={Uri.EscapeDataString(items)}") + (string.IsNullOrEmpty(own) ? "" : $"&own={Uri.EscapeDataString(own)}")
 			+ (string.IsNullOrEmpty(types) ? "" : $"&types={Uri.EscapeDataString(types)}") + (string.IsNullOrEmpty(rooms) ? "" : $"&rooms={Uri.EscapeDataString(rooms)}")
+			+ (string.IsNullOrEmpty(heights) ? "" : $"&heights={Uri.EscapeDataString(heights)}")
 			+ (spacing is null ? "" : $"&spacing={spacing}") + (reality is null ? "" : $"&reality={Uri.EscapeDataString(reality)}"), "The server returned no pictures.");
 
 	/// <summary>The pictures of a window with the changes of a builder's plan.</summary>

@@ -2954,6 +2954,23 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderGivesAPlaceAHeightOfItsOwn()
+	{
+		_api.WildsItem = new(8, 8, "forest");
+		_api.WildsLegend = [new("forest", "Forest", "green", "forest") { Height = 2 }];
+		var cut = await LandAsync(Tiles("land/overworld"));
+		await TabAsync(cut, "Chosen");
+		await PlaceAsync(cut, 8, 8);
+
+		cut.WaitForAssertion(() => cut.Find(".map-place-height"));
+		var height = cut.FindComponents<MudBlazor.MudNumericField<int?>>().Single(field => field.Instance.Class == "map-place-height");
+		await Assert.That((height.Instance.Value, height.Instance.Placeholder)).IsEqualTo((null, "2")).Because("it is as high as its type");
+		await cut.InvokeAsync(() => height.Instance.ValueChanged.InvokeAsync(5));
+
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"height\":5}}"]);
+	}
+
+	[Test]
 	public async Task ABuilderChoosesTheGroundUnderAPictureThatTheLegendGivesATerrainType()
 	{
 		_api.TileSets = [WorldMapApiHandler.Overworld with { Grounds = [new("lake", ["water"]), new("grass", ["grass", "forest"])] }];

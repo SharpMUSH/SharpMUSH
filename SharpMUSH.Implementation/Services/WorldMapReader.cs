@@ -402,15 +402,17 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var set = look.Set ?? await SetAsync(map, land.Source is RoomMapSource, level, shown, ct);
 		if (set is null || IsPlain(set)) return new NotFound();
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
+		var legend = await LegendAsync(map, shown, ct);
 		return new TiledMap(map, look.Ground is { } ground ? land.With(ground) : land, set, palette?.Holder,
 			look.Seed ?? Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
-			Legend(await LegendAsync(map, shown, ct), look.Types),
+			Legend(legend, look.Types),
 			await PalettesAsync(map, shown, ct), await EffectsAsync(map, look.Effects, shown, ct, Edited(shown, perceived)))
 		{
 			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
 			Pictures = [.. (await PicturesAsync(map, look.Pictures, shown, ct)).Select(picture => picture with { Spec = picture.Spec.Drawn })],
 			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
+			Heights = Heights(legend, look.Heights),
 			TriedEdge = look.Edge,
 		};
 	}
@@ -460,6 +462,14 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			if (string.IsNullOrWhiteSpace(tile)) legend.Remove(type.ToLowerInvariant());
 			else legend[type.ToLowerInvariant()] = tile.Trim().ToLowerInvariant();
 		return legend;
+	}
+
+	/// <summary>How high each terrain type's ground is, with what a builder is <paramref name="trying"/> in place of what is written.</summary>
+	private static Dictionary<string, int> Heights(IReadOnlyList<MapLegendDto> written, IReadOnlyDictionary<string, string>? trying)
+	{
+		var heights = written.Where(entry => entry.Height is not null).ToDictionary(entry => entry.Type, entry => entry.Height!.Value, StringComparer.Ordinal);
+		foreach (var (type, height) in (trying ?? new Dictionary<string, string>()).Take(MaxLegend)) heights[type.ToLowerInvariant()] = MapSight.Height(height);
+		return heights;
 	}
 
 	/// <summary>The effects of <paramref name="map"/> and the maps around it, the nearest map's of each name, in order of name.</summary>
@@ -1152,9 +1162,10 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Ground">The terrain a builder's plan paints.</param>
 /// <param name="Rooms">What rooms are to be drawn as, by dbref, in place of their <c>MAP`TILE</c>; empty text lets the room's type decide.</param>
 /// <param name="Spacing">How many tiles apart the rooms are to be.</param>
+/// <param name="Heights">How high the ground of terrain types is to be, as numbers, in place of what its legend says; empty text for level 0.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
 	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null,
-	IReadOnlyDictionary<string, string>? Rooms = null, int? Spacing = null)
+	IReadOnlyDictionary<string, string>? Rooms = null, int? Spacing = null, IReadOnlyDictionary<string, string>? Heights = null)
 {
 	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
 	/// <param name="level">The level drawn.</param>
@@ -1166,6 +1177,7 @@ public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionar
 		Rooms = own.Contains(WorldMapReader.StreetsAttribute) ? Rooms?.Where(room => room.Key != MapRoomKeys.Streets).ToDictionary() : Rooms,
 		Pictures = Pictures?.Where(picture => !own.Contains($"{WorldMapReader.PicturesAttribute}`{picture.Key.ToUpperInvariant()}")).ToDictionary(),
 		Types = Types?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`TILE")).ToDictionary(),
+		Heights = Heights?.Where(type => !own.Contains($"{WorldMapReader.LegendAttribute}`{type.Key.ToUpperInvariant()}`{MapSight.LegendHeight}")).ToDictionary(),
 	};
 }
 
@@ -1246,6 +1258,9 @@ public sealed record TiledMap(AnySharpObject Map, MapLand Land, string Set, AnyS
 
 	/// <summary>The pictures it and the maps around it bring themselves, in order of id.</summary>
 	public IReadOnlyList<MapOwnPicture> Pictures { get; init; } = [];
+
+	/// <summary>How high the ground of terrain types is; 0 for one that is not listed.</summary>
+	public IReadOnlyDictionary<string, int> Heights { get; init; } = new Dictionary<string, int>();
 
 	/// <summary>Whether some of it is what a builder is trying, who may edit the map.</summary>
 	public bool Tried { get; init; }
