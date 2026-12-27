@@ -983,7 +983,11 @@ public sealed class MapPictureTests : IDisposable
 
 		await Assert.That(before.Count).IsEqualTo(1).Because("the builder sees the village");
 		await Assert.That(await StandingAsync(scene, scene.Builder)).IsEqualTo(before);
-		await Assert.That((await RegionsAsync(scene, scene.Builder)).Select(region => region.Id)).IsEquivalentTo(["#60"]);
+		var list = await ListAsync(scene, scene.Builder, apart: true);
+		var (things, region) = (list.Standing!.Things, list.Regions.Single());
+		var house = list.Standing.Cuts[things[0]];
+		await Assert.That((region.Id, region.Left + region.Width / 2, region.Top + region.Height, region.Width, region.Height)).IsEqualTo(("#60", things[2], things[3], house.Width, house.Height))
+			.Because("the link that opens the map lies over the house");
 	}
 
 	[Test]

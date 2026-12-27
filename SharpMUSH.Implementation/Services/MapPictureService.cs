@@ -635,6 +635,7 @@ public sealed partial class MapPictureService(
 		}
 
 		var places = new List<EffectPlace>();
+		var towns = new List<MapRegionSpot>();
 		var seen = await map.Land.CellsAsync(viewer, window, [], ct);
 		foreach (var stored in seen.Cells)
 		{
@@ -659,19 +660,29 @@ public sealed partial class MapPictureService(
 				if ((region?.Off ?? rooms?.Off(place.X, place.Y)) is { } off && off != default) grid.Off[(place.X, place.Y)] = off;
 				if (region is not null && code >= 0) regions?.Add(Over(region, lending.Item(item)));
 			}
-			else if (region is { Yields: true } && place.Tile is null && code >= 0) regions?.Add(Over(region, null));
+			else if (region is { Yields: true } && place.Tile is null && code >= 0) towns.Add(region);
 			else if (rooms?.Cleared(place.X, place.Y) == true) grid.Bare.Add((place.X, place.Y));
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();
 		if (onward) GoOn(grid, lattice, window, unseen);
+		regions?.AddRange(towns.Select(Town));
 		return (grid, places, unseen);
 
-		// The box of what stands there, or with nothing by itself, of the place.
-		MapRegionPictureDto Over(MapRegionSpot region, TileSet.Cover? cover)
+		// The box of the town or building that the map's own ground has there, or of the place when the ground draws none.
+		MapRegionPictureDto Town(MapRegionSpot region)
 		{
 			var (x, y) = lattice.Centre(region.X, region.Y);
-			if (cover is null) return new(region.Id, x - set.Side / 2, y - set.Side / 2, set.Side, set.Side);
+			var place = new Area(x - set.Side / 2, y - set.Side / 2, set.Side, set.Side);
+			if (Part(grid, set, lending.Set, lattice, place) is var (with, near) && TileDrawing.StandingAt(with, lattice, near, map.Seed, region.X, region.Y) is var (left, top, width, height))
+				return new(region.Id, left, top, width, height);
+			return new(region.Id, place.Left, place.Top, place.Width, place.Height);
+		}
+
+		// The box of what stands there.
+		MapRegionPictureDto Over(MapRegionSpot region, TileSet.Cover cover)
+		{
+			var (x, y) = lattice.Centre(region.X, region.Y);
 			return new(region.Id, x + (int)Math.Round(region.Off.Across * set.Side) - cover.Width / 2, y + TileDrawing.Foot(set.Side) + (int)Math.Round(region.Off.Down * set.Side) - cover.Height, cover.Width, cover.Height);
 		}
 

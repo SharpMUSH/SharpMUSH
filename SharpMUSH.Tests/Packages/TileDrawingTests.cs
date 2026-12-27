@@ -834,6 +834,28 @@ public class TileDrawingTests
 		await Assert.That(TileDrawing.Things(set, lattice, grid, 0, 0, -160, 160, 160).Count()).IsEqualTo(landmarks);
 	}
 
+	[Test]
+	[Arguments(MapSpaces.Square, new[] { 3, 3, 4, 3, 3, 4, 4, 4 })]
+	[Arguments(MapSpaces.Hex, new[] { 3, 3, 4, 3, 3, 4 })]
+	public async Task EveryPlaceOfALandmarkHasTheBoxOfItsOnePicture(string space, int[] places)
+	{
+		var set = await TileMapFixture.LandmarkAsync();
+		var lattice = TileLattice.For(space, set.Side)!;
+		var grid = TileGrid.Around(set, lattice, 0, -160, 160, 160);
+		Array.Fill(grid.Codes, (short)set.Code("grass"));
+		foreach (var place in places.Chunk(2)) grid[place[0], place[1]] = set.Code("village");
+		var house = TileDrawing.Things(set, lattice, grid, 0, 0, -160, 160, 160).Single();
+		var cover = set.Covers.Single(cover => cover.Spec.Landmark);
+
+		foreach (var place in places.Chunk(2))
+		{
+			await Assert.That(TileDrawing.StandingAt(set, lattice, grid, 0, place[0], place[1]))
+				.IsEqualTo((house.X - cover.Width / 2, house.Y - cover.Height, cover.Width, cover.Height));
+		}
+
+		await Assert.That(TileDrawing.StandingAt(set, lattice, grid, 0, 6, 6)).IsNull().Because("nothing stands on the grass there");
+	}
+
 	private static Task<TileSet> WithRangesAsync() => TileMapFixture.CompiledAsync(TileMapFixture.Set("land", "Land").Replace("tiles: t/rock.png }",
 		"tiles: t/rock.png, cover: [ { file: t/house.png, group: true, stray: 6 }, { file: t/trees.png, variants: 2, frames: 2, between: true } ] }"));
 
