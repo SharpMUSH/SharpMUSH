@@ -398,6 +398,24 @@ public class RoomPlanTests
 	}
 
 	[Test]
+	[Arguments(4)]
+	[Arguments(6)]
+	public async Task RowsOfHousesStandAlongTheStreetsOfATown(int cell)
+	{
+		var set = await TileMapFixture.WalledTownAsync(use: "rows");
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (1, 1, 0, null), (0, 1, 0, null)], (0, 1), (1, 2), (2, 3), (3, 0)) with { Spacing = cell });
+		var rows = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
+
+		var sides = from x in Enumerable.Range(1, cell - 1) from y in Enumerable.Range(1, cell - 1) where x == 1 || y == 1 || x == cell - 1 || y == cell - 1 select (x, y);
+		await Assert.That(sides.Except(rows)).IsEmpty().Because("houses close the block all the way round");
+		await Assert.That(rows.Any(at => at.X > 1 && at.X < cell - 1 && at.Y > 1 && at.Y < cell - 1)).IsFalse().Because("the yard in the middle is open");
+		await Assert.That(rows.All(at => Next(at).Any(rows.Contains))).IsTrue().Because("no house of a row stands alone");
+		await Assert.That(rows.All(at => Next(at).Any(place => plan.At(place.X, place.Y)?.Type == "road" || (place.X % cell, place.Y % cell) == (0, 0)))).IsTrue().Because("each is beside a street");
+
+		static (int X, int Y)[] Next((int X, int Y) at) => [(at.X + 1, at.Y), (at.X - 1, at.Y), (at.X, at.Y + 1), (at.X, at.Y - 1)];
+	}
+
+	[Test]
 	public async Task ATownWithoutAGateHasNoWall()
 		=> await Assert.That(Places(Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, null)], (0, 1)))).Select(place => place.Type)).DoesNotContain("wall");
 
@@ -410,6 +428,38 @@ public class RoomPlanTests
 
 		await Assert.That(plan.At(Cell, 0)?.Type).IsEqualTo("road");
 		await Assert.That(wall).Contains((-Cell, 0)).And.Contains((3 * Cell, 0)).And.DoesNotContain((Cell, 2));
+	}
+
+	[Test]
+	public async Task TheWallCutsAcrossTheStepsInTheEdgeOfATown()
+	{
+		// The town is a cross with its gate in the east.
+		var town = Map([(1, 0, 0, null), (0, 1, 0, null), (1, 1, 0, null), (2, 1, 0, null), (1, 2, 0, null), (3, 1, 0, "gate")], (0, 2), (1, 2), (2, 3), (2, 4), (3, 5));
+		var slanting = Plan(await TileMapFixture.WalledTownAsync(TileMapFixture.Slanting), town);
+		var stepped = Plan(await TileMapFixture.WalledTownAsync(), town);
+
+		await Assert.That(Enumerable.Range(0, Cell + 1).Select(step => slanting.At(-step, step - Cell)!.Type).Distinct()).IsEquivalentTo(["wall"]).Because("the wall runs from corner to corner");
+		await Assert.That(slanting.At(0, 0)?.Type).IsNotEqualTo("wall").Because("the corner is inside");
+		await Assert.That(stepped.At(0, 0)?.Type).IsEqualTo("wall");
+	}
+
+	[Test]
+	public async Task RowsOfHousesStayOffTheLandBesideATown()
+	{
+		var plan = Plan(await TileMapFixture.WalledTownAsync(use: "rows"), Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, "grass")], (0, 1), (1, 2)));
+		var rows = Places(plan).Where(place => place.Type == "wall").Select(place => place.X).ToList();
+
+		await Assert.That(rows).IsNotEmpty();
+		await Assert.That(rows.Max()).IsLessThan(Cell + (Cell + 1) / 2);
+	}
+
+	[Test]
+	public async Task ARiverGoesOutThroughTheWallOfATown()
+	{
+		var plan = Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, "water"), (2, 0, 0, null), (1, 1, 0, "water"), (1, -1, 0, "water"), (3, 0, 0, "gate")], (0, 1), (1, 2), (1, 3), (1, 4), (2, 5)));
+
+		await Assert.That((plan.At(Cell + 1, Cell)?.Type, plan.At(Cell + 1, -Cell)?.Type)).IsEqualTo(("water", "water"));
+		await Assert.That((plan.At(0, Cell)?.Type, plan.At(2 * Cell, Cell)?.Type, plan.At(Cell, 2 * Cell)?.Type)).IsEqualTo(("wall", "wall", "grass")).Because("the wall is beside the river, not around the end of it");
 	}
 
 	[Test]

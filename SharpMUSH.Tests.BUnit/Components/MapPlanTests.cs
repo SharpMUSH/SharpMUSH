@@ -1394,6 +1394,33 @@ public class MapPlanTests
 	}
 
 	[Test]
+	[Arguments(0.0)]
+	[Arguments(0.3)]
+	[Arguments(0.5)]
+	public async Task AWallDrawnAtASlantIsOneLineOfCellsFromCornerToCorner(double off)
+	{
+		var stroke = new MapDrawStroke(Drawn(new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])))), 0, MapDrawShape.Brush, Middle(1 + off), Middle(1), slanting: true);
+
+		stroke.To(Middle(8 + off), Middle(8));
+		var cells = stroke.Cells();
+
+		await Assert.That(cells.Zip(cells.Skip(1)).Skip(1).SkipLast(1).All(pair => Math.Abs(pair.First.X - pair.Second.X) == 1 && Math.Abs(pair.First.Y - pair.Second.Y) == 1)).IsTrue();
+	}
+
+	[Test]
+	public async Task AWallDrawnRoundACornerKeepsTheCorner()
+	{
+		var stroke = new MapDrawStroke(Drawn(new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])))), 0, MapDrawShape.Brush, Middle(1), Middle(1), slanting: true);
+
+		stroke.To(Middle(3.1), Middle(1.1));
+		stroke.To(Middle(3), Middle(3));
+
+		await Assert.That(stroke.Cells().Count).IsEqualTo(5);
+	}
+
+	private static double Middle(double cell) => (cell + 0.5) * MapLayout.Cell;
+
+	[Test]
 	public async Task AnAreaDraggedOnTheMapMayHaveMoreCellsThanABlockOfRooms()
 	{
 		var plan = new MapPlan(Grid(Room("#10", "Quay", [0, 0, 0])));
@@ -1407,8 +1434,6 @@ public class MapPlanTests
 
 		await Assert.That(stroke.Extent).IsEqualTo((16, 16));
 		await Assert.That((tool.Area.X, tool.Area.Y, tool.Area.Width, tool.Area.Height)).IsEqualTo((1, 1, 16, 16));
-
-		static double Middle(int cell) => (cell + 0.5) * MapLayout.Cell;
 	}
 
 	[Test]

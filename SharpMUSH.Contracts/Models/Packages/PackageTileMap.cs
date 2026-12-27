@@ -122,6 +122,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// <summary>The pictures of plain houses that fill the space left along the streets (<c>houses:</c>).</summary>
 	public IReadOnlyList<string> Houses { get; init; } = [];
 
+	/// <summary>
+	/// The id of the ground whose wall is a row of joined houses (<c>rows:</c>). The rows stand along the streets of a town in place of
+	/// <see cref="Houses"/>, which stay around a home on open land. Only for a set that draws streets; null for none.
+	/// </summary>
+	public string? Rows { get; init; }
+
 	/// <summary>The pictures that stand behind houses at the edge of a town (<c>gardens:</c>).</summary>
 	public IReadOnlyList<string> Gardens { get; init; } = [];
 
@@ -342,6 +348,8 @@ public enum TileWallPart
 	Wall,
 	Gate,
 	Tower,
+	/// <summary>Water that runs through the wall, under an arch.</summary>
+	Water,
 }
 
 /// <summary>
@@ -364,6 +372,24 @@ public sealed record TileWallSpec
 	/// across it in each of three directions.
 	/// </summary>
 	public const int HexPieces = 11;
+
+	/// <summary>
+	/// The pictures of a water gate: in a wall that runs from west to east, from north to south, from south-west to north-east and from north-west to
+	/// south-east.
+	/// </summary>
+	public const int WaterPieces = 4;
+
+	/// <summary>
+	/// The pictures of a wall that runs from corner to corner of its places. In order: beside a tower, the wall from the middle to the north-east,
+	/// south-east, south-west and north-west corner; the wall straight across from south-west to north-east, and from north-west to south-east; the
+	/// wall from the north side to the south-east and to the south-west corner, from the east side to the south-west and the north-west, from the south
+	/// side to the north-west and the north-east, and from the west side to the north-east and the south-east; and the gates for a road that runs north
+	/// and south, then for one that runs east and west, each in the two straight walls.
+	/// </summary>
+	public const int DiagonalPieces = 18;
+
+	/// <summary>How far south of its place the lowest row of a picture of <see cref="Diagonal"/> or <see cref="Water"/> is, as a part of a tile.</summary>
+	public const int BelowPlace = 8;
 
 	/// <summary>How many looks a wall may have besides its first.</summary>
 	public const int MostLooks = 3;
@@ -393,6 +419,12 @@ public sealed record TileWallSpec
 	public int Hex { get; init; } = -1;
 
 	public int Pointy { get; init; } = -1;
+
+	/// <summary>Its pictures where it runs from corner to corner (<c>diagonal:</c>). A wall without them joins only across the sides of its places.</summary>
+	public int Diagonal { get; init; } = -1;
+
+	/// <summary>Its pictures where water runs through it (<c>water:</c>). A wall without them ends at the water.</summary>
+	public int Water { get; init; } = -1;
 }
 
 /// <summary>The rim along the edge where one ground, or one way, meets some others.</summary>

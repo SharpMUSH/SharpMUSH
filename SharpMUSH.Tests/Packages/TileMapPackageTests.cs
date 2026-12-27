@@ -150,7 +150,7 @@ public class TileMapPackageTests
 	[Test]
 	public async Task AWallNamesItsPictures()
 	{
-		var parsed = Parse(Manifest(sets: WalledTown(", looks: [ { file: t/wall2.png } ]", ", every: 6"))).Expect<ParsedPackageManifest>();
+		var parsed = Parse(Manifest(sets: WalledTown(", looks: [ { file: t/wall2.png } ]" + Slanting, ", every: 6"))).Expect<ParsedPackageManifest>();
 		var set = parsed.Manifest.PackagedTileMaps.Single();
 		var wall = set.Grounds.Single(ground => ground.Id == "wall");
 
@@ -158,8 +158,8 @@ public class TileMapPackageTests
 		await Assert.That(set.Rooms!.Wall).IsEqualTo("wall");
 		await Assert.That((wall.Wall!.Looks, wall.Wall.Every, string.Join(' ', wall.Wall.Joins), wall.IsLand)).IsEqualTo((2, 6, "village", false));
 		await Assert.That(wall.Cover.Select(cover => (cover.File, cover.Variants)))
-			.IsEquivalentTo([("t/wall.png", 16), ("t/wall2.png", 16), ("t/tower.png", 16), ("t/gate.png", 2), ("t/hex.png", 11)]);
-		await Assert.That((wall.Wall.Tower, wall.Wall.Gate, wall.Wall.Hex, wall.Wall.Pointy)).IsEqualTo((2, 3, 4, -1));
+			.IsEquivalentTo([("t/wall.png", 16), ("t/wall2.png", 16), ("t/tower.png", 16), ("t/gate.png", 2), ("t/hex.png", 11), ("t/diagonal.png", 18), ("t/arch.png", 4)]);
+		await Assert.That((wall.Wall.Tower, wall.Wall.Gate, wall.Wall.Hex, wall.Wall.Pointy, wall.Wall.Diagonal, wall.Wall.Water)).IsEqualTo((2, 3, 4, -1, 5, 6));
 		await Assert.That(set.Grounds.Where(ground => ground.Wall?.Of == "wall").Select(ground => (ground.Id, ground.Wall!.Part)))
 			.IsEquivalentTo([("gate", TileWallPart.Gate), ("turret", TileWallPart.Tower)]);
 	}
@@ -177,7 +177,8 @@ public class TileMapPackageTests
 	[Arguments("types: [wall],", "types: [wall], tiles: t/rock.png,", "A wall has only the pictures in 'wall'. Remove 'tiles'.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { wall: rock,", "'rock' is not a ground of this set with a 'wall' of its own.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { wall: gate,", "'gate' is not a ground of this set with a 'wall' of its own.")]
-	[Arguments("types: [wall],", "", "'wall' needs 'types' to stand around a town.")]
+	[Arguments("types: [wall],", "", "'wall' needs 'types' to stand in a town.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { rows: rock,", "rooms.rows: 'rock' is not a ground of this set with a 'wall' of its own.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall: wall,", "'wall' is only for 'layout: streets'.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { wall_width: 6,", "'wall_width' is only for 'layout: indoors'.")]
 	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall_width: 17,", "'17' is not a whole number from 0 to 16.")]

@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-scifi
 title: Science Fiction Tiles
-version: 1.14.0
+version: 1.15.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -224,6 +224,8 @@ tile_maps:
           gate: { file: tiles/frontier/town-wall-gate.png, depth: tiles/frontier/town-wall-gate-depth.png }
           hex: { file: tiles/frontier/town-wall-hex.png, depth: tiles/frontier/town-wall-hex-depth.png }
           pointy: { file: tiles/frontier/town-wall-pointy.png, depth: tiles/frontier/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/frontier/town-wall-diagonal.png, depth: tiles/frontier/town-wall-diagonal-depth.png }
+          water: { file: tiles/frontier/town-wall-water.png, depth: tiles/frontier/town-wall-water-depth.png }
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/frontier/steps-up.png, shadow: cast, depth: tiles/frontier/steps-up-depth.png } ] }
@@ -346,6 +348,8 @@ tile_maps:
           gate: { file: tiles/neon-city/town-wall-gate.png, depth: tiles/neon-city/town-wall-gate-depth.png }
           hex: { file: tiles/neon-city/town-wall-hex.png, depth: tiles/neon-city/town-wall-hex-depth.png }
           pointy: { file: tiles/neon-city/town-wall-pointy.png, depth: tiles/neon-city/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/neon-city/town-wall-diagonal.png, depth: tiles/neon-city/town-wall-diagonal-depth.png }
+          water: { file: tiles/neon-city/town-wall-water.png, depth: tiles/neon-city/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
@@ -486,6 +490,8 @@ tile_maps:
           gate: { file: tiles/cloud-colony/town-wall-gate.png, depth: tiles/cloud-colony/town-wall-gate-depth.png }
           hex: { file: tiles/cloud-colony/town-wall-hex.png, depth: tiles/cloud-colony/town-wall-hex-depth.png }
           pointy: { file: tiles/cloud-colony/town-wall-pointy.png, depth: tiles/cloud-colony/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/cloud-colony/town-wall-diagonal.png, depth: tiles/cloud-colony/town-wall-diagonal-depth.png }
+          water: { file: tiles/cloud-colony/town-wall-water.png, depth: tiles/cloud-colony/town-wall-water-depth.png }
           joins: [castle]
       - { id: gatehouse, types: [gatehouse, city-gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
