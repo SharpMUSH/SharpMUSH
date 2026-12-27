@@ -39,9 +39,10 @@ public sealed partial class MapPlan
 		{
 			var key = DigNext(at, room);
 			keys.Add(key);
-			var landmark = StandardTypes.IsLandmark(room.Type);
+			// A type that is no standard one is a landmark of the builder's own.
+			var landmark = StandardTypes.Of(room.Type) is null or { Landmark: true };
 			SetRoomType(key, landmark ? terrain : room.Type);
-			if (landmark) SetRoomLandmark(key, room.Type);
+			if ((landmark ? room.Type : room.Landmark) is { } stands) SetRoomLandmark(key, stands);
 			if (room is not { Width: 1, Height: 1 }) Size(key, room.Width, room.Height);
 		}
 

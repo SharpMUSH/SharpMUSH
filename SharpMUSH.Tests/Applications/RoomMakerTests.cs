@@ -35,6 +35,7 @@ public class RoomMakerTests
 	private static IEnumerable<RoomRecipe> Recipes(int seed) =>
 	[
 		.. TownShapes.All.Select(shape => new RoomRecipe(seed) { Shape = shape, Buildings = RoomMaker.TownBuildings, Shops = 5, Homes = 60 }),
+		.. TownKinds.All.Select(kind => kind.Set(new(seed))),
 		.. RoomMaker.BuildingTypes.Select(type => new RoomRecipe(seed) { Kind = RoomKinds.Building, Building = type, Floors = 1 + seed % 3, Cellar = seed % 3 < 2 }),
 	];
 
@@ -160,10 +161,57 @@ public class RoomMakerTests
 			await Assert.That(Make(new(6) { Shape = shape, Homes = 100, Shops = 12 }, Area(16, 16)).Rooms.Count).IsLessThanOrEqualTo(RoomMaker.MostRooms);
 	}
 
+	/// <summary>The average number of streets and plots between two kinds of building, over many towns.</summary>
+	private static double Apart(RoomRecipe recipe, string one, string other) => Enumerable.Range(1, 40).Select(seed => Make(recipe with { Seed = seed }, Area(14, 12)).Rooms)
+		.Average(rooms => (from a in rooms from b in rooms where a.Type == one && b.Type == other && a != b select Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y)).DefaultIfEmpty().Min());
+
+	[Test]
+	public async Task BuildingsStandNearThoseTheyWantAndFarFromThoseTheyAvoid()
+	{
+		var recipe = new RoomRecipe(1) { Buildings = ["hospital", "factory", "warehouse", "office", "office"], Shops = 0, Homes = 40 };
+
+		await Assert.That(Apart(recipe, "factory", "warehouse")).IsLessThan(4);
+		await Assert.That(Apart(recipe, "office", "office")).IsLessThan(4);
+		await Assert.That(Apart(recipe, "hospital", "factory")).IsGreaterThan(6);
+	}
+
+	[Test]
+	public async Task ABuildingListedTwiceIsBuiltTwiceAndAnyTypeCanBeBuilt()
+	{
+		var made = Make(new(3) { Buildings = ["inn", "inn", "oracle"], Centre = "fountain", Dwelling = "apartments" }, Area(10, 9));
+		await Assert.That(made.Rooms.Count(room => room.Type == "inn")).IsEqualTo(2);
+		await Assert.That(made.Rooms.Count(room => room.Type == "oracle")).IsEqualTo(1);
+		await Assert.That(made.Rooms.Any(room => room.Type == "apartments")).IsTrue();
+		await Assert.That(made.Rooms.Where(room => room.Landmark is not null).Select(room => $"{room.Part} {room.Landmark}")).IsEquivalentTo(["Square fountain"]);
+	}
+
+	[Test]
+	public async Task NoStreetGoesOnPastItsLastBuilding()
+	{
+		foreach (var recipe in TownShapes.All.SelectMany(shape => Enumerable.Range(1, 10).Select(seed => new RoomRecipe(seed) { Shape = shape, Homes = 10 })))
+		{
+			var made = Make(recipe, Area(12, 10));
+			var beside = made.Ways.SelectMany(way => new[] { (way.From, way.To), (From: way.To, To: way.From) }).ToLookup(way => way.From, way => way.To);
+			bool Built(int street) => made.Rooms[street].Part == MadeRoomPart.Square || beside[street].Any(room => made.Rooms[room].Part == MadeRoomPart.Room);
+			var ends = made.Rooms.Index().Where(room => room.Item.Part == MadeRoomPart.Street && beside[room.Index].Count() == 1).Select(room => room.Index);
+			await Assert.That(ends.All(end => Built(end) || Built(beside[end].Single()))).IsTrue().Because($"a street goes on for one room at most after its last building; {recipe.Shape}, seed {recipe.Seed}");
+		}
+	}
+
+	[Test]
+	[Arguments("Fantasy Medieval", "market")]
+	[Arguments("Science Fiction|Cyberpunk", "neon")]
+	[Arguments("Science Fiction|Horror|Post-Apocalyptic", "wasteland")]
+	[Arguments("Science Fiction|Star Wars|Cyberpunk", "colony")]
+	[Arguments("Modern|Crime", "modern")]
+	[Arguments("", "market")]
+	public async Task TheKindOfTownFitsTheTileSet(string genres, string kind) => await Assert.That(TownKinds.For(genres.Split('|')).Id).IsEqualTo(kind);
+
 	[Test]
 	public async Task TypesAreNamesEveryTileSetKnows()
 	{
 		var types = Enumerable.Range(1, 8).SelectMany(Recipes).SelectMany(recipe => Make(recipe, Area(9, 8)).Rooms).Select(room => room.Type).Distinct();
-		await Assert.That(types.Where(type => StandardTypes.Of(type)?.Name != type)).IsEmpty();
+		await Assert.That(types.Where(type => StandardTypes.Of(type) is null)).IsEmpty();
+		await Assert.That(TownKinds.All.SelectMany(kind => kind.Buildings.Append(kind.Dwelling)).Where(type => StandardTypes.Of(type) is null)).IsEmpty();
 	}
 }

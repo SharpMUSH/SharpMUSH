@@ -12196,7 +12196,7 @@
     <value>Ett landmärke är det som står i rummet, till exempel ett värdshus eller ett tempel. Det ritas ovanpå rummets terräng. Lämna fältet tomt om det inte finns något.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Den har också standardlandmärkena, märkta ”{0}” eller ”{1}”. En rutuppsättning utan bild för ett av dem använder den närmaste den har. Har den ingen sådan heller visas bara rummets terräng.</value>
+    <value>Den har också standardlandmärkena, märkta ”{0}”, ”{1}” eller ”{2}”. En rutuppsättning utan bild för ett av dem använder den närmaste den har. Har den ingen sådan heller visas bara rummets terräng.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Sätt landmärket för {0} till {1}</value>
@@ -12445,7 +12445,7 @@
     <value>Storgatan, Torggatan, Kyrkogränd, Kvarngränd, Brogatan, Brunnsgränd, Garvargränd, Trädgårdsgränd</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Särskilda byggnader, en av varje</value>
+    <value>Särskilda byggnader</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Butiker</value>
@@ -12566,5 +12566,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behåll och skapa en till</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>Skola</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Teater</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Arena</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Kyrkogård</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Läkekunnig</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Kvarn</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Läger</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Utpost</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Förråd</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Vapenkammare</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Matsal</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Sällskapsrum</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Klassrum</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Vårdsal</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Scen</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Kontrollrum</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Reaktor</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Luftsluss</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Sjukhus</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Polisstation</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Brandstation</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Kontor</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Restaurang</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Nattklubb</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Museum</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Fabrik</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Lagerhus</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garage</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Station</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Flygplats</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Rymdhamn</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laboratorium</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Växthus</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Bunker</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Skrotgård</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antenn</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Flerfamiljshus</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Lägenhet</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Rymdskepp</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Typ av stad</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Väljer gator, särskilda byggnader, butiker och hem. Du kan ändra var och en av dem efteråt.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Köpstad</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Jordbruksby</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Hamnstad</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Gruvstad</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Garnisonsstad</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Universitetsstad</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Hemsökt by</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Modern stad</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Stadskärna</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Industriområde</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Militärbas</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Expeditionsläger</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Ödemarksbosättning</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Neonkvarter</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Rymdkoloni</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Lägg till en byggnad</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Välj vilket landmärke som helst eller skriv ett eget. Lägg till det två gånger för att bygga två. De första i listan får plats först.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>Mitt på torget</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Vad som står på torget, till exempel en fontän, en staty eller en klocka. Lämna tomt för ett öppet torg.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Modernt</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>fontän</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>Ta bort {0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Huvudgatan, Parkallén, Stationsvägen, Första gatan, Andra gatan, Tredje gatan, Sjövägen, Trädgårdsvägen</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Huvudpassagen, Transitvägen, Sektor ett, Sektor två, Sektor tre, Dockraden, Kraftvägen, Relävägen</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Centralplatsen</value>
   </data>
 </root>

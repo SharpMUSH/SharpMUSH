@@ -12196,7 +12196,7 @@
     <value>A tereptárgy az, ami a szobában áll, például fogadó vagy templom. A szoba terepére rajzoljuk. Hagyja üresen, ha nincs ilyen.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>A szabványos tereptárgyak is benne vannak, „{0}” vagy „{1}” jelöléssel. Ha egy csempekészletnek nincs képe valamelyikhez, a legközelebbit használja. Ha olyan sincs, a szoba csak a terepét mutatja.</value>
+    <value>A szabványos tereptárgyak is benne vannak, „{0}”, „{1}” vagy „{2}” jelöléssel. Ha egy csempekészletnek nincs képe valamelyikhez, a legközelebbit használja. Ha olyan sincs, a szoba csak a terepét mutatja.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>{0} tereptárgyának beállítása: {1}</value>
@@ -12445,7 +12445,7 @@
     <value>Fő utca, Piac utca, Templom köz, Malom köz, Híd utca, Kút köz, Tímár köz, Kert köz</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Különleges épületek, mindegyikből egy</value>
+    <value>Különleges épületek</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Boltok</value>
@@ -12566,5 +12566,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Megtartás és új készítése</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>Iskola</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Színház</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Aréna</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Temető</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Gyógyító</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Malom</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Tábor</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Előőrs</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Raktár</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Fegyvertár</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Étkező</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Társalgó</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Tanterem</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Kórterem</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Színpad</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Vezérlőterem</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Reaktor</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Zsilip</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Kórház</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Rendőrség</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Tűzoltóság</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Iroda</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Étterem</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Éjszakai klub</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Múzeum</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Gyár</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Raktárépület</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garázs</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Állomás</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Repülőtér</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Űrkikötő</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laboratórium</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Üvegház</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Bunker</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Roncstelep</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antenna</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Társasház</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Lakás</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Űrhajó</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>A város jellege</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Beállítja az utcákat, a különleges épületeket, a boltokat és az otthonokat. Utána mindegyiket módosíthatod.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Mezőváros</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Földműves falu</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Kikötőváros</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Bányaváros</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Helyőrségi város</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Egyetemi város</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Kísértetfalu</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Modern város</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Belváros</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Ipari negyed</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Katonai bázis</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Expedíciós tábor</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Pusztasági település</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Neonnegyed</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Űrkolónia</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Épület hozzáadása</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Válassz bármilyen tereptárgyat, vagy írd be a sajátodat. Ha kétszer adod hozzá, kettő épül. A lista elején állók kapnak először helyet.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>A tér közepén</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Ami a főtéren áll, például szökőkút, szobor vagy óra. Hagyd üresen, ha a tér szabad.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Modern</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>szökőkút</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>{0} eltávolítása</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Fő utca, Park sugárút, Állomás utca, Első utca, Második utca, Harmadik utca, Tó utca, Kert utca</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Fő sétány, Tranzit út, Egyes szektor, Kettes szektor, Hármas szektor, Dokk sor, Energia utca, Relé utca</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Központi tér</value>
   </data>
 </root>

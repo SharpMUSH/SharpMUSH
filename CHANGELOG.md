@@ -135,9 +135,12 @@ Two version numbers matter:
   it. Another seed gives different land. New land connects to the land around the area, and named places, items and
   permanent rooms are kept. After you apply it, you can undo it. The map stores the settings in ``MAP`SEED`LAND``.
 - Edit map makes towns and buildings on compass and coordinates maps. The **Make** tab digs the rooms of a town, with
-  streets, shops, homes and the special buildings you tick, or the rooms inside one building, with up to 8 floors and a
-  cellar. You draw the area on the map, and the new rooms are joined to the rooms beside it. You see the rooms before you
-  apply them, and another seed gives a different town. See `help world towns`.
+  streets, shops, homes and special buildings, or the rooms inside one building, with up to 8 floors and a cellar. You draw
+  the area on the map, and the new rooms are joined to the rooms beside it. You see the rooms before you apply them, and
+  another seed gives a different town. There are 15 kinds of town, from a farming village to a neon district and a space
+  colony, and 22 kinds of building, among them a hospital, a factory and a starship. Any landmark can be a special building,
+  and each one looks for a place that suits it: a harbour by water, a hospital away from the factory. See
+  `help world towns` and `help world town kinds`.
 - On a wide screen, the controls of Edit map are beside the map, so the map stays in view while you use them.
 - `@world/paint/rows` paints many places with different terrain types in one step, and `worldrows()` returns the terrain
   of a rectangle of places in the same form. See `help @world paint rows` and `help worldrows()`.
@@ -219,7 +222,8 @@ Two version numbers matter:
 - A room on a World map has a terrain, such as `forest`, `snow` or `city`, and may have a landmark on it, such as `inn`,
   `smithy` or `kitchen`. The terrain is the room's `ENVIRONMENT`, and the landmark is the new attribute ``MAP`LANDMARK``. Tile
   sets draw the landmark on the terrain, and the `gmcp-mudforge` package sends both to MudForge. Edit map has a list for each.
-- World maps have 42 standard words for terrains and landmarks: those the MUD client MudForge draws, and six more. A tile set
+- World maps have 78 standard words for terrains and landmarks: those the MUD client MudForge draws, and more for places it
+  has no word for, such as a hospital, an office, a spaceport and a scrapyard. A tile set
   without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. Edit map lists
   them first, then the words of the map's own tile set, and says what a word is drawn as when the set has no picture for it.
   See `help world standard types`.

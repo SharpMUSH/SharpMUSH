@@ -18,9 +18,6 @@ public sealed partial class RoomMaker
 	/// <summary>The fewest cells a town needs in each direction.</summary>
 	public const int LeastTown = 3;
 
-	/// <summary>The special buildings a town can have. Homes and shops have settings of their own.</summary>
-	public static IReadOnlyList<string> TownBuildings { get; } = ["hall", "inn", "temple", "smithy", "library", "stable", "barracks", "tower", "castle", "harbour"];
-
 	/// <summary>The purposes of random numbers. Each purpose gives different numbers for the same cell.</summary>
 	private const int Bend = 300, Lane = 301, Plot = 302, House = 303, Middle = 304, Notch = 320, Door = 321, Use = 322, Fill = 323, Large = 324;
 
