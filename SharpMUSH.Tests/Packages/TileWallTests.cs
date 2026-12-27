@@ -336,6 +336,26 @@ public class TileWallTests
 		}
 	}
 
+	[Test]
+	[Arguments("#fbf#", 5, "", 48)]
+	[Arguments("#fbf#", 2, "", 32)]
+	[Arguments("#bbf#", 5, ", landmark: true", 48)]
+	public async Task ADeepPieceStandsClearOfTheWallBehindItWhereTheRoomHasFloorForIt(string row, int floor, string keys, int forward)
+	{
+		// 40 pixels deep, and the wall's face is 8 high.
+		var pictures = HousePictures();
+		pictures["t/bed.png"] = Png(16, 60, (_, _) => TileMapFixture.House);
+		var set = await CompiledAsync(HouseSet(6).Replace("file: t/bed.png", $"file: t/bed.png, depth: 2.5{keys}"), [.. pictures.Select(picture => (picture.Key, picture.Value))]);
+		string[] rows = ["#####", .. Enumerable.Repeat(row, keys == "" ? 1 : 2), .. Enumerable.Repeat("#fff#", floor - (keys == "" ? 1 : 2)), "#####"];
+		var lattice = TileLattice.For(MapSpaces.Square, set.Side)!;
+		var top = lattice.Centre(2, floor).Y - set.Side / 2 - (set.Side - 6) / 2;
+
+		var bed = TileDrawing.Things(set, lattice, Places(set, lattice, rows, Around), 3, Around.Left, Around.Top, Around.Width, Around.Height).Single();
+
+		await Assert.That(set.Covers.Single(cover => cover.Spec.File == "t/bed.png").Deep(0)).IsEqualTo(40);
+		await Assert.That(bed.Y - top).IsEqualTo(forward);
+	}
+
 	private static readonly (int Left, int Top, int Width, int Height) Around = (-48, -128, 240, 176);
 
 	/// <summary>The parts of the walls around <see cref="House"/> that face one way: their left, top, width and depth.</summary>

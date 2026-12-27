@@ -94,8 +94,8 @@ internal sealed class TileSolid
 			var even = InLine(group, column => column[^1].Far);
 			if (even.Count < Alike * group.Length || even.Count + InLine(group, column => column[0].Near).Count < Straight * group.Length) return [];
 			var far = even.Max(column => column[^1].Far);
-			// The sides of a round tower are halfway back where its wall ends.
-			var round = Math.Min(group[0][0].Near, group[^1][0].Near) * 2 >= far;
+			// The sides of a round tower are halfway back where its wall ends. A round table shows all of its top, so its back is where that ends.
+			var round = Math.Min(group[0][0].Near, group[^1][0].Near) * 2 >= far && 2 * even.Count(Level) <= even.Count;
 			// A keep behind the towers of its gate goes further back than twice their middle.
 			var behind = group.Where(column => column[^1].Far > 2 * far).ToArray();
 			if (3 * behind.Length >= group.Length) backs.AddRange([first, group.Length, InLine(behind, column => column[^1].Far).Max(column => column[^1].Far), 0]);
@@ -133,6 +133,9 @@ internal sealed class TileSolid
 		for (var at = column.Count - 2; at >= 0 && last.To - from < Top && column[at].To == from && !column[at].Wall && Math.Abs(column[at].Far - near) <= _even; at--) (from, near) = (column[at].From, column[at].Near);
 		return 2 * (last.To - from) >= Top && (double)(last.Far - near) / (last.To - from) is > Steep and < Flat;
 	}
+
+	/// <summary>Whether a column ends in a top that is as high at its back as at its front.</summary>
+	private static bool Level(List<Part> column) => column[^1] is var top && top.To - top.From >= LeastWall && Math.Abs(top.To - top.From - (top.Far - top.Near)) <= 1;
 
 	/// <summary>
 	/// Its surfaces, each as wide as it is the same: six numbers for each, its first column and how many there are, its lowest row from the bottom and the row

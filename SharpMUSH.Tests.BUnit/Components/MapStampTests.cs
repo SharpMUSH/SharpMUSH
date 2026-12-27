@@ -250,6 +250,34 @@ public class MapStampTests
 	}
 
 	[Test]
+	public async Task AnAlleyIsCopiedAsAnAlley()
+	{
+		var map = Town with { Exits = [Town.Exits[0], Town.Exits[1] with { Environment = "alley" }] };
+		var plan = new MapPlan(map);
+		var layout = new MapLayout(plan.Preview());
+		var stamp = MapStamp.Copy(layout, 0, new HashSet<string> { "#10", "#11" })!;
+
+		var keys = plan.PasteRooms(stamp, layout, 5, 5, 0)!;
+
+		await Assert.That(plan.Preview().Exits.Single(exit => exit.Source == keys[0]).Environment).IsEqualTo("alley");
+		await Assert.That(plan.Changes[^1].Steps.Select(step => step.Command)).IsEquivalentTo([
+			$"@open East;e={{{keys[1]}}},West;w,{{{keys[0]}}}", $"&ENVIRONMENT [first(lexits({{{keys[0]}}}))]=alley"]);
+
+		var made = new Dictionary<string, string> { [keys[0]] = "#90:1", [keys[1]] = "#91:1" };
+		MapExitDto there = new("#92", "East", ["e"], "#90", "#91", null) { Editable = true }, back = new("#93", "West", ["w"], "#91", "#90", null) { Editable = true };
+
+		await Assert.That(LeftWith(there, back)).IsEquivalentTo(["&ENVIRONMENT #92=alley"]);
+		await Assert.That(LeftWith(there)).IsEquivalentTo(["@open West;w=#90,,#91", "&ENVIRONMENT #92=alley"]).Because("the way back was not opened");
+
+		// The commands that are left when the plan stopped once these exits were open.
+		IEnumerable<string> LeftWith(params MapExitDto[] opened)
+		{
+			var now = map with { Rooms = [.. map.Rooms, Room("#90", "Hall", [5, 5, 0]), Room("#91", "Shop", [7, 5, 0])], Exits = [.. map.Exits, .. opened] };
+			return plan.Left(now, made, new HashSet<string> { plan.Changes[^1].Key }).Changes.SelectMany(change => change.Steps).Select(step => step.Command);
+		}
+	}
+
+	[Test]
 	public async Task ASmallRoomAndTheShapeOfItsStreetsAreCopied()
 	{
 		var plan = new MapPlan(Town with { Rooms = [Room("#10", "Closet", [0, 0, 0]) with { Size = [0.25, 0.5], Streets = StreetShapes.Bending }] });

@@ -428,6 +428,30 @@ public class RoomPlanTests
 
 		await Assert.That(plan.At(Cell, 0)?.Type).IsEqualTo("road");
 		await Assert.That(wall).Contains((-Cell, 0)).And.Contains((3 * Cell, 0)).And.DoesNotContain((Cell, 2));
+		await Assert.That(plan.At(Cell, -Cell)?.Type).IsEqualTo("road").Because("the street leads out through the wall, on the side with no rooms");
+		await Assert.That(wall).Contains((Cell - 1, -Cell)).And.Contains((Cell + 1, -Cell));
+	}
+
+	[Test]
+	[Arguments(4)]
+	[Arguments(6)]
+	public async Task AGateAtTheCornerOfATownIsInsideTheWall(int cell)
+	{
+		// The gate is the south-east room of four.
+		var set = await TileMapFixture.WalledTownAsync();
+		var closed = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, "gate"), (0, 1, 0, null), (1, 1, 0, null)], (0, 1), (0, 2), (2, 3), (3, 1)) with { Spacing = cell });
+		var joined = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, "gate"), (0, 1, 0, null), (1, 1, 0, null), (1, -1, 0, "grass")], (0, 1), (0, 2), (2, 3), (3, 1), (1, 4)) with { Spacing = cell });
+
+		foreach (var plan in new[] { closed, joined })
+		{
+			var wall = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
+			await Assert.That(wall.All(at => Joined(plan, at.X, at.Y) == 2)).IsTrue().Because("the wall goes all the way round, in a single line");
+			await Assert.That(wall).Contains((2 * cell, -cell)).And.Contains((-cell, 2 * cell)).And.DoesNotContain((cell, 1));
+			await Assert.That(plan.At(cell, 0)?.Type).IsEqualTo("road");
+		}
+
+		await Assert.That(joined.At(cell, -cell)?.Type).IsEqualTo("road").Because("the gate is where the exit leads out");
+		await Assert.That(Enumerable.Range(1, cell).Count(step => closed.At(cell + step, 0)?.Type == "road" || closed.At(cell, -step)?.Type == "road")).IsEqualTo(cell).Because("one street leads out");
 	}
 
 	[Test]
@@ -494,6 +518,24 @@ public class RoomPlanTests
 	/// <summary>The pictures on the places of a plan that have one, by place.</summary>
 	private static Dictionary<(int X, int Y), string> Hung(RoomPlan plan) =>
 		Places(plan).Where(place => place.Tile is not null).ToDictionary(place => (place.X, place.Y), place => TilePictureName.Read(place.Tile)!.Picture);
+
+	[Test]
+	[Arguments("mountain", "den")]
+	[Arguments("grass", "grass")]
+	public async Task WhatARoomIsForGivesTheWholeRoomItsFloorUnlessTheTerrainNamesOne(string terrain, string floor)
+	{
+		// A study stands on the floor of a den. The rooms of the set are of rock, which is the type mountain.
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
+			.Replace("    ways:", "      - { id: den, types: [den], tiles: t/rock.png }\n      - { id: study, types: [library], on: den, cover: [ { file: t/house.png } ] }\n    ways:")
+			.Replace("around: [water, grass]", "around: [water, forest], door: house"));
+		var map = Map([(0, 0, 0, terrain)]);
+
+		var plan = Plan(set, map with { Rooms = [map.Rooms[0] with { Landmark = "library" }] });
+
+		await Assert.That(Hung(plan).Values).Contains("house");
+		var ground = from x in Enumerable.Range(-1, 3) from y in Enumerable.Range(-1, 3) let type = plan.At(x, y)!.Type select type == "library" ? "den" : type;
+		await Assert.That(ground.Distinct()).IsEquivalentTo([floor]);
+	}
 
 	[Test]
 	public async Task AHouseHasADoorInEachWallACorridorCrossesAndWindowsToTheGarden()
