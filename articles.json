@@ -21234,6 +21234,16 @@
         ]
       },
       {
+        "id": "inner",
+        "lookup": "world tile inner maps",
+        "heading": "A map inside a map",
+        "aliases": [
+          "world inner maps",
+          "linked maps",
+          "world map links"
+        ]
+      },
+      {
         "id": "streets",
         "lookup": "world tiles streets",
         "heading": "Streets and paths",
