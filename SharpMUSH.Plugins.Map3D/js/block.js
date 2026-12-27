@@ -1,7 +1,7 @@
 // The solid shape of a picture that has a depth, put together from the flat surfaces that the picture shows.
 
 /** How light the ends, the back and the far slopes of a solid thing are: its front and what it shows from above are as they are in the picture. */
-const EAST = 0.8, WEST = 0.9, NORTH = 0.74, FAR = 0.86, UNDER = 0.6;
+const EAST = 0.94, WEST = 1, NORTH = 0.9, FAR = 0.95, UNDER = 0.6;
 
 /** How high over the ground the lowest part of a thing may be and still stand on it, in pixels. */
 const GROUND = 2;
@@ -79,7 +79,8 @@ export function block({ surfaces, ends: backs, side, rear, tall }, picture) {
 	function end(x, one, west, [near, far], low, high, both) {
 		const corner = (place, up, at) => [x, up, place, ...at(place, up)], behind = one.turn !== null && far > one.turn, forward = place => behind ? 2 * one.turn - place : place;
 		const edge = both.every(Boolean) ? 0 : Math.min(OUTLINE, one.wide - 1), column = west ? one.x + one.wide - 1 - edge : one.x + edge;
-		const narrow = high.near - low.near <= NARROW && high.far - low.far <= NARROW || [0.2, 0.8].every(part => thin((near + far) / 2, low.up + (high.up - low.up) * part, both));
+		// Where two columns end a few pixels apart at a straight back, that is a corner of the back and not a wall that runs aslant.
+		const last = one.turn === null && near >= one.back - NARROW, narrow = !last && (high.near - low.near <= NARROW && high.far - low.far <= NARROW || [0.2, 0.8].every(part => thin((near + far) / 2, low.up + (high.up - low.up) * part, both)));
 		const at = narrow ? (place, up) => [front[0] + column + 0.5, bottom - up - forward(place)] : (place, up) => [ends[0] + Math.min(ends[2], forward(place)), ends[1] + tall - up];
 		quad(narrow ? front : ends, narrow ? behind ? FAR : 1 : west ? EAST : WEST, [corner(near, low.near, at), corner(far, low.far, at), corner(far, high.far, at), corner(near, high.near, at)]);
 	}
@@ -103,7 +104,8 @@ function thin(far, up, both) {
 
 /**
  * The columns of a solid thing, those beside each other with one shape together: where they start and how many there are, the `lines` around them as seen from their
- * end, each with the rows of the picture that are on it, the `corners` of those, and how far back the ridge is from which the back is made like the front (`turn`).
+ * end, each with the rows of the picture that are on it, the `corners` of those, how far back the ridge is from which the back is made like the front (`turn`), and how far
+ * back the picture shows them (`back`).
  */
 function shaped(surfaces, backs, width) {
 	const columns = Array.from({ length: width }, () => /** @type {Surface[]} */([])), made = [];
@@ -117,7 +119,7 @@ function shaped(surfaces, backs, width) {
 		behind(columns.slice(first, first + count), far, ridge > 0).forEach((lines, at) => {
 			const outline = JSON.stringify(lines), before = made[made.length - 1];
 			if (before?.outline === outline && before.x + before.wide === first + at) before.wide++;
-			else made.push({ x: first + at, wide: 1, lines, turn: ridge > 0 ? far : null, outline, corners: [...lines.map(({ a }) => a), lines[lines.length - 1].b] });
+			else made.push({ x: first + at, wide: 1, lines, turn: ridge > 0 ? far : null, back: far, outline, corners: [...lines.map(({ a }) => a), lines[lines.length - 1].b] });
 		});
 	}
 	return made;

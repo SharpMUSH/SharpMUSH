@@ -413,7 +413,8 @@ In the portal, upload one under Items. Each is a JSON object in `` MAP`PICTURES`
 - `category`: `ground`, `water`, `roads`, `plants`, `rocks`, `homes`, `buildings`, `monuments`, `furniture`, `vehicles`, `objects` or `space`
 - `tags`: a list of up to 12 words to find it by, each at most 24 letters, digits and hyphens
 - `frames`: 2 or 4 when the file has that many pictures under each other, shown in turn
-- `depth`: how many tiles deep it is in the 2.5D and 3D views, 0 to 3. At 0, the default, it is flat; otherwise it has a front wall and a flat roof
+- `depth`: how many tiles deep it is in the 2.5D and 3D views, 0 to 3. At 0, the default, it is a flat picture; otherwise it is a block with a front wall and a flat roof
+- `roof`: for a house, how many tiles high its front wall is, up to 6. The rest of the picture is a roof that slopes up to a ridge. It goes without `depth` and `float`
 - `depth_picture`: a grey copy of the picture in the media library, for a shape other than a wall and a roof. Black is at the front, and white is `depth` tiles back, or 1 when `depth` is left out
 - `float`: how many tiles above the ground it is, 0 to 4
 
@@ -746,6 +747,8 @@ The World map's 3D view draws the same tile pictures: the ground lies flat, and 
 
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.
+
+Buildings are solid when their tile set gives them a depth: turn the 3D map and you see their sides and backs. Trees, people and signs are flat pictures that always face you.
 
 There is nothing to set on the map. The buttons are each viewer's own.
 

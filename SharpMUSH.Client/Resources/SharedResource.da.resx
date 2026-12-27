@@ -11154,13 +11154,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Felter over jorden</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Dybden bruges i 2,5D- og 3D-visningen. Billedet får en forvæg og et fladt tag.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Dybdebillede (valgfrit)</value>
+    <value>Dybdebillede</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>En grå kopi af billedet til en anden form end en væg og et tag. Sort er forrest, og hvidt er bagest.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12578,5 +12578,29 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behold og lav en til</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Form i 3D-visningen</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Fladt billede</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Blok med fladt tag</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Hus med skråt tag</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Form fra et dybdebillede</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Det vender altid mod beskueren. Brug det til træer, personer og skilte.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Angiv højden på forvæggen. Resten af billedet er taget, som skråner op til en rygning langs midten.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Forvæggens højde i felter</value>
   </data>
 </root>

@@ -11154,13 +11154,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Casillas sobre el suelo</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>La profundidad es para las vistas 2,5D y 3D. La imagen recibe una pared frontal y un techo plano.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Imagen de profundidad (opcional)</value>
+    <value>Imagen de profundidad</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Una copia gris de la imagen, para una forma distinta de una pared y un techo. El negro es la parte delantera y el blanco la trasera.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12578,5 +12578,29 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Conservar y crear más</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Forma en la vista 3D</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Imagen plana</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Bloque con techo plano</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Casa con techo inclinado</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Forma de una imagen de profundidad</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Siempre mira al espectador. Sirve para árboles, personas y carteles.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Indica la altura de la pared frontal. El resto de la imagen es el techo, que sube hasta una cumbrera en el centro.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Altura de la pared frontal en casillas</value>
   </data>
 </root>

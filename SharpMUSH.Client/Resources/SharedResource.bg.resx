@@ -11154,13 +11154,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Полета над земята</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Дълбочината е за изгледите 2,5D и 3D. Картината получава предна стена и плосък покрив.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Картина на дълбочината (по избор)</value>
+    <value>Картина на дълбочината</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Сиво копие на картината за форма, различна от стена и покрив. Черното е отпред, а бялото е отзад.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12578,5 +12578,29 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Запазване и създаване на още</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Форма в 3D изгледа</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Плоска картина</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Блок с плосък покрив</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Къща с наклонен покрив</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Форма от картина на дълбочината</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Винаги е обърната към зрителя. Подходяща е за дървета, хора и табели.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Посочете височината на предната стена. Останалата част от картината е покривът, който се издига към било по средата.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Височина на предната стена в полета</value>
   </data>
 </root>

@@ -150,10 +150,11 @@ public sealed partial class TileSet
 		}
 
 		var art = new Art(picture.Width, picture.Height, pixels);
-		var deep = (int)Math.Round(spec.Depth * side);
-		var cover = Raised(new(new(id) { Frames = frames, Casts = spec.Float <= 0, Float = spec.Float }, art)
+		// What is above the front wall of a house is its roof, which is as deep as it is high in the picture.
+		var deep = spec.Roof > 0 ? art.Height / frames - (int)Math.Round(spec.Roof * side) : (int)Math.Round(spec.Depth * side);
+		var cover = Raised(new(new(id) { Frames = frames, Casts = spec.Float <= 0, Float = spec.Float, Roof = spec.Roof }, art)
 		{
-			Back = deep == 0 ? null : depth is null ? Walls(art, art.Width, art.Height / frames, deep) : Behind(art, depth, deep),
+			Back = deep <= 0 ? null : depth is null ? Walls(art, art.Width, art.Height / frames, deep) : Behind(art, depth, deep),
 		}, side);
 		return new(new(id, id, []) { Smooth = true }, spec.Write(), side)
 		{
@@ -214,6 +215,7 @@ public sealed partial class TileSet
 		{
 			Stray = Scaled(cover.Spec.Stray),
 			Float = cover.Spec.Float * scale * Side / to.Side,
+			Roof = cover.Spec.Roof * scale * Side / to.Side,
 			Light = [.. cover.Spec.Light.Select(light => new TileLight(Scaled(light.X), Scaled(light.Y), Math.Clamp(Scaled(light.Reach), 1, to.Side * 4)))],
 			Smoke = cover.Spec.Smoke is { } smoke
 				? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new TilePoint(Scaled(at.X), Scaled(at.Y)))], Size = smoke.Size * size, Rise = smoke.Rise * size }

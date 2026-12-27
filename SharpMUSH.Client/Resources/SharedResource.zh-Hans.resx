@@ -11154,13 +11154,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>离地高度（格）</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>深度用于 2.5D 和 3D 视图。图片会有正面墙和平屋顶。</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>深度图（可选）</value>
+    <value>深度图</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>图片的灰色副本，用于墙和屋顶以外的形状。黑色在前，白色在后。</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12578,5 +12578,29 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>保留并再生成一个</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>3D 视图中的形状</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>平面图片</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>平屋顶方块</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>斜屋顶房屋</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>由深度图决定的形状</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>始终面向观看者。适合树木、人物和招牌。</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>请填写正面墙的高度。图片其余部分是屋顶，向中间的屋脊升起。</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>正面墙高度（格）</value>
   </data>
 </root>

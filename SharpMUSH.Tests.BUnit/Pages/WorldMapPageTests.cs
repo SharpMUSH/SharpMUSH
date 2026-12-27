@@ -3033,17 +3033,47 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("balloon", """{"picture":"/api/wiki-assets/abc/balloon.png"}""")] });
 		await cut.Find(".map-items-own button").ClickAsync();
-		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnDepthFileNote").Because("a flat picture needs no depth picture");
+		await Assert.That(cut.Markup).Contains("NavMapItemOwnShapeFlatNote");
+		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnDepth").Because("a flat picture has no depth");
 
+		await ShapeAsync(cut, MapItems.PictureShape.Block);
 		await Field("NavMapItemOwnDepth").InputAsync("0.75");
 		await Field("NavMapItemOwnFloat").InputAsync("1.5");
-		await Assert.That(cut.Markup).Contains("NavMapItemOwnDepthFileNote");
 		await Press(cut, "NavMapItemOwnSave");
 
 		var command = (await CommandsAsync(cut)).Single();
 		await Assert.That(command).Contains("""{"picture":"/api/wiki-assets/abc/balloon.png","name":"balloon","depth":0.75,"float":1.5}""");
 
 		AngleSharp.Dom.IElement Field(string label) => cut.Find($"#{cut.FindAll(".map-items-card label").Single(found => found.TextContent.Trim() == label).GetAttribute("for")}");
+	}
+
+	private static Task ShapeAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, MapItems.PictureShape shape) =>
+		cut.InvokeAsync(() => cut.FindComponent<MudSelect<MapItems.PictureShape>>().Instance.ValueChanged.InvokeAsync(shape));
+
+	[Test]
+	public async Task ABuilderMakesAHouseOfAPictureWithTheHeightOfItsWall()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("cottage", """{"picture":"/api/wiki-assets/abc/cottage.png","float":1}""")] });
+		await cut.Find(".map-items-own button").ClickAsync();
+
+		await ShapeAsync(cut, MapItems.PictureShape.House);
+		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnFloat").Because("a house stands on the ground");
+		await cut.Find($"#{cut.FindAll(".map-items-card label").Single(found => found.TextContent.Trim() == "NavMapItemOwnWalls").GetAttribute("for")}").InputAsync("1.25");
+		await Press(cut, "NavMapItemOwnSave");
+
+		await Assert.That((await CommandsAsync(cut)).Single()).Contains("""{"picture":"/api/wiki-assets/abc/cottage.png","name":"cottage","roof":1.25}""");
+	}
+
+	[Test]
+	public async Task AShapeFromADepthPictureNeedsThatPictureBeforeItIsSaved()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("cottage", """{"picture":"/api/wiki-assets/abc/cottage.png"}""")] });
+		await cut.Find(".map-items-own button").ClickAsync();
+
+		await ShapeAsync(cut, MapItems.PictureShape.Drawn);
+
+		await Assert.That(cut.Markup).Contains("NavMapItemOwnShapeDrawnNote");
+		await Assert.That(cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapItemOwnSave").HasAttribute("disabled")).IsTrue();
 	}
 
 	private static string[] Pictures(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>

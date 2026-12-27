@@ -22,9 +22,13 @@ internal sealed class TileSolid
 	private const int Top = 8;
 	private const double Steep = 0.12, Flat = 0.72;
 
-	/// <summary>How many pixels from the back a column may end and still be part of it, and the part of the columns that must.</summary>
-	private const int Even = 2;
-	private const double Alike = 0.6;
+	/// <summary>
+	/// The part of the columns whose backs must be in one line, and that part and the same of the fronts together. A house that stands at an angle has neither.
+	/// </summary>
+	private const double Alike = 0.6, Straight = 1.25;
+
+	/// <summary>How many columns a picture has for each pixel that two backs or fronts in one line may be apart.</summary>
+	private const int Across = 24;
 
 	/// <summary>A flat surface of one column, from its lowest row, counted from the bottom, to the row after its last, and its distance behind the front at those two.</summary>
 	private readonly record struct Part(int From, int To, int Near, int Far)
@@ -33,7 +37,7 @@ internal sealed class TileSolid
 	}
 
 	private readonly TileSet.Cover _cover;
-	private readonly int _left;
+	private readonly int _left, _even;
 	private readonly List<Part>[] _columns;
 	private readonly int[][] _heights;
 
@@ -43,7 +47,7 @@ internal sealed class TileSolid
 
 	private TileSolid(TileSet.Cover cover, int variant)
 	{
-		(_cover, _left) = (cover, variant * cover.Width);
+		(_cover, _left, _even) = (cover, variant * cover.Width, Math.Max(1, (int)Math.Round((double)cover.Width / Across)));
 		_columns = [.. Enumerable.Range(0, cover.Width).Select(Column)];
 		var parts = _columns.SelectMany(column => column).ToList();
 		Deep = Math.Max(1, parts.Select(part => part.Far).DefaultIfEmpty(0).Max());
@@ -68,7 +72,7 @@ internal sealed class TileSolid
 
 	/// <summary>
 	/// The back of each group of columns that touch: four numbers for each, its first column and how many there are, how far behind the front it ends, and 1 when that
-	/// is the ridge of a roof, behind which it is as it is in front, or 0 for a straight wall. Empty when that cannot be told of one of them.
+	/// is the ridge of a roof or the middle of a round tower, behind which it is as it is in front, or 0 for a straight wall. Empty when that cannot be told of one of them.
 	/// </summary>
 	public IReadOnlyList<int> Ends { get; }
 
@@ -81,22 +85,30 @@ internal sealed class TileSolid
 			var after = first;
 			while (after < _columns.Length && _columns[after].Count > 0) after++;
 			var group = _columns[first..after];
-			var far = group.Select(column => column[^1].Far).MaxBy(back => group.Count(column => Math.Abs(column[^1].Far - back) <= Even));
-			var even = group.Where(column => Math.Abs(column[^1].Far - far) <= Even).ToList();
-			if (even.Count < Alike * group.Length) return [];
-			far = even.Max(column => column[^1].Far);
-			backs.AddRange([first, group.Length, far, 2 * even.Count(Slopes) > even.Count ? 1 : 0]);
+			var even = InLine(group, column => column[^1].Far);
+			if (even.Count < Alike * group.Length || even.Count + InLine(group, column => column[0].Near).Count < Straight * group.Length) return [];
+			var far = even.Max(column => column[^1].Far);
+			// The sides of a round tower are halfway back where its wall ends.
+			var round = Math.Min(group[0][0].Near, group[^1][0].Near) * 2 >= far;
+			backs.AddRange([first, group.Length, far, round || 2 * even.Count(Slopes) > even.Count ? 1 : 0]);
 			first = after;
 		}
 
 		return backs;
 	}
 
+	/// <summary>The most columns that are as far behind the front as each other at one point of theirs.</summary>
+	private List<List<Part>> InLine(List<Part>[] group, Func<List<Part>, int> at)
+	{
+		var line = group.Select(at).MaxBy(place => group.Count(column => Math.Abs(at(column) - place) <= _even));
+		return [.. group.Where(column => Math.Abs(at(column) - line) <= _even)];
+	}
+
 	/// <summary>Whether the top of a column goes back as it goes up, as a roof does.</summary>
-	private static bool Slopes(List<Part> column)
+	private bool Slopes(List<Part> column)
 	{
 		var (last, from, near) = (column[^1], column[^1].From, column[^1].Near);
-		for (var at = column.Count - 2; at >= 0 && last.To - from < Top && column[at].To == from && Math.Abs(column[at].Far - near) <= Even; at--) (from, near) = (column[at].From, column[at].Near);
+		for (var at = column.Count - 2; at >= 0 && last.To - from < Top && column[at].To == from && !column[at].Wall && Math.Abs(column[at].Far - near) <= _even; at--) (from, near) = (column[at].From, column[at].Near);
 		return 2 * (last.To - from) >= Top && (double)(last.Far - near) / (last.To - from) is > Steep and < Flat;
 	}
 
@@ -205,7 +217,8 @@ internal sealed class TileSolid
 			{
 				var (rows, further) = (row + 1 - from, Far(row + 1) - near);
 				var (low, high) = (Math.Max(least, (further - Slack) / rows), Math.Min(most, (further + Slack) / rows));
-				if (low > high) break;
+				// A wall ends where a flat roof begins, which goes further back with every row.
+				if (low > high || rows >= LeastWall && Far(row) == near && Far(row + 1) != near && Far(row + 2) > Far(row + 1)) break;
 				(least, most) = (low, high);
 			}
 
@@ -214,6 +227,10 @@ internal sealed class TileSolid
 			parts.Add(new(from, row, near, Math.Max(0, (int)Math.Round(near + slope * (row - from)))));
 		}
 
+		// The lowest edge of a flat roof is on the wall under it, not one pixel behind it.
+		for (var at = 1; at < parts.Count; at++)
+			if (parts[at - 1] is { Wall: true } wall && wall.Near == wall.Far && parts[at] is var roof && roof.Near == wall.Far + 1 && roof.To - roof.From == roof.Far - roof.Near)
+				parts[at] = roof with { Near = roof.Near - 1, Far = roof.Far - 1 };
 		return parts;
 	}
 }

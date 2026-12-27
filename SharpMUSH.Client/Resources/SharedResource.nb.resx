@@ -11154,13 +11154,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Ruter over bakken</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Dybden brukes i 2,5D- og 3D-visningen. Bildet får en frontvegg og et flatt tak.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Dybdebilde (valgfritt)</value>
+    <value>Dybdebilde</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>En grå kopi av bildet, for en annen form enn en vegg og et tak. Svart er foran, og hvitt er bak.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12578,5 +12578,29 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behold og lag en til</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Form i 3D-visningen</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Flatt bilde</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Blokk med flatt tak</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Hus med skråtak</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Form fra et dybdebilde</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Det vender alltid mot betrakteren. Bruk det til trær, personer og skilt.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Oppgi høyden på frontveggen. Resten av bildet er taket, som skråner opp til et møne langs midten.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Frontveggens høyde i ruter</value>
   </data>
 </root>
