@@ -21157,6 +21157,30 @@
         ]
       },
       {
+        "id": "high-ground",
+        "lookup": "world tile heights",
+        "heading": "High ground",
+        "aliases": [
+          "world cliffs",
+          "world hills"
+        ]
+      },
+      {
+        "id": "high-ground-roads",
+        "lookup": "world tile heights roads",
+        "heading": "Roads on hills",
+        "aliases": [
+          "world slopes",
+          "world ramps"
+        ]
+      },
+      {
+        "id": "high-ground-example",
+        "lookup": "world tile heights example",
+        "heading": "A hill with a road",
+        "aliases": []
+      },
+      {
         "id": "rooms",
         "lookup": "world tiles rooms",
         "heading": "Maps of rooms",
