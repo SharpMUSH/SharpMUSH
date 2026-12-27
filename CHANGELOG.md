@@ -180,7 +180,8 @@ Two version numbers matter:
   come with the World map can draw rooms, and Overworld has new buildings: an inn, a smithy, shops, a temple, a town hall,
   a windmill, a lighthouse and others. A tile set says how it draws rooms under `rooms:` (package format 1.34).
   A home or another building joined to the streets of a town belongs to the town, unless its room names a terrain. Every
-  house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge.
+  house of the town stands on its paving, and old paving (`worn: true` on a tile set's ground) has an uneven edge,
+  straight where the map ends.
   Grass grows between its stones along the edge, moss lies on it in places, and some of it is lighter or darker than the rest.
   A tile set lists such pictures for a ground under `overlay:`.
   Painted Land, Blossom Valley, Gothic Moor, Middle Sea, Far Shores and Steamworks each have pictures of their own for
@@ -241,7 +242,7 @@ Two version numbers matter:
 - The World map's 3D view draws tile pictures, with trees, houses and mountains standing on the ground. Its 2.5D button
   looks from the south at a fixed slant. Tile sets have three new settings for pictures of buildings, trees and other
   objects. `depth:` says how many tiles deep a building is, and the 2.5D and 3D views then draw it with side walls and a
-  roof. `shadow: cast` draws a shadow in the shape of the object, starting where it touches the ground. `float: 1.25`
+  roof. The sides under a wide top, such as that of a watchtower, are only as deep as the stem below it. `shadow: cast` draws a shadow in the shape of the object, starting where it touches the ground. `float: 1.25`
   draws the object 1.25 tiles above the ground, with its shadow on the ground below. The 2.5D view names the places you
   can see: a place under the level on view is not named, and a "You are here" mark under it is not shown.
 - The World map follows the time of day: orange at sunset, dark at night with windows and lamps lit, and bright after
@@ -338,6 +339,8 @@ Two version numbers matter:
   instead of the real clock.
 - The tests of the terminal's highlight rules no longer fail now and then in CI: they give a rule more time than the
   10 ms the portal does, which a busy machine can use up before the rule has run.
+- The test of a web client whose connection stops answering no longer fails now and then in CI: it waits until the old
+  connection is dropped.
 - A room that a World map has just given to a place is no longer destroyed by the cleanup of unused rooms, which runs
   every minute and could still count it as unused. Nor is it given to a second place when `@world/sweep` is used while
   that cleanup runs, or when `@world/room` places it to stay during one.

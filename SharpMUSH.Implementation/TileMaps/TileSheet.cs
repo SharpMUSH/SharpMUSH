@@ -160,7 +160,7 @@ public sealed class TileSheet
 	/// <summary>
 	/// The slices of a picture, nearest first. Part of a slice can be hidden by pixels in front of it, and the picture does not say what is there. For an
 	/// object that stands on the ground, the hidden part is filled down to the ground with a darker copy of the slice's lowest visible pixel in each column. This
-	/// makes the side walls. A floating object has no walls down to the ground. There, a hidden part is filled only when the same row of the slice is visible
+	/// makes the side walls. Where the object is narrower lower down, as a tower under a wide top is, it is as much less deep there. A floating object has no walls down to the ground. There, a hidden part is filled only when the same row of the slice is visible
 	/// on both sides of it, which completes the ground of an island behind the trees and houses on it.
 	/// </summary>
 	private static List<Piece> Slices(TileSet.Cover cover, int variant, int thick, Func<int, int> shade)
@@ -171,6 +171,7 @@ public sealed class TileSheet
 		var most = 0;
 		for (var y = 0; y < back.Height; y++)
 			for (var x = left; x < left + cover.Width; x++) most = Math.Max(most, back.At(x, y) - 1);
+		var spans = Enumerable.Range(0, floats ? 0 : frames).Select(Spans).ToList();
 		for (var from = 0; from <= most; from += thick)
 		{
 			var any = false;
@@ -182,14 +183,15 @@ public sealed class TileSheet
 			{
 				for (var x = 0; x < cover.Width; x++)
 				{
-					var over = 0;
+					var (over, seen) = (0, 0);
 					// Stops at the row where this slice meets the ground.
 					for (var row = 0; row < Math.Min(height, height - from + front); row++)
 					{
 						var y = frame * height + row;
 						var far = back.At(left + x, y) - 1;
 						any |= far >= from && far < beyond;
-						if (In(far)) over = cover.Picture.At(left + x, y);
+						var up = Math.Max(0, height - 1 - row - from);
+						if (In(far)) (over, seen) = (cover.Picture.At(left + x, y), up);
 						else if (floats || far < 0 || far >= beyond) over = 0;
 						else if (over != 0 && In(back.At(left + x, y - 1) - 1))
 						{
@@ -198,7 +200,7 @@ public sealed class TileSheet
 							over = shade(In(back.At(inside, y - 1) - 1) ? cover.Picture.At(inside, y - 1) : over);
 						}
 
-						if (over == 0) continue;
+						if (over == 0 || (!floats && !In(far) && !Reaches(spans[frame][up], spans[frame][seen], x, from))) continue;
 						pixels[y * cover.Width + x] = over;
 						(x0, y0, x1, y1) = (Math.Min(x0, x), Math.Min(y0, row), Math.Max(x1, x), Math.Max(y1, row));
 					}
@@ -245,6 +247,27 @@ public sealed class TileSheet
 		}
 
 		return slices;
+
+		// The first and last column that the object has at each height or lower, from the ground up.
+		(int First, int Last)[] Spans(int frame)
+		{
+			var spans = Enumerable.Repeat((First: cover.Width, Last: -1), height).ToArray();
+			for (var row = 0; row < height; row++)
+				for (var x = 0; x < cover.Width; x++)
+				{
+					if (back.At(left + x, frame * height + row) - 1 is not (>= 0 and var far)) continue;
+					// A row lower too, because a depth is a whole number of pixels.
+					ref var span = ref spans[Math.Max(0, height - 2 - row - far)];
+					span = (Math.Min(span.First, x), Math.Max(span.Last, x));
+				}
+
+			for (var up = 1; up < height; up++) spans[up] = (Math.Min(spans[up].First, spans[up - 1].First), Math.Max(spans[up].Last, spans[up - 1].Last));
+			return spans;
+		}
+
+		// Whether the object goes this far back in a column at a height where it is this wide, below a part of it that is seen and is that wide.
+		bool Reaches((int First, int Last) here, (int First, int Last) above, int x, int far) => x >= here.First - 1 && x <= here.Last + 1
+			&& Math.Abs(2 * far - most) * (above.Last - above.First + 1) <= most * (here.Last - here.First + 1) + 2 * (above.Last - above.First + 1);
 	}
 
 	public IReadOnlyList<MapCutDto> Cuts { get; }
