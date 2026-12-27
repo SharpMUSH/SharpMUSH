@@ -12223,7 +12223,7 @@
     <value>Et landemerke er det som står i rommet, for eksempel et vertshus eller et tempel. Det tegnes oppå terrenget til rommet. La feltet stå tomt hvis det ikke er noe.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Den har også standardlandemerkene, merket «{0}» eller «{1}». Et flissett uten et bilde til et av dem bruker det nærmeste det har. Har det heller ikke det, vises bare rommets terreng.</value>
+    <value>Den har også standardlandemerkene, merket «{0}», «{1}» eller «{2}». Et flissett uten et bilde til et av dem bruker det nærmeste det har. Har det heller ikke det, vises bare rommets terreng.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Sett landemerket til {0} til {1}</value>
@@ -12254,6 +12254,15 @@
   </data>
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Gi sted {0} samme bakke som rundt det</value>
+  </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Hvor høy bakken på dette stedet er. La feltet stå tomt for terrengets høyde. En vei over en ås kan være like høy som åsen.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Sett bakkens høyde på sted {0} til {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Gi sted {0} terrengets høyde</value>
   </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Gater og stier</value>
@@ -12463,7 +12472,7 @@
     <value>Storgata, Torggata, Kirkesmuget, Møllesmuget, Brugata, Brønnsmuget, Garversmuget, Hagesmuget</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Særskilte bygninger, én av hver</value>
+    <value>Særskilte bygninger</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Butikker</value>
@@ -12584,5 +12593,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behold og lag en til</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>Skole</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Teater</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Arena</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Kirkegård</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Helbreder</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Mølle</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Leir</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Utpost</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Lagerrom</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Våpenkammer</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Spisesal</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Salong</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Klasserom</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Sykestue</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Kontrollrom</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Reaktor</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Luftsluse</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Sykehus</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Politistasjon</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Brannstasjon</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Kontor</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Restaurant</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Nattklubb</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Museum</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Fabrikk</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Lagerbygning</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garasje</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Stasjon</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Flyplass</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Romhavn</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laboratorium</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Drivhus</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Bunker</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Skraphandel</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antenne</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Leiligheter</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Leilighet</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Romskip</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Bytype</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Velger gater, spesielle bygninger, butikker og boliger. Du kan endre hver av dem etterpå.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Markedsby</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Jordbruksbygd</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Havneby</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Gruveby</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Garnisonsby</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Universitetsby</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Hjemsøkt landsby</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Moderne by</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Storbysentrum</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Industriområde</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Militærbase</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Ekspedisjonsleir</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Bosetning i ødemarken</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Neonstrøk</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Romkoloni</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Legg til en bygning</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Velg et hvilket som helst landemerke, eller skriv ditt eget. Legg det til to ganger for å bygge to. De første på listen får plass først.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>Midt på torget</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Det som står på torget, for eksempel en fontene, en statue eller en klokke. La feltet stå tomt for et åpent torg.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Moderne</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>fontene</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>Fjern {0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Hovedgata, Parkalléen, Stasjonsveien, Første gate, Andre gate, Tredje gate, Sjøveien, Hageveien</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Hovedpassasjen, Transittveien, Sektor én, Sektor to, Sektor tre, Dokkrekka, Kraftveien, Reléveien</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Sentralplassen</value>
   </data>
 </root>

@@ -22,6 +22,18 @@ public sealed partial class RoomMaker
 		["barracks"] = new("barracks", ["kitchen", "bath", "hall", "prison"], ["barracks", "inside"], ["bath"], ["bedroom", "barracks"], ["prison", "cellar"]),
 		["prison"] = new("barracks", ["kitchen", "bath"], ["prison"], ["barracks"], ["prison"], ["prison"]),
 		["castle"] = new("hall", ["kitchen", "barracks", "temple", "smithy", "stable", "library"], ["barracks", "inside"], ["library", "bath"], ["bedroom"], ["prison", "cellar"]),
+		["school"] = new("hall", ["office", "library", "laboratory", "bath", "dining"], ["classroom"], ["bath", "office"], ["classroom"], ["storage"]),
+		["theatre"] = new("stage", ["lounge", "bath", "office", "storage"], ["lounge", "storage"], ["bath"], ["lounge", "office"], ["storage"]),
+		["office"] = new("lounge", ["bath", "kitchen", "storage"], ["office"], ["bath", "kitchen"], ["office"], ["storage"]),
+		["hospital"] = new("lounge", ["office", "bath", "laboratory", "kitchen", "storage"], ["ward"], ["bath", "office"], ["ward"], ["storage", "laboratory"]),
+		["police"] = new("hall", ["office", "armoury", "bath", "prison", "kitchen"], ["office", "prison"], ["bath"], ["office"], ["prison", "storage"]),
+		["restaurant"] = new("dining", ["kitchen", "bath", "storage", "office"], ["dining"], ["bath"], ["dining", "office"], ["storage"]),
+		["nightclub"] = new("nightclub", ["lounge", "bath", "stage", "storage", "office"], ["lounge", "dining", "storage"], ["bath"], ["lounge", "office"], ["storage"]),
+		["factory"] = new("factory", ["office", "bath", "storage", "reactor"], ["factory", "storage", "office"], ["bath"], ["office", "storage"], ["storage", "reactor"]),
+		["laboratory"] = new("laboratory", ["office", "bath", "storage", "ward"], ["laboratory", "office"], ["bath"], ["laboratory", "office"], ["storage", "reactor"]),
+		["apartments"] = new("lounge", ["storage", "office"], ["home"], ["bath"], ["home"], ["storage"]),
+		["bunker"] = new("barracks", ["control", "kitchen", "bath", "ward", "armoury", "reactor"], ["storage", "barracks"], ["bath"], ["barracks"], ["storage", "reactor"]),
+		["starship"] = new("control", ["airlock", "dining", "ward", "reactor", "armoury", "bath"], ["bedroom", "storage"], ["lounge", "bath"], ["bedroom"], ["storage", "reactor"]),
 		["building"] = new("inside", ["kitchen", "bath"], ["inside"], ["bath"], ["inside"], ["cellar"]),
 	};
 
@@ -31,10 +43,10 @@ public sealed partial class RoomMaker
 	/// <summary>How far from the front door each kind of room prefers to be: 0 beside it, 1 the furthest.</summary>
 	private static double Depth(string type) => type switch
 	{
-		"shop" or "hall" or "temple" or "stable" => 0,
-		"barracks" or "smithy" => 0.2,
-		"inside" or "library" => 0.4,
-		"kitchen" => 0.5,
+		"shop" or "hall" or "temple" or "stable" or "airlock" or "lounge" => 0,
+		"barracks" or "smithy" or "dining" => 0.2,
+		"inside" or "library" or "office" => 0.4,
+		"kitchen" or "ward" => 0.5,
 		"bath" => 0.7,
 		_ => 1,
 	};

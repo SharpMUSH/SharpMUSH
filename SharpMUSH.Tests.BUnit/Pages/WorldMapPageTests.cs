@@ -2923,6 +2923,65 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task ABuilderChoosesAKindOfTownAndItsSpecialBuildings()
+	{
+		var cut = await MakeAsync();
+		var kinds = cut.FindComponents<MudSelect<string>>().Single(select => select.Instance.Label == "NavMapTownKind");
+		await cut.InvokeAsync(() => kinds.Instance.ValueChanged.InvokeAsync("colony"));
+		await Assert.That(Chips(cut)).Contains("NavMapMadespaceport");
+
+		var add = cut.FindComponents<MapRoomType>().Single(field => field.Instance.Id == "map-make-special");
+		foreach (var building in new[] { "ion-well", "reactor", "reactor" }) await cut.InvokeAsync(() => add.Instance.ValueChanged.InvokeAsync(building));
+		await cut.FindAll(".map-make-chip").First(chip => chip.TextContent.Contains("NavMapMadespaceport")).ClickAsync();
+
+		await Assert.That(Chips(cut)).Contains("NavMapMadeion-well").And.DoesNotContain("NavMapMadespaceport");
+		await Assert.That(Chips(cut).Count(chip => chip == "NavMapMadereactor")).IsEqualTo(2);
+		await Click(cut, "NavMapMakeTown");
+		await Click(cut, "NavMapReview");
+		foreach (var head in cut.FindAll(".map-review-head[aria-expanded=false]")) await head.ClickAsync();
+		var commands = string.Join('\n', cut.FindAll(".map-review-commands").Select(change => change.TextContent));
+		await Assert.That(commands).Contains("@dig NavMapMakeStreetsListFuture").And.Contains("@dig NavMapMadePlaza");
+		await Assert.That(commands).Contains("@dig NavMapMadeion-well").And.Contains("=ion-well").And.Contains("=greenhouse").And.DoesNotContain("=spaceport");
+
+		static List<string> Chips(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => [.. cut.FindAll(".map-make-chip").Select(chip => chip.TextContent.Trim())];
+	}
+
+	[Test]
+	public async Task StreetNamesABuilderTypedStayWhenTheKindOfTownChanges()
+	{
+		var cut = await MakeAsync();
+		var kinds = cut.FindComponents<MudSelect<string>>().Single(select => select.Instance.Label == "NavMapTownKind");
+		await cut.InvokeAsync(() => kinds.Instance.ValueChanged.InvokeAsync("modern"));
+		await Assert.That(Streets(cut).Instance.Value).IsEqualTo("NavMapMakeStreetsListModern");
+
+		await cut.InvokeAsync(() => Streets(cut).Instance.ValueChanged.InvokeAsync("Quay Row"));
+		await cut.InvokeAsync(() => kinds.Instance.ValueChanged.InvokeAsync("colony"));
+
+		await Assert.That(Streets(cut).Instance.Value).IsEqualTo("Quay Row");
+
+		static IRenderedComponent<MudTextField<string>> Streets(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
+			cut.FindComponents<MudTextField<string>>().Single(field => field.Instance.Label == "NavMapMakeStreets");
+	}
+
+	[Test]
+	public async Task TheSettingsStayWhenTheFormIsClosedAndOpenedWithoutStreetNames()
+	{
+		var cut = await MakeAsync();
+		await cut.InvokeAsync(() => Kinds(cut).Instance.ValueChanged.InvokeAsync("colony"));
+		var streets = cut.FindComponents<MudTextField<string>>().Single(field => field.Instance.Label == "NavMapMakeStreets");
+		await cut.InvokeAsync(() => streets.Instance.ValueChanged.InvokeAsync(""));
+
+		await Click(cut, "NavMapPaletteClose");
+		await Click(cut, "NavMapLandStart");
+
+		await Assert.That(Kinds(cut).Instance.Value).IsEqualTo("colony");
+		await Assert.That(cut.FindAll(".map-make-chip").Select(chip => chip.TextContent.Trim())).Contains("NavMapMadespaceport");
+
+		static IRenderedComponent<MudSelect<string>> Kinds(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
+			cut.FindComponents<MudSelect<string>>().Single(select => select.Instance.Label == "NavMapTownKind");
+	}
+
+	[Test]
 	public async Task AMadeTownCanBeRemovedFromThePlan()
 	{
 		var cut = await MakeAsync();
@@ -3023,6 +3082,23 @@ public class WorldMapPageTests : TrackingBunitContext
 		await cut.InvokeAsync(() => cut.FindComponent<MapPlaceGround>().FindComponent<MudBlazor.MudSelect<string>>().Instance.ValueChanged.InvokeAsync("water"));
 
 		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"ground\":\"water\"}}"]);
+	}
+
+	[Test]
+	public async Task ABuilderGivesAPlaceAHeightOfItsOwn()
+	{
+		_api.WildsItem = new(8, 8, "forest");
+		_api.WildsLegend = [new("forest", "Forest", "green", "forest") { Height = 2 }];
+		var cut = await LandAsync(Tiles("land/overworld"));
+		await TabAsync(cut, "Chosen");
+		await PlaceAsync(cut, 8, 8);
+
+		cut.WaitForAssertion(() => cut.Find(".map-place-height"));
+		var height = cut.FindComponents<MudBlazor.MudNumericField<int?>>().Single(field => field.Instance.Class == "map-place-height");
+		await Assert.That((height.Instance.Value, height.Instance.Placeholder)).IsEqualTo((null, "2")).Because("it is as high as its type");
+		await cut.InvokeAsync(() => height.Instance.ValueChanged.InvokeAsync(5));
+
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"height\":5}}"]);
 	}
 
 	[Test]

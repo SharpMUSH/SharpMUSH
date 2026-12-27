@@ -49,8 +49,8 @@ public class StandardTypesTests
 	[Arguments("stable", "city home", "home")]
 	[Arguments("tundra", "rock", "rock")]
 	[Arguments("ice", "rock snow", "snow")]
-	[Arguments("reactor", "shop town", null)]
-	[Arguments("reactor", "reactor", "reactor")]
+	[Arguments("oracle", "shop town", null)]
+	[Arguments("oracle", "oracle", "oracle")]
 	[Arguments("kitchen", "water", null)]
 	public async Task ASetDrawsTheNearestTypeItHas(string type, string set, string? drawn) =>
 		await Assert.That(Drawn(type, set)).IsEqualTo(drawn);

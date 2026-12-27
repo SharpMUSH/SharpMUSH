@@ -355,12 +355,31 @@
 
 /* The special buildings of a town, as many beside each other as fit. */
 .map-builder-section ::deep .map-make-choices {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+	display: flex;
+	flex-wrap: wrap;
 	margin: 0;
 	padding: 0;
 	border: 0;
+	gap: var(--space-2);
 	min-width: 0;
+}
+
+/* One of them, which a click removes. */
+.map-builder-section ::deep .map-make-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.map-builder-section ::deep .map-make-chip:is(:hover, :focus-visible) {
+	border-color: var(--accent);
 }
 
 /* A palette's own editor. */

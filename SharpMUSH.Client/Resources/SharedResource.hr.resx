@@ -12223,7 +12223,7 @@
     <value>Orijentir je ono što stoji u sobi, na primjer gostionica ili hram. Crta se na terenu sobe. Ostavite polje praznim ako ga nema.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>Sadrži i standardne orijentire, označene s „{0}” ili „{1}”. Skup pločica bez slike za neki od njih koristi najsličniju koju ima. Ako nema ni nju, soba prikazuje samo svoj teren.</value>
+    <value>Sadrži i standardne orijentire, označene s „{0}”, „{1}” ili „{2}”. Skup pločica bez slike za neki od njih koristi najsličniju koju ima. Ako nema ni nju, soba prikazuje samo svoj teren.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Postavi orijentir za {0}: {1}</value>
@@ -12254,6 +12254,15 @@
   </data>
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Mjestu {0} daj okolno tlo</value>
+  </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Visina tla na ovom mjestu. Ostavite prazno za visinu terena. Cesta preko brda može imati visinu brda.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Postavi visinu tla mjesta {0} na {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Daj mjestu {0} visinu njegova terena</value>
   </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Ulice i staze</value>
@@ -12463,7 +12472,7 @@
     <value>Glavna ulica, Tržna ulica, Crkvena ulica, Mlinska ulica, Ulica kod mosta, Ulica kod zdenca, Kožarska ulica, Vrtna ulica</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Posebne zgrade, po jedna od svake</value>
+    <value>Posebne zgrade</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Trgovine</value>
@@ -12584,5 +12593,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Zadrži i stvori još</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>Škola</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Kazalište</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Arena</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Groblje</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Iscjelitelj</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Mlin</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Kamp</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Predstraža</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Spremište</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Oružarnica</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Blagovaonica</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Salon</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Učionica</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Bolesnička soba</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Pozornica</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Kontrolna soba</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Reaktor</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Zračna komora</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Bolnica</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Policijska postaja</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Vatrogasna postaja</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Ured</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Restoran</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Noćni klub</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Muzej</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Tvornica</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Skladište</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Garaža</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Kolodvor</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Zračna luka</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Svemirska luka</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Laboratorij</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Staklenik</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Bunker</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Otpad</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Antena</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Stambena zgrada</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Stan</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Svemirski brod</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Vrsta grada</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Postavlja ulice, posebne zgrade, trgovine i kuće. Poslije možete promijeniti svaku od tih postavki.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Trgovište</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Poljoprivredno selo</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Lučki grad</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Rudarski grad</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Garnizonski grad</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Sveučilišni grad</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Ukleto selo</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Moderan grad</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Središte grada</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Industrijska četvrt</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Vojna baza</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Ekspedicijski kamp</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Naselje u pustoši</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Neonska četvrt</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Svemirska kolonija</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Dodaj zgradu</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Odaberite bilo koji orijentir ili upišite svoj. Dodajte ga dvaput da se sagrade dva. Prvi na popisu prvi dobivaju mjesto.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>Na sredini trga</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Što stoji na glavnom trgu, primjerice fontana, kip ili sat. Ostavite prazno za otvoren trg.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Moderno</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>fontana</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>Ukloni: {0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Glavna ulica, Parkovna avenija, Kolodvorska ulica, Prva ulica, Druga ulica, Treća ulica, Jezerska ulica, Vrtna ulica</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Glavni prolaz, Tranzitni put, Sektor jedan, Sektor dva, Sektor tri, Dokovska ulica, Energetska ulica, Relejna ulica</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Središnji trg</value>
   </data>
 </root>

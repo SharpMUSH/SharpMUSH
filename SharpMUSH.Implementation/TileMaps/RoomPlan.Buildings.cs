@@ -27,13 +27,42 @@ public sealed partial class RoomPlan
 	/// <summary>The places of the buildings, the walls among them.</summary>
 	private readonly HashSet<(int X, int Y)> _covered = [];
 
+	/// <summary>The places of the corridors between the rooms the plan is only of, the walls beside them included.</summary>
+	private readonly HashSet<(int X, int Y)> _halls = [];
+
+	/// <summary>
+	/// The places of the corridor between two rooms of a building that are not in neighbouring cells, with the walls beside it. None when another room
+	/// is between them.
+	/// </summary>
+	private IEnumerable<(int X, int Y)> Hall(Room from, Room to)
+	{
+		if (string.CompareOrdinal(from.Id, to.Id) > 0) (from, to) = (to, from);
+		var ((x, y), (toX, toY)) = (from.Nearest(to), to.Nearest(from));
+		if (Math.Max(Math.Abs(toX - x), Math.Abs(toY - y)) <= _spacing) return [];
+		var line = new List<(int X, int Y)> { (x, y) };
+		while ((x, y) != (toX, toY)) line.Add((x, y) = (x + Math.Sign(toX - x), y + Math.Sign(toY - y)));
+		return line.Any(at => _rooms.Any(room => room.Id != from.Id && room.Id != to.Id && room.Holds(at.X, at.Y))) ? []
+			: line.SelectMany(at => from downY in Enumerable.Range(at.Y - 1, 3) from acrossX in Enumerable.Range(at.X - 1, 3) select (acrossX, downY));
+	}
+
 	/// <summary>Whether a room is part of a building here: its terrain is one of those indoors, and neither it nor its types have a picture chosen for them.</summary>
 	private bool IsWithin(MapRoomDto room) => _spec.Building.Count > 0 && room.Tile is null
 		&& StandardTypes.Of(room.Environment ?? "")?.Group == StandardTypeGroup.Indoors && !_legend.ContainsKey(room.Environment!) && !_legend.ContainsKey(room.Landmark ?? "");
 
-	/// <summary>Whether a place is in one of the rooms the plan is only of, or in the wall around it.</summary>
+	/// <summary>Whether the plan is only of some rooms, and these two are among them.</summary>
+	private bool IsBoth(Room from, Room to) => _within is not null && _within.Contains(from.Id) && _within.Contains(to.Id);
+
+	/// <summary>
+	/// <paramref name="room"/> as a corridor to <paramref name="other"/> comes from it. The door of an open building is in its front wall, so a corridor from a
+	/// street across a corner comes from straight below the door.
+	/// </summary>
+	private Room ToDoor(Room room, Room other) => _within is null || _within.Contains(room.Id) || !_within.Contains(other.Id) || room.Top >= other.Bottom || (room.Left <= other.Right && room.Right >= other.Left) ? room
+		: room with { X = room.Right < other.Left ? other.X : other.X + other.Width - 1, Width = 1 };
+
+	/// <summary>Whether a place is in one of the rooms the plan is only of, in a corridor between two of them, or in the walls around those.</summary>
 	private bool IsWithin(int x, int y)
 	{
+		if (_halls.Contains((x, y))) return true;
 		var ((left, right), (bottom, top)) = (Cells(x), Cells(y));
 		for (var cellY = bottom; cellY <= top; cellY++)
 			for (var cellX = left; cellX <= right; cellX++)
@@ -60,16 +89,45 @@ public sealed partial class RoomPlan
 
 			var places = inside.SelectMany(room => from y in Enumerable.Range(room.Bottom - WallAway, room.Top - room.Bottom + 2 * WallAway + 1)
 																						 from x in Enumerable.Range(room.Left - WallAway, room.Right - room.Left + 2 * WallAway + 1)
-																						 select (x, y)).ToHashSet();
+																						 select (x, y))
+				.Concat(inside.SelectMany(room => beside[room.Id].Where(other => other.Within).SelectMany(other => Hall(room, other)))).ToHashSet();
 			// The way in from the south is the one with a door to see.
 			var ways = inside.SelectMany(room => beside[room.Id].Where(other => !other.Within).Select(other => (Room: room, Other: other)))
 				.OrderBy(way => way.Other.Top < way.Room.Bottom ? 0 : 1).ThenBy(way => CompassPlaces.Number(way.Room.Id)).ToList();
-			var doors = ways.Where(way => way.Other.Top < way.Room.Bottom).Select(way => (way.Room.Nearest(way.Other).X, Y: way.Room.Bottom - WallAway)).ToHashSet();
-			_buildings.Add(new(ways.Count > 0 ? ways[0].Room.Id : inside.MinBy(room => CompassPlaces.Number(room.Id))!.Id, [.. inside.Select(room => room.Id)], places, doors, inside.Any(room => open?.Contains(room.Id) == true)));
-			_enclosed.UnionWith(inside.Select(room => room.Id));
+			var fronts = ways.Where(way => way.Other.Top < way.Room.Bottom).Select(way => (Door: (way.Room.Nearest(way.Other).X, Y: way.Room.Bottom - WallAway), From: way.Other.Nearest(way.Room).X)).ToList();
+			_fronts.AddRange(fronts);
+			var building = new PlanBuilding(ways.Count > 0 ? ways[0].Room.Id : inside.MinBy(room => CompassPlaces.Number(room.Id))!.Id, [.. inside.Select(room => room.Id)], places,
+				fronts.Select(front => front.Door).ToHashSet(), inside.Any(room => open?.Contains(room.Id) == true));
+			_enclosed.UnionWith(building.Rooms);
 			// Of two buildings side by side, the first has the wall between them.
 			places.ExceptWith(_covered);
 			_covered.UnionWith(places);
+			if (places.Count > 0) _buildings.Add(building);
+			else
+			{
+				// Where another building already has every place of it, the two are drawn as one.
+				var at = _buildings.FindIndex(other => other.Places.Contains((inside[0].Left, inside[0].Bottom)));
+				var other = _buildings[at];
+				_buildings[at] = other with { Rooms = [.. other.Rooms, .. building.Rooms], Doors = other.Doors.Union(building.Doors).ToHashSet(), Open = other.Open || building.Open };
+			}
+		}
+	}
+
+	/// <summary>The doors in the front walls, and how far east the room is that the street of each comes from.</summary>
+	private readonly List<((int X, int Y) Door, int From)> _fronts = [];
+
+	/// <summary>Takes a street that comes to a building across a corner on along its front, to the place before its door.</summary>
+	private void Approach(int x, int y, int from)
+	{
+		var step = Math.Sign(from - x);
+		if (_streets.Contains((x, y)) || step == 0) return;
+		var way = Enumerable.Range(0, Math.Abs(from - x) + 1).Select(away => (X: x + away * step, Y: y)).TakeWhile(at => !_covered.Contains(at)).ToList();
+		var end = way.FindIndex(_streets.Contains);
+		if (end < 0) return;
+		foreach (var at in way.Take(end))
+		{
+			_streets.Add(at);
+			if (_kinds.TryGetValue(way[end], out var kind)) _kinds[at] = kind;
 		}
 	}
 
@@ -77,6 +135,7 @@ public sealed partial class RoomPlan
 	private void Raise()
 	{
 		_streets.ExceptWith(_covered);
+		foreach (var ((x, y), from) in _fronts) Approach(x, y - 1, from);
 		_taken.UnionWith(_covered);
 		for (var number = 0; number < _buildings.Count; number++)
 		{

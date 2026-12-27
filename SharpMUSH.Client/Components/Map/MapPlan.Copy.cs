@@ -30,6 +30,7 @@ public sealed partial class MapPlan
 			if ((now?.Name ?? "") != (place.Name ?? "")) Do(() => NamePlace(atX, atY, z, place.Name ?? ""));
 			if (now?.Tile != tile || tile is not null && (now?.TileSize ?? 1) != place.Size) Do(() => SetItem(atX, atY, z, tile, place.Size));
 			if ((now?.Ground ?? "") != (place.Ground ?? "")) Do(() => PlaceGround((now ?? new(atX, atY, place.Type)) with { Tile = tile, TileSize = place.Size }, z, place.Ground ?? ""));
+			if (now?.Height != place.Height) Do(() => PlaceHeight((now ?? new(atX, atY, place.Type)) with { Tile = tile, TileSize = place.Size }, z, place.Height));
 		}
 		foreach (var group in stamp.Sides.GroupBy(side => (side.State, side.Sight, Reason: side.Reason ?? "")))
 		{
@@ -192,6 +193,7 @@ public sealed partial class MapPlan
 		foreach (var cell in there)
 		{
 			if (cell.Ground is not null) PlaceGround(cell, z, "");
+			if (cell.Height is not null) PlaceHeight(cell, z, null);
 			if (cell.Tile is not null) SetItem(cell.X, cell.Y, z, null);
 			if (cell.Name is not null) NamePlace(cell.X, cell.Y, z, "");
 		}

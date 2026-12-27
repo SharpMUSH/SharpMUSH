@@ -36,6 +36,13 @@ internal sealed class MapLending(TiledMap map, TileSet set, TileMapService tiles
 		return string.IsNullOrEmpty(ground) ? -1 : set.Code(ground, map.Legend.GetValueOrDefault(ground) ?? ground) is var code && !set.IsWay(code) ? code : -1;
 	}
 
+	/// <summary>How high the ground of a place is: what the place itself says, else what its terrain type has.</summary>
+	public int Height(MapCellDto place)
+	{
+		var own = map.TriedItems.GetValueOrDefault((place.X, place.Y))?.Height is { } tried ? tried.Length > 0 ? MapSight.Height(tried) : (int?)null : place.Height;
+		return own ?? map.Heights.GetValueOrDefault(place.Type);
+	}
+
 	/// <summary>The number of the loan that stands on a place by itself; -1 when it has none, or names a picture there is not.</summary>
 	public async ValueTask<int> ItemAsync(MapCellDto place)
 	{

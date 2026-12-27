@@ -12223,7 +12223,7 @@
     <value>Забележителността е това, което стои в стаята, например хан или храм. Рисува се върху терена на стаята. Оставете полето празно, ако няма такава.</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>В него са и стандартните забележителности, отбелязани с „{0}“ или „{1}“. Набор плочки без изображение за някоя от тях използва най-близкото, което има. Ако няма и такова, стаята показва само терена си.</value>
+    <value>В него са и стандартните забележителности, отбелязани с „{0}“, „{1}“ или „{2}“. Набор плочки без изображение за някоя от тях използва най-близкото, което има. Ако няма и такова, стаята показва само терена си.</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>Задай забележителност на {0}: {1}</value>
@@ -12254,6 +12254,15 @@
   </data>
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>Дай на място {0} земята наоколо</value>
+  </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>Височината на земята на това място. Оставете празно за височината на терена. Път през хълм може да има височината на хълма.</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>Задаване на височината на земята на място {0} на {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>Даване на място {0} на височината на терена му</value>
   </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>Улици и пътеки</value>
@@ -12463,7 +12472,7 @@
     <value>Главна улица, Пазарна улица, Църковна улица, Мелничарска улица, Мостова улица, Кладенчова улица, Кожарска улица, Градинска улица</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>Специални сгради, по една от вид</value>
+    <value>Специални сгради</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>Магазини</value>
@@ -12584,5 +12593,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Запазване и създаване на още</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>Училище</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>Театър</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>Арена</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>Гробище</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>Лечител</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>Мелница</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>Лагер</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>Преден пост</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>Склад</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>Оръжейна</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>Трапезария</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>Салон</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>Класна стая</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>Болнична стая</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>Сцена</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>Контролна зала</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>Реактор</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>Въздушен шлюз</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>Болница</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>Полицейски участък</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>Пожарна</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>Офис</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>Ресторант</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>Нощен клуб</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>Музей</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>Фабрика</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>Складова база</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>Гараж</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>Гара</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>Летище</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>Космодрум</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>Лаборатория</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>Оранжерия</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>Бункер</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>Автоморга</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>Антена</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>Жилищен блок</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>Апартамент</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>Космически кораб</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>Вид град</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>Задава улиците, специалните сгради, магазините и домовете. След това можете да промените всяко от тях.</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>Търговски град</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>Земеделско село</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>Пристанище</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>Миньорски град</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>Гарнизонен град</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>Университетски град</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>Призрачно село</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>Съвременен град</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>Градски център</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>Промишлен район</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>Военна база</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>Експедиционен лагер</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>Селище в пустошта</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>Неонов квартал</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>Космическа колония</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>Добавяне на сграда</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>Изберете произволна забележителност или въведете своя. Добавете я два пъти, за да се построят две. Първите в списъка първи получават място.</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>В средата на площада</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>Какво има на главния площад, например фонтан, статуя или часовник. Оставете празно за открит площад.</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>Съвременни</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>фонтан</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>Премахване: {0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>Главна улица, Парков булевард, Гарова улица, Първа улица, Втора улица, Трета улица, Езерна улица, Градинска улица</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>Главна алея, Транзитен път, Сектор едно, Сектор две, Сектор три, Докова улица, Енергийна улица, Релейна улица</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>Централен площад</value>
   </data>
 </root>

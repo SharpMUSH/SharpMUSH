@@ -32,6 +32,12 @@ export function prism(corners) {
 	return new Float32Array(out);
 }
 
+/** The top of such a prism alone, on the ground. */
+export const lid = corners => new Float32Array(corners.flatMap(([ax, az], i) => {
+	const [bx, bz] = corners[(i + 1) % corners.length];
+	return [[0, 0], [bx, bz], [ax, az]].flatMap(([x, z]) => [x, 0, z, 0, 1, 0, 0, 0, 0, 0, 0]);
+}));
+
 /** How round the corners of a room or a graph's place are, as its shader draws them. */
 export const roundness = (w, d) => Math.min(0.1, 0.25 * Math.min(w, d));
 
@@ -104,9 +110,9 @@ export function instances(gl, of, data, before, more = 0) {
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
 	for (let group = 0; group < 3; group++) {
 		gl.enableVertexAttribArray(3 + group);
-		gl.vertexAttribPointer(3 + group, 4, gl.FLOAT, false, each * 4, group * 16);
 		gl.vertexAttribDivisor(3 + group, 1);
 	}
+	startAt(gl, each, 0);
 	for (let at = 0; at < more; at += 4) {
 		const place = 8 + at / 4;
 		gl.enableVertexAttribArray(place);
@@ -115,4 +121,30 @@ export function instances(gl, of, data, before, more = 0) {
 	}
 	gl.bindVertexArray(null);
 	return { array, buffer, count: of.count, many: data.length / each };
+}
+
+/** Has the copies in the bound buffer read from one of them on. */
+function startAt(gl, each, from) {
+	for (let group = 0; group < 3; group++) gl.vertexAttribPointer(3 + group, 4, gl.FLOAT, false, each * 4, from * each * 4 + group * 16);
+}
+
+/** Draws some of the copies `instances` made, with their array bound: `many` of them, from the one numbered `from`. */
+export function paintSome(gl, { buffer, count }, from, many) {
+	if (many === 0) return;
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	startAt(gl, 12, from);
+	gl.drawArraysInstanced(gl.TRIANGLES, 0, count, many);
+}
+
+/**
+ * Triangles that are drawn once, as `instances` that keep one buffer for them and one for the copy. `points` are where their corners are, three
+ * numbers for each.
+ */
+export function surface(gl, points, before) {
+	const data = new Float32Array(points.length / 3 * 11);
+	for (let i = 0; i < points.length; i += 3) data.set(points.slice(i, i + 3), i / 3 * 11);
+	const buffer = before?.corners ?? gl.createBuffer();
+	gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+	gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+	return { ...instances(gl, { buffer, count: points.length / 3 }, [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], before), corners: buffer };
 }

@@ -12223,7 +12223,7 @@
     <value>地标是房间里的事物，例如旅店或神庙。它绘制在房间的地形上。没有地标时请留空。</value>
   </data>
   <data name="NavMapRoomLandmarkStandard" xml:space="preserve">
-    <value>列表还包含标有“{0}”或“{1}”的标准地标。没有对应图片的图块集会使用最接近的图片。如果也没有接近的图片，房间只显示其地形。</value>
+    <value>列表还包含标有“{0}”、“{1}”或“{2}”的标准地标。没有对应图片的图块集会使用最接近的图片。如果也没有接近的图片，房间只显示其地形。</value>
   </data>
   <data name="NavMapPlanRoomLandmark" xml:space="preserve">
     <value>将 {0} 的地标设为 {1}</value>
@@ -12254,6 +12254,15 @@
   </data>
   <data name="NavMapPlanClearPlaceGround" xml:space="preserve">
     <value>让地点 {0} 使用周围的地面</value>
+  </data>
+  <data name="NavMapPlaceHeightNote" xml:space="preserve">
+    <value>此地点的地面高度。留空则使用其地形的高度。穿过山丘的道路可以与山丘同高。</value>
+  </data>
+  <data name="NavMapPlanPlaceHeight" xml:space="preserve">
+    <value>将地点 {0} 的地面高度设为 {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeight" xml:space="preserve">
+    <value>让地点 {0} 使用其地形的高度</value>
   </data>
   <data name="NavMapStreets" xml:space="preserve">
     <value>街道和小路</value>
@@ -12463,7 +12472,7 @@
     <value>大街, 市场街, 教堂巷, 磨坊巷, 桥街, 水井巷, 皮匠巷, 花园巷</value>
   </data>
   <data name="NavMapMakeSpecial" xml:space="preserve">
-    <value>特殊建筑，每种一座</value>
+    <value>特殊建筑</value>
   </data>
   <data name="NavMapMakeShops" xml:space="preserve">
     <value>商店</value>
@@ -12584,5 +12593,203 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>保留并再生成一个</value>
+  </data>
+  <data name="NavMapMadeschool" xml:space="preserve">
+    <value>学校</value>
+  </data>
+  <data name="NavMapMadetheatre" xml:space="preserve">
+    <value>剧院</value>
+  </data>
+  <data name="NavMapMadearena" xml:space="preserve">
+    <value>竞技场</value>
+  </data>
+  <data name="NavMapMadegraveyard" xml:space="preserve">
+    <value>墓地</value>
+  </data>
+  <data name="NavMapMadehealer" xml:space="preserve">
+    <value>治疗师</value>
+  </data>
+  <data name="NavMapMademill" xml:space="preserve">
+    <value>磨坊</value>
+  </data>
+  <data name="NavMapMadecamp" xml:space="preserve">
+    <value>营地</value>
+  </data>
+  <data name="NavMapMadeoutpost" xml:space="preserve">
+    <value>前哨站</value>
+  </data>
+  <data name="NavMapMadestorage" xml:space="preserve">
+    <value>储藏室</value>
+  </data>
+  <data name="NavMapMadearmoury" xml:space="preserve">
+    <value>军械库</value>
+  </data>
+  <data name="NavMapMadedining" xml:space="preserve">
+    <value>餐厅</value>
+  </data>
+  <data name="NavMapMadelounge" xml:space="preserve">
+    <value>休息室</value>
+  </data>
+  <data name="NavMapMadeclassroom" xml:space="preserve">
+    <value>教室</value>
+  </data>
+  <data name="NavMapMadeward" xml:space="preserve">
+    <value>病房</value>
+  </data>
+  <data name="NavMapMadestage" xml:space="preserve">
+    <value>舞台</value>
+  </data>
+  <data name="NavMapMadecontrol" xml:space="preserve">
+    <value>控制室</value>
+  </data>
+  <data name="NavMapMadereactor" xml:space="preserve">
+    <value>反应堆</value>
+  </data>
+  <data name="NavMapMadeairlock" xml:space="preserve">
+    <value>气闸</value>
+  </data>
+  <data name="NavMapMadehospital" xml:space="preserve">
+    <value>医院</value>
+  </data>
+  <data name="NavMapMadepolice" xml:space="preserve">
+    <value>警察局</value>
+  </data>
+  <data name="NavMapMadefire-station" xml:space="preserve">
+    <value>消防站</value>
+  </data>
+  <data name="NavMapMadeoffice" xml:space="preserve">
+    <value>办公室</value>
+  </data>
+  <data name="NavMapMaderestaurant" xml:space="preserve">
+    <value>饭店</value>
+  </data>
+  <data name="NavMapMadenightclub" xml:space="preserve">
+    <value>夜总会</value>
+  </data>
+  <data name="NavMapMademuseum" xml:space="preserve">
+    <value>博物馆</value>
+  </data>
+  <data name="NavMapMadefactory" xml:space="preserve">
+    <value>工厂</value>
+  </data>
+  <data name="NavMapMadewarehouse" xml:space="preserve">
+    <value>仓库</value>
+  </data>
+  <data name="NavMapMadegarage" xml:space="preserve">
+    <value>车库</value>
+  </data>
+  <data name="NavMapMadestation" xml:space="preserve">
+    <value>车站</value>
+  </data>
+  <data name="NavMapMadeairport" xml:space="preserve">
+    <value>机场</value>
+  </data>
+  <data name="NavMapMadespaceport" xml:space="preserve">
+    <value>太空港</value>
+  </data>
+  <data name="NavMapMadelaboratory" xml:space="preserve">
+    <value>实验室</value>
+  </data>
+  <data name="NavMapMadegreenhouse" xml:space="preserve">
+    <value>温室</value>
+  </data>
+  <data name="NavMapMadebunker" xml:space="preserve">
+    <value>地堡</value>
+  </data>
+  <data name="NavMapMadescrapyard" xml:space="preserve">
+    <value>废料场</value>
+  </data>
+  <data name="NavMapMadeantenna" xml:space="preserve">
+    <value>天线</value>
+  </data>
+  <data name="NavMapMadeapartments" xml:space="preserve">
+    <value>公寓楼</value>
+  </data>
+  <data name="NavMapMadeFlat" xml:space="preserve">
+    <value>公寓</value>
+  </data>
+  <data name="NavMapMadestarship" xml:space="preserve">
+    <value>星舰</value>
+  </data>
+  <data name="NavMapTownKind" xml:space="preserve">
+    <value>城镇类型</value>
+  </data>
+  <data name="NavMapTownKindHelp" xml:space="preserve">
+    <value>设定街道、特殊建筑、商店和住宅。之后可以逐项修改。</value>
+  </data>
+  <data name="NavMapTownKindmarket" xml:space="preserve">
+    <value>集镇</value>
+  </data>
+  <data name="NavMapTownKindfarming" xml:space="preserve">
+    <value>农庄</value>
+  </data>
+  <data name="NavMapTownKindport" xml:space="preserve">
+    <value>港口城镇</value>
+  </data>
+  <data name="NavMapTownKindmining" xml:space="preserve">
+    <value>矿镇</value>
+  </data>
+  <data name="NavMapTownKindgarrison" xml:space="preserve">
+    <value>驻军城镇</value>
+  </data>
+  <data name="NavMapTownKinduniversity" xml:space="preserve">
+    <value>大学城</value>
+  </data>
+  <data name="NavMapTownKindhaunted" xml:space="preserve">
+    <value>闹鬼村庄</value>
+  </data>
+  <data name="NavMapTownKindmodern" xml:space="preserve">
+    <value>现代城镇</value>
+  </data>
+  <data name="NavMapTownKinddowntown" xml:space="preserve">
+    <value>市中心</value>
+  </data>
+  <data name="NavMapTownKindindustry" xml:space="preserve">
+    <value>工业区</value>
+  </data>
+  <data name="NavMapTownKindmilitary" xml:space="preserve">
+    <value>军事基地</value>
+  </data>
+  <data name="NavMapTownKindcamp" xml:space="preserve">
+    <value>探险营地</value>
+  </data>
+  <data name="NavMapTownKindwasteland" xml:space="preserve">
+    <value>废土定居点</value>
+  </data>
+  <data name="NavMapTownKindneon" xml:space="preserve">
+    <value>霓虹街区</value>
+  </data>
+  <data name="NavMapTownKindcolony" xml:space="preserve">
+    <value>太空殖民地</value>
+  </data>
+  <data name="NavMapMakeSpecialAdd" xml:space="preserve">
+    <value>添加建筑</value>
+  </data>
+  <data name="NavMapMakeSpecialHelp" xml:space="preserve">
+    <value>选择任意地标，或输入自己的地标。添加两次就会建造两座。排在前面的先获得位置。</value>
+  </data>
+  <data name="NavMapMakeCentre" xml:space="preserve">
+    <value>广场中央</value>
+  </data>
+  <data name="NavMapMakeCentreHelp" xml:space="preserve">
+    <value>主广场上的东西，例如喷泉、雕像或时钟。留空则广场空旷。</value>
+  </data>
+  <data name="NavMapRoomTypeModern" xml:space="preserve">
+    <value>现代</value>
+  </data>
+  <data name="NavMapMakeCentreExample" xml:space="preserve">
+    <value>喷泉</value>
+  </data>
+  <data name="NavMapMakeSpecialRemove" xml:space="preserve">
+    <value>移除{0}</value>
+  </data>
+  <data name="NavMapMakeStreetsListModern" xml:space="preserve">
+    <value>主街，公园大道，车站路，第一街，第二街，第三街，湖滨路，花园路</value>
+  </data>
+  <data name="NavMapMakeStreetsListFuture" xml:space="preserve">
+    <value>中央大道，交通路，一号区，二号区，三号区，船坞街，能源路，中继路</value>
+  </data>
+  <data name="NavMapMadePlaza" xml:space="preserve">
+    <value>中央广场</value>
   </data>
 </root>

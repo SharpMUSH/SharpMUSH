@@ -20,10 +20,32 @@ public sealed class MapRoomsTool() : MapAreaTool(new(MapSpaces.Square, -TownSide
 	/// <summary>What was made last, for the form to say while it is in the plan.</summary>
 	public MadeCount? Made { get; private set; }
 
+	/// <summary>The street names of the kind of town chosen last.</summary>
+	private string _given = "";
+
+	/// <summary>A kind of town was chosen before, by the form or by the builder, so that opening the form again keeps the settings.</summary>
+	public bool Chosen => _given.Length > 0;
+
 	public RoomRecipe Recipe { get; set; } = new(Next());
+
+	/// <summary>The kind of town chosen last, one of <see cref="TownKinds"/>. Its settings may have been changed since.</summary>
+	public string Town { get; private set; } = TownKinds.All[0].Id;
 
 	/// <summary>The names of the streets, separated by commas, the first for the main street.</summary>
 	public string Streets { get; set; } = "";
+
+	/// <summary>What may stand in the middle of a square, the first that the tile set has a picture for.</summary>
+	private static readonly string[] Centres = ["fountain", "statue", "well", "monument", "clock", "idol"];
+
+	/// <summary>Uses the settings of a kind of town, and the seed there was.</summary>
+	/// <param name="streets">The names its streets get, unless the builder has typed their own.</param>
+	/// <param name="set">The tile set of the level; null for none.</param>
+	public void Choose(TownKind town, string streets, TileMapSummaryDto? set)
+	{
+		Town = town.Id;
+		if (Streets.Length == 0 || Streets == _given) Streets = _given = streets;
+		Recipe = town.Set(Recipe) with { Centre = Centres.FirstOrDefault(centre => set?.Grounds.Any(ground => ground.Types.Contains(centre)) is true) ?? "" };
+	}
 
 	/// <summary>Opens the form. Unless something made is still in the plan, the area is beside the rooms of the level, to the east.</summary>
 	public void Show(MapPlan plan, MapLayout drawn, int level)

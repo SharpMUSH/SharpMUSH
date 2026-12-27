@@ -34,7 +34,7 @@ public static class TownShapes
 /// <param name="Seed">The number that decides the details.</param>
 public sealed record RoomRecipe(int Seed)
 {
-	public const int MostShops = 12, MostFloors = 8;
+	public const int MostShops = 12, MostFloors = 8, MostSpecial = 24;
 
 	/// <summary>One of <see cref="RoomKinds"/>.</summary>
 	public string Kind { get; init; } = RoomKinds.Town;
@@ -42,7 +42,10 @@ public sealed record RoomRecipe(int Seed)
 	/// <summary>One of <see cref="TownShapes"/>.</summary>
 	public string Shape { get; init; } = TownShapes.Crossroads;
 
-	/// <summary>The special buildings of a town, one of each, from <see cref="RoomMaker.TownBuildings"/>. Those listed first get a place first.</summary>
+	/// <summary>
+	/// The special buildings of a town, at most <see cref="MostSpecial"/>. Those listed first get a place first, and a name that is listed twice is
+	/// built twice. <see cref="RoomMaker.TownBuildings"/> have places they prefer; any other landmark type may be used too.
+	/// </summary>
 	public IReadOnlyList<string> Buildings { get; init; } = ["hall", "inn", "temple", "smithy"];
 
 	/// <summary>The number of shops in a town.</summary>
@@ -50,6 +53,12 @@ public sealed record RoomRecipe(int Seed)
 
 	/// <summary>The share of the free space beside the streets that gets homes, in percent.</summary>
 	public int Homes { get; init; } = 30;
+
+	/// <summary>What people live in: the type of the rooms <see cref="Homes"/> makes.</summary>
+	public string Dwelling { get; init; } = "home";
+
+	/// <summary>What stands in the middle of the square, a landmark type such as <c>fountain</c>; empty for nothing.</summary>
+	public string Centre { get; init; } = "";
 
 	/// <summary>What a building is, from <see cref="RoomMaker.BuildingTypes"/>.</summary>
 	public string Building { get; init; } = "inn";
@@ -91,7 +100,7 @@ public enum MadeRoomPart
 /// <summary>A room of a made town or building.</summary>
 /// <param name="X">The cell of its southwest corner.</param>
 /// <param name="Y">The cell of its southwest corner.</param>
-/// <param name="Type">What it is, a name from <see cref="StandardTypes"/>.</param>
+/// <param name="Type">What it is: a name from <see cref="StandardTypes"/>, or a landmark type of the builder's own.</param>
 public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string Type)
 {
 	/// <summary>How many cells wide it is.</summary>
@@ -99,6 +108,9 @@ public sealed record MadeRoom(int X, int Y, int Level, MadeRoomPart Part, string
 
 	/// <summary>How many cells high it is on the map.</summary>
 	public int Height { get; init; } = 1;
+
+	/// <summary>What stands in it, for the square of a town; null for nothing, and for any other room.</summary>
+	public string? Landmark { get; init; }
 
 	/// <summary>Which street a street room is part of, from 0 for the main street.</summary>
 	public int Street { get; init; }

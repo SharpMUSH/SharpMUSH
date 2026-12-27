@@ -31,6 +31,14 @@ public static class MapEffects
 		return new([lattice.Ax, lattice.Ay, lattice.Bx, lattice.By], laid.Effects);
 	}
 
+	/// <summary>The light of the grounds of <paramref name="set"/> at <paramref name="places"/>.</summary>
+	public static IEnumerable<(TileGlowSpec Glow, int X, int Y)> Lights(TileSet set, TileLattice lattice, IEnumerable<EffectPlace> places) =>
+		places.Where(place => place.Code >= 0 && place.Code < set.Spec.Grounds.Count && set.Spec.Grounds[place.Code].Light is not null).Select(place =>
+		{
+			var (x, y) = lattice.Centre(place.X, place.Y);
+			return (set.Spec.Grounds[place.Code].Light!, x, y);
+		});
+
 	/// <summary>A name for what the effects say, whatever land they are over.</summary>
 	public static string Stamp(IEnumerable<MapEffectSpec> effects) =>
 		Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', effects.Select(effect => $"{effect.Write()} {(effect.Kind.Package is null ? "" : MapEffectKindJson.Write(effect.Kind, pictures: true).ToJsonString())}")))))[..16];
@@ -80,12 +88,7 @@ public static class MapEffects
 		/// <summary>The light the set gives off by itself: from its grounds, and from the flames of what stands on them.</summary>
 		public void Shine(TileLattice lattice, IEnumerable<(TileGlowSpec Glow, int X, int Y)> flames)
 		{
-			var grounds = places.Where(place => place.Code >= 0 && place.Code < set.Spec.Grounds.Count && set.Spec.Grounds[place.Code].Light is not null).Select(place =>
-			{
-				var (x, y) = lattice.Centre(place.X, place.Y);
-				return (Glow: set.Spec.Grounds[place.Code].Light!, X: x, Y: y);
-			});
-			foreach (var alike in grounds.Concat(flames).Where(light => light.Glow.Strength > 0).Take(Math.Max(0, MostLights - _lights)).GroupBy(light => light.Glow))
+			foreach (var alike in Lights(set, lattice, places).Concat(flames).Where(light => light.Glow.Strength > 0).Take(Math.Max(0, MostLights - _lights)).GroupBy(light => light.Glow))
 			{
 				var glow = new Dictionary<string, MapSetting>
 				{

@@ -14,12 +14,12 @@ public static class MapSightPreview
 	{
 		var kinds = map.Legend.Where(entry => !entry.Inherited)
 			.ToDictionary(entry => entry.Type, entry => new MapSightPlace(MapSight.Kind(entry.Sight), entry.Height ?? 0), StringComparer.OrdinalIgnoreCase);
-		var types = cells.Cells.GroupBy(cell => (cell.X, cell.Y)).ToDictionary(group => group.Key, group => group.First().Type);
+		var places = cells.Cells.GroupBy(cell => (cell.X, cell.Y)).ToDictionary(group => group.Key, group => group.First());
 		var walls = cells.Walls.Where(wall => wall.Kind is MapWallKinds.Wall or MapWallKinds.Lock)
 			.GroupBy(wall => MapSides.Owner(space, wall.X, wall.Y, wall.Side)).ToDictionary(group => group.Key, group => group.First().Kind);
 		var panes = cells.Panes.GroupBy(pane => (pane.X, pane.Y, pane.Side)).ToDictionary(group => group.Key, group => group.First().Sight);
 		return new MapSight(space,
-			(atX, atY) => types.TryGetValue((atX, atY), out var type) ? kinds.GetValueOrDefault(type) : default,
+			(atX, atY) => places.TryGetValue((atX, atY), out var place) && kinds.GetValueOrDefault(place.Type) is var kind ? kind with { Height = place.Height ?? kind.Height } : default,
 			(atX, atY, dx, dy) =>
 			{
 				var owner = MapSides.Owner(space, atX, atY, MapSides.Toward(space, dx, dy));

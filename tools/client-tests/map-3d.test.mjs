@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pictureColour } from '../../SharpMUSH.Plugins.Map3D/js/colours.js';
-import { STEP, covered, dot, framed, fullGap, ghost, leaves, levelHeight, nearest, past, placeAt, placeCentre, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { STEP, byPlace, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, solid, uncovered } from '../../SharpMUSH.Plugins.Map3D/js/geometry.js';
+import { groundAt, slopesOver } from '../../SharpMUSH.Plugins.Map3D/js/slopes.js';
 import { open } from '../../SharpMUSH.Plugins.Map3D/js/map3d.js';
 
 // The arithmetic of the World map's 3D view (SharpMUSH.Plugins.Map3D/js).
@@ -60,6 +61,21 @@ test('the other levels are whole until they are made transparent, and never quit
     assert.equal(seen(0), 1);
     assert.ok(seen(0.5) < 0.6);
     assert.ok(seen(1) > 0 && seen(1) < 0.1);
+});
+
+test('ground is drawn as high over the lowest as its height says, and level ground stays level', () => {
+    const hills = relief([0, 2, 5, 2, 0], headroom(1, 0, 0));
+    assert.deepEqual([hills.lowest, hills.lifts.length], [0, 3]);
+    hills.lifts.forEach((lift, i) => near(lift, [5, 2, 0][i] * hills.rise));
+    assert.deepEqual(relief([7, 9], 3).lifts, relief([-1, 1], 3).lifts, 'only the differences are drawn');
+    for (const level of [[], [4], [4, 4]]) assert.deepEqual([relief(level, 3).rise, relief(level, 3).lifts], [0, [0]]);
+});
+
+test('the highest ground of a level stays under the level above it, however high it is and however far they are spread', () => {
+    const gap = fullGap(3, 12);
+    for (let spread = 0; spread <= 1; spread += 0.05)
+        assert.ok(relief([0, 1000], headroom(3, spread, gap)).lifts[0] < levelHeight(1, spread, gap), `spread ${spread}`);
+    assert.ok(relief([0, 1000], headroom(1, 0, 0)).lifts[0] <= 3 + 1e-9, 'one level has no other over it, but a mountain still fits in the view');
 });
 
 test('a way out of a room begins where the room ends, whichever side it leaves by', () => {
@@ -126,6 +142,16 @@ test('a wide map and a tall tower on its far side are both within the view, clos
     assert.ok(Math.min(...x) > sides[0] - 0.01 && Math.max(...x) < sides[1] + 0.01, `across: ${x}`);
     assert.ok(Math.min(...y) > sides[2] - 0.01 && Math.max(...y) < sides[3] + 0.01, `upward: ${y}`);
     assert.ok(Math.max(...x) - Math.min(...x) > 1.8 || Math.max(...y) - Math.min(...y) > 1.65, 'it is no further away than it must be');
+});
+
+test('a wall over several places is cut where one place ends and the next begins', () => {
+    const cut = part => byPlace(part, 0.5).map(piece => piece.map(number => Math.round(number * 1000) / 1000));
+    assert.deepEqual(cut([0, 0.75, 2, 0.25]), [[0, 0.75, 1, 0.25], [1, 0.75, 1, 0.25]]);
+    assert.deepEqual(cut([0.25, 0.25, 0.5, 1]), [[0.25, 0.25, 0.5, 0.25], [0.25, 0.5, 0.5, 0.75]], 'a wall is as far south of its place as it is high');
+    for (const part of [[-1.25, -2.5, 3, 0.25], [0.375, 1, 0.25, 4]]) for (const [x, z, w, d] of byPlace(part, 0.5)) {
+        const corners = [0.01, 0.99].flatMap(a => [0.01, 0.99].map(b => placeAt('square', x + a * w, z - 0.5 + b * d).join()));
+        assert.equal(new Set(corners).size, 1);
+    }
 });
 
 test('a browser without WebGL gets no drawing', () => {
@@ -248,6 +274,70 @@ test('the light of a lamp fades over a building from one of its pieces to the ne
     }
 });
 
+test('each part of a building says which thing it is from, whose ground it stands on', () => {
+    const inn = { left: 100, top: 0, width: 96, height: 120, frames: 1, roof: { eaves: 48, deep: 64, side: [103, 72, 29], inset: 3, whole: true, chimney: null } };
+    const { parts } = solid([BARREL, inn], [0, 0, 0, 64, 4, 1, 0, 0, 0, 4, 1, 0, 200, 0, 4], []);
+
+    assert.deepEqual([...new Set(parts.map(part => part.thing))], [1, 2]);
+    assert.ok(parts.every(part => part.thing === (part.x < 100 ? 1 : 2)));
+});
+
 test('what is not a building has no solid parts', () => {
     assert.deepEqual(solid([BARREL], [0, 0, 0, 64, 4], []), { parts: [], chimneys: [] });
+});
+
+/** The height of the ground of a place at a point, with the numbers of the slopes on the map and how high each place is. */
+const ground = (kind, numbers, lift) => {
+    const over = slopesOver(kind, numbers);
+    return (place, x, z) => over.has(place.join()) ? groundAt(over.get(place.join()), place, lift, x, z) : lift(...place);
+};
+
+test('a road climbs from the low place to the edge of the high one, and the ground beside it is level again further out', () => {
+    for (const [kind, reach] of [['square', 0.5], ['hex', 0.43], ['pointy-hex', 0.43]]) {
+        const at = ground(kind, [0, 0, 0, 1, -1, 2, 150, 0], (x, y) => y > 0 ? 4 : 0);
+        const [[x, z], [ex, ez]] = [placeCentre(kind, 0, 0), placeCentre(kind, 0, 1)], [dx, dz] = [ex - x, ez - z];
+        const on = (place, along, across = 0) => at(place, x + dx * along - dz * across, z + dz * along + dx * across);
+        near(on([0, 0], -0.5), 0);
+        near(on([0, 0], 0), 2);
+        near(on([0, 0], 0, 0.14), 2);
+        near(on([0, 0], 0.5), 4);
+        near(on([0, 1], 0.5), 4);
+        near(on([0, 1], 1), 4);
+        near(on([0, 0], 0, reach + 0.001), 0);
+        assert.ok(on([0, 0], 0, 0.3) > 0 && on([0, 0], 0, 0.3) < 2, 'the bank is between the road and the low ground');
+    }
+});
+
+test('ground beside a climbing road has no step but at a cliff, which is lower the nearer it is to the road', () => {
+    const cases = [
+        ['square', [0, 0, 0, 1, -3, 4, 150, 0], y => y > 0 ? 4 : 0],
+        ['square', [0, 0, 1, 1, 0, 2, 150, 0], y => y > 0 ? 4 : 0],
+        ['hex', [0, 0, 0, 1, -3, 4, 150, 0], y => y > 0 ? 4 : 0],
+        // Two lanes of a road that go up together.
+        ['hex', [0, 0, 0, 1, 0, 2, 150, 2, 1, 0, 0, 1, 0, 2, 150, 3, 1, 0, 1, 1, 0, 2, 150, 1], y => y > 0 ? 4 : 0],
+        ['pointy-hex', [0, 0, 0, 1, 0, 2, 150, 2, 1, 0, 0, 1, 0, 2, 150, 3, 1, 0, 1, 1, 0, 2, 150, 1], y => y > 0 ? 4 : 0],
+    ];
+    for (const [kind, numbers, tall] of cases) {
+        const lift = (_, y) => tall(y), at = ground(kind, numbers, lift);
+        for (let x = -1.5; x < 2.5; x += 0.0131) for (let z = -2; z < 3; z += 0.0127) {
+            const place = placeAt(kind, x, z), here = at(place, x, z);
+            assert.ok(here > -1e-3 && here < 4 + 1e-3, `${kind} is ${here} high at ${x},${z}`);
+            for (const [ox, oz] of [[x + 0.01, z], [x, z + 0.01]]) {
+                const other = placeAt(kind, ox, oz), there = at(other, ox, oz);
+                if (lift(...other) === lift(...place)) assert.ok(Math.abs(there - here) < 0.35, `${kind} goes from ${here} to ${there} at ${x},${z}`);
+                else assert.ok((there - here) * Math.sign(lift(...other) - lift(...place)) > -0.35, `the high side of the cliff is the higher at ${x},${z}`);
+            }
+        }
+    }
+});
+
+test('a slanting road moves the ground beside it, and not that of places past its ends', () => {
+    for (const [start, high] of [[-1, (x, y) => x === 1 && y === 1], [0, (x, y) => x === 0 && y === -1 || x > 0 && y > 0]]) {
+        const lift = (x, y) => high(x, y) ? 2 : 0, at = ground('square', [0, 0, 1, 1, start, 2, 150, 0], lift);
+        for (const place of start < 0 ? [[2, 1], [1, 2]] : [[2, 1], [1, 2], [0, -1], [-1, 0]]) {
+            const [cx, cz] = placeCentre('square', ...place);
+            for (const dx of [-0.49, 0, 0.49]) for (const dz of [-0.49, 0, 0.49])
+                if (Math.hypot(cx + dx - 1, cz + dz + 1) > 0.05) near(at(place, cx + dx, cz + dz), lift(...place));
+        }
+    }
 });
