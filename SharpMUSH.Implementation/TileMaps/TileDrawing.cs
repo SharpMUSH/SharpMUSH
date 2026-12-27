@@ -290,7 +290,7 @@ public abstract partial class TileDrawing
 		}
 
 		End(kinds, shares);
-		if (_parts.Length > 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
+		if (_parts.Length > 0 && kinds[0] >= 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
 		return (fu, fv);
 	}
 

@@ -1873,6 +1873,7 @@
     private async Task CloseDetailsAsync()
     {
         (_details, _selected, _place) = (false, null, null);
+        FreshenPictures();
         ForgetRoute();
         // The button that had focus is gone.
         await _stage.FocusAsync(preventScroll: true);
@@ -2166,6 +2167,7 @@
             var chosen = _selected;
             await LoadMapAsync();
             _selected = chosen;
+            FreshenPictures();
             if (chosen is not null) await LoadRouteAsync(chosen);
             _walkError = error;
         }
@@ -2198,6 +2200,7 @@
             await LoadMapAsync();
             // A refusal is read where it was asked for; once there, the map opens on where they now stand.
             if (error is not null) (_selected, _place) = (selected, place);
+            FreshenPictures();
             _walkError = error;
         }
         finally

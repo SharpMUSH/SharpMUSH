@@ -370,6 +370,20 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task AMarkInAnImageStandsOnTheFloorOfTheBuildingTheViewerIsIn()
+	{
+		var scene = await TownAsync(inKitchen: true);
+		async Task<int> HouseAsync(string? mark)
+		{
+			var picture = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, new((3 * TileRoomsSpec.Spacing, 2 * TileRoomsSpec.Spacing, 0), 32, 32) { Mark = mark })).Expect<string>())).Expect<TilePicture>();
+			return Enumerable.Range(0, picture.Width * picture.Height).Count(at => At(picture, at % picture.Width, at / picture.Width) is var (red, green, blue, _) && Math.Abs(red - 0xA0) < 24 && Math.Abs(green - 0x40) < 24 && Math.Abs(blue - 0x30) < 24);
+		}
+
+		await Assert.That(await HouseAsync(null)).IsEqualTo(0);
+		await Assert.That(await HouseAsync("small-land/land/house")).IsGreaterThan(50);
+	}
+
+	[Test]
 	[Arguments("inside: den", "inside: attic")]
 	[Arguments("inside: den", "inside: land")]
 	public async Task ABuildingKeepsItsRoofWhenNoSetDrawsItsRooms(string good, string bad)

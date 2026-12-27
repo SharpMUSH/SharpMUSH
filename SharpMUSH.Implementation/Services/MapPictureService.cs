@@ -266,17 +266,20 @@ public sealed partial class MapPictureService(
 	public async Task<Found<MapEffectsDto>> TryEffectsAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapEffectsRequest tried, CancellationToken ct)
 	{
 		var window = new MapWindow(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top);
-		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms, Spacing: tried.Spacing), tried.Level, tried.Reality, ct) is not ({ Tried: true } map, var found)
+		if (await TiledAsync(reader, viewer, number, new(tried.Tiles, tried.Seed, tried.Effects, Items: MapItemSpot.Read(tried.Items), Pictures: tried.Pictures, Types: tried.Types, Ground: Ground(tried.Ground, tried.Level), Rooms: tried.Rooms, Spacing: tried.Spacing), tried.Level, tried.Reality, ct) is not { Map: { Tried: true } map, Set: var found } tiled
 			|| Fitted(found, map.Space.Kind, window, tried.Detail, 0) is not var (set, lattice, box)) return new NotFound();
 		var given = new Given();
 		var lending = new MapLending(map, set, tiles, ct);
 		var (land, places, _) = await LandAsync(map, set, lattice, lending, viewer, window.Level, Area.Of(box), null, ct);
 		var composed = lending.Set;
+		var rooms = land is null || tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, window.Level, Area.Of(box), ct);
 		for (var y = box.Top; land is not null && y <= box.Bottom; y++)
 		{
 			for (var x = box.Left; x <= box.Right; x++)
 			{
-				if (Part(land, set, composed, lattice, Area.Of((x, y, x, y))) is var (with, grid)) given.Add(new(with, lattice, grid, map.Seed, x, y, false, null));
+				var area = Area.Of((x, y, x, y));
+				if (Part(land, set, composed, lattice, area) is var (with, grid)) given.Add(new(with, lattice, grid, map.Seed, x, y, false, null));
+				if (rooms?.At(area) is var (furnished, floor)) given.Add(new(furnished, lattice, floor, map.Seed, x, y, false, null));
 			}
 		}
 
@@ -414,11 +417,12 @@ public sealed partial class MapPictureService(
 		public (TileSet Set, TileGrid Grid)? At(Area area) => Part(Land, Plain, Set, Lattice, area);
 	}
 
-	private async Task<FurnishedRooms?> FurnishedAsync(TiledInside inside, TileSet over, TileLattice lattice, AnySharpObject viewer, int level, Area area, CancellationToken ct)
+	private async Task<FurnishedRooms?> FurnishedAsync(TiledInside inside, TileSet over, TileLattice lattice, AnySharpObject viewer, int level, Area area, CancellationToken ct,
+		Func<MapCellDto, ValueTask<MapCellDto?>>? change = null)
 	{
 		var set = inside.Set.At(over.Side);
 		var lending = new MapLending(inside.Map, set, tiles, ct);
-		var (land, _, _) = await LandAsync(inside.Map, set, lattice, lending, viewer, level, area, null, ct);
+		var (land, _, _) = await LandAsync(inside.Map, set, lattice, lending, viewer, level, area, null, ct, change);
 		return land is null ? null : new(set, lending.Set, land, lattice, inside.Page, over.Smooth ? [] : [new(inside.Page, set), .. lending.Pages.Where(page => page.Key != inside.Page)]);
 	}
 

@@ -216,6 +216,15 @@ test('a chimney stands upright on the ridge, and its smoke leaves its top', () =
     assert.ok(parts.filter(part => part.side === 'roof' && part.x === 32 && part.z <= -32).every(part => part.left < 500), 'the roof under it is that of the ridge beside it');
 });
 
+test('each part of a building moves with the picture it is taken from', () => {
+    const chimney = { ...cut(500, { chimney: [[10, 0, 17, 40]] }), height: 98, frames: 2 }, front = { ...cut(0), frames: 4 };
+    const { parts } = solid([front, ...HOUSE.slice(1), chimney], house.with(4 * 5, 4), OVER);
+
+    assert.ok(parts.filter(part => part.side === 'roof' && part.x === 32 && part.left < 500).every(part => part.frames === 1 && part.each === 80), 'the roof under the chimney is that of the ridge');
+    assert.ok(parts.filter(part => part.side === 'south' && part.left === 0).every(part => part.frames === 4));
+    assert.ok(parts.filter(part => part.side === 'west' && part.left < 500).every(part => part.frames === 1), 'the plain wall stands still');
+});
+
 test('a building of one picture has a roof with a ridge along its middle, and a clean roof under its chimney', () => {
     const inn = { left: 100, top: 0, width: 96, height: 120, frames: 1, roof: { eaves: 48, deep: 64, side: [103, 72, 29], inset: 3, whole: true, chimney: [[40, 0, 16, 40]] } };
     const { parts } = solid([inn], [0, 0, 0, 0, 4], []), roof = parts.filter(part => part.side === 'roof' && part.top > 0);

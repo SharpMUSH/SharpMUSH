@@ -27,9 +27,9 @@ public sealed partial class RoomPlan
 	/// <summary>The places of the buildings, the walls among them.</summary>
 	private readonly HashSet<(int X, int Y)> _covered = [];
 
-	/// <summary>Whether a room is part of a building here: its terrain is one of those indoors, and it has no picture of its own.</summary>
+	/// <summary>Whether a room is part of a building here: its terrain is one of those indoors, and neither it nor its types have a picture chosen for them.</summary>
 	private bool IsWithin(MapRoomDto room) => _spec.Building.Count > 0 && room.Tile is null
-		&& StandardTypes.Of(room.Environment ?? "")?.Group == StandardTypeGroup.Indoors && !_legend.ContainsKey(room.Environment!);
+		&& StandardTypes.Of(room.Environment ?? "")?.Group == StandardTypeGroup.Indoors && !_legend.ContainsKey(room.Environment!) && !_legend.ContainsKey(room.Landmark ?? "");
 
 	/// <summary>Whether a place is in one of the rooms the plan is only of, or in the wall around it.</summary>
 	private bool IsWithin(int x, int y)

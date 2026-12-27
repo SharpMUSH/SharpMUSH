@@ -337,7 +337,7 @@ class Map3D {
 			left: (x + (middle - wide / 2) * across) / UNIT, right: (x + (middle + wide / 2) * across) / UNIT, z: (y + z * down) / UNIT, at: [(x + at[0] * across) / UNIT, (y + at[1] * down) / UNIT, at[2] * down / UNIT],
 		})));
 		return Object.entries(SIDES).map(([side, ways]) => ({
-			...ways, made: null, parts: parts.filter(part => part.side === side).flatMap(part => [
+			...ways, made: null, moves: parts.some(part => part.side === side && part.frames > 1), parts: parts.filter(part => part.side === side).flatMap(part => [
 				(x + part.x * across) / UNIT, part.up * down / UNIT, (y + part.z * down) / UNIT, 8 * part.phase,
 				part.w * across / UNIT, part.h * down / UNIT, part.frames, part.each, part.left, part.top, part.width, part.height,
 				...(part.cut ?? [0, 0]).map(high => high * down / UNIT), part.tilt * down / UNIT, 0, ...part.lamps]),
@@ -1255,7 +1255,7 @@ class Map3D {
 				dyer.dye(tiles.air.cloth, tiles.air.sheet, { fade });
 			}
 			const { standing } = tiles;
-			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1);
+			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1) || tiles.solid.some(side => side.moves);
 			if (moves) next = Math.min(next, shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS);
 			if (!standing || standing.stamp === colours) continue;
 			standing.stamp = colours;

@@ -1,5 +1,7 @@
+using System.Globalization;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.TileMaps;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
@@ -794,6 +796,47 @@ public class RoomPlanTests
 		await Assert.That((house.Roof!.Eaves, house.Roof.Deep, house.Roof.Inset, house.Slices)).IsEqualTo((16, 20, 1, null));
 		await Assert.That(house.Roof.Side).IsEquivalentTo([house.Left + 1, house.Top + 24, 15]);
 		await Assert.That(house.Roof.Chimney!.Single()).IsEquivalentTo([6, 0, 4, 14]);
+	}
+
+	[Test]
+	[Arguments(0.01, 0, 16)]
+	[Arguments(1, 16, 48)]
+	public async Task APictureOfABuildingWhoseWallsHaveNoSizeIsDrawnFlat(double roof, int inset, int width)
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/house.png,", $"t/house.png, roof: {roof.ToString(CultureInfo.InvariantCulture)},"), [.. TileMapFixture.TownPictures,
+			("t/house.png", TileMapFixture.Png(width, 40, (_, _) => TileMapFixture.House, (x, y) => (byte)(y >= 24 && x < inset ? 0 : 255)))]);
+
+		await Assert.That(set.Sheet.Cuts.Any(cut => cut.Roof is not null)).IsFalse();
+	}
+
+	[Test]
+	public async Task ABuildingBorrowedAtHalfItsSizeHasWallsHalfAsHigh()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/house.png,", "t/house.png, roof: 1,"), [.. TileMapFixture.TownPictures,
+			("t/house.png", TileMapFixture.Png(16, 40, (_, _) => TileMapFixture.House))]);
+
+		var half = set.With([set.Lend(new("small-land/land", "house"), set, 1, 0.5, item: true).Expect<TileLoan>()]);
+
+		await Assert.That(half.Sheet.Cuts.Where(cut => cut.Roof is not null).Select(cut => cut.Roof!.Eaves).ToArray()).IsEquivalentTo([16, 8]);
+	}
+
+	[Test]
+	public async Task APieceOfABuildingIsOneTileWide()
+	{
+		var problem = (await TileMapFixture.ResultAsync(TileMapFixture.TownSet(), [.. TileMapFixture.TownPictures, ("t/front.png", TileMapFixture.Png(128, 20, (_, _) => TileMapFixture.Front))])).Expect<Error<string>>();
+
+		await Assert.That(problem.Value).Contains("t/front.png: each picture of a piece of a building is 16 pixels wide, as a tile is.");
+	}
+
+	[Test]
+	public async Task ARoomWithAPictureChosenForItsLandmarkIsNoBuilding()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside")], (0, 1));
+		var inn = map with { Rooms = [.. map.Rooms.Select(room => room.Environment is null ? room : room with { Landmark = "inn" })] };
+		var set = await TownAsync();
+
+		await Assert.That(Plan(set, inn).Buildings.Count).IsEqualTo(1);
+		await Assert.That(new RoomPlan(inn, 0, set, "small-land/land", new Dictionary<string, string> { ["inn"] = "small-land/land/house" }, 0).Buildings).IsEmpty();
 	}
 
 	[Test]
