@@ -836,9 +836,20 @@ public sealed partial class RoomPlan
 
 	/// <summary>
 	/// The land at a place no street crosses: that of the room it is nearest to. Between two, built ground comes before
-	/// open land, and open lands meet along a ragged line. A floor above the ground has only the land of its rooms.
+	/// open land, and open lands meet along a ragged line. A floor above the ground has only the land of its rooms. A town with a wall
+	/// has ground out to its wall everywhere.
 	/// </summary>
 	private string? Outside(int x, int y)
+	{
+		var land = Unwalled(x, y);
+		return _ringed.Contains((x, y)) && IsAir(land) && !Near(x, y).Any(room => room.Land == land) ? _built : land;
+
+		// The sky around islands, the sea, and what is around a floor above the ground: a wall cannot stand there.
+		bool IsAir(string? type) => type is null || _waters.Contains(_spec.Around[0]) && _spec.Around.Contains(type);
+	}
+
+	/// <summary>The land at a place no street crosses, on a map with no town walls.</summary>
+	private string? Unwalled(int x, int y)
 	{
 		var near = Near(x, y).ToList();
 		if (near.Count > 0)

@@ -247,7 +247,7 @@ On a map of rooms, set `` ENVIRONMENT `` to `gatehouse` on the room at the edge 
 
 Output: `East Gate/ENVIRONMENT - Set.`
 
-The town then has a wall around it, with a gate at that room and wherever another street leaves the town. Several rooms may be gates. Without one, a town has no wall. A gate between other rooms of the town, such as the one at a corner, gets a short street out through the wall when no exit leads out of it.
+The town then has a wall around it, with a gate at that room. Every room that can be reached from the town without going through a gate is inside the wall, and the rooms past the gate are outside. So put a gate on each street that leaves the town, also when the street goes on to another town. Each town with a gate has its own wall, and a town without one has none. A gate between other rooms of the town, such as the one at a corner, gets a short street out through the wall when no exit leads out of it.
 
 In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
 
@@ -354,7 +354,7 @@ The inside is drawn with another set, which the outdoor set names. When that set
 
 ## Scale
 
-The scale of a set is how much ground one place covers. The Map tab shows it under the set's name, and its Scale buttons list the sets of one scale. The list of pictures can be narrowed by scale too.
+The scale of a set is how much ground one place covers. The Map tab shows it under the set's name, and its Scale buttons list the sets of one scale. The list of pictures can be narrowed by scale too, and so can the tile maps under Admin, Packages, Browse.
 
 - `Galactic`: a star system in one place
 - `Planetary`: a country in one place
@@ -945,7 +945,7 @@ The World map's 3D view draws the same tile pictures. High ground is raised, wit
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.
 
-In a tile set with solid buildings, turn the 3D map and you see their sides and backs. In the other sets, buildings turn with you, as trees, people and signs always do.
+In a tile set with solid buildings, turn the 3D map and you see their sides and backs. In the other sets, buildings turn with you, as trees, people and signs always do. Town walls are solid in every set.
 
 There is nothing to set on the map. The buttons are each viewer's own.
 

@@ -96,3 +96,45 @@ test('eaves far above a wider foot are not joined to it', () => {
 
     assert.deepEqual(reach(made, 1), [0, 5]);
 });
+
+test('a wall that comes to the front stands on the ground, though its picture shows only its top', () => {
+    // A wall 8 high that runs from the front to 16 back. Its rows are 8 to 24 from the bottom.
+    const wall = { ...parts, surfaces: [4, 6, 8, 24, 0, 16], ends: [4, 6, 16, 0], side: [200, 0, 16], tall: 8 };
+    const made = triangles(block(wall, { ...PICTURE, height: 24 }, true));
+
+    assert.deepEqual(reach(made, 1), [0, 8]);
+    alike(sum(made, 'side'), 2 * 16 * 8, 'both sides, down to the ground');
+    assert.equal(reach(triangles(block(wall, { ...PICTURE, height: 24 })), 1)[0], 8, 'the picture of another thing says how high over the ground it is');
+});
+
+test('an archway in a wall stays open', () => {
+    // A wall 8 high and 6 deep, and in its middle columns only what is over 5.
+    const made = triangles(block({ ...parts, surfaces: [0, 5, 0, 8, 0, 0, 5, 4, 5, 8, 0, 0, 9, 5, 0, 8, 0, 0, 0, 14, 8, 14, 0, 6], ends: [0, 14, 6, 0], tall: 8 }, PICTURE, true));
+
+    alike(sum(made, 'front'), 2 * (14 * 8 - 4 * 5), 'front and back');
+});
+
+test('the back of a slanting wall is drawn like a back all along, and not as many small ends', () => {
+    // Each column is two further back than the one before it.
+    const columns = Array.from({ length: 14 }, (_, x) => 2 * x);
+    const wall = { ...parts, surfaces: columns.flatMap((far, x) => [x, 1, far, far + 8, far, far, x, 1, far + 8, far + 14, far, far + 6]), ends: columns.flatMap((far, x) => [x, 1, far + 6, 0]), side: [200, 0, 32], tall: 8 };
+    const made = triangles(block(wall, { ...PICTURE, height: 48 }, true));
+    const steps = made.filter(one => one.side > 0 && one.corners.every(([x]) => x > -7 && x < 7) && Math.min(...one.corners.map(([, , far]) => far)) >= 6);
+
+    const ofBack = steps.filter(one => one.part[0] === 210);
+    alike(sum(ofBack, 'side'), 13 * 2 * 8, 'the steps at the back');
+});
+
+test('the roof of a joined house slopes down behind its ridge, and behind a chimney like beside it', () => {
+    // A wall 8 high at 0, a roof up to 14 at 8, and a last row at 16 that is 8 high again. Columns 5 to 7 have a chimney that goes up to 20 from 8 to 12 and hides the rest.
+    const roof = x => [x, 1, 0, 8, 0, 0, x, 1, 8, 22, 0, 8], open = x => [...roof(x), x, 1, 24, 25, 16, 16], stack = x => [...roof(x), x, 1, 22, 28, 8, 8, x, 1, 28, 32, 8, 12];
+    const surfaces = Array.from({ length: 14 }, (_, x) => x >= 5 && x < 8 ? stack(x) : open(x)).flat();
+    const made = triangles(block({ ...parts, surfaces, ends: [0, 14, 16, 0], side: [200, 0, 16], tall: 20 }, { ...PICTURE, height: 32 }, true));
+    const over = (x, far) => Math.max(...made.filter(one => one.above > 0 && one.corners.some(([at]) => at <= x) && one.corners.some(([at]) => at >= x)).flatMap(({ corners }) => {
+        const lines = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => [corners[a], corners[b]]).filter(([a, b]) => a[2] !== b[2] && Math.min(a[2], b[2]) <= far && Math.max(a[2], b[2]) >= far);
+        return lines.map(([a, b]) => a[1] + (b[1] - a[1]) * (far - a[2]) / (b[2] - a[2]));
+    }));
+
+    alike(over(-4.5, 12), 11, 'halfway down the other side');
+    alike(over(-0.5, 14), 9.5, 'behind the chimney');
+});

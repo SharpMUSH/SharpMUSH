@@ -29,8 +29,11 @@ Two version numbers matter:
   every building. Alleys and avenues in Walled City are cobbled where they cross the town's paving, and the farm fields of the
   Overworld set lie flat in the 2.5D and 3D views. Dungeon and Oak and Thatch Rooms have stairs up and stairs down to paint.
   Station and Cavern draw more types of room, such as a kitchen or a library on a station.
+- Town walls are solid in the 2.5D and 3D views, with their towers and gates and the joined houses of Walled City. Turn the
+  map and you see their sides and backs.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
-  map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
+  map lists tile sets and pictures by it, and the package library lists tile map packages by it. `scale:` is required in a
+  tile map package. See `help world tile scale`.
 - A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens
   the inner map. See `help world tile inner maps`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
@@ -212,8 +215,9 @@ Two version numbers matter:
 - Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road
   crosses it. `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the
   type `gatehouse` puts a wall around the whole town, with the gate in it also when the room is at a corner or has no exit
-  out of the town. The sets for towns and land that come with the World map all have walls in their own style. A tile
-  set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls` and `help world tile gatehouse`.
+  out of the town. Each town with a gate has its own wall, also in the sky, in the sea and on an upper floor. The sets for
+  towns and land that come with the World map all have walls in their own style. A tile set draws them with `wall:` on a
+  ground (package format 1.34). See `help world tile walls` and `help world tile gatehouse`.
 - Town walls can run diagonally, with gates and towers, and water goes through them by a water gate. On a map of rooms the wall
   follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and
   `water:` of its wall. In Edit map a wall drawn at a slant is one straight line.
