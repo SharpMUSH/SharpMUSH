@@ -10,7 +10,7 @@ public sealed partial class MapPlan
 	private const int MostKept = 100;
 
 	private sealed record State(MapChange[] Changes, KeyValuePair<string, MapRoomDto>[] Dug, KeyValuePair<string, (string? From, string To, string? Back)>[] DugExits,
-		KeyValuePair<string, MapRoomDto>[] Added, KeyValuePair<string, string>[] Descriptions, KeyValuePair<string, (string From, string To, string Names, string? Back)>[] Joins,
+		KeyValuePair<string, MapRoomDto>[] Added, KeyValuePair<string, string>[] Descriptions, KeyValuePair<string, (string From, string To, string Names, string? Back, string? Street)>[] Joins,
 		KeyValuePair<string, string>[] Elsewhere, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Items,
 		KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Unders, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Raised, KeyValuePair<string, Paints>[] Paints);
 
@@ -109,7 +109,19 @@ public sealed partial class MapPlan
 		foreach (var key in _added.Keys.Where(key => !left.Contains($"add:{key}"))) plan._added.Remove(key);
 		foreach (var (key, (from, to, back)) in plan._dugExits.ToList())
 			if (from is not null) plan._dugExits[key] = (Real(from), to, back);
-		foreach (var (key, (from, to, names, back)) in plan._joins.ToList()) plan._joins[key] = (Real(from), Real(to), names, back);
+		foreach (var (key, (from, to, names, back, street)) in plan._joins.ToList())
+		{
+			plan._joins[key] = (Real(from), Real(to), names, back, street);
+			// An exit that was opened, but not its way back, or that did not get its kind of street.
+			if (New(Real(from), Real(to), names) is not { } opened) continue;
+			if (back is not null && New(Real(to), Real(from), back) is null) plan._joins[key] = (Real(to), Real(from), back, null, null);
+			else
+			{
+				plan._joins.Remove(key);
+				plan._changes.RemoveAll(change => change.Key == key);
+			}
+			if (street is not null) plan.SetExitStreet(opened.Id, street);
+		}
 		for (var at = 0; at < plan._changes.Count; at++)
 		{
 			plan._changes[at] = plan._changes[at] switch
@@ -148,6 +160,10 @@ public sealed partial class MapPlan
 			if (_dugDescriptions.TryGetValue(key, out var description))
 				plan.Upsert(new($"describe:{room}", MapChangeKind.Describe, room, dug.Name, [Set(room, "DESCRIBE", description)]));
 		}
+
+		// The exit that running the plan opened from one room to the other under these names.
+		MapExitDto? New(string from, string to, string names) => map.Exits.FirstOrDefault(exit =>
+			exit.Source == from && exit.Destination == to && exit.Name == First(names) && !Map.Exits.Any(old => old.Id == exit.Id));
 
 		string Real(string room) => made.TryGetValue(room, out var id) ? id.Split(':')[0] : room;
 	}

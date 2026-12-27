@@ -128,7 +128,7 @@ public sealed partial class MapPlan(MapDto map)
 	private readonly Dictionary<string, (string? From, string To, string? Back)> _dugExits = new();
 	private readonly Dictionary<string, MapRoomDto> _added = new();
 	private readonly Dictionary<string, string> _dugDescriptions = new();
-	private readonly Dictionary<string, (string From, string To, string Names, string? Back)> _joins = new();
+	private readonly Dictionary<string, (string From, string To, string Names, string? Back, string? Street)> _joins = new();
 	private readonly Dictionary<string, string> _elsewhere = new();
 	private int _next;
 
@@ -401,13 +401,14 @@ public sealed partial class MapPlan(MapDto map)
 	/// <summary>
 	/// Opens an exit <paramref name="names"/> from <paramref name="from"/>, a room on the map, to <paramref name="to"/>,
 	/// and, when given, <paramref name="back"/> the other way. Either may be a room the plan digs. <paramref name="to"/>
-	/// may be a room on another map or on none, by its dbref, called <paramref name="toName"/>.
+	/// may be a room on another map or on none, by its dbref, called <paramref name="toName"/>. A tile set draws both exits
+	/// as the kind of street <paramref name="street"/>, such as an alley; null for the ordinary one.
 	/// </summary>
-	public string Join(string from, string to, string names, string? back, string? toName = null)
+	public string Join(string from, string to, string names, string? back, string? toName = null, string? street = null)
 	{
 		var key = $"join:{++_next}";
 		if (Room(to) is null && toName is not null) _elsewhere[to] = toName;
-		_joins[key] = (from, to, names.Trim(), string.IsNullOrWhiteSpace(back) ? null : back.Trim());
+		_joins[key] = (from, to, names.Trim(), string.IsNullOrWhiteSpace(back) ? null : back.Trim(), street);
 		Upsert(JoinChange(key));
 		return key;
 	}
@@ -1367,9 +1368,9 @@ public sealed partial class MapPlan(MapDto map)
 			exits.Add(new($"{key}:to", First(to), Rest(to), from, key, null));
 			if (back is not null) exits.Add(new($"{key}:back", First(back), Rest(back), key, from, null));
 		}
-		foreach (var (key, (from, to, names, back)) in _joins)
+		foreach (var (key, (from, to, names, back, street)) in _joins)
 		{
-			exits.Add(new($"{key}:to", First(names), Rest(names), from, to, null) { DestinationName = Name(to) });
+			exits.Add(new($"{key}:to", First(names), Rest(names), from, to, null) { DestinationName = Name(to), Environment = street });
 			if (back is not null) exits.Add(new($"{key}:back", First(back), Rest(back), to, from, null));
 		}
 		var levels = new Dictionary<int, string>(Map.LevelNames);
@@ -1586,12 +1587,15 @@ public sealed partial class MapPlan(MapDto map)
 	/// </summary>
 	private MapChange JoinChange(string key)
 	{
-		var (from, to, names, back) = _joins[key];
+		var (from, to, names, back, street) = _joins[key];
 		var source = _dug.ContainsKey(from) ? Token(from) : from;
 		var destination = _dug.ContainsKey(to) ? Token(to) : to;
 		var linked = $"strmatch(num(loc(%>)),num({destination}))";
 		var check = back is null ? linked : $"and({linked},strmatch(num(loc(first(lexits({destination})))),num({source})))";
-		return new(key, MapChangeKind.Join, from, Name(from), [new($"@open {names}={destination},{back ?? ""},{source}", check, "1")])
+		var steps = new List<MapStep> { new($"@open {names}={destination},{back ?? ""},{source}", check, "1") };
+		// The new exit is the first in its room. The way back is drawn as the same street.
+		if (street is not null) steps.Add(new($"&{TypeAttribute} [first(lexits({source}))]={street}", $"get(first(lexits({source}))/{TypeAttribute})", street));
+		return new(key, MapChangeKind.Join, from, Name(from), steps)
 		{
 			Other = Name(to),
 		};

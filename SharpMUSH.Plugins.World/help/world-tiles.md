@@ -133,7 +133,7 @@ Isle/MAP`LEGEND`ORCHARD`TILE - Set.
 
 ## Standard types
 
-A room has a terrain and may have a landmark. The terrain is the ground there, in the attribute `` ENVIRONMENT ``. The landmark is what stands on it, or what a room indoors is for, in `` MAP`LANDMARK ``. This is an inn in the snow:
+A room has a terrain and may have a landmark. The terrain is the ground there, in the attribute `` ENVIRONMENT ``. The landmark is what stands on it, or what a room indoors is for, in `` MAP`LANDMARK ``. Indoors it brings its own floor and furniture; a terrain that is a floor, such as `carpet`, stays. This is an inn in the snow:
 
 ```sharp
 > &ENVIRONMENT here=snow
@@ -247,7 +247,7 @@ On a map of rooms, set `` ENVIRONMENT `` to `gatehouse` on the room at the edge 
 
 Output: `East Gate/ENVIRONMENT - Set.`
 
-The town then has a wall around it, with a gate at that room and wherever another street leaves the town. Several rooms may be gates. Without one, a town has no wall.
+The town then has a wall around it, with a gate at that room. Every room that can be reached from the town without going through a gate is inside the wall, and the rooms past the gate are outside. So put a gate on each street that leaves the town, also when the street goes on to another town. Each town with a gate has its own wall, and a town without one has none. A gate between other rooms of the town, such as the one at a corner, gets a short street out through the wall when no exit leads out of it.
 
 In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
 

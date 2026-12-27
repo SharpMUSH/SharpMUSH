@@ -191,8 +191,8 @@ Two version numbers matter:
   A room's tall tower, such as Overworld's lighthouse, stands between two streets too.
   The plain houses of a town stand a little off the straight line, each its own way.
   Manor House draws a door for each exit, windows to the garden, and garden paths that lead to the doors, level with its hallways.
-  Its rooms have each piece of furniture once, clear of the middle of the room and the ways out. Other sets of
-  rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
+  Its rooms have each piece of furniture once, clear of the middle of the room and the ways out, and the floor that goes
+  with what they are for. Other sets of rooms can have doors and windows too, with `door`, `side_door`, `front_door` and `windows` under `rooms:`.
   Station and Dungeon draw doors between rooms as well, and Station has portholes. Their walls and those of
   Manor House are thin: the floor runs up to them, doors to the north and south hang on the wall, and a way to the east or west
   is an opening in it. Nothing in a room is drawn over the top of a wall. In 2.5D and 3D each wall is a solid
@@ -203,11 +203,12 @@ Two version numbers matter:
   Behind a slanted map of a cave, a dungeon or space it is dark. A tile set names that colour with `beyond:`.
   `mapimage()` draws these maps for softcode. While a builder's planned changes move rooms or change exits, the pictures
   are hidden until the changes are applied. See `help world tiles rooms`.
-- Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road crosses it.
-  `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the type `gatehouse`
-  puts a wall around the whole town. The sets for towns and land that come with the World map have walls in their own style, except
-  Long Highway, Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See `help world tile walls`
-  and `help world tile gatehouse`.
+- Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road
+  crosses it. `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the
+  type `gatehouse` puts a wall around the whole town, with the gate in it also when the room is at a corner or has no exit
+  out of the town. Each town with a gate has its own wall, also in the sky, in the sea and on an upper floor. The sets for towns and land that come with the World map have walls in their own style, except Long
+  Highway, Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See
+  `help world tile walls` and `help world tile gatehouse`.
 - Town walls can run diagonally, with gates and towers, and water goes through them by a water gate. On a map of rooms the wall
   follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and
   `water:` of its wall. In Edit map a wall drawn at a slant is one straight line.
@@ -261,11 +262,12 @@ Two version numbers matter:
   without a picture for one uses the nearest it has, so a smithy stays a shop when the map's tile set changes. Edit map lists
   them first, then the words of the map's own tile set, and says what a word is drawn as when the set has no picture for it.
   See `help world standard types`.
-- Edit map can copy, cut and paste. On a painted map a copy has the places with their names, items and walls; on a map of joined
-  places, the places and the ways between them; on a map of rooms, new rooms with the same names, terrain, signs and exits.
-  While you paste, the map shows where the copy will go, and buttons or the keys R, H and V turn and flip it: exits named
-  for a direction, such as `North;n`, get the name of the direction they then lead in. A copy can be pasted on another map of
-  the same kind. Ctrl+C, Ctrl+X and Ctrl+V work too. Rooms copied do not bring their descriptions.
+- Edit map can copy, cut and paste. On a painted map a copy has the places with their names, items and walls; on a map
+  of joined places, the places and the ways between them; on a map of rooms, new rooms with the same names, terrain,
+  signs and exits. A copied alley stays an alley, and an avenue an avenue. While you paste, the map shows where the copy will go, and
+  buttons or the keys R, H and V turn and flip it: exits named for a direction, such as `North;n`, get the name of the
+  direction they then lead in. A copy can be pasted on another map of the same kind. Ctrl+C, Ctrl+X and Ctrl+V work too.
+  Rooms copied do not bring their descriptions.
 
 ### Changed
 

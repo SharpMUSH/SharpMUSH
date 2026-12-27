@@ -122,7 +122,7 @@ public sealed partial class MapPlan
 
 	/// <summary>
 	/// Digs copies of the rooms of <paramref name="stamp"/> with its middle on (<paramref name="x"/>, <paramref name="y"/>) of level
-	/// <paramref name="z"/>, a cell or a point of the picture, with their terrain, landmarks, signs and sizes and the exits between them. On a
+	/// <paramref name="z"/>, a cell or a point of the picture, with their terrain, landmarks, signs and sizes, and the exits between them as the kinds of street they are. On a
 	/// picture they stay inside it. Gives the keys of the new rooms; null when a room is in the way, and then nothing changes.
 	/// </summary>
 	public IReadOnlyList<string>? PasteRooms(MapStamp stamp, MapLayout drawn, double x, double y, int z)
@@ -150,7 +150,7 @@ public sealed partial class MapPlan
 			keys.Add(key);
 		}
 		foreach (var (there, back) in Pairs([.. stamp.Ways.Where(way => ExitNameProblem(way.Names) is null)]))
-			Join(keys[there.From], keys[there.To], there.Names, back?.Names);
+			Join(keys[there.From], keys[there.To], there.Names, back?.Names, street: there.Street ?? back?.Street);
 		return keys;
 
 		// The cells it covers; a small room, such as a closet, keeps the part of one that it had.

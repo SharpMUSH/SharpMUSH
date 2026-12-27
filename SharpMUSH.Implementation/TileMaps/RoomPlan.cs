@@ -511,6 +511,8 @@ public sealed partial class RoomPlan
 		if (stands is { Own: null, Building: null }) return IsFloor(landmark, legend) ? stands : on;
 		// Nothing is built on water, so a building there keeps the ground of its own.
 		return _set.Code(room.Environment, legend.GetValueOrDefault(room.Environment)) < 0 || (stands.Building is not null && _liquids.Contains(on.Land))
+			// A study indoors, whose terrain is only a room, has the floor of a study.
+			|| (_spec.Indoors && on.Land == _built && stands.Own is not null && !_outdoors.Contains(stands.Land))
 			? stands
 			: stands with { Land = on.Land, Own = stands.Own ?? on.Own, Terrain = true };
 	}
@@ -795,7 +797,8 @@ public sealed partial class RoomPlan
 	private string? Inside(int x, int y)
 	{
 		var room = Floor(x, y);
-		if (room?.Own is { } own && OwnAt(room) == (x, y)) return own;
+		// What stands on a floor the room names itself has that floor under it.
+		if (room?.Own is { } own && OwnAt(room) == (x, y)) return room.Terrain && _standing.ContainsKey((x, y)) ? room.Land : own;
 		if (_closed.Contains((x, y))) return _spec.Around[0];
 		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
 		if (room is not null) return room.Land;

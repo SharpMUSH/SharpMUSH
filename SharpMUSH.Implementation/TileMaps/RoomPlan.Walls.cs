@@ -65,7 +65,11 @@ public sealed partial class RoomPlan
 			}
 		}
 
-		if (_wall.Count > 0) _walled = type;
+		if (_wall.Count == 0) return;
+		_walled = type;
+		var ways = exits.Concat(exits.Select(exit => (From: exit.To, To: exit.From))).ToLookup(exit => exit.From.Id, exit => exit.To);
+		foreach (var town in towns)
+			foreach (var gate in town.Within.Where(gate => ways[gate.Id].All(to => gates.Contains(to.Id) || town.Rooms.Contains(to)))) LeadOut(gate, town.Inside);
 
 		void Raise(Town town, int x, int y)
 		{
@@ -83,15 +87,18 @@ public sealed partial class RoomPlan
 	}
 
 	/// <summary>A town with a wall around it.</summary>
+	/// <param name="Rooms">The rooms that are the town, without its gates.</param>
+	/// <param name="Within">The gates that are not in the line of the wall.</param>
 	/// <param name="Inside">The cells inside the wall.</param>
 	/// <param name="Slopes">Where the wall cuts across the steps in the edge.</param>
 	/// <param name="Beside">The rooms that the wall leaves a gap for.</param>
-	private sealed record Town(HashSet<(int X, int Y)> Inside, List<Slope> Slopes, List<Room> Beside);
+	private sealed record Town(List<Room> Rooms, List<Room> Within, HashSet<(int X, int Y)> Inside, List<Slope> Slopes, List<Room> Beside);
 
 	/// <summary>
 	/// The cells inside the wall of a town. The wall fills hollows between the rooms, and leaves a gap at water and at a room beside the town that is
 	/// not a part of it. A room of water at the edge of the town is outside, so that a river goes out through the wall and a harbour is in front of it.
-	/// A gate with rooms of the town on both sides of it is not in the line of the wall: the street through it has a gate where it crosses the wall.
+	/// A gate with rooms of the town on two sides of it is not in the line of the wall: the street through it has a gate where it crosses the wall. When
+	/// no exit leads out of such a gate, a street does.
 	/// The wall goes out to a gate that is several cells away. Where the edge of the town goes down in steps from room to room, the wall runs straight
 	/// past them from corner to corner, if the set has pictures for that.
 	/// </summary>
@@ -101,11 +108,11 @@ public sealed partial class RoomPlan
 		var water = town.ToLookup(room => _waters.Contains(room.Land));
 		var inside = Filled(water[false].SelectMany(CellsOf));
 		inside = Filled(inside.Concat(water[true].Where(room => CellsOf(room).All(cell => IsBetween(inside, cell))).SelectMany(CellsOf)));
-		var within = _rooms.Where(room => gates.Contains(room.Id) && CellsOf(room).All(cell => IsBetween(inside, cell))).ToList();
+		var within = _rooms.Where(room => gates.Contains(room.Id) && (CellsOf(room).All(cell => IsBetween(inside, cell)) || Steps.Count(step => Beyond(room, step).Any(inside.Contains)) > 1)).ToList();
 		_opened.UnionWith(within.Select(room => room.Id));
 		inside = Filled(inside.Concat(within.SelectMany(CellsOf)).Concat(own.Where(exit => !_waters.Contains(exit.Room.Land)).SelectMany(exit => Between(exit.Gate, exit.Room))));
 		var slopes = _set.Spec.Grounds.First(ground => ground.Id == _spec.Wall).Wall is { Diagonal: >= 0 } ? Slopes(inside) : [];
-		return new(inside, slopes, [.. _rooms.Except(town).Where(room => !gates.Contains(room.Id) && !outside.Contains(room.Id))]);
+		return new(town, within, inside, slopes, [.. _rooms.Except(town).Where(room => !gates.Contains(room.Id) && !outside.Contains(room.Id))]);
 	}
 
 	/// <summary>The empty cells on the street from a gate to a room.</summary>
@@ -118,6 +125,24 @@ public sealed partial class RoomPlan
 			if (!_cells.ContainsKey((x, y))) yield return (x, y);
 		}
 	}
+
+	/// <summary>
+	/// Lays a street from a gate at the edge of the town out through the wall, on a side with nothing beside it. It goes straight on from the rest of the town
+	/// when it can, and is as wide as the street it goes on from.
+	/// </summary>
+	private void LeadOut(Room gate, HashSet<(int X, int Y)> inside)
+	{
+		var free = Steps.Where(step => Beyond(gate, step).All(cell => !inside.Contains(cell) && !_cells.ContainsKey(cell)))
+			.OrderByDescending(step => Beyond(gate, (-step.X, -step.Y)).Any(inside.Contains)).ToList();
+		if (free is not [var (stepX, stepY), ..]) return;
+		var (x, y) = (stepX > 0 ? gate.Right : gate.Left, stepY > 0 ? gate.Top : gate.Bottom);
+		var kind = _kinds.GetValueOrDefault((x, y), _spec.Exit);
+		for (var step = 0; step <= Ring + 1; step++)
+			if (_streets.Add((x + step * stepX, y + step * stepY))) _kinds[(x + step * stepX, y + step * stepY)] = kind;
+	}
+
+	/// <summary>The cells beside a room on one side of it.</summary>
+	private static IEnumerable<(int X, int Y)> Beyond(Room room, (int X, int Y) step) => CellsOf(room).Select(cell => (X: cell.X + step.X, Y: cell.Y + step.Y)).Except(CellsOf(room));
 
 	/// <summary>A place in the edge of a town where the wall cuts across the corner between two rooms that are diagonal to each other.</summary>
 	/// <param name="X">The place in the corner, which the steps in the edge go around.</param>
