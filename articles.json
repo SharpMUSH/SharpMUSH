@@ -21147,6 +21147,14 @@
         ]
       },
       {
+        "id": "standard-landmarks",
+        "lookup": "world standard landmarks",
+        "heading": "Standard landmarks",
+        "aliases": [
+          "landmark types"
+        ]
+      },
+      {
         "id": "bridges",
         "lookup": "world tile bridges",
         "heading": "Bridges, roads and rivers",
@@ -21224,6 +21232,14 @@
         "aliases": [
           "world buildings",
           "make a town"
+        ]
+      },
+      {
+        "id": "town-kinds",
+        "lookup": "world town kinds",
+        "heading": "Kinds of town",
+        "aliases": [
+          "special buildings"
         ]
       },
       {
