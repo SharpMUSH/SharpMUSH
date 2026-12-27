@@ -27,6 +27,12 @@ internal sealed class TileSolid
 	/// </summary>
 	private const double Alike = 0.4, Straight = 1.3;
 
+	/// <summary>One of how many columns of a house may be a spire or a flagpole on its roof.</summary>
+	private const int Spire = 12;
+
+	/// <summary>How far from the middle of a house its ridge may be, as a part of half its depth.</summary>
+	private const double Middle = 0.45;
+
 	/// <summary>How many columns a picture has for each pixel that two backs or fronts in one line may be apart.</summary>
 	private const int Across = 24;
 
@@ -90,11 +96,27 @@ internal sealed class TileSolid
 			var far = even.Max(column => column[^1].Far);
 			// The sides of a round tower are halfway back where its wall ends.
 			var round = Math.Min(group[0][0].Near, group[^1][0].Near) * 2 >= far;
-			backs.AddRange([first, group.Length, far, round || 2 * even.Count(Slopes) > even.Count ? 1 : 0]);
+			// A keep behind the towers of its gate goes further back than twice their middle.
+			var behind = group.Where(column => column[^1].Far > 2 * far).ToArray();
+			if (3 * behind.Length >= group.Length) backs.AddRange([first, group.Length, InLine(behind, column => column[^1].Far).Max(column => column[^1].Far), 0]);
+			else if (round || 2 * even.Count(Slopes) > even.Count) backs.AddRange([first, group.Length, far, 1]);
+			else if (Ridge(group, far) is { } ridge) backs.AddRange([first, group.Length, ridge, 1]);
+			else backs.AddRange([first, group.Length, far, 0]);
 			first = after;
 		}
 
 		return backs;
+	}
+
+	/// <summary>
+	/// How far back the ridge is of a roof that slopes to all four sides, whose ends show how deep the house is: its highest columns slope up to about the middle. Null for any other roof.
+	/// </summary>
+	private int? Ridge(List<Part>[] group, int far)
+	{
+		var highest = group.OrderByDescending(column => column[^1].To - column[^1].Far).Skip(group.Length / Spire).Take(Math.Max(1, group.Length / 4)).ToList();
+		if (4 * highest.Count(Slopes) < 3 * highest.Count) return null;
+		var ridge = highest.Select(column => column[^1].Far).Order().ElementAt(highest.Count / 2);
+		return Math.Abs(2.0 * ridge / far - 1) < Middle ? ridge : null;
 	}
 
 	/// <summary>The most columns that are as far behind the front as each other at one point of theirs.</summary>
@@ -226,6 +248,9 @@ internal sealed class TileSolid
 			row++;
 			parts.Add(new(from, row, near, Math.Max(0, (int)Math.Round(near + slope * (row - from)))));
 		}
+
+		// The outline over a roof is on that roof, whatever is behind it.
+		if (parts.Count > 1 && parts[^1] is var edge && edge.To - edge.From == 1 && parts[^2] is { Wall: false } under && edge.Near > under.Far + 1) parts[^1] = edge with { Near = under.Far, Far = under.Far };
 
 		// The lowest edge of a flat roof is on the wall under it, not one pixel behind it.
 		for (var at = 1; at < parts.Count; at++)

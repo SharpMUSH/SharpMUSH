@@ -73,3 +73,26 @@ test('where a steep and a flatter roof cross, each shows only what is above the 
 
     alike(sum(inner, 'side'), 4 * (16 / 3) / 2 + 2 * (8 / 3) / 2);
 });
+
+test('a bush at the corner of a house is not as deep as the house', () => {
+    // The house is ten columns wide, eight high and six deep. The bush beside it is two high and one deep.
+    const made = triangles(block({ ...parts, surfaces: [0, 10, 0, 8, 0, 0, 0, 10, 8, 14, 0, 6, 10, 4, 0, 2, 0, 0, 10, 4, 2, 3, 0, 1], ends: [0, 14, 6, 0] }, PICTURE));
+    const bush = made.filter(one => one.corners.every(([x]) => x >= 3) && one.corners.some(([x]) => x > 3));
+
+    assert.deepEqual([1, 2].map(axis => reach(bush, axis)), [[0, 2], [0, 1]]);
+});
+
+test('the back of a lower part is as low as its front', () => {
+    // The lower part is four columns wide and four high. The rest is eight high.
+    const made = triangles(block({ ...parts, surfaces: [0, 4, 0, 4, 0, 0, 0, 4, 4, 12, 0, 8, 4, 10, 0, 8, 0, 0, 4, 10, 8, 16, 0, 8], ends: [0, 14, 8, 0] }, { ...PICTURE, height: 16 }));
+    const low = made.filter(one => one.corners.every(([x]) => x <= -3) && one.corners.some(([x]) => x < -3));
+
+    assert.deepEqual(reach(low, 1), [0, 4]);
+});
+
+test('eaves far above a wider foot are not joined to it', () => {
+    // One column has only the foot, and high above it the edge of a roof.
+    const made = triangles(block({ ...parts, surfaces: [0, 14, 0, 5, 0, 0, 0, 14, 5, 13, 0, 8, 0, 1, 60, 70, 4, 4], ends: [0, 14, 8, 0] }, { ...PICTURE, height: 70 }));
+
+    assert.deepEqual(reach(made, 1), [0, 5]);
+});

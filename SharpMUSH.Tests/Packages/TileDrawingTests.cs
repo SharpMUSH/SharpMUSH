@@ -988,6 +988,33 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task ARoofThatSlopesToAllFourSidesEndsInARidgeInTheMiddleOfTheHouse()
+	{
+		// The four columns at each end show how deep the house is: eight pixels. Those between them slope up to its middle.
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png",
+			TileMapFixture.Png(14, 14, (x, y) => (uint)(y > 8 ? 0 : x is < 4 or > 9 ? Math.Min(8, 9 - y) : (9 - y) / 2) * 0x010101));
+
+		await Assert.That(Solid(set)!.Ends).IsEquivalentTo([0, 14, 4, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task AKeepBehindTwoTowersEndsWhereTheKeepDoes()
+	{
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png",
+			TileMapFixture.Png(14, 14, (x, y) => (uint)Math.Max(0, (x is < 4 or > 9 ? 3 : 9) - y) * 0x010101));
+
+		await Assert.That(Solid(set)!.Ends).IsEquivalentTo([0, 14, 9, 0], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("the towers are three pixels deep and the keep nine");
+	}
+
+	[Test]
+	public async Task TheOutlineAtTheTopOfARoofDoesNotMakeTheHouseDeeper()
+	{
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (_, y) => (uint)(y > 8 ? 0 : y is 0 ? 12 : (9 - y) / 2) * 0x010101));
+
+		await Assert.That(Solid(set)!.Ends).IsEquivalentTo([0, 14, 4, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
 	[Arguments(1, false)]
 	[Arguments(4, true)]
 	public async Task WhatStandsFarAboveARoofIsAChimneyAndItsRoundedEdgeIsNot(int rows, bool chimney)

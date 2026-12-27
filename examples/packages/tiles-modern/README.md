@@ -26,6 +26,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 
 The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
 
+In the 2.5D and 3D views, most buildings and furniture are solid, so you can turn the map and see their sides and backs. Trees, people, round towers and houses drawn at an angle are flat pictures that face you.
+
 ## City
 
 Streets with crossings and lamps, office towers, shops, houses, parks and a harbour.

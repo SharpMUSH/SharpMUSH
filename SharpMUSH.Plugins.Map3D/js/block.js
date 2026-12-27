@@ -9,6 +9,12 @@ const GROUND = 2;
 /** How many columns to each side say how high a roof is beside a chimney. */
 const BESIDE = 9;
 
+/** How many pixels lower than the roof beside it a column may end and still be a part of that roof. */
+const UNEVEN = 3;
+
+/** How many pixels over what is under it something may begin and still be a part of it. */
+const AIR = 32;
+
 /** The most pixels across of a step that is coloured like the wall or roof it is in. */
 const NARROW = 3;
 
@@ -153,7 +159,15 @@ function behind(columns, far, ridge) {
 	const ends = columns.map(parts => parts[parts.length - 1]).map(last => last.to - last.far);
 	return columns.map((parts, x) => {
 		// A chimney is higher than the roof beside it, and what is behind it is not.
-		const line = after(front(parts)), top = middle(ends.slice(Math.max(0, x - BESIDE), x + BESIDE + 1)), low = line.all[0].a.up, lines = line.all.slice();
+		const line = after(front(parts)), beside = middle(ends.slice(Math.max(0, x - BESIDE), x + BESIDE + 1)), low = line.all[0].a.up, lines = line.all.slice();
+		const { up, far: end } = line.at();
+		// A bush at the corner of a house is not as deep as the house.
+		if (2 * up < beside && 2 * end < far) {
+			line.go(end, low, [0, 0], 'rear');
+			return line.all;
+		}
+		// The end of a hipped roof and the lower floors of a tower stay under what is beside them.
+		const top = beside - up > UNEVEN ? up : beside;
 		line.back(far, top);
 		if (ridge) for (const { a, rows, is } of lines.toReversed()) line.go(Math.max(line.at().far, 2 * far - a.far), Math.min(top, a.up), [rows[1], rows[0]], is === 'front' ? 'far' : is);
 		if (line.at().up > low) line.go(line.at().far, low, [0, 0], 'rear');
@@ -189,6 +203,8 @@ function front(parts) {
 	};
 	for (const { from, to, near, far } of parts) {
 		const up = from - near;
+		// The eaves of a spire over a wider foot: there is air between them, which one outline around the column cannot show.
+		if (near < at.far && up - at.up > AIR) continue;
 		// What is behind an edge is hidden: it goes down there to the next thing the picture shows.
 		if (near > at.far + 1 && up < at.up) go(at.far, up, [from, from], 'rear');
 		if (near !== at.far || up !== at.up) go(near, up, [from, from + 1], near < at.far ? 'under' : 'front');
