@@ -105,6 +105,36 @@ public class WorldDetailStoreTests
 	}
 
 	[Test]
+	[Arguments("""{"render":{"tile_size":3}}""", "3", $"{Wreck}*3")]
+	[Arguments("""{"render":{"tile_size":null}}""", "3", Wreck)]
+	[Arguments("""{"render":{"tile":"tiles-scifi/frontier/dome"}}""", "3", "tiles-scifi/frontier/dome*2")]
+	[Arguments("""{"render":{"tile":null,"height":null}}""", null, null)]
+	[Arguments("""{"render":null}""", null, null)]
+	[Arguments("""{"render":{"icon":"x"}}""", "3", $"{Wreck}*2")]
+	public async Task TheDataOfARealityIsMergedIntoTheOrdinaryDataBeforeItIsDrawn(string data, string? height, string? tile)
+	{
+		await _store.CreateAsync(Map, "square");
+		await Data(Map, 0, 0, $$$"""{"render":{"height":3,"tile":"{{{Wreck}}}","tile_size":2}}""");
+		await Data(Umbra, 0, 0, data);
+		await Assert.That((Detail(Umbra, 0, 0).Shown(MapDetail.Height), Detail(Umbra, 0, 0).Shown(MapDetail.Tile))).IsEqualTo((height, tile));
+		await Assert.That(Detail(Map, 0, 0)).IsEqualTo(new WorldDetail("3", $"{Wreck}*2", null, null));
+	}
+
+	[Test]
+	public async Task ARealityChangesWhatIsPaintedInTheOrdinaryWorldFromItsData()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintDetailAsync(Map, 0, MapDetail.Tile, [(0, 0, Wreck)]);
+		await _store.PaintDetailAsync(Map, 0, MapDetail.Height, [(0, 0, "3")]);
+		await Data(Umbra, 0, 0, """{"render":{"tile_size":3,"height":null}}""");
+		await Assert.That((Detail(Umbra, 0, 0).Tile, Detail(Umbra, 0, 0).Level)).IsEqualTo(($"{Wreck}*3", null));
+
+		await _store.PaintDetailAsync(Umbra, 0, MapDetail.Height, [(0, 0, "5")]);
+		await _store.PaintDetailAsync(Umbra, 0, MapDetail.Tile, [(0, 0, null)]);
+		await Assert.That((Detail(Umbra, 0, 0).Tile, Detail(Umbra, 0, 0).Level)).IsEqualTo((Wreck, 5));
+	}
+
+	[Test]
 	public async Task DetailsMoveWithThePlacesOfAGraphMapAndGoWithTheMap()
 	{
 		await _store.CreateAsync(Map, "graph");

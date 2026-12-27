@@ -457,9 +457,13 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		var details = new Dictionary<(int X, int Y), WorldDetail>();
 		if (records)
 		{
-			// Read before the places of the planes are put together below, as each plane's data is read with what is painted on that plane.
+			// Laid before the places of the planes are put together below, as each plane's data is read with what is painted on that plane.
+			IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord>? under = null;
 			foreach (var (plane, window) in planes.Zip(read))
-				foreach (var (at, own) in PlaneDetails(tx, record, plane, level, left - 1, bottom - 1, right + 1, top + 1, window.Places)) details[at] = own.Over(details.GetValueOrDefault(at));
+			{
+				LayDetails(tx, record, plane, level, left - 1, bottom - 1, right + 1, top + 1, window.Places, details, under);
+				under = window.Places;
+			}
 		}
 		var (cells, places) = read[0];
 		foreach (var (ownCells, ownPlaces) in read.Skip(1))

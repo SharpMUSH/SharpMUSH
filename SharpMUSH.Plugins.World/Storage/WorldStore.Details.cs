@@ -30,9 +30,6 @@ public readonly record struct WorldDetail(string? Height, string? Tile, string? 
 		_ => this,
 	};
 
-	/// <summary>These details, with those of <paramref name="under"/> where nothing is set.</summary>
-	public WorldDetail Over(WorldDetail under) => new(Height ?? under.Height, Tile ?? under.Tile, Ground ?? under.Ground, Decor ?? under.Decor);
-
 	/// <summary>What the place has of a kind; null when that is nothing.</summary>
 	public string? Shown(string kind) => this[kind] is { } value && value != MapDetail.None ? value : null;
 
@@ -115,15 +112,35 @@ public sealed partial class WorldStore
 	public IReadOnlyDictionary<(int X, int Y), WorldDetail> PaintedDetails(WorldLand map, int level, int left, int bottom, int right, int top) => _store.Read(tx =>
 	{
 		if (MapIn(tx, map.Map) is not { } record || !KnownIn(tx, map)) return [];
-		var plane = PlanesIn(tx, map)[^1];
-		return PlaneDetails(tx, record, plane, level, left, bottom, right, top, PlanePlaces(tx, plane, level, left, bottom, right, top));
+		var planes = PlanesIn(tx, map);
+		var plane = planes[^1];
+		var under = planes.Count > 1 ? PlanePlaces(tx, planes[0], level, left, bottom, right, top) : null;
+		var details = new Dictionary<(int X, int Y), WorldDetail>();
+		LayDetails(tx, record, plane, level, left, bottom, right, top, PlanePlaces(tx, plane, level, left, bottom, right, top), details, under);
+		return details;
 	});
 
-	/// <summary>What one plane sets of the details of a window, painted or in the data of <paramref name="places"/>.</summary>
-	private static Dictionary<(int X, int Y), WorldDetail> PlaneDetails(ITx tx, WorldMapRecord record, WorldPlane plane, int level, int left, int bottom, int right, int top,
-		IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord> places)
+	/// <summary>
+	/// Lays what one plane sets of the details of a window over <paramref name="details"/>, painted or in the data of <paramref name="places"/>.
+	/// The data is read merged into that of <paramref name="under"/>, the places of the plane below, so a reality can set the size of an
+	/// ordinary picture alone, and a <c>null</c> takes away what the plane below has.
+	/// </summary>
+	private static void LayDetails(ITx tx, WorldMapRecord record, WorldPlane plane, int level, int left, int bottom, int right, int top,
+		IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord> places, Dictionary<(int X, int Y), WorldDetail> details,
+		IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord>? under = null)
 	{
-		var details = new Dictionary<(int X, int Y), WorldDetail>();
+		var set = places
+			.Where(entry => entry.Key.X >= left && entry.Key.X <= right && entry.Key.Y >= bottom && entry.Key.Y <= top
+				&& entry.Value.Data?.Contains("\"render\"", StringComparison.Ordinal) == true)
+			.Select(entry => (At: entry.Key, Data: WorldPlaceData.Parse(entry.Value.Data)))
+			.ToList();
+		foreach (var (at, data) in set)
+		{
+			foreach (var kind in MapDetail.Kinds.Where(kind => WorldPlaceData.Removes(data, kind)))
+				details[at] = details.GetValueOrDefault(at).With(kind, MapDetail.None);
+			if (WorldPlaceData.Removes(data, WorldPlaceData.TileSizeKey)) Resize(at, 1);
+		}
+
 		for (var tileX = WorldGrid.Split(left).Tile; tileX <= WorldGrid.Split(right).Tile; tileX++)
 			for (var tileY = WorldGrid.Split(bottom).Tile; tileY <= WorldGrid.Split(top).Tile; tileY++)
 				foreach (var (key, tile) in tx.Range(plane.Details, WorldGrid.TileKey(plane.Key, level, tileX, tileY)))
@@ -136,14 +153,21 @@ public sealed partial class WorldStore
 								details[(x, y)] = details.GetValueOrDefault((x, y)).With(kind, values[value - 1]);
 				}
 
-		foreach (var (at, place) in places)
+		foreach (var (at, data) in set)
 		{
-			if (at.X < left || at.X > right || at.Y < bottom || at.Y > top || place.Data?.Contains("\"render\"", StringComparison.Ordinal) != true) continue;
-			var data = WorldPlaceData.Parse(place.Data);
-			foreach (var kind in MapDetail.Kinds)
-				if (WorldPlaceData.Detail(data, kind) is { } value) details[at] = details.GetValueOrDefault(at).With(kind, value);
+			if (data is null) continue;
+			var merged = WorldPlaceData.Parse(under?.GetValueOrDefault(at)?.Data) is { } ordinary ? WorldPlaceData.Merge(ordinary, data) : data;
+			foreach (var kind in MapDetail.Kinds.Where(kind => WorldPlaceData.Sets(data, kind)))
+				if (WorldPlaceData.Detail(merged, kind) is { } value) details[at] = details.GetValueOrDefault(at).With(kind, value);
+			// A size without a picture is the size of the picture that is painted there or comes from the plane below.
+			if (WorldPlaceData.TileSize(data) is { } size && !WorldPlaceData.Sets(data, MapDetail.Tile)) Resize(at, size);
 		}
-		return details;
+
+		void Resize((int X, int Y) at, double size)
+		{
+			if (MapDetail.TilePicture(details.GetValueOrDefault(at).Shown(MapDetail.Tile)) is var (tile, _))
+				details[at] = details[at].With(MapDetail.Tile, MapDetail.TileText(tile, size));
+		}
 	}
 
 	/// <summary>What is painted on one place of a plane: the byte of each kind, and the number of its value.</summary>

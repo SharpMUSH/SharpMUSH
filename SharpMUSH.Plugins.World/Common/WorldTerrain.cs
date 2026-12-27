@@ -110,6 +110,9 @@ public static class WorldPlaceData
 	/// <summary>The most bytes of JSON one place may hold.</summary>
 	public const int DefaultMaxBytes = 65536;
 
+	/// <summary>The key under <c>render</c> for the size of the picture on a place.</summary>
+	public const string TileSizeKey = "tile_size";
+
 	public static JsonObject? Parse(string? data)
 	{
 		if (string.IsNullOrWhiteSpace(data)) return null;
@@ -139,17 +142,33 @@ public static class WorldPlaceData
 		var text = Text(value).Trim();
 		if (text.Length == 0) return MapDetail.None;
 		if (kind == MapDetail.Height && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)) text = MapSight.Height(text).ToString(CultureInfo.InvariantCulture);
-		if (kind == MapDetail.Tile && (data["render"] as JsonObject)?["tile_size"] is JsonValue given && given.TryGetValue<double>(out var size) && double.IsFinite(size))
-			text = MapDetail.TileText(text, Math.Clamp(size, TilePictureName.LeastSize, TilePictureName.MostSize));
+		if (kind == MapDetail.Tile && TileSize(data) is { } size) text = MapDetail.TileText(text, size);
 		return MapDetail.Read(kind, text) is string read ? read : null;
 	}
+
+	/// <summary>The size the data gives a picture under <c>render</c>, within the sizes a picture may have; null when it gives none.</summary>
+	public static double? TileSize(JsonObject? data) =>
+		(data?["render"] as JsonObject)?[TileSizeKey] is JsonValue given && given.TryGetValue<double>(out var size) && double.IsFinite(size)
+			? Math.Clamp(size, TilePictureName.LeastSize, TilePictureName.MostSize)
+			: null;
+
+	/// <summary>Whether the data has a value under <c>render</c> for a kind of <see cref="MapDetail"/>.</summary>
+	public static bool Sets(JsonObject? data, string kind) => data?["render"] is JsonObject render && render[kind] is not null;
+
+	/// <summary>
+	/// Whether the data of a reality takes away what the ordinary place has under <c>render</c> for <paramref name="key"/>: with a <c>null</c>
+	/// there, or with something in place of <c>render</c> that is no object. Decoration is never set in data, so it is never taken away.
+	/// </summary>
+	public static bool Removes(JsonObject? data, string key) => key != MapDetail.Decor && data is not null
+		&& data.TryGetPropertyValue("render", out var render)
+		&& (render is not JsonObject set || (set.TryGetPropertyValue(key, out var value) && value is null));
 
 	/// <summary><paramref name="data"/> without what it sets of a kind of <see cref="MapDetail"/>; null when nothing else is left.</summary>
 	public static string? Without(string data, string kind)
 	{
 		if (Parse(data) is not { } parsed || parsed["render"] is not JsonObject render) return data;
 		var removed = render.Remove(kind);
-		if (kind == MapDetail.Tile) removed |= render.Remove("tile_size");
+		if (kind == MapDetail.Tile) removed |= render.Remove(TileSizeKey);
 		if (!removed) return data;
 		if (render.Count == 0) parsed.Remove("render");
 		return parsed.Count == 0 ? null : parsed.ToJsonString();
