@@ -206,8 +206,8 @@ Two version numbers matter:
 - Towns can have walls. Places painted `wall` join into one wall, with towers at its corners and a gate where a road
   crosses it. `wall-tower` and `gatehouse` put a tower or a gate where you want one. On a map of rooms, a room with the
   type `gatehouse` puts a wall around the whole town, with the gate in it also when the room is at a corner or has no exit
-  out of the town. Each town with a gate has its own wall, also in the sky, in the sea and on an upper floor. The sets for towns and land that come with the World map have walls in their own style, except Long
-  Highway, Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See
+  out of the town. Each town with a gate has its own wall, also in the sky, in the sea and on an upper floor. The sets for
+  towns and land that come with the World map have walls in their own style, except Long Highway, Skyline and Oak and Thatch. A tile set draws them with `wall:` on a ground (package format 1.34). See
   `help world tile walls` and `help world tile gatehouse`.
 - Town walls can run diagonally, with gates and towers, and water goes through them by a water gate. On a map of rooms the wall
   follows the slanting edge of the town and is open where a river leaves it. A tile set has the pictures under `diagonal:` and
