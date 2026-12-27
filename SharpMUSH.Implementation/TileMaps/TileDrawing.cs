@@ -346,7 +346,9 @@ public abstract partial class TileDrawing
 		if (!worn) return at;
 		var (x, y, stone) = (_x0 + px, _y0 + py, _side / 2);
 		var (row, column) = ((int)Math.Floor((double)y / stone), (int)Math.Floor((double)x / stone));
-		return Shares(px + Shift(row, (int)Math.Floor((double)x / _side), 0), py + Shift(column, (int)Math.Floor((double)y / _side), 1), kinds, shares);
+		at = Shares(px + Shift(row, (int)Math.Floor((double)x / _side), 0), py + Shift(column, (int)Math.Floor((double)y / _side), 1), kinds, shares);
+		// Where the map ends, its edge stays straight.
+		return kinds[0] < 0 ? Shares(px, py, kinds, shares) : at;
 
 		int Shift(int along, int part, int way) => (int)Math.Round((TileNoise.Share(_seed, along, part, TileNoise.Worn + way) - 0.5) * WornStray * _side);
 	}
