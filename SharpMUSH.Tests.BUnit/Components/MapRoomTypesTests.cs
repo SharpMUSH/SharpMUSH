@@ -44,6 +44,8 @@ public class MapRoomTypesTests
 		await Assert.That((First("inside", false, rooms).Picture?.Name, First("inside", false, rooms).DrawnAs)).IsEqualTo(("floor", null));
 		await Assert.That(First("kitchen", true, rooms).Picture?.Name).IsEqualTo("stove");
 		await Assert.That(First("city", false, rooms).Picture?.Name).IsEqualTo("street");
+		var described = new MapRoomTypes([new("inside", "Indoors", null, null)], [], Set, [], false, drawsRooms: true, rooms).Matching("inside")[0];
+		await Assert.That(described.Picture?.Name).IsEqualTo("floor").Because("the legend only names the type");
 		await Assert.That(First("inside", false, null).DrawnAs).IsEqualTo("city").Because("the street set draws the room itself");
 	}
 

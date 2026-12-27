@@ -18,7 +18,10 @@ public sealed partial class TileSet
 	/// <param name="Chimney">The parts of its chimney for each variant, as the 3D view reads them; null without one.</param>
 	internal sealed record Roofed(int Eaves, int Deep, Cover Front, int Plain, int Inset, IReadOnlyList<IReadOnlyList<int>>? Chimney);
 
-	/// <summary>The pictures that are drawn as solid buildings: each with a roof of its own, and the pieces that the buildings of rooms are put together from.</summary>
+	/// <summary>
+	/// The pictures that are drawn as solid buildings: each with a roof of its own, and the pieces that the buildings of rooms are put together from. One
+	/// whose walls have no height or no width at all stays a flat picture.
+	/// </summary>
 	private Dictionary<Cover, Roofed> Roofs()
 	{
 		var roofs = new Dictionary<Cover, Roofed>();
@@ -27,8 +30,8 @@ public sealed partial class TileSet
 			var eaves = (int)Math.Round(cover.Spec.Roof * Side);
 			var peak = Enumerable.Range(0, cover.Height).FirstOrDefault(y => Enumerable.Range(0, cover.Width).Count(x => cover.Picture.At(x, y) != 0) * 2 > cover.Width);
 			var deep = cover.Height - eaves - peak;
-			if (deep < LeastRoof) continue;
-			roofs[cover] = new(eaves, deep, cover, -1, Inset(cover), peak < LeastChimney ? null : Chimneys(cover, peak, deep));
+			if (eaves < 1 || deep < LeastRoof || Inset(cover) is var inset && inset >= Math.Min(Side, cover.Width)) continue;
+			roofs[cover] = new(eaves, deep, cover, -1, inset, peak < LeastChimney ? null : Chimneys(cover, peak, deep));
 		}
 
 		// Pieces of one name come from one picture. Its first is the picture itself.
@@ -36,7 +39,8 @@ public sealed partial class TileSet
 		foreach (var kind in Spec.Rooms?.Building ?? [])
 		{
 			if (pieces[kind.Roof].FirstOrDefault() is not { Spec.Float: > 0 } above || pieces[kind.Front].MaxBy(cover => cover.Spec.Variants) is not { Spec.Variants: > 2 } front) continue;
-			var piece = new Roofed((int)Math.Round(above.Spec.Float * Side), Side, front, 2, Inset(front), null);
+			if ((int)Math.Round(above.Spec.Float * Side) is not (> 0 and var eaves)) continue;
+			var piece = new Roofed(eaves, Side, front, 2, Inset(front), null);
 			foreach (var cover in kind.Pictures.SelectMany(name => pieces[name])) roofs[cover] = piece;
 			foreach (var cover in pieces[kind.Chimney ?? ""]) roofs[cover] = piece with { Chimney = Chimneys(cover, cover.Height - piece.Eaves - Side, Side) };
 		}

@@ -216,7 +216,7 @@
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" Presence="_presence"
+                                    <MapCanvas @ref="_canvas" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
@@ -1833,6 +1833,12 @@
                     continue;
                 }
                 if (shown.Palette == palette) continue;
+                if (shown.Under is not null)
+                {
+                    // The floors that show through may be in other colours too.
+                    await ReadPicturesAsync(again: true);
+                    continue;
+                }
                 _pictures = shown with { Palette = palette };
                 StateHasChanged();
             }
@@ -1867,6 +1873,7 @@
     private async Task CloseDetailsAsync()
     {
         (_details, _selected, _place) = (false, null, null);
+        FreshenPictures();
         ForgetRoute();
         // The button that had focus is gone.
         await _stage.FocusAsync(preventScroll: true);
@@ -2067,6 +2074,14 @@
         await Select(id);
     }
 
+    /// <summary>Shows the level that <paramref name="id"/> is on and chooses the room there.</summary>
+    private async Task ClimbAsync(string id)
+    {
+        if (!Shown.Rooms.TryGetValue(id, out var room)) return;
+        await ShowLevelAsync(room.Level);
+        await ChooseRoomAsync(id);
+    }
+
     private async Task Select(string id)
     {
         (_selected, _cell, _place) = (id, null, null);
@@ -2152,6 +2167,7 @@
             var chosen = _selected;
             await LoadMapAsync();
             _selected = chosen;
+            FreshenPictures();
             if (chosen is not null) await LoadRouteAsync(chosen);
             _walkError = error;
         }
@@ -2184,6 +2200,7 @@
             await LoadMapAsync();
             // A refusal is read where it was asked for; once there, the map opens on where they now stand.
             if (error is not null) (_selected, _place) = (selected, place);
+            FreshenPictures();
             _walkError = error;
         }
         finally

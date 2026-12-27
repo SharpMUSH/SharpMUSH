@@ -278,7 +278,7 @@ internal static class TileMapFixture
 	public static async Task<TileSet> CompiledAsync(string? set = null, params (string File, byte[] Png)[] more) => (await ResultAsync(set, more)).Expect<TileSet>();
 
 	/// <summary>The set of <paramref name="set"/>, or what is wrong with it, with <paramref name="more"/> pictures than <see cref="Pictures"/>.</summary>
-	private static async Task<Result<TileSet>> ResultAsync(string? set, params (string File, byte[] Png)[] more)
+	public static async Task<Result<TileSet>> ResultAsync(string? set, params (string File, byte[] Png)[] more)
 	{
 		var pictures = FloweringPictures();
 		foreach (var (file, png) in more) pictures[file] = png;

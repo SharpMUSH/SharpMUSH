@@ -135,8 +135,11 @@ public sealed class MapPictureTests : IDisposable
 		/// <summary>What stands on place (3, 3).</summary>
 		public string? Item { get; set; }
 
+		/// <summary>How many places each way an upper floor over the grass has; 0 for no such floor.</summary>
+		public int Upper { get; set; }
+
 		public ValueTask<Found<MapSpaceDto>> SpaceAsync(AnySharpObject map, CancellationToken ct) =>
-			ValueTask.FromResult<Found<MapSpaceDto>>(new MapSpaceDto(MapSpaces.Square, 0, 0, 69, 69, [0]));
+			ValueTask.FromResult<Found<MapSpaceDto>>(new MapSpaceDto(MapSpaces.Square, 0, 0, 69, 69, Upper > 0 ? [-1, 0, 1] : [0]));
 
 		public ValueTask<bool> HiddenAsync(AnySharpObject viewer, AnySharpObject map, int x, int y, int level, CancellationToken ct) => ValueTask.FromResult(false);
 
@@ -152,6 +155,7 @@ public sealed class MapPictureTests : IDisposable
 		public ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, AnySharpObject map, MapWindow window, CancellationToken ct)
 		{
 			var whole = Whole(viewer, window);
+			if (window.Level == 1) whole = whole with { Cells = [.. whole.Cells.Where(cell => cell.X < Upper && cell.Y < Upper).Select(cell => cell with { Type = "village" })] };
 			if (viewer.Object().DBRef.Number != 3 || SeenTo is not { } last) return ValueTask.FromResult(whole);
 			return ValueTask.FromResult(whole with
 			{
@@ -366,6 +370,20 @@ public sealed class MapPictureTests : IDisposable
 	}
 
 	[Test]
+	public async Task AMarkInAnImageStandsOnTheFloorOfTheBuildingTheViewerIsIn()
+	{
+		var scene = await TownAsync(inKitchen: true);
+		async Task<int> HouseAsync(string? mark)
+		{
+			var picture = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, new((3 * TileRoomsSpec.Spacing, 2 * TileRoomsSpec.Spacing, 0), 32, 32) { Mark = mark })).Expect<string>())).Expect<TilePicture>();
+			return Enumerable.Range(0, picture.Width * picture.Height).Count(at => At(picture, at % picture.Width, at / picture.Width) is var (red, green, blue, _) && Math.Abs(red - 0xA0) < 24 && Math.Abs(green - 0x40) < 24 && Math.Abs(blue - 0x30) < 24);
+		}
+
+		await Assert.That(await HouseAsync(null)).IsEqualTo(0);
+		await Assert.That(await HouseAsync("small-land/land/house")).IsGreaterThan(50);
+	}
+
+	[Test]
 	[Arguments("inside: den", "inside: attic")]
 	[Arguments("inside: den", "inside: land")]
 	public async Task ABuildingKeepsItsRoofWhenNoSetDrawsItsRooms(string good, string bad)
@@ -457,6 +475,41 @@ public sealed class MapPictureTests : IDisposable
 	/// <summary>The pictures over the whole of <see cref="Land"/> and 40 places past it.</summary>
 	private static async Task<MapPicturesDto> ListAsync(Scene scene, AnySharpObject viewer, bool apart = false) =>
 		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -40, -40, 110, 110), 0, default, apart, default)).Expect<MapPicturesDto>();
+
+	[Test]
+	public async Task AFloorWithEmptyPlacesComesWithTheOneUnderIt()
+	{
+		var scene = await SceneAsync();
+		scene.Land.Upper = 5;
+		async Task<MapPicturesDto> Floor(int level, bool apart = false, int size = 69) =>
+			(await scene.Pictures.ListAsync(scene.Reader, scene.Viewer, 50, new MapWindow(level, 0, 0, size, size), 0, default, apart, default)).Expect<MapPicturesDto>();
+
+		var (upper, ground) = (await Floor(1), await Floor(0));
+
+		await Assert.That(upper.Under!.Level).IsEqualTo(0);
+		await Assert.That(upper.Under.Pictures).IsEquivalentTo(ground.Pictures);
+		await Assert.That(ground.Under).IsNull().Because("a cellar does not show through the edge of the world");
+		await Assert.That((await Floor(1, size: 4)).Under).IsNull().Because("the floor has a place everywhere in that window");
+		await Assert.That((await Floor(1, apart: true)).Under).IsNull().Because("a view that draws every level has it already");
+	}
+
+	[Test]
+	public async Task APictureOfAFloorShowsTheOneUnderItInItsOwnColours()
+	{
+		var scene = await SceneAsync();
+		scene.Land.Upper = 2;
+		async Task<TilePicture> Drawn(int level) =>
+			new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, new((0, 0, level), 320, 320) { Palette = "day" })).Expect<string>())).Expect<TilePicture>();
+
+		var (upper, ground) = (await Drawn(1), await Drawn(0));
+
+		// The top right corner is far from the two places of the upper floor.
+		var at = (upper.Width - 1) * 4;
+		await Assert.That((upper.Width, upper.Height)).IsEqualTo((ground.Width, ground.Height));
+		await Assert.That((int)upper.Pixels[at + 3]).IsEqualTo(255);
+		for (var channel = 0; channel < 3; channel++)
+			await Assert.That((int)upper.Pixels[at + channel]).IsEqualTo(ground.Pixels[at + channel]).Within(6);
+	}
 
 	[Test]
 	public async Task PicturesCoverTheLandAndNothingPastIt()

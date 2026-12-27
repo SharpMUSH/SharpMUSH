@@ -7099,6 +7099,12 @@
   <data name="NavMapLevelDown" xml:space="preserve">
     <value>下一层</value>
   </data>
+  <data name="NavMapStairsUp" xml:space="preserve">
+    <value>上到{0}</value>
+  </data>
+  <data name="NavMapStairsDown" xml:space="preserve">
+    <value>下到{0}</value>
+  </data>
   <data name="NavMapGettingThere" xml:space="preserve">
     <value>如何到达</value>
   </data>

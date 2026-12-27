@@ -47,7 +47,7 @@ public partial class PackageManifestService
 	private static readonly IReadOnlySet<string> KnownTileWallPictureKeys = Keys("file", "depth", "light");
 	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "merge", "building", "inside", "wall", "wall_width", "facing");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "building", "inside", "wall", "wall_width", "facing");
 	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back");
 	private static readonly IReadOnlySet<string> KnownTileFacingKeys = Keys("north", "east", "west");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
@@ -221,6 +221,7 @@ public partial class PackageManifestService
 			var drawn = land.Concat(ways.SelectMany(way => way.Types)).ToHashSet(StringComparer.Ordinal);
 			var ids = grounds.Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
 			var pictures = grounds.SelectMany(ground => ground.Cover).Select(cover => Path.GetFileNameWithoutExtension(cover.File).ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+			var variants = grounds.SelectMany(ground => ground.Cover).ToLookup(cover => Path.GetFileNameWithoutExtension(cover.File).ToLowerInvariant(), cover => cover.Variants);
 			var layout = Text(entry, "layout")?.ToLowerInvariant() ?? "streets";
 			if (layout is not ("streets" or "indoors")) Error($"{path}.layout", $"'{layout}' is not a layout: it is 'streets' or 'indoors'.");
 			var around = Named("around", land, "a type of ground this set draws");
@@ -239,6 +240,8 @@ public partial class PackageManifestService
 				SideDoor = Picture("side_door"),
 				FrontDoor = Picture("front_door"),
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
+				StairsUp = Stairs("stairs_up"),
+				StairsDown = Stairs("stairs_down"),
 				Merge = Named("merge", land, "a type of ground this set draws"),
 				Building = Streets("building") ? [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))] : [],
 				Inside = Inside(),
@@ -345,7 +348,19 @@ public partial class PackageManifestService
 				return name;
 			}
 
-			// Whether the key is there. Only rooms with walls between them have doors and windows.
+			// A picture's name, or its name and one of its variants, such as steps:2.
+			string? Stairs(string key)
+			{
+				if (entry.GetValueOrDefault(key) is null) return null;
+				var name = Text(entry, key)?.ToLowerInvariant() ?? "";
+				var parts = name.Split(':');
+				if (!pictures.Contains(parts[0])) Error($"{path}.{key}", $"'{parts[0]}' is not a picture that stands on one of the set's grounds.");
+				else if (parts.Length > 2 || parts.Length == 2 && !(int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var variant) && variant >= 1 && variant <= variants[parts[0]].Min()))
+					Error($"{path}.{key}", $"'{name}' is not one of the variants of '{parts[0]}': it has {variants[parts[0]].Min()}, numbered from 1.");
+				return name;
+			}
+
+			// Whether the key is there. Only a set that draws rooms with walls between them has doors and windows.
 			bool Indoors(string key)
 			{
 				if (entry.GetValueOrDefault(key) is null) return false;

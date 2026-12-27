@@ -288,9 +288,20 @@
         if (asked == _routeAsked) _route = route is MapRouteDto found ? found : null;
     }
 
+    /// <summary>Shows the level that <paramref name="room"/> is on and chooses the room there.</summary>
+    private async Task ClimbAsync(string room)
+    {
+        if (_layout?.Rooms.TryGetValue(room, out var to) != true || to is null) return;
+        _level = to.Level;
+        await ReadCellsAsync();
+        if (_selected != room) await SelectAsync(room);
+    }
+
     private async Task WalkAsync(string command)
     {
+        var opened = Indoors(_selected);
         Unselect();
+        if (opened) _ = InvokeAsync(() => ReadCellsAsync(again: true));
         await (Page is not null ? Page.Send(command) : PlayTerminal.SendAsync(command));
     }
 
@@ -309,7 +320,7 @@
     private RenderFragment Body() => __builder =>
     {
         <div class="map-widget-map" data-keeps-input="true">
-            <MapCanvas @ref="_canvas" Layout="_layout!" Level="_level" Zoom="_zoom" Presence="_presence" Selected="@_selected" OnSelect="SelectAsync" OnZoomAt="ZoomBy"
+            <MapCanvas @ref="_canvas" Layout="_layout!" Level="_level" Zoom="_zoom" Presence="_presence" Selected="@_selected" OnSelect="SelectAsync" OnClimb="ClimbAsync" OnZoomAt="ZoomBy"
                        Route="_route?.Steps" Cells="_cells" Pictures="_pictures" Palette="Palette" OnPicturesGone="@(() => ReadCellsAsync(again: true))" OnView="ViewAsync" />
             <div class="map-widget-zoom" role="group" aria-label="@Loc["NavMapZoom"]">
                 <CapsuleButton Icon="@Icons.Material.Outlined.Add" AriaLabel="@Loc["NavMapZoomIn"]" Disabled="@(_zoom >= MaxZoom)" OnClick="() => ZoomBy(ZoomStep)" />

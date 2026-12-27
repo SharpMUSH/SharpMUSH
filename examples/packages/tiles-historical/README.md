@@ -18,7 +18,7 @@ A terrain type of your own is drawn as one of a set's grounds when the map's leg
 
 A type the set does not know stays plain.
 
-A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. In the game, name that on the room:
+A map made of rooms and exits is drawn as streets or indoor rooms along its exits. A room is drawn from its terrain, the `ENVIRONMENT` attribute, and its landmark, ``MAP`LANDMARK``, or as the ground or picture you choose for it in **Edit map**. A room with an exit to another level gets stairs. To choose the picture in the game, name it on the room:
 
 ```
 &MAP`TILE here=<ground>
@@ -83,6 +83,8 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Steamworks
 
@@ -140,6 +142,8 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Front Line
 
@@ -195,6 +199,8 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `trench` | trench, trenches, dugout |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Air Age
 
@@ -258,6 +264,8 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 
 ## Light, weather and air
 

@@ -27,9 +27,9 @@ public sealed partial class RoomPlan
 	/// <summary>The places of the buildings, the walls among them.</summary>
 	private readonly HashSet<(int X, int Y)> _covered = [];
 
-	/// <summary>Whether a room is part of a building here: its terrain is one of those indoors, and it has no picture of its own.</summary>
+	/// <summary>Whether a room is part of a building here: its terrain is one of those indoors, and neither it nor its types have a picture chosen for them.</summary>
 	private bool IsWithin(MapRoomDto room) => _spec.Building.Count > 0 && room.Tile is null
-		&& StandardTypes.Of(room.Environment ?? "")?.Group == StandardTypeGroup.Indoors && !_legend.ContainsKey(room.Environment!);
+		&& StandardTypes.Of(room.Environment ?? "")?.Group == StandardTypeGroup.Indoors && !_legend.ContainsKey(room.Environment!) && !_legend.ContainsKey(room.Landmark ?? "");
 
 	/// <summary>Whether a place is in one of the rooms the plan is only of, or in the wall around it.</summary>
 	private bool IsWithin(int x, int y)
@@ -43,7 +43,7 @@ public sealed partial class RoomPlan
 
 	/// <summary>Finds the buildings: the rooms indoors that exits join, and the door each exit to the outside goes through.</summary>
 	/// <param name="open">Rooms whose buildings have no roof.</param>
-	private void House(List<(Room From, Room To)> joined, IReadOnlySet<string>? open)
+	private void House(IReadOnlyList<(Room From, Room To)> joined, IReadOnlySet<string>? open)
 	{
 		var rooms = _rooms.Where(room => room.Within).ToDictionary(room => room.Id);
 		var beside = joined.SelectMany(way => new[] { (way.From, way.To), (From: way.To, To: way.From) }).ToLookup(way => way.From.Id, way => way.To);
