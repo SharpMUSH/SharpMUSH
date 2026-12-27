@@ -1,6 +1,7 @@
 @page "/admin/packages/review"
 @attribute [Authorize(Policy = "packages.admin")]
 @implements IDisposable
+@using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Client.Services
 @using SharpMUSH.Library.DiscriminatedUnions
 @using SharpMUSH.Library.API
@@ -514,6 +515,10 @@ else
                         <div>
                             <b>@set.Name</b> <code>@set.Id</code>
                             <MudChip T="string" Size="Size.Small" Color="@ThemeActionColor(set.Action)">@ThemeAction(set.Action)</MudChip>
+                            @if (set.Scale is { } scale)
+                            {
+                                <MudText Typo="Typo.body2" Class="pkg-tile-map-scale">@MapScales.Name(scale, Loc)</MudText>
+                            }
                             @if (set.Detail is not null)
                             {
                                 <MudText Typo="Typo.caption">@set.Detail</MudText>

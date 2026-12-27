@@ -1,3 +1,4 @@
+@using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Library.API
 @using SharpMUSH.Library.Models.Packages
 @inject IStringLocalizer<SharedResource> Loc
@@ -51,6 +52,10 @@
             <Pill Tag="true">v@(version)</Pill>
         }
         <PackageKindTags Contents="@Entry.Contents" Bridge="@Entry.Bridge" Joins="@Entry.DependsOn" />
+        @foreach (var scale in Entry.Scales)
+        {
+            <Pill Tag="true">@MapScales.Name(scale, Loc)</Pill>
+        }
     </Tags>
     <Meta>
         @if (Installed is not null && (!string.Equals(Installed.SourceRepo, SnapshotUrl, StringComparison.Ordinal)

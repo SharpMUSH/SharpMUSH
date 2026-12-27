@@ -64,6 +64,32 @@ public class AdminPackageBrowseTests : BunitContext
 	}
 
 	[Test]
+	public async Task Tile_sets_can_be_narrowed_down_by_scale()
+	{
+		api.Packages =
+		[
+			new("tools", "tools", "1.0.0", "Tools", [], Contents: PackageContents.Softcode),
+			new("roads", "roads", "1.0.0", "Roads", [], Contents: PackageContents.TileMap) { Scales = [TileScales.Overworld, TileScales.District] },
+			new("rooms", "rooms", "1.0.0", "Rooms", [], Contents: PackageContents.TileMap) { Scales = [TileScales.Room] },
+		];
+		var cut = RenderBrowse();
+		await Assert.That(cut.FindAll(".lib-scales")).IsEmpty();
+		await Assert.That(cut.FindAll(".lib-row")).Count().IsEqualTo(3);
+
+		await cut.Find(".lib-chip--tilemap").ClickAsync();
+		await Assert.That(cut.FindAll(".lib-scales .lib-chip").Select(chip => chip.TextContent))
+			.IsEquivalentTo(["NavMapScaleAny", "NavMapScaleoverworld", "NavMapScaledistrict", "NavMapScaleroom"]);
+		await Assert.That(cut.FindAll(".lib-row")).Count().IsEqualTo(2);
+
+		await cut.FindAll(".lib-scales .lib-chip").Single(chip => chip.TextContent == "NavMapScaleroom").ClickAsync();
+		await Assert.That(cut.Find(".lib-row").TextContent).Contains("rooms");
+		await Assert.That(cut.FindAll(".lib-row")).Count().IsEqualTo(1);
+
+		await cut.FindAll(".lib-chip").First(chip => chip.TextContent == "PkgBrowseAnyKind").ClickAsync();
+		await Assert.That(cut.FindAll(".lib-row")).Count().IsEqualTo(3);
+	}
+
+	[Test]
 	public async Task Needed_packages_are_marked_installed_or_missing()
 	{
 		api.Packages = [new("tools", "tools", "1.0.0", "Tools", [], DependsOn: ["dice", "plus-help"])];

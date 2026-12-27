@@ -1,5 +1,6 @@
 @page "/admin/packages/browse"
 @attribute [Authorize(Policy = "packages.admin")]
+@using SharpMUSH.Client.Components.Map
 @using SharpMUSH.Client.Models
 @using SharpMUSH.Client.Resources
 @using SharpMUSH.Client.Services
@@ -87,16 +88,29 @@
                 <div class="lib-chips" role="group" aria-label="@Loc["PkgBrowseKindFilter"]">
                     <span class="lib-chips-label">@Loc["PkgBrowseKindFilter"]</span>
                     <button type="button" class="lib-chip @(_kind == PackageContents.None ? "active" : null)" aria-pressed="@(_kind == PackageContents.None ? "true" : "false")"
-                            @onclick="@(() => _kind = PackageContents.None)">@Loc["PkgBrowseAnyKind"]</button>
+                            @onclick="@(() => Choose(PackageContents.None))">@Loc["PkgBrowseAnyKind"]</button>
                     @foreach (var kind in KindsListed)
                     {
                         <button type="button" class="lib-chip lib-chip--@kind.ToString().ToLowerInvariant() @(_kind == kind ? "active" : null)" aria-pressed="@(_kind == kind ? "true" : "false")"
-                                @onclick="@(() => _kind = kind)">
+                                @onclick="@(() => Choose(kind))">
                             <MudIcon Icon="@PackageKinds.Icon(kind)" Size="Size.Small" aria-hidden="true" />
                             @PackageKinds.Name(kind, Loc)
                         </button>
                     }
                 </div>
+                @if (_kind == PackageContents.TileMap && MapScales.Among(_snapshot.Packages.SelectMany(entry => entry.Scales)) is { Count: > 1 } scales)
+                {
+                    <div class="lib-chips lib-scales" role="group" aria-label="@Loc["NavMapScale"]">
+                        <span class="lib-chips-label">@Loc["NavMapScale"]</span>
+                        <button type="button" class="lib-chip @(_scale is null ? "active" : null)" aria-pressed="@(_scale is null ? "true" : "false")"
+                                @onclick="@(() => _scale = null)">@Loc["NavMapScaleAny"]</button>
+                        @foreach (var scale in scales)
+                        {
+                            <button type="button" class="lib-chip @(_scale == scale ? "active" : null)" aria-pressed="@(_scale == scale ? "true" : "false")"
+                                    @onclick="@(() => _scale = scale)">@MapScales.Name(scale, Loc)</button>
+                        }
+                    </div>
+                }
             </div>
             <nav class="lib-categories" aria-label="@Loc["PkgBrowseCategories"]">
                 <button type="button" class="lib-category @(_category is null ? "active" : null)" aria-pressed="@(_category is null ? "true" : "false")"
@@ -186,12 +200,15 @@
 
     private string _search = string.Empty;
     private PackageContents _kind = PackageContents.None;
+
+    /// <summary>The scale the tile sets listed must have; null for any. Only for <see cref="PackageContents.TileMap"/>.</summary>
+    private string? _scale;
     private string? _category;
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private bool _graph;
 
     private static readonly IReadOnlyList<PackageContents> KindsListed =
-        [PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin];
+        [PackageContents.Softcode, PackageContents.Wiki, PackageContents.Application, PackageContents.Plugin, PackageContents.TileMap];
 
     private RenderFragment Family(PackageLibraryFamily family) => __builder =>
     {
@@ -271,6 +288,7 @@
 
     private IReadOnlyList<PackageLibraryGroup> Groups() => PackageLibraryGroups.For(
         (_snapshot?.Packages ?? []).Where(e => (_kind == PackageContents.None || e.Contents.HasFlag(_kind))
+            && (_scale is null || e.Scales.Contains(_scale))
             && PackageLibraryGroups.Matches(e, _search)).ToList(),
         Loc["AdmSetupPkgGroupUncategorized"]);
 
@@ -279,6 +297,8 @@
         => PackageLibraryGroups.Name(addOn) is var name && name.IndexOf(": ", StringComparison.Ordinal) is var colon and > 0
             ? name[(colon + 2)..]
             : name;
+
+    private void Choose(PackageContents kind) => (_kind, _scale) = (kind, null);
 
     private bool Expanded(PackageLibraryFamily family)
         => !string.IsNullOrWhiteSpace(_search) || _kind != PackageContents.None || _expanded.Contains(family.Package.Path);

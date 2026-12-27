@@ -714,7 +714,11 @@ public sealed record TilePaletteSpec(string Id, string Name)
 /// <param name="Action">What the apply does with it.</param>
 /// <param name="Preview">A small picture of made-up land drawn with it, as a <c>data:</c> URL; null when it cannot be drawn, or is removed.</param>
 /// <param name="Detail">Why it is blocked, or what a removal means for maps that use it.</param>
-public sealed record PackageTileMapChange(string Id, string Name, PackageThemeAction Action, string? Preview = null, string? Detail = null);
+public sealed record PackageTileMapChange(string Id, string Name, PackageThemeAction Action, string? Preview = null, string? Detail = null)
+{
+	/// <summary>One of <see cref="TileScales"/>.</summary>
+	public string? Scale { get; init; }
+}
 
 /// <summary>The palette ids every tile set has.</summary>
 public static class TilePaletteIds

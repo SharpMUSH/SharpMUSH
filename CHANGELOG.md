@@ -23,7 +23,8 @@ Two version numbers matter:
   at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
   picture. See `help world picture shapes`.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
-  map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
+  map lists tile sets and pictures by it, and the package library lists tile map packages by it. `scale:` is required in a
+  tile map package. See `help world tile scale`.
 - A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens
   the inner map. See `help world tile inner maps`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,
