@@ -21320,6 +21320,12 @@
         ]
       },
       {
+        "id": "picture-shapes",
+        "lookup": "world picture shapes",
+        "heading": "Shapes of your own pictures",
+        "aliases": []
+      },
+      {
         "id": "palettes",
         "lookup": "world palettes",
         "heading": "Palettes",
