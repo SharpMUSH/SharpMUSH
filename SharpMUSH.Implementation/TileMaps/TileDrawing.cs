@@ -45,6 +45,8 @@ public abstract partial class TileDrawing
 	/// <summary>How many places share a pixel.</summary>
 	private protected readonly int _corners;
 
+	private readonly Walls _walls;
+
 	/// <summary>Whether some grounds of the set join, and whether some liquid of it runs on across corners.</summary>
 	private readonly bool _joins, _diagonal;
 
@@ -57,10 +59,14 @@ public abstract partial class TileDrawing
 		_layer = new short[_w * _h];
 		_worn = !lattice.Hex && set.Layers.Any(layer => layer.Worn);
 		(_joins, _diagonal) = (set.Layers.Any(layer => layer.Joins.Count > 0), !lattice.Hex && set.Layers.Any(layer => layer.Diagonal));
+		_walls = new(this);
+		(_wall, _outside) = Around(set);
+		_half = _wall < 0 ? 0 : HalfOf(set, lattice.Hex);
 		var box = _lattice.Box(_x0, _y0, _w, _h);
 		(_placesLeft, _placesBottom, _placesAcross) = (box.Left - 1, box.Bottom - 1, box.Right - box.Left + 3);
 		_places = new int[_placesAcross * (box.Top - box.Bottom + 3)];
 		for (var i = 0; i < _places.Length; i++) _places[i] = LayerAt(_placesLeft + i % _placesAcross, _placesBottom + i / _placesAcross);
+		_parts = _half <= 0 || !_places.Contains(_wall) ? [] : [.. Enumerable.Range(0, _places.Length).Select(i => PartOf(_placesLeft + i % _placesAcross, _placesBottom + i / _placesAcross))];
 		if (grid.Heights.Count == 0) return;
 		_heights = new int[_places.Length];
 		for (var i = 0; i < _heights.Length; i++) _heights[i] = HeightAt(_placesLeft + i % _placesAcross, _placesBottom + i / _placesAcross);
@@ -77,9 +83,11 @@ public abstract partial class TileDrawing
 	/// <see cref="SmoothDrawing.Unlit"/> less the lamp light that reaches it, or 0 where nothing is drawn, and a picture in
 	/// which nothing moves has one frame.
 	/// </summary>
-	/// <param name="apart">Leaves out what stands on the ground, but not its shadows and light: <see cref="Things"/> gives it.</param>
+	/// <param name="apart">Leaves out what stands on the ground, but not its shadows and light: <see cref="Things"/> gives it. The walls between rooms are where <see cref="Solids"/> has them.</param>
 	public static TilePicture Draw(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height, bool apart = false) =>
-		Of(set, lattice, grid, seed, left, top, width, height).Painted(apart);
+		apart && Tall(set, lattice) is > 0 and var tall
+			? Lowered(set, lattice, grid, seed, left, top, width, height, tall)
+			: Of(set, lattice, grid, seed, left, top, width, height).Painted(apart);
 
 	private TilePicture Painted(bool apart)
 	{
@@ -89,13 +97,16 @@ public abstract partial class TileDrawing
 
 	private protected abstract TilePicture Run(bool apart);
 
+	/// <summary>Works out which layer each pixel shows.</summary>
+	private protected abstract void Settle();
+
 	/// <summary>What stands on the ground inside a rectangle, each thing listed by the one rectangle its foot is in.</summary>
 	public static IEnumerable<TileThing> Things(TileSet set, TileLattice lattice, TileGrid grid, int seed, int left, int top, int width, int height)
 	{
 		var drawing = Of(set, lattice, grid, seed, left, top, width, height);
 		var standing = drawing.Standing(new Ways(drawing));
 		return standing.Where(thing => thing.X >= left && thing.X < left + width && thing.Y >= top && thing.Y < top + height)
-			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y), drawing.HeightUnder(thing)));
+			.Select(thing => new TileThing(set.Sheet.Number(thing.Cover), thing.Variant, thing.X, thing.Y, thing.Phase, drawing.LightAt(standing, thing.X, thing.Y), thing.Hung ? TileThing.OnWall : thing.Lying, drawing.HeightUnder(thing)));
 	}
 
 	/// <summary>
@@ -193,8 +204,9 @@ public abstract partial class TileDrawing
 	{
 		var code = _grid[x, y];
 		if (code < 0) return -1;
+		if (_half > 0 && IsDoor(x, y) && (IsBuilt(x - 1, y) || IsBuilt(x + 1, y))) return _wall;
 		if (_grid.Under.TryGetValue((x, y), out var named) && named < _set.Grounds.Count && !_set.IsOwnGround(code)) return _set.Grounds[named].Layer;
-		if (code < _set.Grounds.Count) return _set.Grounds[code].Layer;
+		if (code < _set.Grounds.Count) return _set.Grounds[code].Anywhere ? UnderWay(x, y) : _set.Grounds[code].Layer;
 		if (_set.IsWay(code)) return _set.WayKinds[code - _set.Grounds.Count].Select(way => _set.Ways[way].On).FirstOrDefault(on => on >= 0, -1) is >= 0 and var under ? under : UnderWay(x, y);
 		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y);
 	}
@@ -205,7 +217,7 @@ public abstract partial class TileDrawing
 	/// </summary>
 	private int UnderWay(int x, int y)
 	{
-		int Beside((int X, int Y) step) => _grid[x + step.X, y + step.Y] is var code && code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1;
+		int Beside((int X, int Y) step) => _grid[x + step.X, y + step.Y] is var code && code >= 0 && code < _set.Grounds.Count && !_set.Grounds[code].Anywhere ? _set.Grounds[code].Layer : -1;
 		var sides = _lattice.Sides;
 		Span<int> counts = stackalloc int[_set.Layers.Count];
 		for (var i = 0; i < _lattice.Around.Count; i++)
@@ -252,7 +264,7 @@ public abstract partial class TileDrawing
 		{
 			var code = _grid[x + steps * dx, y + steps * dy];
 			if (_set.IsWay(code)) continue;
-			return (code >= 0 && code < _set.Grounds.Count ? _set.Grounds[code].Layer : -1, steps);
+			return (code >= 0 && code < _set.Grounds.Count && !_set.Grounds[code].Anywhere ? _set.Grounds[code].Layer : -1, steps);
 		}
 
 		return (-1, Broadest);
@@ -291,6 +303,7 @@ public abstract partial class TileDrawing
 		if (_heights is null)
 		{
 			End(kinds, shares);
+			if (_parts.Length > 0 && kinds[0] >= 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
 			return (fu, fv);
 		}
 
@@ -300,6 +313,7 @@ public abstract partial class TileDrawing
 		for (var k = 0; k < kinds.Length; k++) if (kinds[k] < 0) heights[k] = Nowhere;
 		End(kinds, shares);
 		if (kinds[0] >= 0) _level = Terrace(px, py, kinds, shares, heights);
+		if (_parts.Length > 0 && kinds[0] >= 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
 		return (fu, fv);
 	}
 
@@ -663,7 +677,7 @@ public abstract partial class TileDrawing
 		private bool Pictured(int way, (int X, int Y) place)
 		{
 			var code = _d._grid[place.X, place.Y];
-			return Joins(way, place.X, place.Y) && (code >= _d._set.Grounds.Count || _d._set.Spec.Grounds[code].On is not null);
+			return Joins(way, place.X, place.Y) && (code >= _d._set.Grounds.Count || !_d._set.Spec.Grounds[code].IsLand);
 		}
 
 		/// <summary>Makes every pixel between the middles of a block's places the middle of the way, each as that of the nearest of <paramref name="owners"/>.</summary>
@@ -879,6 +893,8 @@ public abstract partial class TileDrawing
 		{
 			var code = _d._grid[x, y];
 			if (code < 0) return false;
+			// A road goes through the gate of a wall, and past the wall itself.
+			if (_d._set.WallOf(code) is { } wall) return wall.Part == TileWallPart.Gate;
 			if (code < _d._set.Grounds.Count) return _d._set.Ways[way].Joins.Contains(code);
 			// A road leads to whatever another set brings.
 			if (!_d._set.IsWay(code)) return true;
@@ -955,14 +971,14 @@ public abstract partial class TileDrawing
 
 			// Whether the way goes around a corner by this place: over it, or into what stands on it.
 			bool Turns(int atX, int atY) => _d._grid[atX, atY] is >= 0 and var code
-				&& (_d._set.IsWay(code) || code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is not null && Joins(way, atX, atY));
+				&& (_d._set.IsWay(code) || code < _d._set.Grounds.Count && !_d._set.Spec.Grounds[code].IsLand && Joins(way, atX, atY));
 
 			// Whether a way for some grounds only, such as a garden path, comes to the straight edge of another, such as the floor of a house.
 			bool EndsAt(int atX, int atY) => _d._set.Ways[way].Over is { Count: > 0 } over && _d._grid[atX, atY] is >= 0 and var code && code < _d._set.Grounds.Count
 				&& _d._set.Spec.Grounds[code] is { On: null, Straight: true } && !over.Contains(_d._set.Grounds[code].Layer);
 
 			bool Leads(int dx, int dy) => Joins(way, x + dx, y + dy)
-				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].On is null && (slants || _d._set.Grounds[code].Layer == under));
+				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].IsLand && (slants || _d._set.Grounds[code].Layer == under));
 		}
 
 		/// <summary>Whether two ways are kinds of their own, as an alley and an avenue are, and not one kind on different ground.</summary>
@@ -1006,7 +1022,8 @@ public abstract partial class TileDrawing
 				{
 					var (x, y) = (_d._x0 + px + 0.5f, _d._y0 + py + 0.5f);
 					var ahead = (x - cx) * ux + (y - cy) * uy;
-					if (cut && ahead > length / 2) continue;
+					// The floor of a thin wall's opening starts further in than its place.
+					if (cut && ahead > length / 2 + _d.Gained) continue;
 					var along = Math.Clamp(ahead, 0, length * part);
 					var (ox, oy) = (x - cx - along * ux, y - cy - along * uy);
 					var distance = ahead < 0 && end is { } past
@@ -1028,7 +1045,19 @@ public abstract partial class TileDrawing
 
 	/// <summary>A picture standing on a place, its bottom middle at X, Y.</summary>
 	/// <param name="Height">The height of the place it belongs to, from which it may stand a little to the side.</param>
-	private protected readonly record struct Thing(TileSet.Cover Cover, int Variant, int X, int Y, int Phase, int Height);
+	private protected readonly record struct Thing(TileSet.Cover Cover, int Variant, int X, int Y, int Phase, int Height)
+	{
+		/// <summary>
+		/// How many pixels of its height are its length along the floor, as of a bed seen from above: what is in a room is no higher than the room's walls.
+		/// </summary>
+		public int Lying { get; init; }
+
+		/// <summary>Whether it is on the face of a wall, as a door and a window are.</summary>
+		public bool Hung { get; init; }
+
+		/// <summary>Which of the pictures of one place is in front.</summary>
+		public int Order { get; init; }
+	}
 
 	/// <summary>Everything standing in or near the picture, furthest back first.</summary>
 	private protected List<Thing> Standing(Ways ways)
@@ -1038,7 +1067,7 @@ public abstract partial class TileDrawing
 		var (left, bottom, right, top) = _lattice.Box(_left - _set.Reach, _top - _set.Reach, _width + 2 * _set.Reach, _height + 2 * _set.Reach);
 		for (var y = top; y >= bottom; y--)
 			for (var x = left; x <= right; x++) Stand(things, ways, x, y);
-		things.Sort((a, b) => (a.Y, a.X, a.Cover.Width).CompareTo((b.Y, b.X, b.Cover.Width)));
+		things.Sort((a, b) => (a.Y, a.X, a.Order, a.Cover.Width).CompareTo((b.Y, b.X, b.Order, b.Cover.Width)));
 		return things;
 	}
 
@@ -1137,7 +1166,7 @@ public abstract partial class TileDrawing
 
 		void Shade(int x, int y, float dark)
 		{
-			if ((uint)x < (uint)width && (uint)y < (uint)height) shaded[y * width + x] = Math.Max(shaded[y * width + x], dark);
+			if ((uint)x < (uint)width && (uint)y < (uint)height && !OnWall(x - around, y - around)) shaded[y * width + x] = Math.Max(shaded[y * width + x], dark);
 		}
 	}
 
@@ -1152,7 +1181,14 @@ public abstract partial class TileDrawing
 			return;
 		}
 
+		if (code >= 0 && _walls.At(x, y) is { } wall)
+		{
+			things.AddRange(_walls.Pieces(wall, x, y));
+			return;
+		}
+
 		if (code < 0 || ways.At(x, y)) return;
+		if (_half > 0 && IsDoor(x, y) && PartOf(x, y) >= Part.Along) return;
 		var cover = _set.Standing(code);
 		for (var i = 0; i < cover.Count; i++)
 		{
@@ -1181,10 +1217,10 @@ public abstract partial class TileDrawing
 		bool Same(int ox, int oy) => Bare(ox, oy) == code;
 
 		void Add(TileSet.Cover what, int number, int ox, int oy, int bx, int by) =>
-			things.Add(new(what, VariantOf(what.Spec.Variants, what.Spec.Kinds, what.Spec.Clump, code, number, (bx, by), TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number)),
+			things.Add(Beside(new(what, VariantOf(what.Spec.Variants, what.Spec.Kinds, what.Spec.Clump, code, number, (bx, by), TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number)),
 				bx + Stray(what, ox, oy, 0), by + Stray(what, ox, oy, 1),
 				// Neighbours move one after another, as wind goes through them.
-				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4), HeightAt(x, y)));
+				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4), HeightAt(x, y)), x, y));
 	}
 
 	/// <summary>What a place is, or -1 for one that an item stands on or that is drawn as ground alone.</summary>

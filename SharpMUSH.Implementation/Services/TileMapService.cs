@@ -61,6 +61,10 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 			{
 				Sky = [.. stored.Set.Sky.Select(sky => new TilePaletteNameDto(sky.Id, sky.Name))],
 				Rooms = stored.Set.Rooms is not null,
+				Indoors = stored.Set.Rooms?.Indoors == true,
+				Inside = set.InsideOf(stored.Key) is { } inside && stored.Set.Rooms?.Building.Count > 0 && (await LoadAsync()).Sets.FirstOrDefault(other => other.Key == inside) is { } within
+					&& Ready(within) is TileSet drawn && set.Suits(drawn) ? inside : null,
+				Scale = stored.Set.Scale,
 				Smooth = set.Smooth,
 				GroundPictures = $"/api/tile-maps/{stored.Key}/grounds.webp?v={set.Version[..12]}",
 				Genres = stored.Set.Genres,
@@ -76,7 +80,7 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 	{
 		var grounds = spec.Grounds.Select(ground => new TileGroundDto(ground.Id, ground.Types)
 		{
-			On = ground.On,
+			On = ground.On ?? (ground.IsLand ? null : spec.Grounds.FirstOrDefault(under => under.IsLand && !under.Liquid)?.Id),
 			Category = TileCategories.Of(ground),
 			Tags = TileCategories.TagsOf(ground, spec.Grounds.FirstOrDefault(under => under.Id == ground.On)),
 			AroundRooms = spec.Rooms is { Indoors: true } rooms && rooms.Around.Any(ground.Types.Contains),
@@ -159,7 +163,8 @@ public class TileMapService(IMediator mediator, ITilePictureCodec codec, IWikiAs
 		var pictures = new List<TilePictureDto>();
 		var placed = new List<(TileSet.Cover Cover, int Left, int Top)>();
 		var (left, top, row, across) = (0, 0, 0, 0);
-		foreach (var alike in set.Spec.Grounds.Zip(set.Grounds).SelectMany(ground => ground.Second.Cover.Select(cover => (Cover: cover, Ground: ground.First)))
+		// The pieces of a wall are not pictures to put on a place one by one.
+		foreach (var alike in set.Spec.Grounds.Zip(set.Grounds).Where(ground => ground.First.Wall is null).SelectMany(ground => ground.Second.Cover.Select(cover => (Cover: cover, Ground: ground.First)))
 			.GroupBy(entry => TileSet.PictureOf(entry.Cover)))
 		{
 			var cover = alike.First().Cover;

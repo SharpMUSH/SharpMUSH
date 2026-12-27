@@ -1,7 +1,7 @@
 format: "1.34"
 package: tiles-adventure
 title: Adventure Tiles
-version: 1.14.0
+version: 1.15.0
 kind: tile_map
 category: Tile Maps
 authors: [SharpMUSH]
@@ -22,6 +22,7 @@ depends:
 tile_maps:
   - id: lost-jungle
     name: Lost Jungle
+    scale: overworld
     genres: [Pulp, Exploration, Mystery, Modern, Weird Fiction]
     sample:
       - mountain mountain plains plains jungle jungle water water jungle jungle
@@ -115,6 +116,20 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: grass, cover: [ { file: tiles/lost-jungle/stable.png, shadow: cast, depth: tiles/lost-jungle/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: grass, cover: [ { file: tiles/lost-jungle/prison.png, shadow: cast, depth: tiles/lost-jungle/prison-depth.png, light: [[0, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: grass, cover: [ { file: tiles/lost-jungle/castle.png, shadow: cast, depth: tiles/lost-jungle/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/lost-jungle/town-wall.png
+          depth: tiles/lost-jungle/town-wall-depth.png
+          tower: { file: tiles/lost-jungle/town-wall-tower.png, depth: tiles/lost-jungle/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/lost-jungle/town-wall-gate.png, depth: tiles/lost-jungle/town-wall-gate-depth.png }
+          hex: { file: tiles/lost-jungle/town-wall-hex.png, depth: tiles/lost-jungle/town-wall-hex-depth.png }
+          pointy: { file: tiles/lost-jungle/town-wall-pointy.png, depth: tiles/lost-jungle/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: grass, cover: [ { file: tiles/lost-jungle/steps-up.png, shadow: cast, depth: tiles/lost-jungle/steps-up-depth.png } ] }
       - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: grass, cover: [ { file: tiles/lost-jungle/steps-down.png, shadow: cast, depth: tiles/lost-jungle/steps-down-depth.png } ] }
     ways:
@@ -154,6 +169,7 @@ tile_maps:
         turn: true
     # A map of rooms: trails between clearings in the jungle, with a building in the clearing of each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: grass
       exit: path
@@ -171,6 +187,7 @@ tile_maps:
       - { id: butterfly, name: Butterflies, file: tiles/lost-jungle/butterfly.png, variants: 3, frames: 2, motion: flutter, speed: 0.6, height: 0.8 }
   - id: wasteland
     name: Wasteland
+    scale: overworld
     genres: [Science Fiction, Horror, Post-Apocalyptic]
     sample:
       - wasteland wasteland wasteland wasteland wasteland wasteland wasteland plains plains plains
@@ -251,6 +268,19 @@ tile_maps:
       - { id: tower, types: [tower, spire, lookout], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/tower.png, shadow: cast, depth: tiles/wasteland/tower-depth.png, light: [[0, -36, 40]] } ] }
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: cracked, cover: [ { file: tiles/wasteland/stable.png, shadow: cast, depth: tiles/wasteland/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: cracked, cover: [ { file: tiles/wasteland/prison.png, shadow: cast, depth: tiles/wasteland/prison-depth.png, light: [[0, -8, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/wasteland/town-wall.png
+          depth: tiles/wasteland/town-wall-depth.png
+          tower: { file: tiles/wasteland/town-wall-tower.png, depth: tiles/wasteland/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/wasteland/town-wall-gate.png, depth: tiles/wasteland/town-wall-gate-depth.png }
+          hex: { file: tiles/wasteland/town-wall-hex.png, depth: tiles/wasteland/town-wall-hex-depth.png }
+          pointy: { file: tiles/wasteland/town-wall-pointy.png, depth: tiles/wasteland/town-wall-pointy-depth.png }
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: cracked, cover: [ { file: tiles/wasteland/steps-up.png, shadow: cast, depth: tiles/wasteland/steps-up-depth.png } ] }
       - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: cracked, cover: [ { file: tiles/wasteland/steps-down.png, shadow: cast, depth: tiles/wasteland/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: cracked, cover: [ { file: tiles/wasteland/shacks-north.png, variants: 7, shadow: cast, stray: 2, light: [[8, -6, 40]], depth: tiles/wasteland/shacks-north-depth.png } ] }
@@ -296,6 +326,7 @@ tile_maps:
         turn: true
     # A map of rooms: streets of shacks on cracked ground, with a building or a wreck beside each room that has one.
     rooms:
+      wall: town-wall
       layout: streets
       room: wasteland
       exit: road
@@ -320,6 +351,7 @@ tile_maps:
 
   - id: sky-isles
     name: Sky Isles
+    scale: overworld
     genres: [Pulp, Exploration, Mystery, Anime, Weird Fiction, Fantasy]
     sample:
       - sky sky sky sky sky sky sky sky sky sky
@@ -373,6 +405,20 @@ tile_maps:
       - { id: stable, types: [stable, stables], category: buildings, tags: [animals], on: boards, cover: [ { file: tiles/sky-isles/stable.png, shadow: cast, depth: tiles/sky-isles/stable-depth.png, light: [[0, -4, 30]] } ] }
       - { id: prison, types: [prison, jail], category: buildings, tags: [military], on: boards, cover: [ { file: tiles/sky-isles/prison.png, shadow: cast, depth: tiles/sky-isles/prison-depth.png, light: [[7, -8, 30]] } ] }
       - { id: castle, types: [castle, fort, fortress, keep], category: buildings, tags: [royal, military], on: boards, cover: [ { file: tiles/sky-isles/castle.png, shadow: cast, depth: tiles/sky-isles/castle-depth.png, light: [[0, -10, 60]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/sky-isles/town-wall.png
+          depth: tiles/sky-isles/town-wall-depth.png
+          tower: { file: tiles/sky-isles/town-wall-tower.png, depth: tiles/sky-isles/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/sky-isles/town-wall-gate.png, depth: tiles/sky-isles/town-wall-gate-depth.png }
+          hex: { file: tiles/sky-isles/town-wall-hex.png, depth: tiles/sky-isles/town-wall-hex-depth.png }
+          pointy: { file: tiles/sky-isles/town-wall-pointy.png, depth: tiles/sky-isles/town-wall-pointy-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: boards, cover: [ { file: tiles/sky-isles/steps-up.png, shadow: cast, depth: tiles/sky-isles/steps-up-depth.png } ] }
       - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: boards, cover: [ { file: tiles/sky-isles/steps-down.png, shadow: cast, depth: tiles/sky-isles/steps-down-depth.png } ] }
       - { id: house-north, types: [house-north], category: homes, on: boards, cover: [ { file: tiles/sky-isles/shacks-north.png, variants: 6, shadow: cast, light: [[4, -14, 44]], depth: tiles/sky-isles/shacks-north-depth.png } ] }
@@ -414,6 +460,7 @@ tile_maps:
         wide: true
         turn: true
     rooms:
+      wall: town-wall
       layout: streets
       room: market
       exit: road

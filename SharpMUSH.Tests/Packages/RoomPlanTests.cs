@@ -1,5 +1,7 @@
+using System.Globalization;
 using SharpMUSH.Implementation.Common;
 using SharpMUSH.Implementation.TileMaps;
+using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Models.Packages;
@@ -375,6 +377,65 @@ public class RoomPlanTests
 		await Assert.That(Enumerable.Range(2 * Cell, Cell + 1).Select(x => plan.At(x, 0)?.Type).Distinct().Single()).IsEqualTo("road");
 	}
 
+	/// <summary>A place's sides on which the wall of a plan goes on. A street that crosses the wall has a gate, so it is a part of it.</summary>
+	private static int Joined(RoomPlan plan, int x, int y) => new[] { (0, 1), (1, 0), (0, -1), (-1, 0) }.Count(step => plan.At(x + step.Item1, y + step.Item2)?.Type is "wall" or "gate"
+		|| plan.At(x + step.Item1, y + step.Item2)?.Type == "road" && plan.At(x + 2 * step.Item1, y + 2 * step.Item2)?.Type == "wall");
+
+	[Test]
+	[Arguments(4, StreetShapes.Straight)]
+	[Arguments(6, StreetShapes.Bending)]
+	[Arguments(8, StreetShapes.Bending)]
+	public async Task ATownWithAGateHasAWallAroundIt(int cell, string streets)
+	{
+		var set = await TileMapFixture.WalledTownAsync();
+		var plan = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (1, 1, 0, null), (2, 0, 0, "gate"), (3, 0, 0, "grass")], (0, 1), (1, 2), (1, 3), (3, 4)) with { Spacing = cell, Streets = streets });
+		var wall = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
+
+		await Assert.That(plan.At(2 * cell, 0)?.Type).IsEqualTo("gate");
+		await Assert.That(wall).Contains((-cell, 0)).And.Contains((0, -cell)).And.Contains((cell, 2 * cell)).And.Contains((2 * cell, 1));
+		await Assert.That(wall.All(at => Joined(plan, at.X, at.Y) == 2)).IsTrue().Because("the wall goes all the way round, in a single line");
+		await Assert.That(plan.At(3 * cell, 0)?.Type).IsNotEqualTo("wall").Because("the road past the gate is outside");
+	}
+
+	[Test]
+	public async Task ATownWithoutAGateHasNoWall()
+		=> await Assert.That(Places(Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, null)], (0, 1)))).Select(place => place.Type)).DoesNotContain("wall");
+
+	[Test]
+	public async Task AGateInTheMiddleOfATownIsAStreet()
+	{
+		var plan = Plan(await TileMapFixture.WalledTownAsync(), Map([(0, 0, 0, null), (1, 0, 0, "gate"), (2, 0, 0, null), (0, 1, 0, null), (1, 1, 0, null), (2, 1, 0, null)],
+			(0, 1), (1, 2), (0, 3), (3, 4), (4, 5), (5, 2)));
+		var wall = Places(plan).Where(place => place.Type == "wall").Select(place => (place.X, place.Y)).ToHashSet();
+
+		await Assert.That(plan.At(Cell, 0)?.Type).IsEqualTo("road");
+		await Assert.That(wall).Contains((-Cell, 0)).And.Contains((3 * Cell, 0)).And.DoesNotContain((Cell, 2));
+	}
+
+	[Test]
+	public async Task TheWallFillsAHollowBetweenTheRoomsAndHasAGapAtWater()
+	{
+		var set = await TileMapFixture.WalledTownAsync();
+		var hollow = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, null), (2, 0, 0, null), (0, 1, 0, null), (2, 1, 0, null), (3, 0, 0, "gate")], (0, 1), (1, 2), (0, 3), (2, 4), (2, 5)));
+		var shore = Plan(set, Map([(0, 0, 0, null), (1, 0, 0, "gate"), (0, -1, 0, "water")], (0, 1)));
+
+		await Assert.That(hollow.At(Cell, 2 * Cell)?.Type).IsEqualTo("wall");
+		await Assert.That(hollow.At(Cell, Cell)?.Type).IsNotEqualTo("wall");
+		await Assert.That((shore.At(0, -Cell)?.Type, shore.At(0, Cell)?.Type)).IsEqualTo(("water", "wall"));
+	}
+
+	[Test]
+	public async Task ADoorInAThinWallIsOnItsFace()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, null), (1, 0, 0, null)], (0, 1), (0, 2));
+		var thin = Plan(await TileMapFixture.HouseAsync(6), map);
+		var wide = Plan(await TileMapFixture.HouseAsync(0), map);
+
+		await Assert.That((Hung(thin)[(0, 1)], thin.At(0, 2)?.Type)).IsEqualTo(("door", "wall"));
+		await Assert.That((Hung(wide)[(0, 1)], wide.At(0, 2)?.Type)).IsEqualTo(("door", "mountain"));
+		await Assert.That(thin.At(2, 0)?.Type).IsEqualTo("mountain").Because("a way east goes through an opening");
+	}
+
 	private static async Task<TileSet> HouseAsync(string? stands = null, string? bed = null) => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
 		.Replace("    ways:", "      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/house.png" + (bed is null ? "" : ", stands: " + bed) + " } ] }\n      - { id: den, types: [den], tiles: t/rock.png, cover: [ { file: t/trees.png, variants: 2, frames: 2 } ] }\n    ways:")
 		.Replace("t/trees.png, variants: 2, frames: 2 }", stands is null ? "t/trees.png, variants: 2, frames: 2 }" : "t/trees.png, variants: 2, frames: 2, stands: " + stands + " }")
@@ -593,6 +654,328 @@ public class RoomPlanTests
 		await Assert.That(RoomPlan.Centre(map, MapCentre.OfRoom("#99:1"))).IsNull();
 	}
 
+	private static Task<TileSet> TownAsync(string more = "") => TileMapFixture.CompiledAsync(TileMapFixture.TownSet(more), TileMapFixture.TownPictures);
+
+	/// <summary>A street south of an inn of two rooms, with its door from the first, and a shed to the east that only the street leads to.</summary>
+	private static MapDto Inn(string? kind = null)
+	{
+		var map = Map([(0, 0, 0, null), (1, 0, 0, null), (0, 1, 0, "inside"), (0, 2, 0, "inside"), (2, 0, 0, null), (2, 1, 0, "cellar")], (0, 1), (0, 2), (2, 3), (1, 4), (4, 5));
+		return map with { Rooms = [.. map.Rooms.Select((room, at) => at == 3 ? room with { Landmark = kind } : room)] };
+	}
+
+	/// <summary>The name of the picture of a building on each of its places.</summary>
+	private static Dictionary<(int X, int Y), string> Raised(RoomPlan plan, PlanBuilding building) =>
+		building.Places.Select(place => plan.At(place.X, place.Y)).OfType<MapCellDto>().Where(place => place.Tile is not null).ToDictionary(place => (place.X, place.Y), place => TilePictureName.Read(place.Tile!)!.Picture);
+
+	[Test]
+	public async Task RoomsIndoorsThatExitsJoinAreOneBuildingWithItsDoorOnTheStreet()
+	{
+		var plan = Plan(await TownAsync(), Inn());
+
+		await Assert.That(plan.Buildings.Count).IsEqualTo(2);
+		var (inn, shed) = (plan.Buildings[0], plan.Buildings[1]);
+		await Assert.That((inn.Entrance, string.Join(' ', inn.Rooms), inn.Open)).IsEqualTo((Id(2), $"{Id(2)} {Id(3)}", false));
+		await Assert.That(shed.Rooms.Single()).IsEqualTo(Id(5));
+		await Assert.That((inn.Places.Min(place => place.X), inn.Places.Min(place => place.Y), inn.Places.Max(place => place.X), inn.Places.Max(place => place.Y))).IsEqualTo((-2, Cell - 2, 2, 2 * Cell + 2));
+		await Assert.That(inn.Doors.Single()).IsEqualTo((0, Cell - 2)).Because("the street comes from the south");
+		await Assert.That(plan.At(0, Cell - 3)?.Type).IsEqualTo("road");
+		await Assert.That(inn.Places.Any(place => plan.At(place.X, place.Y)?.Type == "road")).IsFalse().Because("the street ends at the wall");
+	}
+
+	[Test]
+	public async Task ABuildingHasAFrontWallARidgeAcrossItsRoofAndABackEdge()
+	{
+		var plan = Plan(await TownAsync(), Inn());
+		var inn = plan.Buildings[0];
+		var raised = Raised(plan, inn);
+
+		string Row(int y) => string.Join(' ', Enumerable.Range(-2, 5).Select(x => raised[(x, y)]).Distinct().Order());
+		await Assert.That(raised.Count).IsEqualTo(inn.Places.Count).Because("every place of it has a picture");
+		await Assert.That(raised[(0, Cell - 2)]).IsEqualTo("door");
+		await Assert.That((raised[(-2, Cell - 2)], raised[(2, Cell - 2)])).IsEqualTo(("front", "front"));
+		await Assert.That((Row(Cell - 1), Row(2 * Cell + 1), Row(2 * Cell + 2))).IsEqualTo(("roof", "behind", "back"));
+		await Assert.That(Enumerable.Range(Cell - 2, Cell + 5).Count(y => raised[(-2, y)] == "ridge")).IsEqualTo(1);
+		await Assert.That(raised.Count(piece => piece.Value == "chimney")).IsEqualTo(1);
+		await Assert.That((TilePictureName.Read(plan.At(-2, Cell)?.Tile!)!.Variant, TilePictureName.Read(plan.At(2, Cell)?.Tile!)!.Variant)).IsEqualTo((1, 2)).Because("the first two pictures are its ends");
+	}
+
+	[Test]
+	public async Task AnOpenBuildingHasNoRoofAndTheOthersKeepTheirs()
+	{
+		var set = await TownAsync();
+		var plan = new RoomPlan(Inn(), 0, set, "small-land/land", NoLegend, 0, open: new HashSet<string> { Id(3) });
+
+		await Assert.That(plan.Buildings.Select(building => building.Open).ToArray()).IsEquivalentTo([true, false]);
+		await Assert.That(Raised(plan, plan.Buildings[0])).IsEmpty();
+		await Assert.That(plan.Buildings[0].Roofs).IsEmpty();
+		var closed = Plan(await TownAsync(), Inn());
+		await Assert.That(Places(plan).Select(place => (place.X, place.Y, place.Type))).IsEquivalentTo(Places(closed).Select(place => (place.X, place.Y, place.Type))).Because("the ground around a building stays as it is");
+		await Assert.That(Raised(plan, plan.Buildings[1])).IsNotEmpty();
+	}
+
+	[Test]
+	[Arguments("inn", "thatch")]
+	[Arguments("tavern", "thatch")]
+	[Arguments("temple", "roof")]
+	public async Task ABuildingTakesTheRoofOfWhatOneOfItsRoomsIsFor(string kind, string roof)
+	{
+		var plan = Plan(await TownAsync(", { types: [inn], front: front, roof: thatch, ridge: thatch, behind: thatch, back: thatch }"), Inn(kind));
+
+		await Assert.That(Raised(plan, plan.Buildings[0])[(0, Cell - 1)]).IsEqualTo(roof);
+		await Assert.That(Raised(plan, plan.Buildings[1])[(2 * Cell, Cell - 1)]).IsEqualTo("roof");
+	}
+
+	[Test]
+	public async Task TheInsideOfABuildingIsItsRoomsAndTheirWallsAlone()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]"));
+		var plan = new RoomPlan(Inn(), 0, set, "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(2), Id(3) });
+
+		await Assert.That(plan.Box).IsEqualTo(Plan(await TownAsync(), Inn()).Box).Because("both lie on the same places");
+		await Assert.That((plan.At(0, Cell)?.Type, plan.At(0, 2 * Cell)?.Type)).IsEqualTo(("mountain", "mountain"));
+		await Assert.That(plan.At(-2, Cell)?.Type).IsEqualTo("water").Because("that is the wall in this set");
+		await Assert.That((plan.At(0, 0), plan.At(2 * Cell, Cell))).IsEqualTo((null, null)).Because("the street and the shed are not in it");
+	}
+
+	[Test]
+	public async Task ARoomWithAPictureOfItsOwnOrInASetWithoutRoofsIsNotEnclosed()
+	{
+		var map = Inn();
+		var pictured = Plan(await TownAsync(), map with { Rooms = [.. map.Rooms.Select(room => room.Id == Id(5) ? room with { Tile = "small-land/land/house" } : room)] });
+
+		await Assert.That(pictured.Buildings.Count).IsEqualTo(1);
+		await Assert.That(Plan(await SetAsync(), map).Buildings).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABuildingForNothingInParticularTakesOneOfTheRoofsThatNameNoTypes()
+	{
+		var set = await TownAsync(", { types: [inn], front: front, roof: ridge, ridge: ridge, behind: ridge, back: ridge }, { front: front, roof: thatch, ridge: thatch, behind: thatch, back: thatch }");
+
+		var roofs = Enumerable.Range(0, 20).Select(seed => new RoomPlan(Inn(), 0, set, "small-land/land", NoLegend, seed)).Select(plan => Raised(plan, plan.Buildings[0])[(0, Cell - 1)]).Distinct().Order();
+
+		await Assert.That(string.Join(' ', roofs)).IsEqualTo("roof thatch");
+	}
+
+	[Test]
+	[Arguments(16, true)]
+	[Arguments(40, false)]
+	public async Task OnlyLowThingsStandInFrontOfABuildingThatRoomsAreIn(int height, bool stands)
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet(), [.. TileMapFixture.TownPictures, ("t/house.png", TileMapFixture.Png(16, height, (_, _) => TileMapFixture.House))]);
+
+		var inFront = Enumerable.Range(0, 20).Select(seed => new RoomPlan(Inn(), 0, set, "small-land/land", NoLegend, seed))
+			.Any(plan => plan.Buildings[0].Places.Where(place => place.Y == Cell - 2).Any(place => plan.At(place.X, place.Y - 1)?.Tile is not null));
+
+		await Assert.That(inFront).IsEqualTo(stands);
+	}
+
+	[Test]
+	public async Task ThePicturesOfABuildingSayHowItIsMadeSolid()
+	{
+		// The left end of the front has two empty columns, and the chimney's picture is 4 rows above its tile of roof: a wide top and a narrower shaft.
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/roof.png,", "t/roof.png, float: 1,").Replace("t/chimney.png", "t/chimney.png, float: 1"), [.. TileMapFixture.TownPictures,
+			("t/front.png", TileMapFixture.Png(64, 32, (_, _) => TileMapFixture.Front, (x, y) => (byte)(x < 2 && y >= 16 ? 0 : 255))),
+			("t/chimney.png", TileMapFixture.Png(16, 20, (_, _) => TileMapFixture.Roof, (x, y) => (byte)(y >= 4 || x is >= 5 and < 11 && (y < 1 || x is >= 6 and < 10) ? 255 : 0)))]);
+
+		var cuts = set.Sheet.Cuts.Where(cut => cut.Roof is not null).ToList();
+		await Assert.That(cuts.Count).IsEqualTo(8);
+		var front = cuts[0];
+		await Assert.That(cuts.All(cut => cut.Roof is { Eaves: 16, Deep: 16, Whole: false, Inset: 2 } && cut.Slices is null)).IsTrue();
+		await Assert.That(cuts.All(cut => cut.Roof!.Side.SequenceEqual([front.Left + 2 * 16, front.Top + 16, 16]))).IsTrue().Because("the other walls are like the plain part of the front");
+		await Assert.That(cuts.Single(cut => cut.Roof!.Chimney is not null).Roof!.Chimney!.Single()).IsEquivalentTo([5, 0, 6, 1, 6, 1, 4, 11]);
+		await Assert.That(set.At(8).Sheet.Cuts.Count(cut => cut.Roof?.Eaves == set.At(8).Side)).IsEqualTo(8);
+		await Assert.That((await TownAsync()).Sheet.Cuts.Any(cut => cut.Roof is not null)).IsFalse().Because("its roof lies on the ground");
+	}
+
+	[Test]
+	public async Task APictureOfABuildingSaysHowHighItsWallsAre()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/house.png,", "t/house.png, roof: 1,"), [.. TileMapFixture.TownPictures,
+			("t/house.png", TileMapFixture.Png(16, 40, (_, y) => y >= 24 ? TileMapFixture.House : TileMapFixture.Roof, (x, y) => (byte)((y >= 24 ? x is 0 or 15 : y < 4 && x is < 6 or >= 10) ? 0 : 255)))]);
+
+		var house = set.Sheet.Cuts.Single(cut => cut.Roof is { Whole: true });
+		await Assert.That((house.Roof!.Eaves, house.Roof.Deep, house.Roof.Inset, house.Slices)).IsEqualTo((16, 20, 1, null));
+		await Assert.That(house.Roof.Side).IsEquivalentTo([house.Left + 1, house.Top + 24, 15]);
+		await Assert.That(house.Roof.Chimney!.Single()).IsEquivalentTo([6, 0, 4, 14]);
+	}
+
+	[Test]
+	[Arguments(0.01, 0, 16)]
+	[Arguments(1, 16, 48)]
+	public async Task APictureOfABuildingWhoseWallsHaveNoSizeIsDrawnFlat(double roof, int inset, int width)
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/house.png,", $"t/house.png, roof: {roof.ToString(CultureInfo.InvariantCulture)},"), [.. TileMapFixture.TownPictures,
+			("t/house.png", TileMapFixture.Png(width, 40, (_, _) => TileMapFixture.House, (x, y) => (byte)(y >= 24 && x < inset ? 0 : 255)))]);
+
+		await Assert.That(set.Sheet.Cuts.Any(cut => cut.Roof is not null)).IsFalse();
+	}
+
+	[Test]
+	public async Task ABuildingBorrowedAtHalfItsSizeHasWallsHalfAsHigh()
+	{
+		var set = await TileMapFixture.CompiledAsync(TileMapFixture.TownSet().Replace("t/house.png,", "t/house.png, roof: 1,"), [.. TileMapFixture.TownPictures,
+			("t/house.png", TileMapFixture.Png(16, 40, (_, _) => TileMapFixture.House))]);
+
+		var half = set.With([set.Lend(new("small-land/land", "house"), set, 1, 0.5, item: true).Expect<TileLoan>()]);
+
+		await Assert.That(half.Sheet.Cuts.Where(cut => cut.Roof is not null).Select(cut => cut.Roof!.Eaves).ToArray()).IsEquivalentTo([16, 8]);
+	}
+
+	[Test]
+	public async Task APieceOfABuildingIsOneTileWide()
+	{
+		var problem = (await TileMapFixture.ResultAsync(TileMapFixture.TownSet(), [.. TileMapFixture.TownPictures, ("t/front.png", TileMapFixture.Png(128, 20, (_, _) => TileMapFixture.Front))])).Expect<Error<string>>();
+
+		await Assert.That(problem.Value).Contains("t/front.png: each picture of a piece of a building is 16 pixels wide, as a tile is.");
+	}
+
+	[Test]
+	public async Task ARoomWithAPictureChosenForItsLandmarkIsNoBuilding()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside")], (0, 1));
+		var inn = map with { Rooms = [.. map.Rooms.Select(room => room.Environment is null ? room : room with { Landmark = "inn" })] };
+		var set = await TownAsync();
+
+		await Assert.That(Plan(set, inn).Buildings.Count).IsEqualTo(1);
+		await Assert.That(new RoomPlan(inn, 0, set, "small-land/land", new Dictionary<string, string> { ["inn"] = "small-land/land/house" }, 0).Buildings).IsEmpty();
+	}
+
+	[Test]
+	public async Task ABuildingHasARoofOverEachRectangleItIsMadeUpOf()
+	{
+		// The third room is east of the first, so the northern part of the building is narrower than the southern.
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (1, 1, 0, "inside"), (0, 2, 0, "inside")], (0, 1), (1, 2), (1, 3));
+		var building = Plan(await TownAsync(), map).Buildings.Single();
+
+		await Assert.That(building.Roofs).IsEquivalentTo([new PlanRoof(-2, Cell - 2, Cell + 2, Cell + 2), new PlanRoof(-2, Cell + 3, 2, 2 * Cell + 2)]);
+		await Assert.That(building.Roofs.Select(roof => roof.Ridge).ToArray()).IsEquivalentTo([Cell, Cell + 5]);
+		await Assert.That(building.Places.All(place => building.Roofs.Count(roof => place.X >= roof.Left && place.X <= roof.Right && place.Y >= roof.Bottom && place.Y <= roof.Top) == 1)).IsTrue();
+	}
+
+	[Test]
+	[Arguments(4)]
+	[Arguments(6)]
+	[Arguments(8)]
+	public async Task ABuildingIsAsLargeAsItsRoomsWhateverTheDistanceBetweenThem(int spacing)
+	{
+		var map = Inn() with { Spacing = spacing };
+		var plan = Plan(await TownAsync(), map);
+		var inn = plan.Buildings[0];
+
+		var half = spacing / 2;
+		await Assert.That(inn.Roofs.Single()).IsEqualTo(new PlanRoof(-half, spacing - half, half, 2 * spacing + half));
+		await Assert.That(inn.Doors.Single()).IsEqualTo((0, spacing - half));
+		await Assert.That(plan.At(0, spacing - half - 1)?.Type).IsEqualTo("road").Because("the street comes up to the door");
+
+		var indoors = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]"));
+		var inside = new RoomPlan(map, 0, indoors, "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(2), Id(3) });
+		await Assert.That((inside.At(half - 1, spacing)?.Type, inside.At(half, spacing)?.Type)).IsEqualTo(("mountain", "water")).Because("the wall inside is under the edge of the roof");
+	}
+
+	private static Task<TileSet> DenAsync() => TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]"));
+
+	[Test]
+	public async Task AStreetAcrossACornerComesToTheDoorOfABuilding()
+	{
+		var map = Map([(0, 0, 0, null), (1, 1, 0, "inside")], (0, 1));
+
+		var streets = Plan(await TownAsync(), map);
+		var inside = new RoomPlan(map, 0, await DenAsync(), "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(1) });
+
+		await Assert.That(streets.Buildings.Single().Doors.Single()).IsEqualTo((Cell, Cell - 2));
+		await Assert.That(Enumerable.Range(1, Cell).Select(x => streets.At(x, Cell - 3)?.Type).Distinct().Single()).IsEqualTo("road");
+		await Assert.That((inside.At(Cell, Cell - 2)?.Type, inside.At(Cell - 2, Cell - 2)?.Type)).IsEqualTo(("mountain", "water")).Because("the way in is where the door is, and not at the corner");
+	}
+
+	[Test]
+	public async Task ACorridorBetweenRoomsFarApartIsPartOfTheBuilding()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 3, 0, "inside")], (0, 1), (1, 2));
+
+		var building = Plan(await TownAsync(), map).Buildings.Single();
+		var inside = new RoomPlan(map, 0, await DenAsync(), "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(1), Id(2) });
+
+		await Assert.That(building.Roofs).IsEquivalentTo([new PlanRoof(-2, Cell - 2, 2, Cell + 2), new PlanRoof(-1, Cell + 3, 1, 3 * Cell - 3), new PlanRoof(-2, 3 * Cell - 2, 2, 3 * Cell + 2)]);
+		await Assert.That((inside.At(0, 2 * Cell)?.Type, inside.At(1, 2 * Cell)?.Type, inside.At(2, 2 * Cell))).IsEqualTo(("mountain", "water", null));
+	}
+
+	[Test]
+	public async Task ACorridorPastAnotherRoomIsNoPartOfTheBuilding()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 3, 0, "inside"), (0, 2, 0, null)], (0, 1), (1, 2));
+
+		var plan = Plan(await TownAsync(), map);
+
+		await Assert.That(plan.Buildings.Single().Places.Contains((0, 2 * Cell))).IsFalse();
+	}
+
+	[Test]
+	public async Task BuildingsOnTheSameSpotAreDrawnAsOne()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 1, 0, "cellar")], (0, 1));
+
+		var building = Plan(await TownAsync(), map).Buildings.Single();
+		var open = new RoomPlan(map, 0, await TownAsync(), "small-land/land", NoLegend, 0, open: new HashSet<string> { Id(2) }).Buildings.Single();
+
+		await Assert.That((building.Rooms.Count, building.Places.Count, building.Open)).IsEqualTo((2, 25, false));
+		await Assert.That(open.Open).IsTrue();
+	}
+
+	[Test]
+	public async Task AFrontWithTooFewRowsForItsFramesIsAMistakeInTheSet()
+	{
+		var town = TileMapFixture.TownSet().Replace("file: t/front.png,", "file: t/front.png, frames: 2,").Replace("file: t/roof.png,", "file: t/roof.png, float: 1,");
+
+		await Assert.That(town).IsNotEqualTo(TileMapFixture.TownSet());
+		await Assert.That((await TileMapFixture.ResultAsync(town, [.. TileMapFixture.TownPictures.Where(picture => picture.File != "t/front.png"), ("t/front.png", TileMapFixture.Png(64, 1, (_, _) => TileMapFixture.Front))])).Expect<Error<string>>().Value).Contains("front");
+	}
+
+	[Test]
+	public async Task StairsOfARoomInABuildingAreDrawnWithTheInsideOfIt()
+	{
+		// An inn with a room over it, and a watchtower's street over the street.
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 1, 1, "inside"), (1, 0, 0, null), (1, 0, 1, null)], (0, 1), (1, 2), (0, 3), (3, 4));
+		var indoors = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]")
+			.Replace("around: [water, grass]", "around: [water, grass], stairs_up: house, stairs_down: trees"));
+
+		var streets = new RoomPlan(map, 0, await TownAsync(), "small-land/land", NoLegend, 0, open: new HashSet<string> { Id(1) });
+		var inside = new RoomPlan(map, 0, indoors, "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(1) });
+
+		await Assert.That(streets.Stairs.Select(stair => stair.Room)).IsEquivalentTo([Id(3)]);
+		var stair = inside.Stairs.Single();
+		await Assert.That((stair.Room, stair.To, stair.Up)).IsEqualTo((Id(1), Id(2), true));
+		await Assert.That(Standing(inside, stair.At!.Value)!.Picture).IsEqualTo("house");
+	}
+
+	[Test]
+	public async Task TheUpperFloorOfABuildingHasARoofAndNothingAroundIt()
+	{
+		var map = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 1, 1, "inside")], (0, 1), (1, 2));
+		var indoors = await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true).Replace("types: [mountain]", "types: [mountain, inside]"));
+
+		var plan = Plan(await TownAsync(), map, 1);
+		var inside = new RoomPlan(map, 1, indoors, "small-land/den", NoLegend, 0, within: new HashSet<string> { Id(2) });
+
+		await Assert.That(plan.Under).IsEqualTo(0);
+		await Assert.That(Raised(plan, plan.Buildings.Single()).Count).IsEqualTo(plan.Buildings[0].Places.Count);
+		await Assert.That(plan.At(0, 0)).IsNull().Because("the street is on the floor under it");
+		await Assert.That((inside.At(0, Cell)?.Type, inside.At(2, Cell)?.Type, inside.At(3, Cell))).IsEqualTo(("mountain", "water", null));
+	}
+
+	[Test]
+	public async Task ACellarUnderATownIsALevelWithOnlyRoomsOfBuildings()
+	{
+		// A street with an inn and its cellar; the second map also has a tunnel out of doors.
+		var cellar = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 1, -1, "inside")], (0, 1), (1, 2));
+		var tunnel = Map([(0, 0, 0, null), (0, 1, 0, "inside"), (0, 1, -1, "inside"), (0, 0, -1, null)], (0, 1), (1, 2), (2, 3));
+		var set = await TownAsync();
+
+		await Assert.That(Plan(set, cellar, -1).IsCellar).IsTrue();
+		await Assert.That(Plan(set, cellar, 0).IsCellar).IsFalse().Because("the ground floor has a street");
+		await Assert.That(Plan(set, tunnel, -1).IsCellar).IsFalse().Because("the town's set has to draw the tunnel");
+	}
+
 	/// <summary>A set drawn indoors whose stairs up are the house and stairs down the second of the trees.</summary>
 	private static async Task<TileSet> FloorsAsync(string more = "") => await TileMapFixture.CompiledAsync(TileMapFixture.RoomsSet(indoors: true)
 		.Replace("around: [water, grass]", $"around: [water, grass], stairs_up: house, stairs_down: trees:2{more}"));
@@ -804,7 +1187,7 @@ public class RoomPlanTests
 
 		await Assert.That((plan.At(0, 0)?.Id, plan.At(spacing, 0)?.Id)).IsEqualTo((Id(0), Id(1)));
 		await Assert.That(Enumerable.Range(0, spacing + 1).Select(x => plan.At(x, 0)?.Type)).All(type => type == "road");
-		await Assert.That(plan.Box.Right).IsEqualTo(spacing + TileRoomsSpec.Beyond);
+		await Assert.That(plan.Box.Right).IsEqualTo(spacing + TileRoomsSpec.Past(spacing));
 		await Assert.That(RoomPlan.Centre(map, MapCentre.OfRoom(Id(1)))).IsEqualTo((spacing, 0, 0));
 	}
 

@@ -29,6 +29,7 @@ internal static class TileMapFixture
 	public static string Set(string id, string name) => $$"""
 		  - id: {{id}}
 		    name: {{name}}
+		    scale: overworld
 		    ground:
 		      - { id: water, types: [water, sea], tiles: t/water.png, frames: 2, liquid: true, deep: t/deep.png }
 		      - id: grass
@@ -93,6 +94,41 @@ internal static class TileMapFixture
 		? "\n    rooms: { layout: indoors, room: mountain, exit: mountain, around: [water, grass] }"
 		: "\n    rooms: { room: mountain, exit: road, around: [grass, forest], buildings: [village], houses: [house] }");
 
+	/// <summary>The colours of the front wall, the roof and the floor in <see cref="TownSet"/>.</summary>
+	public const uint Front = 0xD0C090, Roof = 0x8040A0, Floor = 0xB06A30;
+
+	/// <summary>
+	/// <see cref="RoomsSet"/> of a town whose buildings have a front wall and a roof, with <paramref name="more"/> kinds of building after the first, and the set
+	/// <c>den</c> that draws the rooms in them. The pictures are those of <see cref="TownPictures"/>.
+	/// </summary>
+	public static string TownSet(string more = "", string inside = "den") => RoomsSet()
+		.Replace("    ways:", """
+			      - id: roofs
+			        on: rock
+			        cover:
+			          - { file: t/front.png, variants: 4 }
+			          - { file: t/door.png }
+			          - { file: t/window.png, variants: 2, light: [[0, -6, 16]] }
+			          - { file: t/roof.png, variants: 4 }
+			          - { file: t/ridge.png, variants: 3 }
+			          - { file: t/chimney.png }
+			          - { file: t/behind.png, variants: 3 }
+			          - { file: t/back.png, variants: 3 }
+			          - { file: t/thatch.png, variants: 3 }
+			    ways:
+			""".TrimEnd('\n'))
+		.Replace("houses: [house] }", $"houses: [house], inside: {inside}, building: [ {{ front: front, door: door, window: window, roof: roof, ridge: ridge, chimney: chimney, behind: behind, back: back }}{more} ] }}")
+		+ "\n" + RoomsSet(indoors: true).Replace("id: land", "id: den").Replace("name: Land", "name: Den").Replace("tiles: t/rock.png", "tiles: t/floor.png, cover: [ { file: t/stove.png } ]").Replace("types: [mountain]", "types: [mountain, inside, kitchen, cellar]");
+
+	/// <summary>Pictures of <see cref="TownSet"/>.</summary>
+	public static (string File, byte[] Png)[] TownPictures =>
+	[
+		("t/front.png", Png(64, 20, (_, _) => Front)), ("t/door.png", Png(16, 20, (_, _) => Front)), ("t/window.png", Png(32, 20, (_, _) => Front)),
+		("t/floor.png", Png(16, 16, (_, _) => Floor)), ("t/roof.png", Png(64, 16, (_, _) => Roof)), ("t/chimney.png", Png(16, 24, (_, _) => Roof)),
+		("t/stove.png", Png(6, 6, (_, _) => Trunk)),
+		.. new[] { "ridge", "behind", "back", "thatch" }.Select(name => ($"t/{name}.png", Png(48, 16, (_, _) => Roof))),
+	];
+
 	/// <summary>Pictures of <see cref="FloweringSet"/>.</summary>
 	public static Dictionary<string, byte[]> FloweringPictures() => new(Pictures()) { ["t/blooms.png"] = Png(6, 3, (x, _) => x < 3 ? Daisy : Poppy), ["t/tall.png"] = Png(6, 16, (x, _) => x < 3 ? Daisy : Poppy) };
 
@@ -107,6 +143,7 @@ internal static class TileMapFixture
 	public const string SmoothSet = """
 		  - id: painted
 		    name: Painted
+		    scale: overworld
 		    style: smooth
 		    size: 32
 		    light: { clouds: 20 }
@@ -122,6 +159,19 @@ internal static class TileMapFixture
 		      - { id: dusk, name: Dusk, grade: { brightness: -40 }, light: { glow: 50 } }
 		      - { id: night, name: Night, night: true }
 		""";
+
+	/// <summary>A smooth set for the insides of buildings, <paramref name="size"/> pixels to a tile.</summary>
+	public static Task<TileSet> InsideAsync(int size) => CompiledAsync($$"""
+		  - id: halls
+		    name: Halls
+		    scale: room
+		    style: smooth
+		    size: {{size}}
+		    ground:
+		      - { id: floor, types: [inside], tiles: s/floor.png, texture: true }
+		      - { id: wall, types: [wall], tiles: s/floor.png, texture: true }
+		    rooms: { layout: indoors, room: inside, exit: inside, around: [wall] }
+		""", ("s/floor.png", Png(size, size, (_, _) => Floor)));
 
 	/// <summary>Pictures of <see cref="SmoothSet"/>.</summary>
 	public static Dictionary<string, byte[]> SmoothPictures() => new()
@@ -173,6 +223,52 @@ internal static class TileMapFixture
 		.Replace("    ways:", "      - { id: wall, types: [wall], tiles: t/rock.png, cliff: t/face.png }\n    ways:")
 		.Replace("around: [water, grass]", "around: [wall, grass]"), ("t/face.png", Png(16, face, (_, _) => Bank)));
 
+	/// <summary>The colour of the first picture of a town wall, of its towers, its gates and its pieces on a hex map. Each picture after it is one step lighter.</summary>
+	public const uint Wall = 0x900000, Tower = 0x009000, Gate = 0x000090, Hex = 0x909000, Step = 0x030303;
+
+	/// <summary><see cref="RoomsSet"/> with a town wall that runs up to the village, its gates and its towers, and <paramref name="keys"/> more for the wall.</summary>
+	public static string WalledTown(string keys = "", string tower = "") => RoomsSet()
+		.Replace("    ways:", $$"""
+		      - { id: wall, types: [wall], wall: { file: t/wall.png, tower: { file: t/tower.png{{tower}} }, gate: { file: t/gate.png }, hex: { file: t/hex.png }, joins: [village]{{keys}} } }
+		      - { id: gate, types: [gate], wall: { of: wall, part: gate } }
+		      - { id: turret, types: [turret], wall: { of: wall, part: tower } }
+		    ways:
+		""")
+		.Replace("rooms: {", "rooms: { wall: wall,");
+
+	/// <summary>The set of <see cref="WalledTown"/>. Each picture of its wall is in a colour of its own, those in <c>t/wall2.png</c> numbered on from the first, and those for hex maps in a row of their own too.</summary>
+	public static Task<TileSet> WalledTownAsync(string keys = "", string tower = "") => CompiledAsync(WalledTown(keys, tower),
+		("t/wall.png", Pieces(TileWallSpec.Pieces, Wall)), ("t/wall2.png", Pieces(TileWallSpec.Pieces, Wall + TileWallSpec.Pieces * Step)), ("t/tower.png", Pieces(TileWallSpec.Pieces, Tower)), ("t/gate.png", Pieces(TileWallSpec.GatePieces, Gate)),
+		("t/hex.png", Png(16 * TileWallSpec.HexPieces, TileWallSpec.HexPieces, (x, y) => x / 16 == y ? Hex + (uint)y * Step : null)));
+
+	private static byte[] Pieces(int count, uint first) => Png(16 * count, 16, (x, _) => first + (uint)(x / 16) * Step);
+
+	/// <summary>The top of the walls of <see cref="HouseSet"/>, their face, and a door.</summary>
+	public const uint Top = Plank, Face = Bank, Door = 0x00C0C0;
+
+	/// <summary>
+	/// An indoor set whose walls are <paramref name="width"/> pixels wide on tiles of 16, 0 for as wide as a place. A bed is 20 pixels high and a
+	/// place wide.
+	/// </summary>
+	public static string HouseSet(int width) => RoomsSet(indoors: true)
+		.Replace("    ways:", """
+		      - { id: wall, types: [wall], tiles: t/bridge.png, cliff: t/face.png }
+		      - { id: door, types: [door], on: rock, cover: [ { file: t/door.png } ] }
+		      - { id: bed, types: [bedroom], on: rock, cover: [ { file: t/bed.png } ] }
+		    ways:
+		""")
+		.Replace("around: [water, grass]", $"around: [wall, grass], door: door, wall_width: {width}");
+
+	/// <summary>Pictures of <see cref="HouseSet"/>, whose walls have a face <paramref name="face"/> pixels high.</summary>
+	public static Dictionary<string, byte[]> HousePictures(int face = 8) => new(Pictures())
+	{
+		["t/face.png"] = Png(16, face, (_, _) => Face),
+		["t/door.png"] = Png(10, 6, (_, _) => Door),
+		["t/bed.png"] = Png(16, 20, (_, _) => House),
+	};
+
+	public static Task<TileSet> HouseAsync(int width, int face = 8) => CompiledAsync(HouseSet(width), [.. HousePictures(face).Select(picture => (picture.Key, picture.Value))]);
+
 	/// <summary><see cref="Set"/> with the overlays <paramref name="keys"/> name on its mountains. <c>t/moss.png</c> is a picture for one, all of the colour <see cref="Bank"/>.</summary>
 	public static string OverlaidSet(string keys) => Set("land", "Land").Replace("tiles: t/rock.png }", $"tiles: t/rock.png, overlay: [ {keys} ] }}");
 
@@ -182,11 +278,11 @@ internal static class TileMapFixture
 	public static async Task<TileSet> CompiledAsync(string? set = null, params (string File, byte[] Png)[] more) => (await ResultAsync(set, more)).Expect<TileSet>();
 
 	/// <summary>The set of <paramref name="set"/>, or what is wrong with it, with <paramref name="more"/> pictures than <see cref="Pictures"/>.</summary>
-	private static async Task<Result<TileSet>> ResultAsync(string? set, params (string File, byte[] Png)[] more)
+	public static async Task<Result<TileSet>> ResultAsync(string? set, params (string File, byte[] Png)[] more)
 	{
 		var pictures = FloweringPictures();
 		foreach (var (file, png) in more) pictures[file] = png;
-		return TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), pictures)).PackagedTileMaps.Single(), new TilePictureCodec());
+		return TileSet.Compile((await LoadedAsync(set is null ? null : Manifest(sets: set), pictures)).PackagedTileMaps[0], new TilePictureCodec());
 	}
 
 	/// <summary><see cref="CompiledAsync"/> with a village that is one house where it is a single group of places, and nothing elsewhere.</summary>

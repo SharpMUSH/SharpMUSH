@@ -51,7 +51,8 @@ public sealed partial class MapPictureService
 	/// <param name="reality">The reality to draw it in, as <see cref="WorldMapReader.ReadAsync"/> takes it.</param>
 	public async Task<Result<string>> ImageAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapImageSpec spec, string? reality, CancellationToken ct)
 	{
-		if (await TiledAsync(reader, viewer, number, default, spec.Centre.Z, reality, ct, Changing(spec, spec.Centre.Z)) is not var (map, found)) return new Error<string>(NoTileSet);
+		if (await TiledAsync(reader, viewer, number, default, spec.Centre.Z, reality, ct, Changing(spec, spec.Centre.Z)) is not { } tiled) return new Error<string>(NoTileSet);
+		var (map, found) = tiled;
 		var set = spec.Tile > 0 ? found.At(spec.Tile) : found;
 		if (TileLattice.For(map.Space.Kind, set.Side) is not { } lattice) return new Error<string>(NoTileSet);
 
@@ -66,7 +67,8 @@ public sealed partial class MapPictureService
 		var (land, _, unseen) = await LandAsync(map, set, lattice, lending, viewer, level, area, fill, ct, Changed);
 		if (land is null || Part(land, set, lending.Set, lattice, area) is not var (with, grid) || !Shows(grid, lattice, set.Side, area, unseen)) return new Error<string>(NothingThere);
 
-		var palettes = Palettes(map, set, lending.Pages);
+		var rooms = tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, level, area, ct, spec.Mark is null ? null : Changed);
+		var palettes = Palettes(map, set, rooms is null ? lending.Pages : rooms.Pages.UnionBy(lending.Pages, page => page.Key));
 		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
 		if (palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) is not { } colours) return new Error<string>(NoPalette);
 		// A palette that softcode names is used as it is; night effects change only the map's own.
@@ -76,11 +78,12 @@ public sealed partial class MapPictureService
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
 			$"|image|{area}|{spec.Moving}|{Named(colours)}{Named(unseen)}"));
 		var under = await UnderAsync(reader, viewer, number, spec, map, level, set.Side, area, reality, 0, ct);
-		var address = List([.. Contents(new(with, lattice, grid, seed, 0, 0, false, null)), .. contents, .. under?.Contents ?? []],
+		var recipe = Furnished(new(with, lattice, grid, seed, 0, 0, false, null), rooms, area);
+		var address = List([.. Contents(recipe), .. contents, .. under?.Contents ?? []],
 			() =>
 			{
-				var drawn = TileDrawing.Draw(with, lattice, grid, seed, area.Left, area.Top, area.Width, area.Height);
-				return Coloured(drawn, area, with, spec.Moving, frame => Framed(drawn, frame, area, with, colours, lattice, unseen, null, under));
+				var drawn = Drawn(recipe, area);
+				return Coloured(drawn, area, Frames(recipe), with.Smooth, spec.Moving, frame => Framed(drawn, frame, area, recipe, colours, unseen, null, under));
 			});
 		Forget();
 		return address;
@@ -125,7 +128,8 @@ public sealed partial class MapPictureService
 	private async Task<Floor?> UnderAsync(WorldMapReader reader, AnySharpObject viewer, int number, MapImageSpec spec, TiledMap over, int above, int side, Area area, string? reality, int depth, CancellationToken ct)
 	{
 		if (depth == MapPicturesDto.MaxUnder || spec.Change is not null || FloorUnder(over, above) is not { } level
-			|| await TiledAsync(reader, viewer, number, default, level, reality, ct, Changing(spec, level)) is not var (map, found)) return null;
+			|| await TiledAsync(reader, viewer, number, default, level, reality, ct, Changing(spec, level)) is not { } tiled) return null;
+		var (map, found) = tiled;
 		var set = found.At(side);
 		if (set.Side != side || TileLattice.For(map.Space.Kind, side) is not { } lattice) return null;
 
@@ -135,16 +139,33 @@ public sealed partial class MapPictureService
 		var (land, _, unseen) = await LandAsync(map, set, lattice, lending, viewer, level, area, fill, ct);
 		if (land is null || Part(land, set, lending.Set, lattice, area) is not var (with, grid)) return null;
 
-		var palettes = Palettes(map, set, lending.Pages);
+		var rooms = tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, level, area, ct);
+		var palettes = Palettes(map, set, rooms is null ? lending.Pages : rooms.Pages.UnionBy(lending.Pages, page => page.Key));
 		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
 		var colours = palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) ?? palettes[0];
 		if (spec.Palette is null) colours = MapNight.Over(colours, palettes, MapEffects.Of(effects, set, lattice, [], [], [], () => "", _ => null));
 		var under = await UnderAsync(reader, viewer, number, spec, map, level, side, area, reality, depth + 1, ct);
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"|under|{level}|{fill}|{Named(colours)}{Named(unseen)}|"));
-		var drawn = new Lazy<TilePicture>(() => TileDrawing.Draw(with, lattice, grid, map.Seed, area.Left, area.Top, area.Width, area.Height));
-		return new([.. contents, .. Contents(new(with, lattice, grid, map.Seed, 0, 0, false, null)), .. under?.Contents ?? []],
-			frame => Framed(drawn.Value, frame, area, with, colours, lattice, unseen, fill, under));
+		var recipe = Furnished(new(with, lattice, grid, map.Seed, 0, 0, false, null), rooms, area);
+		var drawn = new Lazy<TilePicture>(() => Drawn(recipe, area));
+		return new([.. contents, .. Contents(recipe), .. under?.Contents ?? []],
+			frame => Framed(drawn.Value, frame, area, recipe, colours, unseen, fill, under));
 	}
+
+	/// <summary>How to draw a rectangle, with the <paramref name="rooms"/> of the open buildings in it.</summary>
+	private static Recipe Furnished(Recipe recipe, FurnishedRooms? rooms, Area area) => rooms?.At(area) is not var (set, floor) ? recipe
+		: recipe with { Rooms = new(set, recipe.Lattice, floor, recipe.Seed, 0, 0, false, null), RoomsPage = rooms.Page };
+
+	private static TilePicture Drawn(Recipe recipe, Area area)
+	{
+		var land = Of(recipe);
+		return recipe.Rooms is { } rooms ? land.Under(Of(rooms), area.Width, area.Height, recipe.Set.Smooth ? 0 : recipe.RoomsPage) : land;
+
+		TilePicture Of(Recipe part) => TileDrawing.Draw(part.Set, part.Lattice, part.Grid, part.Seed, area.Left, area.Top, area.Width, area.Height);
+	}
+
+	/// <summary>How many frames what a recipe draws has at most.</summary>
+	private static int Frames(Recipe recipe) => Math.Max(recipe.Set.Frames, recipe.Rooms?.Set.Frames ?? 1);
 
 	/// <summary>Whether any drawn place that is not <paramref name="unseen"/> is in the picture itself. The grid also has places beside the picture.</summary>
 	private static bool Shows(TileGrid grid, TileLattice lattice, int side, Area area, IReadOnlySet<(int X, int Y)> unseen)
@@ -168,12 +189,12 @@ public sealed partial class MapPictureService
 	}
 
 	/// <summary>A drawn rectangle in its colours as WebP: its first frame, or every one.</summary>
-	private byte[] Coloured(TilePicture drawn, Area area, TileSet set, bool moving, Func<int, TilePicture> frame)
+	private byte[] Coloured(TilePicture drawn, Area area, int most, bool smooth, bool moving, Func<int, TilePicture> frame)
 	{
-		var frames = moving ? Math.Min(set.Frames, Frames(drawn, area)) : 1;
+		var frames = moving ? Math.Min(most, Frames(drawn, area)) : 1;
 		return frames > 1
-			? tiles.Write([.. Enumerable.Range(0, frames).Select(frame)], set.Smooth ? SmoothFrame : PixelFrame, set.Smooth)
-			: tiles.Write(frame(0), set.Smooth);
+			? tiles.Write([.. Enumerable.Range(0, frames).Select(frame)], smooth ? SmoothFrame : PixelFrame, smooth)
+			: tiles.Write(frame(0), smooth);
 	}
 
 	private static int Frames(TilePicture drawn, Area area) => drawn.Width / area.Width * (drawn.Height / area.Height);
@@ -182,17 +203,17 @@ public sealed partial class MapPictureService
 	/// One frame of a drawn rectangle in its colours. The <paramref name="unseen"/> places are left empty, and so is what is past
 	/// <paramref name="fill"/>. The floor <paramref name="under"/> it shows through the empty ones, in its own colours.
 	/// </summary>
-	private static TilePicture Framed(TilePicture drawn, int frame, Area area, TileSet set, MapPaletteDto palette, TileLattice lattice, IReadOnlySet<(int X, int Y)> unseen, Fill? fill, Floor? under)
+	private static TilePicture Framed(TilePicture drawn, int frame, Area area, Recipe recipe, MapPaletteDto palette, IReadOnlySet<(int X, int Y)> unseen, Fill? fill, Floor? under)
 	{
 		var pages = palette.Pages.Select(page => (page.Page, page.Colours, page.Lit)).Append((Page: 0, palette.Colours, palette.Lit))
 			.ToDictionary(page => page.Page, page => (TileColours.Split(page.Colours), page.Lit is null ? null : TileColours.Split(page.Lit)));
-		var picture = TileDrawing.Colour(drawn, area.Width, area.Height, frame % Math.Min(set.Frames, Frames(drawn, area)), set.Smooth, page => pages[page]);
+		var picture = TileDrawing.Colour(drawn, area.Width, area.Height, frame % Math.Min(Frames(recipe), Frames(drawn, area)), recipe.Set.Smooth, page => pages[page]);
 		var beneath = under?.Frame(frame).Pixels;
 		for (var pixel = 0; pixel < area.Width * area.Height; pixel++)
 		{
 			var (x, y) = (area.Left + pixel % area.Width, area.Top + pixel / area.Width);
 			var colour = picture.Pixels.AsSpan(pixel * 4, 4);
-			if (unseen.Count > 0 && unseen.Contains(lattice.At(x, y)) || fill?.Holds(x, y) == false) colour.Clear();
+			if (unseen.Count > 0 && unseen.Contains(recipe.Lattice.At(x, y)) || fill?.Holds(x, y) == false) colour.Clear();
 			if (colour[3] > 0 || beneath is null) continue;
 			beneath.AsSpan(pixel * 4, 4).CopyTo(colour);
 		}

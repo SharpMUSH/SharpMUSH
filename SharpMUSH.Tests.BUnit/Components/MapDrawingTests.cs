@@ -230,6 +230,17 @@ public class MapDrawingTests
 	}
 
 	[Test]
+	public async Task ARoofHidesTheRoomsOfItsBuildingButForTheOneItsDoorLeadsTo()
+	{
+		var pictures = new MapPicturesDto("land/painted", 0, MapPicturesDto.PictureSide, 4, [new("day", "", "000000", null)], "day", ["forest"], [])
+		{ Buildings = [new("#2", ["#2", "#3", "#4"], false, [0, 0, 32, 32]), new("#5", ["#5", "#6"], true, [32, 0, 64, 32])] };
+
+		var drawn = MapDrawing.Pictures(new MapViewPictures(pictures, 0, 0, 1, 1));
+
+		await Assert.That(drawn.Roofed).IsEquivalentTo(new Dictionary<string, string> { ["#3"] = "#2", ["#4"] = "#2" });
+	}
+
+	[Test]
 	public async Task ALevelWithANightEffectHasTheColoursOfNight()
 	{
 		var pictures = new MapPicturesDto("land/painted", 0, MapPicturesDto.PictureSide, 4, [new("day", "", "000000808080", null), new("night", "Night", "000000202040", null)], "day", ["forest"], [])

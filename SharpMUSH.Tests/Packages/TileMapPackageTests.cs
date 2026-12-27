@@ -123,6 +123,89 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task ASetSaysItsScaleAndHowItsBuildingsAreRoofed()
+	{
+		var sets = Parse(Manifest(sets: TownSet().Replace("name: Land\n    scale: overworld", "name: Land\n    scale: room"))).Expect<ParsedPackageManifest>().Manifest.PackagedTileMaps;
+
+		await Assert.That((sets[0].Scale, sets[1].Scale)).IsEqualTo(("room", "overworld"));
+		await Assert.That((sets[0].Rooms!.Inside, sets[0].Rooms!.Building.Single().Door, sets[0].Rooms!.Building.Single().Ridge)).IsEqualTo(("den", "door", "ridge"));
+	}
+
+	[Test]
+	[Arguments("    scale: overworld\n", "", "'scale' is required: how much ground one tile covers, one of galactic, planetary, overworld, district, room.")]
+	[Arguments("scale: overworld", "scale: town", "'scale' is required: how much ground one tile covers, one of galactic, planetary, overworld, district, room.")]
+	[Arguments("inside: den", "inside: a/b/c", "'a/b/c' is not a tile set: name one of this package, or 'package/set'.")]
+	[Arguments("front: front,", "front: door,", "'door' needs at least three variants: the left end, the right end, and one to go between.")]
+	[Arguments("front: front,", "front: gate,", "'front' needs a picture that stands on one of the set's grounds, not 'gate'.")]
+	[Arguments("front: front,", "", "'front' needs a picture")]
+	[Arguments("layout: indoors,", "layout: indoors, inside: land,", "'inside' is only for 'layout: streets'.")]
+	public async Task AMistakeInAScaleOrARoofIsNamed(string good, string bad, string message)
+	{
+		await Assert.That(Errors(Manifest(sets: TownSet()))).IsEmpty();
+		var errors = Errors(Manifest(sets: TownSet().Replace(good, bad)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
+	public async Task AWallNamesItsPictures()
+	{
+		var parsed = Parse(Manifest(sets: WalledTown(", looks: [ { file: t/wall2.png } ]", ", every: 6"))).Expect<ParsedPackageManifest>();
+		var set = parsed.Manifest.PackagedTileMaps.Single();
+		var wall = set.Grounds.Single(ground => ground.Id == "wall");
+
+		await Assert.That(parsed.Warnings).IsEmpty();
+		await Assert.That(set.Rooms!.Wall).IsEqualTo("wall");
+		await Assert.That((wall.Wall!.Looks, wall.Wall.Every, string.Join(' ', wall.Wall.Joins), wall.IsLand)).IsEqualTo((2, 6, "village", false));
+		await Assert.That(wall.Cover.Select(cover => (cover.File, cover.Variants)))
+			.IsEquivalentTo([("t/wall.png", 16), ("t/wall2.png", 16), ("t/tower.png", 16), ("t/gate.png", 2), ("t/hex.png", 11)]);
+		await Assert.That((wall.Wall.Tower, wall.Wall.Gate, wall.Wall.Hex, wall.Wall.Pointy)).IsEqualTo((2, 3, 4, -1));
+		await Assert.That(set.Grounds.Where(ground => ground.Wall?.Of == "wall").Select(ground => (ground.Id, ground.Wall!.Part)))
+			.IsEquivalentTo([("gate", TileWallPart.Gate), ("turret", TileWallPart.Tower)]);
+	}
+
+	[Test]
+	[Arguments("part: gate }", "part: door }", "'door' is not a part of a wall: it is 'gate' or 'tower'.")]
+	[Arguments("of: wall, part: gate", "of: fence, part: gate", "'fence' is not a ground with a 'wall' of its own, listed before this one.")]
+	[Arguments("of: wall, part: gate", "of: wall, part: gate, looks: []", "A part of another wall has that one's pictures. Remove 'looks'.")]
+	[Arguments(" gate: { file: t/gate.png },", "", "'wall' has no 'gate'.")]
+	[Arguments(" tower: { file: t/tower.png },", "", "'wall' has no 'tower'.")]
+	[Arguments("joins: [village]", "joins: [keep]", "'keep' is not another ground of this set.")]
+	[Arguments("joins: [village]", "part: gate", "'part' is for a part of another wall, which 'of' names.")]
+	[Arguments("joins: [village]", "looks: [ { depth: t/wall.png } ]", "wall.looks[0].file: A picture is needed here.")]
+	[Arguments("wall: { file: t/wall.png,", "wall: {", "wall.file: A picture is needed here.")]
+	[Arguments("types: [wall],", "types: [wall], tiles: t/rock.png,", "A wall has only the pictures in 'wall'. Remove 'tiles'.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { wall: rock,", "'rock' is not a ground of this set with a 'wall' of its own.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { wall: gate,", "'gate' is not a ground of this set with a 'wall' of its own.")]
+	[Arguments("types: [wall],", "", "'wall' needs 'types' to stand around a town.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall: wall,", "'wall' is only for 'layout: streets'.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { wall_width: 6,", "'wall_width' is only for 'layout: indoors'.")]
+	[Arguments("rooms: { wall: wall,", "rooms: { layout: indoors, wall_width: 17,", "'17' is not a whole number from 0 to 16.")]
+	public async Task AMistakeInAWallIsNamed(string good, string bad, string message)
+	{
+		var set = WalledTown();
+		await Assert.That(set).Contains(good);
+
+		var errors = Errors(Manifest(sets: set.Replace(good, bad)));
+
+		await Assert.That(errors.Any(error => error.Contains(message))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
+	public async Task ASetOfOnlyWallsIsAMistake()
+	{
+		var errors = Errors(Manifest(sets: """
+			tile_maps:
+			  - id: walls
+			    name: Walls
+			    ground:
+			      - { id: wall, types: [wall], wall: { file: t/wall.png } }
+			"""));
+
+		await Assert.That(errors.Any(error => error.Contains("A set needs a ground with 'tiles' for its walls to stand on."))).IsTrue().Because(string.Join("\n", errors));
+	}
+
+	[Test]
 	public async Task ASetNamesItsStairs()
 	{
 		var rooms = Parse(Manifest(sets: RoomsSet(indoors: true).Replace("{ layout", "{ stairs_up: house, stairs_down: trees:2, layout")))
@@ -166,6 +249,8 @@ public class TileMapPackageTests
 		await Assert.That((floating.Casts, floating.Float, floating.Depth, floating.DepthFile)).IsEqualTo((false, 1.25, 0, "t/trees-depth.png"));
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "depth: ../a.png")).Single()).Contains("'../a.png' is not a picture in the package");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "depth: 40")).Single()).Contains("'40' is not a number from 0 to 3.");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "roof: 40")).Single()).Contains("'40' is not a number from 0 to 6.");
+		await Assert.That(Errors(Manifest().Replace("shadow: cast", "roof: 1.5, depth: 1")).Single()).Contains("A picture with a 'roof' has no 'depth'.");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "shadow: 5")).Single()).Contains("use 'float' with a number of tiles");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "float: 9")).Single()).Contains("'9' is not a number from 0 to 4.");
 		await Assert.That(Errors(Manifest().Replace("shadow: cast", "shadow: cast, float: 1")).Single()).Contains("can't be used together");

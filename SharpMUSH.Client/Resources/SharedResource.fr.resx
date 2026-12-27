@@ -10015,6 +10015,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Autres jeux de tuiles</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Échelle</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Toutes les échelles</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Échelle galactique</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Échelle planétaire</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Échelle de la région</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Échelle du quartier</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Échelle de la pièce</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, intérieur</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Aucun jeu de tuiles n'est installé. Installez un paquet de carte en tuiles pour dessiner les lieux de cette carte en images.</value>
   </data>
@@ -11469,6 +11493,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Le jeu de tuiles {0} dessine la salle selon son terrain et son point de repère. Pour dessiner une salle autrement, choisissez quelque chose sous « {1} ».</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Les salles dont le terrain est « inside » ou « corridor » sont dans un bâtiment. Les salles reliées par des sorties partagent un même toit, que les joueurs voient jusqu’à ce qu’ils entrent.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>La liste contient les types de la légende, les types des salles de cette carte et les types pour lesquels {0} a des images. Vous pouvez aussi saisir un type qui n'est pas dans la liste.</value>

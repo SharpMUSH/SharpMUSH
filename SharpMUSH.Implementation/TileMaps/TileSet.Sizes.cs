@@ -9,7 +9,16 @@ public sealed partial class TileSet
 	public TileSet At(int detail) => Halves && Side / 2 >= detail ? _half.Value.At(detail) : this;
 
 	/// <summary>Whether half this size keeps the middle of every place on a whole pixel.</summary>
-	private bool Halves => Side % 16 == 0 && Side / 2 >= LeastSide;
+	private bool Halves => CanHalve(Side);
+
+	private static bool CanHalve(int side) => side % 16 == 0 && side / 2 >= LeastSide;
+
+	/// <summary>The sizes of tile <see cref="At"/> gives, largest first.</summary>
+	private IEnumerable<int> Sizes()
+	{
+		yield return Side;
+		for (var side = Side; CanHalve(side);) yield return side /= 2;
+	}
 
 	/// <summary>How far outside a picture a place of <paramref name="set"/> may reach into it: its edges, and what stands on it.</summary>
 	private static int ReachOf(TileSet set)
@@ -56,13 +65,16 @@ public sealed partial class TileSet
 			DeepOf = layer.DeepOf,
 			Deep = layer.Deep,
 		})];
-		half.Grounds = [.. Grounds.Select(ground => new Ground(ground.Layer, [.. ground.Cover.Select(cover => new Cover(cover.Spec with
+		half.Grounds = [.. Grounds.Select(ground => ground with
+		{
+			Cover = [.. ground.Cover.Select(cover => new Cover(cover.Spec with
 		{
 			Stray = cover.Spec.Stray / 2,
 			Light = [.. cover.Spec.Light.Select(light => new Library.Models.Packages.TileLight(light.X / 2, light.Y / 2, (light.Reach + 1) / 2))],
 			Smoke = cover.Spec.Smoke is { } smoke ? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new Library.Models.Packages.TilePoint(at.X / 2, at.Y / 2))] } : null,
 		}, Half(cover.Picture, cover.Width, cover.Height)) { Back = cover.Back is { } back ? Half(back, cover.Width, cover.Height, four => Nearer(four, 0.5)) : null })],
-			[.. ground.Scatter.Select(scatter => new Scatter(scatter.Spec, Half(scatter.Picture, scatter.Width, scatter.Height)))]))];
+			Scatter = [.. ground.Scatter.Select(scatter => new Scatter(scatter.Spec, Half(scatter.Picture, scatter.Width, scatter.Height)))],
+		})];
 		half.Ways = [.. Ways.Select(way => way with
 		{
 			Spec = way.Spec with { Width = (way.Spec.Width + 1) / 2 },
@@ -71,7 +83,7 @@ public sealed partial class TileSet
 			Edges = Edges(way.Edges),
 			Ends = Edges(way.Ends),
 		})];
-		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded);
+		half.Sheet = new(half.Grounds.SelectMany(ground => ground.Cover), half.Side, half.Shaded, half.RoomWall, half.IsPiece, half.Roofs());
 		half.Sky = [.. Sky.Select(cover => new Cover(cover.Spec, Half(cover.Picture, cover.Width, cover.Height)))];
 		half.SkySheet = new(half.Sky, half.Side, half.Shaded);
 		half.Reach = ReachOf(half);

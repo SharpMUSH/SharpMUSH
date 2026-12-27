@@ -2,7 +2,7 @@
 
 # Fantasy Tiles
 
-Pixel art lands, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps. It comes with the World map package.
+Pixel art lands, streets with houses to step into, caverns and dungeons, a painted land, a blossom valley, islands in the void and cities in the sky, for World maps. It comes with the World map package.
 
 To use a set, open a map on the World map page, choose **Edit map**, pick the set under **Tile set** in the map's settings, and apply. The map shows each choice before it is applied. In the game, name the set on the map:
 
@@ -36,7 +36,7 @@ Palettes: Autumn, Winter, Night.
 
 For a sky effect: Gulls, Crows, Falling leaves, Snow.
 
-On a map of rooms: rooms are street corners in a town, joined by paved streets, with rows of cottages, gardens, lamps and boats between them.
+On a map of rooms: rooms are street corners in a town, joined by paved streets, with rows of cottages, gardens, lamps and boats between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -75,6 +75,9 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -98,7 +101,7 @@ Palettes: Autumn, Winter, Night.
 
 For a sky effect: Gulls, Crows, Dragon, Falling leaves.
 
-On a map of rooms: rooms are street corners joined by roads, with houses and fenced plots between them.
+On a map of rooms: rooms are street corners joined by roads, with houses and fenced plots between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -125,6 +128,9 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, shrine, chapel |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -183,7 +189,7 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `lava` | lava, magma, fire |
 | `water` | water, river, lake, sewer, pool |
 | `cave` | cave, cavern, tunnel, mine |
-| `floor` | floor, room, corridor, passage, dungeon, ruins |
+| `floor` | floor, room, corridor, passage, dungeon, ruins, side-door |
 | `moss` | swamp, garden, moss, overgrown |
 | `hall` | hall, plaza, great-hall |
 | `fungus` | forest, mushrooms, fungus |
@@ -199,7 +205,6 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `door` | door, gate |
 | `portal` | portal, teleporter, rift |
 | `doorway` | doorway |
-| `side-door` | side-door |
 | `wall` | rock, stone, mountain, wall |
 | `bridge` | path, road, trail, bridge |
 | `runner` | path, road, trail |
@@ -216,7 +221,7 @@ For a sky effect: Petals, Cranes.
 
 Four places in a square are drawn as one large picture for: `castle`.
 
-On a map of rooms: rooms are street corners joined by paved streets, with houses, blossom trees and lanterns between them.
+On a map of rooms: rooms are street corners joined by paved streets, with houses, blossom trees and lanterns between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -249,6 +254,9 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -273,7 +281,7 @@ For a sky effect: Sky whales, Lanterns.
 
 Four places in a square are drawn as one large picture for: `watcher`, `island`.
 
-On a map of rooms: rooms are street corners joined by roads, with spiral houses between them.
+On a map of rooms: rooms are street corners joined by roads, with spiral houses between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -307,6 +315,9 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
 | `temple` | temple, church, chapel |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -331,7 +342,7 @@ For a sky effect: Gulls, Dragons.
 
 Four places in a square are drawn as one large picture for: `temple`, `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them.
+On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -365,6 +376,9 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `barracks` | barracks, guard, garrison |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -377,6 +391,105 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+
+## Oak and Thatch
+
+Cobbled streets, woods and farmland seen close up, with timber houses whose roof comes off when you step in.
+
+![Cobbled streets, woods and farmland seen close up, with timber houses whose roof comes off when you step in.](shots/oak-and-thatch.webp)
+
+Palettes: Night, Autumn, Winter.
+
+For a sky effect: Swallows, Leaves.
+
+On a map of rooms: rooms outdoors are squares, woods and fields, joined by streets and paths. Rooms with an indoor terrain, such as `inside` or `kitchen`, share one roof when exits join them. The roof is thatch, tiles, shingles or slate. A player in one of the rooms sees the inside of that building, drawn with Oak and Thatch Rooms, and roofs on the others.
+
+| Drawn as | Terrain types |
+|---|---|
+| `water` | water, sea, ocean, river, lake, stream, pond |
+| `sand` | beach, sand, shore, desert, dunes |
+| `grass` | field, grass, plains, plain, grassland, pasture |
+| `meadow` | meadow, garden, flowers, flowerbed |
+| `soil` | farmland, farm, crops |
+| `hills` | hills, hill, highland |
+| `forest` | forest, wood, woods, jungle |
+| `rock` | mountain, mountains, peak, rock, stone, cliff |
+| `bushes` | bushes, shrubs, undergrowth, hedge |
+| `paving` | city, street, square, plaza, paving, floor |
+| `home` | home, house, houses, cottage, residential, apartments, town, village, settlement, hamlet, building |
+| `inn` | inn, tavern, bar, pub, hotel |
+| `shop` | shop, store, shops |
+| `smithy` | smithy, forge, blacksmith, workshop |
+| `temple` | temple, church, shrine, chapel |
+| `library` | library, archive, study |
+| `hall` | hall, palace, manor, government |
+| `barracks` | barracks, guard, garrison, prison, jail |
+| `stable` | stable, stables |
+| `castle` | castle, fort, fortress, keep, stronghold |
+| `tower` | tower, spire, lighthouse |
+| `dock` | harbour, harbor, port, dock, docks, pier |
+| `ruins` | ruins, ruin, rubble |
+| `cave` | cave, cavern, tunnel, mine, underground, catacomb, crypt, tomb, sewer, dungeon |
+| `yard` | yard |
+| `patch` | allotment, kitchen-garden |
+| `market` | market, bazaar |
+| `fountain` | fountain, monument |
+| `well` | well |
+| `lamps` | lamp, lantern |
+| `boats` | boat |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
+| `road` | road, path, trail |
+| `lane` | road, path, trail |
+| `span` | road, path, trail |
+| `bridge` | bridge |
+
+## Oak and Thatch Rooms
+
+Furnished rooms with timber floors: taprooms, kitchens, bedrooms, workshops, chapels and cells.
+
+![Furnished rooms with timber floors: taprooms, kitchens, bedrooms, workshops, chapels and cells.](shots/oak-and-thatch-rooms.webp)
+
+Palettes: Evening.
+
+For a sky effect: Dust in the light.
+
+On a map of rooms: rooms are furnished for what they are, with doors where exits join them. Use it alone for the map of one large building. Oak and Thatch uses it for what is under its roofs.
+
+| Drawn as | Terrain types |
+|---|---|
+| `lawn` | garden, grass, field, park, outside, plains, meadow |
+| `flowers` | flowers, flowerbed, farmland, farm |
+| `forest` | forest, wood, woods, trees |
+| `pond` | water, pond, river, lake, sea |
+| `floor` | hall, hallway, corridor, passage, room, inside, floor, lobby, foyer, gallery, city, plaza, side-door |
+| `flags` | flagstones |
+| `earth` | earth-floor |
+| `fine` | fine-floor |
+| `rug` | carpet |
+| `tiles` | kitchen-floor |
+| `marble` | temple-floor |
+| `tavern` | inn, tavern, bar, pub, taproom, dining, dining-room |
+| `hearth` | home, house, houses, cottage, living-room, lounge, parlour, hearth, fireplace, common-room, town, village |
+| `kitchen` | kitchen, scullery, pantry, bakery |
+| `bedroom` | bedroom, quarters, bedchamber, guest-room, dormitory |
+| `bath` | bath, bathroom, washroom, bathhouse |
+| `forge` | smithy, forge, blacksmith, workshop, mine, factory |
+| `shop` | shop, store, shops, market, trade |
+| `shrine` | temple, church, shrine, chapel |
+| `study` | library, archive, study, records, school |
+| `throne` | hall-of-state, throne, throne-room, castle, palace, fort, fortress, keep, government, manor, town-hall, court, great-hall |
+| `guard` | barracks, guard, garrison, armory, armoury, guardroom, tower, spire |
+| `stall` | stable, stables, barn |
+| `cellar` | cellar, vault, basement, storage, storeroom, warehouse, harbour, harbor, port, dock |
+| `cells` | prison, jail, cell, brig, dungeon |
+| `steps` | stairs, staircase, stairway |
+| `door` | door, doorway |
+| `front-door` | front-door, entrance, porch, gate |
+| `window` | window |
+| `wall` | rock, mountain, wall |
+| `steps-down` | stairs-down, downstairs |
+| `path` | path, road, trail, street |
 
 ## Light, weather and air
 

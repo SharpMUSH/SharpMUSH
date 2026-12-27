@@ -23,6 +23,9 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	/// </summary>
 	public bool Smooth { get; init; }
 
+	/// <summary>How much ground one of its tiles covers (<c>scale:</c>, format 1.34), one of <see cref="TileScales.All"/>. Every set says it.</summary>
+	public string Scale { get; init; } = "";
+
 	/// <summary>
 	/// The kinds of game it suits, as MSSP names genres and subgenres (<c>genres:</c>, format 1.34): the map settings list it
 	/// first in a game of one of them.
@@ -60,6 +63,27 @@ public sealed record PackageTileMapSpec(string Id, string Name, IReadOnlyList<Ti
 	public bool Loaded => Files.All(file => file.Content is not null);
 }
 
+/// <summary>How much ground one tile covers, from the most to the least. A town, a forest or a harbour can be drawn at several of them.</summary>
+public static class TileScales
+{
+	/// <summary>A tile is a star system.</summary>
+	public const string Galactic = "galactic";
+
+	/// <summary>A tile is a country.</summary>
+	public const string Planetary = "planetary";
+
+	/// <summary>A tile is a day's walk or less: a town or a forest is one picture.</summary>
+	public const string Overworld = "overworld";
+
+	/// <summary>A tile is a building lot: a town is blocks and main roads.</summary>
+	public const string District = "district";
+
+	/// <summary>A tile is a few steps, outdoors or indoors, on any floor.</summary>
+	public const string Room = "room";
+
+	public static IReadOnlyList<string> All { get; } = [Galactic, Planetary, Overworld, District, Room];
+}
+
 /// <summary>
 /// How a set draws a map of rooms joined by exits, a compass or coordinate map. Rooms are <see cref="Spacing"/> tiles apart.
 /// </summary>
@@ -74,8 +98,11 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// <summary>The distances <c>MAP`SPACING</c> may set, in tiles.</summary>
 	public static IReadOnlyList<int> Spacings { get; } = [Spacing, 6, 8];
 
-	/// <summary>How many tiles past the outermost rooms are drawn.</summary>
+	/// <summary>How many tiles past the outermost rooms are drawn, at least.</summary>
 	public const int Beyond = 5;
+
+	/// <summary>How many tiles past the outermost rooms are drawn when rooms are <paramref name="spacing"/> tiles apart: enough for a town's wall, which is as far away as the next room is.</summary>
+	public static int Past(int spacing) => Math.Max(Beyond, spacing + 1);
 
 	/// <summary>
 	/// Whether each room is a floor with a wall around it (<c>layout: indoors</c>). Otherwise a room is a
@@ -110,6 +137,12 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	/// </summary>
 	public string? Door { get; init; }
 
+	/// <summary>
+	/// How wide the walls look from above, in pixels (<c>wall_width:</c>); 0 for as wide as a place. The floor runs up to a thin wall. A thin
+	/// wall goes on over a <see cref="Door"/>, which hangs on its face, and has an opening where a way through it goes east or west.
+	/// </summary>
+	public int WallWidth { get; init; }
+
 	/// <summary>The picture of a door in the wall between a room and what is east or west of it, seen from its side (<c>side_door:</c>).</summary>
 	public string? SideDoor { get; init; }
 
@@ -135,10 +168,56 @@ public sealed record TileRoomsSpec(string Room, string Exit, IReadOnlyList<strin
 	public IReadOnlyList<string> Merge { get; init; } = [];
 
 	/// <summary>
+	/// The roofs and front walls of buildings whose rooms are on the map too (<c>building:</c>), for a set drawn as streets: the first for
+	/// any building, and the others for buildings with a room of their <see cref="TileBuildingSpec.Types"/>. Empty for a set that draws such rooms as part of the street.
+	/// </summary>
+	public IReadOnlyList<TileBuildingSpec> Building { get; init; } = [];
+
+	/// <summary>
+	/// The set that draws the rooms of a <see cref="Building"/> when its roof is off (<c>inside:</c>): the id of an indoor set of the same package, or
+	/// <c>package/set</c>. Null when the roofs stay on.
+	/// </summary>
+	public string? Inside { get; init; }
+
+	/// <summary>
+	/// The id of the ground whose wall goes around a town that has a gate (<c>wall:</c>): the wall runs through every room that is drawn as a gate of
+	/// it. Only for a set that draws streets; null for none.
+	/// </summary>
+	public string? Wall { get; init; }
+
+	/// <summary>
 	/// The pictures that take the place of a building whose street is not on its south side, by the building's own picture
 	/// (<c>facing:</c>). A building without one is always drawn from the front.
 	/// </summary>
 	public IReadOnlyDictionary<string, TileFacingSpec> Facing { get; init; } = new Dictionary<string, TileFacingSpec>();
+}
+
+/// <summary>
+/// The pictures that a building of any size is put together from, each one tile wide and standing on one place. In every one of
+/// them the first variant is the left end, the second is the right end, and the others go between.
+/// </summary>
+/// <param name="Front">The front wall, with the lowest row of the roof above it (<c>front:</c>).</param>
+/// <param name="Roof">A row of the roof between the front and the ridge (<c>roof:</c>).</param>
+/// <param name="Ridge">The top of the roof, along its middle (<c>ridge:</c>).</param>
+/// <param name="Behind">A row of the roof behind the ridge (<c>behind:</c>).</param>
+/// <param name="Back">The last row of the roof (<c>back:</c>).</param>
+public sealed record TileBuildingSpec(string Front, string Roof, string Ridge, string Behind, string Back)
+{
+	/// <summary>The types of room that a building has this for, whichever other rooms it has (<c>types:</c>).</summary>
+	public IReadOnlyList<string> Types { get; init; } = [];
+
+	/// <summary>The front wall where an exit goes out through it (<c>door:</c>). All its variants go between the ends. Null for a plain wall.</summary>
+	public string? Door { get; init; }
+
+	/// <summary>The front wall with a window (<c>window:</c>), at every other place. All its variants go between the ends. Null for none.</summary>
+	public string? Window { get; init; }
+
+	/// <summary>The ridge with a chimney (<c>chimney:</c>), at one place of each roof. All its variants go between the ends. Null for none.</summary>
+	public string? Chimney { get; init; }
+
+	/// <summary>Every picture it names.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public IEnumerable<string> Pictures => new[] { Front, Roof, Ridge, Behind, Back, Door, Window, Chimney }.OfType<string>();
 }
 
 /// <summary>A building seen from its other sides; null for a side it has no picture of.</summary>
@@ -245,6 +324,75 @@ public sealed record TileGroundSpec(string Id, IReadOnlyList<string> Types)
 
 	/// <summary>What stands on it, such as trees: for each place, the first that fits and whose chance comes up.</summary>
 	public IReadOnlyList<TileCoverSpec> Cover { get; init; } = [];
+
+	/// <summary>
+	/// How its places join into a wall (<c>wall:</c>, format 1.34); null for any other ground. The pictures of the wall are its <see cref="Cover"/>. A wall
+	/// that is not <see cref="On"/> a ground stands on the ground around it.
+	/// </summary>
+	public TileWallSpec? Wall { get; init; }
+
+	/// <summary>Whether it has tiles of its own.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public bool IsLand => On is null && Wall is null;
+}
+
+/// <summary>The part of a wall that a place of a ground is.</summary>
+public enum TileWallPart
+{
+	Wall,
+	Gate,
+	Tower,
+}
+
+/// <summary>
+/// A wall whose places join. Each place has the picture for the sides on which the wall goes on, a tower where it turns, ends or branches, and a
+/// gate where a road crosses it. The numbers are those of its pictures in <see cref="TileGroundSpec.Cover"/>; -1 for a picture it does not have.
+/// </summary>
+public sealed record TileWallSpec
+{
+	/// <summary>
+	/// How many pictures there are of a wall or a tower on a square map: one for each way to go on to the north (1), east (2), south (4) and west (8), in
+	/// the order of the sum of those.
+	/// </summary>
+	public const int Pieces = 16;
+
+	/// <summary>How many pictures a gate has: in a wall that runs from west to east, and in one that runs from north to south.</summary>
+	public const int GatePieces = 2;
+
+	/// <summary>
+	/// How many pictures a wall has for a hex map: a tower, a gate, the wall from the middle of a place to each of its six sides, and the wall straight
+	/// across it in each of three directions.
+	/// </summary>
+	public const int HexPieces = 11;
+
+	/// <summary>How many looks a wall may have besides its first.</summary>
+	public const int MostLooks = 3;
+
+	/// <summary>The id of the ground whose wall this is a part of (<c>of:</c>); null for a wall of its own.</summary>
+	public string? Of { get; init; }
+
+	/// <summary>What each place of the ground is (<c>part:</c>).</summary>
+	public TileWallPart Part { get; init; }
+
+	/// <summary>How many looks the wall has, one picked for each place: its own picture and the ones in <c>looks:</c>, which are the first of its pictures.</summary>
+	public int Looks { get; init; } = 1;
+
+	/// <summary>How many places there are from one tower to the next on a straight stretch (<c>every:</c> of <c>tower:</c>); 0 for none.</summary>
+	public int Every { get; init; }
+
+	/// <summary>The ids of the grounds the wall runs up to, such as a castle (<c>joins:</c>).</summary>
+	public IReadOnlyList<string> Joins { get; init; } = [];
+
+	/// <summary>The picture of its towers (<c>tower:</c>), laid out like those of the wall.</summary>
+	public int Tower { get; init; } = -1;
+
+	/// <summary>The picture of its gates (<c>gate:</c>).</summary>
+	public int Gate { get; init; } = -1;
+
+	/// <summary>Its pictures on a hex map with flat tops (<c>hex:</c>), and on one with pointed tops (<c>pointy:</c>).</summary>
+	public int Hex { get; init; } = -1;
+
+	public int Pointy { get; init; } = -1;
 }
 
 /// <summary>The rim along the edge where one ground, or one way, meets some others.</summary>
@@ -380,6 +528,12 @@ public sealed record TileCoverSpec(string File)
 	/// white, is the distance behind the front of the object in pixels. Null when there is no such picture.
 	/// </summary>
 	public string? DepthFile { get; init; }
+
+	/// <summary>
+	/// For a picture of a building seen from the south, how high its front wall is, in tiles (<c>roof:</c>, format 1.34). The rest of the picture is its roof, with
+	/// a ridge along the middle, and what is above the roof is a chimney. The 3D view makes a solid building of it. 0 for any other picture.
+	/// </summary>
+	public double Roof { get; init; }
 
 	/// <summary>Its lamps, lit at night: each across and down from its bottom middle, and how far the light reaches, in pixels.</summary>
 	public IReadOnlyList<TileLight> Light { get; init; } = [];

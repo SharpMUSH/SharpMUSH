@@ -10701,6 +10701,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Andre flissett</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Skala</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Alle skalaer</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galaktisk skala</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Planetskala</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Landskapsskala</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Bydelsskala</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Romskala</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, innendørs</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Ingen flissett er installert. Installer en fliskartpakke for å tegne stedene på dette kartet som bilder.</value>
   </data>
@@ -12155,6 +12179,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Flissettet {0} tegner rommet etter terrenget og landemerket. Velg noe under «{1}» for å tegne et rom på en annen måte.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Rom med terrenget «inside» eller «corridor» er i en bygning. Rom som er forbundet med utganger, deler ett tak, som spillerne ser til de går inn.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Listen har typene i tegnforklaringen, typene til rom på dette kartet og typene {0} har bilder til. Du kan også skrive en som ikke står på listen.</value>

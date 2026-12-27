@@ -19,6 +19,9 @@ public partial class PackageManifestService
 	/// <summary>The most grounds, and the most ways, one set may have.</summary>
 	public const int MaxTileGrounds = 60;
 
+	/// <summary>The most kinds of building a tile set has.</summary>
+	public const int MaxTileBuildings = 12;
+
 	/// <summary>The most kinds of picture that may stand on one ground.</summary>
 	public const int MaxTileCover = 12;
 
@@ -37,17 +40,21 @@ public partial class PackageManifestService
 	/// <summary>The most places across and down in a set's <c>sample</c>.</summary>
 	public const int MaxTileSampleWidth = 24, MaxTileSampleHeight = 16;
 
-	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
+	private static readonly IReadOnlySet<string> KnownTileMapKeys = Keys("id", "name", "scale", "genres", "sample", "size", "style", "ground", "ways", "palettes", "light", "beyond", "sky", "rooms");
 	private static readonly IReadOnlySet<string> KnownTileGroundKeys = Keys("id", "types", "category", "tags", "on", "tiles", "texture", "frames", "weights", "liquid", "deep",
-		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light");
+		"bank", "cliff", "rim", "rim_shade", "foam", "soft", "straight", "worn", "joins", "edges", "diagonal", "patch", "overlay", "scatter", "cover", "light", "wall");
+	private static readonly IReadOnlySet<string> KnownTileWallKeys = Keys("file", "depth", "light", "looks", "tower", "gate", "hex", "pointy", "joins", "of", "part");
+	private static readonly IReadOnlySet<string> KnownTileWallPictureKeys = Keys("file", "depth", "light");
+	private static readonly IReadOnlySet<string> KnownTileTowerKeys = Keys("file", "depth", "light", "every");
 	private static readonly IReadOnlySet<string> KnownTileEdgeKeys = Keys("to", "rim", "rim_shade");
-	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "facing");
+	private static readonly IReadOnlySet<string> KnownTileRoomsKeys = Keys("layout", "room", "exit", "around", "buildings", "land", "houses", "gardens", "corners", "afloat", "door", "side_door", "front_door", "windows", "stairs_up", "stairs_down", "merge", "building", "inside", "wall", "wall_width", "facing");
+	private static readonly IReadOnlySet<string> KnownTileBuildingKeys = Keys("types", "front", "door", "window", "roof", "ridge", "chimney", "behind", "back");
 	private static readonly IReadOnlySet<string> KnownTileFacingKeys = Keys("north", "east", "west");
 	private static readonly IReadOnlySet<string> KnownTilePatchKeys = Keys("tiles", "size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileOverlayKeys = Keys("tiles", "size", "chance", "edge");
 	private static readonly IReadOnlySet<string> KnownTileClumpKeys = Keys("size", "chance");
 	private static readonly IReadOnlySet<string> KnownTileScatterKeys = Keys("file", "variants", "kinds", "count", "chance", "clump", "spread", "ring");
-	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "light", "flame", "smoke");
+	private static readonly IReadOnlySet<string> KnownTileCoverKeys = Keys("file", "category", "tags", "variants", "kinds", "frames", "chance", "clump", "stands", "group", "landmark", "between", "stray", "soft", "shadow", "float", "depth", "roof", "light", "flame", "smoke");
 	private static readonly IReadOnlySet<string> KnownTileSmokeKeys = Keys("at", "colour", "strength", "size", "rise");
 	private static readonly IReadOnlySet<string> KnownTileGlowKeys = Keys("colour", "reach", "strength", "flicker");
 	private static readonly IReadOnlySet<string> KnownTileFlameKeys = Keys("colour", "strength", "flicker");
@@ -61,6 +68,9 @@ public partial class PackageManifestService
 
 	/// <summary>The largest value of <c>float:</c>, in tiles.</summary>
 	private const double MaxTileFloat = 4;
+
+	/// <summary>The largest value of <c>roof:</c>, in tiles.</summary>
+	private const double MaxTileWalls = 6;
 
 	/// <summary>The largest value of <c>depth:</c>, in tiles.</summary>
 	private const double MaxTileDepth = 3;
@@ -152,6 +162,8 @@ public partial class PackageManifestService
 				grounds.Add(Ground(ground, at, grounds));
 			}
 
+			if (grounds.Count > 0 && grounds.All(ground => ground.Wall is not null)) Error($"{path}.ground", "A set needs a ground with 'tiles' for its walls to stand on.");
+
 			var ways = List(entry, "ways", $"{path}.ways", KnownTileWayKeys, MaxTileGrounds).Select(way => Way(way.Entry, way.Path, grounds)).ToList();
 			Meetings(grounds, ways, path);
 			var palettes = List(entry, "palettes", $"{path}.palettes", KnownTilePaletteKeys, MaxTilePalettes)
@@ -172,6 +184,7 @@ public partial class PackageManifestService
 			{
 				Size = _size,
 				Smooth = _smooth,
+				Scale = Scale(entry, path),
 				Genres = Genres(entry, path),
 				Sample = Sample(entry, path, [.. grounds.SelectMany(ground => ground.Types), .. ways.SelectMany(way => way.Types)]),
 				Ways = ways,
@@ -182,6 +195,13 @@ public partial class PackageManifestService
 				Rooms = entry.GetValueOrDefault("rooms") is null ? null : Rooms(Map(entry, "rooms", $"{path}.rooms", KnownTileRoomsKeys), $"{path}.rooms", grounds, ways),
 				Files = _files.Distinct(StringComparer.Ordinal).Select(file => new PackageTileFile(file)).ToList(),
 			};
+		}
+
+		private string Scale(Dictionary<string, object?> entry, string path)
+		{
+			if (entry.ContainsKey("scale") && Text(entry, "scale") is { } scale && TileScales.All.Contains(scale)) return scale;
+			Error($"{path}.scale", $"'scale' is required: how much ground one tile covers, one of {string.Join(", ", TileScales.All)}.");
+			return "";
 		}
 
 		private int? Beyond(Dictionary<string, object?> entry, string path)
@@ -214,12 +234,16 @@ public partial class PackageManifestService
 				Corners = Named("corners", pictures, "a picture that stands on one of the set's grounds"),
 				Afloat = Named("afloat", pictures, "a picture that stands on one of the set's grounds"),
 				Door = Picture("door"),
+				WallWidth = Indoors("wall_width") ? Number(entry, "wall_width", path, 0, 0, _size) : 0,
 				SideDoor = Picture("side_door"),
 				FrontDoor = Picture("front_door"),
 				Windows = Indoors("windows") ? Named("windows", pictures, "a picture that stands on one of the set's grounds") : [],
 				StairsUp = Stairs("stairs_up"),
 				StairsDown = Stairs("stairs_down"),
 				Merge = Named("merge", land, "a type of ground this set draws"),
+				Building = Streets("building") ? [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))] : [],
+				Inside = Inside(),
+				Wall = Wall(),
 				Facing = Facing(),
 			};
 
@@ -258,6 +282,53 @@ public partial class PackageManifestService
 				}
 
 				return facing;
+			}
+
+			string? Inside()
+			{
+				if (!Streets("inside")) return null;
+				if (entry.GetValueOrDefault("building") is null) Error($"{path}.inside", "'inside' is for a set with a 'building'.");
+				var name = Text(entry, "inside")?.ToLowerInvariant() ?? "";
+				if (name.Split('/') is not { Length: 1 or 2 } parts || !parts.All(part => PackageSlugRegex().IsMatch(part))) Error($"{path}.inside", $"'{name}' is not a tile set: name one of this package, or 'package/set'.");
+				return name;
+			}
+
+			TileBuildingSpec Building(Dictionary<string, object?> building, string at)
+			{
+				return new(Piece("front")!, Piece("roof")!, Piece("ridge")!, Piece("behind")!, Piece("back")!)
+				{
+					Types = Types(building, "types", at),
+					Door = Piece("door", false),
+					Window = Piece("window", false),
+					Chimney = Piece("chimney", false),
+				};
+
+				string? Piece(string key, bool needed = true)
+				{
+					if (!needed && building.GetValueOrDefault(key) is null) return null;
+					var name = Text(building, key)?.ToLowerInvariant() ?? "";
+					if (!pictures.Contains(name)) Error($"{at}.{key}", $"'{key}' needs a picture that stands on one of the set's grounds, not '{name}'.");
+					else if (needed && grounds.SelectMany(ground => ground.Cover).First(cover => Path.GetFileNameWithoutExtension(cover.File).Equals(name, StringComparison.OrdinalIgnoreCase)).Variants < 3)
+						Error($"{at}.{key}", $"'{name}' needs at least three variants: the left end, the right end, and one to go between.");
+					return name;
+				}
+			}
+
+			// Whether the key is there. Only a set drawn as streets has buildings seen from outside.
+			bool Streets(string key)
+			{
+				if (entry.GetValueOrDefault(key) is null) return false;
+				if (layout != "streets") Error($"{path}.{key}", $"'{key}' is only for 'layout: streets'.");
+				return true;
+			}
+
+			string? Wall()
+			{
+				if (Text(entry, "wall")?.ToLowerInvariant() is not { } id) return null;
+				if (layout == "indoors") Error($"{path}.wall", "'wall' is only for 'layout: streets'.");
+				else if (grounds.FirstOrDefault(ground => ground.Id == id) is not { Wall.Of: null }) Error($"{path}.wall", $"'{id}' is not a ground of this set with a 'wall' of its own.");
+				else if (grounds.First(ground => ground.Id == id).Types.Count == 0) Error($"{path}.wall", $"'{id}' needs 'types' to stand around a town.");
+				return id;
 			}
 
 			string One(string key, HashSet<string> known)
@@ -337,7 +408,7 @@ public partial class PackageManifestService
 			var on = Text(entry, "on");
 			if (on is not null)
 			{
-				if (before.FirstOrDefault(ground => ground.Id == on) is not { On: null })
+				if (before.FirstOrDefault(ground => ground.Id == on) is not { IsLand: true })
 				{
 					Error($"{path}.on", $"'{on}' is not a ground with tiles of its own, listed before this one.");
 				}
@@ -360,9 +431,11 @@ public partial class PackageManifestService
 			var texture = Switch(entry, "texture", path);
 			if (texture && entry.ContainsKey("weights")) Error($"{path}.weights", "A texture's tiles lie in order, so none is picked. Remove 'weights'.");
 			var tiles = Picture(entry, "tiles", path);
-			if (tiles is null && on is null) Error($"{path}.tiles", "A ground needs 'tiles', or another ground it is 'on'.");
+			var wall = entry.GetValueOrDefault("wall") is null ? null : Wall(Map(entry, "wall", $"{path}.wall", KnownTileWallKeys), $"{path}.wall", before);
+			if (wall is null && tiles is null && on is null) Error($"{path}.tiles", "A ground needs 'tiles', or another ground it is 'on'.");
+			foreach (var key in wall is null ? [] : new[] { "tiles", "cover", "liquid" }.Where(entry.ContainsKey)) Error($"{path}.{key}", $"A wall has only the pictures in 'wall'. Remove '{key}'.");
 			var patch = entry.GetValueOrDefault("patch") is null ? null : Patch(Map(entry, "patch", $"{path}.patch", KnownTilePatchKeys), $"{path}.patch");
-			return new TileGroundSpec(Id(entry, path), Types(entry, "types", path))
+			var ground = new TileGroundSpec(Id(entry, path), Types(entry, "types", path))
 			{
 				Category = Category(entry, path),
 				Tags = Tags(entry, path),
@@ -389,6 +462,63 @@ public partial class PackageManifestService
 				Scatter = entry.ContainsKey("scatter") ? List(entry, "scatter", $"{path}.scatter", KnownTileScatterKeys, MaxTileCover).Select(scatter => Scatter(scatter.Entry, scatter.Path)).ToList() : null,
 				Light = Glow(entry, "light", path, KnownTileGlowKeys),
 				Cover = List(entry, "cover", $"{path}.cover", KnownTileCoverKeys, MaxTileCover).Select(cover => Cover(cover.Entry, cover.Path)).ToList(),
+			};
+			return wall is var (joined, pictures) ? ground with { Wall = joined, Cover = pictures } : ground;
+		}
+
+		/// <summary>A wall and its pictures, the wall itself first; or a part of the wall of a ground before this one, which has none.</summary>
+		private (TileWallSpec Wall, List<TileCoverSpec> Pictures)? Wall(Dictionary<string, object?> entry, string path, IReadOnlyList<TileGroundSpec> before)
+		{
+			if (Text(entry, "of")?.ToLowerInvariant() is { } of)
+			{
+				if (before.FirstOrDefault(ground => ground.Id == of) is not { Wall: { Of: null } wall }) Error($"{path}.of", $"'{of}' is not a ground with a 'wall' of its own, listed before this one.");
+				else if (Part() == TileWallPart.Gate && wall.Gate < 0) Error($"{path}.part", $"'{of}' has no 'gate'.");
+				else if (Part() == TileWallPart.Tower && wall.Tower < 0) Error($"{path}.part", $"'{of}' has no 'tower'.");
+				foreach (var key in entry.Keys.Except(["of", "part"])) Error($"{path}.{key}", $"A part of another wall has that one's pictures. Remove '{key}'.");
+				return (new() { Of = of, Part = Part() }, []);
+			}
+
+			if (entry.ContainsKey("part")) Error($"{path}.part", "'part' is for a part of another wall, which 'of' names.");
+			var pictures = new List<TileCoverSpec> { Piece(entry, path, TileWallSpec.Pieces) };
+			pictures.AddRange(List(entry, "looks", $"{path}.looks", KnownTileWallPictureKeys, TileWallSpec.MostLooks).Select(look => Piece(look.Entry, look.Path, TileWallSpec.Pieces)));
+			var looks = pictures.Count;
+			var tower = Named("tower", KnownTileTowerKeys, TileWallSpec.Pieces);
+			return (new()
+			{
+				Looks = looks,
+				Tower = tower,
+				Every = tower < 0 ? 0 : Number(Map(entry, "tower", $"{path}.tower", KnownTileTowerKeys), "every", $"{path}.tower", 0, 0, 32),
+				Gate = Named("gate", KnownTileWallPictureKeys, TileWallSpec.GatePieces),
+				Hex = Named("hex", KnownTileWallPictureKeys, TileWallSpec.HexPieces),
+				Pointy = Named("pointy", KnownTileWallPictureKeys, TileWallSpec.HexPieces),
+				Joins = Types(entry, "joins", path),
+			}, pictures);
+
+			TileWallPart Part()
+			{
+				switch (Text(entry, "part")?.ToLowerInvariant())
+				{
+					case "gate": return TileWallPart.Gate;
+					case "tower": return TileWallPart.Tower;
+					case var part:
+						Error($"{path}.part", $"'{part}' is not a part of a wall: it is 'gate' or 'tower'.");
+						return TileWallPart.Wall;
+				}
+			}
+
+			int Named(string key, IReadOnlySet<string> known, int pieces)
+			{
+				if (entry.GetValueOrDefault(key) is null) return -1;
+				pictures.Add(Piece(Map(entry, key, $"{path}.{key}", known), $"{path}.{key}", pieces));
+				return pictures.Count - 1;
+			}
+
+			TileCoverSpec Piece(Dictionary<string, object?> of, string at, int pieces) => new(Required(Picture(of, "file", at), $"{at}.file"))
+			{
+				Variants = pieces,
+				Casts = true,
+				DepthFile = Picture(of, "depth", at),
+				Light = Lights(of, at),
 			};
 		}
 
@@ -442,10 +572,20 @@ public partial class PackageManifestService
 			Float = Amount(entry, "float", path, 0, 0, MaxTileFloat),
 			Depth = Pictured(entry, "depth") ? 0 : Amount(entry, "depth", path, 0, 0, MaxTileDepth),
 			DepthFile = Pictured(entry, "depth") ? Picture(entry, "depth", path) : null,
+			Roof = Roof(entry, path),
 			Light = Lights(entry, path),
 			Flame = Flame(entry, path),
 			Smoke = Smoke(entry, path),
 		};
+
+		/// <summary>How high the walls of a building are. It has the shape of its roof, so no depth, and it stands on the ground.</summary>
+		private double Roof(Dictionary<string, object?> entry, string path)
+		{
+			var walls = Amount(entry, "roof", path, 0, 0, MaxTileWalls);
+			foreach (var other in (string[])["depth", "float"])
+				if (walls > 0 && entry.GetValueOrDefault(other) is not null) Error($"{path}.{other}", $"A picture with a 'roof' has no '{other}'.");
+			return walls;
+		}
 
 		private TileScatterSpec Scatter(Dictionary<string, object?> entry, string path) => new(Required(Picture(entry, "file", path), $"{path}.file"))
 		{
@@ -577,13 +717,13 @@ public partial class PackageManifestService
 			var types = Types(entry, "types", path);
 			if (types.Count == 0) Error($"{path}.types", "A way needs the terrain 'types' that are drawn as it.");
 			var over = Types(entry, "over", path);
-			foreach (var unknown in over.Where(id => grounds.All(ground => ground.Id != id || ground.On is not null)))
+			foreach (var unknown in over.Where(id => grounds.All(ground => ground.Id != id || !ground.IsLand)))
 			{
 				Error($"{path}.over", $"'{unknown}' is not a ground of this set with tiles of its own.");
 			}
 
 			var on = Text(entry, "on");
-			if (on is not null && grounds.All(ground => ground.Id != on || ground.On is not null)) Error($"{path}.on", $"'{on}' is not a ground of this set with tiles of its own.");
+			if (on is not null && grounds.All(ground => ground.Id != on || !ground.IsLand)) Error($"{path}.on", $"'{on}' is not a ground of this set with tiles of its own.");
 			if (on is not null && over.Count > 0) Error($"{path}.over", "A way that is 'on' one ground is over no other. Remove 'over' or 'on'.");
 			return new TileWaySpec(Id(entry, path), types, Required(Picture(entry, "tiles", path), $"{path}.tiles"))
 			{
@@ -611,7 +751,7 @@ public partial class PackageManifestService
 		/// <summary>Checks that what grounds and ways join and have edges to is in the set, each in one edge at most. Only now are all of them read.</summary>
 		private void Meetings(IReadOnlyList<TileGroundSpec> grounds, IReadOnlyList<TileWaySpec> ways, string path)
 		{
-			var tiled = grounds.Where(ground => ground.On is null).Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
+			var tiled = grounds.Where(ground => ground.IsLand).Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
 			var laid = ways.Select(way => way.Id).ToHashSet(StringComparer.Ordinal);
 			var liquid = grounds.Where(ground => ground.Liquid).Select(ground => ground.Id).ToHashSet(StringComparer.Ordinal);
 			for (var i = 0; i < grounds.Count; i++)
@@ -619,6 +759,7 @@ public partial class PackageManifestService
 				var at = $"{path}.ground[{i}]";
 				foreach (var id in grounds[i].Joins.Where(id => !tiled.Contains(id) || liquid.Contains(id) || id == grounds[i].Id))
 					Error($"{at}.joins", $"'{id}' is not another ground of this set with tiles of its own that is not 'liquid'.");
+				foreach (var id in grounds[i].Wall?.Joins.Where(id => grounds.All(ground => ground.Id != id) || id == grounds[i].Id) ?? []) Error($"{at}.wall.joins", $"'{id}' is not another ground of this set.");
 				Check(grounds[i].Edges, id => tiled.Contains(id) && id != grounds[i].Id, at, "another ground of this set with tiles of its own");
 			}
 

@@ -286,6 +286,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public MapPicturesDto? PicturesUnder { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
+	/// <summary>The buildings in the harbour's pictures. One whose room the page asks to open is open, and with <c>all</c> every one is.</summary>
+	public IReadOnlyList<MapBuildingDto> Buildings { get; set; } = [];
+
 	/// <summary>Holds the preview of a marker back until it completes, once a test sets it.</summary>
 	public TaskCompletionSource? MarkerHeld { get; set; }
 	public bool MarkerFails { get; set; }
@@ -411,11 +414,12 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 		{
 			PicturesAsked.Add(request.RequestUri.Query);
 			if (PicturesHeld is { } held) await held.Task;
+			var open = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["open"];
 			var level = int.Parse(System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["level"] ?? "0");
 			return Json(new MapPicturesDto("land/overworld", level, MapPicturesDto.PictureSide, 4,
 				[new("day", "Day", "000000ffffff", null), new("night", "Night", "000000000040", null)], "day", ["forest"],
 				[new(0, 0, "/api/map-pictures/abc.webp")])
-			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Stairs = StairsOf?.Invoke(level) ?? [], Under = PicturesUnder });
+			{ Reach = PicturesReach, CellTiles = path == "api/maps/50/pictures" ? TileRoomsSpec.Spacing : 1, Buildings = [.. Buildings.Select(building => building with { Open = open == MapBuildingDto.All || building.Rooms.Contains(open) })], Stairs = StairsOf?.Invoke(level) ?? [], Under = PicturesUnder });
 		}
 		if (path == "api/maps/59/effects")
 		{
@@ -1466,6 +1470,58 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll("line.map-edge--street")).Count().IsEqualTo(1).Because("the picture shows that exit as a street");
 	}
 
+	/// <summary>A gate, and an inn of two rooms north of it with a guest in the back room.</summary>
+	private async Task<IRenderedComponent<SharpMUSH.Client.Pages.WorldMap>> InnAsync(string here = "#10")
+	{
+		Arrange();
+		_api.Buildings = [new("#11", ["#11", "#12"], false, [0, 0, 1, 1])];
+		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null,
+			[
+				new("#10", "Gate", [0, 0, 0], null) { Editable = true }, new("#11", "Taproom", [0, 1, 0], null) { Environment = "inside", Editable = true },
+				new("#12", "Snug", [0, 2, 0], null) { Environment = "inside", Editable = true, People = ["Mira"], Figures = [new("#90", "Mira")] },
+			],
+			[new("#20", "North", [], "#10", "#11", null), new("#21", "North", [], "#11", "#12", null)], here, false)
+		{ CanEdit = true, Tiles = Tiles("land/overworld") };
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => cut.Find("canvas.map-pictures"));
+		return cut;
+	}
+
+	private static string Rooms(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => string.Join(' ', cut.FindAll("button.map-room").Select(room => room.GetAttribute("aria-label")!.Split(',')[0]).Order());
+
+	[Test]
+	public async Task UnderARoofOnlyTheRoomTheDoorLeadsToIsShownWithEveryoneInside()
+	{
+		var cut = await InnAsync();
+
+		cut.WaitForAssertion(() => { if (Rooms(cut) != "Gate Taproom") throw new InvalidOperationException(Rooms(cut)); });
+		await Assert.That(cut.FindAll("button.map-room").Single(room => room.GetAttribute("aria-label")!.StartsWith("Taproom")).GetAttribute("aria-label")).Contains("NavMapPeopleCount(1)");
+	}
+
+	[Test]
+	public async Task ChoosingABuildingTakesItsRoofOffAndChoosingTheStreetPutsItBack()
+	{
+		var cut = await InnAsync();
+		cut.WaitForAssertion(() => { if (Rooms(cut) != "Gate Taproom") throw new InvalidOperationException(Rooms(cut)); });
+
+		await cut.FindAll("button.map-room").First(room => room.GetAttribute("aria-label")!.StartsWith("Taproom")).ClickAsync();
+		cut.WaitForAssertion(() => { if (Rooms(cut) != "Gate Snug Taproom") throw new InvalidOperationException(Rooms(cut)); });
+		await Assert.That(_api.PicturesAsked[^1]).Contains("open=%2311");
+
+		await cut.FindAll("button.map-room").First(room => room.GetAttribute("aria-label")!.StartsWith("Gate")).ClickAsync();
+		cut.WaitForAssertion(() => { if (Rooms(cut) != "Gate Taproom") throw new InvalidOperationException(Rooms(cut)); });
+	}
+
+	[Test]
+	public async Task ABuilderSeesEveryRoomOfEveryBuilding()
+	{
+		var cut = await InnAsync();
+		await PressAsync(cut, "NavMapEdit");
+
+		cut.WaitForAssertion(() => { if (!_api.PicturesAsked[^1].Contains("open=all")) throw new InvalidOperationException("not asked yet"); });
+		await Assert.That(Rooms(cut)).IsEqualTo("Gate Snug Taproom");
+	}
+
 	[Test]
 	public async Task StairsShowTheRoomTheyLeadToOnItsLevel()
 	{
@@ -1649,6 +1705,22 @@ public class WorldMapPageTests : TrackingBunitContext
 		});
 		await Assert.That(cut.Find("#map-room-type-help").TextContent).Contains(drawn ? "NavMapRoomTypeListSet" : "NavMapRoomTypeList");
 		await Assert.That(cut.Find(".map-room-type input").GetAttribute("aria-describedby")).Contains("map-room-type-help");
+	}
+
+	[Test]
+	public async Task TileSetsAreListedByTheirScale()
+	{
+		_api.TileSets = [WorldMapApiHandler.Overworld with { Scale = "overworld" }, WorldMapApiHandler.Overworld with { Key = "land/house", Name = "House", Scale = "room", Indoors = true }];
+		var cut = await EditTownAsync();
+		await PressAsync(cut, "NavMapEdit");
+		await TabAsync(cut, "Map");
+		cut.WaitForAssertion(() => cut.Find(".map-settings-set img"));
+
+		IEnumerable<string> Sets() => cut.FindAll(".map-settings-set").Where(button => button.QuerySelector("img") is not null).Select(button => button.TextContent.Trim());
+		await Assert.That(string.Concat(Sets())).Contains("NavMapScaleoverworld").And.Contains("NavMapScaleIndoors");
+		await cut.FindAll("[aria-label=NavMapScale] button").Single(button => button.TextContent.Trim() == "NavMapScaleroom").ClickAsync();
+
+		await Assert.That(Sets().Single()).StartsWith("House");
 	}
 
 	[Test]

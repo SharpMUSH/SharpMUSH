@@ -1354,7 +1354,7 @@
         Id is { } id && await Maps.CellsAsync(id, level, left, bottom, right, top, Reality) is MapCellsDto cells ? cells : null;
 
     private async Task<MapPicturesDto?> ReadPicturesForViewAsync(int level, (int Left, int Bottom, int Right, int Top) window, int detail) =>
-        Id is { } id && _layout?.Map.Tiles?.At(level).Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true, reality: Reality) is MapPicturesDto pictures ? pictures : null;
+        Id is { } id && _layout?.Map.Tiles?.At(level).Set is not null && await Maps.PicturesAsync(id, level, window, detail, apart: true, reality: Reality, open: OpenRoofs()) is MapPicturesDto pictures ? pictures : null;
 
     private void NoteCells(MapCellsDto cells)
     {
@@ -1395,7 +1395,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string Heights, string? Reality, string Ground, string RoomTiles, int? Spacing, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string Heights, string? Reality, string Ground, string RoomTiles, int? Spacing, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored, string Open, string? Here);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -1734,7 +1734,7 @@
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, _level, _kinds ?? MapEffectKinds.BuiltIn) : null,
             _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(_level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
             _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", _editing ? PlannedHeights(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
-            _editing && _plan is not null && cells is not null ? _plan.Ground(cells).Write() : "", _editing && _plan is not null ? _plan.RoomTiles() : "", Shown.Map.Spacing == _layout.Map.Spacing ? null : Shown.Map.Spacing, cells is null ? _layout.Map.Rooms : null, cells?.Explored);
+            _editing && _plan is not null && cells is not null ? _plan.Ground(cells).Write() : "", _editing && _plan is not null ? _plan.RoomTiles() : "", Shown.Map.Spacing == _layout.Map.Spacing ? null : Shown.Map.Spacing, cells is null ? _layout.Map.Rooms : null, cells?.Explored, cells is null ? OpenRoofs() : "", cells is null ? _layout.Map.Here : null);
         if (read == _picturesOf && !again)
         {
             if (_editing) await ReadEffectsAsync();
@@ -1743,10 +1743,10 @@
         (_picturesOf, var asked) = (read, ++_picturesAsked);
         var changed = set == stored.Set ? null : set;
         var result = read.Ground.Length == 0
-            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing)
+            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open)
             : await Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, read.Ground)
             {
-                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Heights = NullIfEmpty(read.Heights), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality,
+                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Heights = NullIfEmpty(read.Heights), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality, Open = NullIfEmpty(read.Open),
             });
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
@@ -1754,6 +1754,12 @@
         await ReadEffectsAsync();
         StateHasChanged();
     }
+
+    /// <summary>
+    /// The buildings to show the rooms of: every one for a builder, else the one with the chosen room. The game opens the one the character is in.
+    /// </summary>
+    private string OpenRoofs() => _editing ? MapBuildingDto.All
+        : _selected is { } id && _layout?.Rooms.GetValueOrDefault(id)?.Room.Environment is { } type && StandardTypes.Of(type)?.Group == StandardTypeGroup.Indoors ? id : "";
 
     private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
 
@@ -1873,6 +1879,7 @@
     private async Task CloseDetailsAsync()
     {
         (_details, _selected, _place) = (false, null, null);
+        FreshenPictures();
         ForgetRoute();
         // The button that had focus is gone.
         await _stage.FocusAsync(preventScroll: true);
@@ -2085,7 +2092,9 @@
     {
         (_selected, _cell, _place) = (id, null, null);
         _group.Clear();
-        if (!_editing) await LoadRouteAsync(id);
+        if (_editing) return;
+        FreshenPictures();
+        await LoadRouteAsync(id);
     }
 
     /// <summary>
@@ -2164,6 +2173,7 @@
             var chosen = _selected;
             await LoadMapAsync();
             _selected = chosen;
+            FreshenPictures();
             if (chosen is not null) await LoadRouteAsync(chosen);
             _walkError = error;
         }
@@ -2196,6 +2206,7 @@
             await LoadMapAsync();
             // A refusal is read where it was asked for; once there, the map opens on where they now stand.
             if (error is not null) (_selected, _place) = (selected, place);
+            FreshenPictures();
             _walkError = error;
         }
         finally

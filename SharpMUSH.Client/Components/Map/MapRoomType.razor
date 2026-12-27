@@ -47,7 +47,7 @@
     private string _value = "", _text = "";
     private bool _open;
     private string? _of;
-    private TileMapSummaryDto? _set;
+    private TileMapSummaryDto? _set, _inside;
     private Dictionary<string, MapRoomTypeChoice> _found = [];
 
     /// <summary>The tile set draws the rooms themselves. On a map whose places are painted it draws those, whatever a room's type is.</summary>
@@ -60,6 +60,7 @@
     [
         About ?? Loc[Landmark ? "NavMapRoomLandmarkHelp" : "NavMapRoomTypeHelp"],
         .. DrawsRooms && !Landmark ? [Loc["NavMapRoomTypeDrawn", _set!.Name, Loc["NavMapRoomTile"]].Value] : Array.Empty<string>(),
+        .. DrawsRooms && !Landmark && _inside is not null ? [Loc["NavMapRoomTypeInside"].Value] : Array.Empty<string>(),
         _set is null ? Loc["NavMapRoomTypeList"] : Loc["NavMapRoomTypeListSet", _set.Name],
         Landmark
             ? Loc["NavMapRoomLandmarkStandard", Loc["NavMapRoomTypeTown"], Loc["NavMapRoomTypeIndoors"], Loc["NavMapRoomTypeModern"]]
@@ -75,6 +76,8 @@
             var set = key is null ? null : await Shelf.SetAsync(key);
             // The room chosen may be on a level with another set by now.
             if (_of != key) return;
+            _inside = set?.Inside is { } inside ? await Shelf.SetAsync(inside) : null;
+            if (_of != key) return;
             _set = set;
         }
 
@@ -85,7 +88,7 @@
     private Task<IEnumerable<string>> Search(string? text, CancellationToken _)
     {
         var pictures = Tiles is null ? Shelf.Groups : Shelf.Groups.Prepend(MapPictureShelf.Own(Tiles, ""));
-        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => Landmark ? room.Landmark : room.Environment), _set, pictures, Landmark, DrawsRooms).Matching(text);
+        var found = new MapRoomTypes(Layout.Map.Legend, Layout.Map.Rooms.Select(room => Landmark ? room.Landmark : room.Environment), _set, pictures, Landmark, DrawsRooms, _inside).Matching(text);
         _found = found.ToDictionary(choice => choice.Type);
         return Task.FromResult<IEnumerable<string>>([.. found.Select(choice => choice.Type)]);
     }

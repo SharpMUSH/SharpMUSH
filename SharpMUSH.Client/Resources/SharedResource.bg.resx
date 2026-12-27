@@ -10701,6 +10701,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Други набори плочки</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Мащаб</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Всеки мащаб</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Галактически мащаб</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Планетарен мащаб</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Мащаб на областта</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Мащаб на квартала</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Мащаб на стаята</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, на закрито</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Няма инсталиран набор плочки. Инсталирайте пакет с карта от плочки, за да се рисуват местата на тази карта като картинки.</value>
   </data>
@@ -12155,6 +12179,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Наборът плочки {0} рисува стаята според терена и забележителността ѝ. За да нарисувате стая по друг начин, изберете нещо под „{1}“.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Стаите с терен „inside“ или „corridor“ са в сграда. Стаите, свързани с изходи, имат общ покрив, който играчите виждат, докато не влязат.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>В списъка са типовете от легендата, типовете на стаите на тази карта и типовете, за които {0} има изображения. Можете да въведете и тип, който не е в списъка.</value>

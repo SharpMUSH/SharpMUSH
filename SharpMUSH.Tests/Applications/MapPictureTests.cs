@@ -264,6 +264,246 @@ public sealed class MapPictureTests : IDisposable
 		};
 	}
 
+	/// <summary>A map of five rooms with <paramref name="set"/>: a street, an inn of two rooms north of it, and a cellar and a kitchen by themselves. The viewer stands in the kitchen when <paramref name="inKitchen"/>.</summary>
+	private async Task<Scene> TownAsync(bool inKitchen = false, string? set = null, string environment = "inside", Dictionary<string, byte[]>? more = null)
+	{
+		var objects = new TestObjectFactory();
+		SharpRoom[] rooms = [.. new[] { "Street", "Taproom", "Snug", "Cellar", "Kitchen" }.Select((name, at) => objects.CreateRoom(10 + at, name))];
+		AnySharpObject builder = objects.CreatePlayer(2, "Builder", rooms[0]), viewer = objects.CreatePlayer(3, "Viewer", inKitchen ? rooms[4] : rooms[0]);
+		AnySharpObject map = objects.CreateThing(50, "Town", rooms[0], builder);
+		var values = new Dictionary<(int, string), string> { [(50, WorldMapReader.KindAttribute)] = MapKinds.Coordinates, [(50, WorldMapReader.TilesAttribute)] = "small-land/land" };
+		foreach (var (at, x, y, type) in new[] { (0, 0, 0, ""), (1, 0, 1, environment), (2, 0, 2, environment), (3, 3, 0, "cellar"), (4, 3, 2, "kitchen") })
+		{
+			(values[(10 + at, "MAP`COORDS`X")], values[(10 + at, "MAP`COORDS`Y")]) = ($"{x}", $"{y}");
+			if (type.Length > 0) values[(10 + at, WorldMapReader.EnvironmentAttribute)] = type;
+			rooms[at].Object.Zone = new(_ => Task.FromResult<AnyOptionalSharpObject>(map));
+		}
+
+		SharpExit[] exits = [Exit(30, "North", 0, 1), Exit(31, "South", 1, 0), Exit(32, "North", 1, 2), Exit(33, "South", 2, 1)];
+		var mediator = Substitute.For<IMediator>();
+		mediator.Send(Arg.Any<GetObjectNodeQuery>(), Arg.Any<CancellationToken>()).Returns(call => ValueTask.FromResult<AnyOptionalSharpObject>(call.Arg<GetObjectNodeQuery>().DBRef.Number is >= 10 and < 15 and var number ? new AnySharpObject(rooms[number - 10]) : map));
+		mediator.CreateStream(Arg.Any<GetObjectsByZoneQuery>(), Arg.Any<CancellationToken>()).Returns(_ => rooms.Select(room => room.Object).ToAsyncEnumerable());
+		mediator.CreateStream(Arg.Any<GetExitsQuery>(), Arg.Any<CancellationToken>()).Returns(call => (call.Arg<GetExitsQuery>().DBRef switch
+		{
+			DBRef { Number: 10 } => exits[..1],
+			DBRef { Number: 11 } => exits[1..3],
+			DBRef { Number: 12 } => exits[3..],
+			_ => [],
+		}).ToAsyncEnumerable());
+		var attributes = Substitute.For<IAttributeService>();
+		attributes.GetAttributeAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(), IAttributeService.AttributeMode.Read, false)
+			.Returns(call => ValueTask.FromResult<OptionalSharpAttributeOrError>(values.TryGetValue((call.ArgAt<AnySharpObject>(1).Object().DBRef.Number, call.ArgAt<string>(2)), out var value)
+				? new[] { new SharpAttribute("a", "a", "a", [], null, "a", null!, null!, null!) { Value = MarkupText.Plain(value) } }
+				: new None()));
+		attributes.GetAttributePatternAsync(Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(), Arg.Any<string>(), false, Arg.Any<IAttributeService.AttributePatternMode>())
+			.Returns(ValueTask.FromResult<SharpAttributesOrError>(Array.Empty<SharpAttribute>()));
+		var permissions = Substitute.For<IPermissionService>();
+		permissions.Controls(builder, Arg.Any<AnySharpObject>()).Returns(true);
+		var reality = Substitute.For<IRealityPolicy>();
+		reality.CanPerceiveAsync(Arg.Any<DBRef>(), Arg.Any<DBRef>(), Arg.Any<CancellationToken>()).Returns(true);
+		var assets = Substitute.For<IWikiAssetService>();
+		var tiles = TileMapPackageTests.TileMapsInMemory(assets);
+		var pictures = TileMapFixture.FloweringPictures();
+		foreach (var (file, png) in TileMapFixture.TownPictures) pictures[file] = png;
+		foreach (var (file, png) in more ?? []) pictures[file] = png;
+		await tiles.ReplacePackageSetsAsync("small-land", [.. (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: set ?? TileMapFixture.TownSet()), pictures)).PackagedTileMaps
+			.Select(spec => new StoredTileMap { Package = "small-land", Set = spec })]);
+		var options = Substitute.For<IOptionsWrapper<SharpMUSHOptions>>();
+		options.CurrentValue.Returns(ReadPennMushConfig.Create("Configuration/Testfile/mushcnf.dst"));
+		return new()
+		{
+			Tiles = tiles,
+			Assets = assets,
+			Land = new(),
+			Pictures = new(tiles, Store(), attributes, Catalog([]), new(attributes, new(Substitute.For<IMUSHCodeParser>()), options, NullLogger<MapSoftcode>.Instance), NullLogger<MapPictureService>.Instance),
+			Reader = new(mediator, permissions, reality, attributes, Substitute.For<IConnectionService>()),
+			Attributes = attributes,
+			Builder = builder,
+			Viewer = viewer,
+		};
+
+		SharpExit Exit(int number, string name, int from, int to) => objects.CreateExit(number, name, [], rooms[from], rooms[to]).Expect<SharpExit>();
+	}
+
+	private static async Task<MapPicturesDto> TownListAsync(Scene scene, string? open = null, bool apart = false) =>
+		(await scene.Pictures.ListAsync(scene.Reader, scene.Viewer, 50, new MapWindow(0, -20, -20, 40, 40), 0, default, apart, default, open: MapOpen.Read(open))).Expect<MapPicturesDto>();
+
+	/// <summary>The colours a list's pictures hold, by palette.</summary>
+	private static async Task<HashSet<uint>> ColoursAsync(Scene scene, MapPicturesDto list)
+	{
+		var day = list.Palettes[0];
+		var pages = day.Pages.ToDictionary(page => page.Page, page => TileColours.Split(page.Colours));
+		pages[0] = TileColours.Split(day.Colours);
+		var found = new HashSet<uint>();
+		foreach (var picture in list.Pictures)
+		{
+			var drawn = new TilePictureCodec().Read((await scene.Pictures.PictureAsync(Name(picture), default)).Expect<byte[]>()).Expect<TilePicture>();
+			for (var at = 0; at < drawn.Pixels.Length; at += 4)
+				if (drawn.Pixels[at + 3] != 0 && drawn.Pixels[at] != 0) found.Add((uint)pages[drawn.Pixels[at + 2]][drawn.Pixels[at]]);
+		}
+
+		return found;
+	}
+
+	[Test]
+	public async Task ABuildingHasItsRoofOnUntilTheViewerChoosesItOrStandsInIt()
+	{
+		var scene = await TownAsync();
+		var closed = await TownListAsync(scene);
+		var chosen = await TownListAsync(scene, "#12,#999:1");
+		var all = await TownListAsync(scene, MapBuildingDto.All);
+		var within = await TownListAsync(await TownAsync(inKitchen: true));
+
+		await Assert.That(closed.Buildings.Select(building => string.Join(' ', building.Rooms)).ToArray()).IsEquivalentTo(["#11 #12", "#13", "#14"]);
+		await Assert.That(closed.Buildings.Select(building => building.Open).ToArray()).IsEquivalentTo([false, false, false]);
+		await Assert.That(closed.Buildings[0].Entrance).IsEqualTo("#11");
+		await Assert.That(chosen.Buildings.Select(building => building.Open).ToArray()).IsEquivalentTo([true, false, false]).Because("one room of it is enough, and a room that is not there opens nothing");
+		await Assert.That(all.Buildings.All(building => building.Open)).IsTrue();
+		await Assert.That(within.Buildings.Select(building => building.Open).ToArray()).IsEquivalentTo([false, false, true]);
+	}
+
+	[Test]
+	public async Task AnOpenBuildingShowsTheFloorOfItsInsideSetInThatSetsColours()
+	{
+		var scene = await TownAsync(environment: "mountain");
+		var town = await TownAsync();
+
+		var closed = await ColoursAsync(town, await TownListAsync(town));
+		var open = await ColoursAsync(town, await TownListAsync(town, MapBuildingDto.All));
+
+		await Assert.That((closed.Contains(TileMapFixture.Roof), closed.Contains(TileMapFixture.Front), closed.Contains(TileMapFixture.Floor))).IsEqualTo((true, true, false));
+		await Assert.That((open.Contains(TileMapFixture.Roof), open.Contains(TileMapFixture.Front), open.Contains(TileMapFixture.Floor))).IsEqualTo((false, false, true));
+		await Assert.That((await TownListAsync(scene)).Buildings.Count).IsEqualTo(2).Because("rooms outdoors are no building");
+	}
+
+	[Test]
+	public async Task AMarkInAnImageStandsOnTheFloorOfTheBuildingTheViewerIsIn()
+	{
+		var scene = await TownAsync(inKitchen: true);
+		async Task<int> HouseAsync(string? mark)
+		{
+			var picture = new TilePictureCodec().Read(await DrawnAsync(scene, (await ImageAsync(scene, new((3 * TileRoomsSpec.Spacing, 2 * TileRoomsSpec.Spacing, 0), 32, 32) { Mark = mark })).Expect<string>())).Expect<TilePicture>();
+			return Enumerable.Range(0, picture.Width * picture.Height).Count(at => At(picture, at % picture.Width, at / picture.Width) is var (red, green, blue, _) && Math.Abs(red - 0xA0) < 24 && Math.Abs(green - 0x40) < 24 && Math.Abs(blue - 0x30) < 24);
+		}
+
+		await Assert.That(await HouseAsync(null)).IsEqualTo(0);
+		await Assert.That(await HouseAsync("small-land/land/house")).IsGreaterThan(50);
+	}
+
+	[Test]
+	[Arguments("inside: den", "inside: attic")]
+	[Arguments("inside: den", "inside: land")]
+	public async Task ABuildingKeepsItsRoofWhenNoSetDrawsItsRooms(string good, string bad)
+	{
+		var scene = await TownAsync(inKitchen: true, set: TileMapFixture.TownSet().Replace(good, bad));
+
+		var list = await TownListAsync(scene, MapBuildingDto.All);
+
+		await Assert.That(list.Buildings.Any(building => building.Open)).IsFalse();
+		await Assert.That((await scene.Tiles.ListAsync()).Sets.Single(listed => listed.Key == "small-land/land").Inside).IsNull();
+		await Assert.That((await (await TownAsync()).Tiles.ListAsync()).Sets.Single(listed => listed.Key == "small-land/land").Inside).IsEqualTo("small-land/den");
+		await Assert.That((await ColoursAsync(scene, list)).Contains(TileMapFixture.Roof)).IsTrue();
+	}
+
+	[Test]
+	[Arguments(16, 16, true)]
+	[Arguments(16, 32, true)]
+	[Arguments(16, 24, false)]
+	[Arguments(32, 16, false)]
+	[Arguments(48, 96, true)]
+	[Arguments(64, 80, false)]
+	public async Task ASetDrawsTheRoomsOfAnotherWhenItsTilesCanBeAsSmall(int outside, int inside, bool suits)
+	{
+		var (streets, rooms) = (await TileMapFixture.InsideAsync(outside), await TileMapFixture.InsideAsync(inside));
+
+		await Assert.That(streets.Suits(rooms)).IsEqualTo(suits);
+		foreach (var detail in new[] { 128, 32, 16 }.Where(_ => suits)) await Assert.That(rooms.At(streets.At(detail).Side).Side).IsEqualTo(streets.At(detail).Side);
+	}
+
+	[Test]
+	public async Task FurnitureOfAnOpenBuildingStandsOnTheSameSheetAsTheHouses()
+	{
+		var scene = await TownAsync();
+
+		var closed = (await TownListAsync(scene, apart: true)).Standing!;
+		var open = (await TownListAsync(scene, MapBuildingDto.All, apart: true)).Standing!;
+
+		await Assert.That(closed.Address).IsNotEqualTo(open.Address);
+		var stove = open.Cuts.Index().Single(cut => (cut.Item.Width, cut.Item.Height) == (6, 6));
+		await Assert.That(open.Cuts.Select(cut => (cut.Left, cut.Top)).Distinct().Count()).IsEqualTo(open.Cuts.Count).Because("the pictures of the inside set have a part of the sheet to themselves");
+		await Assert.That(open.Things.Chunk(5).Any(thing => thing[0] == stove.Index)).IsTrue();
+		await Assert.That(closed.Cuts.Any(cut => (cut.Width, cut.Height) == (6, 6))).IsFalse();
+		await Assert.That(open.Things.Chunk(5).All(thing => thing[0] < open.Cuts.Count)).IsTrue();
+	}
+
+	[Test]
+	public async Task TheWallsOfAnOpenBuildingStandWhereItsRoofWasWithADoorToTheStreet()
+	{
+		// The rooms have a wall with a face 8 pixels high, and a door for it.
+		var set = TileMapFixture.TownSet();
+		var den = set.IndexOf("id: den", StringComparison.Ordinal);
+		var scene = await TownAsync(set: set[..den] + set[den..]
+			.Replace("    ways:", "      - { id: masonry, types: [masonry], tiles: t/rock.png, straight: true, cliff: t/face.png }\n      - { id: doorway, types: [doorway], on: rock, cover: [ { file: t/gate.png } ] }\n    ways:")
+			.Replace("around: [water, grass]", "around: [masonry, grass], wall_width: 6, door: gate"),
+			more: new() { ["t/face.png"] = TileMapFixture.Png(16, 8, (_, _) => TileMapFixture.Front), ["t/gate.png"] = TileMapFixture.Png(11, 7, (_, _) => TileMapFixture.Trunk) });
+
+		var closed = await TownListAsync(scene, apart: true);
+		var open = await TownListAsync(scene, "#12", apart: true);
+
+		await Assert.That(closed.Standing!.Walls).IsNull();
+		await Assert.That((await TownListAsync(scene, "#12")).Standing).IsNull().Because("the flat map shows the walls in its pictures");
+		var (building, standing) = (open.Buildings[0], open.Standing!);
+		var tops = standing.Walls!.Chunk(5).Where(part => part[4] == 0).ToList();
+		await Assert.That((IReadOnlyList<int>)[tops.Min(part => part[0]), tops.Min(part => part[1]), tops.Max(part => part[0] + part[2]), tops.Max(part => part[1] + part[3])]).IsEquivalentTo(building.Box);
+		await Assert.That(building.Box).IsEquivalentTo(closed.Buildings[0].Box);
+		await Assert.That(standing.Wall!.Height).IsEqualTo(8);
+		await Assert.That(standing.Cuts.Any(cut => (cut.Left, cut.Top) == (standing.Wall.Left, standing.Wall.Top))).IsFalse();
+		// The other door is between the two rooms.
+		var gates = standing.Cuts.Index().Where(cut => (cut.Item.Width, cut.Item.Height) == (11, 7)).Select(cut => cut.Index).ToHashSet();
+		await Assert.That(standing.Things.Chunk(5).Where(thing => gates.Contains(thing[0])).OrderByDescending(thing => thing[3]).Take(1).Select(thing => (thing[2], thing[3]))).IsEquivalentTo([((building.Box[0] + building.Box[2]) / 2, building.Box[3] + 1)]);
+	}
+
+	[Test]
+	[Arguments("#12")]
+	[Arguments("#12:5")]
+	public async Task ABuildingOpensForARoomNamedWithItsCreationTimeOrWithout(string room)
+	{
+		var list = await TownListAsync(await TownAsync(), room);
+
+		await Assert.That(list.Buildings.Count(building => building.Open)).IsEqualTo(1);
+	}
+
+	[Test]
+	public async Task TheFloorOfAnOpenBuildingGivesLightAlsoWhileAnEffectIsTried()
+	{
+		var scene = await TownAsync(set: TileMapFixture.TownSet().Replace("tiles: t/floor.png,", "tiles: t/floor.png, light: { colour: \"#ffa040\", strength: 80, reach: 2 },"));
+
+		var closed = await TownListAsync(scene);
+		var open = await TownListAsync(scene, MapBuildingDto.All);
+		var tried = (await scene.Pictures.TryEffectsAsync(scene.Reader, scene.Builder, 50, new(0, -20, -20, 40, 40, 0, null, new Dictionary<string, string>()), default)).Expect<MapEffectsDto>();
+
+		await Assert.That(closed.Effects).IsNull();
+		var lights = open.Effects!.Effects.Single().Points!;
+		await Assert.That(lights).IsNotEmpty();
+		await Assert.That(tried.Effects.Single().Points!).IsEquivalentTo(lights);
+	}
+
+	[Test]
+	public async Task AStreetLampDoesNotStandInARoomOfAnOpenBuilding()
+	{
+		var set = TileMapFixture.TownSet();
+		var paving = set.IndexOf("tiles: t/rock.png }", StringComparison.Ordinal);
+		var scene = await TownAsync(set: set[..paving] + "tiles: t/rock.png, cover: [ { file: t/lamp.png, light: [[0, -4, 24]], flame: { colour: \"#ffa040\", strength: 80, flicker: 50 } } ] }" + set[(paving + "tiles: t/rock.png }".Length)..],
+			more: new() { ["t/lamp.png"] = TileMapFixture.Png(5, 9, (_, _) => TileMapFixture.Trunk) });
+
+		var open = await TownListAsync(scene, MapBuildingDto.All, apart: true);
+
+		var lamp = open.Standing!.Cuts.Index().Single(cut => (cut.Item.Width, cut.Item.Height) == (5, 9)).Index;
+		var lamps = open.Standing.Things.Chunk(5).Where(thing => thing[0] == lamp).Select(thing => (X: thing[2], Y: thing[3])).ToList();
+		await Assert.That(lamps).IsNotEmpty().Because("the street has them");
+		await Assert.That(lamps.Where(at => open.Buildings.Any(building => at.X >= building.Box[0] && at.X < building.Box[2] && at.Y >= building.Box[1] && at.Y < building.Box[3]))).IsEmpty();
+	}
+
 	/// <summary>The pictures over the whole of <see cref="Land"/> and 40 places past it.</summary>
 	private static async Task<MapPicturesDto> ListAsync(Scene scene, AnySharpObject viewer, bool apart = false) =>
 		(await scene.Pictures.ListAsync(scene.Reader, viewer, 50, new MapWindow(0, -40, -40, 110, 110), 0, default, apart, default)).Expect<MapPicturesDto>();
@@ -621,6 +861,30 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That((await ListAsync(scene, scene.Viewer, apart: true)).Standing).IsNull().Because("this viewer is not told of the village");
 		await Assert.That(apart.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address)
 			.IsNotEqualTo(together.Pictures.Single(picture => (picture.X, picture.Y) == (1, -2)).Address);
+	}
+
+	[Test]
+	public async Task TheSidesOfWallsAreListedForTheViewerWhoSeesTheRoomBetweenThem()
+	{
+		var scene = await SceneAsync();
+		await scene.Tiles.ReplacePackageSetsAsync("small-land", [new StoredTileMap
+		{
+			Package = "small-land",
+			Set = (await TileMapFixture.LoadedAsync(TileMapFixture.Manifest(sets: TileMapFixture.HouseSet(6)), TileMapFixture.HousePictures())).PackagedTileMaps.Single(),
+		}]);
+		scene.Land.Beyond = "wall";
+
+		var given = (await ListAsync(scene, scene.Builder, apart: true)).Standing!;
+		var sides = given.Walls!.Chunk(5).Where(part => part[4] == 3).ToList();
+		var others = (await ListAsync(scene, scene.Viewer, apart: true)).Standing?.Walls?.Chunk(5).Where(part => part[4] == 3).ToList() ?? [];
+
+		// The one room is a place at 60, 60 with wall around it, and the wall has another side at the south end of the land.
+		var room = sides.Where(side => side[1] < -58 * 16).ToList();
+		await Assert.That(given.Wall!.Height).IsEqualTo(8);
+		await Assert.That(room.All(side => side[1] == -61 * 16 + 3 + 8)).IsTrue();
+		await Assert.That(room.Sum(side => side[2])).IsEqualTo(16 + 2 * 5).Because("the room reaches up to the thin walls beside it");
+		await Assert.That(others.Where(side => side[1] < -58 * 16)).IsEmpty().Because("this viewer is not told of the room");
+		await Assert.That((await ListAsync(scene, scene.Builder)).Standing).IsNull();
 	}
 
 	// ── Items ───────────────────────────────────────────────────────────────
@@ -1238,6 +1502,17 @@ public sealed class MapPictureTests : IDisposable
 	private static void Answers(Scene scene, Func<NSubstitute.Core.CallInfo, string> answer) =>
 		scene.Attributes.EvaluateAttributeFunctionAsync(Arg.Any<IMUSHCodeParser>(), Arg.Any<AnySharpObject>(), Arg.Any<AnySharpObject>(),
 			Arg.Is<string>(name => name.StartsWith(WorldMapReader.EffectsAttribute)), Arg.Any<Dictionary<string, CallState>>()).Returns(call => ValueTask.FromResult(MarkupText.Plain(answer(call))));
+
+	[Test]
+	[Arguments(null, 0, false)]
+	[Arguments("#4:1, #5:1,,", 2, false)]
+	[Arguments(" All ", 0, true)]
+	public async Task WhichBuildingsAreOpenIsReadFromText(string? text, int rooms, bool all)
+	{
+		var open = MapOpen.Read(text);
+
+		await Assert.That((open.Rooms?.Count ?? 0, open.All)).IsEqualTo((rooms, all));
+	}
 
 	private static string Name(MapPictureDto picture) => Path.GetFileNameWithoutExtension(picture.Address);
 }

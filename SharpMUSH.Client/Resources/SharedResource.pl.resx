@@ -10701,6 +10701,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Inne zestawy kafelków</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Skala</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Każda skala</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Skala galaktyki</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Skala planety</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Skala krainy</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Skala dzielnicy</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Skala pomieszczenia</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, wnętrza</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Nie zainstalowano żadnego zestawu kafelków. Zainstaluj pakiet mapy kafelkowej, aby rysować miejsca tej mapy jako obrazki.</value>
   </data>
@@ -12155,6 +12179,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Zestaw kafelków {0} rysuje pokój według jego terenu i punktu orientacyjnego. Aby narysować pokój inaczej, wybierz coś w sekcji „{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Pokoje z terenem „inside” lub „corridor” są w budynku. Pokoje połączone wyjściami mają wspólny dach, który gracze widzą, dopóki nie wejdą do środka.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>Lista zawiera typy z legendy, typy pokojów na tej mapie i typy, dla których {0} ma obrazki. Możesz też wpisać typ, którego nie ma na liście.</value>

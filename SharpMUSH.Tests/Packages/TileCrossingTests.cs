@@ -37,6 +37,7 @@ public class TileCrossingTests
 
 	/// <summary>A set whose roads and bridges are grounds.</summary>
 	private const string Grounds = """
+		    scale: overworld
 		    ground:
 		      - { id: water, types: [water], tiles: water.png, liquid: true }
 		      - { id: salt, types: [salt], tiles: salt.png }
@@ -46,6 +47,7 @@ public class TileCrossingTests
 
 	/// <summary>A set whose roads and bridges are ways.</summary>
 	private const string Ways = """
+		    scale: overworld
 		    ground:
 		      - { id: water, types: [water], tiles: water.png, liquid: true }
 		      - { id: salt, types: [salt], tiles: salt.png }

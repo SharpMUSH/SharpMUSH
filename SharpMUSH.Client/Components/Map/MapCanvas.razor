@@ -830,10 +830,23 @@
     private IEnumerable<(int X, int Y)> ChosenPlaces() =>
         (SelectedPlace is { } one ? Places.Append(one).Distinct() : Places).Where(_placeAt.ContainsKey);
 
+    /// <summary>The rooms of buildings with their roofs on, each with the room their door leads to, which is the only one shown.</summary>
+    private Dictionary<string, string> _roofed = [];
+
+    /// <summary>A builder sees every room, and a reader the rooms around them even before the pictures without that roof are here.</summary>
+    private Dictionary<string, string> Roofed() => Editing || Pictures is not { } pictures || pictures.Level != Level ? []
+        : pictures.Buildings.Where(building => !building.Open && !building.Rooms.Contains(Layout.Map.Here))
+            .SelectMany(building => building.Rooms.Select(room => (Room: room, building.Entrance))).ToDictionary(room => room.Room, room => room.Entrance);
+
+    /// <summary>The people in <paramref name="room"/>, or in the whole building when it stands for one with its roof on.</summary>
+    private IReadOnlyList<MapPersonDto> People(string room) =>
+        _roofed.GetValueOrDefault(room) != room ? Now.People(room) : [.. _roofed.Where(other => other.Value == room).SelectMany(other => Now.People(other.Key))];
+
     /// <summary>Works out what is drawn, and where.</summary>
     private void Arrange()
     {
-        _rooms = [.. Layout.On(Level), .. Layout.Unplaced(Level)];
+        _roofed = Roofed();
+        _rooms = [.. Layout.On(Level).Where(room => _roofed.GetValueOrDefault(room.Room.Id, room.Room.Id) == room.Room.Id), .. Layout.Unplaced(Level)];
         _legend = Layout.Map.Legend.ToDictionary(entry => entry.Type);
         (_places, _walls, _panes) = Layout.Space is not null && Cells is { } cells && cells.Level == Level ? (cells.Cells, cells.Walls, cells.Panes) : ([], [], []);
         _town = Layout.Space is null && !Layout.IsGraph && Pictures is { CellTiles: > 1 } drawnRooms && drawnRooms.Level == Level ? [.. drawnRooms.Pictures.Select(picture => (picture.X, picture.Y))] : [];
@@ -1670,8 +1683,8 @@
         room.Room.Name,
         Kind(room)?.Label,
         .. Now.Marks(room.Room).Select(mark => mark.Label),
-        Now.People(room.Room.Id).Count(person => !person.Faded) is > 0 and var present ? Loc["NavMapPeopleCount", present].Value : null,
-        Now.People(room.Room.Id).Count(person => person.Faded) is > 0 and var faded ? Loc["NavMapPeopleElsewhere", faded].Value : null,
+        People(room.Room.Id).Count(person => !person.Faded) is > 0 and var present ? Loc["NavMapPeopleCount", present].Value : null,
+        People(room.Room.Id).Count(person => person.Faded) is > 0 and var faded ? Loc["NavMapPeopleElsewhere", faded].Value : null,
         room.Placed && Layout.Space is not null && Layout.Spot(room) is { } spot ? Elsewhere((int)spot.X, (int)spot.Y) : null,
         here ? Loc["NavMapYouAreHere"].Value : null,
     ]).Where(part => part is not null));
@@ -1681,7 +1694,7 @@
     [
         room.Room.Name,
         .. Now.Marks(room.Room).Select(mark => mark.Label),
-        string.Join(", ", Now.People(room.Room.Id).Where(person => !person.Faded).Select(person => person.Name)),
+        string.Join(", ", People(room.Room.Id).Where(person => !person.Faded).Select(person => person.Name)),
     ]).Where(line => line is { Length: > 0 }));
 
     private MapPresence _asRead = MapPresence.Of(new MapDto(new("", "", MapKinds.Compass, null), null, [], [], null, false));
@@ -1732,11 +1745,11 @@
         (_figures, _more, _signs) = ([], [], []);
         _counted.Clear();
         _named.Clear();
-        var everyone = Layout.Rooms.Values.SelectMany(room => Now.People(room.Room.Id).Select(person => (Person: person, Room: room.Room.Id))).DistinctBy(entry => entry.Person.Id)
+        var everyone = Layout.Rooms.Values.SelectMany(room => Now.People(room.Room.Id).Select(person => (Person: person, Room: _roofed.GetValueOrDefault(room.Room.Id, room.Room.Id)))).DistinctBy(entry => entry.Person.Id)
             .ToDictionary(entry => entry.Person.Id, entry => _walks.Key(Layout.Map.Map.Id, entry.Person.Id, entry.Room, (a, b) => links.Contains((a, b)) || links.Contains((b, a)), Apart));
         _walks.Keep(everyone.Keys.ToHashSet());
         var standing = Editing ? null : Standing();
-        if (standing is { Region: false } && Now.People(standing.Room.Id).FirstOrDefault(person => person.You) is { } you && everyone.TryGetValue(you.Id, out var stoodAs))
+        if (standing is { Region: false } && People(standing.Room.Id).FirstOrDefault(person => person.You) is { } you && everyone.TryGetValue(you.Id, out var stoodAs))
             (_walked, _stoodAs) = (_stoodAs == stoodAs, stoodAs);
         else _walked = false;
         foreach (var room in shown.Values.Where(room => !room.Region))
@@ -1745,7 +1758,7 @@
             var people = Seen(room, standing);
             if (Editing || Wide(room) < FigureWidth)
             {
-                if (Now.People(room.Room.Id) is { Count: > 0 } all) _counted[room.Room.Id] = (all.Count(person => !person.Faded), all.Count(person => person.Faded));
+                if (People(room.Room.Id) is { Count: > 0 } all) _counted[room.Room.Id] = (all.Count(person => !person.Faded), all.Count(person => person.Faded));
                 continue;
             }
             Stand(room, people, everyone);
@@ -1763,7 +1776,7 @@
 
     /// <summary>The people to draw in a room, those in another reality last. The marker stands for the reader.</summary>
     private List<MapPersonDto> Seen(MapPlacement room, MapPlacement? standing) =>
-        [.. Now.People(room.Room.Id).Where(person => !person.You || standing != room).OrderBy(person => person.Faded)];
+        [.. People(room.Room.Id).Where(person => !person.You || standing != room).OrderBy(person => person.Faded)];
 
     /// <summary>How wide a room is drawn, in pixels, for what stands in it. A pin has a cell's width around it, and a hexagon narrows to its sides.</summary>
     private double Wide(MapPlacement room) =>

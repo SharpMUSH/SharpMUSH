@@ -38,7 +38,7 @@ For a sky effect: Parrots, Butterflies.
 
 Four places in a square are drawn as one large picture for: `pyramid`, `volcano`.
 
-On a map of rooms: rooms are clearings joined by paths, with jungle around them.
+On a map of rooms: rooms are clearings joined by paths, with jungle around them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -71,6 +71,9 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `steps-up` | stairs-up, upstairs |
@@ -88,7 +91,7 @@ For a sky effect: Vultures, Tumbleweed.
 
 Four places in a square are drawn as one large picture for: `fort`.
 
-On a map of rooms: rooms are stops along cracked roads, with shacks and scrap between them.
+On a map of rooms: rooms are stops along cracked roads, with shacks and scrap between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -121,6 +124,9 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -146,7 +152,7 @@ For a sky effect: Macaws, Sky whales.
 
 Four places in a square are drawn as one large picture for: `wreck`, `volcano`, `temple`, `island`, `ship`.
 
-On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them.
+On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -182,6 +188,9 @@ On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope br
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |

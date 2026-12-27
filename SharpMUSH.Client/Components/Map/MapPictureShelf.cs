@@ -31,7 +31,11 @@ public sealed record MapPictureChoice(string Name, string Label, string Sheet, T
 
 /// <summary>The pictures of one tile set, the map's own, or the grounds of the map's tile set.</summary>
 /// <param name="Key"><c>package/set</c>, <see cref="TilePictureName.Own"/> or <see cref="MapPictureShelf.GroundsKey"/>.</param>
-public sealed record MapPictureGroup(string Key, string Name, IReadOnlyList<MapPictureChoice> Pictures);
+public sealed record MapPictureGroup(string Key, string Name, IReadOnlyList<MapPictureChoice> Pictures)
+{
+	/// <summary>The scale of the tile set; null when these are not the pictures of one.</summary>
+	public string? Scale { get; init; }
+}
 
 /// <summary>Every picture of every tile set the game has, read once when a builder first looks for one.</summary>
 public sealed class MapPictureShelf(WorldMapService api)
@@ -72,7 +76,8 @@ public sealed class MapPictureShelf(WorldMapService api)
 
 	private static MapPictureGroup Group(TileMapSummaryDto set, ApiResult<TilePicturesDto> read) => new(set.Key, set.Name, read is TilePicturesDto pictures
 		? [.. pictures.Pictures.Select(cut => new MapPictureChoice($"{set.Key}/{cut.Id}", MapNames.Words(cut.Id), pictures.Address, cut, pictures.Width, pictures.Height, pictures.Smooth))]
-		: []);
+		: [])
+	{ Scale = set.Scale };
 
 	/// <summary>The pictures <paramref name="tiles"/> has the map bring itself, or have from the maps around it.</summary>
 	public static MapPictureGroup Own(MapTilesDto tiles, string name) => new(TilePictureName.Own, name,

@@ -2,7 +2,7 @@
 @inject IStringLocalizer<SharedResource> Loc
 
 @* Pictures to choose one of: those the host gives, then every picture of every tile set. The builder narrows them down by words,
-   tile set, category and tags. *@
+   tile set, scale, category and tags. *@
 <div class="map-picker">
     <div class="map-picker-find">
         <MudTextField T="string" Value="_search" ValueChanged="@(text => _search = text ?? "")" Label="@Loc["NavMapItemSearch"]" Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true"
@@ -14,6 +14,16 @@
                 @foreach (var group in Groups)
                 {
                     <MudSelectItem T="string" Value="@group.Key">@group.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
+        @if (MapScales.Among(Groups.Select(group => group.Scale)) is { Count: > 1 } scales)
+        {
+            <MudSelect T="string" @bind-Value="_scale" Label="@Loc["NavMapScale"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                <MudSelectItem T="string" Value="@("")">@Loc["NavMapScaleAny"]</MudSelectItem>
+                @foreach (var scale in scales)
+                {
+                    <MudSelectItem T="string" Value="@scale">@MapScales.Name(scale, Loc)</MudSelectItem>
                 }
             </MudSelect>
         }
@@ -88,22 +98,22 @@
     private const int MostTags = 12;
 
     private readonly HashSet<string> _tags = new(StringComparer.Ordinal);
-    private string _search = "", _set = "", _category = "";
+    private string _search = "", _set = "", _scale = "", _category = "";
     private bool _loading;
 
     private IEnumerable<MapPictureGroup> Groups => First.Concat(Shelf?.Groups ?? []).Where(group => group.Pictures.Count > 0);
 
-    private bool Narrowed => _search.Length > 0 || _set.Length > 0 || _category.Length > 0 || _tags.Count > 0;
+    private bool Narrowed => _search.Length > 0 || _set.Length > 0 || _scale.Length > 0 || _category.Length > 0 || _tags.Count > 0;
 
     private List<MapPictureGroup> Found => [.. Matching.Select(group => group with { Pictures = [.. group.Pictures.Where(InCategory)] }).Where(group => group.Pictures.Count > 0)];
 
-    /// <summary>What the words, the tile set and the tags leave, in every category.</summary>
+    /// <summary>What the words, the tile set, the scale and the tags leave, in every category.</summary>
     private IEnumerable<MapPictureGroup> Matching
     {
         get
         {
             var words = _search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return Groups.Where(group => _set.Length == 0 || group.Key == _set)
+            return Groups.Where(group => (_set.Length == 0 || group.Key == _set) && (_scale.Length == 0 || group.Scale == _scale))
                 .Select(group => group with { Pictures = [.. group.Pictures.Where(picture => _tags.All(tag => picture.Tags.Contains(tag)) && picture.Matches(group.Name, Name(picture.Category), words))] });
         }
     }
@@ -154,7 +164,7 @@
 
     private void Clear()
     {
-        (_search, _set, _category) = ("", "", "");
+        (_search, _set, _scale, _category) = ("", "", "", "");
         _tags.Clear();
     }
 }

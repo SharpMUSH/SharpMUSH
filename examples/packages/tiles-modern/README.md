@@ -36,7 +36,7 @@ Palettes: Night, Noir.
 
 For a sky effect: Pigeons.
 
-On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps and street trees between them.
+On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps and street trees between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -67,6 +67,9 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `tower-north` | tower-north |
 | `shop-north` | shop-north |
 | `road` | road, street, highway, path |
@@ -99,7 +102,7 @@ On a map of rooms: rooms are the rooms of the house, joined by doors and hallway
 | `maze` | forest, hedge, maze |
 | `fountain` | water, pond, fountain |
 | `rosebed` | flowers, conservatory, greenhouse |
-| `floor` | hall, hallway, corridor, passage, room, foyer, gallery |
+| `floor` | hall, hallway, corridor, passage, room, foyer, gallery, side-door |
 | `rug` | parlour, parlor, lounge, drawing-room, sitting-room |
 | `green` | library, archive |
 | `tiled` | kitchen, scullery, pantry |
@@ -111,7 +114,6 @@ On a map of rooms: rooms are the rooms of the house, joined by doors and hallway
 | `dining` | dining, dining-room, ballroom, banquet |
 | `stairs` | stairs, staircase, stairway, stairs-up, upstairs |
 | `door` | door, doorway |
-| `side-door` | side-door |
 | `front-door` | front-door, entrance, porch |
 | `window` | window |
 | `wall` | rock, mountain, wall |

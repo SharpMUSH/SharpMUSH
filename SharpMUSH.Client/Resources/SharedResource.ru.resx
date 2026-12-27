@@ -10701,6 +10701,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Другие наборы тайлов</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Масштаб</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Любой масштаб</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Масштаб галактики</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Масштаб планеты</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Масштаб края</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>Масштаб района</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Масштаб комнаты</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, помещения</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>Наборы тайлов не установлены. Установите пакет тайловой карты, чтобы рисовать места этой карты картинками.</value>
   </data>
@@ -12155,6 +12179,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>Набор тайлов {0} рисует комнату по её местности и ориентиру. Чтобы нарисовать комнату иначе, выберите что-нибудь в разделе «{1}».</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Комнаты с местностью «inside» или «corridor» находятся в здании. У комнат, соединённых выходами, общая крыша: игроки видят её, пока не войдут.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>В списке есть типы из легенды, типы комнат этой карты и типы, для которых в наборе {0} есть картинки. Можно ввести и тип, которого нет в списке.</value>

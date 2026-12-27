@@ -16395,6 +16395,30 @@
   <data name="NavMapTilesOther" xml:space="preserve">
     <value>Other tile sets</value>
   </data>
+  <data name="NavMapScale" xml:space="preserve">
+    <value>Scale</value>
+  </data>
+  <data name="NavMapScaleAny" xml:space="preserve">
+    <value>Any scale</value>
+  </data>
+  <data name="NavMapScalegalactic" xml:space="preserve">
+    <value>Galactic scale</value>
+  </data>
+  <data name="NavMapScaleplanetary" xml:space="preserve">
+    <value>Planetary scale</value>
+  </data>
+  <data name="NavMapScaleoverworld" xml:space="preserve">
+    <value>Overworld scale</value>
+  </data>
+  <data name="NavMapScaledistrict" xml:space="preserve">
+    <value>District scale</value>
+  </data>
+  <data name="NavMapScaleroom" xml:space="preserve">
+    <value>Room scale</value>
+  </data>
+  <data name="NavMapScaleIndoors" xml:space="preserve">
+    <value>{0}, indoors</value>
+  </data>
   <data name="NavMapTilesNone" xml:space="preserve">
     <value>No tile set is installed. Install a tile map package to draw this map's places as pictures.</value>
   </data>
@@ -17846,6 +17870,9 @@
   </data>
   <data name="NavMapRoomTypeDrawn" xml:space="preserve">
     <value>The tile set {0} draws the room by its terrain and its landmark. To draw a room another way, choose something under “{1}”.</value>
+  </data>
+  <data name="NavMapRoomTypeInside" xml:space="preserve">
+    <value>Rooms with the terrain “inside” or “corridor” are in a building. Rooms joined by exits share one roof, which players see until they go in.</value>
   </data>
   <data name="NavMapRoomTypeListSet" xml:space="preserve">
     <value>The list has the types in the legend, the types of rooms on this map and the types {0} has pictures for. You can also type one that is not in the list.</value>

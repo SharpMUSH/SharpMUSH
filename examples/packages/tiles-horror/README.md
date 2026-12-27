@@ -38,7 +38,7 @@ For a sky effect: Bats, Will-o'-the-wisps.
 
 Four places in a square are drawn as one large picture for: `manor`.
 
-On a map of rooms: rooms are street corners joined by cobbled streets, with crooked cottages and lamps between them.
+On a map of rooms: rooms are street corners joined by cobbled streets, with crooked cottages and lamps between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -68,6 +68,9 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `tower` | tower, spire |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
@@ -92,7 +95,7 @@ For a sky effect: Ravens, Ghosts.
 
 Four places in a square are drawn as one large picture for: `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them.
+On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -128,6 +131,9 @@ On a map of rooms: rooms are broken stone squares that hang in the air, joined b
 | `tower` | tower, spire, lookout |
 | `stable` | stable, stables |
 | `prison` | prison, jail |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
