@@ -44,6 +44,9 @@ internal sealed class TileSolid
 	/// <summary>The part of a wall's picture on each side of a column that counts when the gap between two battlements, or the place of a chimney, is closed: one in so many.</summary>
 	private const int Gap = 10;
 
+	/// <summary>How far behind the front the top of a wall from the south may start at the rounded corner of its outline: one part of its place in so many.</summary>
+	private const int Corner = 8;
+
 	private readonly TileSet.Cover _cover;
 	private readonly TileSolid? _face;
 	private readonly int _left, _even;
@@ -62,10 +65,11 @@ internal sealed class TileSolid
 		_columns = [.. Enumerable.Range(0, wide).Select(Column)];
 		var middle = face is null ? null : Middle(face);
 		if (middle is { } far) _columns = [.. _columns.Select(column => InFront(column, far))];
+		else if (face is { Square: true }) _columns = [.. _columns.Select(column => FromFront(column, face.Side))];
 		var parts = _columns.SelectMany(column => column).ToList();
-		Deep = Math.Max(1, parts.Select(part => part.Far).DefaultIfEmpty(0).Max());
 		Tall = Math.Max(1, parts.Select(part => Math.Max(part.From - part.Near, part.To - part.Far)).DefaultIfEmpty(0).Max());
-		Ends = face is null ? Backs() : Pieces(middle);
+		Ends = face is null ? Backs() : Pieces(face, middle);
+		Deep = Math.Max(1, parts.Select(part => part.Far).Concat(Ends.Where((_, at) => at % 4 == 2)).DefaultIfEmpty(0).Max());
 		_heights = [.. _columns.Select(Heights)];
 	}
 
@@ -129,13 +133,19 @@ internal sealed class TileSolid
 	private static List<Part> InFront(List<Part> column, int middle) => [.. column.Where(part => part.Near < middle).Select(part => part.Far <= middle ? part
 		: part with { To = part.From + Math.Max(1, (part.To - part.From) * (middle - part.Near) / (part.Far - part.Near)), Far = middle })];
 
+	/// <summary>A column of the top of a wall that comes from the south, from the front of its place: the rounded corner of a picture's outline is no gap in the wall.</summary>
+	private static List<Part> FromFront(List<Part> column, int side) =>
+		column is [{ Wall: false } top, .. var rest] && top.From - top.Near > Ground && top.Near > 0 && Corner * top.Near <= side ? [top with { Near = 0 }, .. rest] : column;
+
 	/// <summary>
-	/// The backs of a piece of a wall. The wall may go any way, so each column has its own, and gaps between battlements do not make it thinner.
+	/// The backs of a piece of a wall. The wall may go any way, so each column has its own, and gaps between battlements do not make it thinner. A wall that goes
+	/// on to the north ends at the next place: the top of the picture cuts off the last of it, most of all in small pictures.
 	/// </summary>
-	private List<int> Pieces(int? middle)
+	private List<int> Pieces(TileSet.WallFace face, int? middle)
 	{
 		int?[] ends = [.. _columns.Select(column => column.Count == 0 ? null : middle ?? (int?)column[^1].Far)];
 		if (middle is null) ends = Over(Over(ends, Enumerable.Max), Enumerable.Min);
+		if (face.Square) ends = [.. ends.Select(end => 4 * end >= 3 * face.Side ? face.Side : end)];
 		var backs = new List<int>();
 		for (var (first, after) = (0, 0); first < ends.Length; first = after)
 		{

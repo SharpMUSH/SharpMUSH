@@ -169,6 +169,16 @@ public class TileWallTests
 	}
 
 	[Test]
+	public async Task WaterBetweenTwoWallsThatTurnAtItsBanksHasNoWaterGate()
+	{
+		var set = await WalledTownAsync(Slanting);
+
+		await Assert.That(Pieces(set, ["##~~##", ".#~~#.", ".#~~#."])[0]).IsEqualTo("t2 t12 - - t6 t8");
+		await Assert.That(Pieces(set, ["##~##", "##~##"]).All(row => row.Split(' ')[2] == "a0")).IsTrue().Because("the wall is two places thick, and does not turn");
+		await Assert.That(Pieces(set, ["##~##", ".#~.."])[0].Split(' ')[2]).IsEqualTo("a0").Because("it turns on one side only");
+	}
+
+	[Test]
 	public async Task ARiverThatIsNotLiquidRunsThroughAWallTooAndOtherLandDoesNot()
 	{
 		var river = WalledTown(Slanting).Replace("types: [water, sea]", "types: [water, river]").Replace(", liquid: true, deep: t/deep.png", "");

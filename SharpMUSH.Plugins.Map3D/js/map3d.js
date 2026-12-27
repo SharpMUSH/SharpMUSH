@@ -137,7 +137,7 @@ class Map3D {
 		this.canvas.style.cursor = '';
 		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
 		this.levels = scene.levels.map((level, index) => ({
-			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), tiles: kept.get(level.level)?.tiles ?? null, flock: kept.get(level.level)?.flock ?? null,
+			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), unknown: kept.get(level.level)?.unknown ?? new Set(), tiles: kept.get(level.level)?.tiles ?? null, flock: kept.get(level.level)?.flock ?? null,
 			rooms: scene.rooms.filter(room => room.level === level.level).map(room => ({
 				...room, cx: (room.x + room.w / 2) / UNIT, cz: (room.y + room.h / 2) / UNIT, sx: room.w / UNIT, sz: room.h / UNIT,
 			})),

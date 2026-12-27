@@ -12,7 +12,8 @@ public sealed partial class TileSet
 	/// <param name="First">The first of those, counted from the left side of the picture.</param>
 	/// <param name="Side">How many columns that is.</param>
 	/// <param name="Part">What the piece is whose sides look like this.</param>
-	internal sealed record WallFace(Cover Cover, int First, int Side, TileWallPart Part);
+	/// <param name="Square">Whether the piece goes on over the sides of its place, and not through a corner of it.</param>
+	internal sealed record WallFace(Cover Cover, int First, int Side, TileWallPart Part, bool Square);
 
 	/// <summary>The number of the picture of a wall that runs from west to east.</summary>
 	private const int Along = 2 + 8;
@@ -30,7 +31,7 @@ public sealed partial class TileSet
 			if (wall is null || at < 0) continue;
 			var part = at == wall.Gate ? TileWallPart.Gate : at == wall.Water ? TileWallPart.Water : at == wall.Tower ? TileWallPart.Tower : TileWallPart.Wall;
 			var (from, variant) = part is TileWallPart.Gate or TileWallPart.Water ? (cover, 0) : at < wall.Looks ? (cover, Along) : (pieces[0], Along);
-			return from.Spec.Variants > variant ? new(from, variant * from.Width + Math.Max(0, (from.Width - Side) / 2), Math.Min(Side, from.Width), part) : null;
+			return from.Spec.Variants > variant ? new(from, variant * from.Width + Math.Max(0, (from.Width - Side) / 2), Math.Min(Side, from.Width), part, at < wall.Looks || at == wall.Gate || at == wall.Water) : null;
 		}
 
 		return null;

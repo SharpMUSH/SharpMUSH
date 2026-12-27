@@ -45,6 +45,7 @@ public abstract partial class TileDrawing
 				var (there, back) = (Past(dx, dy), Past(-dx, -dy));
 				if (there.Wall is not { } wall || wall.Family != back.Wall?.Family || there.Steps + back.Steps > most + 1) continue;
 				if (Along(wall, x + there.Steps * dx, y + there.Steps * dy, dx, dy) && Along(wall, x - back.Steps * dx, y - back.Steps * dy, dx, dy)) continue;
+				if (water && dx * dy == 0 && Turns(there.Steps, dx, dy) && Turns(back.Steps, -dx, -dy)) continue;
 				if (dx * dy != 0 && !d._lattice.Hex && !(wall.Spec.Diagonal >= 0 && Meets(wall, there.Steps, dx, dy) && Meets(wall, back.Steps, -dx, -dy))) continue;
 				if (Opened(wall, water) is { } opening) return opening;
 			}
@@ -58,6 +59,10 @@ public abstract partial class TileDrawing
 				while (steps < most && Goes(d._grid[x + steps * dx, y + steps * dy])) steps++;
 				return (Own(x + steps * dx, y + steps * dy), steps);
 			}
+
+			// Whether the wall turns at the bank and goes on beside the water. Where it does on both banks, those are two walls with the water between them.
+			bool Turns(int steps, int dx, int dy) => new[] { 1, -1 }.Any(side =>
+				Own(x + steps * dx + side * dy, y + steps * dy + side * dx) is not null && Own(x + (steps + 1) * dx + side * dy, y + (steps + 1) * dy + side * dx) is null);
 
 			bool Goes(int next) => water ? d._set.IsWater(next) : d._set.IsWay(next);
 
