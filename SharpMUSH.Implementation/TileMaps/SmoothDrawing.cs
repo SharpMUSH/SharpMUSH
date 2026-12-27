@@ -43,6 +43,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 		var frames = new Vector4[Moves(apart ? [] : standing) ? _set.Frames : 1][];
 		var moving = new bool[_width * _height];
 		var ground = new Vector4[0];
+		var bridges = Bridges();
 		for (var frame = 0; frame < frames.Length; frame++)
 		{
 			ground = Ground(frame, ways, moving, ground);
@@ -50,6 +51,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 			Lay(scattered, picture);
 			for (var at = 0; at < picture.Length; at++)
 				if (shadows[at] > 0) picture[at] = Over(picture[at], new(Shade, shadows[at]));
+			for (var at = 0; at < bridges.Length; at++) if (bridges[at] != 0) picture[at] = Colour(bridges[at]);
 			if (!apart) Stand(standing, picture, frame);
 		}
 
@@ -239,15 +241,18 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 				var at = py * _w + px;
 				var count = Meet(px, py, layers, inside);
 				for (var i = 0; i < count; i++) moving[y * _width + x] |= layers[i] >= 0 && _set.Layers[layers[i]].Frames > 1;
+				moving[y * _width + x] |= Fall(at, 0) != 0;
 				var land = float.NegativeInfinity;
 				for (var i = 1; i < count; i++) if (!_set.Layers[layers[i]].Liquid) land = Math.Max(land, inside[i]);
 
 				var shown = Vector4.Zero;
-				var faced = _faces[at].W <= 0;
+				var face = _faces[at];
+				if (Fall(at, frame) is not 0 and var water) face = Colour(water) with { W = face.W };
+				var faced = face.W <= 0;
 				for (var i = 0; i < count; i++)
 				{
 					if (layers[i] < 0) continue;
-					if (!faced && layers[i] > _layer[at]) (shown, faced) = (Over(shown, _faces[at]), true);
+					if (!faced && layers[i] > _layer[at]) (shown, faced) = (Over(shown, face), true);
 					var colour = Ground(layers[i], at, frame, tiles);
 					if (i == 0) shown = colour;
 					else
@@ -261,7 +266,7 @@ internal sealed class SmoothDrawing(TileSet set, TileLattice lattice, TileGrid g
 					if (_set.Layers[layers[i]].Liquid && land > float.NegativeInfinity) shown = Over(shown, Foam(layers[i], -land * _side, _left + x, _top + y, frame));
 				}
 
-				if (!faced) shown = Over(shown, _faces[at]);
+				if (!faced) shown = Over(shown, face);
 				if (count > 1) shown = Over(shown, Rim(at, px, py, layers[..count], inside));
 				picture[y * _width + x] = Way(ways, at, shown);
 			}

@@ -48,6 +48,7 @@ public sealed partial class TileSet
 			Frames = layer.Frames,
 			Weights = layer.Weights,
 			Liquid = layer.Liquid,
+			Falls = layer.Falls,
 			Straight = layer.Straight,
 			Worn = layer.Worn,
 			Diagonal = layer.Diagonal,

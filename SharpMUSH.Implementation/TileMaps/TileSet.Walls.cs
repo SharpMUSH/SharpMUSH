@@ -65,4 +65,7 @@ public sealed partial class TileSet
 
 	/// <summary>Whether a ground is water. The rivers of a set for the sky are not <c>liquid</c>, as they lie on land that hangs in the air.</summary>
 	internal static bool IsWater(TileGroundSpec ground) => ground.Liquid || ground.Types.Contains("river");
+
+	/// <summary>Whether a ground runs down a cliff: water and lava do, and the open sky, which some sets draw as a liquid, does not.</summary>
+	private static bool Falls(TileGroundSpec ground) => IsWater(ground) && !ground.Types.Any(type => type is "air" or "sky" or "void");
 }

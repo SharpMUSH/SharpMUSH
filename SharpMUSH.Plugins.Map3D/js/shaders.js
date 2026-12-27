@@ -221,15 +221,35 @@ export const cliffInk = air => `#version 300 es
 precision highp float; precision highp int; in vec2 along; in float tall; flat in float light; flat in vec4 part; flat in vec2 vFoot;
 uniform sampler2D picture; uniform float alpha; out vec4 pixel;
 ${air}
-uniform float smoothed;
+uniform float smoothed, frame;
+vec4 strip(vec2 at, vec2 size) { return textureLod(picture, (part.xy + clamp(floor(at) + 0.5, vec2(0.5), size - 0.5)) / vec2(textureSize(picture, 0)), 0.0); }
+// Water that falls: part.w is how many frames it has, less than 0. Each is a tile of streaks that repeats, and a quarter of one with the spray at the foot.
+vec4 falling() {
+	float side = part.z, spray = floor(0.25 * side), first = mod(frame, -part.w) * (side + spray), x = mod(along.x, side), up = tall - along.y;
+	vec2 size = vec2(side, (side + spray) * -part.w);
+	if (along.y < max(1.0, floor(side / 24.0))) return strip(vec2(x, first + side + spray - 1.0), size);
+	vec4 foam = up < spray ? strip(vec2(x, first + side + spray - 1.0 - floor(up)), size) : vec4(0.0);
+	return foam + strip(vec2(x, first + mod(along.y, side)), size) * (1.0 - foam.a);
+}
 void main() {
 	float rows = min(tall, part.w), top = 0.5 * rows, row = along.y;
 	if (row > tall - top) row = part.w - (tall - row);
 	else if (row > top) row = 0.25 * part.w + mod(row - top, 0.5 * part.w);
-	vec2 inside = vec2(mod(along.x, part.z), clamp(row, 0.0, part.w - 0.5));
-	vec4 c = textureLod(picture, (part.xy + clamp(floor(inside) + 0.5, vec2(0.5), part.zw - 0.5)) / vec2(textureSize(picture, 0)), 0.0);
+	vec4 c = part.w < 0.0 ? falling() : strip(vec2(mod(along.x, part.z), clamp(row, 0.0, part.w - 0.5)), part.zw);
 	if (c.a < 0.5) discard;
 	pixel = vec4(layered(aired(c.rgb / c.a * light, vFoot, 1.0), vFoot, 1.0, lampAt(vFoot, 1.0), 0.0), 1.0) * alpha;
+}`;
+
+// The road on a high bridge, level over its place: `at` is its middle and how high it is, `size` its width and depth, and `cut` its part of the sheet.
+export const DECK = `#version 300 es
+layout(location=0) in vec3 p; layout(location=3) in vec4 lift; layout(location=4) in vec4 size; layout(location=5) in vec4 cut;
+uniform mat4 view; uniform float y;
+out vec2 at, next; out float vHeight, vOver; flat out vec4 part, partNext; flat out float vShade; out float vLamps; out vec2 vFoot;
+void main() {
+	vec2 way = p.xz + 0.5, on = lift.xz + p.xz * size.xz;
+	part = partNext = cut; at = next = cut.xy + way * cut.zw;
+	vLamps = 0.0; vOver = vShade = 1.0; vFoot = on * 16.0; vHeight = 0.0;
+	gl_Position = view * vec4(on.x, y + lift.y + 0.003, on.y, 1.0);
 }`;
 
 // What stands on that ground or is in the air over it, facing the camera from its foot: `size` is its width and height in places, how many frames it

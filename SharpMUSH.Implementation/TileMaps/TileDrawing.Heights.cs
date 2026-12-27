@@ -42,7 +42,7 @@ public abstract partial class TileDrawing
 	private int HeightUnder(Thing thing)
 	{
 		var (x, y) = _lattice.At(thing.X, thing.Y - 1);
-		return _grid.Lowest + (_grid[x, y] >= 0 ? HeightAt(x, y) : thing.Height);
+		return _grid.Lowest + (_spans.TryGetValue((x, y), out var span) ? span.Deck : _grid[x, y] >= 0 ? HeightAt(x, y) : thing.Height);
 	}
 
 	private int HeightAt(int x, int y) => _grid.Heights.GetValueOrDefault((x, y));
@@ -108,6 +108,38 @@ public abstract partial class TileDrawing
 	/// <summary>How far down a cliff goes that starts at pixel <paramref name="edge"/> of the higher ground: less beside a road through it, and not at all on the road.</summary>
 	private int Cliff(int higher, int edge) => _gap.Length == 0 ? Cliff(higher) : (int)MathF.Round(Cliff(higher) * (1 - _gap[edge]));
 
+	/// <summary>
+	/// The falling water at each pixel of a cliff that a liquid runs down: its layer plus 1, and in the next bits how high it is and how far down the pixel is.
+	/// 0 for none, and empty when nothing falls anywhere.
+	/// </summary>
+	private int[] _falls = [];
+
+	/// <summary>Whether a liquid falls somewhere.</summary>
+	private protected bool Falling => _falls.Length > 0;
+
+	/// <summary>The pixel of a waterfall in a frame; 0 where there is none.</summary>
+	private protected int Fall(int at, int frame) => _falls.Length == 0 || _falls[at] is 0 and var fall ? 0 : Fall(_falls[at], at, frame);
+
+	private int Fall(int fall, int at, int frame) => _set.FallOf((fall & 0xff) - 1).At(fall >> 24 == 0 ? _x0 + at % _w : _y0 + at / _w, fall >> 16 & 0xff, fall >> 8 & 0xff, frame);
+
+	/// <summary>
+	/// Draws a pixel of a cliff: as falling water where a liquid at <paramref name="edge"/> comes to a liquid below it, which is <paramref name="step"/> further.
+	/// </summary>
+	private void Down(int at, int edge, int step, int column, int row, int rows, bool shaded = false)
+	{
+		var (from, to) = (_layer[edge], _layer[edge + step]);
+		if (from >= 0 && to >= 0 && _set.Layers[from].Falls && _set.Layers[to] is { Liquid: true } or { Falls: true })
+		{
+			if (_falls.Length == 0) _falls = new int[_layer.Length];
+			_falls[at] = _set.Whole(from) + 1 | rows << 8 | row << 16 | (Math.Abs(step) == 1 ? 1 << 24 : 0);
+			_cliff[at] = Fall(at, 0);
+			return;
+		}
+
+		var face = Face(edge, column, row, rows);
+		_cliff[at] = shaded ? _set.Shaded(face) : face;
+	}
+
 	private int Beside(int cliff) => Math.Max(1, (int)Math.Round(cliff * SideCliff));
 
 	/// <summary>
@@ -131,7 +163,7 @@ public abstract partial class TileDrawing
 				var cliff = Cliff(higher, at - from * _w);
 				if (from > cliff) return false;
 				if (_upright) _dusk[at] = CliffDusk * (1 - (float)from / cliff);
-				else _cliff[at] = Face(at - from * _w, _x0 + at % _w, from - 1, cliff);
+				else Down(at, at - from * _w, _w, _x0 + at % _w, from - 1, cliff);
 				return true;
 			});
 			Along(x + (_h - 1) * _w, -_w, _h, (at, from, _) =>
@@ -150,7 +182,7 @@ public abstract partial class TileDrawing
 				if (cliff == 0) return false;
 				var wide = _upright ? 0 : Beside(cliff);
 				if (_cliff[at] != 0 || from > wide + cliff * CliffShadow) return false;
-				if (from <= wide) _cliff[at] = _set.Shaded(Face(at - from, _y0 + at / _w, from - 1, wide));
+				if (from <= wide) Down(at, at - from, 1, _y0 + at / _w, from - 1, wide, shaded: true);
 				else _dusk[at] = Math.Max(_dusk[at], CliffDusk * (1 - (from - wide) / (cliff * CliffShadow + 1)));
 				return true;
 			});
@@ -160,7 +192,7 @@ public abstract partial class TileDrawing
 				if (cliff == 0) return false;
 				var wide = Beside(cliff);
 				if (_upright || _cliff[at] != 0 || from > wide) return false;
-				_cliff[at] = Face(at + from, _y0 + at / _w, from - 1, wide);
+				Down(at, at + from, -1, _y0 + at / _w, from - 1, wide);
 				return true;
 			});
 		}

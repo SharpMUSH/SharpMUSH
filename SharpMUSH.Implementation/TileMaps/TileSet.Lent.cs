@@ -35,6 +35,40 @@ public sealed partial class TileSet
 	/// <summary>Whether a number is a kind of way's.</summary>
 	internal bool IsWay(int code) => code >= Grounds.Count && code < FirstLoan;
 
+	/// <summary>Whether two kinds of way are one road where they meet.</summary>
+	internal bool RunsInto(int code, int other) => code == other || WayKinds[code - Grounds.Count].Any(one => WayKinds[other - Grounds.Count]
+		.Any(way => Ways[one].RunsOn.Contains(way) || Ways[one].Spec.Types.Intersect(Ways[way].Spec.Types).Any()));
+
+	/// <summary>The first ground with tiles of its own that is a layer, and the one that <see cref="Open"/> is.</summary>
+	internal int GroundOf(int layer) => Enumerable.Range(0, Grounds.Count).FirstOrDefault(code => IsOwnGround(code) && Grounds[code].Layer == layer);
+
+	internal int OpenGround => GroundOf(Open);
+
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<((int, int), int, int, int), Art> _decks = [];
+
+	private readonly System.Collections.Concurrent.ConcurrentDictionary<((int, int), int, int, int), SpanCovers> _spanCovers = [];
+
+	/// <summary>The pictures of a high bridge on one place, for a view that raises the ground.</summary>
+	internal SpanCovers SpanOf(TileLattice lattice, TileSpan span) => _spanCovers.GetOrAdd((lattice.Slant, span.Code, span.Leads, span.Lanes), _ => SpanCovers.Of(this, lattice, span));
+
+	/// <summary>The road of a high bridge on one place, seen from above (<see cref="TileDrawing.Deck"/>).</summary>
+	internal Art Deck(TileLattice lattice, TileSpan span) => _decks.GetOrAdd((lattice.Slant, span.Code, span.Leads, span.Lanes), _ => TileDrawing.Deck(this, lattice, span));
+
+	/// <summary>
+	/// What a road is drawn as on a high bridge, and the ground it is drawn over: what it is over a liquid, or else a way of the set that is always on one.
+	/// A set with neither draws the road itself, and the ground is then -1.
+	/// </summary>
+	internal (int Code, int Over) DeckOf(int code)
+	{
+		foreach (var way in WayKinds[code - Grounds.Count])
+			if (Ways[way].Over.Append(Ways[way].On).FirstOrDefault(Wet, -1) is >= 0 and var layer) return (code, GroundOf(layer));
+		for (var kind = 0; kind < WayKinds.Count; kind++)
+			if (WayKinds[kind].Select(way => Ways[way].On).FirstOrDefault(Wet, -1) is >= 0 and var layer) return (Grounds.Count + kind, GroundOf(layer));
+		return (code, -1);
+
+		bool Wet(int layer) => layer >= 0 && Layers[layer].Liquid;
+	}
+
 	/// <summary>Whether a number is that of a ground with tiles of its own.</summary>
 	internal bool IsOwnGround(int code) => code >= 0 && code < Grounds.Count && Spec.Grounds[code].IsLand;
 

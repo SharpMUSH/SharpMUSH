@@ -305,3 +305,6 @@ export function solid(cuts, things, roofs) {
 		}
 	}
 }
+
+/** A list cut into lists of `many` things each. */
+export const chunks = (list, many) => Array.from({ length: Math.ceil(list.length / many) }, (_, i) => list.slice(i * many, (i + 1) * many));

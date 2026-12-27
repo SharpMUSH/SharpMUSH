@@ -63,7 +63,7 @@ function slopeOver(slope, along, across, first, second) {
  * How high the ground of a place is at a point of it.
  * @param slopes Those over the place, as `slopesOver` has them.
  * @param {number[]} place Its x and y.
- * @param {(x: number, y: number) => number} liftOf How high any place is.
+ * @param {(x: number, y: number, to?: number[]) => number} liftOf How high any place is, or the road that goes from it to the place `to`.
  */
 export function groundAt(slopes, place, liftOf, x, z) {
 	const lift = liftOf(place[0], place[1]), is = other => other[0] === place[0] && other[1] === place[1];
@@ -72,7 +72,7 @@ export function groundAt(slopes, place, liftOf, x, z) {
 		const [ox, oz] = [x - slope.x, z - slope.z], along = (ox * slope.dx + oz * slope.dz) / slope.length;
 		const [much, risen] = slopeOver(slope, along, (oz * slope.dx - ox * slope.dz) / slope.unit, is(slope.from), is(slope.to));
 		if (much === 0) continue;
-		const [low, high] = [liftOf(slope.from[0], slope.from[1]), liftOf(slope.to[0], slope.to[1])];
+		const [low, high] = [liftOf(slope.from[0], slope.from[1], slope.to), liftOf(slope.to[0], slope.to[1], slope.from)];
 		up += much * (low + (high - low) * risen - lift);
 	}
 	return up;
