@@ -29,6 +29,7 @@
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
     {"id": "towns", "heading": "Making towns and buildings", "lookup": "world towns", "aliases": ["world buildings", "make a town"]},
     {"id": "town-kinds", "heading": "Kinds of town", "lookup": "world town kinds", "aliases": ["special buildings"]},
+    {"id": "town-streets", "heading": "Streets and walls of a made town", "lookup": "world town streets", "aliases": ["make a wall", "world town walls"]},
     {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
     {"id": "floors", "heading": "Floors", "lookup": "world tiles floors", "aliases": ["world floors"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
@@ -65,20 +66,19 @@ A tile set draws the World map as pictures, for a painted map or one of rooms. C
 Output: ``Wilds/MAP`TILES - Set.``
 
 - [world tile list], [world tile sets], [world tile heights]
-- [world tile scale], [world tile inner maps]: scale, maps in maps
+- [world tile scale], [world tile inner maps], [world tile buildings]
 - [world tiles example], [world tile heights example]: an island, a hill
 - [world tile heights roads], [world tile bridges]: roads and bridges
 - [world tile high bridges], [world tile waterfalls]: over valleys, cliffs
 - [world tile types], [world standard types], [world tile items]
-- [world standard landmarks], [world town kinds]: buildings
-- [world tiles rooms], [world tile buildings], [world towns]: houses
+- [world standard landmarks], [world tiles rooms], [world light]
+- [world towns], [world town kinds], [world town streets]: towns
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
 - [world tiles stairs], [world tiles floors], [world tiles levels]: floors
 - [world tile walls], [world tile wall shapes], [world tile gatehouse]
-- [world own pictures], [world picture shapes]: your own
-- [world palettes], [world own palettes], [world light]: colours
+- [world palettes], [world own palettes], [world picture shapes]
 - [world tiles 3d], [world tile effects], [world tile light]: views
-- [world fog], [world weather], [world sky]: the air
+- [world fog], [world weather], [world sky], [world own pictures]
 - [world tile night], [world tile time], [world tile edge]: night, edges
 - [world tile effects softcode], [world tile effects packages]
 
@@ -217,7 +217,7 @@ A gate is at most two places wide. A wider road leaves a gap in the wall. A road
 
 The wall can also run diagonally and open for a river: see [world tile wall shapes].
 
-All the sets for land and towns in [world tile list] draw such walls, except `long-highway`, `skyline` and `oak-and-thatch`. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
+All the sets for land and towns in [world tile list] draw such walls. A wall is a picture and stops nobody. To close the way between two places, see [@world wall].
 
 On a map of rooms, see [world tile gatehouse].
 
@@ -252,7 +252,7 @@ Output: `East Gate/ENVIRONMENT - Set.`
 
 The town then has a wall around it, with a gate at that room. Every room that can be reached from the town without going through a gate is inside the wall, and the rooms past the gate are outside. So put a gate on each street that leaves the town, also when the street goes on to another town. Each town with a gate has its own wall, and a town without one has none. A gate between other rooms of the town, such as the one at a corner, gets a short street out through the wall when no exit leads out of it.
 
-In the portal, select the room in Edit map and choose `gatehouse` under Landmark.
+In the portal, select the room in Edit map and choose `gatehouse` under Landmark. To make a whole town with a wall, see [world town streets].
 
 In `tiles-fantasy/walled-city`, rows of joined houses line the streets of the town, with or without a wall.
 
@@ -508,14 +508,14 @@ Edit map makes the rooms and exits of a whole town, or of the inside of one buil
 
 1. Pick Choose the area and settings, and choose Town or Building.
 2. Pick Draw the area on the map and drag over it, or type its position and size.
-3. For a town, choose a kind of town, see [world town kinds]. Then change what you like: the shape and names of its streets, its special buildings, what stands on its square, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
+3. For a town, choose a kind of town, see [world town kinds]. Then change what you like: the shape and names of its streets, its special buildings, what stands on its square, how many shops and homes it has, and its wall, see [world town streets]. For a building, choose its type and its floors, and whether it has a cellar.
 4. Pick Make the town or Make the building. The rooms show on the map. When you change the area or a setting, they are made again.
 5. Pick Review and apply. The rooms are dug when you apply.
 
 - One of a town's streets goes on from a street beside the area, and a building's front door opens on one. Rooms that are in the area already stay.
 - Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
 - Another seed gives other streets and buildings with the same settings.
-- An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200, and a cellar counts as a floor.
+- An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way, or 5 with a wall. For a building, the cells of the area times its floors can be at most 200, and a cellar counts as a floor.
 
 ## Kinds of town
 
@@ -536,6 +536,18 @@ Each building looks for the place that suits it:
 - A smithy is near a stable; a hospital is away from a factory.
 - Homes stand together, near the square and away from factories and airports.
 - A word of your own goes about halfway between the square and the edge.
+
+## Streets and walls of a made town
+
+The Make tab in Edit map has three settings for the streets and the wall of a town, see [world towns]. The kind of town sets them first, and you can change each:
+
+- **Wide main streets (avenues)**: the main streets, which cross at the square, are avenues. City centres and space colonies start with this on, for example
+- **Narrow side streets (alleys)**: side streets that end between the houses are alleys. Market towns and ports start with this on, for example. Streets that go around a block or lead out of the town stay ordinary
+- **Wall around the town**: each main street ends at a gate, and the tile set draws the wall from gate to gate, see [world tile gatehouse]. Garrison towns, military bases and wasteland settlements start with this on
+
+A town with a wall needs at least 5 cells each way, because the outermost cells of its area are left for the wall. Exits join the town to the rest of the map only at its gates. The gates are rooms, called North Gate, East Gate, South Gate and West Gate. A main street that leads to water has no gate, and a harbour can stand there.
+
+You can change the kind of one street before you apply the plan or later: select a room at one end of it, and choose under **Streets and paths**. To take a gate away, remove its landmark. See [world tiles streets] for what the kinds of street look like.
 
 ## Stairs
 

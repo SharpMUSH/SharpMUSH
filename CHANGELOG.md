@@ -47,6 +47,9 @@ Two version numbers matter:
   every building. Alleys and avenues in Walled City are cobbled where they cross the town's paving, and the farm fields of the
   Overworld set lie flat in the 2.5D and 3D views. Dungeon and Oak and Thatch Rooms have stairs up and stairs down to paint.
   Station and Cavern draw more types of room, such as a kitchen or a library on a station.
+- The Make tab in Edit map can put a wall around the town it makes, with a named gate at the end of each main street, and
+  make the main streets avenues and the side streets alleys. See `help world town streets`.
+- Edit map can set the kind of street for exits that are still in the plan, too.
 - Town walls are solid in the 2.5D and 3D views, with their towers and gates and the joined houses of Walled City. Turn the
   map and you see their sides and backs.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit

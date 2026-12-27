@@ -21315,6 +21315,15 @@
         ]
       },
       {
+        "id": "town-streets",
+        "lookup": "world town streets",
+        "heading": "Streets and walls of a made town",
+        "aliases": [
+          "make a wall",
+          "world town walls"
+        ]
+      },
+      {
         "id": "stairs",
         "lookup": "world tiles stairs",
         "heading": "Stairs",
