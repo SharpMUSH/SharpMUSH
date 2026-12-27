@@ -65,3 +65,11 @@ test('a chimney does not make the back of the roof higher', () => {
     assert.equal(reach(made, 1)[1], 13);
     for (const [, up, far] of made.flatMap(one => one.corners)) if (far > 8.01) assert.ok(up <= 9, `${up} at ${far}`);
 });
+
+test('where a steep and a flatter roof cross, each shows only what is above the other', () => {
+    // One roof goes from 4 up to 12 and the other from 8 up to 10, both 8 back, so they are level two thirds of the way back.
+    const made = triangles(block({ ...parts, surfaces: [0, 7, 0, 4, 0, 0, 0, 7, 4, 20, 0, 8, 7, 7, 0, 8, 0, 0, 7, 7, 8, 18, 0, 8], ends: [0, 14, 8, 0], tall: 12 }, { ...PICTURE, height: 20 }));
+    const inner = made.filter(one => one.corners.every(([x]) => x === 0));
+
+    alike(sum(inner, 'side'), 4 * (16 / 3) / 2 + 2 * (8 / 3) / 2);
+});

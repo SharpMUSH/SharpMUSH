@@ -61,7 +61,8 @@ export function block({ surfaces, ends: backs, side, rear, tall }, picture) {
 
 	/** What can be seen where two shapes meet: the parts of the end of each that the other does not cover, cut into pieces with upright sides. */
 	function between(x, west, east) {
-		const stops = [...new Set([west, east].flatMap(one => one ? [...one.corners.map(({ far }) => far), ...(one.turn === null ? [] : [one.turn])] : []))].sort((a, b) => a - b);
+		const ways = [west, east].flatMap(one => one ? [...one.corners.map(({ far }) => far), ...(one.turn === null ? [] : [one.turn])] : []);
+		const stops = crossings(sorted(ways), west, east);
 		for (let i = 1; i < stops.length; i++) {
 			const [near, far] = [stops[i - 1], stops[i]];
 			let [inWest, inEast] = [false, false], under = null;
@@ -94,6 +95,23 @@ function crossed(one, near, far) {
 		const up = place => a.up + (b.up - a.up) * (place - a.far) / (b.far - a.far);
 		return [{ near: up(near), far: up(far), up: up((near + far) / 2) }];
 	});
+}
+
+/** Distances without repeats, the nearest first. */
+function sorted(places) {
+	return [...new Set(places)].sort((a, b) => a - b);
+}
+
+/** The distances with those added at which a line of one shape crosses a line of the other. */
+function crossings(stops, west, east) {
+	return sorted(stops.flatMap((far, i) => {
+		const near = stops[i - 1];
+		if (i === 0) return [far];
+		return [far, ...crossed(west, near, far).flatMap(a => crossed(east, near, far).flatMap(b => {
+			const [first, last] = [a.near - b.near, a.far - b.far];
+			return first * last < 0 ? [near + (far - near) * first / (first - last)] : [];
+		}))];
+	}));
 }
 
 /** Whether it is no more than a few pixels both ways along the ground from a point that only one of two shapes has to where they are alike. */
