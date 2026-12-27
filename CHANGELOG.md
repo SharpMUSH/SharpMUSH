@@ -262,6 +262,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- Switching a World map from Flat to 3D right after opening it no longer shows "An unhandled error has occurred".
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`
   package now sends 2147483647, as a room and as the room an exit leads to.
 - The portal addresses the reader formally in German, Spanish, Romanian, Croatian, Hungarian, Chinese, Bulgarian, Russian
