@@ -243,7 +243,7 @@ public partial class PackageManifestService
 				StairsUp = Stairs("stairs_up"),
 				StairsDown = Stairs("stairs_down"),
 				Merge = Named("merge", land, "a type of ground this set draws"),
-				Building = Streets("building") ? [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))] : [],
+				Building = Streets("building") ? Buildings() : [],
 				Inside = Inside(),
 				Wall = Wall("wall"),
 				Rows = Wall("rows"),
@@ -294,6 +294,17 @@ public partial class PackageManifestService
 				var name = Text(entry, "inside")?.ToLowerInvariant() ?? "";
 				if (name.Split('/') is not { Length: 1 or 2 } parts || !parts.All(part => PackageSlugRegex().IsMatch(part))) Error($"{path}.inside", $"'{name}' is not a tile set: name one of this package, or 'package/set'.");
 				return name;
+			}
+
+			List<TileBuildingSpec> Buildings()
+			{
+				List<TileBuildingSpec> kinds = [.. List(entry, "building", $"{path}.building", KnownTileBuildingKeys, MaxTileBuildings).Select(building => Building(building.Entry, building.Path))];
+
+				// A picture is drawn with one roof, so it can't be part of a level one and a sloping one.
+				var sloping = kinds.Where(kind => !kind.Flat).SelectMany(kind => kind.Pictures).ToHashSet(StringComparer.Ordinal);
+				foreach (var name in kinds.Where(kind => kind.Flat).SelectMany(kind => kind.Pictures).Distinct().Where(sloping.Contains))
+					Error($"{path}.building", $"'{name}' is used for a level roof and a sloping one. Give each its own picture.");
+				return kinds;
 			}
 
 			TileBuildingSpec Building(Dictionary<string, object?> building, string at)

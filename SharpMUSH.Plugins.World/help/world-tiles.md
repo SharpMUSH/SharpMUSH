@@ -328,7 +328,7 @@ The Forge/MAP`TILE - Set.
 
 ## Buildings with roofs
 
-Some sets put roofs on the rooms indoors, so that streets and the insides of houses are on one map. `tiles-fantasy/oak-and-thatch` does for a fantasy town, and `tiles-modern/main-street` for a present-day one. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
+`tiles-fantasy/oak-and-thatch` and `tiles-modern/main-street` put roofs on the rooms indoors, so streets and the insides of houses are on one map. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
 
 ```sharp
 > &MAP`TILES Bellhaven=tiles-fantasy/oak-and-thatch
@@ -345,7 +345,7 @@ The Taproom/MAP`LANDMARK - Set.
 
 - The indoor terrains are `inside`, `corridor`, `kitchen`, `bedroom`, `bath`, `cellar` and `prison`, and the other words for them.
 - Indoor rooms that exits join are one building. A street between two of them makes two buildings.
-- A landmark on any of the rooms can choose the roof: in `oak-and-thatch` an inn has tiles and a smithy slate. In `main-street` a `shop`, an `office` and a `garage` have level roofs, and a `home` a sloping one.
+- A landmark on any of the rooms can choose the roof. In `main-street` a `shop` has a level roof and a `home` a sloping one.
 - The front has a door where an exit leads out to the south.
 
 A player in one of the rooms sees the inside of that building and the roofs of the others. In the 2.5D and 3D views its walls stay up. In the portal, click a building to look inside. A building with its roof on shows only the entrance as a place, with the number of everyone in the building. Edit map shows every building open.

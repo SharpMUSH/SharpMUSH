@@ -155,6 +155,7 @@ public class TileMapPackageTests
 	[Arguments("ridge: ridge, ", "", "'ridge' needs a picture")]
 	[Arguments("ridge: ridge, ", "flat: false, ", "'ridge' needs a picture")]
 	[Arguments("ridge: ridge, ", "flat: level, ", "'flat' is true or false")]
+	[Arguments("back: back }", "back: back }, { flat: true, front: front, roof: roof, back: back }", "'roof' is used for a level roof and a sloping one. Give each its own picture.")]
 	[Arguments("layout: indoors,", "layout: indoors, inside: land,", "'inside' is only for 'layout: streets'.")]
 	public async Task AMistakeInAScaleOrARoofIsNamed(string good, string bad, string message)
 	{
