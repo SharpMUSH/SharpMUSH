@@ -295,43 +295,41 @@ public static partial class PackageThemeFiles
 			choices.Add(choice with { Images = images, Stylesheet = stylesheet });
 		}
 
-		var tileSets = new List<PackageTileMapSpec>();
+		var tiles = manifest.PackagedTileMaps.Select(_ => new List<PackageTileFile>()).ToList();
 		var tileBytes = MaxTileTotalBytes;
-		foreach (var set in manifest.PackagedTileMaps)
+		// The pictures the sets need come first, so one that only a newer server draws never takes the room of a needed one.
+		foreach (var (set, tile, index) in manifest.PackagedTileMaps
+			.SelectMany((set, index) => set.Files.Select(tile => (Set: set, Tile: tile, Index: index))).OrderBy(file => file.Tile.Unknown))
 		{
-			var tiles = new List<PackageTileFile>();
-			foreach (var tile in set.Files)
+			cancellationToken.ThrowIfCancellationRequested();
+			switch (await files.ReadFileAsync(tile.File, Math.Min(MaxTileBytes, tileBytes), cancellationToken))
 			{
-				cancellationToken.ThrowIfCancellationRequested();
-				switch (await files.ReadFileAsync(tile.File, Math.Min(MaxTileBytes, tileBytes), cancellationToken))
-				{
-					case byte[] bytes when Problem(tile.File, bytes) is not null && tile.Unknown:
-						break;
-					case byte[] bytes when Problem(tile.File, bytes) is { } problem:
-						problems.Add($"{set.Id}: {problem}");
-						break;
-					case byte[] bytes:
-						tileBytes -= bytes.LongLength;
-						tiles.Add(tile with { Content = bytes });
-						break;
-					case NotFound or PackageFileTooLarge when tile.Unknown:
-						break;
-					case NotFound:
-						problems.Add($"{set.Id}: {tile.File} is not in the package.");
-						break;
-					case PackageFileTooLarge large when large.Length > MaxTileBytes:
-						problems.Add($"{set.Id}: {tile.File} is larger than {MaxTileBytes / 1024} KB.");
-						break;
-					case PackageFileTooLarge:
-						return new Error<string>(
-							$"Tile pictures cannot be read: the package's pictures are larger than {MaxTileTotalBytes / (1024 * 1024)} MB in all.");
-					case Error<string> error:
-						return new Error<string>($"Tile pictures cannot be read: {error.Value}");
-				}
+				case byte[] bytes when Problem(tile.File, bytes) is not null && tile.Unknown:
+					break;
+				case byte[] bytes when Problem(tile.File, bytes) is { } problem:
+					problems.Add($"{set.Id}: {problem}");
+					break;
+				case byte[] bytes:
+					tileBytes -= bytes.LongLength;
+					tiles[index].Add(tile with { Content = bytes });
+					break;
+				case NotFound or PackageFileTooLarge when tile.Unknown:
+					break;
+				case NotFound:
+					problems.Add($"{set.Id}: {tile.File} is not in the package.");
+					break;
+				case PackageFileTooLarge large when large.Length > MaxTileBytes:
+					problems.Add($"{set.Id}: {tile.File} is larger than {MaxTileBytes / 1024} KB.");
+					break;
+				case PackageFileTooLarge:
+					return new Error<string>(
+						$"Tile pictures cannot be read: the package's pictures are larger than {MaxTileTotalBytes / (1024 * 1024)} MB in all.");
+				case Error<string> error:
+					return new Error<string>($"Tile pictures cannot be read: {error.Value}");
 			}
-
-			tileSets.Add(set with { Files = tiles });
 		}
+
+		var tileSets = manifest.PackagedTileMaps.Select((set, index) => set with { Files = tiles[index] }).ToList();
 
 		var kinds = new List<MapEffectKind>();
 		var effectBytes = (long)MaxEffectTotalBytes;

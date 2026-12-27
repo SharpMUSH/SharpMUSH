@@ -366,6 +366,31 @@ public class TileMapPackageTests
 		await Assert.That(error.Value).Contains("land: t/rock.png is not in the package.");
 	}
 
+	[Test]
+	public async Task PicturesForANewerServerLeaveRoomForTheOnesTheNextSetNeeds()
+	{
+		static byte[] Large(byte[] picture) => [.. picture, .. new byte[PackageThemeFiles.MaxTileBytes - picture.Length]];
+
+		var manifest = Parse(Manifest()).Expect<ParsedPackageManifest>().Manifest;
+		var set = manifest.PackagedTileMaps.Single();
+		var picture = Pictures()["t/rock.png"];
+		var needed = Enumerable.Range(0, 4).Select(i => $"t/needed-{i}.png").ToList();
+		var newer = Enumerable.Range(0, 6).Select(i => $"t/newer-{i}.png").ToList();
+		var files = needed.Concat(newer).ToDictionary(file => file, _ => Large(picture));
+
+		var loaded = (await PackageThemeFiles.LoadAsync(manifest with
+		{
+			TileMaps =
+			[
+				set with { Id = "first", Files = [.. newer.Select(file => new PackageTileFile(file) { Unknown = true })] },
+				set with { Id = "second", Files = [.. needed.Select(file => new PackageTileFile(file))] },
+			],
+		}, new Files(files))).Expect<PackageManifest>();
+
+		await Assert.That(loaded.PackagedTileMaps[1].Files.Select(file => file.File).ToArray()).IsEquivalentTo(needed.ToArray());
+		await Assert.That(loaded.PackagedTileMaps[0].Files.Count).IsEqualTo(4);
+	}
+
 	// ── Installing ──────────────────────────────────────────────────────────
 
 	private sealed class World
