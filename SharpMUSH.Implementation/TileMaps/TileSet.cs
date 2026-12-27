@@ -374,7 +374,7 @@ public sealed partial class TileSet
 			set.Open = set.OpenLayer();
 			set.Grounds = [.. set.Grounds.Select(ground => ground.Anywhere ? ground with { Layer = set.Open } : ground)];
 			Colours(set);
-			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded, set.RoomWall, set.IsPiece, set.Roofs());
+			set.Sheet = new(set.Grounds.SelectMany(ground => ground.Cover), _side, set.Shaded, set.RoomWall, set.FaceOf, set.Roofs());
 			set.SkySheet = new(set.Sky, _side, set.Shaded);
 			return set;
 		}

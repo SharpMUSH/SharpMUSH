@@ -137,7 +137,7 @@ class Map3D {
 		this.canvas.style.cursor = '';
 		const kept = new Map(same ? this.levels.map(level => [level.level, level]) : []);
 		this.levels = scene.levels.map((level, index) => ({
-			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), tiles: kept.get(level.level)?.tiles ?? null, flock: kept.get(level.level)?.flock ?? null,
+			...level, index, cells: kept.get(level.level)?.cells ?? null, found: kept.get(level.level)?.found ?? new Map(), unknown: kept.get(level.level)?.unknown ?? new Set(), tiles: kept.get(level.level)?.tiles ?? null, flock: kept.get(level.level)?.flock ?? null,
 			rooms: scene.rooms.filter(room => room.level === level.level).map(room => ({
 				...room, cx: (room.x + room.w / 2) / UNIT, cz: (room.y + room.h / 2) / UNIT, sx: room.w / UNIT, sz: room.h / UNIT,
 			})),
@@ -387,11 +387,14 @@ class Map3D {
 	blocks({ standing: { cuts, things, heights }, x, y, across, down }) {
 		const made = new Map();
 		for (let i = 0; i < things.length; i += 5) {
-			const [number, variant, east, south, light] = things.slice(i, i + 5), cut = cuts[number], solid = cut.solid?.[variant];
-			if (!solid) continue;
-			const key = `${number},${variant}`;
-			if (!made.has(key)) made.set(key, { shape: null, made: null, relieved: null, moves: cut.frames > 1, corners: () => block(solid, { ...cut, left: cut.left + variant * cut.width }), at: [] });
-			made.get(key).at.push([(x + east * across) / UNIT, heights?.[i / 5] ?? 0, (y + south * down) / UNIT, (light >> 2 & 7) + 8 * (light & 3), across / UNIT, down / UNIT, cut.frames, 0, 0, 0, 0, 0]);
+			const [thing, look, east, south, light] = things.slice(i, i + 5), all = cuts[thing].parts?.[look] ?? [thing, look];
+			for (let part = 0; part < all.length; part += 2) {
+				const [number, variant] = all.slice(part, part + 2), cut = cuts[number], solid = cut.solid?.[variant], key = `${number},${variant}`;
+				if (!solid) continue;
+				// What hangs over the ground at a tower is its roof.
+				if (!made.has(key)) made.set(key, { shape: null, made: null, relieved: null, moves: cut.frames > 1, corners: () => block(solid, { ...cut, left: cut.left + variant * cut.width }, cut.joins && !cut.parts), at: [] });
+				made.get(key).at.push([(x + east * across) / UNIT, heights?.[i / 5] ?? 0, (y + south * down) / UNIT, (light >> 2 & 7) + 8 * (light & 3), across / UNIT, down / UNIT, cut.frames, 0, 0, 0, 0, 0]);
+			}
 		}
 		return [...made.values()];
 	}

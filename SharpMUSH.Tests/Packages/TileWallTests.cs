@@ -169,6 +169,16 @@ public class TileWallTests
 	}
 
 	[Test]
+	public async Task WaterBetweenTwoWallsThatTurnAtItsBanksHasNoWaterGate()
+	{
+		var set = await WalledTownAsync(Slanting);
+
+		await Assert.That(Pieces(set, ["##~~##", ".#~~#.", ".#~~#."])[0]).IsEqualTo("t2 t12 - - t6 t8");
+		await Assert.That(Pieces(set, ["##~##", "##~##"]).All(row => row.Split(' ')[2] == "a0")).IsTrue().Because("the wall is two places thick, and does not turn");
+		await Assert.That(Pieces(set, ["##~##", ".#~.."])[0].Split(' ')[2]).IsEqualTo("a0").Because("it turns on one side only");
+	}
+
+	[Test]
 	public async Task ARiverThatIsNotLiquidRunsThroughAWallTooAndOtherLandDoesNot()
 	{
 		var river = WalledTown(Slanting).Replace("types: [water, sea]", "types: [water, river]").Replace(", liquid: true, deep: t/deep.png", "");
@@ -444,6 +454,87 @@ public class TileWallTests
 		await Assert.That(cuts).IsNotEmpty();
 		await Assert.That(cuts.IsSubsetOf(loan.Covers.Select(cover => set.Sheet.Number(cover)))).IsTrue();
 		await Assert.That(cuts.All(cut => set.Sheet.Cuts[cut].Joins)).IsTrue();
+	}
+
+	/// <summary>
+	/// A walled town whose wall, tower and gate have a depth. The wall is 8 high and 6 deep where it runs from west to east, and 6 wide where it runs from north to south, where its
+	/// picture shows no more than its top. The tower has a roof that ends halfway across its place. The gate is the wall with an archway 4 wide and 5 high.
+	/// </summary>
+	private static async Task<TileSet> DeepTownAsync()
+	{
+		const int High = 24;
+		var town = WalledTown().Replace("{ file: t/wall.png,", "{ file: t/deep-wall.png, depth: t/deep-wall-depth.png,").Replace("file: t/tower.png", "file: t/deep-tower.png, depth: t/deep-tower-depth.png")
+			.Replace("file: t/gate.png", "file: t/deep-gate.png, depth: t/deep-gate-depth.png");
+		(string, byte[])[] pictures = [.. Both("t/deep-wall", TileWallSpec.Pieces, Wall, AtWall), .. Both("t/deep-tower", TileWallSpec.Pieces, Tower, (_, x, row) => AtTower(x, row)), .. Both("t/deep-gate", TileWallSpec.GatePieces, Gate, AtGate),
+			("t/hex.png", Png(16 * TileWallSpec.HexPieces, 16, (_, _) => Hex))];
+		return await CompiledAsync(town, pictures);
+
+		// How far back the point is that a piece of a wall shows, or null for none. It is as high as its row less that.
+		static int? AtWall(int sides, int x, int row) => (sides & 10) != 0
+			? row is >= 4 and < 12 ? 4 : row is >= 12 and < 18 ? row - 8 : null
+			: x is >= 5 and < 11 && row is >= 8 and < 24 ? row - 8 : null;
+
+		static int? AtTower(int x, int row) => x is < 4 or >= 12 ? null : row is >= 4 and < 14 ? 4 : row is >= 14 and < 20 ? 4 + (row - 14) * 2 / 3 : null;
+
+		static int? AtGate(int variant, int x, int row) => variant == 0 && x is >= 6 and < 10 && row < 9 ? null : AtWall(variant == 0 ? 10 : 5, x, row);
+
+		static (string, byte[])[] Both(string name, int count, uint first, Func<int, int, int, int?> at) =>
+		[
+			($"{name}.png", Png(16 * count, High, (x, y) => at(x / 16, x % 16, High - 1 - y) is null ? null : first + (uint)(x / 16) * Step)),
+			($"{name}-depth.png", Png(16 * count, High, (x, y) => (uint)(at(x / 16, x % 16, High - 1 - y) ?? 0) * 0x010101)),
+		];
+	}
+
+	private static (TileSet.Cover Cover, MapCutDto Cut) Deep(TileSet set, string name) => set.Covers.Where(cover => cover.Spec.File == $"t/deep-{name}.png").Select(cover => (cover, set.Sheet.Cuts[set.Sheet.Number(cover)])).Single();
+
+	[Test]
+	public async Task AWallWithADepthIsSolidEvenInASetWhoseBuildingsAreNot()
+	{
+		var set = await DeepTownAsync();
+		var (_, wall) = Deep(set, "wall");
+
+		await Assert.That(wall.Solid!.All(solid => solid is not null)).IsTrue();
+		await Assert.That(wall.Slices!.All(slices => slices.Count == 0)).IsTrue();
+		await Assert.That(wall.Solid![10]!.Ends).IsEquivalentTo([0, 16, 9, 0], TUnit.Assertions.Enums.CollectionOrdering.Matching).Because("its top is flat, so its back is a wall");
+		await Assert.That(wall.Solid![5]!.Ends).IsEquivalentTo([5, 6, 16, 0], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task TheSidesOfAWallAreDrawnLikeTheWallSeenFromTheFront()
+	{
+		var set = await DeepTownAsync();
+		var (cover, _) = Deep(set, "wall");
+		var front = cover.Picture.At(10 * 16, 24 - 1 - 6);
+
+		var side = TileSolid.Of(cover, 5, set.FaceOf(cover))!.Side(pixel => pixel);
+
+		await Assert.That(front).IsNotEqualTo(0);
+		await Assert.That(side.Pixels.All(pixel => pixel == front)).IsTrue().Because("the picture of a wall from north to south shows only its top");
+	}
+
+	[Test]
+	public async Task TheSideOfAGateHasItsArchway()
+	{
+		var set = await DeepTownAsync();
+		var (cover, _) = Deep(set, "gate");
+
+		var side = TileSolid.Of(cover, 1, set.FaceOf(cover))!.Side(pixel => pixel);
+
+		// Under the arch, over it and beside it.
+		await Assert.That(new[] { side.At(7, side.Height - 1), side.At(7, 0), side.At(2, side.Height - 1) }.Select(pixel => pixel != 0)).IsEquivalentTo([false, true, true], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
+	public async Task ATowerInAWallIsTheTowerAloneAndTheWallThroughIt()
+	{
+		var set = await DeepTownAsync();
+		var ((towers, tower), (walls, wall)) = (Deep(set, "tower"), Deep(set, "wall"));
+		var (one, other) = (set.Sheet.Number(towers), set.Sheet.Number(walls));
+
+		await Assert.That(tower.Solid![0]!.Ends[3]).IsEqualTo(1).Because("its roof ends in the middle, so its back is like its front");
+		await Assert.That(tower.Parts![0]).IsEquivalentTo([one, 0], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(tower.Parts![9]).IsEquivalentTo([one, 0, other, 9], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(wall.Parts).IsNull();
 	}
 
 	[Test]

@@ -8,9 +8,34 @@ public sealed partial class TileSet
 	/// <summary>The face of the walls between the rooms of an indoor set; null for a set of the outdoors, or one whose walls have none.</summary>
 	internal Art? RoomWall => Spec.Rooms is { Indoors: true } rooms && Code(rooms.Around[0], null) is >= 0 and var code && code < Grounds.Count ? Layers[Grounds[code].Layer].Cliff : null;
 
-	/// <summary>Whether a picture is a piece of a wall whose places join.</summary>
-	internal bool IsPiece(Cover cover) => Grounds.Zip(Spec.Grounds).Any(ground => ground.Second.Wall is not null && ground.First.Cover.Contains(cover))
-		|| Loans.Any(loan => loan.Wall is not null && loan.Covers.Contains(cover));
+	/// <summary>Where a picture shows a wall from the front, in as many columns as a place is wide.</summary>
+	/// <param name="First">The first of those, counted from the left side of the picture.</param>
+	/// <param name="Side">How many columns that is.</param>
+	/// <param name="Part">What the piece is whose sides look like this.</param>
+	/// <param name="Square">Whether the piece goes on over the sides of its place, and not through a corner of it.</param>
+	internal sealed record WallFace(Cover Cover, int First, int Side, TileWallPart Part, bool Square);
+
+	/// <summary>The number of the picture of a wall that runs from west to east.</summary>
+	private const int Along = 2 + 8;
+
+	/// <summary>
+	/// For a picture that is a piece of a wall whose places join, what the sides of that piece look like, which it does not show: the wall as it runs from west to east,
+	/// or the gate if it is one. Null for any other picture.
+	/// </summary>
+	internal WallFace? FaceOf(Cover cover)
+	{
+		var walls = Grounds.Zip(Spec.Grounds).Select(ground => (Pieces: ground.First.Cover, ground.Second.Wall)).Concat(Loans.Select(loan => (Pieces: loan.Wall?.Ground.Cover ?? [], loan.Wall?.Spec)));
+		foreach (var (pieces, wall) in walls)
+		{
+			var at = wall is null ? -1 : Enumerable.Range(0, pieces.Count).FirstOrDefault(number => ReferenceEquals(pieces[number], cover), -1);
+			if (wall is null || at < 0) continue;
+			var part = at == wall.Gate ? TileWallPart.Gate : at == wall.Water ? TileWallPart.Water : at == wall.Tower ? TileWallPart.Tower : TileWallPart.Wall;
+			var (from, variant) = part is TileWallPart.Gate or TileWallPart.Water ? (cover, 0) : at < wall.Looks ? (cover, Along) : (pieces[0], Along);
+			return from.Spec.Variants > variant ? new(from, variant * from.Width + Math.Max(0, (from.Width - Side) / 2), Math.Min(Side, from.Width), part, at < wall.Looks || at == wall.Gate || at == wall.Water) : null;
+		}
+
+		return null;
+	}
 
 	/// <summary>A place's part in a wall.</summary>
 	/// <param name="Family">Names the wall: places with the same one join.</param>
