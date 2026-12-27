@@ -137,8 +137,8 @@
     private bool _pictured;
     private int _detail = 32;
 
-    /// <summary>The largest size of tile pictures the browser can take, in pixels of a place, and the size each level was last read at.</summary>
-    private int _finest = int.MaxValue;
+    /// <summary>The largest size at which the browser can take the pictures of a tile set, in pixels of a place, and the size each level was last read at.</summary>
+    private readonly Dictionary<string, int> _finest = [];
     private readonly Dictionary<int, int> _details = [];
     private int _picturesAsked;
 
@@ -321,14 +321,14 @@
         _picturesOn = on;
         foreach (var (level, (left, bottom, right, top)) in Pictured().ToList())
         {
-            if (tiles.At(level).Set is null)
+            if (tiles.At(level).Set is not { } set)
             {
                 if (_pictures.Remove(level)) await _drawing!.InvokeVoidAsync("plain", level);
                 if (asked != _picturesAsked || _closed) return;
                 if (level == on) _backdrop = null;
                 continue;
             }
-            var detail = MapDrawing.Detail(Math.Min(_detail, _finest), right - left + 1, top - bottom + 1, level == on, _levels.Count);
+            var detail = MapDrawing.Detail(Math.Min(_detail, _finest.GetValueOrDefault(set, int.MaxValue)), right - left + 1, top - bottom + 1, level == on, _levels.Count);
             var read = await host.ReadPicturesAsync(level, left, bottom, right, top, detail);
             if (asked != _picturesAsked || _closed) return;
             if (read is null) continue;
@@ -454,12 +454,13 @@
         await ReadPicturesAsync();
     }
 
-    /// <summary>The browser can't hold a level's pictures at the size they were read at, so they are read at half of it.</summary>
+    /// <summary>The browser can't hold a level's pictures at the size they were read at, so those of its tile set are read at half of it.</summary>
     [JSInvokable]
     public async Task TooLarge(int level)
     {
-        if (_closed || !_details.TryGetValue(level, out var detail) || detail <= 16 || detail > _finest) return;
-        _finest = detail / 2;
+        if (_closed || Host.State.Map.Tiles?.At(level).Set is not { } set || !_details.TryGetValue(level, out var detail)) return;
+        if (detail <= 16 || detail > _finest.GetValueOrDefault(set, int.MaxValue)) return;
+        _finest[set] = detail / 2;
         await ReadPicturesAsync();
     }
 

@@ -4165,11 +4165,13 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
-	public async Task PicturesTooLargeForTheBrowserAreReadAtHalfTheSizeFromThenOn()
+	[Arguments(false, "32", "16")]
+	[Arguments(true, "64", "64")]
+	public async Task PicturesTooLargeForTheBrowserAreReadAtHalfTheSizeFromThenOn(bool ownSet, string above, string aboveNearer)
 	{
 		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
 		Arrange();
-		_api.WildsTiles = Tiles("land/overworld");
+		_api.WildsTiles = Tiles("land/overworld") with { LevelSets = ownSet ? [new(1, "land/harbour")] : [] };
 		var drawing = Drawing();
 		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
 		cut.WaitForAssertion(() => cut.Find(".map-place"));
@@ -4179,12 +4181,12 @@ public class WorldMapPageTests : TrackingBunitContext
 		await CallAsync("Detail", 64);
 		await Assert.That(Sizes()).IsEquivalentTo(["64", "64"]);
 		await CallAsync("TooLarge", 0);
-		await Assert.That(Sizes()).IsEquivalentTo(["32", "32"]);
+		await Assert.That(Sizes()).IsEquivalentTo(["32", above]);
 		var asked = _api.PicturesAsked.Count;
 		await CallAsync("TooLarge", 0);
 		await CallAsync("Detail", 128);
 
-		await Assert.That(Sizes()).IsEquivalentTo(["16", "16"]).Because("the browser said it again, and coming nearer does not ask for more than it can hold");
+		await Assert.That(Sizes()).IsEquivalentTo(["16", aboveNearer]).Because("the browser said it again, and coming nearer does not ask for more than it can hold; another tile set keeps its size");
 		await Assert.That(_api.PicturesAsked.Count).IsEqualTo(asked + 4);
 
 		List<string> Sizes() => [.. _api.PicturesAsked.TakeLast(2).Select(query => System.Web.HttpUtility.ParseQueryString(query)["detail"]!)];
