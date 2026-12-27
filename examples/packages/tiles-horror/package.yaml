@@ -135,19 +135,20 @@ tile_maps:
       - { id: house-north, types: [house-north], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-north.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/gothic/cottages-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/gothic/cottages-west-depth.png } ] }
+      - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/gothic/boat.png, solid: false, shadow: cast, depth: tiles/gothic/boat-depth.png } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/gothic/road.png
         rim: tiles/gothic/road-rim.png
         width: 8
         wide: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, bridge, alley, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/gothic/road.png
         rim: tiles/gothic/road-rim.png
         width: 27
@@ -155,7 +156,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [water, marsh]
-        joins: [road, bridge, alley, avenue, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, avenue, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/gothic/bridge.png
         rim: tiles/gothic/bridge-rim.png
         width: 10
@@ -164,7 +165,7 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [water, marsh]
-        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/gothic/bridge.png
         rim: tiles/gothic/bridge-rim.png
         width: 27
@@ -187,6 +188,7 @@ tile_maps:
       facing:
         cottages: { north: cottages-north, east: cottages-east, west: cottages-west }
       corners: [lamp]
+      afloat: [boat]
     palettes:
       - { id: night, name: Night, colours: tiles/gothic/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: blood-moon, name: Blood moon, colours: tiles/gothic/windows.png, night: true, grade: { hue: -40, saturation: 20 }, light: { glow: 50, mist: 25, blur: 35 } }
@@ -274,18 +276,18 @@ tile_maps:
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-east.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/storm-sky/cottages-west.png, variants: 6, shadow: cast, stray: 2, light: [[0, -4, 44]], depth: tiles/storm-sky/cottages-west-depth.png } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/storm-sky/road.png, rim: tiles/storm-sky/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, church, castle, ruins, altar, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/storm-sky/bridge.png, rim: tiles/storm-sky/bridge-rim.png, width: 12, wide: true, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, bridge, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/storm-sky/road.png
         rim: tiles/storm-sky/road-rim.png
         width: 8
         wide: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, bridge, alley, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/storm-sky/road.png
         rim: tiles/storm-sky/road-rim.png
         width: 27
@@ -293,7 +295,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [sky, cloud, water]
-        joins: [road, bridge, alley, avenue, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, avenue, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/storm-sky/bridge.png
         rim: tiles/storm-sky/bridge-rim.png
         width: 10
@@ -302,7 +304,7 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [sky, cloud, water]
-        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, church, castle, ruins, altar, graves, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/storm-sky/bridge.png
         rim: tiles/storm-sky/bridge-rim.png
         width: 27

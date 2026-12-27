@@ -76,6 +76,7 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `alley` | alley |
@@ -97,7 +98,7 @@ For a sky effect: Ravens, Ghosts.
 
 Four places in a square are drawn as one large picture for: `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them. A `gatehouse` room puts a wall around the town.
+On a map of rooms: rooms are broken stone squares that hang in the air, joined by plank bridges, with old houses, clouds and small islands between them.
 
 | Drawn as | Terrain types |
 |---|---|

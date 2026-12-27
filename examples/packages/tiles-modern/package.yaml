@@ -147,13 +147,14 @@ tile_maps:
       - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/city/steps-down.png, shadow: cast, depth: tiles/city/steps-down-depth.png } ] }
       - { id: tower-north, types: [tower-north], category: buildings, on: paving, cover: [ { file: tiles/city/towers-north.png, variants: 6, shadow: cast, light: [[0, -2, 50]], depth: tiles/city/towers-north-depth.png } ] }
       - { id: shop-north, types: [shop-north], category: buildings, on: paving, cover: [ { file: tiles/city/shops-north.png, variants: 5, shadow: cast, light: [[0, -2, 54]], depth: tiles/city/shops-north-depth.png } ] }
+      - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/city/boat.png, solid: false, shadow: cast, depth: tiles/city/boat-depth.png } ] }
     ways:
-      - { id: road, types: [road, street, highway, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, wide: true, turn: true }
-      - { id: road-bridge, types: [road, street, highway, path], over: [water], joins: [paving, city, shops, works, lot, inn, smithy, library, barracks, tower, stable, prison, castle], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, wide: true, turn: true }
+      - { id: road, types: [road, street, highway, path], joins: [paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle, tower-north, shop-north], tiles: tiles/city/road.png, rim: tiles/city/road-rim.png, width: 18, wide: true, turn: true }
+      - { id: road-bridge, types: [road, street, highway, path], over: [water], joins: [paving, city, shops, works, lot, inn, smithy, library, barracks, tower, stable, prison, castle, tower-north, shop-north], tiles: tiles/city/bridge.png, rim: tiles/city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, railway, tracks, train, tram], tiles: tiles/city/rail.png, rim: tiles/city/rail-rim.png, width: 16, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, road-bridge, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle]
+        joins: [road, road-bridge, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle, tower-north, shop-north]
         tiles: tiles/city/alley.png
         rim: tiles/city/road-rim.png
         width: 11
@@ -161,7 +162,7 @@ tile_maps:
         turn: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, road-bridge, alley, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle]
+        joins: [road, road-bridge, alley, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle, tower-north, shop-north]
         tiles: tiles/city/avenue.png
         rim: tiles/city/road-rim.png
         width: 28
@@ -170,7 +171,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [water]
-        joins: [road, road-bridge, alley, avenue, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle]
+        joins: [road, road-bridge, alley, avenue, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle, tower-north, shop-north]
         tiles: tiles/city/alley.png
         rim: tiles/city/bridge-rim.png
         width: 11
@@ -179,7 +180,7 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [water]
-        joins: [road, road-bridge, alley, avenue, alley-bridge, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle]
+        joins: [road, road-bridge, alley, avenue, alley-bridge, paving, city, shops, works, lot, church, hospital, school, hall, suburb, inn, smithy, library, barracks, tower, stable, prison, castle, tower-north, shop-north]
         tiles: tiles/city/avenue.png
         rim: tiles/city/bridge-rim.png
         width: 28
@@ -203,6 +204,7 @@ tile_maps:
         towers: { north: towers-north, east: towers-north, west: towers-north }
         shops: { north: shops-north, east: shops-north, west: shops-north }
       corners: [lamp, street-tree]
+      afloat: [boat]
     palettes:
       - { id: night, name: Night, colours: tiles/city/windows.png, night: true, light: { glow: 60, mist: 8, blur: 35 } }
       - { id: noir, name: Noir, light: { blur: 35, mist: 15 }, grade: { saturation: -88, contrast: 25 } }
@@ -321,7 +323,7 @@ tile_maps:
       - { id: mast, types: [mast, antenna, radio, studio], category: objects, tags: [machines], on: roof, cover: [ { file: tiles/skyline/mast.png, solid: false, depth: tiles/skyline/mast-depth.png, shadow: cast, light: [[0, -92, 24]] } ] }
       - { id: works, types: [construction, site, crane, works, factory], category: buildings, tags: [industry], on: roof, cover: [ { file: tiles/skyline/crane.png, depth: tiles/skyline/crane-depth.png, frames: 2, landmark: true, shadow: cast }, { file: tiles/skyline/plant.png, solid: false, depth: tiles/skyline/plant-depth.png, variants: 3, shadow: cast } ] }
       - { id: lone, types: [spire, island, islands, islet], category: buildings, tags: [city], on: sky, cover: [ { file: tiles/skyline/lone.png, depth: tiles/skyline/lone-depth.png, variants: 2, landmark: true, light: [[0, -60, 60]] }, { file: tiles/skyline/lone-small.png, depth: tiles/skyline/lone-small-depth.png, variants: 3, light: [[0, -40, 40]] } ] }
-      - { id: plane, types: [plane, planes, airliner, aircraft, airship, ship], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/airliner.png, solid: false, depth: tiles/skyline/airliner-depth.png, landmark: true }, { file: tiles/skyline/balloons.png, solid: false, depth: tiles/skyline/balloons-depth.png, variants: 3 } ] }
+      - { id: plane, types: [plane, planes, airliner, aircraft, airship, ship, boat], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/airliner.png, solid: false, depth: tiles/skyline/airliner-depth.png, landmark: true }, { file: tiles/skyline/balloons.png, solid: false, depth: tiles/skyline/balloons-depth.png, variants: 3 } ] }
       - { id: balloon, types: [balloon, balloons], category: vehicles, tags: [air], on: sky, cover: [ { file: tiles/skyline/balloons.png, solid: false, depth: tiles/skyline/balloons-depth.png, variants: 3, stray: 4 } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/skyline/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/skyline/bush.png, solid: false, variants: 10, kinds: 5, depth: tiles/skyline/bush-depth.png, category: plants, chance: 0.85, stray: 14 } ] }
@@ -339,20 +341,36 @@ tile_maps:
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: roof, cover: [ { file: tiles/skyline/steps-up.png, shadow: cast, depth: tiles/skyline/steps-up-depth.png } ] }
       - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: roof, cover: [ { file: tiles/skyline/steps-down.png, shadow: cast, depth: tiles/skyline/steps-down-depth.png } ] }
       - { id: tower-north, types: [tower-north], category: buildings, on: roof, cover: [ { file: tiles/skyline/towers-north.png, variants: 6, shadow: cast, light: [[0, -8, 50]], depth: tiles/skyline/towers-north-depth.png } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/skyline/town-wall.png
+          depth: tiles/skyline/town-wall-depth.png
+          tower: { file: tiles/skyline/town-wall-tower.png, depth: tiles/skyline/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/skyline/town-wall-gate.png, depth: tiles/skyline/town-wall-gate-depth.png }
+          hex: { file: tiles/skyline/town-wall-hex.png, depth: tiles/skyline/town-wall-hex-depth.png }
+          pointy: { file: tiles/skyline/town-wall-pointy.png, depth: tiles/skyline/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/skyline/town-wall-diagonal.png, depth: tiles/skyline/town-wall-diagonal-depth.png }
+          water: { file: tiles/skyline/town-wall-water.png, depth: tiles/skyline/town-wall-water-depth.png }
+          joins: [castle]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: rail, types: [rail, railway, train, monorail, tram], joins: [station, airport, downtown], tiles: tiles/skyline/rail.png, rim: tiles/skyline/rail-rim.png, width: 14 }
-      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle, lone, tower-north], tiles: tiles/skyline/road.png, rim: tiles/skyline/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge, skybridge], over: [sky, cloud, water], joins: [homes, roof, deck, city, downtown, bar, station, airport, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle, lone, tower-north], tiles: tiles/skyline/bridge.png, rim: tiles/skyline/bridge-rim.png, width: 16, wide: true, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, bridge, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle, lone, tower-north]
         tiles: tiles/skyline/road.png
         rim: tiles/skyline/road-rim.png
         width: 8
         wide: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, bridge, alley, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, alley, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle, lone, tower-north]
         tiles: tiles/skyline/road.png
         rim: tiles/skyline/road-rim.png
         width: 27
@@ -360,7 +378,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [sky, cloud, water]
-        joins: [road, bridge, alley, avenue, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, alley, avenue, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle, lone, tower-north]
         tiles: tiles/skyline/bridge.png
         rim: tiles/skyline/bridge-rim.png
         width: 10
@@ -369,13 +387,14 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [sky, cloud, water]
-        joins: [road, bridge, alley, avenue, alley-bridge, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, alley, avenue, alley-bridge, homes, roof, deck, city, downtown, bar, station, airport, signs, mast, works, inn, shop, smithy, library, hall, temple, barracks, stable, prison, castle, lone, tower-north]
         tiles: tiles/skyline/bridge.png
         rim: tiles/skyline/bridge-rim.png
         width: 27
         wide: true
         turn: true
     rooms:
+      wall: town-wall
       layout: streets
       room: plaza
       exit: road
@@ -457,6 +476,22 @@ tile_maps:
       - { id: ghost-town, types: [ruins, ruin, ghost-town, rubble, abandoned, graveyard, tomb], category: buildings, tags: [ruined], on: grass, cover: [ { file: tiles/long-highway/ghost-town.png, depth: tiles/long-highway/ghost-town-depth.png, variants: 2, shadow: cast } ] }
       - { id: steps-up, types: [stairs-up, upstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/long-highway/steps-up.png, depth: tiles/long-highway/steps-up-depth.png, shadow: cast } ] }
       - { id: steps-down, types: [stairs-down, downstairs], category: objects, tags: [entrance], on: paving, cover: [ { file: tiles/long-highway/steps-down.png, depth: tiles/long-highway/steps-down-depth.png, shadow: cast, light: [[0, -6, 30]] } ] }
+      - id: town-wall
+        types: [wall, town-wall, rampart, palisade]
+        category: buildings
+        tags: [military]
+        wall:
+          file: tiles/long-highway/town-wall.png
+          depth: tiles/long-highway/town-wall-depth.png
+          tower: { file: tiles/long-highway/town-wall-tower.png, depth: tiles/long-highway/town-wall-tower-depth.png, every: 6 }
+          gate: { file: tiles/long-highway/town-wall-gate.png, depth: tiles/long-highway/town-wall-gate-depth.png }
+          hex: { file: tiles/long-highway/town-wall-hex.png, depth: tiles/long-highway/town-wall-hex-depth.png }
+          pointy: { file: tiles/long-highway/town-wall-pointy.png, depth: tiles/long-highway/town-wall-pointy-depth.png }
+          diagonal: { file: tiles/long-highway/town-wall-diagonal.png, depth: tiles/long-highway/town-wall-diagonal-depth.png }
+          water: { file: tiles/long-highway/town-wall-water.png, depth: tiles/long-highway/town-wall-water-depth.png }
+          joins: [fort]
+      - { id: gatehouse, types: [gatehouse, city-gate, gate], category: buildings, tags: [military, entrance], wall: { of: town-wall, part: gate } }
+      - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, street, path, trail], joins: [paving, town, suburb, city, diner, motel, mall, church, hospital, campus, capitol, stadium, fair, monument, airport, station, port, lighthouse, ranch, factory, power, base, prison, fort, radio, ghost-town, bridge], tiles: tiles/long-highway/road.png, rim: tiles/long-highway/road-rim.png, width: 11, wide: true }
       - { id: lane, types: [road, street, path, trail], over: [paving], tiles: tiles/long-highway/lane.png, rim: tiles/long-highway/lane-rim.png, width: 11, wide: true }
@@ -468,6 +503,7 @@ tile_maps:
       - { id: alley-bridge, types: [alley, track], over: [water], joins: [avenue, avenue-bridge, alley, road, lane, span, bridge, paving, town, suburb, city, diner, motel, mall, church, hospital, campus, capitol, stadium, fair, monument, airport, station, port, lighthouse, ranch, factory, power, base, prison, fort, radio, ghost-town], tiles: tiles/long-highway/bridge.png, rim: tiles/long-highway/bridge-rim.png, width: 7, wide: true, turn: true }
       - { id: rail, types: [rail, railway, tracks], tiles: tiles/long-highway/rail.png, rim: tiles/long-highway/rail-rim.png, width: 11, turn: true, joins: [station, paving, city, port, factory] }
     rooms:
+      wall: town-wall
       layout: streets
       room: field
       exit: road

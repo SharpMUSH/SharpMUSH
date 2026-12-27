@@ -74,6 +74,7 @@ On a map of rooms: rooms are squares joined by roads, with towers, shops, lamps 
 | `wall-tower` | wall-tower, turret, watchtower |
 | `tower-north` | tower-north |
 | `shop-north` | shop-north |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, street, highway, path |
 | `road-bridge` | road, street, highway, path |
 | `rail` | rail, railway, tracks, train, tram |
@@ -96,7 +97,7 @@ For a sky effect: Gulls, Airliners.
 
 Four places in a square are drawn as one large picture for: `city`, `stadium`, `airport`. A larger city has a few of these among its other blocks.
 
-On a map of rooms: rooms are places in open country joined by roads, with suburbs and towns between them. A city stands beside its room, and farmland, wind farms and oil fields spread over theirs.
+On a map of rooms: rooms are places in open country joined by roads, with suburbs and towns between them. A city stands beside its room, and farmland, wind farms and oil fields spread over theirs. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -146,10 +147,17 @@ On a map of rooms: rooms are places in open country joined by roads, with suburb
 | `ghost-town` | ruins, ruin, ghost-town, rubble, abandoned, graveyard, tomb |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, street, path, trail |
+| `lane` | road, street, path, trail |
+| `span` | road, street, path, trail |
 | `bridge` | bridge |
 | `avenue` | avenue, boulevard, highway, motorway |
+| `avenue-bridge` | avenue, boulevard, highway, motorway |
 | `alley` | alley, track |
+| `alley-bridge` | alley, track |
 | `rail` | rail, railway, tracks |
 
 ## Manor House
@@ -228,7 +236,7 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `mast` | mast, antenna, radio, studio |
 | `works` | construction, site, crane, works, factory |
 | `lone` | spire, island, islands, islet |
-| `plane` | plane, planes, airliner, aircraft, airship, ship |
+| `plane` | plane, planes, airliner, aircraft, airship, ship, boat |
 | `balloon` | balloon, balloons |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
@@ -243,7 +251,12 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `stable` | stable, stables |
 | `prison` | prison, jail |
 | `castle` | castle, fort, fortress, keep |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 | `tower-north` | tower-north |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `rail` | rail, railway, train, monorail, tram |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail, bridge, skybridge |
@@ -251,8 +264,6 @@ On a map of rooms: rooms are roofs above the clouds, joined by glass bridges, wi
 | `avenue` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
-| `steps-up` | stairs-up, upstairs |
-| `steps-down` | stairs-down, downstairs |
 
 ## Light, weather and air
 

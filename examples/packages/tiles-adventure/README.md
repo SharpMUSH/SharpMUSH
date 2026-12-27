@@ -78,8 +78,13 @@ On a map of rooms: rooms are clearings joined by paths, with jungle around them.
 | `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
+| `alley` | alley |
+| `avenue` | avenue, boulevard |
+| `alley-bridge` | alley |
+| `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+| `boat` | boat, boats, ship, ships |
 
 ## Wasteland
 
@@ -132,6 +137,7 @@ On a map of rooms: rooms are stops along cracked roads, with shacks and scrap be
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, highway, street |
 | `trail` | path, trail |
 | `bridge` | road, highway, street, path, trail |
@@ -154,7 +160,7 @@ For a sky effect: Macaws, Sky whales.
 
 Four places in a square are drawn as one large picture for: `wreck`, `volcano`, `temple`, `island`, `ship`.
 
-On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them. A `gatehouse` room puts a wall around the town.
+On a map of rooms: rooms are wooden decks on stilts, joined by paths and rope bridges, with shacks, clouds, small islands and airships between them.
 
 | Drawn as | Terrain types |
 |---|---|

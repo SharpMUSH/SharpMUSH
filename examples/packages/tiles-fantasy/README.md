@@ -64,7 +64,7 @@ On a map of rooms: rooms are street corners in a town, joined by paved streets, 
 | `well` | well |
 | `statue` | statue, monument |
 | `lighthouse` | lighthouse |
-| `boat` | boat, boats |
+| `boat` | boat, boats, ship, ships |
 | `lamps` | lamp, lamps |
 | `cottages` | houses, cottages |
 | `garden` | farm, garden, gardens |
@@ -136,6 +136,7 @@ On a map of rooms: rooms are street corners joined by roads, with houses and fen
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `alley` | alley |
@@ -173,6 +174,8 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with rows
 | `cottages` | cottage, cottages |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 | `inn` | inn, tavern, pub, hotel |
 | `shop` | shop, store, shops |
 | `smithy` | smithy, forge, blacksmith, workshop |
@@ -196,11 +199,14 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with rows
 | `town-wall` | wall, town-wall, rampart, palisade |
 | `gatehouse` | gatehouse, city-gate, gate |
 | `wall-tower` | wall-tower, turret, watchtower |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail |
 | `street` | road, path, trail |
 | `bridge` | road, path, trail |
 | `alley` | alley |
 | `avenue` | avenue, boulevard |
+| `alley-street` | alley |
+| `avenue-street` | avenue, boulevard |
 | `alley-bridge` | alley |
 | `avenue-bridge` | avenue, boulevard |
 
@@ -219,9 +225,9 @@ On a map of rooms: rooms are caves joined by tunnels, with solid rock around the
 | `chasm` | void, chasm, pit, abyss |
 | `lava` | lava, magma |
 | `pool` | water, lake, river, stream, pool |
-| `floor` | cave, cavern, tunnel, floor, ground |
+| `floor` | cave, cavern, tunnel, floor, ground, room, hall, corridor, passage |
 | `torch` | torch, camp, campfire |
-| `mushrooms` | mushroom, mushrooms, fungus |
+| `mushrooms` | mushroom, mushrooms, fungus, forest |
 | `crystals` | crystal, crystals, gem, gems |
 | `stalagmites` | rubble, stalagmite, stalagmites |
 | `rock` | rock, stone, wall |
@@ -262,7 +268,8 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `armoury` | barracks, guard, armoury, armory |
 | `library` | library, study, archive, laboratory |
 | `trap` | trap, spikes |
-| `stairs` | stairs, entrance, exit |
+| `steps-up` | stairs, stairs-up, upstairs, entrance, exit |
+| `steps-down` | stairs-down, downstairs |
 | `door` | door, gate |
 | `portal` | portal, teleporter, rift |
 | `doorway` | doorway |
@@ -321,6 +328,7 @@ On a map of rooms: rooms are street corners joined by paved streets, with houses
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `alley` | alley |
@@ -382,6 +390,7 @@ On a map of rooms: rooms are street corners joined by roads, with spiral houses 
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `alley` | alley |
@@ -403,7 +412,7 @@ For a sky effect: Gulls, Dragons.
 
 Four places in a square are drawn as one large picture for: `temple`, `castle`, `island`, `ship`.
 
-On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them. A `gatehouse` room puts a wall around the town.
+On a map of rooms: rooms are marble squares that hang in the air, joined by paths and bridges, with houses, clouds and small ships between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -411,7 +420,7 @@ On a map of rooms: rooms are marble squares that hang in the air, joined by path
 | `cloud` | cloud, clouds, fog, mist |
 | `water` | lake, river, pond, stream, pool, waterfall |
 | `sand` | beach, sand, shore |
-| `grass` | field, grass, plains, plain, grassland, meadow |
+| `grass` | field, grass, plains, plain, grassland, meadow, farmland, crops |
 | `hills` | hills, hill, highland |
 | `forest` | forest, wood, woods, jungle |
 | `village` | village, hamlet, settlement, farm |
@@ -463,7 +472,7 @@ Palettes: Night, Autumn, Winter.
 
 For a sky effect: Swallows, Leaves.
 
-On a map of rooms: rooms outdoors are squares, woods and fields, joined by streets and paths. Rooms with an indoor terrain, such as `inside` or `kitchen`, share one roof when exits join them. The roof is thatch, tiles, shingles or slate. A player in one of the rooms sees the inside of that building, drawn with Oak and Thatch Rooms, and roofs on the others.
+On a map of rooms: rooms outdoors are squares, woods and fields, joined by streets and paths. Rooms with an indoor terrain, such as `inside` or `kitchen`, share one roof when exits join them. The roof is thatch, tiles, shingles or slate. A player in one of the rooms sees the inside of that building, drawn with Oak and Thatch Rooms, and roofs on the others. A `gatehouse` room puts a wall around the town.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -497,9 +506,12 @@ On a map of rooms: rooms outdoors are squares, woods and fields, joined by stree
 | `fountain` | fountain, monument |
 | `well` | well |
 | `lamps` | lamp, lantern |
-| `boats` | boat |
+| `boats` | boat, boats, ship, ships |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+| `town-wall` | wall, town-wall, rampart, palisade |
+| `gatehouse` | gatehouse, city-gate, gate |
+| `wall-tower` | wall-tower, turret, watchtower |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `span` | road, path, trail |
@@ -550,7 +562,7 @@ On a map of rooms: rooms are furnished for what they are, with doors where exits
 | `stall` | stable, stables, barn |
 | `cellar` | cellar, vault, basement, storage, storeroom, warehouse, harbour, harbor, port, dock |
 | `cells` | prison, jail, cell, brig, dungeon |
-| `steps` | stairs, staircase, stairway |
+| `steps` | stairs, staircase, stairway, stairs-up, upstairs |
 | `door` | door, doorway |
 | `front-door` | front-door, entrance, porch, gate |
 | `window` | window |

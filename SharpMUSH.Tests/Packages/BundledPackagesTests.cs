@@ -207,6 +207,14 @@ public class BundledPackagesTests
 		StandardTypes.DrawnAs(building, word => Ground(set, word) is not null) is { } drawn && building != "harbour"
 		&& (TileCategories.IsTerrain(Ground(set, drawn)?.Category ?? "") || building != "camp" && StandardTypes.Of(drawn)?.Name is "town" or "city" or "building" or "inside");
 
+	/// <summary>The buildings that a street of some width does not run up to: each kind of street with the building it misses.</summary>
+	private static IEnumerable<string> Unreached(PackageTileMapSpec set) =>
+		from street in (string[])["road", "alley", "avenue"]
+		let ways = set.Ways.Where(way => way.Types.Contains(street)).ToList()
+		from building in set.Grounds
+		where building.Category is "homes" or "buildings" && building.Types.Count > 0 && building.Wall is null && !ways.Any(way => way.Joins.Contains(building.Id))
+		select $"{street} to {building.Id}";
+
 	private static TileGroundSpec? Ground(PackageTileMapSpec set, string word) => set.Grounds.FirstOrDefault(ground => ground.Types.Contains(word));
 
 	private bool IsTileMap(string packageId)
@@ -240,6 +248,14 @@ public class BundledPackagesTests
 				if (set.Rooms is { Indoors: false } rooms)
 					await Assert.That(set.Grounds.Where(ground => ground.Category == "homes").Select(ground => ground.Id).Except(rooms.Buildings)).IsEmpty()
 						.Because($"{descriptor.PackageId}/{set.Id} must list its homes under `buildings`, or they stand in the middle of the street, off the paving");
+				if (set.Rooms is { Indoors: false } && set.Grounds.Any(ground => ground.Category == "homes"))
+				{
+					string[] outdoors = ["wall", "gatehouse", "wall-tower", "boat", "road", "alley", "avenue", "stairs-up", "stairs-down"];
+					await Assert.That(outdoors.Where(word => ready.Expect<TileSet>().Code(word) < 0)).IsEmpty()
+						.Because($"{descriptor.PackageId}/{set.Id} would leave a hole in the map where these are painted");
+					await Assert.That(Unreached(set)).IsEmpty().Because($"the roads of {descriptor.PackageId}/{set.Id} would stop short of these buildings");
+				}
+
 				if (set.Grounds.Any(ground => ground.Category == "homes"))
 					await Assert.That(TownKinds.All.SelectMany(kind => kind.Buildings).Distinct().Where(building => AsPlainTown(set, building))).IsEmpty()
 						.Because($"{descriptor.PackageId}/{set.Id} would draw these special buildings as ordinary houses");

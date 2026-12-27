@@ -91,16 +91,16 @@ tile_maps:
         rim: tiles/station/rim-light.png
         rim_shade: tiles/station/rim-dark.png
         cover: [ { file: tiles/station/post.png, category: objects, tags: [metal], frames: 2, chance: 0.08, stray: 5, light: [[0, -6, 40]], flame: { colour: "#58d8f0", strength: 45, flicker: 0 }, shadow: cast } ]
-      - { id: carpeted, types: [quarters, cabin, lounge, office], category: furniture, tags: [beds], tiles: tiles/station/carpet.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/bunk.png, variants: 3, shadow: cast, depth: tiles/station/bunk-depth.png, light: [[8, -4, 40]] } ] }
-      - { id: clean, types: [medbay, infirmary, hospital, clinic], category: furniture, tags: [healing], tiles: tiles/station/white.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/med.png, variants: 3, chance: 0.75, shadow: cast, depth: tiles/station/med-depth.png, light: [[0, -8, 44]] } ] }
-      - { id: laboratory, types: [lab, laboratory, science], category: furniture, tags: [learning], on: clean, cover: [ { file: tiles/station/lab.png, variants: 2, shadow: cast, depth: tiles/station/lab-depth.png, light: [[0, -4, 48]] } ] }
+      - { id: carpeted, types: [quarters, cabin, lounge, office, home, bedroom], category: furniture, tags: [beds], tiles: tiles/station/carpet.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/bunk.png, variants: 3, shadow: cast, depth: tiles/station/bunk-depth.png, light: [[8, -4, 40]] } ] }
+      - { id: clean, types: [medbay, infirmary, hospital, clinic, bath], category: furniture, tags: [healing], tiles: tiles/station/white.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/med.png, variants: 3, chance: 0.75, shadow: cast, depth: tiles/station/med-depth.png, light: [[0, -8, 44]] } ] }
+      - { id: laboratory, types: [lab, laboratory, science, library, study], category: furniture, tags: [learning], on: clean, cover: [ { file: tiles/station/lab.png, variants: 2, shadow: cast, depth: tiles/station/lab-depth.png, light: [[0, -4, 48]] } ] }
       - { id: machine, types: [workshop, engineering, engine, maintenance, industrial], category: objects, tags: [industry, metal], tiles: tiles/station/grate.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/engine.png, variants: 2, shadow: cast, depth: tiles/station/engine-depth.png, light: [[0, -8, 48]] } ] }
-      - { id: garden, types: [farm, garden, hydroponics, park, arboretum], category: plants, tags: [farm], tiles: tiles/station/soil.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/plants.png, variants: 3, shadow: cast, light: [[0, -14, 48]] } ] }
+      - { id: garden, types: [farm, garden, hydroponics, park, arboretum, forest, field, grass, flowers], category: plants, tags: [farm], tiles: tiles/station/soil.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png, cover: [ { file: tiles/station/plants.png, variants: 3, shadow: cast, light: [[0, -14, 48]] } ] }
       - { id: blue-deck, types: [observation, foyer], category: ground, tags: [indoors], tiles: tiles/station/carpet.png, texture: true, straight: true, bank: tiles/station/lip.png, cliff: tiles/station/lip.png, rim: tiles/station/rim-light.png, rim_shade: tiles/station/rim-dark.png }
       - { id: bridge, types: [bridge, command, control, operations], category: furniture, tags: [military, seats], on: blue-deck, cover: [ { file: tiles/station/bridge.png, landmark: true, shadow: cast, depth: tiles/station/bridge-depth.png, light: [[0, -44, 90]], flame: { colour: "#58d8f0", strength: 60, flicker: 6 } }, { file: tiles/station/desk.png, variants: 3, shadow: cast, depth: tiles/station/desk-depth.png, light: [[0, -14, 48]] } ] }
       - { id: reactor, types: [reactor, core, power], category: objects, tags: [industry, danger], on: machine, cover: [ { file: tiles/station/core.png, frames: 4, landmark: true, shadow: cast, depth: tiles/station/core-depth.png, light: [[0, -44, 96]], flame: { colour: "#58d8f0", strength: 90, flicker: 14 } }, { file: tiles/station/engine.png, variants: 2, shadow: cast, depth: tiles/station/engine-depth.png, light: [[0, -8, 48]] } ] }
-      - { id: cargo, types: [cargo, storage, warehouse, hold], category: objects, tags: [storage], on: floor, cover: [ { file: tiles/station/crates.png, variants: 3, chance: 0.8, shadow: cast, depth: tiles/station/crates-depth.png, stray: 2 } ] }
-      - { id: mess, types: [mess, restaurant, cafe, galley], category: furniture, tags: [food, seats], on: floor, cover: [ { file: tiles/station/table.png, variants: 3, shadow: cast, depth: tiles/station/table-depth.png } ] }
+      - { id: cargo, types: [cargo, storage, warehouse, hold, cellar, vault], category: objects, tags: [storage], on: floor, cover: [ { file: tiles/station/crates.png, variants: 3, chance: 0.8, shadow: cast, depth: tiles/station/crates-depth.png, stray: 2 } ] }
+      - { id: mess, types: [mess, restaurant, cafe, galley, kitchen, inn], category: furniture, tags: [food, seats], on: floor, cover: [ { file: tiles/station/table.png, variants: 3, shadow: cast, depth: tiles/station/table-depth.png } ] }
       - { id: bar, types: [bar, market, shop, club, casino, promenade], category: furniture, tags: [trade, food], on: floor, cover: [ { file: tiles/station/bar.png, shadow: cast, depth: tiles/station/bar-depth.png, light: [[0, -14, 52]], flame: { colour: "#b088ff", strength: 60, flicker: 8 } } ] }
       - { id: airlock, types: [dock, port, airlock, gate], category: objects, tags: [entrance, metal], on: floor, cover: [ { file: tiles/station/airlock.png, shadow: cast, depth: tiles/station/airlock-depth.png, light: [[0, -20, 44]] } ] }
       - { id: lift, types: [lift, elevator, transporter, teleporter], category: objects, tags: [entrance], on: floor, cover: [ { file: tiles/station/lift.png, shadow: cast, depth: tiles/station/lift-depth.png, light: [[0, -6, 44]], flame: { colour: "#58d8f0", strength: 60, flicker: 8 } } ] }
@@ -235,19 +235,20 @@ tile_maps:
       - { id: house-north, types: [house-north], category: homes, on: sand, cover: [ { file: tiles/frontier/domes-north.png, variants: 6, shadow: cast, stray: 2, light: [[0, -5, 40]], depth: tiles/frontier/domes-north-depth.png } ] }
       - { id: house-east, types: [house-east], category: homes, on: sand, cover: [ { file: tiles/frontier/domes-east.png, variants: 6, shadow: cast, stray: 2, light: [[0, -5, 40]], depth: tiles/frontier/domes-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: sand, cover: [ { file: tiles/frontier/domes-west.png, variants: 6, shadow: cast, stray: 2, light: [[0, -5, 40]], depth: tiles/frontier/domes-west-depth.png } ] }
+      - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/frontier/boat.png, solid: false, shadow: cast, depth: tiles/frontier/boat-depth.png } ] }
     ways:
-      - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, bridge, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        joins: [road, bridge, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/frontier/road.png
         rim: tiles/frontier/road-rim.png
         width: 8
         wide: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, bridge, alley, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/frontier/road.png
         rim: tiles/frontier/road-rim.png
         width: 27
@@ -255,7 +256,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [water]
-        joins: [road, bridge, alley, avenue, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, avenue, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/frontier/bridge.png
         rim: tiles/frontier/bridge-rim.png
         width: 10
@@ -264,7 +265,7 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [water]
-        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison]
+        joins: [road, bridge, alley, avenue, alley-bridge, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]
         tiles: tiles/frontier/bridge.png
         rim: tiles/frontier/bridge-rim.png
         width: 27
@@ -287,6 +288,7 @@ tile_maps:
       facing:
         domes: { north: domes-north, east: domes-east, west: domes-west }
       gardens: [spires]
+      afloat: [boat]
     palettes:
       - { id: night, name: Night, colours: tiles/frontier/windows.png, night: true, light: { glow: 55, mist: 10, blur: 35 } }
       - { id: ice, name: Ice world, grade: { hue: 175, saturation: -45, brightness: 14 }, light: { mist: 25, blur: 25 } }
@@ -361,13 +363,14 @@ tile_maps:
       - { id: tower-north, types: [tower-north], category: buildings, on: paving, cover: [ { file: tiles/neon-city/towers-north.png, variants: 6, shadow: cast, light: [[0, -4, 46]], depth: tiles/neon-city/towers-north-depth.png } ] }
       - { id: slum-north, types: [slum-north], category: homes, on: paving, cover: [ { file: tiles/neon-city/slums-north.png, variants: 4, shadow: cast, light: [[0, -6, 36]], depth: tiles/neon-city/slums-north-depth.png } ] }
       - { id: bar-north, types: [bar-north], category: buildings, on: paving, cover: [ { file: tiles/neon-city/bars-north.png, variants: 4, shadow: cast, light: [[0, -12, 60]], depth: tiles/neon-city/bars-north-depth.png } ] }
+      - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/neon-city/boat.png, solid: false, shadow: cast, depth: tiles/neon-city/boat-depth.png } ] }
     ways:
-      - { id: road, types: [road, street, highway, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
-      - { id: bridge, types: [road, street, highway, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
+      - { id: road, types: [road, street, highway, path, trail], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north], tiles: tiles/neon-city/road.png, rim: tiles/neon-city/road-rim.png, width: 18, wide: true, turn: true }
+      - { id: bridge, types: [road, street, highway, path, trail], over: [water], joins: [paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north], tiles: tiles/neon-city/bridge.png, rim: tiles/neon-city/bridge-rim.png, width: 18, wide: true, turn: true }
       - { id: rail, types: [rail, train, tram, metro], tiles: tiles/neon-city/rail.png, rim: tiles/neon-city/rail-rim.png, width: 16, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, bridge, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north]
         tiles: tiles/neon-city/alley.png
         rim: tiles/neon-city/road-rim.png
         width: 11
@@ -375,7 +378,7 @@ tile_maps:
         turn: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, bridge, alley, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, alley, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north]
         tiles: tiles/neon-city/avenue.png
         rim: tiles/neon-city/road-rim.png
         width: 28
@@ -384,7 +387,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [water]
-        joins: [road, bridge, alley, avenue, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, alley, avenue, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north]
         tiles: tiles/neon-city/alley.png
         rim: tiles/neon-city/bridge-rim.png
         width: 11
@@ -393,7 +396,7 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [water]
-        joins: [road, bridge, alley, avenue, alley-bridge, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle]
+        joins: [road, bridge, alley, avenue, alley-bridge, paving, city, slum, bar, market, corp, pad, works, inn, smithy, library, temple, barracks, stable, prison, castle, tower-north, slum-north, bar-north]
         tiles: tiles/neon-city/avenue.png
         rim: tiles/neon-city/bridge-rim.png
         width: 28
@@ -417,6 +420,7 @@ tile_maps:
         slums: { north: slums-north, east: slums-north, west: slums-north }
         bars: { north: bars-north, east: bars-north, west: bars-north }
       corners: [lamp]
+      afloat: [boat]
     palettes:
       - { id: rain, name: Wet night, grade: { hue: -14, saturation: 15, brightness: -10, contrast: 12 }, light: { glow: 70, mist: 30, blur: 30 } }
       - { id: dawn, name: Dawn, grade: { hue: 30, saturation: -15, brightness: 22 }, light: { mist: 25, blur: 25 } }
@@ -468,7 +472,7 @@ tile_maps:
       - { id: dish, types: [dish, antenna, radio, sensor, observatory], category: objects, tags: [machines], on: deck, cover: [ { file: tiles/cloud-colony/dish.png, solid: false, depth: tiles/cloud-colony/dish-depth.png, shadow: cast } ] }
       - { id: reactor, types: [reactor, generator, power, portal, gate], category: objects, tags: [machines, magic], on: deck, cover: [ { file: tiles/cloud-colony/reactor.png, depth: tiles/cloud-colony/reactor-depth.png, frames: 4, shadow: cast, light: [[0, -28, 60]], flame: { colour: "#8ae8f0", strength: 60, flicker: 10 } } ] }
       - { id: aerostat, types: [aerostat, balloon, island, islands, islet, station], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/aerostat.png, depth: tiles/cloud-colony/aerostat-depth.png, landmark: true, light: [[0, -20, 80]] }, { file: tiles/cloud-colony/aerostat-small.png, solid: false, depth: tiles/cloud-colony/aerostat-small-depth.png, light: [[0, -10, 44]] } ] }
-      - { id: ship, types: [ship, ships, shuttle, skiff, airship], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/flyer.png, depth: tiles/cloud-colony/flyer-depth.png, frames: 2, light: [[-26, -10, 30]] } ] }
+      - { id: ship, types: [ship, ships, shuttle, skiff, airship, boat], category: vehicles, tags: [air, future], on: sky, cover: [ { file: tiles/cloud-colony/flyer.png, depth: tiles/cloud-colony/flyer-depth.png, frames: 2, light: [[-26, -10, 30]] } ] }
       - { id: flowers, types: [flowers, flowerbed, wildflowers, heath], category: plants, tags: [flowers], on: grass, scatter: [ { file: tiles/cloud-colony/blooms.png, variants: 12, kinds: 4, count: 12 } ] }
       - { id: bushes, types: [bushes, shrubs, scrub, undergrowth, heathland], category: plants, on: grass, cover: [ { file: tiles/cloud-colony/bush.png, solid: false, variants: 10, kinds: 5, depth: tiles/cloud-colony/bush-depth.png, category: plants, chance: 0.85, stray: 14 } ] }
       - { id: desert, types: [desert, dunes], category: ground, on: sand, cover: [ { file: tiles/cloud-colony/desert.png, category: plants, variants: 8, chance: 0.3, shadow: cast, stray: 13 } ] }
@@ -506,18 +510,18 @@ tile_maps:
       - { id: house-west, types: [house-west], category: homes, on: deck, cover: [ { file: tiles/cloud-colony/pods-west.png, variants: 6, shadow: cast, light: [[0, -6, 44]], depth: tiles/cloud-colony/pods-west-depth.png } ] }
     ways:
       - { id: tube, types: [tube, rail, railway, train, tram], joins: [deck, city, homes, capital, pad], tiles: tiles/cloud-colony/tube.png, rim: tiles/cloud-colony/tube-rim.png, width: 12 }
-      - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [homes, deck, city, capital, biodome, pad, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle], tiles: tiles/cloud-colony/bridge.png, rim: tiles/cloud-colony/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: road, types: [road, path, trail], joins: [homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west], tiles: tiles/cloud-colony/road.png, rim: tiles/cloud-colony/road-rim.png, width: 13, wide: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [homes, deck, city, capital, biodome, pad, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west], tiles: tiles/cloud-colony/bridge.png, rim: tiles/cloud-colony/bridge-rim.png, width: 14, wide: true, turn: true }
       - id: alley
         types: [alley]
-        joins: [road, bridge, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle]
+        joins: [road, bridge, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
         tiles: tiles/cloud-colony/road.png
         rim: tiles/cloud-colony/road-rim.png
         width: 8
         wide: true
       - id: avenue
         types: [avenue, boulevard]
-        joins: [road, bridge, alley, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle]
+        joins: [road, bridge, alley, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
         tiles: tiles/cloud-colony/road.png
         rim: tiles/cloud-colony/road-rim.png
         width: 27
@@ -525,7 +529,7 @@ tile_maps:
       - id: alley-bridge
         types: [alley]
         over: [sky, cloud, water]
-        joins: [road, bridge, alley, avenue, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle]
+        joins: [road, bridge, alley, avenue, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
         tiles: tiles/cloud-colony/bridge.png
         rim: tiles/cloud-colony/bridge-rim.png
         width: 10
@@ -534,7 +538,7 @@ tile_maps:
       - id: avenue-bridge
         types: [avenue, boulevard]
         over: [sky, cloud, water]
-        joins: [road, bridge, alley, avenue, alley-bridge, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle]
+        joins: [road, bridge, alley, avenue, alley-bridge, homes, deck, city, capital, biodome, pad, dish, reactor, grating, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
         tiles: tiles/cloud-colony/bridge.png
         rim: tiles/cloud-colony/bridge-rim.png
         width: 27

@@ -77,16 +77,16 @@ On a map of rooms: rooms are the rooms of the station, joined by corridors, with
 |---|---|
 | `space` | space, void, vacuum, outside |
 | `floor` | corridor, passage, room, hall, plaza, street, deck, concourse, side-door |
-| `carpeted` | quarters, cabin, lounge, office |
-| `clean` | medbay, infirmary, hospital, clinic |
-| `laboratory` | lab, laboratory, science |
+| `carpeted` | quarters, cabin, lounge, office, home, bedroom |
+| `clean` | medbay, infirmary, hospital, clinic, bath |
+| `laboratory` | lab, laboratory, science, library, study |
 | `machine` | workshop, engineering, engine, maintenance, industrial |
-| `garden` | farm, garden, hydroponics, park, arboretum |
+| `garden` | farm, garden, hydroponics, park, arboretum, forest, field, grass, flowers |
 | `blue-deck` | observation, foyer |
 | `bridge` | bridge, command, control, operations |
 | `reactor` | reactor, core, power |
-| `cargo` | cargo, storage, warehouse, hold |
-| `mess` | mess, restaurant, cafe, galley |
+| `cargo` | cargo, storage, warehouse, hold, cellar, vault |
+| `mess` | mess, restaurant, cafe, galley, kitchen, inn |
 | `bar` | bar, market, shop, club, casino, promenade |
 | `airlock` | dock, port, airlock, gate |
 | `lift` | lift, elevator, transporter, teleporter |
@@ -150,6 +150,7 @@ On a map of rooms: rooms are paved lots joined by roads, with domes and spires b
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail, street |
 | `bridge` | road, path, trail, street |
 | `alley` | alley |
@@ -201,6 +202,7 @@ On a map of rooms: rooms are squares joined by roads, with towers, slums, bars a
 | `tower-north` | tower-north |
 | `slum-north` | slum-north |
 | `bar-north` | bar-north |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, street, highway, path, trail |
 | `bridge` | road, street, highway, path, trail |
 | `rail` | rail, train, tram, metro |
@@ -223,7 +225,7 @@ For a sky effect: Skiffs, Gas rays.
 
 Four places in a square are drawn as one large picture for: `grating`, `capital`, `biodome`, `pad`, `aerostat`.
 
-On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them. A `gatehouse` room puts a wall around the town.
+On a map of rooms: rooms are platforms held up by engines, joined by bridges, with homes, clouds and balloon stations between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -246,7 +248,7 @@ On a map of rooms: rooms are platforms held up by engines, joined by bridges, wi
 | `dish` | dish, antenna, radio, sensor, observatory |
 | `reactor` | reactor, generator, power, portal, gate |
 | `aerostat` | aerostat, balloon, island, islands, islet, station |
-| `ship` | ship, ships, shuttle, skiff, airship |
+| `ship` | ship, ships, shuttle, skiff, airship, boat |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |

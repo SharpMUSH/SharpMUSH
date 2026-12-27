@@ -58,7 +58,7 @@ On a map of rooms: rooms are paved squares joined by roads, with villas, vines a
 | `city` | city, street, town, market |
 | `temple` | temple, shrine, church, oracle |
 | `arena` | arena, theatre, stadium |
-| `harbour` | harbour, port, ship |
+| `harbour` | harbour, port, ship, ships, boat, boats |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
 | `bushes` | bushes, shrubs, scrub, undergrowth, heathland |
 | `desert` | desert, dunes |
@@ -136,6 +136,7 @@ On a map of rooms: rooms are paved squares joined by streets, with brick terrace
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `rail` | rail, railway, tracks, train |
 | `road` | road, path, trail |
 | `track` | road, path, trail |
@@ -207,6 +208,7 @@ On a map of rooms: rooms are open places in the mud joined by trenches, with bar
 | `avenue-bridge` | avenue, boulevard |
 | `steps-up` | stairs-up, upstairs |
 | `steps-down` | stairs-down, downstairs |
+| `boat` | boat, boats, ship, ships |
 
 ## Air Age
 
@@ -220,7 +222,7 @@ For a sky effect: Biplanes, Eagles.
 
 Four places in a square are drawn as one large picture for: `hangar`, `monastery`, `tower`, `dock`, `ship`.
 
-On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them. A `gatehouse` room puts a wall around the town.
+On a map of rooms: rooms are cobbled squares high over farmland, joined by roads and bridges, with chalets, clouds and balloons between them.
 
 | Drawn as | Terrain types |
 |---|---|
@@ -243,7 +245,7 @@ On a map of rooms: rooms are cobbled squares high over farmland, joined by roads
 | `chapel` | chapel, church, shrine |
 | `tower` | tower, spire, monument, landmark |
 | `dock` | harbour, dock, port, pier, station, mast |
-| `ship` | ship, ships, airship, zeppelin |
+| `ship` | ship, ships, airship, zeppelin, boat |
 | `balloon` | balloon, balloons, island, islands, islet |
 | `plane` | plane, planes, biplane, aircraft |
 | `flowers` | flowers, flowerbed, wildflowers, heath |
