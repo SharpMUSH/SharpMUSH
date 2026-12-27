@@ -286,6 +286,9 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 	public MapPicturesDto? PicturesUnder { get; set; }
 	public TaskCompletionSource? PicturesHeld { get; set; }
 
+	/// <summary>Holds the list of tile sets back until it completes, once a test sets it.</summary>
+	public TaskCompletionSource? TileSetsHeld { get; set; }
+
 	/// <summary>The buildings in the harbour's pictures. One whose room the page asks to open is open, and with <c>all</c> every one is.</summary>
 	public IReadOnlyList<MapBuildingDto> Buildings { get; set; } = [];
 
@@ -434,6 +437,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			if (MarkerFails) return new(HttpStatusCode.InternalServerError);
 			if (MarkerHeld is { } held) await held.Task;
 		}
+		if (path == "api/tile-maps" && TileSetsHeld is { } sets) await sets.Task;
 		return path switch
 		{
 			"api/tile-maps/land/overworld/pictures" => Json(new TilePicturesDto("/api/tile-maps/land/overworld/pictures.webp", 64, 32,
@@ -3015,6 +3019,27 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(commands).Contains("@dig NavMapMadeion-well").And.Contains("=ion-well").And.Contains("=greenhouse").And.DoesNotContain("=spaceport");
 
 		static List<string> Chips(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) => [.. cut.FindAll(".map-make-chip").Select(chip => chip.TextContent.Trim())];
+	}
+
+	/// <summary>The buildings and streets of the kind show at once, and what the builder changes after that stays when the tile sets come in.</summary>
+	[Test]
+	public async Task AKindOfTownIsChosenBeforeTheTileSetsAreRead()
+	{
+		_api.TileSetsHeld = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		var cut = await EditWorksAsync();
+		await TabAsync(cut, "Make");
+		var opened = Click(cut, "NavMapLandStart");
+		cut.WaitForAssertion(() => cut.Find("#map-make-body"));
+		var kinds = cut.FindComponents<MudSelect<string>>().Single(select => select.Instance.Label == "NavMapTownKind");
+
+		var chosen = cut.InvokeAsync(() => kinds.Instance.ValueChanged.InvokeAsync("garrison"));
+		cut.WaitForAssertion(() => cut.FindAll(".map-make-chip").First(chip => chip.TextContent.Contains("NavMapMadecastle")));
+		await cut.Find("input[name=make-homes]").ChangeAsync("7");
+		_api.TileSetsHeld.SetResult();
+		await Task.WhenAll(opened, chosen);
+
+		await Assert.That(cut.FindAll(".map-make-chip").Any(chip => chip.TextContent.Contains("NavMapMadecastle"))).IsTrue();
+		await Assert.That(cut.Find("input[name=make-homes]").GetAttribute("value")).IsEqualTo("7");
 	}
 
 	[Test]

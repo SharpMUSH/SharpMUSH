@@ -276,7 +276,15 @@ else
 
     private async Task ChooseAsync(string town)
     {
-        Choose(TownKinds.All.First(kind => kind.Id == town), Layout.Map.Tiles?.At(Level).Set is { } key ? await Shelf.SetAsync(key) : null);
+        var (kind, read) = (TownKinds.All.First(kind => kind.Id == town), Shelf.SetAsync(Layout.Map.Tiles?.At(Level).Set));
+        // The tile set only decides what stands on the square. The other settings don't wait for it.
+        var known = read.IsCompletedSuccessfully;
+        Choose(kind, known ? read.Result : null);
+        await SetAsync(Recipe);
+        if (known) return;
+        var chosen = Recipe;
+        if (await read is not { } set || Recipe != chosen) return;
+        Choose(kind, set);
         await SetAsync(Recipe);
     }
 
