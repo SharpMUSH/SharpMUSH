@@ -948,6 +948,19 @@ public class TileDrawingTests
 		await Assert.That(Slices(set.At(8)).Max(slice => slice.Back)).IsEqualTo(6).Because("tiles are drawn at 16 pixels or more, so the depth stops shrinking there");
 	}
 
+	[Test]
+	public async Task ASheetOfManyLargePicturesStaysWithinTheSizeThatGraphicsCardsCanLoad()
+	{
+		var house = (await WithHouseAsync("chance: 1")).Covers.First();
+		var covers = Enumerable.Range(0, 60).Select(_ => house with { Picture = new TileSet.Art(480, 480, new int[480 * 480]) });
+
+		var sheet = new TileSheet(covers, 32, pixel => pixel);
+
+		await Assert.That(sheet.Cuts.Count).IsEqualTo(60);
+		await Assert.That(sheet.Height).IsLessThanOrEqualTo(4096).Because("at 2048 pixels wide it would be 7200 high");
+		await Assert.That(sheet.Cuts.Max(cut => cut.Left + 480)).IsLessThanOrEqualTo(4096);
+	}
+
 	/// <summary>The solid shape of the only picture in the set that has a depth; null when it is slices.</summary>
 	private static MapSolidCutDto? Solid(TileSet set) => set.Sheet.Cuts.Single(cut => cut.Slices is not null).Solid?.Single();
 

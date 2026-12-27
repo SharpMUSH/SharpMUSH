@@ -24,6 +24,9 @@ public sealed class TileSheet
 	/// <summary>The height in pixels at which the sheet is made twice as wide instead. Every browser can load a picture of this size.</summary>
 	private const int Tallest = 2048;
 
+	/// <summary>The height in pixels at which a sheet that is already <see cref="Tallest"/> wide is made twice as wide once more.</summary>
+	private const int TallestWide = 4096;
+
 	/// <summary>
 	/// The number of slices for each tile of depth; the number of pixels each slice shares with the slice in front, so that no gap shows between them;
 	/// and the number of empty pixels around each slice, so that slices do not run into each other when the sheet is drawn smaller.
@@ -71,6 +74,7 @@ public sealed class TileSheet
 		_width = 256;
 		while (_width < _pieces.Select(piece => piece.Width).DefaultIfEmpty(0).Max()) _width *= 2;
 		while ((_height = Lay(_width)) > Tallest && _width < Tallest) _width *= 2;
+		if (_height > TallestWide && _width == Tallest) _height = Lay(_width *= 2);
 
 		Cuts = [.. cuts.Select((cut, number) => new MapCutDto(whole[number]?.Left ?? 0, whole[number]?.Top ?? 0, cut.Cover.Width, cut.Cover.Height, cut.Cover.Spec.Frames)
 		{
