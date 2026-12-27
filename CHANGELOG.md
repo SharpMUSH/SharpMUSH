@@ -17,6 +17,11 @@ Two version numbers matter:
   Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
   roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
   `help world tile buildings`.
+- Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. This is
+  off unless a tile set asks for it: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
+  have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
+  at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
+  picture. See `help world picture shapes`.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
   map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - A map inside another map is drawn on it as a town, or as the landmark or picture chosen in Edit map. A click on it opens
@@ -296,7 +301,11 @@ Two version numbers matter:
 
 ### Fixed
 
+- A World map drawn with a large painted tile set no longer shows black shapes for houses and trees in the 2.5D and 3D
+  views. The sheet that holds their pictures was too tall for many graphics cards.
 - Switching a World map from Flat to 3D right after opening it no longer shows "An unhandled error has occurred".
+- Trees and buildings stay on a World map in 2.5D and 3D when you come close to one drawn with a very large tile set. They
+  went missing in browsers whose graphics card could not hold the set's largest pictures; such a browser gets smaller ones.
 - On World maps drawn with a tile set, a road several places wide that ends at the edge of the map lies on the land beside it.
   It showed a strip of the set's first ground there, such as beach.
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`

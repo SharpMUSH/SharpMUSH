@@ -11184,13 +11184,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Pola nad ziemią</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>Głębokość działa w widokach 2,5D i 3D. Obraz dostaje przednią ścianę i płaski dach.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Obraz głębi (opcjonalnie)</value>
+    <value>Obraz głębi</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Szara kopia obrazu, gdy kształt ma być inny niż ściana i dach. Czarny to przód, a biały to tył.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12617,6 +12617,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Zachowaj i utwórz kolejne</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Kształt w widoku 3D</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Płaski obraz</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Bryła z płaskim dachem</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Dom ze spadzistym dachem</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Kształt z obrazu głębi</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Zawsze jest zwrócony do widza. Nadaje się do drzew, postaci i znaków.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Podaj wysokość przedniej ściany. Reszta obrazu to dach, który wznosi się do kalenicy pośrodku.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Wysokość przedniej ściany w polach</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Szkoła</value>

@@ -3186,17 +3186,47 @@ public class WorldMapPageTests : TrackingBunitContext
 	{
 		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("balloon", """{"picture":"/api/wiki-assets/abc/balloon.png"}""")] });
 		await cut.Find(".map-items-own button").ClickAsync();
-		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnDepthFileNote").Because("a flat picture needs no depth picture");
+		await Assert.That(cut.Markup).Contains("NavMapItemOwnShapeFlatNote");
+		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnDepth").Because("a flat picture has no depth");
 
+		await ShapeAsync(cut, MapItems.PictureShape.Block);
 		await Field("NavMapItemOwnDepth").InputAsync("0.75");
 		await Field("NavMapItemOwnFloat").InputAsync("1.5");
-		await Assert.That(cut.Markup).Contains("NavMapItemOwnDepthFileNote");
 		await Press(cut, "NavMapItemOwnSave");
 
 		var command = (await CommandsAsync(cut)).Single();
 		await Assert.That(command).Contains("""{"picture":"/api/wiki-assets/abc/balloon.png","name":"balloon","depth":0.75,"float":1.5}""");
 
 		AngleSharp.Dom.IElement Field(string label) => cut.Find($"#{cut.FindAll(".map-items-card label").Single(found => found.TextContent.Trim() == label).GetAttribute("for")}");
+	}
+
+	private static Task ShapeAsync(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, MapItems.PictureShape shape) =>
+		cut.InvokeAsync(() => cut.FindComponent<MudSelect<MapItems.PictureShape>>().Instance.ValueChanged.InvokeAsync(shape));
+
+	[Test]
+	public async Task ABuilderMakesAHouseOfAPictureWithTheHeightOfItsWall()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("cottage", """{"picture":"/api/wiki-assets/abc/cottage.png","float":1}""")] });
+		await cut.Find(".map-items-own button").ClickAsync();
+
+		await ShapeAsync(cut, MapItems.PictureShape.House);
+		await Assert.That(cut.Markup).DoesNotContain("NavMapItemOwnFloat").Because("a house stands on the ground");
+		await cut.Find($"#{cut.FindAll(".map-items-card label").Single(found => found.TextContent.Trim() == "NavMapItemOwnWalls").GetAttribute("for")}").InputAsync("1.25");
+		await Press(cut, "NavMapItemOwnSave");
+
+		await Assert.That((await CommandsAsync(cut)).Single()).Contains("""{"picture":"/api/wiki-assets/abc/cottage.png","name":"cottage","roof":1.25}""");
+	}
+
+	[Test]
+	public async Task AShapeFromADepthPictureNeedsThatPictureBeforeItIsSaved()
+	{
+		var cut = await ItemsAsync(Tiles("land/overworld") with { OwnPictures = [new("cottage", """{"picture":"/api/wiki-assets/abc/cottage.png"}""")] });
+		await cut.Find(".map-items-own button").ClickAsync();
+
+		await ShapeAsync(cut, MapItems.PictureShape.Drawn);
+
+		await Assert.That(cut.Markup).Contains("NavMapItemOwnShapeDrawnNote");
+		await Assert.That(cut.FindAll("button").Single(button => button.TextContent.Trim() == "NavMapItemOwnSave").HasAttribute("disabled")).IsTrue();
 	}
 
 	private static string[] Pictures(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut) =>
@@ -4268,6 +4298,42 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(drawing.Invocations["slant"].Single().Arguments).IsEquivalentTo(new object?[] { true });
 		await Assert.That(drawing.Invocations["tiles"].Single().Arguments).IsEquivalentTo(new object?[] { false });
 		await Assert.That(cut.FindAll(".m3d-buttons [aria-pressed=true]").Select(button => button.TextContent.Trim())).IsEquivalentTo(["2.5D"]);
+	}
+
+	[Test]
+	[Arguments(false, "32", "16")]
+	[Arguments(true, "64", "64")]
+	public async Task PicturesTooLargeForTheBrowserAreReadAtHalfTheSizeFromThenOn(bool ownSet, string above, string aboveNearer)
+	{
+		(_api.Views, _api.ViewAssembly) = ([View], await File.ReadAllBytesAsync(typeof(Map3DView).Assembly.Location));
+		Arrange();
+		_api.WildsTiles = Tiles("land/overworld") with { LevelSets = ownSet ? [new(1, "land/harbour")] : [] };
+		var drawing = Drawing();
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 59));
+		cut.WaitForAssertion(() => cut.Find(".map-place"));
+		await Chip(cut, "3D").ClickAsync();
+		cut.WaitForState(() => drawing.Invocations["pictures"].Count == 2, TimeSpan.FromSeconds(5));
+
+		await CallAsync("Detail", 64);
+		await Assert.That(Sizes()).IsEquivalentTo(["64", "64"]);
+		await CallAsync("TooLarge", 0);
+		await Assert.That(Sizes()).IsEquivalentTo(["32", above]);
+		var asked = _api.PicturesAsked.Count;
+		await CallAsync("TooLarge", 0);
+		await CallAsync("Detail", 128);
+
+		await Assert.That(Sizes()).IsEquivalentTo(["16", aboveNearer]).Because("the browser said it again, and coming nearer does not ask for more than it can hold; another tile set keeps its size");
+		await Assert.That(_api.PicturesAsked.Count).IsEqualTo(asked + 4);
+
+		List<string> Sizes() => [.. _api.PicturesAsked.TakeLast(2).Select(query => System.Web.HttpUtility.ParseQueryString(query)["detail"]!)];
+
+		// The view comes from the plugin's own assembly, so it is called as the browser calls it: by name.
+		Task CallAsync(string name, int value) => cut.InvokeAsync(() =>
+		{
+			var reference = JSInterop.Invocations["open"].Single().Arguments.Single(argument => argument?.GetType().Name.StartsWith("DotNetObjectReference", StringComparison.Ordinal) == true)!;
+			var view = reference.GetType().GetProperty("Value")!.GetValue(reference)!;
+			return (Task)view.GetType().GetMethod(name)!.Invoke(view, [value])!;
+		});
 	}
 
 	[Test]

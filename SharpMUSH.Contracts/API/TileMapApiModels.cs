@@ -255,9 +255,26 @@ public sealed record MapCutDto(int Left, int Top, int Width, int Height, int Fra
 	/// </summary>
 	public MapRoofCutDto? Roof { get; init; }
 
+	/// <summary>How the 3D view makes a solid thing of each variant of a picture that has a depth; null for a variant that has slices instead, and for a picture without any.</summary>
+	public IReadOnlyList<MapSolidCutDto?>? Solid { get; init; }
+
 	/// <summary>Whether it joins the pictures on the places beside it, as a town's wall does. It then does not turn to face the reader.</summary>
 	public bool Joins { get; init; }
 }
+
+/// <summary>How the 3D view makes a solid thing of a picture that has a depth. The numbers are pixels.</summary>
+/// <param name="Surfaces">
+/// The flat surfaces that the picture shows: six numbers for each. They are its first column and how many columns it has, its lowest row, counted from the bottom of
+/// the picture, and the row after its last, and its distance behind the front at those two rows. How high a row is above the ground is its number less that distance.
+/// </param>
+/// <param name="Ends">
+/// The back of each group of columns that touch: four numbers for each. They are its first column and how many it has, how far behind the front it ends, and 1 when that is
+/// the ridge of a roof, behind which it is as it is in front, or 0 for a straight wall.
+/// </param>
+/// <param name="Side">Where the picture of its two ends is on the sheet, with its front on the left: left, top and width.</param>
+/// <param name="Rear">Where the picture of its back is on the sheet, in the columns of the front: left, top and width.</param>
+/// <param name="Tall">How high those two are.</param>
+public sealed record MapSolidCutDto(IReadOnlyList<int> Surfaces, IReadOnlyList<int> Ends, IReadOnlyList<int> Side, IReadOnlyList<int> Rear, int Tall);
 
 /// <summary>How the 3D view makes a solid building of a picture: one with a roof, or one of the pieces that the buildings of rooms are put together from. The numbers are pixels of the picture.</summary>
 /// <param name="Eaves">How high above the ground the roof begins. What is lower is the front wall.</param>

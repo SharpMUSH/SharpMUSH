@@ -7,7 +7,8 @@
 
 import { colourOf } from './colours.js';
 import { HEX, SIDES, STEP, byPlace, clamp, covered, dot, framed, fullGap, ghost, headroom, leaves, levelHeight, mix, nearest, past, placeAt, placeCentre, relief, seen, sideAngle, smooth, solid, uncovered } from './geometry.js';
-import { BEAM, BEAM_INK, CLIFF, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
+import { block } from './block.js';
+import { BEAM, BEAM_INK, BLOCK, CLIFF, DECAL, DECAL_INK, GLASS, GLOW, GROUND, MARK, MARK_INK, OUTLINE, PICTURE, PICTURE_INK, PLAIN, PRISM, PRISM_INK, RAISED, SHADOW, SPRITE, STANDING, STRIPED, UNDER, WALL_SIDE, WALL_TOP, cliffInk, groundInk, spriteInk } from './shaders.js';
 import { BOX, instances, lid, outline, paintSome, prism, program, rounded, roundness, shape, surface, tube } from './shapes.js';
 import { groundAt, pieces, sideParts, slopesOver } from './slopes.js';
 
@@ -226,6 +227,12 @@ class Map3D {
 		const rock = await cliffs;
 		const onto = target(), dyer = onto && this.dyer(given.smooth);
 		if (!dyer) return;
+		// What stands on the ground is one picture, and a set with much of it makes one too large for this browser: the level keeps what it has.
+		if (standing && Math.max(standing.width, standing.height) > this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE)) {
+			for (const one of [standing, sky, rock, ...sheets.map(sheet => sheet.bitmap)]) one?.close();
+			void this.dotnet.invokeMethodAsync('TooLarge', level);
+			return true;
+		}
 		const lost = sheets.some(one => !one.bitmap) || (given.standing && !standing) || (given.cliffs && !rock);
 		const frames = sheet => sheet.width / side * (sheet.height / side);
 		const made = {
@@ -241,6 +248,7 @@ class Map3D {
 			standing: standing ? { sheet: dyer.sheet(standing), cloths: null } : null,
 			things: standing ? this.standing(given) : [],
 			solid: standing ? this.solid(given, over) : [],
+			blocks: standing ? this.blocks(given) : [],
 			walls: this.walls(given),
 			rock: rock ? { sheet: dyer.sheet(rock), cloth: null, cuts: given.cliffs.cuts, types: given.cliffs.types } : null,
 			air: sky ? { sheet: dyer.sheet(sky), cloth: null } : null,
@@ -327,7 +335,7 @@ class Map3D {
 		};
 		for (let i = 0; i < things.length; i += 5) {
 			const cut = cuts[things[i]];
-			if (cut.roof) continue;
+			if (cut.roof || cut.solid?.[things[i + 1]]) continue;
 			// A door or a window is a pixel in front of the side of its wall. How far south it is on the flat map is how low it is on that side.
 			const [east, south] = [things[i + 2], things[i + 3]], wallLine = things[i + 4] < 0 ? nearest(east, south) : null, line = wallLine === null ? south : wallLine + 1;
 			const foot = [(x + east * across) / UNIT, heights?.[i / 5] ?? 0, (y + line * down) / UNIT, (things[i + 4] >> 2 & 7) + 8 * (things[i + 4] & 3)], lying = Math.max(0, things[i + 4] >> 5) / cut.height;
@@ -373,6 +381,19 @@ class Map3D {
 				part.w * across / UNIT, part.h * down / UNIT, part.frames, part.each, part.left, part.top, part.width, part.height,
 				...(part.cut ?? [0, 0]).map(high => high * down / UNIT), part.tilt * down / UNIT, 0, ...part.lamps]),
 		})).filter(({ parts }) => parts.length > 0);
+	}
+
+	/** The solid things of a level: each picture's shape once, with the numbers the shader reads for every place it stands at. */
+	blocks({ standing: { cuts, things, heights }, x, y, across, down }) {
+		const made = new Map();
+		for (let i = 0; i < things.length; i += 5) {
+			const [number, variant, east, south, light] = things.slice(i, i + 5), cut = cuts[number], solid = cut.solid?.[variant];
+			if (!solid) continue;
+			const key = `${number},${variant}`;
+			if (!made.has(key)) made.set(key, { shape: null, made: null, relieved: null, moves: cut.frames > 1, corners: () => block(solid, { ...cut, left: cut.left + variant * cut.width }), at: [] });
+			made.get(key).at.push([(x + east * across) / UNIT, heights?.[i / 5] ?? 0, (y + south * down) / UNIT, (light >> 2 & 7) + 8 * (light & 3), across / UNIT, down / UNIT, cut.frames, 0, 0, 0, 0, 0]);
+		}
+		return [...made.values()];
 	}
 
 	async bitmap(address) {
@@ -441,6 +462,7 @@ class Map3D {
 			this.programs.ground ??= program(gl, GROUND, groundInk(AIR + EFFECTS));
 			this.programs.top ??= program(gl, WALL_TOP, groundInk(AIR + EFFECTS));
 			this.programs.wall ??= program(gl, WALL_SIDE, spriteInk(AIR + EFFECTS));
+			this.programs.block ??= program(gl, BLOCK, spriteInk(AIR + EFFECTS));
 			this.programs.raised ??= program(gl, RAISED, groundInk(AIR + EFFECTS, true));
 			this.programs.cliff ??= program(gl, CLIFF, cliffInk(AIR + EFFECTS));
 			this.programs.sprite ??= program(gl, SPRITE, spriteInk(AIR + EFFECTS));
@@ -463,6 +485,7 @@ class Map3D {
 		drop(tiles.walls?.painted);
 		for (const one of [tiles.standing?.sheet, ...tiles.standing?.cloths ?? [], tiles.air?.sheet, tiles.air?.cloth, tiles.rock?.sheet, tiles.rock?.cloth]) if (one) dyer.free(one);
 		for (const { made } of tiles.solid) if (made) (this.gl.deleteVertexArray(made.array), this.gl.deleteBuffer(made.buffer));
+		for (const { made, shape: corners } of tiles.blocks) if (made) (drop(made), gl.deleteBuffer(corners.buffer), gl.deleteVertexArray(corners.bare));
 		tiles.field?.free();
 		tiles.falling?.free();
 	}
@@ -1512,7 +1535,7 @@ class Map3D {
 				dyer.dye(tiles.rock.cloth, tiles.rock.sheet, { fade });
 			}
 			const { standing } = tiles;
-			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1) || tiles.solid.some(side => side.moves);
+			if (standing) moves ||= tiles.standingMoves ??= tiles.things.some(thing => thing[6] > 1) || [...tiles.solid, ...tiles.blocks].some(({ moves }) => moves);
 			if (moves) next = Math.min(next, shade.smoothed ? tools.MELT_MS / 6 : tools.FRAME_MS);
 			if (!standing || standing.stamp === colours) continue;
 			standing.stamp = colours;
@@ -1689,6 +1712,12 @@ class Map3D {
 			if (side.relieved !== level.relieved) side.made = instances(gl, this.shapes.flat, side.parts.flatMap(([x, up, ...rest], i) => [x, up + this.standsAt(level, ...side.feet[i]), ...rest]), side.made, 8);
 			side.relieved = level.relieved;
 			this.sprites(level, m, alpha, tiles.standing.cloths, side.made, side);
+		}
+		for (const one of tiles.blocks) {
+			one.shape ??= shape(gl, new Float32Array(one.corners()));
+			if (one.relieved !== level.relieved) one.made = instances(gl, one.shape, one.at.flatMap(([x, height, z, ...rest]) => [x, this.standsAt(level, height, x, z), z, ...rest]), one.made);
+			one.relieved = level.relieved;
+			this.sprites(level, m, alpha, tiles.standing.cloths, one.made, null, 'block');
 		}
 		if (level.sorted === null || Math.abs(level.sorted - yaw) > 0.02) {
 			level.sorted = yaw;

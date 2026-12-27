@@ -148,6 +148,22 @@
     private bool _open;
     private OwnPicture? _edited;
 
+    /// <summary>What the 2.5D and 3D views make of a picture.</summary>
+    public enum PictureShape
+    {
+        /// <summary>A flat picture that always faces the viewer.</summary>
+        Flat,
+
+        /// <summary>A front wall and a flat roof.</summary>
+        Block,
+
+        /// <summary>A front wall and a roof that slopes up to a ridge.</summary>
+        House,
+
+        /// <summary>The shape that a depth picture gives.</summary>
+        Drawn,
+    }
+
     /// <summary>A picture of the map's own as its form has it.</summary>
     private sealed class OwnPicture
     {
@@ -156,6 +172,9 @@
         public OwnPicture(string id, MapPictureSpec spec)
         {
             (Id, Name, Address, Tiles, Frames, Depth, DepthAddress, Float) = (id, spec.Name ?? id, spec.Asset, spec.Tiles, spec.Frames, spec.Depth, spec.DepthAsset ?? "", spec.Float);
+            Walls = spec.Roof > 0 ? spec.Roof : 1;
+            Shape = spec.Roof > 0 ? PictureShape.House : spec.DepthAsset is not null ? PictureShape.Drawn : spec.Depth > 0 ? PictureShape.Block : PictureShape.Flat;
+            if (Depth == 0) Depth = 1;
             (Category, Tags) = (spec.Category ?? "", string.Join(", ", spec.Tags));
         }
 
@@ -165,8 +184,15 @@
         public string Address { get; set; } = "";
         public double Tiles { get; set; } = 1;
         public int Frames { get; } = 1;
-        public double Depth { get; set; }
+
+        /// <summary>What the 3D view makes of it; the numbers of the other shapes are kept while the form is open.</summary>
+        public PictureShape Shape { get; set; }
+        public double Depth { get; set; } = 1;
+        public double Walls { get; set; } = 1;
         public string DepthAddress { get; set; } = "";
+
+        /// <summary>Whether it still needs its depth picture.</summary>
+        public bool Unfinished => Shape is PictureShape.Drawn && DepthAddress.Trim().Length == 0;
         public double Float { get; set; }
 
         /// <summary>One of <see cref="TileCategories.Named"/>; empty for none.</summary>
@@ -180,8 +206,10 @@
 
         public bool BadTags => TagList is var tags && (tags.Count > TileCategories.MostTags || !tags.All(TileCategories.IsTag));
 
-        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames, Depth, DepthAddress.Trim() is { Length: > 0 } depth ? depth : null, Float)
+        public Result<MapPictureSpec> Spec => MapPictureSpec.Read(new MapPictureSpec(Address.Trim(), Tiles, Name, Frames,
+            Shape is PictureShape.Block or PictureShape.Drawn ? Depth : 0, Shape is PictureShape.Drawn ? DepthAddress.Trim() : null, Shape is PictureShape.House ? 0 : Float)
         {
+            Roof = Shape is PictureShape.House ? Walls : 0,
             Category = Category.Length > 0 ? Category : null,
             Tags = TagList,
         }.Write());
@@ -272,15 +300,31 @@
                               Error="@picture.BadTags" ErrorText="@Loc["NavMapItemOwnTagsBad", TileCategories.MostTags, TileCategories.TagLength]" Variant="Variant.Outlined" Immediate="true" />
             </div>
             <div class="map-items-row">
-                <MudNumericField T="double" @bind-Value="picture.Depth" Label="@Loc["NavMapItemOwnDepth"]" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                 Min="0" Max="MapPictureSpec.MostDepth" Step="0.25" Immediate="true" />
+                <MudSelect T="PictureShape" @bind-Value="picture.Shape" Label="@Loc["NavMapItemOwnShape"]" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    @foreach (var shape in Enum.GetValues<PictureShape>())
+                    {
+                        <MudSelectItem T="PictureShape" Value="shape">@Loc[$"NavMapItemOwnShape{shape}"]</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (picture.Shape is PictureShape.House)
+                {
+                    <MudNumericField T="double" @bind-Value="picture.Walls" Label="@Loc["NavMapItemOwnWalls"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Min="0.25" Max="MapPictureSpec.MostRoof" Step="0.25" Immediate="true" />
+                }
+                else if (picture.Shape is not PictureShape.Flat)
+                {
+                    <MudNumericField T="double" @bind-Value="picture.Depth" Label="@Loc["NavMapItemOwnDepth"]" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Min="0.25" Max="MapPictureSpec.MostDepth" Step="0.25" Immediate="true" />
+                }
+            </div>
+            <p class="map-items-note">@Loc[$"NavMapItemOwnShape{picture.Shape}Note"]</p>
+            @if (picture.Shape is not PictureShape.House)
+            {
                 <MudNumericField T="double" @bind-Value="picture.Float" Label="@Loc["NavMapItemOwnFloat"]" Variant="Variant.Outlined" Margin="Margin.Dense"
                                  Min="0" Max="MapPictureSpec.MostFloat" Step="0.25" Immediate="true" />
-            </div>
-            <p class="map-items-note">@Loc["NavMapItemOwnDepthNote"]</p>
-            @if (picture.Depth > 0)
+            }
+            @if (picture.Shape is PictureShape.Drawn)
             {
-                <p class="map-items-note"><strong>@Loc["NavMapItemOwnDepthFile"]</strong><br />@Loc["NavMapItemOwnDepthFileNote"]</p>
                 <ImageUrlField Label="@Loc["NavMapItemOwnDepthFile"]" Value="@picture.DepthAddress" ValueChanged="address => picture.DepthAddress = address" Accept=".png,.gif,.webp" Placeholder="/api/wiki-assets/…" />
             }
             @if (picture.Address.Length > 0 && !picture.BadTags && picture.Spec is Error<string>)
@@ -289,7 +333,7 @@
             }
             <div class="map-items-row">
                 <MudButton Variant="Variant.Outlined" OnClick="() => Edit(null)">@Loc["NavMapCancel"]</MudButton>
-                <MudButton Variant="Variant.Outlined" Disabled="@(picture.Spec is not MapPictureSpec || Id(picture) is null)" OnClick="() => SaveAsync(picture)">@Loc["NavMapItemOwnSave"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Disabled="@(picture.Unfinished || picture.Spec is not MapPictureSpec || Id(picture) is null)" OnClick="() => SaveAsync(picture)">@Loc["NavMapItemOwnSave"]</MudButton>
             </div>
         </div>
     };
@@ -315,7 +359,7 @@
     /// <summary>The map gets the picture, which is then the one to put down.</summary>
     private async Task SaveAsync(OwnPicture picture)
     {
-        if (picture.Spec is not MapPictureSpec spec || Id(picture) is not { } id) return;
+        if (picture.Unfinished || picture.Spec is not MapPictureSpec spec || Id(picture) is not { } id) return;
         Plan.SetOwnPicture(id, spec);
         _edited = null;
         if (picture.Id is null) await TakeAsync($"{TilePictureName.Own}/{id}");

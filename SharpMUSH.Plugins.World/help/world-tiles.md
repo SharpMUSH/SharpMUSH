@@ -31,6 +31,7 @@
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
     {"id": "items", "heading": "Items", "lookup": "world tile items", "aliases": ["world items", "world landmarks"]},
     {"id": "own-pictures", "heading": "Your own pictures", "lookup": "world own pictures", "aliases": ["map`pictures"]},
+    {"id": "picture-shapes", "heading": "Shapes of your own pictures", "lookup": "world picture shapes"},
     {"id": "palettes", "heading": "Palettes", "lookup": "world palettes", "aliases": ["map`palette"]},
     {"id": "own-palettes", "heading": "Your own palettes", "lookup": "world own palettes"},
     {"id": "colours", "heading": "Single colours", "lookup": "world palette colours"},
@@ -69,9 +70,9 @@ Output: ``Wilds/MAP`TILES - Set.``
 - [world towns], [world town kinds]: towns
 - [world tile inner maps], [world tile sets]: maps in maps, sets
 - [world tiles streets], [world tiles bends], [world tiles sizes]: streets
-- [world tiles stairs], [world tiles floors]: stairs and floors
+- [world tiles stairs], [world tiles floors], [world tiles levels]: floors
 - [world tile walls], [world tile gatehouse], [world tile items]: walls, a castle
-- [world own pictures], [world tiles levels]: your own, and a set per level
+- [world own pictures], [world picture shapes]: your own
 - [world palettes], [world own palettes], [world light]: colours
 - [world tiles 3d], [world tile effects], [world tile light]: views
 - [world fog], [world weather], [world sky]: the air
@@ -568,8 +569,7 @@ In the portal, upload one under Items. Each is a JSON object in `` MAP`PICTURES`
 - `category`: `ground`, `water`, `roads`, `plants`, `rocks`, `homes`, `buildings`, `monuments`, `furniture`, `vehicles`, `objects` or `space`
 - `tags`: a list of up to 12 words to find it by, each at most 24 letters, digits and hyphens
 - `frames`: 2 or 4 when the file has that many pictures under each other, shown in turn
-- `depth`: how many tiles deep it is in the 2.5D and 3D views, 0 to 3. At 0, the default, it is flat; otherwise it has a front wall and a flat roof
-- `depth_picture`: a grey copy of the picture in the media library, for a shape other than a wall and a roof. Black is at the front, and white is `depth` tiles back, or 1 when `depth` is left out
+- `depth`, `depth_picture` or `roof`: its shape in the 2.5D and 3D views; see [world picture shapes]
 - `float`: how many tiles above the ground it is, 0 to 4
 
 ```sharp
@@ -584,6 +584,26 @@ Set the data of 6,4,0.
 ```
 
 Use a PNG, GIF or WebP with a see-through background. A map can have 100.
+
+## Shapes of your own pictures
+
+The 2.5D and 3D views can make a solid thing of a flat picture. In the portal, choose its shape when you upload it. In the JSON object, write one of:
+
+- nothing: a flat picture that always faces the viewer, for trees, people and signs
+- `depth`: a block with a front wall and a flat roof, this many tiles deep, up to 3
+- `roof`: a house whose front wall is this many tiles high, up to 6. The rest of the picture is a roof that slopes up to a ridge. A house has no `float`
+- `depth_picture`: any other shape, from a grey copy of the picture in the media library. Black is at the front, and white is `depth` tiles back, or 1 when `depth` is left out
+
+```sharp
+> &MAP`PICTURES`COTTAGE Isle={"picture":"/api/wiki-assets/<id>/cottage.png","tiles":1.5,"roof":1}
+```
+
+Output:
+```
+Isle/MAP`PICTURES`COTTAGE - Set.
+```
+
+The flat map and `mapimage()` show the picture as it is.
 
 ## Palettes
 
@@ -901,6 +921,8 @@ The World map's 3D view draws the same tile pictures. High ground is raised, wit
 
 - Tile pictures: turns the pictures on and off.
 - 2.5D: looks from the south at a fixed slant, as console role-playing games do. Dragging moves the map, and higher levels are hidden.
+
+In a tile set with solid buildings, turn the 3D map and you see their sides and backs. In the other sets, buildings turn with you, as trees, people and signs always do.
 
 There is nothing to set on the map. The buttons are each viewer's own.
 

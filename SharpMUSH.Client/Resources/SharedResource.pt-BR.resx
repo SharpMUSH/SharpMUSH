@@ -11184,13 +11184,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Quadros acima do chão</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>A profundidade é para as visões 2,5D e 3D. A imagem recebe uma parede frontal e um telhado plano.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Imagem de profundidade (opcional)</value>
+    <value>Imagem de profundidade</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Uma cópia cinza da imagem, para uma forma que não seja parede e telhado. Preto é a frente e branco é o fundo.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12617,6 +12617,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Manter e criar mais</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Forma na visão 3D</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Imagem plana</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Bloco com telhado plano</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Casa com telhado inclinado</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Forma de uma imagem de profundidade</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Sempre fica de frente para quem vê. Serve para árvores, pessoas e placas.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Informe a altura da parede frontal. O resto da imagem é o telhado, que sobe até uma cumeeira no meio.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Altura da parede frontal em quadros</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>Escola</value>

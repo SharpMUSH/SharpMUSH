@@ -11184,13 +11184,13 @@
   <data name="NavMapItemOwnFloat" xml:space="preserve">
     <value>Tegels boven de grond</value>
   </data>
-  <data name="NavMapItemOwnDepthNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeBlockNote" xml:space="preserve">
     <value>De diepte is voor de 2,5D- en 3D-weergave. De afbeelding krijgt een voorgevel en een plat dak.</value>
   </data>
   <data name="NavMapItemOwnDepthFile" xml:space="preserve">
-    <value>Diepteafbeelding (optioneel)</value>
+    <value>Diepteafbeelding</value>
   </data>
-  <data name="NavMapItemOwnDepthFileNote" xml:space="preserve">
+  <data name="NavMapItemOwnShapeDrawnNote" xml:space="preserve">
     <value>Een grijze kopie van de afbeelding, voor een andere vorm dan een muur en een dak. Zwart is de voorkant en wit de achterkant.</value>
   </data>
   <data name="NavMapItemOwnLibrary" xml:space="preserve">
@@ -12617,6 +12617,30 @@
   </data>
   <data name="NavMapMakeNext" xml:space="preserve">
     <value>Behouden en nog een maken</value>
+  </data>
+  <data name="NavMapItemOwnShape" xml:space="preserve">
+    <value>Vorm in de 3D-weergave</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlat" xml:space="preserve">
+    <value>Platte afbeelding</value>
+  </data>
+  <data name="NavMapItemOwnShapeBlock" xml:space="preserve">
+    <value>Blok met een plat dak</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouse" xml:space="preserve">
+    <value>Huis met een schuin dak</value>
+  </data>
+  <data name="NavMapItemOwnShapeDrawn" xml:space="preserve">
+    <value>Vorm uit een diepteafbeelding</value>
+  </data>
+  <data name="NavMapItemOwnShapeFlatNote" xml:space="preserve">
+    <value>Deze is altijd naar de kijker gericht. Geschikt voor bomen, personen en borden.</value>
+  </data>
+  <data name="NavMapItemOwnShapeHouseNote" xml:space="preserve">
+    <value>Geef de hoogte van de voorgevel op. De rest van de afbeelding is het dak, dat oploopt naar een nok in het midden.</value>
+  </data>
+  <data name="NavMapItemOwnWalls" xml:space="preserve">
+    <value>Hoogte van de voorgevel in tegels</value>
   </data>
   <data name="NavMapMadeschool" xml:space="preserve">
     <value>School</value>

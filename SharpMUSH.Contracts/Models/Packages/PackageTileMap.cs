@@ -530,6 +530,12 @@ public sealed record TileCoverSpec(string File)
 	public string? DepthFile { get; init; }
 
 	/// <summary>
+	/// Whether the 3D view makes a solid shape of a picture that has a depth (<c>solid: true</c>, format 1.34; the set's own <c>solid:</c> when it has none). False,
+	/// the default, for a picture that always faces the player.
+	/// </summary>
+	public bool Solid { get; init; }
+
+	/// <summary>
 	/// For a picture of a building seen from the south, how high its front wall is, in tiles (<c>roof:</c>, format 1.34). The rest of the picture is its roof, with
 	/// a ridge along the middle, and what is above the roof is a chimney. The 3D view makes a solid building of it. 0 for any other picture.
 	/// </summary>
