@@ -122,6 +122,19 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task OldPavingLeavesNoHolesWhereTheMapEnds()
+	{
+		const int side = 192;
+		static string? Ending(int x, int y) => y < -6 ? null : x % 4 < 2 ? "mountain" : "grass";
+		var worn = await TileMapFixture.CompiledAsync(TileMapFixture.StraightSet(true));
+
+		var picture = Draw(worn, MapSpaces.Square, 0, 0, side, side, 7, Ending);
+
+		var rows = Enumerable.Range(0, side).Select(y => Enumerable.Range(0, side).Count(x => At(picture, side, side, 0, x, y).Number > 0)).ToList();
+		await Assert.That(rows.Distinct()).IsEquivalentTo([side, 0]).Because("the last row of places ends in a straight line");
+	}
+
+	[Test]
 	[Arguments(MapSpaces.Square)]
 	[Arguments(MapSpaces.Hex)]
 	[Arguments(MapSpaces.PointyHex)]
@@ -1118,6 +1131,21 @@ public class TileDrawingTests
 		await Assert.That(slices.Select(slice => slice.Back).ToArray()).IsEquivalentTo([0, 9]);
 		await Assert.That(slices.Select(slice => slice.Width).Distinct().Count()).IsEqualTo(1);
 		await Assert.That(slices[1].From - slices[0].From).IsEqualTo(7);
+	}
+
+	[Test]
+	[Arguments(5, 8)]
+	[Arguments(0, 13)]
+	public async Task TheSidesUnderAWideTopAreAsDeepAsWhatHoldsItUp(int first, int last)
+	{
+		// Four rows of flat roof, one pixel further back each, over two rows of its front and eight of a stem or a wall in the middle of its depth.
+		bool Filled(int x, int y) => y < 6 || (x >= first && x <= last);
+		var set = await WithHouseAsync("depth: t/house-depth.png",
+			TileMapFixture.Png(14, 14, (_, y) => (uint)(y < 4 ? 2 * (3 - y) : first == 0 || y < 6 ? 0 : 3) * 0x010101), TileMapFixture.Png(14, 14, (x, y) => Filled(x, y) ? TileMapFixture.House : null));
+
+		var back = Slices(set).MaxBy(slice => slice.Back)!;
+
+		await Assert.That(back.Height > 6 + 2 * Around).IsEqualTo(first == 0).Because("a wall under the whole roof goes down to the ground at the back, and a stem is not that deep");
 	}
 
 	[Test]

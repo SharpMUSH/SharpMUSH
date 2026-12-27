@@ -249,7 +249,8 @@ public class WebSocketClientLivenessTests
 		await Assert.That(await h.AdvanceUntilAsync(() => h.Sockets.Made.Length == 2 && h.Client.IsConnected, TimeSpan.FromSeconds(1)))
 			.IsTrue().Because("an unanswered ping drops the socket and a reconnect follows");
 
-		await Assert.That(h.Socket(0).State).IsEqualTo(WebSocketState.Aborted);
+		await Assert.That(await Eventually.TrueAsync(() => h.Socket(0).State == WebSocketState.Aborted)).IsTrue()
+			.Because("the reconnect can be done before the old socket is aborted");
 		await Assert.That(h.Socket(1).Sent.First()).Contains("\"type\":\"resume\"").Because("the session is resumed, not logged into again");
 		await Assert.That(reattached).IsEqualTo(1);
 		await Assert.That(h.Phases.ToArray()).Contains(ConnectionPhase.Reconnecting);
