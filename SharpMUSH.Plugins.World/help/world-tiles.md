@@ -15,6 +15,7 @@
     {"id": "streets", "heading": "Streets and paths", "lookup": "world tiles streets", "aliases": ["world tile streets", "alley", "avenue"]},
     {"id": "bends", "heading": "Bends in streets and paths", "lookup": "world tiles bends", "aliases": ["map`streets", "bending streets"]},
     {"id": "sizes", "heading": "Distance and size of rooms", "lookup": "world tiles sizes", "aliases": ["map`spacing", "room sizes"]},
+    {"id": "towns", "heading": "Making towns and buildings", "lookup": "world towns", "aliases": ["world buildings", "make a town"]},
     {"id": "stairs", "heading": "Stairs", "lookup": "world tiles stairs", "aliases": ["world stairs"]},
     {"id": "floors", "heading": "Floors", "lookup": "world tiles floors", "aliases": ["world floors"]},
     {"id": "levels", "heading": "A tile set for one level", "lookup": "world tiles levels", "aliases": ["level tile set"]},
@@ -56,7 +57,7 @@ In the portal, choose a set in Edit map, on the Map tab. You see it at once.
 - [world tile list]: the sets that come with the map
 - [world tiles example], [world tile bridges]: an island, and roads
 - [world tile types], [world standard types]: which picture a type gets
-- [world tiles rooms], [world tiles streets]: towns and paths
+- [world tiles rooms], [world tiles streets], [world towns]: towns
 - [world tiles bends], [world tiles sizes]: shape and distance
 - [world tiles stairs], [world tiles floors]: stairs and floors
 - [world tile items], [world own pictures]: a castle, a wreck
@@ -256,6 +257,21 @@ Bellhaven/MAP`SPACING - Set.
 Closet/MAP`SIZE`W - Set.
 Closet/MAP`SIZE`H - Set.
 ```
+
+## Making towns and buildings
+
+Edit map makes the rooms and exits of a whole town, or of the inside of one building. It works on compass and coordinates maps, with or without a tile set. In the portal, open the map, pick Edit map, then the Make tab:
+
+1. Pick Choose the area and settings, and choose Town or Building.
+2. Pick Draw the area on the map and drag over it, or type its position and size.
+3. For a town, choose the shape of its streets, their names, its special buildings, and how many shops and homes it has. For a building, choose its type and its floors, and whether it has a cellar.
+4. Pick Make the town or Make the building. The rooms show on the map. When you change the area or a setting, they are made again.
+5. Pick Review and apply. The rooms are dug when you apply.
+
+- One of a town's streets goes on from a street beside the area, and a building's front door opens on one. Rooms that are in the area already stay.
+- Every room gets a name, a terrain and a landmark, see [world standard types]. You can change them afterwards like those of any room.
+- Another seed gives other streets and buildings with the same settings.
+- An area can have up to 256 cells, and at most 32 in one direction. A town needs at least 3 cells each way. For a building, the cells of the area times its floors can be at most 200, and a cellar counts as a floor.
 
 ## Stairs
 

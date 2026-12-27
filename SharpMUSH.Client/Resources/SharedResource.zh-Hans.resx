@@ -12384,4 +12384,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>已剪切地点：{0}。副本不包含位于这些地点上的房间、上锁的门的钥匙，以及只能由软代码设置的内容。</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>生成</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>生成城镇或建筑</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>挖出一座有街道、商店和住宅的城镇的房间，或一栋建筑内部的房间。新房间会与区域旁边的房间相连。只有应用计划后，地图才会改变。</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>{0} 个格子</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>该区域有 {0} 个格子。最多可有 {1} 个格子，且一个方向上最多 {2} 个。请选择较小的区域。</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>城镇在每个方向上至少需要 {0} 个格子。请选择较大的区域。</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>在此区域上建 {0} 层的建筑可能有 {1} 个房间。一次最多可生成 {2} 个房间。请减少楼层或选择较小的区域。</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>城镇</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>建筑</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>街道</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>十字路口</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>整齐街区</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>蜿蜒</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>环形街道</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>街道名称</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>用逗号分隔。主街使用第一个名称。</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>大街, 市场街, 教堂巷, 磨坊巷, 桥街, 水井巷, 皮匠巷, 花园巷</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>特殊建筑，每种一座</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>商店</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>住宅</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>建筑类型</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>楼层</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>带地窖</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>相同的种子和设置总是生成相同的房间。</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>生成城镇</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>生成建筑</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>计划中：{0} 个房间和 {1} 个出口。更改区域或设置后会重新生成。</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>地图上的其他房间没有通往它们的出口，因为该区域旁边没有您可以更改的房间。</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>未生成任何内容：起始处已有房间。请选择其他区域。</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>市集广场</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>街道</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>入口</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>走廊</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>楼梯</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>房间</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>市政厅</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>大厅</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>客栈</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>神庙</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>铁匠铺</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>图书馆</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>马厩</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>兵营</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>塔楼</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>城堡</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>港口</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>商店</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>房屋</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>厨房</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>卧室</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>浴室</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>地窖</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>牢房</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>监狱</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>其他建筑</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>在地图上绘制区域</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>在地图上拖过该区域。</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>保留并再生成一个</value>
+  </data>
 </root>

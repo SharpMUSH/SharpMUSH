@@ -12384,4 +12384,178 @@
   <data name="NavMapCutPartial" xml:space="preserve">
     <value>Вырезано мест: {0}. В копию не входят комнаты на этих местах, ключи запертых дверей и то, что задаёт только софткод.</value>
   </data>
+  <data name="NavMapTabMake" xml:space="preserve">
+    <value>Создание</value>
+  </data>
+  <data name="NavMapMakeTitle" xml:space="preserve">
+    <value>Создать город или здание</value>
+  </data>
+  <data name="NavMapMakeNote" xml:space="preserve">
+    <value>Роет комнаты города с улицами, лавками и домами или комнаты одного здания. Новые комнаты соединяются с комнатами рядом с областью. Карта изменится, только когда вы примените план.</value>
+  </data>
+  <data name="NavMapMakeCells" xml:space="preserve">
+    <value>Клеток: {0}</value>
+  </data>
+  <data name="NavMapMakeTooLarge" xml:space="preserve">
+    <value>В области {0} клеток. В ней может быть не более {1} клеток и не более {2} в одном направлении. Выберите область поменьше.</value>
+  </data>
+  <data name="NavMapMakeTooSmall" xml:space="preserve">
+    <value>Городу нужно не менее {0} клеток в каждом направлении. Выберите область побольше.</value>
+  </data>
+  <data name="NavMapMakeTooMany" xml:space="preserve">
+    <value>В здании на этой области с числом этажей {0} может быть {1} комнат. За раз можно создать не более {2} комнат. Выберите меньше этажей или область поменьше.</value>
+  </data>
+  <data name="NavMapMakeKindtown" xml:space="preserve">
+    <value>Город</value>
+  </data>
+  <data name="NavMapMakeKindbuilding" xml:space="preserve">
+    <value>Здание</value>
+  </data>
+  <data name="NavMapMakeShape" xml:space="preserve">
+    <value>Улицы</value>
+  </data>
+  <data name="NavMapMakeShapecrossroads" xml:space="preserve">
+    <value>Перекрёсток</value>
+  </data>
+  <data name="NavMapMakeShapegrid" xml:space="preserve">
+    <value>Ровные кварталы</value>
+  </data>
+  <data name="NavMapMakeShapewinding" xml:space="preserve">
+    <value>Извилистые</value>
+  </data>
+  <data name="NavMapMakeShapering" xml:space="preserve">
+    <value>Кольцевая улица</value>
+  </data>
+  <data name="NavMapMakeStreets" xml:space="preserve">
+    <value>Названия улиц</value>
+  </data>
+  <data name="NavMapMakeStreetsHelp" xml:space="preserve">
+    <value>Через запятую. Главная улица получает первое название.</value>
+  </data>
+  <data name="NavMapMakeStreetsList" xml:space="preserve">
+    <value>Главная улица, Рыночная улица, Церковный переулок, Мельничный переулок, Мостовая улица, Колодезный переулок, Кожевенный переулок, Садовый переулок</value>
+  </data>
+  <data name="NavMapMakeSpecial" xml:space="preserve">
+    <value>Особые здания, по одному</value>
+  </data>
+  <data name="NavMapMakeShops" xml:space="preserve">
+    <value>Лавки</value>
+  </data>
+  <data name="NavMapMakeHomes" xml:space="preserve">
+    <value>Дома</value>
+  </data>
+  <data name="NavMapMakeBuilding" xml:space="preserve">
+    <value>Вид здания</value>
+  </data>
+  <data name="NavMapMakeFloors" xml:space="preserve">
+    <value>Этажи</value>
+  </data>
+  <data name="NavMapMakeCellar" xml:space="preserve">
+    <value>С подвалом</value>
+  </data>
+  <data name="NavMapMakeSeedNote" xml:space="preserve">
+    <value>Одно и то же число с теми же настройками всегда создаёт одни и те же комнаты.</value>
+  </data>
+  <data name="NavMapMakeTown" xml:space="preserve">
+    <value>Создать город</value>
+  </data>
+  <data name="NavMapMakeOneBuilding" xml:space="preserve">
+    <value>Создать здание</value>
+  </data>
+  <data name="NavMapMakeMade" xml:space="preserve">
+    <value>В плане: комнат {0}, выходов {1}. Если изменить область или настройку, они будут созданы заново.</value>
+  </data>
+  <data name="NavMapMakeAlone" xml:space="preserve">
+    <value>Ни один выход из других комнат карты к ним не ведёт, потому что рядом с областью нет комнаты, которую вы можете менять.</value>
+  </data>
+  <data name="NavMapMakeFull" xml:space="preserve">
+    <value>Ничего не создано: там, где всё начиналось бы, уже есть комнаты. Выберите другую область.</value>
+  </data>
+  <data name="NavMapMadeSquare" xml:space="preserve">
+    <value>Рыночная площадь</value>
+  </data>
+  <data name="NavMapMadeStreet" xml:space="preserve">
+    <value>Улица</value>
+  </data>
+  <data name="NavMapMadeEntrance" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="NavMapMadeCorridor" xml:space="preserve">
+    <value>Коридор</value>
+  </data>
+  <data name="NavMapMadeStairs" xml:space="preserve">
+    <value>Лестница</value>
+  </data>
+  <data name="NavMapMadeRoom" xml:space="preserve">
+    <value>Комната</value>
+  </data>
+  <data name="NavMapMadeTownHall" xml:space="preserve">
+    <value>Ратуша</value>
+  </data>
+  <data name="NavMapMadehall" xml:space="preserve">
+    <value>Зал</value>
+  </data>
+  <data name="NavMapMadeinn" xml:space="preserve">
+    <value>Трактир</value>
+  </data>
+  <data name="NavMapMadetemple" xml:space="preserve">
+    <value>Храм</value>
+  </data>
+  <data name="NavMapMadesmithy" xml:space="preserve">
+    <value>Кузница</value>
+  </data>
+  <data name="NavMapMadelibrary" xml:space="preserve">
+    <value>Библиотека</value>
+  </data>
+  <data name="NavMapMadestable" xml:space="preserve">
+    <value>Конюшня</value>
+  </data>
+  <data name="NavMapMadebarracks" xml:space="preserve">
+    <value>Казарма</value>
+  </data>
+  <data name="NavMapMadetower" xml:space="preserve">
+    <value>Башня</value>
+  </data>
+  <data name="NavMapMadecastle" xml:space="preserve">
+    <value>Замок</value>
+  </data>
+  <data name="NavMapMadeharbour" xml:space="preserve">
+    <value>Гавань</value>
+  </data>
+  <data name="NavMapMadeshop" xml:space="preserve">
+    <value>Лавка</value>
+  </data>
+  <data name="NavMapMadehome" xml:space="preserve">
+    <value>Дом</value>
+  </data>
+  <data name="NavMapMadekitchen" xml:space="preserve">
+    <value>Кухня</value>
+  </data>
+  <data name="NavMapMadebedroom" xml:space="preserve">
+    <value>Спальня</value>
+  </data>
+  <data name="NavMapMadebath" xml:space="preserve">
+    <value>Ванная</value>
+  </data>
+  <data name="NavMapMadecellar" xml:space="preserve">
+    <value>Подвал</value>
+  </data>
+  <data name="NavMapMadeCell" xml:space="preserve">
+    <value>Камера</value>
+  </data>
+  <data name="NavMapMadePrison" xml:space="preserve">
+    <value>Тюрьма</value>
+  </data>
+  <data name="NavMapMadebuilding" xml:space="preserve">
+    <value>Другое здание</value>
+  </data>
+  <data name="NavMapMakeDraw" xml:space="preserve">
+    <value>Нарисовать область на карте</value>
+  </data>
+  <data name="NavMapMakeDrag" xml:space="preserve">
+    <value>Проведите по области на карте.</value>
+  </data>
+  <data name="NavMapMakeNext" xml:space="preserve">
+    <value>Оставить и создать ещё</value>
+  </data>
 </root>
