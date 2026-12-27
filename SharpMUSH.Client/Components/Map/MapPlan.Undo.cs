@@ -10,7 +10,7 @@ public sealed partial class MapPlan
 	private const int MostKept = 100;
 
 	private sealed record State(MapChange[] Changes, KeyValuePair<string, MapRoomDto>[] Dug, KeyValuePair<string, (string? From, string To, string? Back)>[] DugExits,
-		KeyValuePair<string, MapRoomDto>[] Added, KeyValuePair<string, string>[] Descriptions, KeyValuePair<string, (string From, string To, string Names, string? Back)>[] Joins,
+		KeyValuePair<string, MapRoomDto>[] Added, KeyValuePair<string, string>[] Descriptions, KeyValuePair<string, (string From, string To, string Names, string? Back, string? Street)>[] Joins,
 		KeyValuePair<string, string>[] Elsewhere, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Items,
 		KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Unders, KeyValuePair<(string? Reality, int X, int Y, int Z), MapItemSpot>[] Raised, KeyValuePair<string, Paints>[] Paints);
 
@@ -109,7 +109,15 @@ public sealed partial class MapPlan
 		foreach (var key in _added.Keys.Where(key => !left.Contains($"add:{key}"))) plan._added.Remove(key);
 		foreach (var (key, (from, to, back)) in plan._dugExits.ToList())
 			if (from is not null) plan._dugExits[key] = (Real(from), to, back);
-		foreach (var (key, (from, to, names, back)) in plan._joins.ToList()) plan._joins[key] = (Real(from), Real(to), names, back);
+		foreach (var (key, (from, to, names, back, street)) in plan._joins.ToList())
+		{
+			plan._joins[key] = (Real(from), Real(to), names, back, street);
+			// An exit that was opened, but did not get its kind of street.
+			if (street is null || map.Exits.FirstOrDefault(exit => exit.Source == Real(from) && exit.Destination == Real(to) && exit.Name == First(names)) is not { } opened || Map.Exits.Any(exit => exit.Id == opened.Id)) continue;
+			plan._joins.Remove(key);
+			plan._changes.RemoveAll(change => change.Key == key);
+			plan.SetExitStreet(opened.Id, street);
+		}
 		for (var at = 0; at < plan._changes.Count; at++)
 		{
 			plan._changes[at] = plan._changes[at] switch

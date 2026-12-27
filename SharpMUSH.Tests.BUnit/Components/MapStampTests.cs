@@ -250,6 +250,26 @@ public class MapStampTests
 	}
 
 	[Test]
+	public async Task AnAlleyIsCopiedAsAnAlley()
+	{
+		var map = Town with { Exits = [Town.Exits[0], Town.Exits[1] with { Environment = "alley" }] };
+		var plan = new MapPlan(map);
+		var layout = new MapLayout(plan.Preview());
+		var stamp = MapStamp.Copy(layout, 0, new HashSet<string> { "#10", "#11" })!;
+
+		var keys = plan.PasteRooms(stamp, layout, 5, 5, 0)!;
+
+		await Assert.That(plan.Preview().Exits.Single(exit => exit.Source == keys[0]).Environment).IsEqualTo("alley");
+		await Assert.That(plan.Changes[^1].Steps.Select(step => step.Command)).IsEquivalentTo([
+			$"@open East;e={{{keys[1]}}},West;w,{{{keys[0]}}}", $"&ENVIRONMENT [first(lexits({{{keys[0]}}}))]=alley"]);
+
+		// The plan stopped after the exits were opened.
+		var now = map with { Rooms = [.. map.Rooms, Room("#90", "Hall", [5, 5, 0]), Room("#91", "Shop", [7, 5, 0])], Exits = [.. map.Exits, new("#92", "East", ["e"], "#90", "#91", null) { Editable = true }] };
+		var left = plan.Left(now, new Dictionary<string, string> { [keys[0]] = "#90:1", [keys[1]] = "#91:1" }, new HashSet<string> { plan.Changes[^1].Key });
+		await Assert.That(left.Changes.SelectMany(change => change.Steps).Select(step => step.Command)).IsEquivalentTo(["&ENVIRONMENT #92=alley"]);
+	}
+
+	[Test]
 	public async Task ASmallRoomAndTheShapeOfItsStreetsAreCopied()
 	{
 		var plan = new MapPlan(Town with { Rooms = [Room("#10", "Closet", [0, 0, 0]) with { Size = [0.25, 0.5], Streets = StreetShapes.Bending }] });
