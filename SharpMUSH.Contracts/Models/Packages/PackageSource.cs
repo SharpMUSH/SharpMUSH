@@ -36,10 +36,13 @@ public sealed record PackageRepoEntry(
 		new(path, manifest.Name, manifest.Version.ToString(), manifest.Description, versions,
 			manifest.Title, manifest.Category, manifest.Subcategory, manifest.Contents, manifest.Bridge,
 			[.. manifest.Dependencies.Select(d => d.PackageId)])
-		{ Credits = PackageCredits.Of(manifest) };
+		{ Credits = PackageCredits.Of(manifest), Scales = [.. TileScales.All.Where(scale => manifest.PackagedTileMaps.Any(set => set.Scale == scale))] };
 
 	/// <summary>Who made the package and on what terms, as its manifest says; null when it names none or did not parse.</summary>
 	public PackageCredits? Credits { get; init; }
+
+	/// <summary>The scales of the package's tile sets, from the largest to the smallest; none for a package without tile sets.</summary>
+	public IReadOnlyList<string> Scales { get; init; } = [];
 }
 
 /// <summary>The state of a remote repo after a refresh (clone or fetch).</summary>

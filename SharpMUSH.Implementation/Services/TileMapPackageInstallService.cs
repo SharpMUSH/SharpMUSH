@@ -37,7 +37,8 @@ public sealed class TileMapPackageInstallService(
 			issues.Add(PackageManifestIssue.Error("tile_maps", "The package's pictures have not been read."));
 		}
 
-		var changes = TileMapPlan.Compute(await tiles.GetStoredAsync(), manifest.Name, Identities(manifest)).ToList();
+		var changes = TileMapPlan.Compute(await tiles.GetStoredAsync(), manifest.Name, Identities(manifest))
+			.Select(change => change with { Scale = manifest.PackagedTileMaps.FirstOrDefault(set => set.Id == change.Id)?.Scale }).ToList();
 		foreach (var set in manifest.PackagedTileMaps.Where(set => set.Loaded))
 		{
 			switch (tiles.Compile(set))

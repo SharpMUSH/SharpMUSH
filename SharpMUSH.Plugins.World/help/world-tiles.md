@@ -354,7 +354,7 @@ The inside is drawn with another set, which the outdoor set names. When that set
 
 ## Scale
 
-The scale of a set is how much ground one place covers. The Map tab shows it under the set's name, and its Scale buttons list the sets of one scale. The list of pictures can be narrowed by scale too.
+The scale of a set is how much ground one place covers. The Map tab shows it under the set's name, and its Scale buttons list the sets of one scale. The list of pictures can be narrowed by scale too, and so can the tile maps under Admin, Packages, Browse.
 
 - `Galactic`: a star system in one place
 - `Planetary`: a country in one place

@@ -677,6 +677,30 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheMarkerStandsOnThePictureOfTheMapTheReaderIsIn()
+	{
+		_api.RegionPictures = [new("#60", 128, -64, 32, 48)];
+		_api.HarbourNow = new(new("#50", "Stars", MapKinds.Coordinates, null), null, [new("#10", "Sun", [0, 0, 0], null)], [], null, false)
+		{
+			Tiles = Tiles("land/overworld"),
+			Regions = [new("#60", "Orla", [2, 0, 0], null)],
+			HereRegion = "#60",
+		};
+		Arrange();
+
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		cut.WaitForAssertion(() => { cut.Find("a.map-room--pictured"); cut.Find(".map-marker"); });
+
+		// The middle of the place at (2, 0), in the drawing's own units: places are 96 wide, and the first begins at (0, -96).
+		var drawing = Numbers(cut.Find("svg.map-svg").GetAttribute("viewBox")!);
+		var at = Numbers(cut.Find(".map-marker").GetAttribute("style")!);
+		await Assert.That(drawing[0] + at[0] / 100 * drawing[2]).IsEqualTo(2.5 * 96).Within(0.1);
+		await Assert.That(drawing[1] + at[1] / 100 * drawing[3]).IsEqualTo(-0.5 * 96).Within(0.1);
+
+		static double[] Numbers(string text) => [.. System.Text.RegularExpressions.Regex.Matches(text, @"-?\d+(\.\d+)?").Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture))];
+	}
+
+	[Test]
 	public async Task ALargeMarkerInTheTopLeftRoomIsInsideTheDrawing()
 	{
 		_api.HarbourNow = new(new("#50", "Town", MapKinds.Coordinates, null), null, [new("#10", "Gate", [0, 0, 0], null)], [], "#10", false) { Marker = new("", 3) };

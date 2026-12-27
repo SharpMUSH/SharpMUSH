@@ -1922,8 +1922,8 @@
         return scale <= 1 ? (cx, cy) : (cx - dx / scale, cy - dy / scale);
     }
 
-    /// <summary>Whether a room is drawn as a box around its name with free ground beside it, as on a map of rooms alone.</summary>
-    private bool Boxed(MapPlacement room) => !Pin(room) && Layout.Space is null;
+    /// <summary>Whether a room is drawn as a box around its name with free ground beside it, as on a map of rooms alone. A map inside this one with a picture is not.</summary>
+    private bool Boxed(MapPlacement room) => !Pin(room) && Layout.Space is null && Pictured(room) is null;
 
     /// <summary>The reader's own room on this level, or the region they are in; null when neither is here.</summary>
     private MapPlacement? Standing() => _rooms.FirstOrDefault(room => room.Room.Id == (room.Region ? Layout.Map.HereRegion : Layout.Map.Here));

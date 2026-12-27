@@ -510,6 +510,7 @@ public class TileMapPackageTests
 		var change = plan.TileMaps!.Single();
 		await Assert.That(change.Action).IsEqualTo(PackageThemeAction.Add);
 		await Assert.That(change.Preview).StartsWith("data:image/webp;base64,");
+		await Assert.That(change.Scale).IsEqualTo((await LoadedAsync()).PackagedTileMaps.Single().Scale);
 		await Assert.That((await world.Tiles.ListAsync()).Sets).IsEmpty();
 	}
 
