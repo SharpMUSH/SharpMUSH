@@ -26,6 +26,8 @@ A map made of rooms and exits is drawn as streets or indoor rooms along its exit
 
 The `ENVIRONMENT` attribute of an exit chooses the kind of street or path it is drawn as, in most outdoor sets: `alley` for a narrow one, `avenue` for a wide one. In the portal, choose it under **Streets and paths** in **Edit map**.
 
+In the 2.5D and 3D views, most buildings are solid, so you can turn the map and see their sides and backs. Trees, people, round towers and houses drawn at an angle are flat pictures that face you.
+
 ## Gothic Moor
 
 Moors, bare woods, graveyards and a manor on the hill.
@@ -74,6 +76,7 @@ On a map of rooms: rooms are street corners joined by cobbled streets, with croo
 | `house-north` | house-north |
 | `house-east` | house-east |
 | `house-west` | house-west |
+| `boat` | boat, boats, ship, ships |
 | `road` | road, path, trail |
 | `bridge` | road, path, trail |
 | `alley` | alley |
