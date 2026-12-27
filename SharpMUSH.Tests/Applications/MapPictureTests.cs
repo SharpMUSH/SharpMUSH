@@ -917,7 +917,7 @@ public sealed class MapPictureTests : IDisposable
 	[Test]
 	public async Task ABorrowedPictureKeepsItsDepthAndItsColours()
 	{
-		var scene = await TwoSetsAsync("depth: 0.375,");
+		var scene = await TwoSetsAsync("solid: true, depth: 0.375,");
 		scene.Land.Item = "painted-land/painted/house";
 
 		var list = await ListAsync(scene, scene.Viewer, apart: true);

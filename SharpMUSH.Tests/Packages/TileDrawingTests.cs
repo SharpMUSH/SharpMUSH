@@ -937,7 +937,7 @@ public class TileDrawingTests
 	[Test]
 	public async Task APictureWithADepthIsCutIntoSlicesThatEachStandOnTheGround()
 	{
-		var (flat, set) = (await WithHouseAsync("chance: 1"), await WithHouseAsync("depth: 0.375, solid: false"));
+		var (flat, set) = (await WithHouseAsync("chance: 1"), await WithHouseAsync("depth: 0.375"));
 
 		var slices = Slices(set);
 
@@ -952,9 +952,9 @@ public class TileDrawingTests
 	private static MapSolidCutDto? Solid(TileSet set) => set.Sheet.Cuts.Single(cut => cut.Slices is not null).Solid?.Single();
 
 	[Test]
-	public async Task ABuildingWithADepthIsASolidShape()
+	public async Task ABuildingWithADepthIsASolidShapeWhenItsSetSaysSo()
 	{
-		var set = await WithHouseAsync("depth: 0.375");
+		var set = await WithHouseAsync("solid: true, depth: 0.375");
 
 		var solid = Solid(set)!;
 
@@ -969,7 +969,7 @@ public class TileDrawingTests
 	public async Task ARoofThatSlopesUpEndsInARidge()
 	{
 		// Five rows of wall, and nine of roof that go one pixel back for every two of them.
-		var set = await WithHouseAsync("depth: t/house-depth.png", TileMapFixture.Png(14, 14, (_, y) => (uint)(y > 8 ? 0 : (9 - y) / 2) * 0x010101));
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (_, y) => (uint)(y > 8 ? 0 : (9 - y) / 2) * 0x010101));
 
 		await Assert.That(Solid(set)!.Ends).IsEquivalentTo([0, 14, 4, 1], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
@@ -985,9 +985,9 @@ public class TileDrawingTests
 	}
 
 	[Test]
-	[Arguments("solid: false, depth: 0.375")]
-	[Arguments("soft: 6, depth: 0.375")]
-	[Arguments("float: 1, depth: 0.375")]
+	[Arguments("depth: 0.375")]
+	[Arguments("solid: true, soft: 6, depth: 0.375")]
+	[Arguments("solid: true, float: 1, depth: 0.375")]
 	public async Task APictureThatIsNotToBeSolidIsDrawnInSlices(string keys)
 	{
 		var set = await WithHouseAsync(keys);
@@ -1000,18 +1000,18 @@ public class TileDrawingTests
 	public async Task AHouseThatStandsAtAnAngleIsDrawnInSlices()
 	{
 		// Its corner is in front, and both walls go back from there.
-		var set = await WithHouseAsync("depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, _) => (uint)Math.Abs(x - 7) * 0x010101));
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, _) => (uint)Math.Abs(x - 7) * 0x010101));
 
 		await Assert.That(Solid(set)).IsNull();
 		await Assert.That(Slices(set)).IsNotEmpty();
 	}
 
 	[Test]
-	[Arguments("", false)]
-	[Arguments(", solid: true", true)]
+	[Arguments("", true)]
+	[Arguments(", solid: false", false)]
 	public async Task ASetSaysForAllItsPicturesWhetherTheyAreSolid(string own, bool solid)
 	{
-		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.Set("land", "Land").Replace("t/house.png, light: [[0, -4, 24]]", $"t/house.png, depth: 0.375{own}").Replace("\n    ground:", "\n    solid: false\n    ground:"));
+		var yaml = TileMapFixture.Manifest(sets: TileMapFixture.Set("land", "Land").Replace("t/house.png, light: [[0, -4, 24]]", $"t/house.png, depth: 0.375{own}").Replace("\n    ground:", "\n    solid: true\n    ground:"));
 		var set = TileSet.Compile((await TileMapFixture.LoadedAsync(yaml, TileMapFixture.Pictures())).PackagedTileMaps.Single(), new TilePictureCodec()).Expect<TileSet>();
 
 		await Assert.That(Solid(set) is not null).IsEqualTo(solid);
@@ -1021,7 +1021,7 @@ public class TileDrawingTests
 	public async Task ADepthPictureGivesTheDepthOfEachPixel()
 	{
 		// The left half is a wall at the front. The right half is a wall nine pixels back.
-		var set = await WithHouseAsync("solid: false, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, _) => x < 7 ? 0u : 0x090909));
+		var set = await WithHouseAsync("depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, _) => x < 7 ? 0u : 0x090909));
 
 		var slices = Slices(set);
 

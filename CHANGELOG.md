@@ -17,11 +17,11 @@ Two version numbers matter:
   Rooms. In the 2.5D and 3D views the roofs slope up to a ridge and the chimneys stand upright. The walls stay up when a
   roof comes off. In a tile set package, `roof:` gives a building drawn in one picture a sloping roof too. See
   `help world tile buildings`.
-- Buildings are solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. This
-  works in every tile set whose building pictures have a depth, with no change to the set. Trees, people and signs stay
-  flat pictures that face you, and so do hills and houses drawn at an angle. A tile set can turn this off for one picture
-  or for all of them with `solid: false`. A picture that you upload in Edit map can be a flat picture, a block, a house or
-  a shape from a depth picture. See `help world picture shapes`.
+- Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. This is
+  off unless a tile set asks for it: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
+  have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
+  at an angle. A picture that you upload in Edit map can be a flat picture, a block, a house or a shape from a depth
+  picture. See `help world picture shapes`.
 - Every tile set says its scale, how much ground one place covers: Galactic, Planetary, Overworld, District or Room. Edit
   map lists tile sets and pictures by it. `scale:` is required in a tile map package. See `help world tile scale`.
 - Limits on how much a player may send into the game, or have it produce: characters in a line, lines a minute,

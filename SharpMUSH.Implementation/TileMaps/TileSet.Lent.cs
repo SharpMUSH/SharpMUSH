@@ -155,7 +155,7 @@ public sealed partial class TileSet
 		var art = new Art(picture.Width, picture.Height, pixels);
 		// What is above the front wall of a house is its roof, which is as deep as it is high in the picture.
 		var deep = spec.Roof > 0 ? art.Height / frames - (int)Math.Round(spec.Roof * side) : (int)Math.Round(spec.Depth * side);
-		var cover = Raised(new(new(id) { Frames = frames, Casts = spec.Float <= 0, Float = spec.Float, Roof = spec.Roof }, art)
+		var cover = Raised(new(new(id) { Frames = frames, Casts = spec.Float <= 0, Float = spec.Float, Roof = spec.Roof, Solid = true }, art)
 		{
 			Back = deep <= 0 ? null : depth is null ? Walls(art, art.Width, art.Height / frames, deep) : Behind(art, depth, deep),
 		}, side);

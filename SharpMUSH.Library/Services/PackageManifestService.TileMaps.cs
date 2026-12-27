@@ -157,7 +157,7 @@ public partial class PackageManifestService
 			_size = Number(entry, "size", path, 16, 16, MaxTileSize);
 			if (_size % 8 != 0) Error($"{path}.size", $"'size' is a multiple of 8, from 16 to {MaxTileSize}.");
 			_smooth = Style(entry, path);
-			_solid = Switch(entry, "solid", path, true);
+			_solid = Switch(entry, "solid", path);
 			var grounds = new List<TileGroundSpec>();
 			foreach (var (ground, at) in List(entry, "ground", $"{path}.ground", KnownTileGroundKeys, MaxTileGrounds, required: true))
 			{
