@@ -437,6 +437,8 @@ On a map of rooms: rooms outdoors are squares, woods and fields, joined by stree
 | `well` | well |
 | `lamps` | lamp, lantern |
 | `boats` | boat |
+| `steps-up` | stairs-up, upstairs |
+| `steps-down` | stairs-down, downstairs |
 | `road` | road, path, trail |
 | `lane` | road, path, trail |
 | `span` | road, path, trail |
@@ -460,7 +462,7 @@ On a map of rooms: rooms are furnished for what they are, with doors where exits
 | `flowers` | flowers, flowerbed, farmland, farm |
 | `forest` | forest, wood, woods, trees |
 | `pond` | water, pond, river, lake, sea |
-| `floor` | hall, hallway, corridor, passage, room, inside, floor, lobby, foyer, gallery, city, plaza |
+| `floor` | hall, hallway, corridor, passage, room, inside, floor, lobby, foyer, gallery, city, plaza, side-door |
 | `flags` | flagstones |
 | `earth` | earth-floor |
 | `fine` | fine-floor |
@@ -483,10 +485,10 @@ On a map of rooms: rooms are furnished for what they are, with doors where exits
 | `cells` | prison, jail, cell, brig, dungeon |
 | `steps` | stairs, staircase, stairway |
 | `door` | door, doorway |
-| `side-door` | side-door |
 | `front-door` | front-door, entrance, porch, gate |
 | `window` | window |
 | `wall` | rock, mountain, wall |
+| `steps-down` | stairs-down, downstairs |
 | `path` | path, road, trail, street |
 
 ## Light, weather and air

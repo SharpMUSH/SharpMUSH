@@ -198,7 +198,7 @@ export function solid(cuts, things, roofs) {
 
 	/** Adds a building, or a piece of one. `beside` gives the piece so many to the east and to the north of it. */
 	function build(piece, beside) {
-		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney } = cut.roof;
+		const { cut, variant, x, z, foot: stands, light, roof } = piece, { width } = cut, { eaves, deep, inset, chimney, whole } = cut.roof;
 		const back = z - deep, behind = beside(0, 1), before = beside(0, -1), over = OVER * eaves;
 		const add = (side, part, from) => parts.push({ side, phase: light & 3, lamps: corners(side, part), tilt: 0, cut: null, frames: cut.frames, each: cut.height, ...part, ...from });
 		const high = far => eaves + PITCH * (roof.bottom - roof.top) / 2 * (far <= roof.ridge ? (far - roof.top) / (roof.ridge - roof.top) : (roof.bottom - far) / (roof.bottom - roof.ridge));
@@ -213,26 +213,28 @@ export function solid(cuts, things, roofs) {
 		for (const [far, close] of halves) {
 			const [first, last] = [far - (far === roof.top && !behind ? over : 0), close + (close === roof.bottom && !before ? over : 0)];
 			for (const [left, wide, from] of strips)
-				add('roof', { x: x - width / 2 + left + wide / 2, up: high(last), z: last, w: wide, h: last - first, tilt: high(first) - high(last) }, { left: covering + from, width: wide, top: highest + far - back, height: close - far });
+				add('roof', { x: x - width / 2 + left + wide / 2, up: high(last), z: last, w: wide, h: last - first, tilt: high(first) - high(last) }, { left: covering + from, width: wide, top: highest + far - back, height: close - far, frames: tiled.cut.frames, each: tiled.cut.height });
 		}
 		if (chimney?.[variant].length > 0) stack(chimney[variant]);
 		if (!before) add('south', { x, up: 0, z, w: width, h: eaves }, { left: cut.left + variant * width, width, top: cut.top + cut.height - eaves, height: eaves });
 
 		// The other walls repeat one part of the front wall, from their corner on.
+		// On a piece that part is another picture's, and stands still.
+		const still = whole ? {} : { frames: 1 };
 		const plain = cut.roof.side.length > 3 ? cut.roof.side.slice(3 * variant, 3 * variant + 3) : cut.roof.side, [left, top, wide] = plain;
 		const [west, east] = [-1, 1].map(way => ({ way, next: beside(way, 0) })).map(({ way, next }) => ({ way, next, in: next ? 0 : inset }));
 		if (!behind) for (const [from, to] of lengths(x - width / 2 + west.in, x + width / 2 - east.in))
-			add('north', { x: (from + to) / 2, up: 0, z: back, w: to - from, h: eaves }, { left, width: to - from, top, height: eaves });
+			add('north', { x: (from + to) / 2, up: 0, z: back, w: to - from, h: eaves }, { left, width: to - from, top, height: eaves, ...still });
 		for (const { way, next, in: inside } of [west, east]) {
 			if (next?.roof === roof) continue;
 			const side = way < 0 ? 'west' : 'east', edge = x + way * (width / 2 - inside), row = REPEATED * eaves;
 			for (const [from, to] of lengths(back, z)) {
-				if (!next) add(side, { x: edge, up: 0, z: (from + to) / 2, w: to - from, h: eaves }, { left, width: to - from, top, height: eaves });
+				if (!next) add(side, { x: edge, up: 0, z: (from + to) / 2, w: to - from, h: eaves }, { left, width: to - from, top, height: eaves, ...still });
 				for (const [first, last] of from < roof.ridge && to > roof.ridge ? [[from, roof.ridge], [roof.ridge, to]] : [[from, to]])
 					for (let up = eaves; up < Math.max(high(first), high(last)); up += row) {
 						const ends = [high(first) - up, high(last) - up];
 						add(side, { x: edge, up, z: (first + last) / 2, w: last - first, h: row, cut: way < 0 ? ends : ends.reverse() },
-							{ left: left + (way < 0 ? first - from : to - last), width: last - first, top, height: row });
+							{ left: left + (way < 0 ? first - from : to - last), width: last - first, top, height: row, ...still });
 					}
 			}
 		}

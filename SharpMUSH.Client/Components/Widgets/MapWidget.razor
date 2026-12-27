@@ -299,7 +299,9 @@
 
     private async Task WalkAsync(string command)
     {
+        var opened = Indoors(_selected);
         Unselect();
+        if (opened) _ = InvokeAsync(() => ReadCellsAsync(again: true));
         await (Page is not null ? Page.Send(command) : PlayTerminal.SendAsync(command));
     }
 

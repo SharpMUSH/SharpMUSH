@@ -216,9 +216,9 @@ public sealed partial class TileSet
 			return rows.Length > 0 ? (left, right, rows[0], rows[^1]) : (0, -1, 0, -1);
 		}
 
-		/// <summary>How far behind its front the back of a variant is, in pixels; 0 for a flat picture.</summary>
+		/// <summary>How far behind its front the back of a variant is in any of its frames, in pixels; 0 for a flat picture.</summary>
 		public int Deep(int variant) => Back is not { } back ? 0
-			: Math.Max(0, Enumerable.Range(0, Height * Width).Max(at => back.At(variant * Width + at % Width, at / Width)) - 1);
+			: Math.Max(0, Enumerable.Range(0, back.Height * Width).Max(at => back.At(variant * Width + at % Width, at / Width)) - 1);
 
 		public int Width { get; } = Picture.Width / Spec.Variants;
 		public int Height { get; } = Picture.Height / Spec.Frames;
@@ -333,6 +333,9 @@ public sealed partial class TileSet
 				Ends = Edges(way.Edges, wayIds),
 			})];
 			Name(set);
+			var pieces = (spec.Rooms?.Building ?? []).SelectMany(kind => kind.Pictures).ToHashSet(StringComparer.Ordinal);
+			foreach (var cover in set.Covers.Where(cover => cover.Width != _side && pieces.Contains(PictureOf(cover))))
+				Problems.Add($"{cover.Spec.File}: each picture of a piece of a building is {_side} pixels wide, as a tile is.");
 
 			set.Frames = spec.Grounds.SelectMany(ground => ground.Cover.Select(cover => cover.Frames).Append(ground.Frames)).DefaultIfEmpty(1).Max();
 			set.Reach = ReachOf(set);

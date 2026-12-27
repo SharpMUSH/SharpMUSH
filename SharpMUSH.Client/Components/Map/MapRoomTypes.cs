@@ -109,7 +109,7 @@ public sealed class MapRoomTypes(IReadOnlyList<MapLegendDto> legend, IEnumerable
 	{
 		var entry = legend.FirstOrDefault(entry => Same(entry.Type, type));
 		// A room indoors is in a building, which has a set of its own.
-		var (grounds, of) = _within is not null && entry is null && StandardTypes.Of(type)?.Group == StandardTypeGroup.Indoors ? (_within, inside) : (_grounds, set);
+		var (grounds, of) = _within is not null && entry?.Tile is null && StandardTypes.Of(type)?.Group == StandardTypeGroup.Indoors ? (_within, inside) : (_grounds, set);
 		var choice = new MapRoomTypeChoice(type, source, entry, grounds is null ? null : MapPictureShelf.Drawn(grounds, type, entry?.Tile, pictures))
 		{ Group = source == MapRoomTypeSource.Standard ? StandardTypes.Of(type)?.Group : null };
 		return !drawsRooms || grounds is null || entry?.Tile is not null ? choice : AsRoom(choice, grounds, of);

@@ -217,6 +217,7 @@ public sealed partial class TileSet
 		{
 			Stray = Scaled(cover.Spec.Stray),
 			Float = cover.Spec.Float * scale * Side / to.Side,
+			Roof = cover.Spec.Roof * scale * Side / to.Side,
 			Light = [.. cover.Spec.Light.Select(light => new TileLight(Scaled(light.X), Scaled(light.Y), Math.Clamp(Scaled(light.Reach), 1, to.Side * 4)))],
 			Smoke = cover.Spec.Smoke is { } smoke
 				? smoke with { At = [.. smoke.At.Select(at => at is null ? null : new TilePoint(Scaled(at.X), Scaled(at.Y)))], Size = smoke.Size * size, Rise = smoke.Rise * size }
