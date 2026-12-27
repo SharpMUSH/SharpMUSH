@@ -289,6 +289,7 @@ tile_maps:
       - id: lane
         types: [road, path, trail]
         over: [paving]
+        joins: [village, home, shop, bakery, apothecary, inn, smithy, mill, temple, hall, market, lighthouse, cottages, library, barracks, tower, stable, prison, castle, house-north, house-east, house-west]
         tiles: tiles/overworld/lane.png
         rim: tiles/overworld/lane-rim.png
         width: 10
@@ -1171,7 +1172,7 @@ tile_maps:
       - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/blossom/boat.png, solid: false, shadow: cast, depth: tiles/blossom/boat-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west], tiles: tiles/blossom/road.png, rim: tiles/blossom/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west, shrine, pagoda, castle], tiles: tiles/blossom/bridge.png, rim: tiles/blossom/bridge-rim.png, width: 14, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, bridge, village, paving, city, shrine, gate, pagoda, castle, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west]
@@ -1475,7 +1476,7 @@ tile_maps:
     ways:
       - { id: rainbow, types: [rainbow], joins: [paving, city, temple, castle, gate, village, tower], tiles: tiles/skylands/rainbow.png, rim: tiles/skylands/rainbow-rim.png, width: 18, turn: true }
       - { id: road, types: [road, path, trail], joins: [village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west], tiles: tiles/skylands/road.png, rim: tiles/skylands/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, temple, castle, gate, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west, mill, tower], tiles: tiles/skylands/bridge.png, rim: tiles/skylands/bridge-rim.png, width: 14, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, bridge, village, paving, city, temple, castle, gate, tower, mill, nest, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west]
@@ -1644,7 +1645,7 @@ tile_maps:
       - { id: wall-tower, types: [wall-tower, turret, watchtower], category: buildings, tags: [military], wall: { of: town-wall, part: tower } }
     ways:
       - { id: road, types: [road, path, trail], joins: [paving, home, inn, shop, smithy, temple, library, hall, barracks, stable, castle, tower, market, fountain, bridge, dock], tiles: tiles/oak-and-thatch/road.png, rim: tiles/oak-and-thatch/road-rim.png, width: 12, wide: true }
-      - { id: lane, types: [road, path, trail], over: [paving], tiles: tiles/oak-and-thatch/lane.png, rim: tiles/oak-and-thatch/lane-rim.png, width: 12, wide: true }
+      - { id: lane, types: [road, path, trail], over: [paving], joins: [home, inn, shop, smithy, temple, library, hall, barracks, stable, castle, tower, dock, market], tiles: tiles/oak-and-thatch/lane.png, rim: tiles/oak-and-thatch/lane-rim.png, width: 12, wide: true }
       - { id: span, types: [road, path, trail], over: [water], joins: [paving, home, inn, shop, smithy, temple, library, hall, barracks, stable, castle, tower, market, fountain, bridge, dock], tiles: tiles/oak-and-thatch/bridge.png, rim: tiles/oak-and-thatch/bridge-rim.png, width: 12, wide: true, turn: true }
       - { id: bridge, types: [bridge], on: water, joins: [road, span, paving, home, inn, shop, smithy, temple, library, hall, barracks, stable, castle, tower, market, fountain, dock], tiles: tiles/oak-and-thatch/bridge.png, rim: tiles/oak-and-thatch/bridge-rim.png, width: 12, wide: true, turn: true }
       - { id: alley, types: [alley], joins: [road, lane, span, bridge, paving, home, inn, shop, smithy, temple, library, hall, barracks, stable, castle, tower, market, fountain, dock], tiles: tiles/oak-and-thatch/road.png, rim: tiles/oak-and-thatch/road-rim.png, width: 7, wide: true }

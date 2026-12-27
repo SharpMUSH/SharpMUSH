@@ -253,7 +253,7 @@ internal sealed class TileSolid
 		}
 
 		// The outline over a roof is on that roof, whatever is behind it.
-		if (parts.Count > 1 && parts[^1] is var edge && edge.To - edge.From == 1 && parts[^2] is { Wall: false } under && edge.Near > under.Far + 1) parts[^1] = edge with { Near = under.Far, Far = under.Far };
+		if (parts.Count > 1 && parts[^1] is var edge && edge.To - edge.From == 1 && parts[^2] is { Wall: false } under && edge.From == under.To && edge.Near > under.Far + 1) parts[^1] = edge with { Near = under.Far, Far = under.Far };
 
 		// The lowest edge of a flat roof is on the wall under it, not one pixel behind it.
 		for (var at = 1; at < parts.Count; at++)

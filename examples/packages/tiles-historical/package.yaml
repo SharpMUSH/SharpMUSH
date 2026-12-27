@@ -141,9 +141,9 @@ tile_maps:
       - { id: house-east, types: [house-east], category: homes, on: grass, cover: [ { file: tiles/middle-sea/villas-east.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/middle-sea/villas-east-depth.png } ] }
       - { id: house-west, types: [house-west], category: homes, on: grass, cover: [ { file: tiles/middle-sea/villas-west.png, variants: 7, shadow: cast, stray: 2, light: [[0, -6, 44]], depth: tiles/middle-sea/villas-west-depth.png } ] }
     ways:
-      - { id: road, types: [road, path, trail], joins: [village, house-north, house-east, house-west], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13, wide: true }
+      - { id: road, types: [road, path, trail], joins: [village, house-north, house-east, house-west, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle], tiles: tiles/middle-sea/road.png, rim: tiles/middle-sea/road-rim.png, width: 13, wide: true }
       - { id: lane, types: [road, path, trail], over: [paving], joins: [paving, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, village, house-north, house-east, house-west], tiles: tiles/middle-sea/lane.png, rim: tiles/middle-sea/lane-rim.png, width: 15, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, house-north, house-east, house-west], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [village, paving, city, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, house-north, house-east, house-west, temple, arena], tiles: tiles/middle-sea/bridge.png, rim: tiles/middle-sea/bridge-rim.png, width: 15, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, lane, bridge, paving, city, temple, arena, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, village, house-north, house-east, house-west]
@@ -317,8 +317,8 @@ tile_maps:
     ways:
       - { id: rail, types: [rail, railway, tracks, train], joins: [station], tiles: tiles/steamworks/rail.png, rim: tiles/steamworks/rail-rim.png, width: 16, turn: true }
       - { id: road, types: [road, path, trail], over: [paving], joins: [paving, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, village, house-north, house-east, house-west], tiles: tiles/steamworks/road.png, rim: tiles/steamworks/road-rim.png, width: 15, wide: true }
-      - { id: track, types: [road, path, trail], joins: [village, house-north, house-east, house-west], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, house-north, house-east, house-west], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: track, types: [road, path, trail], joins: [village, house-north, house-east, house-west, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple], tiles: tiles/steamworks/dirt.png, rim: tiles/steamworks/dirt-rim.png, width: 12, wide: true }
+      - { id: bridge, types: [road, path, trail], over: [water], joins: [paving, city, village, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, house-north, house-east, house-west, works, clock, station], tiles: tiles/steamworks/bridge.png, rim: tiles/steamworks/bridge-rim.png, width: 15, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, track, bridge, paving, city, works, clock, station, inn, shop, smithy, library, hall, barracks, tower, stable, prison, castle, temple, village, house-north, house-east, house-west]
@@ -590,7 +590,7 @@ tile_maps:
     ways:
       - { id: cable, types: [cable, rail, railway, train, tram], joins: [monastery, village, city, observatory, paving], tiles: tiles/air-age/cable.png, rim: tiles/air-age/cable-rim.png, width: 12 }
       - { id: road, types: [road, path, trail], joins: [village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west], tiles: tiles/air-age/road.png, rim: tiles/air-age/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail, bridge], over: [sky, cloud, water], joins: [village, paving, city, chapel, tower, dock, hangar, field, monastery, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west, mill, observatory], tiles: tiles/air-age/bridge.png, rim: tiles/air-age/bridge-rim.png, width: 14, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, bridge, village, paving, city, chapel, tower, dock, mill, hangar, field, monastery, observatory, inn, shop, smithy, library, hall, barracks, stable, prison, house-north, house-east, house-west]

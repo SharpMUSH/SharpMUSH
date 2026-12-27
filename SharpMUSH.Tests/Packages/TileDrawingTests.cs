@@ -1050,6 +1050,16 @@ public class TileDrawingTests
 	}
 
 	[Test]
+	public async Task SomethingAboveARoofWithAGapUnderItKeepsItsOwnDepth()
+	{
+		static bool IsThere(int x, int y) => y > 2 || y is 0 && x is 5;
+		var set = await WithHouseAsync("solid: true, depth: t/house-depth.png", TileMapFixture.Png(14, 14, (x, y) => (uint)(!IsThere(x, y) || y > 8 ? 0 : y is 0 ? 12 : (9 - y) / 2) * 0x010101),
+			TileMapFixture.Png(14, 14, (x, y) => IsThere(x, y) ? TileMapFixture.House : null));
+
+		await Assert.That(Solid(set)!.Surfaces.Chunk(6).Single(surface => surface[2] is 13)).IsEquivalentTo([5, 1, 13, 14, 12, 12], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
 	[Arguments(1, 0)]
 	[Arguments(2, 1)]
 	public async Task ARoundTableEndsWhereItsTopDoesAndARoundTowerIsAsDeepBehindItsMiddle(int rows, int behind)

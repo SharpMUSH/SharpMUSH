@@ -138,7 +138,7 @@ tile_maps:
       - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/gothic/boat.png, solid: false, shadow: cast, depth: tiles/gothic/boat-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail], joins: [village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/gothic/road.png, rim: tiles/gothic/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail], over: [water, marsh], joins: [village, paving, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west, manor, church], tiles: tiles/gothic/bridge.png, rim: tiles/gothic/bridge-rim.png, width: 13, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, bridge, village, paving, manor, church, inn, shop, smithy, library, hall, barracks, tower, stable, prison, house-north, house-east, house-west]

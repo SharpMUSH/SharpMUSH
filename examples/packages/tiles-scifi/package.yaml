@@ -238,7 +238,7 @@ tile_maps:
       - { id: boat, types: [boat, boats, ship, ships], category: vehicles, tags: [water], on: water, cover: [ { file: tiles/frontier/boat.png, solid: false, shadow: cast, depth: tiles/frontier/boat-depth.png } ] }
     ways:
       - { id: road, types: [road, path, trail, street], joins: [village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/frontier/road.png, rim: tiles/frontier/road-rim.png, width: 13, wide: true }
-      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
+      - { id: bridge, types: [road, path, trail, street], over: [water], joins: [paving, city, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west, village, port, base], tiles: tiles/frontier/bridge.png, rim: tiles/frontier/bridge-rim.png, width: 15, wide: true, turn: true }
       - id: alley
         types: [alley]
         joins: [road, bridge, village, paving, city, port, base, inn, shop, smithy, library, hall, temple, barracks, tower, stable, prison, house-north, house-east, house-west]

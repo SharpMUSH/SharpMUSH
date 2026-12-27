@@ -262,7 +262,7 @@ On a map of rooms: rooms are stone chambers joined by corridors.
 | `fungus` | forest, mushrooms, fungus |
 | `treasury` | vault, treasure, treasury, hoard |
 | `crypt` | crypt, tomb, catacomb, grave |
-| `cells` | prison, cell, jail, gaol |
+| `cells` | prison, cell, cells, jail, gaol |
 | `throne` | throne, court, boss |
 | `altar` | temple, shrine, chapel, altar |
 | `armoury` | barracks, guard, armoury, armory |

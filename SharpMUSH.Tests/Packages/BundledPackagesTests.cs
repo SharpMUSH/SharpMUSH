@@ -207,13 +207,13 @@ public class BundledPackagesTests
 		StandardTypes.DrawnAs(building, word => Ground(set, word) is not null) is { } drawn && building != "harbour"
 		&& (TileCategories.IsTerrain(Ground(set, drawn)?.Category ?? "") || building != "camp" && StandardTypes.Of(drawn)?.Name is "town" or "city" or "building" or "inside");
 
-	/// <summary>The buildings that a street of some width does not run up to: each kind of street with the building it misses.</summary>
+	/// <summary>The buildings that a street or one of its bridges does not run up to: each of them with the building it misses. A street may pass a landmark such as a statue, a ruin or a wreck.</summary>
 	private static IEnumerable<string> Unreached(PackageTileMapSpec set) =>
-		from street in (string[])["road", "alley", "avenue"]
-		let ways = set.Ways.Where(way => way.Types.Contains(street)).ToList()
+		from way in set.Ways
+		where way.Types.Any(type => type is "road" or "alley" or "avenue")
 		from building in set.Grounds
-		where building.Category is "homes" or "buildings" && building.Types.Count > 0 && building.Wall is null && !ways.Any(way => way.Joins.Contains(building.Id))
-		select $"{street} to {building.Id}";
+		where building.Category is "homes" or "buildings" && building.Types.Count > 0 && building.Wall is null && !way.Joins.Contains(building.Id)
+		select $"{way.Id} to {building.Id}";
 
 	private static TileGroundSpec? Ground(PackageTileMapSpec set, string word) => set.Grounds.FirstOrDefault(ground => ground.Types.Contains(word));
 
