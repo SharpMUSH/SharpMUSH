@@ -31,6 +31,10 @@ Two version numbers matter:
   temples, baths, a theatre and an arena along paved streets, and a wall for a town with a gate. Their roofs open, and
   Colonnade Rooms draws the insides with mosaic floors and furniture of its own, such as dining couches, oil jars, a loom
   and a water clock.
+- Candle Lane, a tile set for a town of horror stories, in Horror Tiles. It has crooked houses with slate roofs, a
+  church, graves, a laboratory, an asylum and a circus along foggy streets with gas lamps, and a wall for a town with a
+  gate. Their roofs open, and Candle Lane Rooms draws the insides with furniture of its own, such as an operating table,
+  coffins, a séance table and an attic full of sheets.
 - Tin Town, a tile set for a town built from scrap after the world ended, in Adventure Tiles. It has shacks, buses,
   containers and old concrete buildings along cracked streets, and a wall of scrap for a town with a gate. Their
   roofs open, and Tin Town Rooms draws the insides with furniture of its own, such as car seats, stoves made of drums and a
