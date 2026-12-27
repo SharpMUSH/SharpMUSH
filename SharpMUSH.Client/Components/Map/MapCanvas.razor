@@ -1110,8 +1110,9 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender) await WatchGesturesAsync();
-        if (firstRender) await WatchViewAsync();
-        if (firstRender) await WatchEditsAsync();
+        if (firstRender && !_disposed) await WatchViewAsync();
+        if (firstRender && !_disposed) await WatchEditsAsync();
+        if (_disposed) return;
         var (drawn, anchor, corner) = (_drawnZoom, _anchor, _drawnCorner);
         (_drawnZoom, _anchor, _drawnCorner) = (Zoom, null, (Layout.Map.Map.Id, _left, _top));
         if (drawn <= 0) return;

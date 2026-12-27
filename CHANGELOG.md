@@ -274,6 +274,7 @@ Two version numbers matter:
 
 ### Fixed
 
+- Switching a World map from Flat to 3D right after opening it no longer shows "An unhandled error has occurred".
 - On World maps drawn with a tile set, a road several places wide that ends at the edge of the map lies on the land beside it.
   It showed a strip of the set's first ground there, such as beach.
 - A MUD client's mapper, such as Mudlet's, can draw Room Zero. GMCP sent it as room 0, which a mapper refuses; the `gmcp`
