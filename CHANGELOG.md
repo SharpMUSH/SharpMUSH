@@ -21,6 +21,9 @@ Two version numbers matter:
   and public buildings along paved streets with cars and lamps. Their roofs open, and Main Street Rooms draws the insides:
   28 kinds of room, such as a diner, a hospital ward, a classroom and a garage. A building in a tile set can have a level
   roof: write `flat: true` in its entry under `building:`.
+- From Orbit, a tile set for whole planets, in Science Fiction Tiles. It is the first at Planetary scale. One place is
+  about a country: seas, 19 kinds of land, cities, spaceports, a space elevator, volcanoes and storms. The
+  cities light up at night, and four more palettes make a red, a frozen or a poisoned world, or a tactical display.
 - Buildings can be solid in the 2.5D and 3D views of the World map: turn the map and you see their sides and backs. A tile
   set turns it on: `solid: true` on one picture or on the whole set makes solid buildings of pictures that
   have a depth, with no new art. Trees, people and signs stay flat pictures that face you, and so do hills and houses drawn
