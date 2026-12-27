@@ -83,7 +83,7 @@ Output: ``Wilds/MAP`TILES - Set.``
 
 - `tiles-fantasy`: `overworld`, `land` (smooth), `walled-city` (smooth), `cavern`, `dungeon`, `blossom`, `far-shores`, `skylands`, `oak-and-thatch`, `oak-and-thatch-rooms`
 - `tiles-modern`: `long-highway`, `city`, `main-street`, `main-street-rooms`, `manor-house`, `skyline`
-- `tiles-scifi`: `star-map`, `from-orbit`, `station`, `frontier`, `neon-city`, `cloud-colony`
+- `tiles-scifi`: `star-map`, `from-orbit`, `station`, `frontier`, `neon-city`, `neon-row`, `neon-row-rooms`, `cloud-colony`
 - `tiles-horror`: `gothic`, `storm-sky`
 - `tiles-historical`: `middle-sea`, `steamworks`, `front-line`, `air-age`
 - `tiles-adventure`: `lost-jungle`, `wasteland`, `sky-isles`
@@ -328,7 +328,7 @@ The Forge/MAP`TILE - Set.
 
 ## Buildings with roofs
 
-`tiles-fantasy/oak-and-thatch` and `tiles-modern/main-street` put roofs on the rooms indoors, so streets and the insides of houses are on one map. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
+`tiles-fantasy/oak-and-thatch`, `tiles-modern/main-street` and `tiles-scifi/neon-row` put roofs on the rooms indoors, so streets and the insides of houses are on one map. Give each room indoors an indoor terrain, and join the rooms with exits named for their directions:
 
 ```sharp
 > &MAP`TILES Bellhaven=tiles-fantasy/oak-and-thatch
