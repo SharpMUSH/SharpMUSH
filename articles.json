@@ -21203,6 +21203,22 @@
         ]
       },
       {
+        "id": "stairs",
+        "lookup": "world tiles stairs",
+        "heading": "Stairs",
+        "aliases": [
+          "world stairs"
+        ]
+      },
+      {
+        "id": "floors",
+        "lookup": "world tiles floors",
+        "heading": "Floors",
+        "aliases": [
+          "world floors"
+        ]
+      },
+      {
         "id": "levels",
         "lookup": "world tiles levels",
         "heading": "A tile set for one level",
