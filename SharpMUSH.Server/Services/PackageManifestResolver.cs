@@ -34,6 +34,10 @@ public sealed class PackageManifestResolver(IPackageRegistryService registry, IP
 	/// <summary>Finds the pictures a README names; the pipeline is immutable, so one serves every resolution.</summary>
 	private static readonly WikiMarkdigPipeline Readmes = new();
 
+	/// <summary>What <paramref name="remote"/> lists now, or null when it cannot be read.</summary>
+	public async Task<PackageRepoSnapshot?> ListAsync(PackageRemoteRecord remote, CancellationToken cancellationToken)
+		=> await source.RefreshAsync(remote, cancellationToken) is PackageRepoSnapshot snapshot ? snapshot : null;
+
 	/// <summary>Batch reviews refresh remote refs; ordinary operations may use their existing fetched snapshot.</summary>
 	public async Task<PackageManifestResolution> ResolveAsync(PackageBatchSource requested, bool refresh, CancellationToken cancellationToken)
 	{

@@ -286,6 +286,8 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 		var candidates = new List<PackageBatchCandidate>();
 		var canonicalSources = new Dictionary<string, PackageBatchSource>(StringComparer.OrdinalIgnoreCase);
 		var queued = new HashSet<string>(StringComparer.Ordinal);
+		var listings = new Dictionary<string, PackageRepoSnapshot?>(StringComparer.Ordinal);
+		var releases = new Dictionary<(string Remote, string Path), string?>();
 		var pending = new Queue<PackageBatchIntent>(request.Intents.Where(i => i.Action == PackageBatchAction.Install));
 		long binaryBytes = 0;
 		long payloadBytes = 0;
@@ -341,13 +343,27 @@ public sealed class PackageBatchService(PackageManifestResolver resolver, IPacka
 				PackageBatchSource? next = null;
 				if (dependency.Source is { } hint)
 				{
-					if (hint.RemoteAmong(remotes) is { } remote) next = new(remote.Name, hint.Path ?? "");
+					if (hint.RemoteAmong(remotes) is { } remote)
+						next = new(remote.Name, hint.Path ?? "", await ReleaseAsync(remote, hint.Path ?? "", dependency.Constraint));
 				}
 				// A hint naming a repository this game has no remote for falls back to the bundled copy, as one with no hint does.
 				if (next is null && BundledPackages.Contains(dependency.PackageId)) next = new(BundledPackages.RemoteName, dependency.PackageId);
 				if (next is not null) pending.Enqueue(new(dependency.PackageId, PackageBatchAction.Install, next));
 			}
 		}
+
+		// The newest release the dependency accepts, or null for the branch tip when there is none. Two packages that need
+		// the same one get the same release.
+		async Task<string?> ReleaseAsync(PackageRemoteRecord remote, string path, VersionConstraint constraint)
+		{
+			if (sources is { Frozen: true }) return null;
+			if (releases.TryGetValue((remote.Name, path), out var chosen)) return chosen;
+			if (!listings.TryGetValue(remote.Name, out var listing))
+				listings[remote.Name] = listing = await resolver.ListAsync(remote, token);
+			return releases[(remote.Name, path)] = listing?.Packages.FirstOrDefault(p => p.Path.Trim('/') == path.Trim('/'))?.Versions
+				.FirstOrDefault(tag => PackageVersion.TryParse(tag.Version, out var version) && constraint.IsSatisfiedBy(version))?.Version;
+		}
+
 		var normalized = request.Intents.Select(i => i with
 		{
 			TargetId = i.TargetId.Trim(),

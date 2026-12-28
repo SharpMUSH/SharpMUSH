@@ -22,6 +22,7 @@ public static class PackageBatchPlanner
 	{
 		var blockers = new List<PackageBatchBlocker>();
 		var proposals = new Dictionary<string, PackageBatchProposal>(StringComparer.OrdinalIgnoreCase);
+		var needs = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
 		var intents = new Dictionary<string, PackageBatchIntent>(StringComparer.OrdinalIgnoreCase);
 		var installed = projection.Installed.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
 		var candidates = projection.Candidates.GroupBy(p => p.Manifest.Name, StringComparer.OrdinalIgnoreCase)
@@ -133,7 +134,7 @@ public static class PackageBatchPlanner
 					|| intent.Action == PackageBatchAction.Uninstall && current?.Kind == PackageKind.Plugin
 						&& plugin is not null && IsRunning(plugin) && !plugin.Unloadable);
 		}).ToList();
-		return new(steps, proposals.Values.ToList(), blockers.Distinct().ToList(), null, null);
+		return new(steps, proposals.Values.ToList(), blockers.Distinct().ToList(), null, null) { Needs = needs };
 
 		void Block(string target, string code, string message) => blockers.Add(new(target, code, message));
 		bool Requested(string id, PackageBatchAction action) => intents.TryGetValue(Key(id, action), out var found) && found.Action == action;
@@ -141,9 +142,9 @@ public static class PackageBatchPlanner
 		{
 			if (intents.ContainsKey(Key(first)) && intents.ContainsKey(Key(second))) prerequisites[Key(second)].Add(Key(first));
 		}
-		void Propose(PackageBatchIntent intent, string reason, string? neededBy = null)
+		void Propose(PackageBatchIntent intent, string reason)
 		{
-			proposals.TryAdd(Key(intent), new(intent, reason) { NeededBy = neededBy });
+			proposals.TryAdd(Key(intent), new(intent, reason));
 			Block(intent.TargetId, "prerequisite-not-accepted", reason);
 		}
 		PackageBatchCandidate? Candidate(PackageBatchIntent intent)
@@ -168,6 +169,8 @@ public static class PackageBatchPlanner
 			if (candidate is null) return;
 			selected[id] = candidate;
 			visiting.Add(id);
+			var needed = new List<string>();
+			needs[id] = needed;
 			foreach (var dependency in PackageSlotCheck.EffectiveDependencies(candidate.Manifest).OrderBy(d => d.PackageId, StringComparer.OrdinalIgnoreCase))
 			{
 				if (Requested(dependency.PackageId, PackageBatchAction.Uninstall))
@@ -179,6 +182,7 @@ public static class PackageBatchPlanner
 					&& installed.TryGetValue(dependency.PackageId, out var current)
 					&& PackageVersion.TryParse(current.Version, out var version)
 					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true)) continue;
+				needed.Add(dependency.PackageId);
 				var next = intents.GetValueOrDefault(Key(dependency.PackageId, PackageBatchAction.Install))
 					?? new(dependency.PackageId, PackageBatchAction.Install);
 				var found = Candidate(next);
@@ -186,7 +190,7 @@ public static class PackageBatchPlanner
 				next = next with { Source = found.Source };
 				if (!dependency.Constraint.IsSatisfiedBy(found.Manifest.Version, includePrereleases: true))
 					Block(id, "incompatible-version", $"{id} requires {dependency.PackageId} {dependency.Constraint}; source provides {found.Manifest.Version}.");
-				if (!Requested(dependency.PackageId, PackageBatchAction.Install)) Propose(next, $"{id} requires {dependency.PackageId} {dependency.Constraint}.", id);
+				if (!Requested(dependency.PackageId, PackageBatchAction.Install)) Propose(next, $"{id} requires {dependency.PackageId} {dependency.Constraint}.");
 				VisitInstall(next);
 				Before(next, intent);
 			}

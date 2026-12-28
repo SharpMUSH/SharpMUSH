@@ -30,11 +30,7 @@ public sealed record PackageBatchStep(string StepId, PackageBatchIntent Intent, 
 	PluginStatusDto? Plugin = null, PlanResponse? Review = null, bool RequiresRestart = false);
 
 /// <summary>A change offered for explicit inclusion; it is never part of the executable Steps.</summary>
-public sealed record PackageBatchProposal(PackageBatchIntent Intent, string Reason)
-{
-	/// <summary>The package whose install needs this one installed; null for any other proposal.</summary>
-	public string? NeededBy { get; init; }
-}
+public sealed record PackageBatchProposal(PackageBatchIntent Intent, string Reason);
 
 /// <summary>An actionable reason the requested batch cannot proceed.</summary>
 public sealed record PackageBatchBlocker(string TargetId, string Code, string Message);
@@ -42,7 +38,14 @@ public sealed record PackageBatchBlocker(string TargetId, string Code, string Me
 /// <summary>The reviewed order and a short-lived, actor-bound handle to its exact sources, state and choices.</summary>
 public sealed record PackageBatchPlanResponse(IReadOnlyList<PackageBatchStep> Steps,
 	IReadOnlyList<PackageBatchProposal> Proposals, IReadOnlyList<PackageBatchBlocker> Blockers,
-	string? ReviewToken, DateTimeOffset? ExpiresAt);
+	string? ReviewToken, DateTimeOffset? ExpiresAt)
+{
+	/// <summary>
+	/// The packages that each install, requested or proposed, needs installed with it, by package id. An install the
+	/// server could not read the manifest of is absent.
+	/// </summary>
+	public IReadOnlyDictionary<string, IReadOnlyList<string>> Needs { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+}
 
 /// <summary>Accepts the exact reviewed order. Repeating the token returns the same admitted run.</summary>
 public sealed record PackageBatchApplyRequest(string ReviewToken);

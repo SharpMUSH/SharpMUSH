@@ -473,6 +473,21 @@ public class PackageBatchExecutionTests
 		await Assert.That(plan.Blockers.Any(b => b.Code == "missing-source")).IsEqualTo(!offered);
 	}
 
+	/// <summary>A dependency comes from its newest release that fits, and from the branch only when no release does.</summary>
+	[Test]
+	[Arguments("2.0.0-beta.1 1.2.0 1.0.0", "1.2.0")]
+	[Arguments("0.9.0", null)]
+	[Arguments("", null)]
+	public async Task ADependencyIsOfferedAtItsNewestFittingRelease(string released, string? offered)
+	{
+		using var f = new Fixture();
+		f.Released["pack"] = released.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		f.Add("pack");
+		f.Manifests["theme"] = HintedAt("https://example.test/repo");
+		var plan = (await f.Service.PlanAsync(new([Install("theme")]), Actor)).Expect<PackageBatchPlanResponse>();
+		await Assert.That(plan.Proposals.Select(p => p.Intent.Source)).IsEquivalentTo(new PackageBatchSource?[] { new("test", "pack", offered) });
+	}
+
 	/// <summary>The library's own address, however the game's remote writes it, is the library.</summary>
 	[Test]
 	[Arguments(OfficialPackageRemote.Url + ".git")]
@@ -554,6 +569,7 @@ public class PackageBatchExecutionTests
 		public Dictionary<string, PluginRegistration> Registrations { get; } = [];
 		public Dictionary<string, IPackageFileSource> Files { get; } = [];
 		public Dictionary<string, string> Manifests { get; } = [];
+		public Dictionary<string, string[]> Released { get; } = [];
 		public Func<PackageManifest, PackageChangeset> PlanFor = Changes;
 		public Action<string>? AfterApply;
 		public IPluginAdministration Plugins { get; } = Substitute.For<IPluginAdministration>();
@@ -579,7 +595,8 @@ public class PackageBatchExecutionTests
 			registry.GetAllPackageDependenciesAsync().Returns(Array.Empty<PackageDependencyRecord>());
 			registry.GetInstalledPackageAsync(Arg.Any<string>()).Returns(info => Installed.FirstOrDefault(p => p.Id == info.Arg<string>())
 				is { } found ? new Found<InstalledPackageRecord>(found) : new NotFound());
-			source.RefreshAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<CancellationToken>()).Returns(_ => new PackageRepoSnapshot("test", Remote.Url, Commit, []));
+			source.RefreshAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<CancellationToken>()).Returns(_ => new PackageRepoSnapshot("test", Remote.Url, Commit,
+				[.. Released.Select(r => new PackageRepoEntry(r.Key, r.Key, null, null, [.. r.Value.Select(v => new PackageVersionTag(v, $"{r.Key}/v{v}", Commit))]))]));
 			source.GetManifestAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
 				.Returns(info => new PackageManifestSource(Manifests[info.ArgAt<string>(1)], Commit, null));
 			source.GetFileSourceAsync(Arg.Any<PackageRemoteRecord>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())

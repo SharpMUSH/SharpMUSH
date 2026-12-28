@@ -154,6 +154,31 @@ public sealed class PackageBatchDraft : IDisposable
 		Changed?.Invoke();
 	}
 
+	/// <summary>
+	/// Makes the installs queued for other packages match what <paramref name="plan"/> says the queued ones need: adds the
+	/// missing ones and drops those nothing needs. True when the queue changed, which calls for a new plan.
+	/// </summary>
+	public bool FollowNeeds(PackageBatchPlanResponse plan)
+	{
+		var before = intents.ToList();
+		foreach (var intent in plan.Proposals.Select(p => p.Intent).Where(i => i.Action == PackageBatchAction.Install))
+		{
+			foreach (var (dependent, needed) in plan.Needs)
+				if (needed.Contains(intent.TargetId, StringComparer.OrdinalIgnoreCase)) QueueNeeded(intent, dependent);
+		}
+		foreach (var intent in before)
+		{
+			if (!neededBy.TryGetValue(intent.ClientIntentId!, out var dependents)) continue;
+			foreach (var (dependent, needed) in plan.Needs)
+			{
+				dependents.RemoveAll(id => string.Equals(id, dependent, StringComparison.OrdinalIgnoreCase));
+				if (needed.Contains(intent.TargetId, StringComparer.OrdinalIgnoreCase)) dependents.Add(dependent);
+			}
+		}
+		while (NoLongerNeeded() is { } leaving) Remove(leaving.ClientIntentId!);
+		return !before.SequenceEqual(intents);
+	}
+
 	/// <summary>An install queued only for packages that have left the queue, or null.</summary>
 	private PackageBatchIntent? NoLongerNeeded()
 	{
