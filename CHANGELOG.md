@@ -18,8 +18,9 @@ Two version numbers matter:
   rules of its own: a game system's package, attributes on the map, the tabletop's house rules or a C# plugin bring speed, turn
   order, bars such as hit points, conditions, checks and buttons. On the map a right-click opens the menu of a token, a door or the
   ground, any token can have a picture that stands out of its ring, and storytellers move several tokens at once, take things
-  back and see the stage as a player does. In 3D and 2.5D the tokens stand on their rings, between walls and doors that stand up. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
-  `+help tabletop`, `help @tabletop` and `help tabletop rules`.
+  back and see the stage as a player does. In 3D and 2.5D the tokens stand on their rings, between walls and doors that stand
+  up. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See `+help tabletop`,
+  `help @tabletop` and `help tabletop rules`.
 - Dungeons on the World map. The Land tab of Edit map and `@world/make/dungeon` make a crypt, a cave or a mine with rooms,
   passages, walls, doors and secret doors, and a seed makes the same one again. `@world/wall` and the wall tools of Edit map also
   draw a `door`, which everyone can go through, and a `secret` door, which is a wall to players. On a tabletop these are doors to
