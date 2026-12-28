@@ -27,6 +27,9 @@ public sealed record WorldMapRecord(string Space, long Created, List<string> Pal
 	/// <summary>The realities something is painted or set for alone, each by its layer. A reality keeps its place in the list for good: its places are stored under it.</summary>
 	public List<WorldRealityRecord>? Realities { get; init; }
 
+	/// <summary>The values painted on the map's places besides their terrain, by kind (<c>height</c>, <c>tile</c>, ...), each by its number less one.</summary>
+	public Dictionary<string, List<string>>? Details { get; init; }
+
 	/// <summary>The terrain type a terrain id stands for; null for 0 or an id the palette does not have.</summary>
 	public string? Type(ushort terrain) => terrain > 0 && terrain <= Palette.Count ? Palette[terrain - 1] : null;
 }

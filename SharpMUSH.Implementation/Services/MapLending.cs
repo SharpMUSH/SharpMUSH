@@ -31,10 +31,9 @@ internal sealed class MapLending(TiledMap map, TileSet set, IReadOnlyList<MapReg
 		return TilePictureName.Read(named) is { } picture && await LoanAsync(picture, 1, item: false) is >= 0 and var loan ? set.FirstLoan + loan : set.Code(type, named);
 	}
 
-	/// <summary>A place with what a builder is trying on it, and with the picture of a map that stands there.</summary>
+	/// <summary>A place with the picture of a map that stands there.</summary>
 	public MapCellDto With(MapCellDto place)
 	{
-		if (map.TriedItems.TryGetValue((place.X, place.Y), out var tried)) place = place with { Tile = tried.Tile, TileSize = tried.Size, Ground = tried.Under ?? place.Ground };
 		if (!_regions.TryGetValue((place.X, place.Y), out var region) || region.Yields && Stands(place)) return place;
 		return place with { Tile = region.Tile, TileSize = region.Size };
 	}
@@ -57,11 +56,7 @@ internal sealed class MapLending(TiledMap map, TileSet set, IReadOnlyList<MapReg
 	}
 
 	/// <summary>How high the ground of a place is: what the place itself says, else what its terrain type has.</summary>
-	public int Height(MapCellDto place)
-	{
-		var own = map.TriedItems.GetValueOrDefault((place.X, place.Y))?.Height is { } tried ? tried.Length > 0 ? MapSight.Height(tried) : (int?)null : place.Height;
-		return own ?? map.Heights.GetValueOrDefault(place.Type);
-	}
+	public int Height(MapCellDto place) => place.Height ?? map.Heights.GetValueOrDefault(place.Type);
 
 	/// <summary>The number of the loan that stands on a place by itself; -1 when it has none, or names a picture there is not.</summary>
 	public async ValueTask<int> ItemAsync(MapCellDto place)

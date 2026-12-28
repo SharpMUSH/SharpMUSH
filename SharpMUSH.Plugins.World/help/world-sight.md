@@ -71,7 +71,7 @@ Set this on the map itself. The setting of a map around it does not apply.
 
 `` &MAP`LEGEND`<type>`HEIGHT <map>=<number> ``
 
-Sets how high a type's ground is, from -1000 to 1000. The default is 0. A place can have a height of its own, under `render` in its data. A map with a tile set shows the heights: see [world tile heights].
+Sets how high a type's ground is, from -1000 to 1000. The default is 0. A place can have a height of its own, see [@world paint details]. A map with a tile set shows the heights: see [world tile heights].
 
 People's eyes are 1 above the ground they stand on, so:
 
@@ -90,7 +90,7 @@ Output of the last line: 0/1
 The same view from a single high place, with its own height:
 
 ```sharp
-> @world/data/merge Vale/2,1={"render":{"height":3}}
+> @world/paint/height Vale/2,1=3
 > think worldline(Vale, 2 1, 6 1)/[worldcell(Vale, 2, 1, 0, height)]
 ```
 

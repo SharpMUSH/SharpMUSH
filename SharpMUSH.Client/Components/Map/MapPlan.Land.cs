@@ -144,21 +144,49 @@ public sealed partial class MapPlan
 	}
 
 	/// <summary>
-	/// The softcode that reads the terrain <paramref name="change"/> will paint over. Run it before the change, for undo. Null when the change
-	/// paints nothing, or the plan moves places after it: put back, the terrain would be where they no longer are.
+	/// The softcode that reads the terrain or details <paramref name="change"/> will paint over. Run it before the change, for undo. Null when the
+	/// change paints nothing, or the plan moves places after it: put back, the terrain would be where they no longer are.
 	/// </summary>
-	public string? ReadBefore(MapChange change) => _paints.TryGetValue(change.Key, out var paints) && Settled
-		? $"worldrows({paints.Land},{paints.Left},{paints.Top},{paints.Level},{paints.Right - paints.Left + 1},{paints.Top - paints.Bottom + 1})"
-		: null;
+	public string? ReadBefore(MapChange change)
+	{
+		if (!Settled) return null;
+		if (_paints.TryGetValue(change.Key, out var paints))
+			return $"worldrows({paints.Land},{paints.Left},{paints.Top},{paints.Level},{paints.Right - paints.Left + 1},{paints.Top - paints.Bottom + 1})";
+		if (_details.GetValueOrDefault(change.Key) is not { } details) return null;
+		var (left, right, bottom, top) = Box(details);
+		return $"worldrows({details.Land},{left},{top},{details.Level},{right - left + 1},{top - bottom + 1},{details.Kind})";
+	}
+
+	private static (int Left, int Right, int Bottom, int Top) Box(Details details) => (details.Places.Keys.Min(place => place.X), details.Places.Keys.Max(place => place.X),
+		details.Places.Keys.Min(place => place.Y), details.Places.Keys.Max(place => place.Y));
 
 	/// <summary>
-	/// The commands that restore the terrain <paramref name="change"/> painted over, from the result of <see cref="ReadBefore"/>; empty when that
-	/// result is an error.
+	/// The commands that restore what <paramref name="change"/> painted over, from the result of <see cref="ReadBefore"/>; empty when that
+	/// result is an error. Places inside the box that the change did not paint are left out, as someone else may have changed them since.
 	/// </summary>
 	public IReadOnlyList<MapStep> Undo(MapChange change, string? read)
 	{
-		if (read is null || !read.Contains('|') || !_paints.TryGetValue(change.Key, out var paints)) return [];
-		var painted = new MapStep($"@world/paint/rows {paints.Land}/{Place(paints.Left, paints.Top, paints.Level)}={read.Trim()}", ReadBefore(change)!, read.Trim());
+		if (read is null) return [];
+		if (_details.TryGetValue(change.Key, out var details) && Box(details) is var (left, right, bottom, top))
+			return Restore(read, details.Land, details.Level, details.Kind, (left, right, bottom, top), details.Places.ContainsKey) is { } detail ? [detail] : [];
+		if (!_paints.TryGetValue(change.Key, out var paints)
+			|| Restore(read, paints.Land, paints.Level, null, (paints.Left, paints.Right, paints.Bottom, paints.Top), place => paints.Covers((place.X, place.Y, paints.Level))) is not { } painted) return [];
 		return paints.Before is { } before ? [painted, Set(Map.Map.Id, MapRealities.Branch(paints.Reality, MapAttributes.Land), before)] : [painted];
+	}
+
+	/// <summary>
+	/// The command that paints what <paramref name="read"/> says of the places of a box that <paramref name="covers"/> holds for; null when it
+	/// can't be read. The check reads one of them back.
+	/// </summary>
+	/// <param name="kind">The kind of <see cref="MapDetail"/>; null for terrain.</param>
+	private static MapStep? Restore(string read, string land, int level, string? kind, (int Left, int Right, int Bottom, int Top) box, Func<(int X, int Y), bool> covers)
+	{
+		if (LandRows.Read(read, (box.Right - box.Left + 1) * (box.Top - box.Bottom + 1), value => value) is not LandRows rows) return null;
+		var before = rows.Places.Select(place => (At: (X: box.Left + place.Right, Y: box.Top - place.Down), place.Type)).Where(place => covers(place.At)).ToDictionary(place => place.At, place => place.Type);
+		if (before.Count == 0) return null;
+		var (x, y, text) = LandRows.Write(before);
+		var (first, value) = before.First();
+		return new($"@world/paint/{(kind is null ? "" : $"{kind}/")}rows {land}/{Place(x, y, level)}={text}",
+			$"worldrows({land},{Place(first.X, first.Y, level)},1,1{(kind is null ? "" : $",{kind}")})", LandRows.Write(new Dictionary<(int X, int Y), string?> { [first] = value }).Text);
 	}
 }

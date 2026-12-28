@@ -178,8 +178,8 @@ public class MapsController(
 	/// The pictures that cover a window of cells of a stored map drawn with a tile set, at a size for a screen on which a place
 	/// takes <paramref name="detail"/> pixels. Each is served by <see cref="MapPicturesController"/>. <paramref name="tiles"/> and
 	/// <paramref name="seed"/> show a builder of the map how it would look with them, and <paramref name="edge"/> with the ground
-	/// that effect, or <c>none</c>, puts past its edge. <paramref name="items"/> are what the builder has put on single places
-	/// (<see cref="MapItemSpot"/>), and <paramref name="own"/> the pictures of the map's own among them, a JSON object of
+	/// that effect, or <c>none</c>, puts past its edge. <paramref name="details"/> are the heights, pictures and other details the builder has
+	/// painted on places (<see cref="MapDetails.Write"/>), and <paramref name="own"/> the pictures of the map's own among them, a JSON object of
 	/// <c>MAP`PICTURES</c> values by id. <paramref name="types"/> is another, of what terrain types are drawn as, <paramref name="heights"/> one of how high they are, and <paramref name="rooms"/> one of what rooms and exits are drawn as, by dbref.
 	/// <paramref name="spacing"/> is how many tiles apart the rooms are. <paramref name="apart"/> lists what stands
 	/// on the ground, such as trees, instead of drawing it in the pictures. <paramref name="open"/> takes the roofs off the buildings that
@@ -188,24 +188,24 @@ public class MapsController(
 	[HttpGet("{dbref:int}/pictures")]
 	public async Task<IActionResult> GetPictures(int dbref, [FromQuery] int level, [FromQuery] int left, [FromQuery] int bottom,
 		[FromQuery] int right, [FromQuery] int top, [FromQuery] int detail = 0, [FromQuery] string? tiles = null, [FromQuery] int? seed = null, [FromQuery] bool apart = false, [FromQuery] string? edge = null,
-		[FromQuery] string? items = null, [FromQuery] string? own = null, [FromQuery] string? types = null, [FromQuery] string? rooms = null, [FromQuery] string? heights = null, [FromQuery] int? spacing = null, [FromQuery] string? reality = null, [FromQuery] string? open = null, CancellationToken ct = default)
+		[FromQuery] string? details = null, [FromQuery] string? own = null, [FromQuery] string? types = null, [FromQuery] string? rooms = null, [FromQuery] string? heights = null, [FromQuery] int? spacing = null, [FromQuery] string? reality = null, [FromQuery] string? open = null, CancellationToken ct = default)
 	{
-		return await PicturesAsync(dbref, new(level, left, bottom, right, top), detail, Look(tiles, seed, edge, items, own, types, rooms, heights) with { Spacing = spacing }, apart, reality, open, ct);
+		return await PicturesAsync(dbref, new(level, left, bottom, right, top), detail, Look(level, tiles, seed, edge, details, own, types, rooms, heights) with { Spacing = spacing }, apart, reality, open, ct);
 	}
 
 	/// <summary>The same pictures with a builder's plan applied. For a viewer who may not edit the map, the plan is ignored.</summary>
 	[HttpPost("{dbref:int}/pictures")]
 	[RequestSizeLimit(MaxEffectsBytes)]
 	public async Task<IActionResult> TryPictures(int dbref, [FromBody] MapPicturesRequest tried, CancellationToken ct = default) =>
-		MapGround.Read(tried.Ground, tried.Level) switch
+		(tried.Ground is null ? new MapGround(tried.Level, new Dictionary<(int X, int Y), string?>()) : MapGround.Read(tried.Ground, tried.Level)) switch
 		{
 			MapGround ground => await PicturesAsync(dbref, new(tried.Level, tried.Left, tried.Bottom, tried.Right, tried.Top), tried.Detail,
-				Look(tried.Tiles, tried.Seed, tried.Edge, tried.Items, tried.Own, tried.Types, tried.Rooms, tried.Heights) with { Ground = ground, Spacing = tried.Spacing }, false, tried.Reality, tried.Open, ct),
+				Look(tried.Level, tried.Tiles, tried.Seed, tried.Edge, tried.Details, tried.Own, tried.Types, tried.Rooms, tried.Heights) with { Ground = ground, Spacing = tried.Spacing }, false, tried.Reality, tried.Open, ct),
 			Error<string> error => BadRequest(new ApiErrorDto(error.Value)),
 		};
 
-	private static MapLook Look(string? tiles, int? seed, string? edge, string? items, string? own, string? types, string? rooms, string? heights) =>
-		new(tiles, seed, Edge: edge, Items: items is null ? null : MapItemSpot.Read(items), Pictures: Given(own), Types: Given(types), Rooms: Given(rooms), Heights: Given(heights));
+	private static MapLook Look(int level, string? tiles, int? seed, string? edge, string? details, string? own, string? types, string? rooms, string? heights) =>
+		new(tiles, seed, Edge: edge, Details: details is null ? null : MapDetails.Read(details, level), Pictures: Given(own), Types: Given(types), Rooms: Given(rooms), Heights: Given(heights));
 
 	private async Task<IActionResult> PicturesAsync(int dbref, MapWindow window, int detail, MapLook look, bool apart, string? reality, string? open, CancellationToken ct)
 	{

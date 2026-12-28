@@ -74,7 +74,7 @@ public sealed partial class WorldStore
 	/// <summary>Where one land of a map is stored: the ordinary one, or what is set for a reality.</summary>
 	/// <param name="Key">What its keys begin with.</param>
 	/// <param name="Space">The space of the map, whose sides a reality's edges are read by; empty for the ordinary land, which lies over nothing.</param>
-	private sealed record WorldPlane(TableDef Tiles, TableDef Places, TableDef Links, byte[] Key, string Space);
+	private sealed record WorldPlane(TableDef Tiles, TableDef Places, TableDef Links, TableDef Details, byte[] Key, string Space);
 
 	/// <summary>
 	/// The record of <paramref name="land"/>'s map with its box and levels as that reality has them: the ordinary ones and
@@ -86,10 +86,10 @@ public sealed partial class WorldStore
 		: WorldReach.Of(record, land.Reality) is { } own ? WorldReach.Set(record, null, WorldReach.Of(record, null).With(own))
 		: record;
 
-	private WorldPlane Ordinary(long map) => new(_tiles, _places, _links, WorldGrid.LandKey(map), "");
+	private WorldPlane Ordinary(long map) => new(_tiles, _places, _links, _details, WorldGrid.LandKey(map), "");
 
 	private WorldPlane Reality(long map, WorldMapRecord record, int number) =>
-		new(_realityTiles, _realityPlaces, _realityLinks, WorldGrid.LandKey(map, (ushort)number), record.Space);
+		new(_realityTiles, _realityPlaces, _realityLinks, _realityDetails, WorldGrid.LandKey(map, (ushort)number), record.Space);
 
 	/// <summary>The planes that make up <paramref name="land"/>: the ordinary one, then the reality's when anything was ever set for it.</summary>
 	private IReadOnlyList<WorldPlane> PlanesIn(ITx tx, WorldLand land)

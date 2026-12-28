@@ -23,7 +23,7 @@ public enum WorldMoving
 	/// <summary>Another place is where one of them would go.</summary>
 	Taken,
 
-	/// <summary>Nothing is painted where one of them would go, but a name, data, a way or a side is kept there.</summary>
+	/// <summary>Nothing is painted where one of them would go, but a name, data, a detail, a way or a side is kept there.</summary>
 	Kept,
 
 	/// <summary>One of them would go further out than a place may be.</summary>
@@ -42,7 +42,7 @@ public sealed partial class WorldStore
 	public const int MaxMoved = 4096;
 
 	/// <summary>
-	/// Moves <paramref name="places"/> of a graph map by the same step, in every reality at once: their terrain, names, data, the ways out of
+	/// Moves <paramref name="places"/> of a graph map by the same step, in every reality at once: their terrain, names, data, details, the ways out of
 	/// them and into them, and the rooms standing on them. All of them move or none does.
 	/// </summary>
 	public ValueTask<WorldMove> MoveAsync(DBRef map, IReadOnlyCollection<WorldPosition> places, (int X, int Y, int Z) by) => _store.WriteAsync(tx =>
@@ -63,16 +63,19 @@ public sealed partial class WorldStore
 
 		foreach (var (reality, plane) in planes)
 		{
-			var held = moving.Select(place => (To: Moved(place), Cell: CellIn(tx, plane, place.X, place.Y, place.Z), Place: PlaceIn(tx, plane, place.X, place.Y, place.Z))).ToList();
-			foreach (var place in moving)
+			var held = moving.Select(place => (To: Moved(place), Cell: CellIn(tx, plane, place.X, place.Y, place.Z), Place: PlaceIn(tx, plane, place.X, place.Y, place.Z),
+				Details: DetailIn(tx, plane, place))).ToList();
+			foreach (var (place, had) in moving.Zip(held))
 			{
+				foreach (var (kind, _) in had.Details) PutDetail(tx, plane, place, kind, 0);
 				PutCell(tx, plane, place, default);
 				PutPlace(tx, plane, place.X, place.Y, place.Z, WorldPlaceRecord.Empty);
 			}
-			foreach (var (to, cell, kept) in held)
+			foreach (var (to, cell, kept, details) in held)
 			{
 				if (!cell.IsEmpty) PutCell(tx, plane, to, cell);
 				if (kept is not null) PutPlace(tx, plane, to.X, to.Y, to.Z, kept);
+				foreach (var (kind, value) in details) PutDetail(tx, plane, to, kind, value);
 			}
 			var ways = PlaneLinks(tx, plane, plane.Key).Where(way => moving.Contains(way.From) || moving.Contains(To(way.Link))).ToList();
 			foreach (var (from, link) in ways) tx.Delete(plane.Links, LinkKey(plane, from.X, from.Y, from.Z, link.Way));
@@ -98,7 +101,8 @@ public sealed partial class WorldStore
 
 		// A place is there once anything is kept about it, in any reality.
 		bool Holds(WorldPosition at) => Stands(at) || planes.Any(each => !CellIn(tx, each.Plane, at.X, at.Y, at.Z).IsEmpty
-			|| PlaceIn(tx, each.Plane, at.X, at.Y, at.Z) is not null || PlaneLinks(tx, each.Plane, WorldGrid.PlaceKey(each.Plane.Key, at.Z, at.X, at.Y)).Any());
+			|| PlaceIn(tx, each.Plane, at.X, at.Y, at.Z) is not null || DetailIn(tx, each.Plane, at).Count > 0
+			|| PlaneLinks(tx, each.Plane, WorldGrid.PlaceKey(each.Plane.Key, at.Z, at.X, at.Y)).Any());
 
 		// It shows on the map: it has terrain in some reality, or a room.
 		bool Stands(WorldPosition at) => StandingIn(tx, map.Number, at.X, at.Y, at.Z) is not null || planes.Any(each => CellIn(tx, each.Plane, at.X, at.Y, at.Z).Terrain != 0);

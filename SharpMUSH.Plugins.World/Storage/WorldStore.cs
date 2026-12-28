@@ -12,7 +12,11 @@ namespace SharpMUSH.Plugins.World.Storage;
 /// <summary>A window of a stored map read at once: its record, its places' cells, and their records.</summary>
 /// <param name="Cells">Every place with a terrain or an edge in the window, and the row below and column left of it.</param>
 public sealed record WorldWindowRead(WorldMapRecord Map, IReadOnlyDictionary<(int X, int Y), WorldCell> Cells,
-	IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord> Places);
+	IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord> Places)
+{
+	/// <summary>The details of the window's places and of those beside it; empty when their records were not read.</summary>
+	public IReadOnlyDictionary<(int X, int Y), WorldDetail> Details { get; init; } = new Dictionary<(int X, int Y), WorldDetail>();
+}
 
 /// <summary>
 /// The World plugin's store, over the host-shared Lightning accessor. Three tables for the places:
@@ -21,7 +25,7 @@ public sealed record WorldWindowRead(WorldMapRecord Map, IReadOnlyDictionary<(in
 ///   <item><term><c>world.tile</c></term><description><see cref="WorldGrid.TileKey"/> → 32 by 32 cells (<see cref="WorldGrid"/>).</description></item>
 ///   <item><term><c>world.place</c></term><description><see cref="WorldGrid.PlaceKey"/> → <see cref="WorldPlaceRecord"/> JSON.</description></item>
 /// </list>
-/// the same three for the places painted for one reality alone, in <c>WorldStore.Realities.cs</c>, four for the rooms standing on them, in <c>WorldStore.Rooms.cs</c>, and one for a graph map's ways, in
+/// the same three for the places painted for one reality alone, in <c>WorldStore.Realities.cs</c>, two for the details painted on places, in <c>WorldStore.Details.cs</c>, four for the rooms standing on them, in <c>WorldStore.Rooms.cs</c>, and one for a graph map's ways, in
 /// <c>WorldStore.Links.cs</c>.
 /// Each change is one write job, which does its own reads through the transaction it is handed; tables are opened
 /// once, here, never inside a job.
@@ -52,6 +56,8 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		_releases = store.OpenTable("world.release", duplicates: false);
 		_spares = store.OpenTable("world.spare", duplicates: false);
 		_links = store.OpenTable("world.link", duplicates: false);
+		_details = store.OpenTable("world.detail", duplicates: false);
+		_realityDetails = store.OpenTable("world.reality.detail", duplicates: false);
 		_realityTiles = store.OpenTable("world.reality.tile", duplicates: false);
 		_realityPlaces = store.OpenTable("world.reality.place", duplicates: false);
 		_realityLinks = store.OpenTable("world.reality.link", duplicates: false);
@@ -436,9 +442,12 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// <summary>
 	/// The window from (left, bottom) to (right, top) of <paramref name="level"/>: its cells, with the row below and
 	/// the column left of it (whose edges border the window), and its place records with a border of one all round (the
-	/// places those edges lead to), or none when <paramref name="records"/> is false. Null for no stored map.
+	/// places those edges lead to) and their details, or none when <paramref name="records"/> is false. Null for no stored map.
 	/// </summary>
-	public WorldWindowRead? Window(WorldLand map, int level, int left, int bottom, int right, int top, bool records = true) => _store.Read(tx =>
+	public WorldWindowRead? Window(WorldLand map, int level, int left, int bottom, int right, int top, bool records = true) =>
+		_store.Read(tx => WindowIn(tx, map, level, left, bottom, right, top, records));
+
+	private WorldWindowRead? WindowIn(ITx tx, WorldLand map, int level, int left, int bottom, int right, int top, bool records)
 	{
 		if (LandIn(tx, map) is not { } record) return null;
 		// Nothing is stored past reach, and clamping to it keeps every bound below and the column loop clear of overflow.
@@ -446,7 +455,19 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		(right, top) = (Math.Min(right, WorldGrid.Reach), Math.Min(top, WorldGrid.Reach));
 		if (left > right || bottom > top || Math.Abs((long)level) > WorldGrid.Reach)
 			return new WorldWindowRead(record, new Dictionary<(int, int), WorldCell>(), new Dictionary<(int, int), WorldPlaceRecord>());
-		var read = PlanesIn(tx, map).Select(plane => PlaneWindow(tx, plane, level, left, bottom, right, top, records)).ToList();
+		var planes = PlanesIn(tx, map);
+		var read = planes.Select(plane => PlaneWindow(tx, plane, level, left, bottom, right, top, records)).ToList();
+		var details = new Dictionary<(int X, int Y), WorldDetail>();
+		if (records)
+		{
+			// Laid before the places of the planes are put together below, as each plane's data is read with what is painted on that plane.
+			IReadOnlyDictionary<(int X, int Y), WorldPlaceRecord>? under = null;
+			foreach (var (plane, window) in planes.Zip(read))
+			{
+				LayDetails(tx, record, plane, level, left - 1, bottom - 1, right + 1, top + 1, window.Places, details, under);
+				under = window.Places;
+			}
+		}
 		var (cells, places) = read[0];
 		foreach (var (ownCells, ownPlaces) in read.Skip(1))
 		{
@@ -458,8 +479,8 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 			}
 			foreach (var (at, own) in ownCells) cells[at] = Over(cells.GetValueOrDefault(at), own);
 		}
-		return new WorldWindowRead(record, cells, places);
-	});
+		return new WorldWindowRead(record, cells, places) { Details = details };
+	}
 
 	/// <summary>How many places are painted on <paramref name="map"/>, on every level.</summary>
 	public long CountPainted(WorldLand map) => _store.Read(tx =>
@@ -508,20 +529,25 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 			}
 		}
 
+		return (cells, records ? PlanePlaces(tx, plane, level, left - 1, bottom - 1, right + 1, top + 1) : []);
+	}
+
+	/// <summary>The records one plane holds of the places from (left, bottom) to (right, top).</summary>
+	private static Dictionary<(int X, int Y), WorldPlaceRecord> PlanePlaces(ITx tx, WorldPlane plane, int level, int left, int bottom, int right, int top)
+	{
 		var places = new Dictionary<(int X, int Y), WorldPlaceRecord>();
-		if (!records) return (cells, places);
-		for (var x = left - 1; x <= right + 1; x++)
+		for (var x = left; x <= right; x++)
 		{
 			var column = WorldGrid.PlaceColumn(plane.Key, level, x);
-			foreach (var (key, value) in tx.RangeFromKey(plane.Places, WorldGrid.PlaceKey(plane.Key, level, x, bottom - 1)))
+			foreach (var (key, value) in tx.RangeFromKey(plane.Places, WorldGrid.PlaceKey(plane.Key, level, x, bottom)))
 			{
 				if (!key.AsSpan().StartsWith(column)) break;
 				var (_, _, y) = WorldGrid.ReadPlaceKey(key, plane.Key.Length);
-				if (y > top + 1) break;
+				if (y > top) break;
 				if (JsonSerializer.Deserialize<WorldPlaceRecord>(value, Json) is { } place) places[(x, y)] = place;
 			}
 		}
-		return (cells, places);
+		return places;
 	}
 
 	/// <summary>Forgets everything stored for map number <paramref name="map"/>.</summary>
@@ -538,6 +564,8 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 		tx.DeletePrefix(_tiles, Keys.Dbref(map));
 		tx.DeletePrefix(_places, Keys.Dbref(map));
 		tx.DeletePrefix(_links, Keys.Dbref(map));
+		tx.DeletePrefix(_details, Keys.Dbref(map));
+		tx.DeletePrefix(_realityDetails, Keys.Dbref(map));
 		tx.DeletePrefix(_realityTiles, Keys.Dbref(map));
 		tx.DeletePrefix(_realityPlaces, Keys.Dbref(map));
 		tx.DeletePrefix(_realityLinks, Keys.Dbref(map));

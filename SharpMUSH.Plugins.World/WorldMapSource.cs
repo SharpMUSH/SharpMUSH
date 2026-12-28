@@ -1,5 +1,6 @@
 using SharpMUSH.Library.API;
 using SharpMUSH.Library.DiscriminatedUnions;
+using SharpMUSH.Library.Maps;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.World.Common;
 using SharpMUSH.Plugins.World.Storage;
@@ -162,9 +163,10 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 			var place = read.Places.GetValueOrDefault((x, y));
 			var data = WorldPlaceData.Parse(place?.Data);
 			// A hidden place reads as bare terrain: nothing of the place itself shows.
-			if (!examine && WorldPlaceData.Hidden(data)) (place, data) = (null, null);
+			var detail = read.Details.GetValueOrDefault((x, y));
+			if (!examine && WorldPlaceData.Hidden(data)) (place, data, detail) = (null, null, default);
 			var terrain = await legend.TerrainAsync(type);
-			cells.Add(new MapCellDto(x, y, type)
+			var shown = new MapCellDto(x, y, type)
 			{
 				Id = WorldPlaceId.Of(dbref, x, y, level),
 				Name = place?.Name,
@@ -173,14 +175,11 @@ public sealed class WorldMapSource(WorldStore store, IAttributeService attribute
 				Icon = WorldPlaceData.Render(data, "icon"),
 				Tone = WorldPlaceData.Render(data, "tone")?.ToLowerInvariant(),
 				Label = WorldPlaceData.Render(data, "label"),
-				Tile = WorldPlaceData.Render(data, "tile"),
-				TileSize = WorldPlaceData.TileSize(data),
-				Ground = WorldPlaceData.Render(data, "ground")?.ToLowerInvariant(),
-				Height = WorldPlaceData.Height(data),
 				Badge = WorldPlaceData.Render(data, "badge"),
 				Image = WorldPlaceData.Render(data, "image"),
 				Info = WorldPlaceData.Info(data),
-			});
+			};
+			cells.Add(MapDetail.Kinds.Aggregate(shown, (cell, kind) => cell.With(kind, detail[kind])));
 		}
 
 		bool HiddenAt(int x, int y) =>

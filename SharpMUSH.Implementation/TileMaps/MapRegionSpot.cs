@@ -46,7 +46,7 @@ public sealed record MapRegionSpot(string Id, int X, int Y, string Tile, double 
 	private static (string Tile, double Size)? Picture(MapRoomDto region, TileSet set, string key)
 	{
 		if (MapRegionTiles.IsNone(region.Tile)) return null;
-		if (region.Tile is { } tile && MapItemSpot.ReadPicture(tile) is { } named) return named;
+		if (region.Tile is { } tile && TilePictureName.ReadSized(tile) is { } named) return named;
 		foreach (var type in new[] { region.Tile, region.Landmark }.OfType<string>())
 			if (set.Landmark(type) is { } chosen) return ($"{key}/{chosen}", 1);
 		// What someone chose stands on a region of any size.

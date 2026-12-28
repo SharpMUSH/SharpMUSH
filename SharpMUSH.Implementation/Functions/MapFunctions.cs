@@ -184,7 +184,7 @@ public partial class Functions
 			{
 				"" => place,
 				MapDrawnAsNothing => null,
-				var given when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, size) ? place with { Tile = tile, TileSize = size } : place,
+				var given when given.Contains('/') => TilePictureName.ReadSized(given) is var (tile, size) ? place with { Tile = tile, TileSize = size } : place,
 				var given => place with { Type = given },
 			};
 		}
@@ -195,7 +195,7 @@ public partial class Functions
 			{
 				"" => room,
 				MapDrawnAsNothing => null,
-				var given when given.Contains('/') => MapItemSpot.ReadPicture(given) is var (tile, _) ? room with { Tile = tile } : room,
+				var given when given.Contains('/') => TilePictureName.ReadSized(given) is var (tile, _) ? room with { Tile = tile } : room,
 				var given when StandardTypes.IsLandmark(given) => room with { Landmark = given, Tile = null },
 				var given => room with { Environment = given, Landmark = null, Tile = null },
 			};

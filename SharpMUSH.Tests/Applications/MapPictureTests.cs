@@ -1052,17 +1052,20 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(pages.Distinct().ToArray()).IsEquivalentTo([list.Palettes[0].Pages.Single().Page]).Because("the side walls use the colours of the borrowed set too");
 	}
 
+	private static MapDetails Painted(string kind, params (int X, int Y, string? Value)[] places) =>
+		new(0, new Dictionary<string, IReadOnlyDictionary<(int X, int Y), string?>> { [kind] = places.ToDictionary(place => (place.X, place.Y), place => place.Value) });
+
 	[Test]
 	public async Task ABuilderSeesItemsBeforeTheyAreOnTheMapAndNobodyElseCan()
 	{
 		var scene = await TwoSetsAsync();
 		scene.Land.Item = "small-land/land/house";
-		var look = new MapLook(null, null, Items: [new(3, 3, null), new(8, 8, "painted-land/painted/house", 2)]);
+		var look = new MapLook(null, null, Details: Painted(MapDetail.Tile, (3, 3, null), (8, 8, "painted-land/painted/house*2")));
 
 		// The builder is told of the village as well, whose house comes last on the land.
 		await Assert.That((await StandingAsync(scene, scene.Builder)).Count).IsEqualTo(2);
 		await Assert.That((await StandingAsync(scene, scene.Builder, look)).Count).IsEqualTo(2).Because("one is taken away and one put down");
-		var more = look with { Items = [.. look.Items!, new(9, 9, "small-land/land/house")] };
+		var more = look with { Details = Painted(MapDetail.Tile, (3, 3, null), (8, 8, "painted-land/painted/house*2"), (9, 9, "small-land/land/house")) };
 		await Assert.That((await StandingAsync(scene, scene.Builder, more)).Count).IsEqualTo(3);
 		await Assert.That((await StandingAsync(scene, scene.Viewer, more)).Count).IsEqualTo(1);
 	}
@@ -1071,7 +1074,7 @@ public sealed class MapPictureTests : IDisposable
 	public async Task TheGroundUnderAPlaceChangesOnlyThePicturesNearItAndABuilderSeesItFirst()
 	{
 		var scene = await SceneAsync();
-		var water = new MapLook(null, null, Items: [new(10, 10, null) { Under = "water" }]);
+		var water = new MapLook(null, null, Details: Painted(MapDetail.Ground, (10, 10, "water")));
 		async Task<IReadOnlyList<string>> NamesAsync(AnySharpObject viewer, string? under, MapLook look = default)
 		{
 			scene.Land.UnderRoad = under;
@@ -1084,7 +1087,7 @@ public sealed class MapPictureTests : IDisposable
 		await Assert.That(plain.Except(named).Count()).IsEqualTo(1);
 		await Assert.That(await NamesAsync(scene.Builder, "", water)).IsEquivalentTo(named);
 		await Assert.That(await NamesAsync(scene.Builder, "nonsense")).IsEquivalentTo(plain).Because("the set has no such ground");
-		await Assert.That(await NamesAsync(scene.Builder, "water", water with { Items = [new(10, 10, null) { Under = "" }] })).IsEquivalentTo(plain);
+		await Assert.That(await NamesAsync(scene.Builder, "water", water with { Details = Painted(MapDetail.Ground, (10, 10, null)) })).IsEquivalentTo(plain);
 		await Assert.That(await NamesAsync(scene.Viewer, "", water)).IsEquivalentTo(await NamesAsync(scene.Viewer, ""));
 	}
 
@@ -1100,13 +1103,24 @@ public sealed class MapPictureTests : IDisposable
 
 		var level = await NamesAsync(scene.Builder, null);
 		var raised = await NamesAsync(scene.Builder, 3);
-		var tried = new MapLook(null, null, Items: [new(12, 12, null) { Height = "3" }]);
+		var tried = new MapLook(null, null, Details: Painted(MapDetail.Height, (12, 12, "3")));
 
 		await Assert.That(level.Except(raised).Count()).IsEqualTo(1);
 		await Assert.That(await NamesAsync(scene.Builder, 0)).IsEquivalentTo(level);
 		await Assert.That(await NamesAsync(scene.Builder, null, tried)).IsEquivalentTo(raised);
-		await Assert.That(await NamesAsync(scene.Builder, 3, tried with { Items = [new(12, 12, null) { Height = "" }] })).IsEquivalentTo(level).Because("its type decides again");
+		await Assert.That(await NamesAsync(scene.Builder, 3, tried with { Details = Painted(MapDetail.Height, (12, 12, null)) })).IsEquivalentTo(level).Because("its type decides again");
 		await Assert.That(await NamesAsync(scene.Viewer, null, tried)).IsEquivalentTo(await NamesAsync(scene.Viewer, null));
+	}
+
+	[Test]
+	public async Task APlaceWithoutDecorationIsDrawnAsItsGroundAloneAndABuilderSeesItFirst()
+	{
+		var scene = await SceneAsync();
+		var places = (from x in Enumerable.Range(0, 70) from y in Enumerable.Range(0, 70) select (x, y, (string?)MapDetail.None)).ToArray();
+		var bare = new MapLook(null, null, Details: Painted(MapDetail.Decor, places));
+
+		await Assert.That((await StandingAsync(scene, scene.Builder, bare)).Count).IsLessThan((await StandingAsync(scene, scene.Builder)).Count);
+		await Assert.That((await StandingAsync(scene, scene.Viewer, bare)).Count).IsEqualTo((await StandingAsync(scene, scene.Viewer)).Count);
 	}
 
 	[Test]
@@ -1173,7 +1187,7 @@ public sealed class MapPictureTests : IDisposable
 		var file = TileMapFixture.Png(20, 40, (_, _) => 0xD04040);
 		scene.Assets.OpenAsync("abc", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult<Found<OpenedWikiAsset>>(
 			new OpenedWikiAsset(new WikiAsset("abc", "balloon.png", "image/png", file.Length, "", "#2", DateTimeOffset.UnixEpoch), new MemoryStream(file))));
-		var look = new MapLook(null, null, Items: [new(65, 1, "own/balloon")], Pictures: new Dictionary<string, string>
+		var look = new MapLook(null, null, Details: Painted(MapDetail.Tile, (65, 1, "own/balloon")), Pictures: new Dictionary<string, string>
 		{
 			["balloon"] = """{"picture":"/api/wiki-assets/abc/balloon.png","tiles":2}""",
 			["broken"] = "{",
@@ -1181,9 +1195,9 @@ public sealed class MapPictureTests : IDisposable
 
 		var before = (await StandingAsync(scene, scene.Builder)).Count;
 		await Assert.That((await StandingAsync(scene, scene.Builder, look)).Count).IsEqualTo(before + 1);
-		await Assert.That(await StandingAsync(scene, scene.Builder, look with { Items = [new(60, 60, null), new(65, 1, "own/balloon")] })).IsEqualTo((2, 32))
+		await Assert.That(await StandingAsync(scene, scene.Builder, look with { Details = Painted(MapDetail.Tile, (60, 60, null), (65, 1, "own/balloon")) })).IsEqualTo((2, 32))
 			.Because("it is two places wide, and the village keeps its house");
-		await Assert.That((await StandingAsync(scene, scene.Builder, look with { Items = [new(65, 1, "own/broken")] })).Count).IsEqualTo(before);
+		await Assert.That((await StandingAsync(scene, scene.Builder, look with { Details = Painted(MapDetail.Tile, (65, 1, "own/broken")) })).Count).IsEqualTo(before);
 	}
 
 	[Test]

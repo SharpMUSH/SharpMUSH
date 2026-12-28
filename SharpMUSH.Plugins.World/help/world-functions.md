@@ -38,7 +38,7 @@ A place whose data hides it reads as bare terrain to anyone who may not examine 
 - [world output]: several fields in one call, and delimiters
 - [world json]: the same fields as JSON
 - [worldrow()]: the fields of each place in a row, in one read
-- [worldrows()]: the terrain of a rectangle of places, to copy or save it
+- [worldrows()]: a rectangle of places, to copy or save it
 - [world layers]: every level on its own, and the separator between them
 - [worldway()]: whether a mover can go one way out of a place
 - [worlddraw()]: the places around one, drawn as text, or the fields of each
@@ -109,7 +109,8 @@ Output: forest/Old Oak
 - `level`: its level
 - `x` and `y`: where it is, and `coords`: the same as `x,y,z`
 - `sight`: how its type affects the view (see [world sight])
-- `height`: how high its ground is: its own height from its data's `render`, else its type's (see [world sight heights])
+- `height`: how high its ground is, its own or its type's
+- `tile`, `ground` and `decor`: see [@world paint details]
 - `screens`: its sides that block the view. `panes`: its sides set with [@world sight], as `<side>:<clear or blocked>`
 - `data`: the JSON [@world data] keeps there
 - `permanent`: 1 when the room on it was placed there to stay, else 0
@@ -179,13 +180,15 @@ OOO
 
 ## worldrows()
 
-`worldrows(<map>, <x>, <y>, <z>, <width>, <height>)`
+`worldrows(<map>, <x>, <y>, <z>, <width>, <height>[, <what>])`
 
 Returns the terrain of a rectangle of places, in the form that [@world paint rows] takes. Use it to copy land to another map, or to save land before you change it.
 
 `<x>`, `<y>` is the northwest corner. The rectangle goes `<width>` places east and `<height>` places south, with at most 262144 places. An empty place is `-`, and so is a place you have not seen (see [world explored]).
 
-The result has the terrain only, not names, walls or data. With `<map>/<reality>`, it has only the terrain painted for that reality, and `-` for all other places.
+`<what>` is `type` (the default), `height`, `tile`, `ground` or `decor`. The last four return that detail of each place, in the form that [@world paint details rows] takes, and `-` where none is set.
+
+The result has no names, walls or data. With `<map>/<reality>`, it has only what is painted for that reality, and `-` for all other places.
 
 A width or height that is below 1 or too large returns `#-1 BAD WIDTH`.
 

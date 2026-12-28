@@ -68,15 +68,15 @@ public class WorldPlaceDataTests
 		await Assert.That(WorldGrid.Split(x)).IsEqualTo((tile, offset));
 
 	[Test]
-	[Arguments("""{"render":{"height":3}}""", 3)]
-	[Arguments("""{"render":{"height":"-2"}}""", -2)]
-	[Arguments("""{"render":{"height":5000}}""", MapSight.MostHeight)]
-	[Arguments("""{"render":{"height":0}}""", 0)]
-	[Arguments("""{"render":{"height":""}}""", null)]
+	[Arguments("""{"render":{"height":3}}""", "3")]
+	[Arguments("""{"render":{"height":"-2"}}""", "-2")]
+	[Arguments("""{"render":{"height":5000}}""", "1000")]
+	[Arguments("""{"render":{"height":0}}""", "0")]
+	[Arguments("""{"render":{"height":""}}""", MapDetail.None)]
 	[Arguments("""{"render":{"height":"tall"}}""", null)]
 	[Arguments("""{"render":{"height":[1]}}""", null)]
 	[Arguments("""{"height":3}""", null)]
 	[Arguments("", null)]
-	public async Task APlacesHeightIsAWholeNumberUnderRender(string data, int? height) =>
-		await Assert.That(WorldPlaceData.Height(WorldPlaceData.Parse(data))).IsEqualTo(height);
+	public async Task APlacesHeightIsAWholeNumberUnderRender(string data, string? height) =>
+		await Assert.That(WorldPlaceData.Detail(WorldPlaceData.Parse(data), MapDetail.Height)).IsEqualTo(height);
 }

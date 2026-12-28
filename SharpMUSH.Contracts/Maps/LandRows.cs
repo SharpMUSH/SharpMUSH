@@ -14,20 +14,31 @@ public sealed record LandRows(IReadOnlyList<(int Right, int Down, string? Type)>
 {
 	public const char Leave = '.', Erase = '-';
 
+	/// <summary>Stands for a space inside a value, as spaces separate the values.</summary>
+	private const char Space = '+';
+
 	/// <summary>The letters used when the first letters of a type's name are taken. After these come letters of other alphabets.</summary>
 	private const string Letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 	/// <summary>Reads the text that <see cref="Write"/> gives, with at most <paramref name="most"/> places.</summary>
 	/// <param name="isType">Checks that a name is allowed as a terrain type.</param>
-	public static Result<LandRows> Read(string text, int most, Func<string, bool> isType)
+	public static Result<LandRows> Read(string text, int most, Func<string, bool> isType) => Read(text, most,
+		type => isType(type) ? type : new Error<string>($"'{type}' can't be a terrain type. Use letters, digits, _ and -."),
+		"Give the terrain types, a |, and then the rows. Example: g:grass w:water|3g2w/4gw");
+
+	/// <summary>Reads rows of values that are not terrain types, such as heights.</summary>
+	/// <param name="value">Gives a value as it is stored, or what is wrong with it.</param>
+	/// <param name="form">What to say when the text has no rows.</param>
+	public static Result<LandRows> Read(string text, int most, Func<string, Result<string>> value, string form = "Give the values, each with a letter, a |, and then the rows. Example: a:1 b:2|3a2b/4ab")
 	{
-		if (text.Trim().Split('|') is not [var named, var rows]) return new Error<string>("Give the terrain types, a |, and then the rows. Example: g:grass w:water|3g2w/4gw");
+		if (text.Trim().Split('|') is not [var named, var rows]) return new Error<string>(form);
 		var types = new Dictionary<char, string?> { [Erase] = null };
 		foreach (var entry in named.Split(' ', StringSplitOptions.RemoveEmptyEntries))
 		{
-			if (entry is not [var letter, ':', .. var type] || !char.IsLetter(letter)) return new Error<string>($"I don't understand the type '{entry}'. Give a letter, a colon and the terrain type, such as g:grass.");
-			if (!isType(type)) return new Error<string>($"'{type}' can't be a terrain type. Use letters, digits, _ and -.");
-			if (!types.TryAdd(letter, type)) return new Error<string>($"The letter {letter} is used for two types. Give each type its own letter.");
+			if (entry is not [var letter, ':', .. var type] || !char.IsLetter(letter)) return new Error<string>($"I don't understand '{entry}'. Give a letter, a colon and what the letter stands for, such as g:grass.");
+			var read = value(type.Replace(Space, ' '));
+			if (read is not string stored) return new Error<string>(read is Error<string> error ? error.Value : "");
+			if (!types.TryAdd(letter, stored)) return new Error<string>($"The letter {letter} stands for two things. Give each its own letter.");
 		}
 
 		var places = new List<(int, int, string?)>();
@@ -72,11 +83,12 @@ public sealed record LandRows(IReadOnlyList<(int Right, int Down, string? Type)>
 		var (left, right) = (places.Keys.Min(place => place.X), places.Keys.Max(place => place.X));
 		var (bottom, top) = (places.Keys.Min(place => place.Y), places.Keys.Max(place => place.Y));
 		var letters = new Dictionary<string, char>(StringComparer.Ordinal);
+		var taken = new HashSet<char>();
 		foreach (var type in places.Values.OfType<string>().Distinct().Order(StringComparer.Ordinal))
-			letters[type] = type.Where(char.IsAsciiLetter).Concat(Letters).Concat(Enumerable.Range(0x100, letters.Count + 1).Select(code => (char)code)).First(letter => !letters.ContainsValue(letter));
+			letters[type] = type.Where(char.IsAsciiLetter).Concat(Letters).Concat(Enumerable.Range(0x100, char.MaxValue - 0x100).Select(code => (char)code).Where(char.IsLetter)).First(taken.Add);
 		var rows = Enumerable.Range(0, top - bottom + 1).Select(down => Row(Enumerable.Range(left, right - left + 1)
 			.Select(x => places.TryGetValue((x, top - down), out var type) ? type is null ? Erase : letters[type] : Leave)));
-		return (left, top, $"{string.Join(' ', letters.Select(type => $"{type.Value}:{type.Key}"))}|{string.Join('/', rows)}");
+		return (left, top, $"{string.Join(' ', letters.Select(type => $"{type.Value}:{type.Key.Replace(' ', Space)}"))}|{string.Join('/', rows)}");
 	}
 
 	/// <summary>Writes one row, with repeated letters as a number and the letter. Skipped places at the end of the row are left out.</summary>

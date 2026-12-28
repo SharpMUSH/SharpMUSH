@@ -11683,7 +11683,7 @@
     <value>Sala e visibilidade</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Pintar terreno</value>
+    <value>Pintar</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>De x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>Nenhuma saída leva a elas a partir das outras salas do mapa, porque nenhum portão está ao lado de uma sala em terra que você pode mudar.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>O que pintar</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Terreno</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Altura</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Imagens</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Decoração</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Mude a altura do solo, depois escolha uma ferramenta abaixo e arraste no mapa. O terreno continua o mesmo.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Mudança</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Definir a altura</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Elevar</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Abaixar</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>Usar a altura do tipo de terreno</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Altura</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Níveis</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Escolha uma imagem, depois uma ferramenta abaixo, e arraste no mapa. Cada lugar recebe uma imagem, que substitui a que ele tem.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Escolher uma imagem</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Remover imagens</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>Lugares que recebem a imagem</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Todos os lugares</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Cerca de metade</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Cerca de um quarto</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Cerca de um em cada dez</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>O conjunto de blocos desenha árvores, pedras e outras coisas em alguns terrenos. Escolha se elas são desenhadas, depois uma ferramenta abaixo, e arraste no mapa.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Desenhar só o chão</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>Desenhar a decoração</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Esta área é grande demais. Pinte no máximo {0} lugares de uma vez.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>Para elevar ou abaixar, é preciso saber a altura atual de cada lugar. Mova o mapa ou mude o zoom até a área inteira aparecer.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Desenhar só o chão no lugar {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>Desenhar a decoração no lugar {0}</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Desenhar só o chão em {0} lugares</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>Desenhar a decoração em {0} lugares</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>Mudar a decoração de {0} lugares</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>Colocar {1} em {0} lugares</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Tirar os objetos de {0} lugares</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Mudar os objetos em {0} lugares</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>Colocar {1} embaixo de {0} lugares</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>Dar a {0} lugares o chão ao redor</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Mudar o chão embaixo de {0} lugares</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>Definir a altura do solo de {0} lugares como {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>Dar a {0} lugares a altura do seu terreno</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>Mudar a altura do solo de {0} lugares</value>
   </data>
 </root>

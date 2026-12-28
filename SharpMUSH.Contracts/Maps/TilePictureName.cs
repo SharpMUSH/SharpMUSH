@@ -34,6 +34,22 @@ public sealed record TilePictureName(string Set, string Picture, int Variant = 0
 		return IsPart(picture) && (set == Own || set.Split('/') is [var package, var id] && IsPart(package) && IsPart(id)) ? new(set, picture, variant, on) : null;
 	}
 
+	/// <summary>The most a picture may be enlarged, and the least.</summary>
+	public const double LeastSize = 0.25, MostSize = 4;
+
+	/// <summary>Reads a picture's name with an optional size after a <c>*</c>, such as <c>tiles-scifi/frontier/wreck*2</c>. Null when <paramref name="text"/> is not a picture's name.</summary>
+	public static (string Tile, double Size)? ReadSized(string text)
+	{
+		var (name, size) = (text, 1d);
+		if (name.IndexOf('*') is >= 0 and var star)
+		{
+			if (!double.TryParse(name.AsSpan(star + 1), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out size) || size is not (>= LeastSize and <= MostSize)) return null;
+			name = name[..star];
+		}
+
+		return Read(name) is { } picture ? (picture.ToString(), size) : null;
+	}
+
 	public override string ToString() => $"{Set}/{Picture}{(Variant > 0 ? $":{Variant.ToString(CultureInfo.InvariantCulture)}" : "")}{(On is null ? "" : $" on {On}")}";
 
 	private static bool IsPart(string part) => part.Length is > 0 and <= 80 && part.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '-' or '_' or '.');

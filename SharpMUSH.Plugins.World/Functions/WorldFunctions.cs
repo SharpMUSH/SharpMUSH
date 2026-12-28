@@ -173,7 +173,10 @@ public static class WorldFunctions
 			WorldPlaceField.Walls => Walls(view.Walls(at)),
 			WorldPlaceField.Coords => at.ToString(),
 			WorldPlaceField.Sight => (await reading.Legend.SightAsync(type)).Sight.ToString().ToLowerInvariant(),
-			WorldPlaceField.Height => view.Height(at) ?? (await reading.Legend.SightAsync(type)).Height,
+			WorldPlaceField.Height => view.Detail(at).Level ?? (await reading.Legend.SightAsync(type)).Height,
+			WorldPlaceField.Tile => view.Detail(at).Shown(MapDetail.Tile) ?? "",
+			WorldPlaceField.Ground => view.Detail(at).Shown(MapDetail.Ground) ?? "",
+			WorldPlaceField.Decor => view.Detail(at).Decor ?? MapDetail.All,
 			WorldPlaceField.Screens => WorldItems.Of([.. view.Screens(at, await reading.Legend.SightRulesAsync())]),
 			WorldPlaceField.Permanent => await StandingAsync(parser, reading, view, at) is { } room && reading.Store.Room(room) is { Permanent: true },
 			_ => await StandingAsync(parser, reading, view, at) is { } room ? $"#{room.Number}" : "",
@@ -378,19 +381,23 @@ public static class WorldFunctions
 		});
 
 	/// <summary>
-	/// worldrows(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;width&gt;, &lt;height&gt;): the terrain of a rectangle of places, in the form
-	/// <c>@world/paint/rows</c> takes (<see cref="LandRows"/>). (x, y) is the northwest corner. For a reality, only the terrain painted for that
-	/// reality. A place the executor has not seen reads as one with nothing painted.
+	/// worldrows(&lt;map&gt;, &lt;x&gt;, &lt;y&gt;, &lt;z&gt;, &lt;width&gt;, &lt;height&gt;[, &lt;what&gt;]): the terrain of a rectangle of places, or with
+	/// a kind of <see cref="MapDetail"/> that detail of each, in the form <c>@world/paint/rows</c> takes (<see cref="LandRows"/>). (x, y) is the northwest
+	/// corner. For a reality, only what is painted for that reality. A place the executor has not seen reads as one with nothing painted, as does a detail
+	/// of a hidden place.
 	/// </summary>
-	[SharpFunction(Name = "worldrows", MinArgs = 6, MaxArgs = 6, Flags = FunctionFlags.Regular, ParameterNames = ["map", "x", "y", "z", "width", "height"])]
+	[SharpFunction(Name = "worldrows", MinArgs = 6, MaxArgs = 7, Flags = FunctionFlags.Regular, ParameterNames = ["map", "x", "y", "z", "width", "height", "what"])]
 	public static ValueTask<CallState> WorldRows(IMUSHCodeParser parser, SharpFunctionAttribute _2) =>
 		ReadAsync(parser, async reading =>
 		{
 			if (Position(parser) is not { } from) return new CallState(BadPlace);
 			if (!int.TryParse(Arg(parser, 4), out var width) || !int.TryParse(Arg(parser, 5), out var height) || width < 1 || height < 1 || (long)width * height > WorldStore.MaxPaint)
 				return new CallState(BadWidth);
-			var painted = reading.Store.Painted(reading.Land, from.Z, from.X, from.Y - height + 1, from.X + width - 1, from.Y);
-			var known = await KnownAsync(parser, reading, new(from.Z, from.Z), from.X, from.Y - height + 1, from.X + width - 1, from.Y);
+			var what = Arg(parser, 6).ToLowerInvariant();
+			if (what is not ("" or "type") && !MapDetail.Kinds.Contains(what)) return new CallState(BadField);
+			var (bottom, right) = (from.Y - height + 1, from.X + width - 1);
+			var painted = what is "" or "type" ? reading.Store.Painted(reading.Land, from.Z, from.X, bottom, right, from.Y) : Details(reading, what, from.Z, from.X, bottom, right, from.Y);
+			var known = await KnownAsync(parser, reading, new(from.Z, from.Z), from.X, bottom, right, from.Y);
 			bool Knows(int x, int y) => known is null || (known.GetValueOrDefault(from.Z)?.Holds(x, y) ?? false);
 			var places = new Dictionary<(int X, int Y), string?>(width * height);
 			for (var y = from.Y; y > from.Y - height; y--)
@@ -398,6 +405,11 @@ public static class WorldFunctions
 			var text = LandRows.Write(places).Text;
 			return FunctionLimits.ExceedsOutput(parser.CurrentState, text.Length) ? FunctionLimits.RejectOutput(parser.CurrentState) : new CallState(text);
 		});
+
+	/// <summary>What is set of one kind of detail in a rectangle, without the places whose data hides them from the reader.</summary>
+	private static Dictionary<(int X, int Y), string> Details(Reading reading, string kind, int level, int left, int bottom, int right, int top) =>
+		reading.Store.PaintedDetails(reading.Land, level, left, bottom, right, top, hidden: reading.Examine)
+			.Where(place => place.Value[kind] is not null).ToDictionary(place => place.Key, place => place.Value[kind]!);
 
 	/// <summary>
 	/// worldmap(&lt;map&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]): a world map's <c>space</c> (the default: <c>square</c>, <c>hex</c>, <c>pointy-hex</c>

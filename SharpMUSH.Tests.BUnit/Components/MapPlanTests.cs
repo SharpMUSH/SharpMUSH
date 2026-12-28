@@ -664,8 +664,90 @@ public class MapPlanTests
 		return plan;
 	}
 
+	/// <summary>The details <paramref name="plan"/> paints on level 0, one word for each place.</summary>
+	private static string Painting(MapPlan plan) => string.Join(' ', plan.Painting(new(0, 0, 0, 9, 9, [], [], false)).Kinds
+		.SelectMany(kind => kind.Value.Select(place => $"{kind.Key} {place.Key.X},{place.Key.Y}={place.Value}")).Order(StringComparer.Ordinal));
+
 	[Test]
-	public async Task AnItemIsPutOnAPlaceInItsData()
+	public async Task ADetailIsPaintedOnABoxInOneCommandAndOnOtherShapesInRows()
+	{
+		var plan = Places([.. from x in Enumerable.Range(0, 4) from y in Enumerable.Range(0, 3) select new MapCellDto(x, y, "grass")]);
+		IReadOnlyDictionary<(int X, int Y), string?> Box(string? value) => new Dictionary<(int X, int Y), string?> { [(1, 0)] = value, [(2, 0)] = value, [(1, 1)] = value, [(2, 1)] = value };
+
+		await Assert.That(plan.PaintDetail(MapDetail.Decor, Box(null), 0)).IsFalse().Because("the places have their decoration already");
+		await Assert.That(plan.PaintDetail(MapDetail.Height, Box("3"), 0)).IsTrue();
+		await Assert.That(plan.PaintDetail(MapDetail.Height, Box("3"), 0)).IsFalse().Because("the places are that high in the plan");
+		plan.PaintDetail(MapDetail.Height, new Dictionary<(int X, int Y), string?> { [(1, 1)] = "4", [(2, 1)] = "5", [(3, 0)] = null, [(0, 0)] = "4" }, 0);
+
+		await Assert.That(plan.Changes.Select(change => (change.Kind, change.Places, change.Other))).IsEquivalentTo([(MapChangeKind.PlaceHeight, 4, "3"), (MapChangeKind.PlaceHeight, 4, (string?)null)]);
+		await Assert.That(plan.Changes[0].Steps.Single()).IsEqualTo(new MapStep("@world/paint/height #50/1,0,0:2,1=3", "worldrows(#50,1,0,0,1,1,height)", "a:3|a"));
+		await Assert.That(plan.Changes[1].Steps.Single().Command).StartsWith("@world/paint/height/rows #50/0,1,0=");
+		await Assert.That(Painting(plan)).IsEqualTo("height 0,0=4 height 1,0=3 height 1,1=4 height 2,0=3 height 2,1=5 height 3,0=").Because("the later change counts where two meet");
+		plan.Drop(plan.Changes[1].Key);
+		await Assert.That(Painting(plan)).IsEqualTo("height 1,0=3 height 1,1=3 height 2,0=3 height 2,1=3");
+	}
+
+	[Test]
+	public async Task PaintedDetailsArePutBackByUndo()
+	{
+		var plan = Places();
+		plan.PaintDetail(MapDetail.Tile, new Dictionary<(int X, int Y), string?> { [(1, 1)] = "own/tree", [(2, 3)] = "own/tree" }, 0);
+		var change = plan.Changes.Single();
+
+		await Assert.That(plan.ReadBefore(change)).IsEqualTo("worldrows(#50,1,3,0,2,3,tile)");
+		await Assert.That(plan.Undo(change, "t:own/rock|-t/2-/2-").Single().Command).IsEqualTo("@world/paint/tile/rows #50/1,3,0=o:own/rock|.o//-")
+			.Because("the four other places of the box are left as they are");
+		await Assert.That(plan.Undo(change, "#-1 NO SUCH MAP")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ADetailOfOnePlaceIsPutBackByUndo()
+	{
+		var plan = Places();
+		plan.PlaceHeight(1, 1, 0, 3);
+		var change = plan.Changes.Single();
+
+		await Assert.That(plan.ReadBefore(change)).IsEqualTo("worldrows(#50,1,1,0,1,1,height)");
+		await Assert.That(plan.Undo(change, "a:7|a").Single()).IsEqualTo(new MapStep("@world/paint/height/rows #50/1,1,0=a:7|a", "worldrows(#50,1,1,0,1,1,height)", "a:7|a"));
+	}
+
+	[Test]
+	public async Task PaintedTerrainIsPutBackOnlyWhereItWasPainted()
+	{
+		var plan = Places();
+		plan.PaintPlaces([(1, 1), (2, 3)], 0, "sand");
+		await Assert.That(plan.Undo(plan.Changes.Single(), "g:grass|2g/2g/2g").Single().Command).IsEqualTo("@world/paint/rows #50/1,3,0=g:grass|.g//g");
+	}
+
+	[Test]
+	public async Task ABrushRaisesPlacesFromTheHeightTheyShow()
+	{
+		var cells = new MapCellsDto(0, 0, 0, 3, 0, [new(0, 0, "grass"), new(1, 0, "hill"), new(2, 0, "hill") { Height = 999 }], [], false);
+		var brush = new MapDetailBrush { Kind = MapDetail.Height, Change = MapHeightChange.Raise, Height = 2 };
+		MapLegendDto[] legend = [new("hill", "Hill", null, null) { Height = 4 }];
+
+		var raised = brush.Values([(0, 0), (1, 0), (2, 0), (3, 0), (9, 9)], cells, legend);
+		await Assert.That(raised).IsEquivalentTo(new Dictionary<(int X, int Y), string?> { [(0, 0)] = "2", [(1, 0)] = "6", [(2, 0)] = "1000" }).Because("places without land and out of view are left out");
+		brush.Change = MapHeightChange.Type;
+		await Assert.That(brush.Values([(2, 0)], cells, legend)[(2, 0)]).IsNull();
+	}
+
+	[Test]
+	public async Task APictureGoesToAboutTheShareOfPlacesAskedForAndToTheSameOnesAgain()
+	{
+		var places = (from x in Enumerable.Range(0, 100) from y in Enumerable.Range(0, 100) select (x, y)).ToList();
+		foreach (var share in MapDetailBrush.Shares)
+		{
+			var brush = new MapDetailBrush { Kind = MapDetail.Tile, Tile = "own/tree", Size = 1.5, Share = share };
+			var taken = brush.Values(places, null, []);
+			await Assert.That(taken.Count).IsBetween(share * 95, share * 105);
+			await Assert.That(taken.Values.Distinct()).IsEquivalentTo(["own/tree*1.5"]);
+			await Assert.That(brush.Values(places, null, []).Keys).IsEquivalentTo(taken.Keys);
+		}
+	}
+
+	[Test]
+	public async Task AnItemIsPaintedOnAPlace()
 	{
 		var plan = Places(new(3, 2, "grass"), new(4, 4, "grass") { Tile = "land/overworld/keep", TileSize = 2 });
 
@@ -674,42 +756,42 @@ public class MapPlanTests
 
 		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
 		[
-			new MapStep("""@world/data/merge #50/3,2,0={"render":{"tile":"tiles-scifi/frontier/wreck","tile_size":1.5}}""", """t(strmatch(worldcell(#50,3,2,0,data),*"tile":"tiles-scifi/frontier/wreck"*))""", "1"),
-			new MapStep("""@world/data/merge #50/4,4,0={"render":{"tile":null,"tile_size":null}}""", """t(strmatch(worldcell(#50,4,4,0,data),*"tile":*))""", "0"),
+			new MapStep("@world/paint/tile #50/3,2,0=tiles-scifi/frontier/wreck*1.5", "worldrows(#50,3,2,0,1,1,tile)", "t:tiles-scifi/frontier/wreck*1.5|t"),
+			new MapStep("@world/paint/tile #50/4,4,0=", "worldrows(#50,4,4,0,1,1,tile)", "|-"),
 		]);
-		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, "tiles-scifi/frontier/wreck", 1.5), new MapItemSpot(4, 4, null)]);
+		await Assert.That(Painting(plan)).IsEqualTo("tile 3,2=tiles-scifi/frontier/wreck*1.5 tile 4,4=");
 
 		plan.SetItem(4, 4, 0, "land/overworld/keep", 2);
 		await Assert.That(plan.Changes.Count).IsEqualTo(1).Because("that is what the map has already");
 	}
 
 	[Test]
-	public async Task TheGroundUnderABridgeIsPutInItsPlacesData()
+	public async Task TheGroundUnderABridgeIsPaintedOnItsPlace()
 	{
 		var (bridge, ford) = (new MapCellDto(3, 2, "bridge"), new MapCellDto(4, 4, "road") { Ground = "water", Tile = "land/overworld/cart" });
 		var plan = Places(bridge, ford);
 
-		plan.PlaceGround(bridge, 0, "water");
-		plan.PlaceGround(ford, 0, "");
+		plan.PlaceGround(bridge.X, bridge.Y, 0, "water");
+		plan.PlaceGround(ford.X, ford.Y, 0, "");
 
 		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
 		[
-			new MapStep("""@world/data/merge #50/3,2,0={"render":{"ground":"water"}}""", """t(strmatch(worldcell(#50,3,2,0,data),*"ground":"water"*))""", "1"),
-			new MapStep("""@world/data/merge #50/4,4,0={"render":{"ground":null}}""", """t(strmatch(worldcell(#50,4,4,0,data),*"ground":*))""", "0"),
+			new MapStep("@world/paint/ground #50/3,2,0=water", "worldrows(#50,3,2,0,1,1,ground)", "w:water|w"),
+			new MapStep("@world/paint/ground #50/4,4,0=", "worldrows(#50,4,4,0,1,1,ground)", "|-"),
 		]);
-		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, null) { Under = "water" }, new MapItemSpot(4, 4, "land/overworld/cart") { Under = "" }]);
+		await Assert.That(Painting(plan)).IsEqualTo("ground 3,2=water ground 4,4=");
 		var shown = plan.Preview(new(0, 0, 0, 9, 9, [bridge, ford], [], false)).Cells;
 		await Assert.That((shown[0].Ground, shown[1].Ground, shown[1].Tile)).IsEqualTo(("water", null, "land/overworld/cart"));
 
 		plan.SetItem(3, 2, 0, "land/overworld/keep");
-		await Assert.That(plan.Items(0)).Contains(new MapItemSpot(3, 2, "land/overworld/keep") { Under = "water" });
+		await Assert.That(Painting(plan)).Contains("ground 3,2=water").And.Contains("tile 3,2=land/overworld/keep");
 
-		plan.PlaceGround(ford, 0, "water");
+		plan.PlaceGround(ford.X, ford.Y, 0, "water");
 		await Assert.That(plan.Changes.Count).IsEqualTo(2).Because("that is what the place has already");
 		plan.Keep();
-		plan.PlaceGround(bridge, 0, "grass");
+		plan.PlaceGround(bridge.X, bridge.Y, 0, "grass");
 		plan.Undo();
-		await Assert.That(plan.Items(0)).Contains(new MapItemSpot(3, 2, "land/overworld/keep") { Under = "water" });
+		await Assert.That(Painting(plan)).Contains("ground 3,2=water").And.Contains("tile 3,2=land/overworld/keep");
 	}
 
 	[Test]
@@ -718,24 +800,24 @@ public class MapPlanTests
 		var (path, hill) = (new MapCellDto(3, 2, "grass"), new MapCellDto(4, 4, "grass") { Height = 2, Tile = "land/overworld/keep" });
 		var plan = Places(path, hill);
 
-		plan.PlaceHeight(path, 0, -1);
-		plan.PlaceHeight(hill, 0, null);
+		plan.PlaceHeight(path.X, path.Y, 0, -1);
+		plan.PlaceHeight(hill.X, hill.Y, 0, null);
 
 		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
 		[
-			new MapStep("""@world/data/merge #50/3,2,0={"render":{"height":-1}}""", "json_query(worldcell(#50,3,2,0,data),get,render,height)", "-1"),
-			new MapStep("""@world/data/merge #50/4,4,0={"render":{"height":null}}""", "isnum(json_query(worldcell(#50,4,4,0,data),get,render,height))", "0"),
+			new MapStep("@world/paint/height #50/3,2,0=-1", "worldrows(#50,3,2,0,1,1,height)", "a:-1|a"),
+			new MapStep("@world/paint/height #50/4,4,0=", "worldrows(#50,4,4,0,1,1,height)", "|-"),
 		]);
-		await Assert.That(plan.Items(0)).IsEquivalentTo([new MapItemSpot(3, 2, null) { Height = "-1" }, new MapItemSpot(4, 4, "land/overworld/keep") { Height = "" }]);
+		await Assert.That(Painting(plan)).IsEqualTo("height 3,2=-1 height 4,4=");
 		var shown = plan.Preview(new(0, 0, 0, 9, 9, [path, hill], [], false)).Cells;
 		await Assert.That((shown[0].Height, shown[1].Height, shown[1].Tile)).IsEqualTo((-1, null, "land/overworld/keep"));
 
-		plan.PlaceHeight(hill, 0, 2);
+		plan.PlaceHeight(hill.X, hill.Y, 0, 2);
 		await Assert.That(plan.Changes.Count).IsEqualTo(1).Because("that is what the place has already");
 		plan.Keep();
-		plan.PlaceHeight(path, 0, 6);
+		plan.PlaceHeight(path.X, path.Y, 0, 6);
 		plan.Undo();
-		await Assert.That(plan.Items(0)).Contains(new MapItemSpot(3, 2, null) { Height = "-1" });
+		await Assert.That(Painting(plan)).Contains("height 3,2=-1");
 	}
 
 	[Test]
@@ -875,7 +957,7 @@ public class MapPlanTests
 		await Assert.That(plan.Preview().Space!.Right).IsEqualTo(12);
 
 		await Assert.That(plan.ReadBefore(land)).IsEqualTo("worldrows(#50,1,2,0,12,3)");
-		await Assert.That(plan.Undo(land, "s:sand|s").Select(step => step.Command)).IsEquivalentTo(["@world/paint/rows #50/1,2,0=s:sand|s", "&MAP`SEED`LAND #50="]);
+		await Assert.That(plan.Undo(land, "s:sand|12s/12s/s11-").Select(step => step.Command)).IsEquivalentTo(["@world/paint/rows #50/1,2,0=s:sand|11.s//s", "&MAP`SEED`LAND #50="]);
 		await Assert.That(plan.Undo(land, "#-1 NO SUCH MAP")).IsEmpty();
 	}
 
@@ -903,13 +985,13 @@ public class MapPlanTests
 		await Assert.That(plan.Changes.Select(change => change.Reality).Distinct()).IsEquivalentTo(["umbra"]);
 		await Assert.That(plan.Changes.SelectMany(change => change.Steps)).IsEquivalentTo(
 		[
-			new MapStep("""@world/data/merge #50/umbra/3,2,0={"render":{"tile":"tiles-horror/gothic/ruin","tile_size":1}}""", """t(strmatch(worldcell(#50/umbra,3,2,0,data),*"tile":"tiles-horror/gothic/ruin"*))""", "1"),
-			new MapStep("""@world/data/merge #50/umbra/4,4,0={"render":{"tile":"","tile_size":null}}""", """not(strmatch(worldcell(#50/umbra,4,4,0,data),*"tile":""*))""", "0"),
-		]).Because("a null would leave the ordinary picture to show");
-		await Assert.That(plan.Items(0).Count).IsEqualTo(2);
+			new MapStep("@world/paint/tile #50/umbra/3,2,0=tiles-horror/gothic/ruin", "worldrows(#50/umbra,3,2,0,1,1,tile)", "t:tiles-horror/gothic/ruin|t"),
+			new MapStep("@world/paint/tile #50/umbra/4,4,0=none", "worldrows(#50/umbra,4,4,0,1,1,tile)", "n:none|n"),
+		]).Because("with nothing set, the ordinary picture would show");
+		await Assert.That(Painting(plan)).IsEqualTo("tile 3,2=tiles-horror/gothic/ruin tile 4,4=none");
 
 		plan.Turn(every);
-		await Assert.That(plan.Items(0)).IsEmpty();
+		await Assert.That(Painting(plan)).IsEmpty();
 		await Assert.That(plan.Preview(new(0, 3, 2, 3, 2, [new(3, 2, "forest")], [], false)).Cells[0].Tile).IsNull();
 	}
 
@@ -1219,7 +1301,7 @@ public class MapPlanTests
 		bool Seen() => MapSightPreview.From(plan.Preview(), MapSpaces.Square, plan.Preview(cells), 0, 0, 4).Contains((3, 0));
 
 		await Assert.That(Seen()).IsTrue();
-		plan.PlaceHeight(cells.Cells[1], 0, 4);
+		plan.PlaceHeight(cells.Cells[1].X, cells.Cells[1].Y, 0, 4);
 		await Assert.That(Seen()).IsFalse().Because("a hill stands between them");
 	}
 

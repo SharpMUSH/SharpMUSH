@@ -11683,7 +11683,7 @@
     <value>Rum och synlighet</value>
   </data>
   <data name="NavMapPaintTitle" xml:space="preserve">
-    <value>Måla terräng</value>
+    <value>Måla</value>
   </data>
   <data name="NavMapPaintFromX" xml:space="preserve">
     <value>Från x</value>
@@ -12866,5 +12866,125 @@
   </data>
   <data name="NavMapMakeNoGate" xml:space="preserve">
     <value>Ingen utgång leder till dem från kartans andra rum, eftersom ingen port ligger bredvid ett rum på land som du får ändra.</value>
+  </data>
+  <data name="NavMapPaintKinds" xml:space="preserve">
+    <value>Vad som ska målas</value>
+  </data>
+  <data name="NavMapPaintKind" xml:space="preserve">
+    <value>Terräng</value>
+  </data>
+  <data name="NavMapPaintKindheight" xml:space="preserve">
+    <value>Höjd</value>
+  </data>
+  <data name="NavMapPaintKindtile" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
+  <data name="NavMapPaintKinddecor" xml:space="preserve">
+    <value>Dekor</value>
+  </data>
+  <data name="NavMapPaintHeightNote" xml:space="preserve">
+    <value>Ändra hur hög marken är, välj sedan ett verktyg nedan och dra på kartan. Terrängen förblir densamma.</value>
+  </data>
+  <data name="NavMapPaintHeightHow" xml:space="preserve">
+    <value>Ändring</value>
+  </data>
+  <data name="NavMapPaintHeightSet" xml:space="preserve">
+    <value>Ange höjden</value>
+  </data>
+  <data name="NavMapPaintHeightRaise" xml:space="preserve">
+    <value>Höj</value>
+  </data>
+  <data name="NavMapPaintHeightLower" xml:space="preserve">
+    <value>Sänk</value>
+  </data>
+  <data name="NavMapPaintHeightType" xml:space="preserve">
+    <value>Använd terrängtypens höjd</value>
+  </data>
+  <data name="NavMapPaintHeightTo" xml:space="preserve">
+    <value>Höjd</value>
+  </data>
+  <data name="NavMapPaintHeightBy" xml:space="preserve">
+    <value>Nivåer</value>
+  </data>
+  <data name="NavMapPaintTileNote" xml:space="preserve">
+    <value>Välj en bild, sedan ett verktyg nedan, och dra på kartan. Varje plats får en bild, som ersätter den som finns där.</value>
+  </data>
+  <data name="NavMapPaintTileChoose" xml:space="preserve">
+    <value>Välj en bild</value>
+  </data>
+  <data name="NavMapPaintTileClear" xml:space="preserve">
+    <value>Ta bort bilder</value>
+  </data>
+  <data name="NavMapPaintShare" xml:space="preserve">
+    <value>Platser som får bilden</value>
+  </data>
+  <data name="NavMapPaintShare100" xml:space="preserve">
+    <value>Alla platser</value>
+  </data>
+  <data name="NavMapPaintShare50" xml:space="preserve">
+    <value>Ungefär hälften</value>
+  </data>
+  <data name="NavMapPaintShare25" xml:space="preserve">
+    <value>Ungefär en fjärdedel</value>
+  </data>
+  <data name="NavMapPaintShare10" xml:space="preserve">
+    <value>Ungefär en av tio</value>
+  </data>
+  <data name="NavMapPaintDecorNote" xml:space="preserve">
+    <value>Rutuppsättningen ritar träd, stenar och annat på viss terräng. Välj om de ska ritas, sedan ett verktyg nedan, och dra på kartan.</value>
+  </data>
+  <data name="NavMapPaintDecorNone" xml:space="preserve">
+    <value>Rita bara marken</value>
+  </data>
+  <data name="NavMapPaintDecorAll" xml:space="preserve">
+    <value>Rita dekoren</value>
+  </data>
+  <data name="NavMapPaintTooLarge" xml:space="preserve">
+    <value>Det här området är för stort. Måla högst {0} platser åt gången.</value>
+  </data>
+  <data name="NavMapPaintUnread" xml:space="preserve">
+    <value>För att höja eller sänka behövs varje plats nuvarande höjd. Flytta eller zooma kartan tills hela området syns.</value>
+  </data>
+  <data name="NavMapPlanPlaceDecor" xml:space="preserve">
+    <value>Rita bara marken på plats {0}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecor" xml:space="preserve">
+    <value>Rita dekoren på plats {0}</value>
+  </data>
+  <data name="NavMapPlanPlaceDecorPlaces" xml:space="preserve">
+    <value>Rita bara marken på {0} platser</value>
+  </data>
+  <data name="NavMapPlanClearPlaceDecorPlaces" xml:space="preserve">
+    <value>Rita dekoren på {0} platser</value>
+  </data>
+  <data name="NavMapPlanMixPlaceDecorPlaces" xml:space="preserve">
+    <value>Ändra dekoren på {0} platser</value>
+  </data>
+  <data name="NavMapPlanItemPlaces" xml:space="preserve">
+    <value>Sätt {1} på {0} platser</value>
+  </data>
+  <data name="NavMapPlanClearItemPlaces" xml:space="preserve">
+    <value>Ta bort föremålen från {0} platser</value>
+  </data>
+  <data name="NavMapPlanMixItemPlaces" xml:space="preserve">
+    <value>Ändra föremålen på {0} platser</value>
+  </data>
+  <data name="NavMapPlanPlaceGroundPlaces" xml:space="preserve">
+    <value>Lägg {1} under {0} platser</value>
+  </data>
+  <data name="NavMapPlanClearPlaceGroundPlaces" xml:space="preserve">
+    <value>Ge {0} platser marken runt omkring</value>
+  </data>
+  <data name="NavMapPlanMixPlaceGroundPlaces" xml:space="preserve">
+    <value>Ändra marken under {0} platser</value>
+  </data>
+  <data name="NavMapPlanPlaceHeightPlaces" xml:space="preserve">
+    <value>Sätt markens höjd på {0} platser till {1}</value>
+  </data>
+  <data name="NavMapPlanClearPlaceHeightPlaces" xml:space="preserve">
+    <value>Ge {0} platser höjden på sin terräng</value>
+  </data>
+  <data name="NavMapPlanMixPlaceHeightPlaces" xml:space="preserve">
+    <value>Ändra markens höjd på {0} platser</value>
   </data>
 </root>

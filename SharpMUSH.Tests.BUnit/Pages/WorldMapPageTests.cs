@@ -2916,6 +2916,18 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task APictureOnAPlaceWithoutANameShowsItsNameOnlyWhenChosen()
+	{
+		_api.WildsItem = new(8, 8, "forest") { Tile = "land/overworld/castle" };
+		var cut = await LandAsync();
+		AngleSharp.Dom.IElement Castle() => cut.Find("[title=Castle]");
+
+		await Assert.That(Castle().ClassList).Contains("map-room--unnamed").Because("painted pictures would cover the map with their names");
+		await Castle().ClickAsync();
+		await Assert.That(Castle().ClassList).DoesNotContain("map-room--unnamed");
+	}
+
+	[Test]
 	public async Task AppliedLandCanBeUndone()
 	{
 		var cut = await LandAsync();
@@ -2984,7 +2996,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		var commands = string.Join('\n', cut.FindAll(".map-review-commands").Select(change => change.TextContent));
 
 		await Assert.That(boxes).IsEqualTo(3);
-		await Assert.That(commands).Contains("@dig NavMapMadeGateNorth").And.Contains("=gatehouse").And.Contains("=avenue").And.Contains("=alley");
+		await Assert.That(commands).Contains("@dig NavMapMadeGate").And.Contains("=gatehouse").And.Contains("=avenue").And.Contains("=alley");
 	}
 
 	[Test]
@@ -3182,8 +3194,47 @@ public class WorldMapPageTests : TrackingBunitContext
 		cut.WaitForAssertion(() => cut.FindComponent<MapPlaceGround>().Find(".mud-select"));
 		await cut.InvokeAsync(() => cut.FindComponent<MapPlaceGround>().FindComponent<MudBlazor.MudSelect<string>>().Instance.ValueChanged.InvokeAsync("water"));
 
-		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"ground\":\"water\"}}"]);
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/paint/ground #59/8,8,0=water"]);
 	}
+
+	[Test]
+	public async Task ABuilderPaintsHeightsPicturesAndDecorationOverManyPlaces()
+	{
+		_api.WildsLegend = [new("forest", "Forest", "green", "forest") { Height = 2 }];
+		var cut = await LandAsync(Tiles("land/overworld"));
+		var brush = cut.FindComponent<MapBuilder>().Instance.Draw.Detail;
+
+		await Terrain(cut, "NavMapPaintKindheight");
+		await Terrain(cut, "NavMapPaintArea");
+		await DrawAsync(cut, (0, 0), (2, 0));
+		await Terrain(cut, "NavMapPaintKindtile");
+		await Assert.That(cut.FindAll(".map-terrain").Single(button => button.TextContent.Trim() == "NavMapPaintArea").HasAttribute("disabled")).IsTrue().Because("no picture is chosen yet");
+		await Press(cut, "NavMapPaintTileChoose");
+		cut.WaitForAssertion(() => cut.Find(".map-picker-picture"));
+		await cut.Find(".map-picker-picture").ClickAsync();
+		await DrawAsync(cut, (0, 0), (2, 0));
+		await Terrain(cut, "NavMapPaintKinddecor");
+		await DrawAsync(cut, (0, 0), (2, 0));
+
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/paint/height/rows #59/0,0,0=a:1 b:3|ba", $"@world/paint/tile #59/0,0,0:1,0={brush.Tile}", "@world/paint/decor #59/0,0,0:1,0=none"])
+			.Because("each place is raised from the height it shows, and the third has no land");
+		await Assert.That(cut.Markup).Contains("NavMapPlanMixPlaceHeightPlaces(2)").And.Contains("NavMapPlanPlaceDecorPlaces(2)");
+	}
+
+	[Test]
+	public async Task RaisingByCoordinatesNeedsTheWholeAreaInView()
+	{
+		var cut = await LandAsync(Tiles("land/overworld"));
+		await Terrain(cut, "NavMapPaintKindheight");
+		var fields = cut.FindComponents<MudNumericField<int>>().Where(field => field.Instance.Label?.StartsWith("NavMapPaintTo", StringComparison.Ordinal) == true).ToList();
+
+		await cut.InvokeAsync(() => fields[0].Instance.ValueChanged.InvokeAsync(900));
+		cut.Render();
+		await Assert.That(cut.Markup).Contains("NavMapPaintUnread");
+	}
+
+	private static Task Terrain(IRenderedComponent<SharpMUSH.Client.Pages.WorldMap> cut, string label) =>
+		cut.FindAll(".map-terrain").First(button => button.TextContent.Trim() == label).ClickAsync();
 
 	[Test]
 	public async Task ABuilderGivesAPlaceAHeightOfItsOwn()
@@ -3199,7 +3250,7 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That((height.Instance.Value, height.Instance.Placeholder)).IsEqualTo((null, "2")).Because("it is as high as its type");
 		await cut.InvokeAsync(() => height.Instance.ValueChanged.InvokeAsync(5));
 
-		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/data/merge #59/8,8,0={\"render\":{\"height\":5}}"]);
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/paint/height #59/8,8,0=5"]);
 	}
 
 	[Test]
@@ -3416,9 +3467,9 @@ public class WorldMapPageTests : TrackingBunitContext
 		await Assert.That(cut.FindAll(".map-placing")).IsEmpty();
 		cut.WaitForAssertion(() =>
 		{
-			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("items=1,0=land/overworld/mill:1")) throw new InvalidOperationException("not asked yet");
+			if (!Uri.UnescapeDataString(_api.PicturesAsked[^1]).Contains("details=tile@1,0=l:land/overworld/mill:1|l")) throw new InvalidOperationException("not asked yet");
 		});
-		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["""@world/data/merge #59/1,0,0={"render":{"tile":"land/overworld/mill:1","tile_size":null}}"""]);
+		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/paint/tile #59/1,0,0=land/overworld/mill:1"]);
 	}
 
 	[Test]

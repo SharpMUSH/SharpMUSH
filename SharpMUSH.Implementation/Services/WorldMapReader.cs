@@ -406,7 +406,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 		var palette = await InheritedAsync(map, PaletteAttribute, shown, ct);
 		var regions = MapKinds.Parse(await OwnValueAsync(map, map, KindAttribute)) is MapKinds.Graph ? [] : Tried(await RegionsAsync(viewer, map, ct), look.Rooms);
 		var legend = await LegendAsync(map, shown, ct);
-		return new TiledMap(map, look.Ground is { } ground ? land.With(ground) : land, set, palette?.Holder,
+		return new TiledMap(map, land.With(look.Ground, look.Details), set, palette?.Holder,
 			look.Seed ?? Seed(await OwnSettingAsync(map, SeedAttribute, shown)),
 			Legend(legend, look.Types),
 			await PalettesAsync(map, shown, ct), await EffectsAsync(map, look.Effects, shown, ct, Edited(shown, perceived)))
@@ -414,7 +414,6 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 			PaletteAttribute = palette?.Attribute ?? PaletteAttribute,
 			Pictures = [.. (await PicturesAsync(map, look.Pictures, shown, ct)).Select(picture => picture with { Spec = picture.Spec.Drawn })],
 			Regions = land.Source is RoomMapSource ? regions : await FoundAsync(viewer, land, regions, ct),
-			TriedItems = (look.Items ?? []).DistinctBy(item => (item.X, item.Y)).ToDictionary(item => (item.X, item.Y)),
 			Tried = look != default,
 			Heights = Heights(legend, look.Heights),
 			TriedEdge = look.Edge,
@@ -1269,7 +1268,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 }
 
 /// <summary>A tile set, seed and effects to draw a map with in place of its own; null for any leaves the map's.</summary>
-/// <param name="Items">What stands on single places of the level drawn, over what is there.</param>
+/// <param name="Details">The heights, pictures and other details a builder's plan paints on places of the level drawn.</param>
 /// <param name="Pictures">Pictures the map is to bring, as written, beside those it has.</param>
 /// <param name="Types">What terrain types are to be drawn as, in place of what its legend says; empty text for as the set decides.</param>
 /// <param name="Ground">The terrain a builder's plan paints.</param>
@@ -1277,7 +1276,7 @@ public sealed class WorldMapReader(IMediator mediator, IPermissionService permis
 /// <param name="Spacing">How many tiles apart the rooms are to be.</param>
 /// <param name="Heights">How high the ground of terrain types is to be, as numbers, in place of what its legend says; empty text for level 0.</param>
 public readonly record struct MapLook(string? Set, int? Seed, IReadOnlyDictionary<string, string>? Effects = null, string? Edge = null,
-	IReadOnlyList<MapItemSpot>? Items = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null,
+	MapDetails? Details = null, IReadOnlyDictionary<string, string>? Pictures = null, IReadOnlyDictionary<string, string>? Types = null, MapGround? Ground = null,
 	IReadOnlyDictionary<string, string>? Rooms = null, int? Spacing = null, IReadOnlyDictionary<string, string>? Heights = null)
 {
 	/// <summary>What of it shows where <paramref name="own"/>, named as the ordinary attributes, are set for the reality on show.</summary>
@@ -1340,10 +1339,11 @@ public sealed record MapLand(IWorldMapSource Source, AnySharpObject Map, string?
 			? new(source, map, reality, space)
 			: null;
 
-	private MapGround? _planned;
+	private MapGround? _ground;
+	private MapDetails? _details;
 
-	/// <summary>The same map with the terrain of a builder's plan.</summary>
-	public MapLand With(MapGround ground) => this with { Space = ground.Over(Space), _planned = ground };
+	/// <summary>The same map with the terrain and the details of a builder's plan.</summary>
+	public MapLand With(MapGround? ground, MapDetails? details) => this with { Space = ground?.Over(Space) ?? Space, _ground = ground, _details = details };
 
 	/// <summary>The places of <paramref name="window"/>, marking those that are otherwise in another of <paramref name="perceived"/>.</summary>
 	public async ValueTask<MapCellsDto> CellsAsync(AnySharpObject viewer, MapWindow window, IReadOnlyList<string> perceived, CancellationToken ct)
@@ -1351,7 +1351,8 @@ public sealed record MapLand(IWorldMapSource Source, AnySharpObject Map, string?
 		var cells = Source is IWorldMapRealitySource realities
 			? await realities.CellsAsync(viewer, Map, window, Reality, [.. perceived.Where(layer => layer != Reality)], ct)
 			: await Source.CellsAsync(viewer, Map, window, ct);
-		return _planned?.Over(cells) ?? cells;
+		cells = _ground?.Over(cells) ?? cells;
+		return _details?.Over(cells) ?? cells;
 	}
 
 	/// <summary>What the room lent to a place is called there, where that is not its own name; NotFound when it is.</summary>
@@ -1407,9 +1408,6 @@ public sealed record TiledMap(AnySharpObject Map, MapLand Land, string Set, AnyS
 
 	/// <summary>Whether some of it is what a builder is trying, who may edit the map.</summary>
 	public bool Tried { get; init; }
-
-	/// <summary>What a builder is trying on single places of the level drawn, in place of what stands there.</summary>
-	public IReadOnlyDictionary<(int X, int Y), MapItemSpot> TriedItems { get; init; } = new Dictionary<(int X, int Y), MapItemSpot>();
 
 	/// <summary>The effect a builder is trying for the ground past the edge, in place of the map's, or <c>none</c>; null for the map's.</summary>
 	public string? TriedEdge { get; init; }

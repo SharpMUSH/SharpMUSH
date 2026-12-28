@@ -1395,7 +1395,7 @@
     private PictureRead? _picturesOf;
     private int _picturesAsked;
 
-    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Items, string Own, string Types, string Heights, string? Reality, string Ground, string RoomTiles, int? Spacing, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored, string Open, string? Here);
+    private sealed record PictureRead(int Map, int Level, (int Left, int Bottom, int Right, int Top) Window, int Detail, string Set, int? Seed, string? Edge, string Details, string Own, string Types, string Heights, string? Reality, string Ground, string RoomTiles, int? Spacing, IReadOnlyList<MapRoomDto>? Rooms, MapExploredDto? Explored, string Open, string? Here);
 
     /// <summary>How often the map asks which palette it should show, so evening falls on a page left open.</summary>
     private static readonly TimeSpan PaletteWait = TimeSpan.FromMinutes(1);
@@ -1646,7 +1646,7 @@
         var result = await Maps.TryEffectsAsync(id, new(over.Level, left, bottom, right, top, read.Detail, planned.Set == stored.Set ? null : planned.Set, effects, read.Seed, read.Reality)
         {
             Ground = read.Ground.Length == 0 ? null : read.Ground,
-            Items = read.Items.Length == 0 ? null : read.Items,
+            Details = read.Details.Length == 0 ? null : read.Details,
             Pictures = read.Own.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Own),
             Types = read.Types.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Types),
             Heights = read.Heights.Length == 0 ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(read.Heights),
@@ -1732,7 +1732,7 @@
         var stored = _layout.Map.Tiles!.At(_level);
         var read = new PictureRead(id, _level, window, Detail(density), set,
             Tiles.Seed == stored.Seed ? null : Tiles.Seed, _editing ? PlannedEdge(Tiles, _triedEffect, stored, _level, _kinds ?? MapEffectKinds.BuiltIn) : null,
-            _editing && _plan is not null ? MapItemSpot.Write(_plan.Items(_level)) : "", _editing ? PlannedPictures(Tiles, stored) : "",
+            _editing && _plan is not null && cells is not null ? _plan.Painting(cells).Write() : "", _editing ? PlannedPictures(Tiles, stored) : "",
             _editing ? PlannedTypes(Shown.Map.Legend, _layout.Map.Legend) : "", _editing ? PlannedHeights(Shown.Map.Legend, _layout.Map.Legend) : "", Reality,
             _editing && _plan is not null && cells is not null ? _plan.Ground(cells).Write() : "", _editing && _plan is not null ? _plan.RoomTiles() : "", Shown.Map.Spacing == _layout.Map.Spacing ? null : Shown.Map.Spacing, cells is null ? _layout.Map.Rooms : null, cells?.Explored, cells is null ? OpenRoofs() : "", cells is null ? _layout.Map.Here : null);
         if (read == _picturesOf && !again)
@@ -1742,11 +1742,11 @@
         }
         (_picturesOf, var asked) = (read, ++_picturesAsked);
         var changed = set == stored.Set ? null : set;
-        var result = read.Ground.Length == 0
-            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, items: read.Items, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open)
-            : await Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, read.Ground)
+        var result = read.Ground.Length == 0 && read.Details.Length <= MostInAddress
+            ? await Maps.PicturesAsync(id, read.Level, read.Window, read.Detail, changed, read.Seed, edge: read.Edge, details: read.Details, own: read.Own, types: read.Types, heights: read.Heights, reality: read.Reality, rooms: read.RoomTiles, spacing: read.Spacing, open: read.Open)
+            : await Maps.TryPicturesAsync(id, new(read.Level, window.Left, window.Bottom, window.Right, window.Top, read.Detail, NullIfEmpty(read.Ground))
             {
-                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Items = NullIfEmpty(read.Items), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Heights = NullIfEmpty(read.Heights), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality, Open = NullIfEmpty(read.Open),
+                Tiles = changed, Seed = read.Seed, Edge = read.Edge, Details = NullIfEmpty(read.Details), Own = NullIfEmpty(read.Own), Types = NullIfEmpty(read.Types), Heights = NullIfEmpty(read.Heights), Rooms = NullIfEmpty(read.RoomTiles), Spacing = read.Spacing, Reality = read.Reality, Open = NullIfEmpty(read.Open),
             });
         if (asked != _picturesAsked) return;
         _pictures = result is MapPicturesDto pictures ? pictures : null;
@@ -1760,6 +1760,9 @@
     /// </summary>
     private string OpenRoofs() => _editing ? MapBuildingDto.All
         : _selected is { } id && _layout?.Rooms.GetValueOrDefault(id)?.Room.Environment is { } type && StandardTypes.Of(type)?.Group == StandardTypeGroup.Indoors ? id : "";
+
+    /// <summary>The most characters of what the plan paints that are sent in an address; more is posted.</summary>
+    private const int MostInAddress = 1000;
 
     private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
 

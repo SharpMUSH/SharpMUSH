@@ -8,15 +8,8 @@ public sealed record MapStampPlace(int X, int Y, string Type)
 {
 	public string? Name { get; init; }
 
-	/// <summary>The item on it, and its size.</summary>
-	public string? Tile { get; init; }
-	public double Size { get; init; } = 1;
-
-	/// <summary>The ground under its road, bridge or item.</summary>
-	public string? Ground { get; init; }
-
-	/// <summary>The height given to the place itself; null for that of its terrain type.</summary>
-	public int? Height { get; init; }
+	/// <summary>What it has of each kind of <see cref="MapDetail"/>, such as its item and its own height; a kind it has nothing of is left out.</summary>
+	public IReadOnlyDictionary<string, string> Details { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>A side of a copied place, on the place a one-way door there leads out of.</summary>
@@ -86,7 +79,7 @@ public sealed record MapStamp(string Kind, string Map)
 		var sides = SidesOf(layout.SpaceKind, shown, index.Keys.ToHashSet());
 		return new(KindOf(layout), layout.Map.Map.Id)
 		{
-			Places = [.. cells.Select(cell => new MapStampPlace(cell.X - x, cell.Y - y, cell.Type) { Name = cell.Name, Tile = cell.Tile, Size = cell.TileSize ?? 1, Ground = cell.Ground, Height = cell.Height })],
+			Places = [.. cells.Select(cell => new MapStampPlace(cell.X - x, cell.Y - y, cell.Type) { Name = cell.Name, Details = MapDetail.Kinds.Where(kind => cell.Detail(kind) is not null).ToDictionary(kind => kind, kind => cell.Detail(kind)!) })],
 			Sides = [.. sides.Select(side => side with { At = side.At with { X = side.At.X - x, Y = side.At.Y - y } })],
 			Ways = ways,
 			Partial = cells.Any(cell => cell.Permanent || cell.Icon is not null || cell.Tone is not null || cell.Label is not null || cell.Badge is not null || cell.Image is not null || cell.Info.Count > 0
