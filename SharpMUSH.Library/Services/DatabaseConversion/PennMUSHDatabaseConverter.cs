@@ -969,6 +969,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 
 			if (!known.Add(definition.Name))
 			{
+				await SetWriteKeyAsync(definition, cancellationToken);
 				kept.Add(definition.Name);
 				continue;
 			}
@@ -1002,10 +1003,12 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			// promise it makes about definitions this server already has.
 			if (await _mediator.Send(new CreateAttributeEntryIfAbsentCommand(definition.Name, flags), cancellationToken) is null)
 			{
+				await SetWriteKeyAsync(definition, cancellationToken);
 				kept.Add(definition.Name);
 				continue;
 			}
 
+			await SetWriteKeyAsync(definition, cancellationToken);
 			created++;
 		}
 
@@ -1018,6 +1021,19 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 
 		_logger.LogInformation("Imported {Created} standard attribute definitions, keeping SharpMUSH's for {Kept}",
 			created, kept.Count);
+	}
+
+	/// <summary>
+	/// Gives the attribute the write key the source calls for. A standard attribute this server already has takes it too,
+	/// unless it has a key of its own.
+	/// </summary>
+	private async Task SetWriteKeyAsync(PennMUSHAttributeDefinition definition, CancellationToken cancellationToken)
+	{
+		if (definition.WriteKey is { } key
+			&& await _mediator.Send(new GetAttributeEntryQuery(definition.Name.ToUpperInvariant()), cancellationToken) is { WriteLock: null } entry)
+		{
+			await _mediator.Send(new SetAttributeEntryLockCommand(entry.Name, AttributeLockKind.Write, key), cancellationToken);
+		}
 	}
 
 	/// <summary>A definition this server already has, reduced to what an imported one is checked against.</summary>
@@ -2546,7 +2562,7 @@ public partial class PennMUSHDatabaseConverter : IPennMUSHDatabaseConverter
 			? new PennMUSHAttributeDefinition
 			{
 				Name = names.Name(definition.Name), Flags = definition.Flags, Creator = definition.Creator, Data = definition.Data,
-				Aliases = definition.Aliases
+				WriteKey = definition.WriteKey, Aliases = definition.Aliases
 			}
 			: definition)];
 

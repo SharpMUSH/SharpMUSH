@@ -22,6 +22,9 @@ public class PennMUSHAttributeDefinition
 	/// </summary>
 	public string Data { get; init; } = string.Empty;
 
+	/// <summary>The write key every copy of it carries (<c>@attribute/lock/write</c>), or null for none. No PennMUSH dump has one.</summary>
+	public string? WriteKey { get; init; }
+
 	/// <summary>
 	/// The other names it answers to, from the table's alias rows (DESC for DESCRIBE, and so on).
 	/// </summary>

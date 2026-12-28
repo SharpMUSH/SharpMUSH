@@ -53,6 +53,9 @@ public record PennMushConfigImport(SharpMUSHOptions Options, IReadOnlyList<strin
 	/// <summary>The totems a RhostMUSH file defines, which the database import turns into flags.</summary>
 	public IReadOnlyList<TotemDirective> Totems { get; init; } = [];
 
+	/// <summary>The attributes a RhostMUSH file keeps from players, which the database import keeps from them too.</summary>
+	public AttributePermissionDirectives AttributePermissions { get; init; } = AttributePermissionDirectives.Default;
+
 	/// <summary>A TinyMUX or RhostMUSH file's command hooks, which the database import reports.</summary>
 	public HookDirectives Hooks { get; init; } = HookDirectives.None;
 

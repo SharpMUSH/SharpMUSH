@@ -54,6 +54,8 @@ public static class ImportWorker
 				source.ConfiguredAliases = [.. configuration.Aliases.Where(alias => alias.Kind is AliasKind.Flag or AliasKind.Power)];
 				RhostDatabaseTranslator.MapTotems(source, configuration.Totems);
 			}
+			if (source.Dialect == DatabaseDialect.RhostMUSH)
+				RhostDatabaseTranslator.ProtectAttributes(source, configuration?.AttributePermissions ?? AttributePermissionDirectives.Default);
 			ConfiguredAliases? aliases = null;
 			ConversionResult result;
 			var host = await new IsolatedImportHostFactory().CreateAsync(session, deadline.Token);

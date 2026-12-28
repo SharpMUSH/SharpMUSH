@@ -363,6 +363,88 @@ public static partial class RhostDatabaseTranslator
 		database.ImportNotes.AddRange(report.Lines.Concat(report.Decisions()));
 	}
 
+	/// <summary>The write key given to an attribute only staff could set: staff change it to let another role set it.</summary>
+	public const string StaffWriteKey = "role^wizard";
+
+	/// <summary>
+	/// Keeps from players the attributes RhostMUSH keeps from them by the start of their names. A name two or more
+	/// objects hold becomes a standard attribute whose write key (<see cref="StaffWriteKey"/>) covers every copy, made or
+	/// yet to be made; a name on one object alone takes the <c>wizard</c> flag there. Where only staff may see them, the
+	/// copies are <c>mortal_dark</c>, or <c>wizard_dark</c> for God alone.
+	/// </summary>
+	public static void ProtectAttributes(PennMUSHDatabase database, AttributePermissionDirectives permissions)
+	{
+		var report = new Report();
+		var held = database.Objects.SelectMany(o => o.Attributes)
+			.GroupBy(attribute => attribute.Name, StringComparer.OrdinalIgnoreCase)
+			.Select(group => (Name: group.Key, Copies: group.ToArray(), Rule: permissions.For(group.First().SourceName ?? group.Key)))
+			.Where(name => name.Rule is not null)
+			.GroupBy(name => name.Rule!.Prefix, StringComparer.Ordinal)
+			.OrderBy(group => group.Key, StringComparer.Ordinal);
+		var defined = database.AttributeDefinitions.Select(definition => definition.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+		foreach (var prefix in held)
+		{
+			var rule = prefix.First().Rule!;
+			string[] hidden = rule switch
+			{
+				{ GodSee: true } => ["wizard_dark"],
+				{ StaffSee: true } => ["mortal_dark"],
+				_ => []
+			};
+			string[] single = rule.StaffSet ? ["wizard", .. hidden] : hidden;
+			var standard = 0;
+			foreach (var (name, copies, _) in prefix)
+			{
+				var shared = copies.Length > 1 && defined.Add(name);
+				if (shared)
+				{
+					standard++;
+					database.AttributeDefinitions.Add(new PennMUSHAttributeDefinition
+					{
+						Name = name,
+						Flags = [.. hidden],
+						WriteKey = rule.StaffSet ? StaffWriteKey : null
+					});
+				}
+
+				foreach (var attribute in copies)
+				{
+					attribute.Flags.AddRange((shared ? hidden : single).Except(attribute.Flags, StringComparer.OrdinalIgnoreCase));
+				}
+			}
+
+			report.Line(ImportWarningKind.Attributes, Protection(rule, standard, prefix.Count() - standard));
+		}
+
+		if (permissions.Scoped.Count > 0)
+		{
+			report.Lines.Add(new ImportWarning(ImportWarningKind.Attributes, "Attribute rules for one owner, object or player are not imported: " +
+				$"{string.Join(' ', permissions.Scoped)}. Give those attributes flags or a key with @attribute/lock.", NeedsAction: true));
+		}
+
+		database.ImportNotes.AddRange(report.Lines);
+	}
+
+	/// <summary>The report's line for one prefix: who may set and see its attributes, and how staff change that.</summary>
+	private static string Protection(AttributePrefixDirective rule, int standard, int single)
+	{
+		var viewers = rule.GodSee ? "God" : "staff who see everything";
+		var who = rule switch
+		{
+			{ StaffSet: true, StaffSee: true } => $"only wizards may set them and only {viewers} may see them",
+			{ StaffSet: true } => "only wizards may set them",
+			_ => $"only {viewers} may see them"
+		};
+		var softcode = rule.AsksSoftcode ? $" {ServerName} asked softcode who may." : "";
+		var key = rule.StaffSet && standard > 0
+			? $" To let a role set one, change its key: @attribute/lock/write <name>=role^<role>."
+			: "";
+		return $"Attributes starting with {rule.Prefix}: {who}.{softcode} Names several objects hold: {standard}, made standard " +
+			$"attributes, so new copies are protected too. Names one object holds: {single}, protected there by their flags. " +
+			$"A new name starting with {rule.Prefix} is not protected.{key}";
+	}
+
 	/// <summary>
 	/// Each totem as a role with no permissions in the <see cref="TotemCategory"/> category, its slug the totem's name
 	/// in lower case, given to the objects holding it. RhostMUSH's own totems are made only when an object holds one.
@@ -757,6 +839,7 @@ public static partial class RhostDatabaseTranslator
 		}
 
 		string name;
+		string? sourceName = null;
 		uint definitionFlags = 0;
 		if (attribute.Number is (> 0 and < 256) or (>= RhostNameTables.InlineStart and < RhostNameTables.InlineEnd))
 		{
@@ -783,6 +866,7 @@ public static partial class RhostDatabaseTranslator
 				: Builtin(attribute.Number).ToUpperInvariant();
 			if (renamed is not null)
 			{
+				sourceName = Builtin(attribute.Number).ToUpperInvariant();
 				report.Note(ImportWarningKind.Attributes, $"Attribute {Builtin(attribute.Number)}: imported as {renamed}, SharpMUSH's name for it", source.DBRef);
 			}
 		}
@@ -801,6 +885,7 @@ public static partial class RhostDatabaseTranslator
 			}
 
 			name = report.Names.Name(definition.Name.ToUpperInvariant());
+			sourceName = definition.Name.ToUpperInvariant();
 			definitionFlags = definition.Flags;
 		}
 		else
@@ -819,6 +904,7 @@ public static partial class RhostDatabaseTranslator
 		return new PennMUSHAttribute
 		{
 			Name = name,
+			SourceName = sourceName == name ? null : sourceName,
 			Owner = attribute.Owner,
 			Flags = name == LiveWire.AttributeName
 				? [.. LiveWire.AttributeFlags]
