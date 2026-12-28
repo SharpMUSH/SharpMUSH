@@ -440,8 +440,8 @@ public static partial class RhostDatabaseTranslator
 		var key = rule.StaffSet && standard > 0
 			? $" To let a role set one, change its key: @attribute/lock/write <name>=role^<role>."
 			: "";
-		return $"Attributes starting with {rule.Prefix}: {who}.{softcode} {standard} names that several objects hold are standard attributes, " +
-			$"so new copies are protected too; {single} names on one object are protected there by their flags. " +
+		return $"Attributes starting with {rule.Prefix}: {who}.{softcode} Names several objects hold: {standard}, made standard " +
+			$"attributes, so new copies are protected too. Names one object holds: {single}, protected there by their flags. " +
 			$"A new name starting with {rule.Prefix} is not protected.{key}";
 	}
 
