@@ -249,9 +249,20 @@ public sealed partial class TabletopTable(IMapOverlayHost host)
 	/// <param name="read">What reads again whatever it changes; null for the stage alone.</param>
 	public Task DoAsync(string act, Func<Task>? read = null)
 	{
-		Typed = "+tabletop/" + Names(act);
+		Typed = "+tabletop/" + PeopleIds().Replace(StageId().Replace(Names(act), found => Stage(found.Value)?.Name ?? found.Value), found => Person(found.Value)?.Name ?? found.Value);
 		return RunAsync("+tabletop/quiet/" + act, read);
 	}
+
+	private StageEntry? Stage(string id) => Game?.Stages.FirstOrDefault(stage => stage.Id == id);
+
+	private PersonView? Person(string id) => Game?.People.FirstOrDefault(person => person.Id == id);
+
+	/// <summary>The stage that an act is about as a whole: <c>5/2</c> in <c>call 5/2=...</c>.</summary>
+	[GeneratedRegex(@"(?<=^\S+ )\d+/\d+(?=$|=)")]
+	private static partial Regex StageId();
+
+	[GeneratedRegex(@"#\d+:\d+")]
+	private static partial Regex PeopleIds();
 
 	/// <summary>An act with the names of what it is about in place of their addresses, as someone on the stage would type it.</summary>
 	private string Names(string act)

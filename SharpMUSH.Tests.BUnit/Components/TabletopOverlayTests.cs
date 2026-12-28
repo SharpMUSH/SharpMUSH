@@ -222,6 +222,7 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 		await Form(page, "Call").QuerySelectorAll("input[type=checkbox]")[2].ChangeAsync(new ChangeEventArgs { Value = false });
 		await Form(page, "Call").SubmitAsync();
 		await Assert.That(Ran(host)).IsEqualTo("+tabletop/quiet/call 4/2=#5:1,#6:1");
+		await Assert.That(page.Find(".ttop-typed code").TextContent).IsEqualTo("+tabletop/call The Lower Crypt=Mira,Ann");
 	}
 
 	[Test]
