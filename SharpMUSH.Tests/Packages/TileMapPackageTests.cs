@@ -388,6 +388,18 @@ public class TileMapPackageTests
 	}
 
 	[Test]
+	public async Task APictureThatOnlyAnotherPackagesDataNamesIsKeptWithTheSet()
+	{
+		var pictures = Pictures();
+		pictures["t/heights.png"] = pictures["t/rock.png"];
+		var sets = ExtendedSet.Replace("sheet: t/rock.png", "sheet: t/heights.png, other: t/missing.png");
+
+		var loaded = (await PackageThemeFiles.LoadAsync(Parse(Manifest(sets: sets)).Expect<ParsedPackageManifest>().Manifest, new Files(pictures))).Expect<PackageManifest>();
+
+		await Assert.That(loaded.PackagedTileMaps.Single().Files.Select(file => file.File).ToArray()).IsEquivalentTo(pictures.Keys.ToArray());
+	}
+
+	[Test]
 	[Arguments("{ tabletop: { grid: 5, sheet: t/rock.png } }", "[tabletop]", "'extensions' is a mapping with an entry for each package")]
 	[Arguments("{ tabletop: { grid: 5, sheet: t/rock.png } }", "{ Table Top: { } }", "'Table Top' is not a package id")]
 	[Arguments("{ tabletop: { cover: half } }", "{ tabletop: half }", "What 'tabletop' keeps here is a mapping")]
