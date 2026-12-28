@@ -79,7 +79,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="BlazorMonaco" Version="3.5.0" />
-		<PackageReference Include="MessageFormat" Version="8.0.0" />
+		<PackageReference Include="MessageFormat" Version="8.0.1" />
 		<!-- AuthenticationStateProvider / CascadingAuthenticationState / [Authorize] on routable
 		     components. Referenced directly: it used to arrive transitively through
 		     Microsoft.AspNetCore.Components.WebAssembly.Authentication, which was only ever needed by
