@@ -218,7 +218,7 @@
                                         <MapPlaceBar Tool="_draw" Legend="Shown.Map.Legend" Cells="ShownCells()" Note="@_drawNote" Copying="CopyBar" OnTool="PlaceTool" />
                                     }
                                     <div class="map-stage" tabindex="-1" @ref="_stage">
-                                    <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" Presence="_presence"
+                                    <MapCanvas @ref="_canvas" Above="@(_editing ? null : Overlays)" Layout="Shown" Level="_level" Zoom="_zoom" Selected="@_selected" OnSelect="ChooseRoomAsync" OnClimb="ClimbAsync" OnFrameResized="FitAgain" Presence="_presence"
                                                Route="@(!_editing && _route?.Steps is { Count: > 0 } steps ? steps : null)"
                                                Editing="_editing" Still="@(_builder is { Reviewing: true })" Cell="_cell" OnCell="SelectCell" OnZoomAt="ZoomBy"
                                                Cells="ShownCells()" Area="@(_editing ? _builder?.Area : null)" Placing="@(Placing is not null)" Pen="@(Walling && _walls.Shape is not null ? _walls.On(_level, Reality) : null)" OnDrawn="DrawWallsAsync" OnWallsSelected="StateHasChanged" OnMoveItem="MoveItemAsync" InSight="InSight()" Explored="Unseen()" Pictures="ShownPictures()" Palette="ShownPalette()" OnPicturesGone="@(() => ReadPicturesAsync(again: true))" OnView="ViewAsync" SelectedPlace="_place" OnPlace="SelectPlace" OnReshape="ReshapeAsync"
@@ -410,7 +410,7 @@
         FreshenPictures();
     }
 
-    /// <summary>The map's frame changes width when editing starts or stops. A map the reader has not zoomed is fitted to the new width.</summary>
+    /// <summary>The map's frame changes width when editing starts or stops, and when a panel opens beside it. A map the reader has not zoomed is fitted to the new width.</summary>
     private void FitAgain() => _fit |= _zoom == _fitted && View is null;
 
     /// <summary>The zoom that last fitted the map to its frame.</summary>

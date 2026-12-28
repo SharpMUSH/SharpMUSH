@@ -498,6 +498,9 @@
     /// <summary>The reader chose a room's stairs: the room on another level that they lead to.</summary>
     [Parameter] public EventCallback<string> OnClimb { get; set; }
 
+    /// <summary>The map's frame changed width.</summary>
+    [Parameter] public EventCallback OnFrameResized { get; set; }
+
     /// <summary>Builder mode: empty cells are buttons, and a click on a picture chooses a spot.</summary>
     [Parameter] public bool Editing { get; set; }
 
@@ -1211,6 +1214,10 @@
     public Task ViewAt(double x, double y, double width, double height) =>
         Zoom <= 0 ? Task.CompletedTask : OnView.InvokeAsync(Layout.PlacesIn(_left + x / Zoom, _top + y / Zoom,
             _left + (x + width) / Zoom, _top + (y + height) / Zoom));
+
+    /// <summary>The frame became wider or narrower, as when something beside the map opens or the window changes size.</summary>
+    [JSInvokable]
+    public Task FrameResized() => OnFrameResized.InvokeAsync();
 
     /// <summary>A pinch or Ctrl+wheel: zoom by <paramref name="factor"/>, holding still the point (x, y) of the frame.</summary>
     [JSInvokable]

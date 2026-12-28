@@ -329,6 +329,7 @@ Two version numbers matter:
 
 ### Changed
 
+- World map: a map you have not zoomed is fitted to its frame again when the frame changes size, as when the window does.
 - The World map page gives the map more room. The details of a room or place open over the map, on the side away from what
   you chose, and close with a button or Escape. On a phone they are under the map. The zoom buttons are on the map.
 - Edit map has one bar with the number of changes waiting, **Discard changes** and **Review and apply**. It stays in view as

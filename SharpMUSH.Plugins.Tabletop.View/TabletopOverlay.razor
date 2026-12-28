@@ -228,9 +228,7 @@
             while (true)
             {
                 await Task.Delay(Reread, _gone.Token);
-                if (Table.View is { } view) await Table.ShowAsync(view.Id);
-                else await Table.OpenAsync();
-                Table.Tell();
+                await ReadAsync();
             }
         }
         catch (OperationCanceledException)
@@ -239,8 +237,27 @@
         }
     }
 
+    private async Task ReadAsync()
+    {
+        if (Table.View is { } view) await Table.ShowAsync(view.Id);
+        else await Table.OpenAsync();
+        Table.Tell();
+    }
+
     private async Task HearAsync(PlayEvent heard)
     {
+        if (heard is PlayStateChanged { Previous.Connection: not PlayConnection.Connected, Current.Connection: PlayConnection.Connected })
+        {
+            // What changed while nothing could be heard.
+            await ReadAsync();
+            return;
+        }
+        if (heard is PlayPackage { Package: "tabletop.changed" } && Table.View is null)
+        {
+            // A tabletop the reader now has a part in.
+            await ReadAsync();
+            return;
+        }
         if (heard is not PlayPackage { Data.ValueKind: JsonValueKind.Object } package || Table.View is not { } view
             || !package.Data.TryGetProperty("id", out var id) || id.GetString() != view.Id) return;
         if (package.Package == "tabletop.changed") await Table.ShowAsync(view.Id);

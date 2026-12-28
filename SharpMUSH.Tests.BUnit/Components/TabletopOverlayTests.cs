@@ -195,6 +195,29 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task WhatChangedBeforeAnythingCouldBeHeardIsReadOnceConnected()
+	{
+		var host = Game(Crypt);
+		var page = Open(host);
+		host.Answers["GET api/tabletop/4"] = Json(Crypt with { Tokens = [Ann with { X = 1 }, Goblin] });
+		var connected = PlayState.NotPlaying with { Connection = PlayConnection.Connected };
+		await page.InvokeAsync(() => _hear!(new PlayStateChanged(1, PlayState.NotPlaying, connected)));
+		await Assert.That(page.Find("[data-token='1']").GetAttribute("aria-label")).StartsWith("Ann Vale at 1, 0");
+	}
+
+	[Test]
+	public async Task ATabletopTheReaderGetsAPartInAppears()
+	{
+		var host = Game(null);
+		var page = Open(host);
+		await Assert.That(page.FindAll("[data-token]").Count).IsEqualTo(0);
+		host.Answers["GET api/tabletop?map="] = Json(new TabletopList([new("4", Crypt.Name, Crypt.Level, true)], false));
+		host.Answers["GET api/tabletop/4"] = Json(Crypt);
+		await page.InvokeAsync(() => HearAsync("tabletop.changed", new { id = "4" }));
+		await Assert.That(page.FindAll("[data-token]").Count).IsEqualTo(Crypt.Tokens.Count);
+	}
+
+	[Test]
 	public async Task ATabletopOnAnotherLevelIsOfferedAndNotDrawnHere()
 	{
 		var host = Game(Crypt with { Level = 1 });

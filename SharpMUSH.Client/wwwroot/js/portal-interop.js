@@ -490,12 +490,17 @@
     // for the sheet a builder draws on.
     window.SharpMUSH.mapViewport = function (frame, dotNet) {
         if (!frame || !dotNet) return { dispose: function () { } };
-        var timer = 0;
+        var timer = 0, wide = frame.offsetWidth;
 
         function report() {
             timer = 0;
             var figure = frame.firstElementChild;
             if (!figure) return;
+            // With its scroll bar counted, so a bar that comes or goes is not another width.
+            if (frame.offsetWidth !== wide) {
+                wide = frame.offsetWidth;
+                dotNet.invokeMethodAsync("FrameResized");
+            }
             free(figure);
             var offset = Math.max(0, (frame.clientWidth - figure.offsetWidth) / 2);
             dotNet.invokeMethodAsync("ViewAt", Math.max(0, frame.scrollLeft - offset), frame.scrollTop,

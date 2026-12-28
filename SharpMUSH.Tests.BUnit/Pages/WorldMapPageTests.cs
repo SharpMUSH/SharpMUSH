@@ -1105,6 +1105,31 @@ public class WorldMapPageTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task AMapNotZoomedIsFittedAgainWhenItsFrameChangesWidth()
+	{
+		Arrange();
+		var frame = JSInterop.Setup<double[]?>("SharpMUSH.mapFrameSize", _ => true);
+		frame.SetResult([200, 2000]);
+		var cut = Render<SharpMUSH.Client.Pages.WorldMap>(parameters => parameters.Add(p => p.Id, 50));
+		var canvas = cut.WaitForComponent<MapCanvas>();
+		cut.WaitForAssertion(() => frame.VerifyInvoke("SharpMUSH.mapFrameSize"));
+		var wide = canvas.Instance.Zoom;
+
+		frame.SetResult([100, 2000]);
+		await cut.InvokeAsync(canvas.Instance.FrameResized);
+		cut.WaitForAssertion(() =>
+		{
+			if (Math.Abs(canvas.Instance.Zoom - wide / 2) > 0.001) throw new InvalidOperationException($"{wide} became {canvas.Instance.Zoom}");
+		});
+
+		await cut.Find("[aria-label=NavMapZoomIn]").ClickAsync();
+		var chosen = canvas.Instance.Zoom;
+		frame.SetResult([200, 2000]);
+		await cut.InvokeAsync(canvas.Instance.FrameResized);
+		await Assert.That(canvas.Instance.Zoom).IsEqualTo(chosen).Because("the reader zoomed it");
+	}
+
+	[Test]
 	public async Task MovingTheViewReadsPlacesOnlyWhenItLeavesThoseRead()
 	{
 		Arrange();
