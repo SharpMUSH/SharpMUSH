@@ -115,7 +115,8 @@ public static class ImportWorker
 					current.Compatibility.Dialect, current.Chat.ChatTokenAlias, result, deadline.Token);
 				if (configuration is not null) ReportConfiguration(configuration, aliases, result);
 				journal.Save(session with { State = ImportSessionState.Validating, Result = result });
-				if (await mediator.Send(new GetObjectCountQuery(), deadline.Token) < result.TotalObjects)
+				var expected = result.TotalObjects - result.ObjectsOnRecoverList;
+				if (await mediator.Send(new GetObjectCountQuery(), deadline.Token) < expected)
 					throw new IOException("The staged object count is below the conversion's reported count.");
 				// Walk the real written objects through this host's mediator, exercising its own node cache.
 				var count = 0;
@@ -124,7 +125,7 @@ public static class ImportWorker
 					if (obj.DBRef.Number < 0) throw new IOException("The staged world contains an invalid object reference.");
 					count++;
 				}
-				if (count < result.TotalObjects) throw new IOException("The staged object scan is incomplete.");
+				if (count < expected) throw new IOException("The staged object scan is incomplete.");
 			}
 			finally
 			{

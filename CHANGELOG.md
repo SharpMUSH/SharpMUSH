@@ -17,6 +17,7 @@ Two version numbers matter:
 ### Fixed
 
 - A RhostMUSH import no longer refuses a database in which an attribute's text ends in a line break.
+- A RhostMUSH import no longer fails at its last check when the game had destroyed objects it had not yet purged.
 
 ## [1.3.1] - 2026-12-28
 
