@@ -11,6 +11,15 @@ Two version numbers matter:
 
 ### Added
 
+- A tabletop on the World map. A storyteller starts one on a painted map and puts tokens on it for characters and foes. Players
+  move theirs by dragging, with the arrow keys or with `@token/move`, round walls and through doors, on their turn when there
+  are turns, and see what their characters can see. Install the bundled Tabletop package to have it. It has no rules of its own:
+  a game system's package, attributes on the map or a C# plugin bring speed, turn order, hit points, checks and buttons. See
+  `help @tabletop`, `help @token` and `help tabletop rules`.
+- C# plugins: a plugin can draw on the flat World map, hear live messages there and ask its own addresses, through the slot
+  `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
+- Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package
+  format 1.35.
 - A tile set, and each of its grounds, ways and pictures, can have an `extensions` block with an entry for each package that has
   something to say about it, such as the cover a tabletop gives a wall. The server keeps it with the set, together with any
   picture from the package that it names, and does nothing else with it.

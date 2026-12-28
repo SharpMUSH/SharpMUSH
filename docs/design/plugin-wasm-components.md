@@ -50,7 +50,8 @@ The client is IL-trimmed. `SharpMUSH.Client.csproj` roots the surface a plugin c
 against (`TrimmerRootAssembly`: the component-model assemblies, JSInterop, MudBlazor, Contracts and the
 MarkupString assemblies), so trimming never removes members a runtime-loaded component uses. The BCL stays
 trimmed; a component that reflects into an otherwise unused BCL member can fail, and that risk is
-accepted. The shipped 3D map view is an input to the trimmer (`ReadShippedMapView`), so what it calls is kept.
+accepted. The components the server ships, the 3D map view and the tabletop, are inputs to the trimmer
+(`ReadPluginViews`), so what they call is kept.
 `ILLink.Descriptors.xml` keeps the attributes the compiler writes on ordinary code, which `[JSInvokable]` calls look up.
 The client is not AOT-compiled, and its runtime cannot run runtime-async methods: build a component's assembly without
 `runtime-async=on`.

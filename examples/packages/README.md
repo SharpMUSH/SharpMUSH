@@ -35,6 +35,7 @@ SharpMUSH.Guide repository, under `Examples/Packages/`.
 | [`typing/`](typing/) | Who in the room is typing. Each `Client.Typing` a client sends over GMCP (or the portal's WebSocket) is passed straight on to the room as `Client.Typing.Local`, from ``SOCKET`GMCP`TYPING`` on the event handler, so another package hears the same message one level below the event; nothing is stored. Two account preferences, share and show. Bridges `typing-help`, `typing-config` and `typing-scene` (to the members focused on the typer's scene, as `Client.Typing.CurrentScene`) |
 | [`scene-safety/`](scene-safety/) | Extends another package's output without editing it: a scene detail on the Scene Logger, and contributions to scene's slots that `+scene` runs with `chain()` over what it shows (requires scene) |
 | [`scene-map/`](scene-map/) | Fills the engine's slot `engine/map-mark`: a sign on each room of a World map where a scene is running, for each player as they may read scenes (requires scene and world-map) |
+| [`tabletop/`](tabletop/) | Turns on a plugin that comes with the server, and declares the slots its rules are brought to: questions, checks, events and buttons for a game with tokens on a World map (requires world-map) |
 | [`scene-rooms/`](scene-rooms/) | Reuses another package's verbs by including them (``INC`CREATE``, ``INC`START`ID`` on the Scene Logger), copies a room by an include and an exclude list of attribute patterns, and removes what it made from a ``SCENE`STATUS`` event and an hourly sweep (requires scene and the event handler) |
 | [`highlights/`](highlights/) + [`highlights-app/`](highlights-app/) | A package that keeps its own data beside another's: favourite poses in a store of its own, commands attached to the Scene Logger, a contribution to the slot `scene/pose-rule`, settings on `+config`, and a portal page whose routes check what the viewer may read, since a route runs as a wizard (requires scene) |
 | [`bboards/`](bboards/) | Nested bulletin boards kept entirely in attributes: positional post numbers with a guard against a number that moved, comments and replies under a post, board locks for reading, posting and moderating, an `@input` reader, and the boards created by its `AINSTALL` rather than declared as objects |
@@ -79,7 +80,7 @@ lines, and crucially **no dbrefs**. Object identity is expressed through
 `{{ref}}` tokens that the install engine resolves to real dbrefs at apply time.
 
 ```yaml
-format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke)
+format: 1                       # manifest format version (omit = 1; 1.2 adds roles, 1.3 settings, 1.4 wiki pages, 1.5 attribute entries, 1.6 the engine range, 1.7 plugins, 1.8 attribute indexes, 1.9 attribute watches, 1.10 category, 1.15 grants, 1.16 title, 1.17 wiki properties, 1.18 text, decimal and date wiki properties, 1.19 function invocation limits, 1.20 subcategory and bridge, 1.21 preferences, 1.22 theme packages, 1.23 a json preference's version, 1.24 commands, 1.25 an object's privilege, 1.26 wiki packages, private pages and images, 1.27 a private page's listed flag, 1.28 slots and contributions, 1.31 an application's unread count, 1.32 theme styles, 1.33 tile maps, 1.34 kinds of map effect, and a tile set's genres, sample, landmarks and smoke, 1.35 a plugin's slots that take softcode)
 package: myrddins-bbs           # required — id slug: lowercase, digits, hyphens, ≤64 chars
 title: "Bulletin Boards"        # required from format "1.16" — the name people choose the package by; ≤60 chars
 version: 2.4.1                  # required — semantic version
@@ -944,8 +945,12 @@ A softcode package's slot takes attributes. It names the `object` (a ref under
 contributions into, as a list of `obj/attr` pairs. The object must not set that
 attribute itself. A plugin's slot takes C# classes; it names the full name of
 the `interface` a contribution implements, from the plugin's Abstractions
-assembly. `accepts: attribute` or `accepts: type` may be written out, and must
-match the package's kind.
+assembly. `accepts: type` may be written out.
+
+A plugin's slot can take softcode instead, with `accepts: attribute` (format
+1.35). It has no `object`, `attribute` or `interface`: the server keeps the
+list, on the package manager, and the plugin runs it. A game whose server is
+older than format 1.35 refuses such a package.
 
 `contributes:` lists what a package puts in slots, one entry per slot.
 
@@ -1027,6 +1032,8 @@ The engine declares slots of its own. Plugins fill these:
   to the World map page.
 - `engine/map-effect-kind` (`IMapEffectKindSource`, list; plugin contract 4.3.0) adds
   kinds of map effect that a script of the plugin draws.
+- `engine/map-overlay` (`IMapOverlaySource`, list; plugin contract 4.4.0) draws
+  over the flat World map, such as the tokens of a tabletop.
 
 A softcode package fills `engine/map-effect` (list) with an attribute that puts
 effects on maps; see [Map effects](#map-effects-format-134). It fills

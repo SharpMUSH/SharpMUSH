@@ -440,10 +440,91 @@ public sealed class Plugin : PluginBase, IMapViewSource
 Installed plugins' views are offered while `allow_browser_code` is on. `SharpMUSH.Plugins.Map3D` is a complete view, with
 a script inside its assembly.
 
+### Something drawn over the World map
+
+To draw on the flat map instead of replacing it, fill the `engine/map-overlay` slot (plugin contract 4.4.0, so
+`"minServerVersion": ">=4.4.0"` in `plugin.json`). The page gets a button that shows and hides the overlay:
+
+```csharp
+[SharpPlugin]
+public sealed class Plugin : PluginBase, IMapOverlaySource
+{
+	public override string Id => "my-claims";
+	public override string Version => "1.0.0";
+
+	public IEnumerable<MapOverlay> GetMapOverlays() =>
+		[new("claims", "Claims", "MyClaims.dll", "MyClaims.ClaimsOverlay") { Packages = ["my-claims.*"] }];
+}
+```
+
+The component gets an `IMapOverlayHost`. It has all a view's host has, and also:
+
+- `Play`: the live messages whose packages the overlay names in `Packages`. None arrive while the reader isn't playing in
+  that tab, so read the state from the server now and then too.
+- `SendAsync`: asks this server, as the signed-in reader, at an address of your plugin's own (section 8.5).
+
+It is drawn inside the map, which moves and zooms it. A point stands where the map's own rooms do when its style says so:
+
+```razor
+<span style="position: absolute;
+             left: calc((@Number(x) - var(--map-left)) * var(--map-unit));
+             top: calc((@Number(y) - var(--map-top)) * var(--map-unit))">Ours</span>
+```
+
+`--map-unit` is the size of one unit on the screen. What the component puts in `<SectionContent SectionId="Host">` appears
+beside the map. The overlay types are experimental; see [below](#experimental-parts-of-the-contract).
+
+The browser can load only what is in the assembly you name and what the portal has already. A plugin whose server half uses
+other libraries keeps the component in an assembly of its own, as `SharpMUSH.Plugins.Tabletop` does.
+
+### Rules that softcode brings
+
+A plugin can let packages, and the game's own objects, decide things. Declare a slot in the plugin's `package.yaml` with
+`accepts: attribute` (package format 1.35):
+
+```yaml
+slots:
+  - name: check
+    kind: list
+    accepts: attribute
+    since: 1.0.0
+    description: "May refuse a claim. %0 the map, %1 the place. Returns the reason, or nothing."
+```
+
+Then ask it with `ISoftcodeSlots` from the server's services (plugin contract 4.4.0):
+
+```csharp
+await foreach (var answer in slots.RunAsync("my-claims/check", player, [map, place]))
+{
+	if (answer.Answer is string { Length: > 0 } reason) return reason;
+}
+```
+
+`RunAsync` evaluates the attribute of each package that fills the slot, in the order the administrator gave them, with the
+player as `%#`. `RunAttributeAsync` asks one attribute of an object, such as the map. `QueueAsync` and `QueueAttributeAsync`
+run them as commands, for softcode that only hears what happened. An answer that begins with `#-` comes back as an
+`Error<string>`, so decide what your plugin does when a rule is broken.
+
+### Rules for the tabletop
+
+The Tabletop plugin moves tokens on World maps and asks others for the rules (`help tabletop rules`). Softcode is the usual
+way. A plugin references `SharpMUSH.Plugins.Tabletop.Abstractions`, names `tabletop` in its `dependencies`, and registers an
+`ITabletopRules`:
+
+```csharp
+public sealed class HeavyArmour : ITabletopRules
+{
+	public ValueTask<string?> AnswerAsync(string question, TabletopGame game, TabletopToken? token, string? detail, CancellationToken cancellationToken) =>
+		ValueTask.FromResult(question == TabletopQuestions.Speed && token?.Name == "Knight" ? "4" : null);
+}
+```
+
+`ITabletops` reads the tabletops and their tokens.
+
 ### Experimental parts of the contract
 
 Some map types may still change in any release: the land and town makers, tile sets as the server reads them, a map's tile
-set settings (`MapDto.Tiles`), and the pictures drawn with them (`IMapPicturesHost`). They carry .NET's
+set settings (`MapDto.Tiles`), the pictures drawn with them (`IMapPicturesHost`), and overlays (`MapOverlay`, `IMapOverlayHost`). They carry .NET's
 `[Experimental]` attribute, so a plugin that uses one stops building with the error `SHARPMAP001`. To use them anyway,
 accept that in the plugin's project file:
 
