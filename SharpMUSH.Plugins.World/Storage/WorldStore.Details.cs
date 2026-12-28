@@ -107,16 +107,16 @@ public sealed partial class WorldStore
 
 	/// <summary>
 	/// The details of the places from (left, bottom) to (right, top) of a level that are set for <paramref name="map"/> itself: for a reality, only
-	/// those set for that reality. Places with none are left out.
+	/// those set for that reality. Places with none are left out, and so are those whose data hides them, unless <paramref name="hidden"/> is true.
 	/// </summary>
-	public IReadOnlyDictionary<(int X, int Y), WorldDetail> PaintedDetails(WorldLand map, int level, int left, int bottom, int right, int top) => _store.Read(tx =>
+	public IReadOnlyDictionary<(int X, int Y), WorldDetail> PaintedDetails(WorldLand map, int level, int left, int bottom, int right, int top, bool hidden = true) => _store.Read(tx =>
 	{
 		if (MapIn(tx, map.Map) is not { } record || !KnownIn(tx, map)) return [];
-		var planes = PlanesIn(tx, map);
-		var plane = planes[^1];
-		var under = planes.Count > 1 ? PlanePlaces(tx, planes[0], level, left, bottom, right, top) : null;
+		var plane = PlanesIn(tx, map)[^1];
 		var details = new Dictionary<(int X, int Y), WorldDetail>();
-		LayDetails(tx, record, plane, level, left, bottom, right, top, PlanePlaces(tx, plane, level, left, bottom, right, top), details, under);
+		LayDetails(tx, record, plane, level, left, bottom, right, top, PlanePlaces(tx, plane, level, left, bottom, right, top), details);
+		if (hidden || details.Count == 0) return details;
+		foreach (var (at, _) in WindowIn(tx, map, level, left, bottom, right, top, true)?.Places.Where(place => WorldPlaceData.Hidden(WorldPlaceData.Parse(place.Value.Data))) ?? []) details.Remove(at);
 		return details;
 	});
 

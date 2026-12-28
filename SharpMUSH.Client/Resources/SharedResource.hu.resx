@@ -12907,7 +12907,7 @@
     <value>Szintek</value>
   </data>
   <data name="NavMapPaintTileNote" xml:space="preserve">
-    <value>Válasszon képet, majd lent egy eszközt, és húzza az egeret a térképen. Minden hely egy képet kap, amely a mostani helyére kerül.</value>
+    <value>Válasszon képet, majd lent egy eszközt, és húzza az egeret a térképen. Minden hely egy képet kap, amely lecseréli az ott lévőt.</value>
   </data>
   <data name="NavMapPaintTileChoose" xml:space="preserve">
     <value>Kép kiválasztása</value>

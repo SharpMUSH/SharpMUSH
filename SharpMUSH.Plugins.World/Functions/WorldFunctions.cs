@@ -407,13 +407,9 @@ public static class WorldFunctions
 		});
 
 	/// <summary>What is set of one kind of detail in a rectangle, without the places whose data hides them from the reader.</summary>
-	private static Dictionary<(int X, int Y), string> Details(Reading reading, string kind, int level, int left, int bottom, int right, int top)
-	{
-		var hidden = reading.Examine ? [] : (reading.Store.Window(reading.Land, level, left, bottom, right, top)?.Places ?? new Dictionary<(int X, int Y), WorldPlaceRecord>())
-			.Where(place => WorldPlaceData.Hidden(WorldPlaceData.Parse(place.Value.Data))).Select(place => place.Key).ToHashSet();
-		return reading.Store.PaintedDetails(reading.Land, level, left, bottom, right, top)
-			.Where(place => place.Value[kind] is not null && !hidden.Contains(place.Key)).ToDictionary(place => place.Key, place => place.Value[kind]!);
-	}
+	private static Dictionary<(int X, int Y), string> Details(Reading reading, string kind, int level, int left, int bottom, int right, int top) =>
+		reading.Store.PaintedDetails(reading.Land, level, left, bottom, right, top, hidden: reading.Examine)
+			.Where(place => place.Value[kind] is not null).ToDictionary(place => place.Key, place => place.Value[kind]!);
 
 	/// <summary>
 	/// worldmap(&lt;map&gt;[, &lt;fields&gt;[, &lt;osep&gt;]]): a world map's <c>space</c> (the default: <c>square</c>, <c>hex</c>, <c>pointy-hex</c>

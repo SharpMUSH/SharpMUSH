@@ -142,7 +142,7 @@ public static class WorldPlaceData
 		var text = Text(value).Trim();
 		if (text.Length == 0) return MapDetail.None;
 		if (kind == MapDetail.Height && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)) text = MapSight.Height(text).ToString(CultureInfo.InvariantCulture);
-		if (kind == MapDetail.Tile && TileSize(data) is { } size) text = MapDetail.TileText(text, size);
+		if (kind == MapDetail.Tile && !text.Equals(MapDetail.None, StringComparison.OrdinalIgnoreCase) && TileSize(data) is { } size) text = MapDetail.TileText(text, size);
 		return MapDetail.Read(kind, text) is string read ? read : null;
 	}
 

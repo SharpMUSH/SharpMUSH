@@ -54,6 +54,7 @@ public class MapDetailTests
 	{
 		await Assert.That(MapDetails.Read("weather@0,0=r:rain|r;height@0,0=h:tall|h;decor@1,1=n:none|n;tile", 0).Write()).IsEqualTo("decor@1,1=n:none|n");
 		await Assert.That(MapDetails.Read(null, 0).IsEmpty).IsTrue();
+		await Assert.That(MapDetails.Read("height@0,0=h:5|h;height@1,1=h:7|h", 0).Write()).IsEqualTo("height@0,0=a:5|a").Because("a kind is read once");
 	}
 
 	[Test]

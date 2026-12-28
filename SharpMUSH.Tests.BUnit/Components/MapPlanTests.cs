@@ -695,7 +695,28 @@ public class MapPlanTests
 		var change = plan.Changes.Single();
 
 		await Assert.That(plan.ReadBefore(change)).IsEqualTo("worldrows(#50,1,3,0,2,3,tile)");
-		await Assert.That(plan.Undo(change, "t:own/rock|-t/2-/2-").Single().Command).IsEqualTo("@world/paint/tile/rows #50/1,3,0=t:own/rock|-t/2-/2-");
+		await Assert.That(plan.Undo(change, "t:own/rock|-t/2-/2-").Single().Command).IsEqualTo("@world/paint/tile/rows #50/1,3,0=o:own/rock|.o//-")
+			.Because("the four other places of the box are left as they are");
+		await Assert.That(plan.Undo(change, "#-1 NO SUCH MAP")).IsEmpty();
+	}
+
+	[Test]
+	public async Task ADetailOfOnePlaceIsPutBackByUndo()
+	{
+		var plan = Places();
+		plan.PlaceHeight(1, 1, 0, 3);
+		var change = plan.Changes.Single();
+
+		await Assert.That(plan.ReadBefore(change)).IsEqualTo("worldrows(#50,1,1,0,1,1,height)");
+		await Assert.That(plan.Undo(change, "a:7|a").Single()).IsEqualTo(new MapStep("@world/paint/height/rows #50/1,1,0=a:7|a", "worldrows(#50,1,1,0,1,1,height)", "a:7|a"));
+	}
+
+	[Test]
+	public async Task PaintedTerrainIsPutBackOnlyWhereItWasPainted()
+	{
+		var plan = Places();
+		plan.PaintPlaces([(1, 1), (2, 3)], 0, "sand");
+		await Assert.That(plan.Undo(plan.Changes.Single(), "g:grass|2g/2g/2g").Single().Command).IsEqualTo("@world/paint/rows #50/1,3,0=g:grass|.g//g");
 	}
 
 	[Test]
@@ -936,7 +957,7 @@ public class MapPlanTests
 		await Assert.That(plan.Preview().Space!.Right).IsEqualTo(12);
 
 		await Assert.That(plan.ReadBefore(land)).IsEqualTo("worldrows(#50,1,2,0,12,3)");
-		await Assert.That(plan.Undo(land, "s:sand|s").Select(step => step.Command)).IsEquivalentTo(["@world/paint/rows #50/1,2,0=s:sand|s", "&MAP`SEED`LAND #50="]);
+		await Assert.That(plan.Undo(land, "s:sand|12s/12s/s11-").Select(step => step.Command)).IsEquivalentTo(["@world/paint/rows #50/1,2,0=s:sand|11.s//s", "&MAP`SEED`LAND #50="]);
 		await Assert.That(plan.Undo(land, "#-1 NO SUCH MAP")).IsEmpty();
 	}
 

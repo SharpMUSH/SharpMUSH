@@ -33,7 +33,7 @@ public sealed partial class MapPlan
 
 	/// <summary>
 	/// Paints a kind of <see cref="MapDetail"/> on <paramref name="places"/> of level <paramref name="z"/> as one change, each with a value that
-	/// <see cref="MapDetail.Read"/> takes, or null for the way a place is with nothing set. False when each place has its value already.
+	/// <see cref="MapDetail.Read"/> takes, or null for the way a place is with nothing set. False when the plan stays the same.
 	/// </summary>
 	public bool PaintDetail(string kind, IReadOnlyDictionary<(int X, int Y), string?> places, int z)
 	{
@@ -44,11 +44,11 @@ public sealed partial class MapPlan
 		var single = given.Count == 1;
 		var key = single ? Scoped($"{kind}:{Place(firstX, firstY, z)}") : $"detail:{++_next}";
 		// A place that is set again counts over everything painted on it before.
-		_changes.RemoveAll(change => change.Key == key);
+		var replaced = _changes.RemoveAll(change => change.Key == key) > 0;
 		if (Stored is { } read && read.Level == z)
 		{
 			var now = Preview(read).Cells.DistinctBy(cell => (cell.X, cell.Y)).ToDictionary(cell => (cell.X, cell.Y));
-			if (given.All(place => now.TryGetValue(place.Key, out var cell) && cell.Detail(kind) == cell.With(kind, place.Value).Detail(kind))) return false;
+			if (given.All(place => now.TryGetValue(place.Key, out var cell) && cell.Detail(kind) == cell.With(kind, place.Value).Detail(kind))) return replaced;
 		}
 
 		_details[key] = new(Reality, Land, z, kind, given);

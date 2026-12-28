@@ -3203,19 +3203,18 @@ public class WorldMapPageTests : TrackingBunitContext
 		_api.WildsLegend = [new("forest", "Forest", "green", "forest") { Height = 2 }];
 		var cut = await LandAsync(Tiles("land/overworld"));
 		var brush = cut.FindComponent<MapBuilder>().Instance.Draw.Detail;
-		async Task DrawAsync() => await cut.InvokeAsync(() => cut.FindComponent<MapCanvas>().Instance.OnDraw.InvokeAsync(new(MapDrawShape.Area, [(0, 0), (1, 0), (2, 0)], [], null, false, true)));
 
 		await Terrain(cut, "NavMapPaintKindheight");
 		await Terrain(cut, "NavMapPaintArea");
-		await DrawAsync();
+		await DrawAsync(cut, (0, 0), (2, 0));
 		await Terrain(cut, "NavMapPaintKindtile");
 		await Assert.That(cut.FindAll(".map-terrain").Single(button => button.TextContent.Trim() == "NavMapPaintArea").HasAttribute("disabled")).IsTrue().Because("no picture is chosen yet");
 		await Press(cut, "NavMapPaintTileChoose");
 		cut.WaitForAssertion(() => cut.Find(".map-picker-picture"));
 		await cut.Find(".map-picker-picture").ClickAsync();
-		await DrawAsync();
+		await DrawAsync(cut, (0, 0), (2, 0));
 		await Terrain(cut, "NavMapPaintKinddecor");
-		await DrawAsync();
+		await DrawAsync(cut, (0, 0), (2, 0));
 
 		await Assert.That(await CommandsAsync(cut)).IsEquivalentTo(["@world/paint/height/rows #59/0,0,0=a:1 b:3|ba", $"@world/paint/tile #59/0,0,0:1,0={brush.Tile}", "@world/paint/decor #59/0,0,0:1,0=none"])
 			.Because("each place is raised from the height it shows, and the third has no land");

@@ -15,13 +15,14 @@ public sealed record MapDetails(int Level, IReadOnlyDictionary<string, IReadOnly
 	public string Write() => string.Join(';', Kinds.Where(kind => kind.Value.Count > 0).OrderBy(kind => kind.Key, StringComparer.Ordinal)
 		.Select(kind => LandRows.Write(kind.Value) is var (x, y, rows) ? string.Create(CultureInfo.InvariantCulture, $"{kind.Key}@{x},{y}={rows}") : ""));
 
-	/// <summary>Reads the text that <see cref="Write"/> gives. A kind that is not known, or cannot be read, is left out.</summary>
+	/// <summary>Reads the text that <see cref="Write"/> gives. A kind that is not known, or cannot be read, is left out. Only the first part of each kind is read, which bounds the work.</summary>
 	public static MapDetails Read(string? text, int level)
 	{
 		var kinds = new Dictionary<string, IReadOnlyDictionary<(int X, int Y), string?>>();
+		var seen = new HashSet<string>();
 		foreach (var part in (text ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
 		{
-			if (part.Split('@', 2) is not [var kind, var rest] || !MapDetail.Kinds.Contains(kind)) continue;
+			if (part.Split('@', 2) is not [var kind, var rest] || !MapDetail.Kinds.Contains(kind) || !seen.Add(kind)) continue;
 			if (MapGround.ReadPlaces(rest, value => MapDetail.Read(kind, value)) is IReadOnlyDictionary<(int X, int Y), string?> places) kinds[kind] = places;
 		}
 		return new(level, kinds);

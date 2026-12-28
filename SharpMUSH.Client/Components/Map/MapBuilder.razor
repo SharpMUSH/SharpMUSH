@@ -1551,6 +1551,8 @@
     public async Task PaintAsync(IReadOnlyList<(int X, int Y)> places)
     {
         if (!PaintReady || places.Count == 0) return;
+        // After a change of level, the heights of the level before it stay until the new ones are read.
+        if (PaintKind.Length > 0 && Draw.Detail.ReadsHeights && Cells?.Level != Level) return;
         if (PaintKind.Length > 0) Plan.PaintDetail(PaintKind, Draw.Detail.Values(places, Cells, Layout.Map.Legend), Level);
         else Plan.PaintPlaces(places, Level, Draw.Paint);
         await OnChanged.InvokeAsync(null);

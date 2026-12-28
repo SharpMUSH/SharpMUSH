@@ -135,6 +135,36 @@ public class WorldDetailStoreTests
 	}
 
 	[Test]
+	public async Task WhatARealitySetsItselfLeavesOutTheSizeOfTheOrdinaryPicture()
+	{
+		await _store.CreateAsync(Map, "square");
+		await Data(Map, 0, 0, """{"render":{"tile_size":2}}""");
+		await Data(Umbra, 0, 0, $$$"""{"render":{"tile":"{{{Wreck}}}"}}""");
+
+		await Assert.That(Detail(Umbra, 0, 0).Tile).IsEqualTo($"{Wreck}*2");
+		await Assert.That(_store.PaintedDetails(Umbra, 0, 0, 0, 0, 0)[(0, 0)].Tile).IsEqualTo(Wreck);
+	}
+
+	[Test]
+	public async Task NoPictureStaysNoPictureWithASize()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintDetailAsync(Map, 0, MapDetail.Tile, [(0, 0, Wreck)]);
+		await Data(Map, 0, 0, """{"render":{"tile":"None","tile_size":2}}""");
+		await Assert.That(_store.PaintedDetails(Map, 0, 0, 0, 0, 0)[(0, 0)].Tile).IsEqualTo(MapDetail.None);
+	}
+
+	[Test]
+	public async Task DetailsOfAHiddenPlaceAreLeftOutWhenAskedFor()
+	{
+		await _store.CreateAsync(Map, "square");
+		await _store.PaintDetailAsync(Map, 0, MapDetail.Height, [(0, 0, "3"), (1, 0, "4")]);
+		await Data(Map, 0, 0, """{"render":{"hidden":true}}""");
+		await Assert.That(_store.PaintedDetails(Map, 0, 0, 0, 1, 0, hidden: false).Keys).IsEquivalentTo([(1, 0)]);
+		await Assert.That(_store.PaintedDetails(Map, 0, 0, 0, 1, 0).Count).IsEqualTo(2);
+	}
+
+	[Test]
 	public async Task DetailsMoveWithThePlacesOfAGraphMapAndGoWithTheMap()
 	{
 		await _store.CreateAsync(Map, "graph");

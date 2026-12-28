@@ -444,7 +444,10 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 	/// the column left of it (whose edges border the window), and its place records with a border of one all round (the
 	/// places those edges lead to) and their details, or none when <paramref name="records"/> is false. Null for no stored map.
 	/// </summary>
-	public WorldWindowRead? Window(WorldLand map, int level, int left, int bottom, int right, int top, bool records = true) => _store.Read(tx =>
+	public WorldWindowRead? Window(WorldLand map, int level, int left, int bottom, int right, int top, bool records = true) =>
+		_store.Read(tx => WindowIn(tx, map, level, left, bottom, right, top, records));
+
+	private WorldWindowRead? WindowIn(ITx tx, WorldLand map, int level, int left, int bottom, int right, int top, bool records)
 	{
 		if (LandIn(tx, map) is not { } record) return null;
 		// Nothing is stored past reach, and clamping to it keeps every bound below and the column loop clear of overflow.
@@ -477,7 +480,7 @@ public sealed partial class WorldStore : IFreedObjectCleanup, IWorldMaps
 			foreach (var (at, own) in ownCells) cells[at] = Over(cells.GetValueOrDefault(at), own);
 		}
 		return new WorldWindowRead(record, cells, places) { Details = details };
-	});
+	}
 
 	/// <summary>How many places are painted on <paramref name="map"/>, on every level.</summary>
 	public long CountPainted(WorldLand map) => _store.Read(tx =>

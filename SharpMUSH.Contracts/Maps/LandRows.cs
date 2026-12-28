@@ -83,8 +83,9 @@ public sealed record LandRows(IReadOnlyList<(int Right, int Down, string? Type)>
 		var (left, right) = (places.Keys.Min(place => place.X), places.Keys.Max(place => place.X));
 		var (bottom, top) = (places.Keys.Min(place => place.Y), places.Keys.Max(place => place.Y));
 		var letters = new Dictionary<string, char>(StringComparer.Ordinal);
+		var taken = new HashSet<char>();
 		foreach (var type in places.Values.OfType<string>().Distinct().Order(StringComparer.Ordinal))
-			letters[type] = type.Where(char.IsAsciiLetter).Concat(Letters).Concat(Enumerable.Range(0x100, letters.Count + 1).Select(code => (char)code)).First(letter => !letters.ContainsValue(letter));
+			letters[type] = type.Where(char.IsAsciiLetter).Concat(Letters).Concat(Enumerable.Range(0x100, char.MaxValue - 0x100).Select(code => (char)code).Where(char.IsLetter)).First(taken.Add);
 		var rows = Enumerable.Range(0, top - bottom + 1).Select(down => Row(Enumerable.Range(left, right - left + 1)
 			.Select(x => places.TryGetValue((x, top - down), out var type) ? type is null ? Erase : letters[type] : Leave)));
 		return (left, top, $"{string.Join(' ', letters.Select(type => $"{type.Value}:{type.Key.Replace(' ', Space)}"))}|{string.Join('/', rows)}");

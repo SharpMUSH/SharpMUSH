@@ -19,6 +19,15 @@ public class LandRowsTests
 	}
 
 	[Test]
+	public async Task HundredsOfValuesEachGetALetterThatCanBeRead()
+	{
+		var heights = Enumerable.Range(0, 1200).ToDictionary(at => (at, 0), at => (string?)at.ToString());
+		var read = LandRows.Read(LandRows.Write(heights).Text, 1200, _ => true).Expect<LandRows>();
+		await Assert.That(read.Places.All(place => heights[(place.Right, 0)] == place.Type)).IsTrue();
+		await Assert.That(read.Places.Count).IsEqualTo(1200);
+	}
+
+	[Test]
 	[Arguments("g")]
 	[Arguments("|g")]
 	[Arguments("3:grass|g")]
