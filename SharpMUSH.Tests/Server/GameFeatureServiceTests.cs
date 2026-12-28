@@ -159,7 +159,7 @@ public class GameFeatureServiceTests
 
 		// The Discord, World and Tabletop plugins are not loaded here either; their packages are someone else's test.
 		await Assert.That(packages.Where(p => !p.Available && !p.Id.StartsWith("discord", StringComparison.Ordinal)
-				&& !p.Id.StartsWith("world-grid", StringComparison.Ordinal) && p.Id != "tabletop").Select(p => p.Id))
+				&& !p.Id.StartsWith("world-grid", StringComparison.Ordinal) && !p.Id.StartsWith("tabletop", StringComparison.Ordinal)).Select(p => p.Id))
 			.IsEquivalentTo(["scene", "scene-help", "scene-config", "scene-safety", "scene-safety-help", "scene-safety-config",
 				"timeline", "timeline-help", "timeline-config", "highlights", "highlights-app", "highlights-config",
 				"scene-availability", "scene-here", "scene-map", "relationships-scene", "scene-rooms", "scene-rooms-config", "casefiles-scene", "typing-scene"])

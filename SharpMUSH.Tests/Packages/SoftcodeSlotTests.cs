@@ -125,7 +125,7 @@ public class SoftcodeSlotTests
 	private async Task<IReadOnlyList<SoftcodeSlotAnswer>> AnswersAsync(string host, string? package = null)
 	{
 		var answers = new List<SoftcodeSlotAnswer>();
-		await foreach (var answer in Slots.RunAsync($"{host}/check", await GodAsync(), ["move", "deep"], package)) answers.Add(answer);
+		await foreach (var answer in Slots.RunAsync($"{host}/check", await GodAsync(), [new("act", "move"), new("land", "deep")], package)) answers.Add(answer);
 		return answers;
 	}
 
@@ -186,7 +186,7 @@ public class SoftcodeSlotTests
 		var holder = (await Services.GetRequiredService<IMediator>().Send(new GetObjectNodeQuery(HelperFunctions.ParseDbRef(stone).Expect<DBRef>()))).Expect<AnySharpObject>();
 		var god = await GodAsync();
 
-		await Assert.That((await Slots.RunAttributeAsync(holder, "RULE`MOVE", god, ["Mud"])).Expect<string>()).StartsWith("Mud stops ");
+		await Assert.That((await Slots.RunAttributeAsync(holder, "RULE`MOVE", god, [new("land", "Mud")])).Expect<string>()).StartsWith("Mud stops ");
 		await Assert.That(await Slots.RunAttributeAsync(holder, "RULE`JUMP", god, []) is NotFound).IsTrue();
 	}
 }

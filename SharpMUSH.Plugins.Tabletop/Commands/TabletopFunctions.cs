@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
+using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using SharpMUSH.Library;
 using SharpMUSH.Library.Attributes;
 using SharpMUSH.Library.Definitions;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
-using SharpMUSH.Library.Models;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services.Interfaces;
 using SharpMUSH.Plugins.Tabletop.Game;
@@ -14,159 +15,334 @@ using SharpMUSH.Plugins.Tabletop.Rules;
 namespace SharpMUSH.Plugins.Tabletop.Commands;
 
 /// <summary>
-/// What softcode reads of the tabletops. Each function answers for the object that asks, as the commands do: it sees what that object may look at,
-/// and a token hidden from it is not there.
+/// What softcode reads of the tabletops. Each function takes addresses in numbers and answers with them, so that the answer of one can go into the
+/// next. It shows what its executor may see. A wizard's code reads for the enactor, whose command led to it, or for the person named as the last
+/// argument.
 /// </summary>
 public static class TabletopFunctions
 {
-	private const string BadField = "#-1 BAD FIELD";
+	private const string BadKey = "#-1 BAD KEY", Denied = "#-1 PERMISSION DENIED";
 
-	private sealed record Reading(IServiceProvider Services, TabletopService Service, AnySharpObject Reader, TabletopGame Game, TabletopSeen Seen, bool Runs)
+	private sealed record Asked(IMUSHCodeParser Parser, TabletopService Service, AnySharpObject Executor, TabletopReader Reader)
 	{
-		public TabletopToken? Token(string name) => TabletopParts.Token(Game, Seen, Reader, name);
+		public T Get<T>() where T : notnull => Parser.ServiceProvider.GetRequiredService<T>();
 
-		public ValueTask<TabletopBoard?> AroundAsync(TabletopToken token) => Services.GetRequiredService<TabletopGrounds>().AroundAsync(Game, token.X, token.Y);
+		public string Arg(int index) => TabletopFunctions.Arg(Parser, index);
+
+		public ValueTask<AnySharpObject?> PersonAsync(string name) => TabletopFunctions.PersonAsync(Parser, Executor, name);
+
+		public ValueTask<TabletopNamed> FindAsync(int index) => SeenAsync(Reader, TabletopParts.Find(Service, Arg(index)));
+
+		public ValueTask<TabletopBoard?> AroundAsync(TabletopStage stage, TabletopToken token) => Get<TabletopGrounds>().AroundAsync(stage, token.X, token.Y);
 	}
 
 	private static string Arg(IMUSHCodeParser parser, int index) =>
 		parser.CurrentState.ArgumentList.TryGetValue(index.ToString(CultureInfo.InvariantCulture), out var given) ? given.Message?.ToPlainText().Trim() ?? "" : "";
 
-	private static async ValueTask<CallState> ReadAsync(IMUSHCodeParser parser, string id, Func<Reading, ValueTask<string>> read)
+	private static async ValueTask<AnySharpObject?> PersonAsync(IMUSHCodeParser parser, AnySharpObject executor, string name) =>
+		await parser.ServiceProvider.GetRequiredService<ILocateService>().LocateConnectionTarget(parser, executor, executor, name) is AnySharpObject found ? found : null;
+
+	/// <summary>What an address named, but for what the reader may not look at: that is not there.</summary>
+	private static async ValueTask<TabletopNamed> SeenAsync(TabletopReader reader, TabletopNamed named)
+	{
+		if (named.Game is not { } game || !await reader.MayLookAsync(game)) return new TabletopNamed(null, Why: TabletopParts.NoTabletop);
+		if (named.Stage is not { } stage) return named;
+		if (!await reader.MayLookAsync(stage)) return new TabletopNamed(game, Why: TabletopParts.NoStage);
+		return named.Token is not { } token || (await reader.SeenAsync(stage)).Tokens.Contains(token.Id) ? named : new TabletopNamed(game, stage, Why: TabletopParts.NoToken);
+	}
+
+	/// <summary>Answers a function whose argument at <paramref name="reader"/> is the person a wizard's code reads for; <paramref name="off"/> while the game has no tabletop.</summary>
+	private static async ValueTask<CallState> AnswerAsync(IMUSHCodeParser parser, int reader, Func<Asked, ValueTask<string>> read, string off = TabletopParts.NoTabletop)
 	{
 		var services = parser.ServiceProvider;
 		var service = services.GetRequiredService<TabletopService>();
-		var reader = await TabletopParts.ExecutorAsync(parser);
-		if (!await service.IsOnAsync() || await TabletopParts.GameAsync(service, reader, id) is not { } game) return new CallState(TabletopParts.NoTabletop);
-		var runs = await service.RunsAsync(reader, game);
-		var seen = await services.GetRequiredService<TabletopSight>().SeenAsync(game, reader.Object().DBRef, runs);
-		return new CallState(await read(new Reading(services, service, reader, game, seen, runs)));
+		if (!await service.IsOnAsync()) return new CallState(off);
+		var mediator = services.GetRequiredService<IMediator>();
+		var executor = await parser.CurrentState.KnownExecutorObject(mediator);
+		var wizard = await executor.IsWizard();
+		TabletopReader shown;
+		if (Arg(parser, reader) is { Length: > 0 } name)
+		{
+			if (!wizard) return new CallState(Denied);
+			if (await PersonAsync(parser, executor, name) is not { } person) return new CallState(TabletopParts.NoPerson);
+			shown = TabletopReader.Of(services, person);
+		}
+		else shown = TabletopReader.OfCode(services, executor, wizard ? await parser.CurrentState.KnownEnactorObject(mediator) : executor);
+		return new CallState(await read(new Asked(parser, service, executor, shown)));
 	}
 
-	/// <summary>tabletops([&lt;object&gt;]): the numbers of the tabletops on a map, or of those a character has a part in; without one, of every tabletop you may look at.</summary>
-	[SharpFunction(Name = "tabletops", MinArgs = 0, MaxArgs = 1, Flags = FunctionFlags.Regular, ParameterNames = ["object"])]
-	public static async ValueTask<CallState> Tabletops(IMUSHCodeParser parser, SharpFunctionAttribute _2)
+	private static ValueTask<CallState> OfGameAsync(IMUSHCodeParser parser, int reader, Func<Asked, TabletopGame, ValueTask<string>> read) => AnswerAsync(parser, reader, async asked =>
+		await asked.FindAsync(0) is { Game: { } game } ? await read(asked, game) : TabletopParts.NoTabletop);
+
+	private static ValueTask<CallState> OfStageAsync(IMUSHCodeParser parser, int reader, Func<Asked, TabletopStage, TabletopSeen, ValueTask<string>> read) => AnswerAsync(parser, reader, async asked =>
+		await asked.FindAsync(0) is var named && named.Stage is { } stage ? await read(asked, stage, await asked.Reader.SeenAsync(stage)) : named.Why ?? TabletopParts.NoStage);
+
+	private static ValueTask<CallState> OfTokenAsync(IMUSHCodeParser parser, int reader, Func<Asked, TabletopStage, TabletopToken, ValueTask<string>> read) => AnswerAsync(parser, reader, async asked =>
+		await asked.FindAsync(0) is var named && named is { Stage: { } stage, Token: { } token } ? await read(asked, stage, token) : named.Why ?? TabletopParts.NoToken);
+
+	private static string Spaced(IEnumerable<string> each) => string.Join(' ', each);
+
+	private static string Seen(TabletopStage stage, TabletopSeen seen, IEnumerable<TabletopToken> tokens) => Spaced(tokens.Where(token => seen.Tokens.Contains(token.Id)).Select(stage.AddressOf));
+
+	private static string Number(int number) => number.ToString(CultureInfo.InvariantCulture);
+
+	private static string Flag(bool on) => on ? "1" : "0";
+
+	/// <summary>tabletops([&lt;person&gt;[, &lt;reader&gt;]]): the tabletops you may look at, or those of them someone belongs to.</summary>
+	[SharpFunction(Name = "tabletops", MinArgs = 0, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["person", "reader"])]
+	public static ValueTask<CallState> Tabletops(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 1, async asked =>
 	{
-		var service = parser.ServiceProvider.GetRequiredService<TabletopService>();
-		if (!await service.IsOnAsync()) return new CallState("");
-		var reader = await TabletopParts.ExecutorAsync(parser);
-		DBRef? about = null;
-		if (Arg(parser, 0) is { Length: > 0 } name)
-		{
-			if (await parser.ServiceProvider.GetRequiredService<ILocateService>().LocateAndNotifyIfInvalid(parser, reader, reader, name, LocateFlags.All) is not AnySharpObject found) return new CallState("#-1 NO MATCH");
-			about = found.Object().DBRef;
-		}
-		var sight = parser.ServiceProvider.GetRequiredService<TabletopSight>();
+		var name = asked.Arg(0);
+		var about = await asked.PersonAsync(name);
+		if (about is null && name.Length > 0) return TabletopParts.NoPerson;
 		var ids = new List<string>();
-		foreach (var game in service.List())
+		foreach (var game in asked.Service.List())
 		{
-			if (!await service.MayLookAsync(reader, game)) continue;
-			if (about?.ToString() is not { } objid || game.Map == objid || game.Storyteller == objid) ids.Add(game.Id);
-			else if (game.Tokens.FirstOrDefault(token => token.Character == objid) is { } token
-				&& (await sight.SeenAsync(game, reader.Object().DBRef, await service.RunsAsync(reader, game))).Tokens.Contains(token.Id)) ids.Add(game.Id);
+			if ((name.Length == 0 || game.Part(about!.Object().DBRef.ToString()) is not null) && await asked.Reader.MayLookAsync(game)) ids.Add(game.Id);
 		}
-		return new CallState(string.Join(' ', ids));
+		return Spaced(ids);
+	}, off: "");
+
+	/// <summary>tabletop(&lt;address&gt;[, &lt;key&gt;[, &lt;reader&gt;]]): one value of a tabletop, a stage or a token; its name without a key.</summary>
+	[SharpFunction(Name = "tabletop", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["address", "key", "reader"])]
+	public static ValueTask<CallState> Tabletop(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 2, async asked =>
+		await asked.FindAsync(0) is var named && named.Why is { } why ? why : await ReadAsync(parser.ServiceProvider, asked.Reader, named, asked.Arg(1) is { Length: > 0 } key ? key : "name"));
+
+	/// <summary>The keys of a tabletop, of a stage and of a token, as <c>@tabletop/get</c> lists them.</summary>
+	public static readonly IReadOnlyList<string>
+		GameKeys = ["name", "address", "storytellers", "system", "rules", "open", "runs"],
+		StageKeys = ["name", "address", "tabletop", "map", "level", "reality", "storyteller", "people", "scene", "round", "turn", "order", "sight", "range", "open", "runs"],
+		TokenKeys = ["name", "address", "stage", "character", "yours", "place", "land", "size", "speed", "moved", "left", "range", "order", "targets", "bars", "conditions", "tone", "picture", "hidden", "json"];
+
+	/// <summary>One value of what an address names, as <paramref name="reader"/> may see it.</summary>
+	public static async ValueTask<string> ReadAsync(IServiceProvider services, TabletopReader reader, TabletopNamed named, string key)
+	{
+		key = key.ToLowerInvariant();
+		return named switch
+		{
+			{ Stage: { } stage, Token: { } token } => await OfTokenAsync(services, reader, stage, token, key),
+			{ Stage: { } stage } => await OfStageAsync(services, reader, stage, key),
+			{ Game: { } game } => await OfGameAsync(services, reader, game, key),
+			_ => TabletopParts.NoTabletop,
+		};
 	}
 
-	/// <summary>tabletop(&lt;tabletop&gt;, &lt;field&gt;): one thing about a tabletop.</summary>
-	[SharpFunction(Name = "tabletop", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "field"])]
-	public static ValueTask<CallState> Tabletop(IMUSHCodeParser parser, SharpFunctionAttribute _2) => ReadAsync(parser, Arg(parser, 0), async reading =>
+	private static async ValueTask<string> OfGameAsync(IServiceProvider services, TabletopReader reader, TabletopGame game, string key) => key switch
 	{
-		var game = reading.Game;
-		return Arg(parser, 1).ToLowerInvariant() switch
-		{
-			"" or "name" => game.Name,
-			"id" => game.Id,
-			"map" => game.Map,
-			"level" => game.Level.ToString(CultureInfo.InvariantCulture),
-			"reality" => game.Reality ?? "",
-			"storyteller" => game.Storyteller,
-			"round" => game.Round.ToString(CultureInfo.InvariantCulture),
-			"turn" => reading.Seen.Tokens.Contains(game.Turn ?? "") ? game.Turn! : "",
-			"order" => string.Join(' ', game.Order().Where(token => reading.Seen.Tokens.Contains(token.Id)).Select(token => token.Id)),
-			"tokens" => string.Join(' ', game.Tokens.Where(token => reading.Seen.Tokens.Contains(token.Id)).Select(token => token.Id)),
-			"system" => await reading.Services.GetRequiredService<TabletopRuleBook>().SystemAsync(game) ?? "",
-			"runs" => reading.Runs ? "1" : "0",
-			_ => BadField,
-		};
-	});
+		"name" => game.Name,
+		"address" => game.Id,
+		"storytellers" => Spaced(game.Storytellers),
+		"system" => await services.GetRequiredService<TabletopRuleBook>().SystemAsync(game) ?? "",
+		"rules" => game.Rules ?? "",
+		"open" => Flag(game.Open),
+		"runs" => Flag(await reader.RunsAsync(game)),
+		_ => BadKey,
+	};
 
-	/// <summary>tabletoken(&lt;tabletop&gt;, &lt;token&gt;[, &lt;field&gt;]): one thing about a token, or without a field all of it as JSON.</summary>
-	[SharpFunction(Name = "tabletoken", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "token", "field"])]
-	public static ValueTask<CallState> Token(IMUSHCodeParser parser, SharpFunctionAttribute _2) => ReadAsync(parser, Arg(parser, 0), async reading =>
+	private static async ValueTask<string> OfStageAsync(IServiceProvider services, TabletopReader reader, TabletopStage stage, string key) => key switch
 	{
-		if (reading.Token(Arg(parser, 1)) is not { } token) return TabletopParts.NoToken;
-		var game = reading.Game;
-		return Arg(parser, 2).ToLowerInvariant() switch
+		"name" => stage.Name,
+		"address" => stage.Address,
+		"tabletop" => stage.Tabletop,
+		"map" => stage.Map,
+		"level" => Number(stage.Level),
+		"reality" => stage.Reality ?? "",
+		"storyteller" => stage.Storyteller,
+		"people" => Spaced((services.GetRequiredService<TabletopService>().Get(stage.Tabletop)?.Places ?? []).Where(place => place.Value == stage.Id).Select(place => place.Key).Order()),
+		"scene" => stage.Scene ?? "",
+		"round" => Number(stage.Round),
+		"turn" => stage.Token(stage.Turn) is { } turn ? Seen(stage, await reader.SeenAsync(stage), [turn]) : "",
+		"order" => Seen(stage, await reader.SeenAsync(stage), stage.Order()),
+		"sight" => Flag(stage.Sight),
+		"range" => Number(stage.Range),
+		"open" => Flag(stage.Open),
+		"runs" => Flag(await reader.RunsAsync(stage)),
+		_ => BadKey,
+	};
+
+	private static async ValueTask<string> OfTokenAsync(IServiceProvider services, TabletopReader reader, TabletopStage stage, TabletopToken token, string key)
+	{
+		var service = services.GetRequiredService<TabletopService>();
+		var rules = services.GetRequiredService<TabletopRuleBook>();
+		return key switch
 		{
-			"" => JsonSerializer.Serialize((await reading.Services.GetRequiredService<TabletopViews>().ViewAsync(game, reading.Reader)).Tokens.First(each => each.Id == token.Id), Json),
-			"id" => token.Id,
 			"name" => token.Name,
+			"address" => stage.AddressOf(token),
+			"stage" => stage.Address,
 			"character" => token.Character ?? "",
+			"yours" => Flag(await reader.PlaysAsync(token)),
 			"place" => $"{token.X},{token.Y}",
-			"x" => token.X.ToString(CultureInfo.InvariantCulture),
-			"y" => token.Y.ToString(CultureInfo.InvariantCulture),
-			"land" => (await reading.AroundAsync(token))?.Ground.Place(token.X, token.Y)?.Type ?? "",
-			"size" => ((await reading.Service.SizedAsync(game, token)).Size ?? 1).ToString(CultureInfo.InvariantCulture),
-			"speed" => TabletopBoard.Text(await reading.Service.SpeedAsync(game, token)),
+			"land" => (await services.GetRequiredService<TabletopGrounds>().AroundAsync(stage, token.X, token.Y))?.Ground.Place(token.X, token.Y)?.Type ?? "",
+			"size" => Number((await service.SizedAsync(stage, token)).Size ?? 1),
+			"speed" => TabletopBoard.Text(await service.SpeedAsync(stage, token)),
 			"moved" => TabletopBoard.Text(token.Moved),
-			"left" => TabletopBoard.Text(await reading.Service.LeftAsync(game, token)),
+			"left" => TabletopBoard.Text(await service.LeftAsync(stage, token)),
+			"range" => Number(await services.GetRequiredService<TabletopSight>().RangeAsync(stage, token)),
 			"order" => token.Order is { } order ? TabletopBoard.Text(order) : "",
-			"targets" => string.Join(' ', token.Targets.Where(reading.Seen.Tokens.Contains)),
-			"conditions" => string.Join('|', (await reading.Services.GetRequiredService<TabletopRuleBook>().ConditionsAsync(game, token)).Select(condition => condition.Name)),
-			"hidden" => token.Hidden ? "1" : "0",
-			_ => BadField,
+			"targets" => Seen(stage, await reader.SeenAsync(stage), token.Targets.Select(stage.Token).OfType<TabletopToken>()),
+			"bars" => string.Join('|', (await rules.BarsAsync(stage, token)).Select(bar => bar.Name)),
+			_ when key.StartsWith("bar/", StringComparison.Ordinal) => (await rules.BarsAsync(stage, token)).FirstOrDefault(bar => bar.Name.Equals(key[4..], StringComparison.OrdinalIgnoreCase)) is { } bar
+				? $"{TabletopBoard.Text(bar.Value)}/{TabletopBoard.Text(bar.Max)}" : "",
+			"conditions" => string.Join('|', (await rules.ConditionsAsync(stage, token)).Select(condition => condition.Name)),
+			"tone" => token.Tone ?? "",
+			"picture" => token.Picture ?? (await rules.SheetAsync(stage, token)).Picture ?? "",
+			"hidden" => Flag(token.Hidden),
+			"json" => (await services.GetRequiredService<TabletopViews>().StageAsync(stage, reader)).Tokens.FirstOrDefault(each => each.Id == token.Id) is { } view ? JsonSerializer.Serialize(view, Json) : "",
+			_ => BadKey,
 		};
-	});
+	}
 
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-	/// <summary>tabletopdistance(&lt;tabletop&gt;, &lt;token&gt;, &lt;token&gt;): how many squares apart two tokens are, counted as the rules count corner steps.</summary>
-	[SharpFunction(Name = "tabletopdistance", MinArgs = 3, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "token", "token"])]
-	public static ValueTask<CallState> Distance(IMUSHCodeParser parser, SharpFunctionAttribute _2) => BetweenAsync(parser, async (reading, one, other) =>
-		await reading.AroundAsync(one) is { } board
-			? TabletopBoard.Text(TabletopBoard.Distance(board.Ground.Space, await reading.Services.GetRequiredService<TabletopRuleBook>().DiagonalAsync(reading.Game), one, other))
-			: TabletopParts.BadPlace);
-
-	/// <summary>tabletopsees(&lt;tabletop&gt;, &lt;token&gt;, &lt;token&gt;): whether the first token sees the second: past walls and shut doors, and as far as it sees.</summary>
-	[SharpFunction(Name = "tabletopsees", MinArgs = 3, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "token", "token"])]
-	public static ValueTask<CallState> Sees(IMUSHCodeParser parser, SharpFunctionAttribute _2) => BetweenAsync(parser, async (reading, one, other) =>
+	/// <summary>tabletopfind(&lt;within&gt;, &lt;name&gt;[, &lt;reader&gt;]): the address of the token on a stage, the stage of a tabletop, or with an empty first argument the tabletop, that has a name or a number.</summary>
+	[SharpFunction(Name = "tabletopfind", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["within", "name", "reader"])]
+	public static ValueTask<CallState> Find(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 2, async asked =>
 	{
-		var from = await reading.Services.GetRequiredService<TabletopSight>().FromAsync(reading.Game, one);
-		return other.Squares().Any(from.Contains) ? "1" : "0";
+		var name = asked.Arg(1);
+		if (asked.Arg(0).Length == 0)
+		{
+			var games = new List<(string, string, string)>();
+			foreach (var game in asked.Service.List())
+			{
+				if (await asked.Reader.MayLookAsync(game)) games.Add((game.Id, game.Name, game.Id));
+			}
+			return Named(games) ?? TabletopParts.NoTabletop;
+		}
+		var within = await asked.FindAsync(0);
+		if (within.Why is { } why) return why;
+		if (within.Stage is not { } stage) return Named((await asked.Reader.StagesAsync(within.Game!)).Select(each => (each.Id, each.Name, each.Address))) ?? TabletopParts.NoStage;
+		var seen = await asked.Reader.SeenAsync(stage);
+		var shown = stage.Tokens.Where(token => seen.Tokens.Contains(token.Id)).ToList();
+		if (name.Equals("me", StringComparison.OrdinalIgnoreCase))
+			return asked.Reader.Who?.Object().DBRef.ToString() is { } me && shown.FirstOrDefault(token => token.Character == me) is { } own ? stage.AddressOf(own) : TabletopParts.NoToken;
+		return Named(shown.Select(token => (token.Id, token.Name, stage.AddressOf(token)))) ?? TabletopParts.NoToken;
+
+		// Its number, its name, or how the name of only one of them begins.
+		string? Named(IEnumerable<(string Id, string Name, string Address)> among)
+		{
+			var all = among.ToList();
+			if (name.Length == 0) return null;
+			if (all.Where(each => each.Id == name || each.Address == name).Concat(all.Where(each => each.Name.Equals(name, StringComparison.OrdinalIgnoreCase))).FirstOrDefault().Address is { } exact) return exact;
+			var begin = all.Where(each => each.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+			return begin.Count == 1 ? begin[0].Address : null;
+		}
 	});
 
-	private static ValueTask<CallState> BetweenAsync(IMUSHCodeParser parser, Func<Reading, TabletopToken, TabletopToken, ValueTask<string>> read) => ReadAsync(parser, Arg(parser, 0), async reading =>
-		reading.Token(Arg(parser, 1)) is { } one && reading.Token(Arg(parser, 2)) is { } other
-			? await read(reading, await reading.Service.SizedAsync(reading.Game, one), await reading.Service.SizedAsync(reading.Game, other))
-			: TabletopParts.NoToken);
+	/// <summary>tabletopmembers(&lt;tabletop&gt;[, &lt;part&gt;[, &lt;reader&gt;]]): the people of a tabletop, or those with one part.</summary>
+	[SharpFunction(Name = "tabletopmembers", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "part", "reader"])]
+	public static ValueTask<CallState> Members(IMUSHCodeParser parser, SharpFunctionAttribute _2) => OfGameAsync(parser, 2, (asked, game) =>
+	{
+		var part = asked.Arg(1);
+		if (part.Length == 0) return ValueTask.FromResult(Spaced(game.Seats.Select(seat => seat.Character)));
+		return ValueTask.FromResult(TabletopParts.Part(part) is { } wanted ? Spaced(game.Seats.Where(seat => seat.Part == wanted).Select(seat => seat.Character)) : "#-1 BAD PART");
+	});
 
 	/// <summary>
-	/// tabletopnear(&lt;tabletop&gt;, &lt;token&gt;, &lt;squares&gt;): the numbers of the other tokens within that many squares, the nearest first.
+	/// tabletopfocus(&lt;person&gt;[, &lt;tabletop&gt;[, &lt;reader&gt;]]): the stage someone is on at the tabletop they play at, or at another; the tabletop
+	/// alone when they are on no stage, or on one you may not look at.
 	/// </summary>
-	[SharpFunction(Name = "tabletopnear", MinArgs = 3, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "token", "squares"])]
-	public static ValueTask<CallState> Near(IMUSHCodeParser parser, SharpFunctionAttribute _2) => ReadAsync(parser, Arg(parser, 0), async reading =>
+	[SharpFunction(Name = "tabletopfocus", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["person", "tabletop", "reader"])]
+	public static ValueTask<CallState> Focus(IMUSHCodeParser parser, SharpFunctionAttribute _2) => AnswerAsync(parser, 2, async asked =>
 	{
-		if (reading.Token(Arg(parser, 1)) is not { } token) return TabletopParts.NoToken;
-		if (!double.TryParse(Arg(parser, 2), NumberStyles.Float, CultureInfo.InvariantCulture, out var squares) || squares < 0) return "#-1 ARGUMENT MUST BE NUMBER";
-		if (await reading.AroundAsync(token) is not { } board) return TabletopParts.BadPlace;
-		var diagonal = await reading.Services.GetRequiredService<TabletopRuleBook>().DiagonalAsync(reading.Game);
-		var from = await reading.Service.SizedAsync(reading.Game, token);
-		var near = new List<(string Id, double Distance)>();
-		foreach (var other in reading.Game.Tokens.Where(each => each.Id != token.Id && reading.Seen.Tokens.Contains(each.Id)))
-		{
-			near.Add((other.Id, TabletopBoard.Distance(board.Ground.Space, diagonal, from, await reading.Service.SizedAsync(reading.Game, other))));
-		}
-		return string.Join(' ', near.Where(each => each.Distance <= squares).OrderBy(each => each.Distance).Select(each => each.Id));
+		if (await asked.PersonAsync(asked.Arg(0)) is not { } person) return TabletopParts.NoPerson;
+		var who = person.Object().DBRef;
+		var named = asked.Arg(1).Length > 0;
+		var game = named ? (await asked.FindAsync(1)).Game : asked.Service.PlayingAt(who);
+		if (game is null || !await asked.Reader.MayLookAsync(game)) return named ? TabletopParts.NoTabletop : "";
+		return TabletopService.PlaceOf(who, game) is { } stage && await asked.Reader.MayLookAsync(stage) ? stage.Address : game.Id;
+	}, off: "");
+
+	/// <summary>tabletopstages(&lt;tabletop&gt;[, &lt;reader&gt;]): the stages you may look at.</summary>
+	[SharpFunction(Name = "tabletopstages", MinArgs = 1, MaxArgs = 2, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "reader"])]
+	public static ValueTask<CallState> Stages(IMUSHCodeParser parser, SharpFunctionAttribute _2) => OfGameAsync(parser, 1, async (asked, game) =>
+		Spaced((await asked.Reader.StagesAsync(game)).Select(stage => stage.Address)));
+
+	/// <summary>tabletoptokens(&lt;stage&gt;[, &lt;character&gt;[, &lt;reader&gt;]]): the tokens you see on a stage, or those of one character.</summary>
+	[SharpFunction(Name = "tabletoptokens", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["stage", "character", "reader"])]
+	public static ValueTask<CallState> Tokens(IMUSHCodeParser parser, SharpFunctionAttribute _2) => OfStageAsync(parser, 2, async (asked, stage, seen) =>
+	{
+		if (asked.Arg(1).Length == 0) return Seen(stage, seen, stage.Tokens);
+		return await asked.PersonAsync(asked.Arg(1)) is { } character ? Seen(stage, seen, stage.Tokens.Where(token => token.Character == character.Object().DBRef.ToString())) : TabletopParts.NoPerson;
 	});
 
-	/// <summary>tabletopdraw(&lt;tabletop&gt;[, &lt;token or place&gt;[, &lt;radius&gt;]]): the tabletop drawn with letters round a token or a place, as you see it.</summary>
-	[SharpFunction(Name = "tabletopdraw", MinArgs = 1, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["tabletop", "centre", "radius"])]
-	public static ValueTask<CallState> Draw(IMUSHCodeParser parser, SharpFunctionAttribute _2) => ReadAsync(parser, Arg(parser, 0), async reading =>
+	/// <summary>tabletopdraw(&lt;stage&gt;[, &lt;token&gt;[, &lt;radius&gt;[, &lt;reader&gt;]]]): the stage drawn with letters round a token, as you see it; without one, round your own, or the first you see.</summary>
+	[SharpFunction(Name = "tabletopdraw", MinArgs = 1, MaxArgs = 4, Flags = FunctionFlags.Regular, ParameterNames = ["stage", "token", "radius", "reader"])]
+	public static ValueTask<CallState> Draw(IMUSHCodeParser parser, SharpFunctionAttribute _2) => OfStageAsync(parser, 3, async (asked, stage, seen) =>
 	{
 		var radius = 8;
-		if (Arg(parser, 2) is { Length: > 0 } given && (!int.TryParse(given, out radius) || radius is < 0 or > TabletopDrawing.MostRadius)) return "#-1 BAD RADIUS";
-		var centre = Arg(parser, 1);
-		if ((TabletopParts.Place(centre) ?? (reading.Token(centre) is { } token ? (token.X, token.Y) : null)) is not var (x, y)) return TabletopParts.NoToken;
-		return await TabletopScreen.DrawAsync(reading.Services, reading.Game, reading.Reader, x, y, radius);
+		if (asked.Arg(2) is { Length: > 0 } given && (!int.TryParse(given, out radius) || radius is < 0 or > TabletopDrawing.MostRadius)) return "#-1 BAD RADIUS";
+		var token = asked.Arg(1).Length > 0 ? await asked.FindAsync(1) is { Token: { } named, Stage: { } on } && on.Address == stage.Address ? named : null
+			: stage.Tokens.Where(each => seen.Tokens.Contains(each.Id)).OrderByDescending(each => each.Character == asked.Reader.Who?.Object().DBRef.ToString()).FirstOrDefault();
+		return token is null ? TabletopParts.NoToken : await TabletopScreen.DrawAsync(parser.ServiceProvider, stage, asked.Reader, token.X, token.Y, radius);
+	});
+
+	/// <summary>tabletopdistance(&lt;token&gt;, &lt;token&gt;[, &lt;reader&gt;]): how many squares apart two tokens are, counted as the rules count corner steps.</summary>
+	[SharpFunction(Name = "tabletopdistance", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["token", "token", "reader"])]
+	public static ValueTask<CallState> Distance(IMUSHCodeParser parser, SharpFunctionAttribute _2) => BetweenAsync(parser, async (asked, stage, one, other) =>
+		await asked.AroundAsync(stage, one) is { } board
+			? TabletopBoard.Text(TabletopBoard.Distance(board.Ground.Space, await asked.Get<TabletopRuleBook>().DiagonalAsync(stage), one, other))
+			: TabletopParts.BadPlace);
+
+	/// <summary>tabletopsees(&lt;token&gt;, &lt;token&gt;[, &lt;reader&gt;]): whether the first token sees the second: past walls and shut doors, and as far as it sees.</summary>
+	[SharpFunction(Name = "tabletopsees", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["token", "token", "reader"])]
+	public static ValueTask<CallState> Sees(IMUSHCodeParser parser, SharpFunctionAttribute _2) => BetweenAsync(parser, async (asked, stage, one, other) =>
+	{
+		var from = await asked.Get<TabletopSight>().FromAsync(stage, one);
+		return Flag(other.Squares().Any(from.Contains));
+	});
+
+	private static ValueTask<CallState> BetweenAsync(IMUSHCodeParser parser, Func<Asked, TabletopStage, TabletopToken, TabletopToken, ValueTask<string>> read) => OfTokenAsync(parser, 2, async (asked, stage, one) =>
+	{
+		var named = await asked.FindAsync(1);
+		if (named is not { Stage: { } there, Token: { } other }) return named.Why ?? TabletopParts.NoToken;
+		return there.Address == stage.Address ? await read(asked, stage, await asked.Service.SizedAsync(stage, one), await asked.Service.SizedAsync(stage, other)) : "#-1 NOT ON ONE STAGE";
+	});
+
+	/// <summary>tabletopnear(&lt;token&gt;, &lt;squares&gt;[, &lt;reader&gt;]): the other tokens within that many squares, the nearest first.</summary>
+	[SharpFunction(Name = "tabletopnear", MinArgs = 2, MaxArgs = 3, Flags = FunctionFlags.Regular, ParameterNames = ["token", "squares", "reader"])]
+	public static ValueTask<CallState> Near(IMUSHCodeParser parser, SharpFunctionAttribute _2) => OfTokenAsync(parser, 2, async (asked, stage, token) =>
+	{
+		if (!double.TryParse(asked.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var squares) || squares < 0) return "#-1 ARGUMENT MUST BE NUMBER";
+		if (await asked.AroundAsync(stage, token) is not { } board) return TabletopParts.BadPlace;
+		var seen = await asked.Reader.SeenAsync(stage);
+		var diagonal = await asked.Get<TabletopRuleBook>().DiagonalAsync(stage);
+		var from = await asked.Service.SizedAsync(stage, token);
+		var near = new List<(TabletopToken Token, double Distance)>();
+		foreach (var other in stage.Tokens.Where(each => each.Id != token.Id && seen.Tokens.Contains(each.Id)))
+			near.Add((other, TabletopBoard.Distance(board.Ground.Space, diagonal, from, await asked.Service.SizedAsync(stage, other))));
+		return Spaced(near.Where(each => each.Distance <= squares).OrderBy(each => each.Distance).Select(each => stage.AddressOf(each.Token)));
+	});
+
+	/// <summary>A function that makes something, for wizards, as <c>@tabletop</c> is: <paramref name="make"/> is given who does it.</summary>
+	private static ValueTask<CallState> MakeAsync(IMUSHCodeParser parser, int who, Func<Asked, AnySharpObject, ValueTask<string>> make) => AnswerAsync(parser, int.MaxValue, async asked =>
+	{
+		if (!await asked.Executor.IsWizard()) return Denied;
+		return await asked.PersonAsync(asked.Arg(who)) is { } person ? await make(asked, person) : TabletopParts.NoPerson;
+	});
+
+	/// <summary>tabletopcreate(&lt;storyteller&gt;, &lt;name&gt;): makes a tabletop, and answers with its number.</summary>
+	[SharpFunction(Name = "tabletopcreate", MinArgs = 2, MaxArgs = 2, Flags = FunctionFlags.Regular | FunctionFlags.HasSideFX, ParameterNames = ["storyteller", "name"])]
+	public static ValueTask<CallState> Create(IMUSHCodeParser parser, SharpFunctionAttribute _2) => MakeAsync(parser, 0, async (asked, who) =>
+		await asked.Service.CreateAsync(who, asked.Arg(1)) switch { TabletopGame made => made.Id, Error<string> error => $"#-1 {error.Value}" });
+
+	/// <summary>tabletopaddstage(&lt;tabletop&gt;, &lt;storyteller&gt;, &lt;map&gt;, &lt;level&gt;, &lt;name&gt;): sets up a map as a stage, and answers with its address.</summary>
+	[SharpFunction(Name = "tabletopaddstage", MinArgs = 5, MaxArgs = 5, Flags = FunctionFlags.Regular | FunctionFlags.HasSideFX, ParameterNames = ["tabletop", "storyteller", "map", "level", "name"])]
+	public static ValueTask<CallState> AddStage(IMUSHCodeParser parser, SharpFunctionAttribute _2) => MakeAsync(parser, 1, async (asked, who) =>
+	{
+		if (TabletopParts.Find(asked.Service, asked.Arg(0)) is not { Game: { } game, Stage: null }) return TabletopParts.NoTabletop;
+		if (await asked.Get<ILocateService>().Locate(parser, asked.Executor, asked.Executor, asked.Arg(2), LocateFlags.All) is not AnySharpObject map) return TabletopParts.NoPerson;
+		if (TabletopParts.Level(asked.Arg(3)) is not { } on) return "#-1 BAD LEVEL";
+		return await asked.Service.AddStageAsync(who, game.Id, asked.Arg(4), map, on.Level, on.Reality) switch { TabletopStage made => made.Address, Error<string> error => $"#-1 {error.Value}" };
+	});
+
+	/// <summary>tabletopaddtoken(&lt;stage&gt;, &lt;who&gt;, &lt;character&gt;, &lt;x&gt;, &lt;y&gt;, &lt;name&gt;): puts a token down, and answers with its address.</summary>
+	[SharpFunction(Name = "tabletopaddtoken", MinArgs = 5, MaxArgs = 6, Flags = FunctionFlags.Regular | FunctionFlags.HasSideFX, ParameterNames = ["stage", "who", "character", "x", "y", "name"])]
+	public static ValueTask<CallState> AddToken(IMUSHCodeParser parser, SharpFunctionAttribute _2) => MakeAsync(parser, 1, async (asked, who) =>
+	{
+		if (TabletopParts.Find(asked.Service, asked.Arg(0)) is not { Stage: { } stage, Token: null }) return TabletopParts.NoStage;
+		var character = asked.Arg(2).Length > 0 ? await asked.PersonAsync(asked.Arg(2)) : null;
+		if (character is null && asked.Arg(2).Length > 0) return TabletopParts.NoPerson;
+		if (TabletopParts.Place(asked.Arg(3), asked.Arg(4)) is not var (x, y)) return TabletopParts.BadPlace;
+		return await asked.Service.AddAsync(who, stage, asked.Arg(5), character, x, y) switch { TabletopStage after => after.AddressOf(after.Tokens[^1]), Error<string> error => $"#-1 {error.Value}" };
 	});
 }

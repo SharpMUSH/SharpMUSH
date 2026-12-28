@@ -2,18 +2,49 @@
 
 # Tabletop
 
-Games with tokens on the World map. A storyteller starts a tabletop on a painted map, puts tokens on it for characters and
-foes, and players move theirs: by dragging or with the arrow keys on the World map in the portal, or with `@token` on any
-client. Walls and shut doors stop them, and they see what their characters can see.
+Games with tokens on the World map, with `+tabletop`.
+
+- A **tabletop** is a group that plays together. It can have several storytellers.
+- Its **stages** are maps set up for play. Each person is on one of them, so two storytellers can run two stages at the same time.
+- **Tokens** are the characters and foes on a stage. Players move their own, round walls and through doors, and see what their
+  characters can see.
+
+Everything works by typing, on any client. In the portal the World map draws the stage, tokens are dragged or moved with the arrow
+keys, and a bar over the map shows who is on which stage.
 
 ```
-@tabletop/new Barrow=The Barrow
-@token/add *Anna=0,2
-@token/add Ghoul=5,2
-@tabletop/turns
++tabletop/new Thursday
++tabletop/member Anna
++tabletop/stage Barrow=The Barrow
++tabletop/go The Barrow
++tabletop/add *Anna=0,2
++tabletop/add Ghoul=5,2
++tabletop/call The Barrow=all
++tabletop/turns
 ```
 
-`help @tabletop` and `help @token` have the commands, `help tabletop functions` what softcode can read.
+A stage you prepared is copied for each session: `+tabletop/copy The Barrow=The Barrow, Friday`.
+
+`+help tabletop` has the commands, when the game has `+help` and the `tabletop-help` package.
+
+## Who may do what
+
+`+tabletop` is softcode on this package's object, and decides it. Storytellers do anything at their tabletop, but never move another
+storyteller. Players move their own tokens and go to the stages they were called to, or that are open. A map can be set up by whoever
+controls it, or passes its lock: `@lock/user:TABLETOP <map>=<key>`.
+
+Everyone may start a tabletop, up to five each. Take the permission `softcode.tabletop.start` from the `everyone` role to choose who
+may, and change the number with `+config tabletop/most` (package `tabletop-config`).
+
+## Softcode
+
+`+tabletop` runs `@tabletop`, which is for wizards: it names who acts and the address of what it is about, and does it. Your own
+softcode can use it too, such as an event that moves a guard. `help @tabletop` and `help tabletop functions` have it all.
+
+```
+@tabletop/move 5/2/7=Mira,n n e
+think tabletop(5/2/7,place)
+```
 
 ## Rules
 
@@ -27,10 +58,10 @@ and conditions the storyteller gives it. A package for a game system changes tha
 | `tabletop/event` | runs commands when something happened |
 | `tabletop/action` | gives the chosen token buttons, such as an attack |
 
-A builder can do the same for one map with attributes on it, such as ``TABLETOP`CHECK`MOVE``. `help tabletop rules` has each with
-an example.
+A builder does the same for one map with attributes on it, such as ``TABLETOP`CHECK`MOVE``, and a storyteller for a whole tabletop with an
+object of house rules. `help tabletop rules` has each with an example.
 
 ## Turning it off
 
-The plugin that draws and moves the tokens comes with the server and does nothing without this package. Uninstall the package, and
-the commands say that the game has no tabletop. Tabletops that were in play are kept, and are there again when it is installed.
+The plugin that keeps the tabletops comes with the server and does nothing without this package. Uninstall the package, and the
+game has no tabletop. Tabletops that were in play are kept, and are there again when it is installed.

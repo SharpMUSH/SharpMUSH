@@ -10,7 +10,7 @@ namespace SharpMUSH.Plugins.Tabletop;
 
 /// <summary>
 /// Games with tokens on the World plugin's stored maps. It keeps the tokens, turns and doors, moves tokens round walls, works out what each player
-/// sees, and draws it over the World map; <c>@tabletop</c>, <c>@token</c> and the functions do the same without a browser. It knows no game system:
+/// sees, and draws it over the World map; <c>@tabletop</c> and the functions do the same without a browser. It knows no game system:
 /// softcode packages, a map's own attributes and C# plugins bring the rules (<see cref="TabletopRuleBook"/>). It registers services, so
 /// it is not unloadable.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class TabletopPlugin : PluginBase, IServiceRegistrar, IMapOverlayS
 	[
 		new("tokens", "Tabletop", "SharpMUSH.Plugins.Tabletop.View.dll", "SharpMUSH.Plugins.Tabletop.View.TabletopOverlay")
 		{
-			Packages = [TabletopLive.ChangedPackage, TabletopLive.PingPackage],
+			Packages = [TabletopLive.ChangedPackage, TabletopLive.CalledPackage, TabletopLive.PingPackage],
 			Requires = TabletopService.PackageId,
 		},
 	];

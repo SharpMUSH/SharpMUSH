@@ -15,8 +15,8 @@ using SharpMUSH.Server.Services;
 namespace SharpMUSH.Tests.Integration.World;
 
 /// <summary>
-/// The Tabletop plugin loaded into a real server and turned on by its package: a storyteller and two players on a painted map, through
-/// <c>@tabletop</c>, <c>@token</c> and the functions.
+/// The Tabletop plugin loaded into a real server and turned on by its package: storytellers and players on a painted map, through the package's
+/// <c>+tabletop</c>, the wizards' <c>@tabletop</c> and the functions.
 /// </summary>
 [NotInParallel]
 public class TabletopIntegrationTests
@@ -28,8 +28,11 @@ public class TabletopIntegrationTests
 	private IMediator Mediator => Services.GetRequiredService<IMediator>();
 	private IConnectionService Connections => Services.GetRequiredService<IConnectionService>();
 
-	/// <summary>A game: its map, its number, and the people in it.</summary>
-	private sealed record Table(string Map, string Id, TestIsolationHelpers.TestPlayer Storyteller, TestIsolationHelpers.TestPlayer Ann, TestIsolationHelpers.TestPlayer Bob);
+	/// <summary>A tabletop with one stage: the map, the number of the tabletop, and the people in it.</summary>
+	private sealed record Table(string Map, string Id, TestIsolationHelpers.TestPlayer Storyteller, TestIsolationHelpers.TestPlayer Ann, TestIsolationHelpers.TestPlayer Bob)
+	{
+		public string Stage => $"{Id}/1";
+	}
 
 	private async Task<string> Eval(string expression) => (await WebAppFactoryArg.FunctionParser.EvaluateAsync(MarkupText.Plain(expression))).ToPlainText().Trim();
 
@@ -48,7 +51,7 @@ public class TabletopIntegrationTests
 	{
 		var controller = ActivatorUtilities.CreateInstance<PackagesController>(Services);
 		var applied = await controller.Apply(new ApplyRequest(BundledPackages.RemoteName, package, null, null, null), CancellationToken.None);
-		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue");
+		await Assert.That(applied.Result).IsTypeOf<OkObjectResult>().Because($"{package} must install from the catalogue: {(applied.Result as ObjectResult)?.Value}");
 		await WebAppFactoryArg.QueueBarrierAsync();
 	}
 
@@ -72,210 +75,247 @@ public class TabletopIntegrationTests
 		await RunAsync(storyteller, $"@world/paint/rows {map}/0,2=f:floor m:mud|4fm/4fm/4fm");
 		await RunAsync(storyteller, $"@world/wall {map}/1,0/e=wall");
 		await RunAsync(storyteller, $"@world/wall {map}/1,2/e=wall");
-		var told = await RunAsync(storyteller, $"@tabletop/new {map}=The Old Crypt");
-		await Assert.That(told).Contains("The Old Crypt is tabletop ");
-		var id = await Eval($"tabletops({map})");
-		await RunAsync(storyteller, $"@token/add {id}/*{ann.Name}=0,0");
-		await RunAsync(storyteller, $"@token/add {id}/*{bob.Name}=3,0");
+		var told = await RunAsync(storyteller, "+tabletop/new Thursday");
+		await Assert.That(told).Contains("Thursday is tabletop ");
+		var id = await Eval($"tabletops(#{storyteller.DbRef.Number})");
+		await Assert.That(await RunAsync(storyteller, $"+tabletop/stage {map}=The Old Crypt")).Contains($"This is stage {id}/1.");
+		await RunAsync(storyteller, $"+tabletop/member {ann.Name}");
+		await RunAsync(storyteller, $"+tabletop/member {bob.Name}=player");
+		await RunAsync(storyteller, "+tabletop/go Old");
+		await RunAsync(storyteller, "+tabletop/go The Old Crypt");
+		await RunAsync(storyteller, $"+tabletop/add *{ann.Name}=0,0");
+		await RunAsync(storyteller, $"+tabletop/add *{bob.Name}=3,0");
+		await Assert.That(await RunAsync(storyteller, "+tabletop/call=all")).Contains("You call ");
 		return new Table(map, id, storyteller, ann, bob);
 	}
 
-	private Task<string> PlaceAsync(Table table, string token) => Eval($"tabletoken({table.Id},{token},place)");
+	private Task<string> PlaceAsync(Table table, string token) => Eval($"tabletop({table.Stage}/{token},place)");
 
 	[Test]
 	public async Task PlayersWalkTheirOwnTokensRoundWallsAndNoFurtherThanATurnAllows()
 	{
 		var table = await SetUpAsync();
-		await Assert.That(await RunAsync(table.Ann, "@token/move 1,1")).Contains("is at 1,1.");
-		await Assert.That(await RunAsync(table.Ann, "@token/move s e")).Contains("There is a wall in the way.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 1,1")).Contains("is at 1,1.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move s e")).Contains("There is a wall in the way.");
 		await Assert.That(await PlaceAsync(table, "1")).IsEqualTo("1,1").Because("a walk that can't be finished is not begun");
-		await Assert.That(await RunAsync(table.Ann, "@token/move e")).Contains("is at 2,1.");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 3,0")).Contains($"{table.Bob.Name} stands there.");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 9,9")).Contains("There is nothing there to stand on.");
-		await Assert.That(await RunAsync(table.Ann, $"@token/move {table.Id}/2=0,0")).Contains("Warning").Because("Bob's token is Bob's");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move e")).Contains("is at 2,1.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 3,0")).Contains($"{table.Bob.Name} stands there.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 9,9")).Contains("There is nothing there to stand on.");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/move {table.Bob.Name}=0,0")).Contains("isn't your token.");
 		await Assert.That(await PlaceAsync(table, "2")).IsEqualTo("3,0");
-		await Assert.That(await RunAsync(table.Ann, "@token/add Goblin=0,0")).Contains("Only the storyteller can do that.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/add Goblin=0,0")).Contains("Only a storyteller of Thursday does that.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move")).Contains("Type +tabletop/move ");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/dance")).Contains("+tabletop has no /dance switch.");
 
 		// In turns a token has its speed, and mud costs what the map says.
 		await RunAsync(table.Storyteller, $"&MAP`LEGEND`MUD`COST {table.Map}=3");
-		await RunAsync(table.Storyteller, $"@tabletop/refresh {table.Id}");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/1=speed:4");
-		await RunAsync(table.Storyteller, $"@tabletop/turns {table.Id}");
-		await RunAsync(table.Storyteller, $"@tabletop/next {table.Id}=1");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 4,2")).Contains("is at 4,2.");
-		await Assert.That(await Eval($"tabletoken({table.Id},1,moved)/[tabletoken({table.Id},1,left)]")).IsEqualTo("4/0");
-		await Assert.That(await RunAsync(table.Ann, "@token/move w")).Contains("can't move any further this turn");
-		await Assert.That(await RunAsync(table.Bob, "@token/done")).Contains("turn").And.Contains("Warning");
-		await RunAsync(table.Ann, "@token/done");
-		await Assert.That(await Eval($"tabletop({table.Id},turn)")).IsEqualTo("2");
-		await RunAsync(table.Storyteller, $"@tabletop/stop {table.Id}");
-		await Assert.That(await Eval($"tabletop({table.Id},round)/[tabletoken({table.Id},1,moved)]")).IsEqualTo("0/0");
+		await GodAsync($"@tabletop/refresh {table.Id}");
+		await GodAsync($"@tabletop/set {table.Stage}/1/speed=4");
+		await RunAsync(table.Storyteller, "+tabletop/turns");
+		await RunAsync(table.Storyteller, $"+tabletop/turn {table.Ann.Name}");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 4,2")).Contains("is at 4,2.");
+		await Assert.That(await Eval($"tabletop({table.Stage}/1,moved)/[tabletop({table.Stage}/1,left)]")).IsEqualTo("4/0");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move w")).Contains("can't move any further this turn");
+		await Assert.That(await RunAsync(table.Bob, "+tabletop/next")).Contains("It isn't your turn.");
+		await RunAsync(table.Ann, "+tabletop/next");
+		await Assert.That(await Eval($"tabletop({table.Stage},turn)")).IsEqualTo($"{table.Stage}/2");
+		await RunAsync(table.Storyteller, "+tabletop/stop");
+		await Assert.That(await Eval($"tabletop({table.Stage},round)/[tabletop({table.Stage}/1,moved)]")).IsEqualTo("0/0");
 	}
 
 	[Test]
-	public async Task ARuleOnTheMapOrFromAPackageRefusesWithItsReasonAndHearsWhatHappened()
+	public async Task ARuleOnTheMapRefusesWithItsReasonAndHearsWhatHappenedByName()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"&TABLETOP`CHECK`MOVE {table.Map}=if(not(comp(%4,1%,0)),A pit opens before %N.)");
-		await RunAsync(table.Storyteller, $"&TABLETOP`EVENT`MOVE {table.Map}=&HEARD %!=%0 %2 %3 %4 %5 %6 %#");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 1,0")).Contains($"A pit opens before {table.Ann.Name}.");
+		await RunAsync(table.Storyteller, $"&TABLETOP`CHECK`MOVE {table.Map}=if(not(comp(%<to>,1%,0)),A pit opens before %N.)");
+		await RunAsync(table.Storyteller, $"&TABLETOP`EVENT`MOVE {table.Map}=&HEARD %!=%<act> %<tabletop> %<stage> %<token> %<from> %<to> %<cost> %<land> %<who> %<character> %<storyteller>");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 1,0")).Contains($"A pit opens before {table.Ann.Name}.");
 		await Assert.That(await PlaceAsync(table, "1")).IsEqualTo("0,0");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 1,1")).Contains("is at 1,1.");
-		await Assert.That(await Eval($"get({table.Map}/HEARD)")).IsEqualTo($"move 1 0,0 1,1 1 floor #{table.Ann.DbRef.Number}");
-		await Assert.That(await RunAsync(table.Storyteller, $"@token/move {table.Id}/1=1,0")).Contains("is at 1,0.").Because("nobody asks when the storyteller does it");
-
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/rules {table.Id}")).Contains("TABLETOP`CHECK`MOVE, TABLETOP`EVENT`MOVE");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 1,1")).Contains("is at 1,1.");
+		await Assert.That(await Eval($"get({table.Map}/HEARD)")).IsEqualTo($"move {table.Id} {table.Stage} {table.Stage}/1 0,0 1,1 1 floor {table.Ann.DbRef} {table.Ann.DbRef} {table.Storyteller.DbRef}");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/move 1=1,0")).Contains("is at 1,0.").Because("nobody asks when a storyteller puts a token down");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/rules")).Contains("TABLETOP`CHECK`MOVE").And.Contains("TABLETOP`EVENT`MOVE");
 
 		// The halted map's rules don't run, and the storyteller is told.
 		await RunAsync(table.Storyteller, $"@set {table.Map}=halt");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 0,0")).Contains("A rule of this tabletop has an error");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/rules {table.Id}")).Contains("halted object");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 0,0")).Contains("A rule of this tabletop has an error");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/rules")).Contains("halted object");
 		await RunAsync(table.Storyteller, $"@set {table.Map}=!halt");
 
 		// A rule with an error stops the move, says so, and shows the storyteller why.
 		await RunAsync(table.Storyteller, $"&TABLETOP`CHECK`MOVE {table.Map}=[nosuchfunction()]");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 0,0")).Contains("A rule of this tabletop has an error");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/rules {table.Id}")).Contains("nosuchfunction").Or.Contains("NOSUCHFUNCTION");
-		await Assert.That(await RunAsync(table.Ann, $"@tabletop/rules {table.Id}")).Contains("Only the storyteller can see that.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 0,0")).Contains("A rule of this tabletop has an error");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/rules")).Contains("nosuchfunction").Or.Contains("NOSUCHFUNCTION");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/rules")).Contains("Only a storyteller of Thursday does that.");
+	}
+
+	[Test]
+	public async Task HouseRulesAreAskedOnEveryStageOfTheTabletop()
+	{
+		var table = await SetUpAsync();
+		var rules = await Eval($"create({TestIsolationHelpers.GenerateUniqueName("HouseRules")})");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/set {table.Id}/rules={rules}")).Contains("The house rules are an object of yours.");
+		await GodAsync($"@chown {rules}=#{table.Storyteller.DbRef.Number}");
+		await RunAsync(table.Storyteller, $"@set {rules}=!halt");
+		await RunAsync(table.Storyteller, $"&TABLETOP`CHECK`MOVE {rules}=if(not(comp(%<to>,1%,0)),Nobody goes there%, house rule.)");
+		await RunAsync(table.Storyteller, $"+tabletop/set {table.Id}/rules={rules}");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 1,0")).Contains("Nobody goes there, house rule.");
 	}
 
 	[Test]
 	public async Task ADoorHidesWhatIsBehindItUntilSomebodyBesideItOpensIt()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@tabletop/door {table.Id}/1,1/e=closed");
-		await Assert.That(await Eval($"tabletopsees({table.Id},1,2)")).IsEqualTo("0");
-		await Assert.That(await RunAsync(table.Ann, $"@token/target {table.Bob.Name}")).Contains("You see no token called").Because("a player isn't told of what their token can't see");
-		await Assert.That(await RunAsync(table.Ann, "@tabletop")).DoesNotContain(table.Bob.Name);
+		await RunAsync(table.Storyteller, "+tabletop/door 1,1,e=closed");
+		await Assert.That(await Eval($"tabletopsees({table.Stage}/1,{table.Stage}/2)")).IsEqualTo("0");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/target {table.Bob.Name}")).Contains("You don't see all of them").Because("a player isn't told of what their token can't see");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop {table.Bob.Name}")).Contains("You know no tabletop, stage or token called");
 
-		await RunAsync(table.Ann, "@token/move 1,1");
-		await Assert.That(await RunAsync(table.Ann, "@token/move e")).Contains("The door is closed.");
-		await Assert.That(await RunAsync(table.Ann, "@token/open e")).Contains("opens the door.");
-		await Assert.That(await Eval($"tabletopsees({table.Id},1,2)")).IsEqualTo("1");
-		await Assert.That(await RunAsync(table.Ann, $"@token/target {table.Bob.Name}")).Contains($"targets {table.Bob.Name}.");
-		await Assert.That(await RunAsync(table.Ann, "@tabletop")).Contains(table.Bob.Name);
+		await RunAsync(table.Ann, "+tabletop/move 1,1");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move e")).Contains("The door is closed.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/open e")).Contains("opens the door.");
+		await Assert.That(await Eval($"tabletopsees({table.Stage}/1,{table.Stage}/2)")).IsEqualTo("1");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/target {table.Bob.Name}")).Contains($"targets {table.Bob.Name}.");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop {table.Bob.Name}")).Contains(table.Bob.Name);
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/close 1,1,e")).Contains("closes the door.");
 
-		await RunAsync(table.Storyteller, $"@tabletop/door {table.Id}/1,1/e=locked");
-		await Assert.That(await RunAsync(table.Ann, "@token/open e")).Contains("locked");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/door {table.Id}/1,1/x=closed")).Contains("x is not a side of a square there.");
+		await RunAsync(table.Storyteller, "+tabletop/door 1,1,e=locked");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/open e")).Contains("locked");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/door 1,1,x=closed")).Contains("<side>");
 	}
 
 	[Test]
 	public async Task WhatTheStorytellerHidesIsThereForTheStorytellerAlone()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@token/add/hidden {table.Id}/Wraith=1,0");
-		await Assert.That(await RunAsync(table.Ann, "@tabletop")).DoesNotContain("Wraith");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop {table.Id}")).Contains("Wraith");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/Wraith=hidden:no");
-		await Assert.That(await RunAsync(table.Ann, "@tabletop")).Contains("Wraith");
-		await RunAsync(table.Storyteller, $"@token/bar {table.Id}/Wraith=HP:12/20");
-		await RunAsync(table.Storyteller, $"@token/condition {table.Id}/Wraith=bound");
-		await Assert.That(await Eval($"tabletoken({table.Id},Wraith,conditions) [json_query(tabletoken({table.Id},Wraith),extract,$.bars%[0%].value)]")).IsEqualTo("bound 12");
-		await Assert.That(await RunAsync(table.Storyteller, $"@token/add {table.Id}/Bob\\[pi()\\]=0,1")).Contains("A token's name can't hold");
-	}
-
-	[Test]
-	public async Task AHiddenCharacterIsKeptFromTheirPlayerAndFromWhoeverLooksOn()
-	{
-		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@tabletop/set {table.Id}=open:on");
-		await RunAsync(table.Storyteller, $"@token/remove {table.Id}/{table.Ann.Name}");
-		await Assert.That(await RunAsync(table.Ann, $"@tabletop {table.Id}")).Contains(table.Bob.Name).Because("someone without a token sees what the players' tokens see");
-
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/{table.Bob.Name}=hidden:yes");
-		await Assert.That(await RunAsync(table.Ann, $"@tabletop {table.Id}")).DoesNotContain(table.Bob.Name);
-		await Assert.That(await RunAsync(table.Bob, $"@tabletop {table.Id}")).DoesNotContain(table.Bob.Name);
-		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("You have no token on a tabletop.");
-		await Assert.That(await PlaceAsync(table, "2")).IsEqualTo("3,0");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop {table.Id}")).Contains(table.Bob.Name);
-
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/{table.Bob.Name}=hidden:no");
-		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("is at 3,1.");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/add/hidden Wraith=1,0")).Contains("Wraith is at 1,0, token 3. Players don't see it.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop")).DoesNotContain("Wraith");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop")).Contains("Wraith");
+		await RunAsync(table.Storyteller, "+tabletop/set Wraith/hidden=0");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop")).Contains("Wraith");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/bar Wraith/HP=12/20")).Contains("Wraith has HP 12/20.");
+		await RunAsync(table.Storyteller, "+tabletop/bar Wraith/HP=-3");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/condition Wraith/bound")).Contains("Wraith is bound.");
+		await Assert.That(await Eval($"tabletop({table.Stage}/3,conditions) [tabletop({table.Stage}/3,bar/HP)]")).IsEqualTo("bound 9/20");
+		await RunAsync(table.Storyteller, "+tabletop/condition Wraith/bound=off");
+		await Assert.That(await Eval($"tabletop({table.Stage}/3,conditions)")).IsEqualTo("");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/bar Wraith/HP=0")).Contains("Only a storyteller");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/add Bob\\[pi()\\]=0,1")).Contains("A name can't hold any of");
 	}
 
 	[Test]
 	public async Task ATokenIsWhatTheRulesSayUnlessTheStorytellerSetItOtherwise()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`TOKEN {table.Map}=[if(comp(%2,2),,lit({{\"size\":2,\"conditions\":[\"prone\"],\"bars\":[{{\"name\":\"HP\",\"value\":12,\"max\":20}}]}}))]");
-		await RunAsync(table.Storyteller, $"@tabletop/refresh {table.Id}");
-		await Assert.That(await Eval($"tabletoken({table.Id},2,size)/[tabletoken({table.Id},2,conditions)]")).IsEqualTo("2/prone");
-		await RunAsync(table.Storyteller, $"@token/bar {table.Id}/2=HP:10");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop {table.Id}")).Contains("HP 10/20");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=size:1");
-		await Assert.That(await Eval($"tabletoken({table.Id},2,size)")).IsEqualTo("1").Because("one square can be chosen as well as six");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=size:");
-		await Assert.That(await Eval($"tabletoken({table.Id},2,size)")).IsEqualTo("2");
-
-		await Assert.That(await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=character:*{table.Ann.Name}")).Contains($"{table.Ann.Name} is already on this tabletop");
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`TOKEN {table.Map}=[if(strmatch(%<token>,*/2),lit({{\"size\":2,\"conditions\":[\"prone\"],\"bars\":[{{\"name\":\"HP\",\"value\":12,\"max\":20}}]}}))]");
+		await GodAsync($"@tabletop/refresh {table.Id}");
+		await Assert.That(await Eval($"tabletop({table.Stage}/2,size)/[tabletop({table.Stage}/2,conditions)]")).IsEqualTo("2/prone");
+		await RunAsync(table.Storyteller, "+tabletop/bar 2/HP=10");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop")).Contains("HP 10/20");
+		await RunAsync(table.Storyteller, "+tabletop/set 2/size=1");
+		await Assert.That(await Eval($"tabletop({table.Stage}/2,size)")).IsEqualTo("1").Because("one square can be chosen as well as six");
+		await RunAsync(table.Storyteller, "+tabletop/set 2/size=");
+		await Assert.That(await Eval($"tabletop({table.Stage}/2,size)")).IsEqualTo("2");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/set 2/character={table.Ann.Name}")).Contains($"{table.Ann.Name} is already ");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/set tone=red")).DoesNotContain("Only a storyteller");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/set 1/speed=99")).Contains("Only a storyteller");
 	}
 
 	[Test]
 	public async Task ARuleMayReadTheTokenItIsAskedAbout()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@tabletop/set {table.Id}=sight:on");
-		// It reads its own token, whole and in part, and every other one, as somebody who sees only what the tokens see.
-		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`TOKEN {table.Map}=json(object,size,2,conditions,json(array,json(string,tabletoken(%1,%2,character)),json(string,strlen(tabletoken(%1,%2))),json(string,tabletoken(%1,%2,name)),json(string,iter(tabletop(%1,tokens),tabletoken(%1,##,size)))))");
-		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`SIGHT {table.Map}=add(3,words(tabletop(%1,tokens)))");
-		await RunAsync(table.Storyteller, $"@tabletop/refresh {table.Id}");
-		await Assert.That(await RunAsync(table.Ann, $"think size <[tabletoken({table.Id},1,size)]>")).Contains("size <2>");
-		await Assert.That(await RunAsync(table.Ann, $"think conditions <[tabletoken({table.Id},1,conditions)]>")).Contains($"conditions <{table.Ann.DbRef}|");
-		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop/rules {table.Id}")).DoesNotContain("LIMIT");
-
-		await RunAsync(table.Storyteller, $"@token/add {table.Id}/Goblin=0,1");
-		await Assert.That(await Eval($"tabletoken({table.Id},Goblin,conditions)")).Contains("|Goblin|").Because("what the rules said while it was put down is not kept");
+		await RunAsync(table.Storyteller, $"+tabletop/set sight=1");
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`TOKEN {table.Map}=json(object,size,2,conditions,json(array,json(string,tabletop(%<token>,character)),json(string,tabletop(%<token>,name)),json(string,iter(tabletoptokens(%<stage>),tabletop(##,size)))))");
+		await RunAsync(table.Storyteller, $"&TABLETOP`SYSTEM`SIGHT {table.Map}=add(3,words(tabletoptokens(%<stage>)))");
+		await GodAsync($"@tabletop/refresh {table.Id}");
+		await Assert.That(await RunAsync(table.Ann, $"think size <[tabletop({table.Stage}/1,size)]>")).Contains("size <2>");
+		await Assert.That(await RunAsync(table.Ann, $"think conditions <[tabletop({table.Stage}/1,conditions)]>")).Contains($"conditions <{table.Ann.DbRef}|");
+		await Assert.That(await RunAsync(table.Storyteller, "+tabletop/rules")).DoesNotContain("LIMIT");
+		await RunAsync(table.Storyteller, "+tabletop/add Goblin=0,1");
+		await Assert.That(await Eval($"tabletop({table.Stage}/3,conditions)")).StartsWith("Goblin|").Because("what the rules said while it was put down is not kept");
 	}
 
 	[Test]
 	public async Task ATokenThatGoesOnItsTurnPassesTheTurnOnAndTheNextHearsOfIt()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@token/add/hidden {table.Id}/Wraith=1,0");
-		await RunAsync(table.Storyteller, $"@tabletop/turns {table.Id}");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/Wraith=order:30");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/1=order:25");
-		await RunAsync(table.Storyteller, $"@tabletop/next {table.Id}=Wraith");
+		await RunAsync(table.Storyteller, "+tabletop/add/hidden Wraith=1,0");
+		await RunAsync(table.Storyteller, "+tabletop/turns");
+		await RunAsync(table.Storyteller, "+tabletop/set Wraith/order=30");
+		await RunAsync(table.Storyteller, "+tabletop/set 1/order=25");
+		await RunAsync(table.Storyteller, "+tabletop/turn Wraith");
 		var before = WebAppFactoryArg.Notifications.CountFor(table.Ann.DbRef);
-		await RunAsync(table.Storyteller, $"@token/remove {table.Id}/Wraith");
-		await Assert.That(await Eval($"tabletop({table.Id},turn)")).IsEqualTo("1");
+		await RunAsync(table.Storyteller, "+tabletop/remove Wraith");
+		await Assert.That(await Eval($"tabletop({table.Stage},turn)")).IsEqualTo($"{table.Stage}/1");
 		var told = string.Join('\n', WebAppFactoryArg.Notifications.For(table.Ann.DbRef).Skip(before));
 		await Assert.That(told).Contains($"It is {table.Ann.Name}'s turn.").And.DoesNotContain("Wraith");
 	}
 
 	[Test]
-	public async Task ACharactersTabletopsDontTellOfOneThatIsHidden()
+	public async Task EveryoneHasAPlaceOfTheirOwnAndAStorytellerCallsTheirPlayersToTheirs()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@tabletop/set {table.Id}=open:on");
-		await RunAsync(table.Storyteller, $"@token/remove {table.Id}/1");
-		await Assert.That(await RunAsync(table.Ann, $"think found <[tabletops(#{table.Bob.DbRef.Number})]>")).Contains($"found <{table.Id}>");
-		await RunAsync(table.Storyteller, $"@token/set {table.Id}/2=hidden:yes");
-		await Assert.That(await RunAsync(table.Ann, $"think found <[tabletops(#{table.Bob.DbRef.Number})]>")).Contains("found <>");
-		await Assert.That(await RunAsync(table.Bob, "@tabletop")).DoesNotContain("The Old Crypt (tabletop").Because("they aren't told that they are on it");
+		var other = await TestIsolationHelpers.CreateTestPlayerWithHandleAsync(Services, Mediator, Connections, "TableOther", await Mediator.Send(new CreateRoomCommand(TestIsolationHelpers.GenerateUniqueName("TableRoom"), (await Mediator.Send(new GetObjectNodeQuery(new DBRef(1)))).Expect<AnySharpObject>().Expect<SharpPlayer>())));
+		await RunAsync(table.Storyteller, $"+tabletop/member {other.Name}=storyteller");
+		await RunAsync(other, $"+tabletop/play {table.Id}");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/copy The Old Crypt=Mine")).Contains("Only a storyteller");
+
+		// The second storyteller plays on a copy, to which nobody goes who isn't called.
+		await Assert.That(await RunAsync(other, "+tabletop/copy The Old Crypt=The Lower Crypt")).Contains($"This is stage {table.Id}/2, a copy of The Old Crypt.");
+		await Assert.That(await Eval($"tabletoptokens({table.Id}/2)")).IsEqualTo("").Because("the players' tokens stay where they are");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/go The Lower Crypt")).Contains("There is no stage called The Lower Crypt that you may go to.");
+		await Assert.That(await RunAsync(other, $"+tabletop/call The Lower Crypt={table.Ann.Name}")).Contains($"You call {table.Ann.Name} here.");
+		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number}) [tabletopfocus(#{table.Bob.DbRef.Number})] [tabletopfocus(#{table.Storyteller.DbRef.Number})]")).IsEqualTo($"{table.Id}/2 {table.Stage} {table.Stage}");
+		await RunAsync(other, "+tabletop/go The Lower Crypt");
+		await Assert.That(await RunAsync(other, "+tabletop/call=all")).DoesNotContain(table.Storyteller.Name);
+		await Assert.That(await Eval($"tabletopfocus(#{table.Storyteller.DbRef.Number})")).IsEqualTo(table.Stage).Because("nobody moves another storyteller");
+		await Assert.That(await RunAsync(other, $"+tabletop/call={table.Storyteller.Name}")).Contains("is a storyteller too, and goes where they choose.");
+
+		// Turns are a stage's own.
+		await RunAsync(table.Storyteller, "+tabletop/turns");
+		await Assert.That(await Eval($"tabletop({table.Stage},round)/[tabletop({table.Id}/2,round)]")).IsEqualTo("1/0");
+		await Assert.That(await RunAsync(table.Storyteller, $"+tabletop/send {table.Bob.Name}=The Lower Crypt,0,1")).Contains("is here now, at 0,1.");
+		await Assert.That(await Eval($"tabletoptokens({table.Id}/2,#{table.Bob.DbRef.Number})")).IsNotEqualTo("");
 	}
 
 	[Test]
-	public async Task ATabletopsNumberMayBeWrittenWithAZero()
+	public async Task WhoPlaysElsewhereIsToldOfACallAndStaysWhereTheyAre()
 	{
 		var table = await SetUpAsync();
-		await Assert.That(await RunAsync(table.Ann, $"@token/move 0{table.Id}/1=1,1")).Contains("is at 1,1.");
-		await Assert.That(await PlaceAsync(table, "1")).IsEqualTo("1,1");
+		await RunAsync(table.Ann, "+tabletop/new Another");
+		var hers = await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})");
+		await Assert.That(hers).IsNotEqualTo(table.Stage);
+		var before = WebAppFactoryArg.Notifications.CountFor(table.Ann.DbRef);
+		await RunAsync(table.Storyteller, "+tabletop/call=all");
+		await Assert.That(string.Join('\n', WebAppFactoryArg.Notifications.For(table.Ann.DbRef).Skip(before))).Contains($"+tabletop/play {table.Id} takes you there.");
+		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})")).IsEqualTo(hers);
+		await RunAsync(table.Ann, $"+tabletop/play {table.Id}");
+		await Assert.That(await Eval($"tabletopfocus(#{table.Ann.DbRef.Number})")).IsEqualTo(table.Stage);
 	}
 
 	[Test]
-	public async Task OnlyWhoRunsTheMapOrPassesItsLockStartsATabletopThere()
+	public async Task PlayersMayNotRunTheWizardsCommand()
 	{
 		var table = await SetUpAsync();
-		await RunAsync(table.Storyteller, $"@set {table.Map}=visual");
-		await Assert.That(await RunAsync(table.Ann, $"@tabletop/new {table.Map}=Mine")).Contains("You can't run a tabletop on that map.");
+		await RunAsync(table.Ann, $"@tabletop/place {table.Stage}/1=#{table.Ann.DbRef.Number},4,2");
+		await Assert.That(await PlaceAsync(table, "1")).IsEqualTo("0,0");
+		await Assert.That(await RunAsync(table.Ann, $"think <[tabletopcreate(me,Mine)]>")).Contains("<#-1 PERMISSION DENIED>");
+	}
+
+	[Test]
+	public async Task OnlyWhoRunsTheMapOrPassesItsLockSetsItUp()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Ann, "+tabletop/new Mine");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage {table.Map}=Crypt")).Contains("isn't yours to play on.");
 		await RunAsync(table.Storyteller, $"@lock/user:TABLETOP {table.Map}=#{table.Ann.DbRef.Number}");
-		await Assert.That(await RunAsync(table.Ann, $"@tabletop/new {table.Map}=Mine")).Contains("Mine is tabletop ");
-		await Assert.That(await RunAsync(table.Ann, $"@tabletop/new #{table.Ann.DbRef.Number}=Mine")).Contains("A tabletop needs a map painted on a grid");
-		await Assert.That(await RunAsync(table.Bob, $"@tabletop/end {table.Id}")).Contains("Only the storyteller can do that.");
-		await RunAsync(table.Storyteller, $"@tabletop/end {table.Id}");
-		await Assert.That(await Eval($"tabletop({table.Id},name)")).IsEqualTo("#-1 NO SUCH TABLETOP");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage {table.Map}=Crypt")).Contains("This is stage ");
+		await Assert.That(await RunAsync(table.Ann, $"+tabletop/stage #{table.Ann.DbRef.Number}=Myself")).Contains("needs a map");
+		await Assert.That(await RunAsync(table.Bob, $"+tabletop/end {table.Id}")).Contains("Only a storyteller of Thursday does that.");
+		await Assert.That(await RunAsync(table.Bob, "+tabletop/leave")).Contains("You are no longer at Thursday.");
+		await RunAsync(table.Storyteller, $"+tabletop/end {table.Id}");
+		await Assert.That(await Eval($"tabletop({table.Id})")).IsEqualTo("#-1 NO SUCH TABLETOP");
 	}
 
 	[Test]
@@ -283,9 +323,9 @@ public class TabletopIntegrationTests
 	{
 		var table = await SetUpAsync();
 		await Services.UninstallWithBridgesAsync("tabletop");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 1,1")).Contains("This game has no tabletop.");
-		await Assert.That(await Eval($"tabletops()/[tabletop({table.Id},name)]")).IsEqualTo("/#-1 NO SUCH TABLETOP");
+		await GodAsync("+tabletop");
+		await Assert.That(await Eval($"tabletops()/[tabletop({table.Id})]")).IsEqualTo("/#-1 NO SUCH TABLETOP");
 		await InstallAsync("tabletop");
-		await Assert.That(await RunAsync(table.Ann, "@token/move 1,1")).Contains("is at 1,1.");
+		await Assert.That(await RunAsync(table.Ann, "+tabletop/move 1,1")).Contains("is at 1,1.");
 	}
 }

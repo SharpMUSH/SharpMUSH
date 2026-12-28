@@ -940,6 +940,14 @@
       <Link>BundledPackages\tabletop.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.tabletop.package.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tabletop-help\package.yaml">
+      <Link>BundledPackages\tabletop-help.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tabletop-help.package.yaml</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\examples\packages\tabletop-config\package.yaml">
+      <Link>BundledPackages\tabletop-config.package.yaml</Link>
+      <LogicalName>SharpMUSH.Server.BundledPackages.tabletop-config.package.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\examples\packages\scene-map\package.yaml">
       <Link>BundledPackages\scene-map.package.yaml</Link>
       <LogicalName>SharpMUSH.Server.BundledPackages.scene-map.package.yaml</LogicalName>

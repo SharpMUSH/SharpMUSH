@@ -20,21 +20,21 @@ public sealed class TabletopGrounds(IWorldGround world, TabletopRuleBook rules, 
 	private readonly ConcurrentDictionary<(string Map, int Level, string? Reality, int X, int Y), (DateTimeOffset Until, WorldGround? Ground)> _read = new();
 
 	/// <summary>The ground round (x, y) with the tabletop's doors on it; null when the map is no stored map any more.</summary>
-	public async ValueTask<TabletopBoard?> AroundAsync(TabletopGame game, int x, int y, CancellationToken cancellationToken = default)
+	public async ValueTask<TabletopBoard?> AroundAsync(TabletopStage stage, int x, int y, CancellationToken cancellationToken = default)
 	{
-		if (await GroundAsync(game, x, y, cancellationToken) is not { } ground) return null;
-		var costs = await rules.CostsAsync(game, ground.Places.Values.Select(place => place.Type).Distinct(), cancellationToken);
-		return new TabletopBoard(ground, game.Doors, costs, await rules.DiagonalAsync(game, cancellationToken));
+		if (await GroundAsync(stage, x, y, cancellationToken) is not { } ground) return null;
+		var costs = await rules.CostsAsync(stage, ground.Places.Values.Select(place => place.Type).Distinct(), cancellationToken);
+		return new TabletopBoard(ground, stage.Doors, costs, await rules.DiagonalAsync(stage, cancellationToken));
 	}
 
-	private async ValueTask<WorldGround?> GroundAsync(TabletopGame game, int x, int y, CancellationToken cancellationToken)
+	private async ValueTask<WorldGround?> GroundAsync(TabletopStage stage, int x, int y, CancellationToken cancellationToken)
 	{
 		var (left, bottom) = ((int)Math.Floor(x / (double)Block) * Block, (int)Math.Floor(y / (double)Block) * Block);
-		var key = (game.Map, game.Level, game.Reality, left, bottom);
+		var key = (stage.Map, stage.Level, stage.Reality, left, bottom);
 		var now = clock.GetUtcNow();
 		if (_read.TryGetValue(key, out var kept) && kept.Until > now) return kept.Ground;
-		var ground = await rules.ObjectAsync(game.Map, cancellationToken) is { } map
-			? await world.ReadAsync(map, new MapWindow(game.Level, left - Reach, bottom - Reach, left + Block + Reach - 1, bottom + Block + Reach - 1), game.Reality, cancellationToken)
+		var ground = await rules.ObjectAsync(stage.Map, cancellationToken) is { } map
+			? await world.ReadAsync(map, new MapWindow(stage.Level, left - Reach, bottom - Reach, left + Block + Reach - 1, bottom + Block + Reach - 1), stage.Reality, cancellationToken)
 			: null;
 		if (_read.Count >= MostKept)
 			foreach (var old in _read.Where(entry => entry.Value.Until <= now).Select(entry => entry.Key)) _read.TryRemove(old, out _);
@@ -46,10 +46,10 @@ public sealed class TabletopGrounds(IWorldGround world, TabletopRuleBook rules, 
 	/// The locks between kinds of land near (x, y) that <paramref name="mover"/> passes. A token nobody but the storyteller plays
 	/// passes none.
 	/// </summary>
-	public async ValueTask<Func<string, bool>> PassesAsync(TabletopGame game, TabletopBoard board, AnySharpObject? mover, CancellationToken cancellationToken = default)
+	public async ValueTask<Func<string, bool>> PassesAsync(TabletopStage stage, TabletopBoard board, AnySharpObject? mover, CancellationToken cancellationToken = default)
 	{
 		var passed = new HashSet<string>();
-		if (mover is not null && board.Ground.Locks.Count > 0 && await rules.ObjectAsync(game.Map, cancellationToken) is { } map)
+		if (mover is not null && board.Ground.Locks.Count > 0 && await rules.ObjectAsync(stage.Map, cancellationToken) is { } map)
 		{
 			foreach (var key in board.Ground.Locks.Values.Select(gate => gate.Key).Distinct())
 			{
@@ -60,6 +60,6 @@ public sealed class TabletopGrounds(IWorldGround world, TabletopRuleBook rules, 
 	}
 
 	/// <summary>Whether <paramref name="opener"/> passes the map's own lock on a side.</summary>
-	public async ValueTask<bool> UnlocksAsync(TabletopGame game, WorldGroundSide side, AnySharpObject opener) =>
-		side.Key is { } key && await rules.ObjectAsync(game.Map) is { } map && await world.PassesAsync(map, key, opener);
+	public async ValueTask<bool> UnlocksAsync(TabletopStage stage, WorldGroundSide side, AnySharpObject opener) =>
+		side.Key is { } key && await rules.ObjectAsync(stage.Map) is { } map && await world.PassesAsync(map, key, opener);
 }

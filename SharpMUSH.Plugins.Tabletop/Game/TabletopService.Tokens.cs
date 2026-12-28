@@ -13,127 +13,169 @@ public sealed partial class TabletopService
 	private const int MostOfEach = 12;
 
 	/// <summary><inheritdoc cref="TabletopSight.SizedAsync"/></summary>
-	public ValueTask<TabletopToken> SizedAsync(TabletopGame game, TabletopToken token) => sight.SizedAsync(game, token);
+	public ValueTask<TabletopToken> SizedAsync(TabletopStage stage, TabletopToken token) => sight.SizedAsync(stage, token);
 
 	/// <summary>What a token may spend on moves in a turn: as the storyteller set it, as the rules say, or 6 squares.</summary>
-	public async ValueTask<double> SpeedAsync(TabletopGame game, TabletopToken token) =>
-		Math.Clamp(token.Speed ?? await rules.NumberAsync(TabletopQuestions.Speed, game, token) ?? 6, 0, TabletopBoard.FurthestWalk);
+	public async ValueTask<double> SpeedAsync(TabletopStage stage, TabletopToken token) =>
+		Math.Clamp(token.Speed ?? await rules.NumberAsync(TabletopQuestions.Speed, stage, token) ?? 6, 0, TabletopBoard.FurthestWalk);
 
 	/// <summary>What a token may still spend this turn; the furthest anybody walks while nobody takes turns.</summary>
-	public async ValueTask<double> LeftAsync(TabletopGame game, TabletopToken token) =>
-		game.InTurns ? Math.Max(0, await SpeedAsync(game, token) - token.Moved) : TabletopBoard.FurthestWalk;
+	public async ValueTask<double> LeftAsync(TabletopStage stage, TabletopToken token) =>
+		stage.InTurns ? Math.Max(0, await SpeedAsync(stage, token) - token.Moved) : TabletopBoard.FurthestWalk;
 
-	/// <summary>Adds a token: a character's, or one the storyteller plays. While tokens take turns it is given its place among them.</summary>
-	public ValueTask<Result<TabletopGame>> AddAsync(AnySharpObject actor, string id, string name, AnySharpObject? character, int x, int y, bool hidden = false) =>
-		ChangeAsync(actor, id, async change =>
+	/// <summary>
+	/// Adds a token: a character's, or one the storyteller plays. While tokens take turns it is given its place among them. A character who
+	/// has no part in the tabletop becomes a player of it, and one who is on none of its stages is on this one from then on.
+	/// </summary>
+	public ValueTask<Result<TabletopStage>> AddAsync(AnySharpObject actor, TabletopStage at, string name, AnySharpObject? character, int x, int y, bool hidden = false) =>
+		OnStageAsync(actor, at, async change =>
 		{
-			if (!change.Runs) return change.Refuse(NotYours);
-			var game = change.Game;
-			if (game.Tokens.Length >= MostTokens) return change.Refuse($"A tabletop holds {MostTokens} tokens.");
+			if (change.Stage.Tokens.Length >= MostTokens) return change.Refuse($"A stage holds {MostTokens} tokens.");
 			if (Name(character?.Object().Name ?? name) is not { } called) return change.Refuse("What is the token called?");
-			if (character is null && Typed(called) != called) return change.Refuse(BadTokenName);
-			if (character is not null && game.Tokens.FirstOrDefault(each => each.Character == character.Object().DBRef.ToString()) is { } there)
-				return change.Refuse($"{there.Name} is already on this tabletop.");
-			if (await grounds.AroundAsync(game, x, y) is not { } board || board.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
+			if (character is null && Unusable(called) is { } why) return change.Refuse(why);
+			var who = character?.Object().DBRef.ToString();
+			if (who is not null && change.Stage.Tokens.FirstOrDefault(each => each.Character == who) is { } there) return change.Refuse($"{there.Name} is already on this stage.");
+			if (await grounds.AroundAsync(change.Stage, x, y) is not { } board || board.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
 
-			var token = new TabletopToken((game.Numbered + 1).ToString(CultureInfo.InvariantCulture), Numbered(game, called), x, y)
-			{
-				Character = character?.Object().DBRef.ToString(),
-				Hidden = hidden,
-			};
-			change.Game = game with { Numbered = game.Numbered + 1, Tokens = game.Tokens.Add(token) };
-			if (change.Game.InTurns) change.Game = change.Game.With(token = token with { Order = await OrderAsync(change.Game, token) });
+			var token = NewToken(change, new TabletopToken("", Numbered(change.Stage, called), x, y) { Character = who, Hidden = hidden });
+			change.Stage = change.Stage with { Tokens = change.Stage.Tokens.Add(token) };
+			if (change.Stage.InTurns) change.Stage = change.Stage.With(token = token with { Order = await OrderAsync(change.Stage, token) });
 			change.Secret = hidden;
-			change.Happened.Add(change.Act(TabletopVerbs.Add, token, Text(x, y)));
+			change.Happened.Add(change.Act(TabletopVerbs.Add, token, ("to", Text(x, y))));
+			if (who is not null && change.Game.Part(who) is null) Seat(change, who, TabletopPart.Player);
+			if (who is not null && !hidden && !change.Game.Places.ContainsKey(who)) await FocusAsync(change, who, change.Stage, true);
 			await change.TellAsync($"{token.Name} is at {Text(x, y)}.", token, drawn: true);
-			return change.Game;
+			return change.Stage;
 		});
 
-	/// <summary>A name no other token has, so that everyone can tell two goblins apart: <c>Goblin</c>, <c>Goblin 2</c>.</summary>
-	private static string Numbered(TabletopGame game, string name)
+	/// <summary>The token with the next number of the tabletop.</summary>
+	private static TabletopToken NewToken(Change change, TabletopToken token)
 	{
-		var taken = game.Tokens.Select(token => token.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		change.Game = change.Game with { Numbered = change.Game.Numbered + 1 };
+		return token with { Id = change.Game.Numbered.ToString(CultureInfo.InvariantCulture) };
+	}
+
+	/// <summary>A name no other token has, so that everyone can tell two goblins apart: <c>Goblin</c>, <c>Goblin 2</c>.</summary>
+	private static string Numbered(TabletopStage stage, string name)
+	{
+		var taken = stage.Tokens.Select(token => token.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 		if (!taken.Contains(name)) return name;
 		var number = 2;
 		while (taken.Contains($"{name} {number}")) number++;
 		return $"{name} {number}";
 	}
 
-	/// <summary>Takes a token off the tabletop.</summary>
-	public ValueTask<Result<TabletopGame>> RemoveAsync(AnySharpObject actor, string id, string token) => WithTokenAsync(actor, id, token, true, async (change, found) =>
+	/// <summary>Takes a token off its stage.</summary>
+	public ValueTask<Result<TabletopStage>> RemoveAsync(AnySharpObject actor, TabletopStage at, string token) => WithTokenAsync(actor, at, token, false, async (change, found) =>
 	{
-		if (!change.Runs) return change.Refuse(NotYours);
 		change.Happened.Add(change.Act(TabletopVerbs.Remove, found));
 		await change.TellAsync($"{found.Name} is gone.", found, drawn: true);
-		var game = change.Game;
-		if (game.Turn == found.Id) game = Next(game);
-		var turned = game.Turn is not null && game.Turn != change.Game.Turn;
-		change.Game = game with
-		{
-			Tokens = [.. game.Tokens.Where(each => each.Id != found.Id).Select(each => each.Targets.Contains(found.Id) ? each with { Targets = each.Targets.Remove(found.Id) } : each)],
-			Turn = game.Turn == found.Id ? null : game.Turn,
-		};
-		if (turned)
-		{
-			// Whoever sees the token whose turn begins hears of it, whether or not they saw the one that is gone.
-			change.Secret &= change.Game.Token(change.Game.Turn)?.Hidden == true;
-			await TurnAsync(change);
-		}
-		return change.Game;
+		await TakeOffAsync(change, found);
+		return change.Stage;
 	});
 
-	/// <summary>
-	/// Moves a token to a square. A player's walks there: round walls and shut doors, as far as it can still go this turn, unless a rule
-	/// refuses. The storyteller's goes wherever they put it, and what the walk costs is counted when there is one.
-	/// </summary>
-	public ValueTask<Result<TabletopGame>> MoveAsync(AnySharpObject actor, string id, string token, int x, int y) => WithTokenAsync(actor, id, token, false, async (change, found) =>
+	/// <summary>Takes a token off the stage of a change. The turn passes on when it was its own.</summary>
+	private static async ValueTask TakeOffAsync(Change change, TabletopToken found)
 	{
-		var game = change.Game;
-		if ((found.X, found.Y) == (x, y)) return change.Refuse($"{found.Name} is already there.");
-		if (await grounds.AroundAsync(game, found.X, found.Y) is not { } board) return change.Refuse("The map of this tabletop is gone.");
-		var sized = await SizedAsync(game, found);
-		var mover = found.Character is { } character ? await rules.ObjectAsync(character) : null;
-		var passes = await grounds.PassesAsync(game, board, mover);
-		var reach = board.Reach(found.X, found.Y, sized.Size ?? 1, TabletopBoard.FurthestWalk, change.Runs, passes);
-		double? cost = reach.TryGetValue((x, y), out var step) ? step.Cost : null;
-		if (change.Runs)
+		var before = change.Stage;
+		var stage = before.Turn == found.Id ? Next(before) : before;
+		var turned = stage.Turn is not null && stage.Turn != before.Turn;
+		change.Stage = stage with
 		{
-			if ((await grounds.AroundAsync(game, x, y))?.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
-		}
-		else
-		{
-			if (cost is null) return change.Refuse(NoWay(board, sized, x, y, passes));
-			var left = await LeftAsync(game, found);
-			if (cost > left)
-				return change.Refuse($"That is {Squares(cost.Value)} away, and {found.Name} {(left > 0 ? $"has {Squares(left)} left" : "can't move any further")}{(game.InTurns ? " this turn" : "")}.");
-			if (await InTheWayAsync(game, found, sized.Squares(x, y).ToHashSet()) is { } other) return change.Refuse($"{other.Name} stands there.");
-		}
+			Tokens = [.. stage.Tokens.Where(each => each.Id != found.Id).Select(each => each.Targets.Contains(found.Id) ? each with { Targets = each.Targets.Remove(found.Id) } : each)],
+			Turn = stage.Turn == found.Id ? null : stage.Turn,
+		};
+		if (!turned) return;
+		// Whoever sees the token whose turn begins hears of it, whether or not they saw the one that is gone.
+		change.Secret &= change.Stage.Token(change.Stage.Turn)?.Hidden == true;
+		await TurnAsync(change);
+	}
 
-		var act = change.Act(TabletopVerbs.Move, found, Text(found.X, found.Y), Text(x, y), TabletopBoard.Text(cost ?? 0), board.Ground.Place(x, y)?.Type ?? "");
-		if (await change.RefusedAsync(act) is { } refused) return change.Refuse(refused);
+	/// <summary>
+	/// Puts a token on a square, whatever the rules say: past walls, out of turn and beside others. While tokens take turns, what a walk
+	/// there costs is counted when there is one. On another stage of the tabletop it keeps its number, and its player goes with it when they
+	/// were on the stage it leaves.
+	/// </summary>
+	/// <returns>The stage it is on then.</returns>
+	public async ValueTask<Result<TabletopStage>> PlaceAsync(AnySharpObject actor, TabletopStage at, string token, int x, int y, string? to = null) =>
+		await WithTokenAsync(actor, at, token, false, (change, found) => to is null || to == at.Id ? PutAsync(change, found, x, y) : SendAsync(change, found, to, x, y)) switch
+		{
+			Error<string> error => error,
+			_ => store.Get(at.Tabletop)?.Stage(to ?? at.Id) is { } after ? after : new Error<string>(NoStage),
+		};
+
+	private async ValueTask<Result<TabletopStage>> PutAsync(Change change, TabletopToken found, int x, int y)
+	{
+		var stage = change.Stage;
+		if ((await grounds.AroundAsync(stage, x, y))?.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
+		var cost = 0.0;
+		if (stage.InTurns && await grounds.AroundAsync(stage, found.X, found.Y) is { } board)
+		{
+			var passes = await grounds.PassesAsync(stage, board, found.Character is { } character ? await rules.ObjectAsync(character) : null);
+			if (board.Reach(found.X, found.Y, (await SizedAsync(stage, found)).Size ?? 1, TabletopBoard.FurthestWalk, true, passes).TryGetValue((x, y), out var step)) cost = step.Cost;
+		}
+		change.Happened.Add(change.Act(TabletopVerbs.Place, found, ("from", Text(found.X, found.Y)), ("to", Text(x, y)), ("left", "")));
+		change.Stage = stage.With(found with { X = x, Y = y, Moved = stage.InTurns ? found.Moved + cost : 0 });
+		await change.TellAsync($"{found.Name} is at {Text(x, y)}.", found, drawn: true);
+		return change.Stage;
+	}
+
+	private async ValueTask<Result<TabletopStage>> SendAsync(Change change, TabletopToken found, string to, int x, int y)
+	{
+		var from = change.Stage;
+		if (change.Game.Stage(to) is not { } there) return change.Refuse(NoStage);
+		if (there.Tokens.Length >= MostTokens) return change.Refuse($"A stage holds {MostTokens} tokens.");
+		if (found.Character is { } own && there.Tokens.FirstOrDefault(each => each.Character == own) is { } other) return change.Refuse($"{other.Name} is already on {there.Name}.");
+		if ((await grounds.AroundAsync(there, x, y))?.Ground.Place(x, y) is null) return change.Refuse(Nowhere(x, y));
+
+		await change.TellAsync($"{found.Name} leaves.", found, drawn: true);
+		await TakeOffAsync(change, found);
+		var sent = found with { Name = Numbered(there, found.Name), X = x, Y = y, Moved = 0, Order = null, Targets = [] };
+		if (there.InTurns) sent = sent with { Order = await OrderAsync(there with { Tokens = there.Tokens.Add(sent) }, sent) };
+		there = there with { Tokens = there.Tokens.Add(sent) };
+		change.Game = change.Game.With(there);
+		change.Happened.Add(new TabletopAct(TabletopVerbs.Place, change.Game, there, sent, change.Actor, [new("from", Text(found.X, found.Y)), new("to", Text(x, y)), new("left", from.Address)]));
+		if (!found.Hidden && found.Character is { } player && change.Game.Places.GetValueOrDefault(player) == from.Id) await FocusAsync(change, player, there, true);
+		await change.TellAsync($"{sent.Name} is at {Text(x, y)}.", sent, drawn: true, at: change.Game.Stage(to));
+		return change.Stage;
+	}
+
+	/// <summary>Walks a token to a square by the rules: round walls and shut doors, on its turn, as far as it can still go, unless a rule refuses.</summary>
+	public ValueTask<Result<TabletopStage>> MoveAsync(AnySharpObject actor, TabletopStage at, string token, int x, int y) => WithTokenAsync(actor, at, token, true, async (change, found) =>
+	{
+		var stage = change.Stage;
+		if ((found.X, found.Y) == (x, y)) return change.Refuse($"{found.Name} is already there.");
+		if (await grounds.AroundAsync(stage, found.X, found.Y) is not { } board) return change.Refuse("The map of this stage is gone.");
+		var sized = await SizedAsync(stage, found);
+		var passes = await grounds.PassesAsync(stage, board, found.Character is { } character ? await rules.ObjectAsync(character) : null);
+		if (!board.Reach(found.X, found.Y, sized.Size ?? 1, TabletopBoard.FurthestWalk, false, passes).TryGetValue((x, y), out var step)) return change.Refuse(NoWay(board, sized, x, y, passes));
+		var left = await LeftAsync(stage, found);
+		if (step.Cost > left)
+			return change.Refuse($"That is {Squares(step.Cost)} away, and {found.Name} {(left > 0 ? $"has {Squares(left)} left" : "can't move any further")}{(stage.InTurns ? " this turn" : "")}.");
+		if (await InTheWayAsync(stage, found, sized.Squares(x, y).ToHashSet()) is { } other) return change.Refuse($"{other.Name} stands there.");
+
+		var act = change.Act(TabletopVerbs.Move, found, ("from", Text(found.X, found.Y)), ("to", Text(x, y)), ("cost", TabletopBoard.Text(step.Cost)), ("land", board.Ground.Place(x, y)?.Type ?? ""));
+		if (await rules.RefusalAsync(act) is { } refused) return change.Refuse(refused);
 		change.Happened.Add(act);
-		change.Game = game.With(found with { X = x, Y = y, Moved = game.InTurns ? found.Moved + (cost ?? 0) : 0 });
+		change.Stage = stage.With(found with { X = x, Y = y, Moved = stage.InTurns ? found.Moved + step.Cost : 0 });
 		await change.TellAsync($"{found.Name} moves to {Text(x, y)}.", found, drawn: true);
-		return change.Game;
+		return change.Stage;
 	});
 
 	/// <summary>Moves a token step by step, as directions say: <c>n</c>, <c>ne</c>. It stops nowhere on the way: one step that can't be taken, and it stays.</summary>
-	public async ValueTask<Result<TabletopGame>> StepAsync(AnySharpObject actor, string id, string token, IReadOnlyList<(int Dx, int Dy)> steps)
+	public async ValueTask<Result<TabletopStage>> StepAsync(AnySharpObject actor, TabletopStage at, string token, IReadOnlyList<(int Dx, int Dy)> steps)
 	{
-		if (store.Get(id) is not { } game || game.Token(token) is not { } found) return new Error<string>(Gone);
+		if (store.Get(at.Tabletop)?.Stage(at.Id) is not { } stage || stage.Token(token) is not { } found) return new Error<string>(NoStage);
 		var (x, y) = (found.X, found.Y);
-		if (await grounds.AroundAsync(game, x, y) is { } board && !await RunsAsync(actor, game))
+		if (await grounds.AroundAsync(stage, x, y) is not { } board) return new Error<string>("The map of this stage is gone.");
+		var size = (await SizedAsync(stage, found)).Size ?? 1;
+		var passes = await grounds.PassesAsync(stage, board, found.Character is { } character ? await rules.ObjectAsync(character) : null);
+		foreach (var (dx, dy) in steps)
 		{
-			var size = (await SizedAsync(game, found)).Size ?? 1;
-			var passes = await grounds.PassesAsync(game, board, found.Character is { } character ? await rules.ObjectAsync(character) : null);
-			foreach (var (dx, dy) in steps)
-			{
-				if (board.Blocked(x, y, dx, dy, size, false, passes) is { } why) return new Error<string>(why);
-				(x, y) = (x + dx, y + dy);
-			}
+			if (board.Blocked(x, y, dx, dy, size, false, passes) is { } why) return new Error<string>(why);
+			(x, y) = (x + dx, y + dy);
 		}
-		else (x, y) = (x + steps.Sum(step => step.Dx), y + steps.Sum(step => step.Dy));
-		return await MoveAsync(actor, id, token, x, y);
+		return await MoveAsync(actor, at, token, x, y);
 	}
 
 	/// <summary>Why no walk leads to (x, y): what stops the one step there, for a square beside the token, or that there is no way.</summary>
@@ -146,34 +188,33 @@ public sealed partial class TabletopService
 			?? $"There is no way there from where {token.Name} stands.";
 	}
 
-	/// <summary>The token a player's cannot end its walk on; one they don't know of is not told to be there.</summary>
-	private async ValueTask<TabletopToken?> InTheWayAsync(TabletopGame game, TabletopToken mover, IReadOnlySet<(int X, int Y)> squares)
+	/// <summary>The token another cannot end its walk on. A hidden one is not told to be there.</summary>
+	private async ValueTask<TabletopToken?> InTheWayAsync(TabletopStage stage, TabletopToken mover, IReadOnlySet<(int X, int Y)> squares)
 	{
-		foreach (var other in game.Tokens.Where(each => each.Id != mover.Id && !each.Hidden))
+		foreach (var other in stage.Tokens.Where(each => each.Id != mover.Id && !each.Hidden))
 		{
-			if ((await SizedAsync(game, other)).Squares().Any(squares.Contains)) return other;
+			if ((await SizedAsync(stage, other)).Squares().Any(squares.Contains)) return other;
 		}
 		return null;
 	}
 
-	/// <summary>Takes targets for a token: these and no others.</summary>
-	public ValueTask<Result<TabletopGame>> TargetAsync(AnySharpObject actor, string id, string token, IReadOnlyList<string> targets) =>
-		WithTokenAsync(actor, id, token, true, async (change, found) =>
+	/// <summary>Takes targets for a token: these and no others. The rules are asked, unless a storyteller does it.</summary>
+	public ValueTask<Result<TabletopStage>> TargetAsync(AnySharpObject actor, TabletopStage at, string token, IReadOnlyList<string> targets) =>
+		WithTokenAsync(actor, at, token, false, async (change, found) =>
 		{
-			var seen = (await sight.SeenAsync(change.Game, actor.Object().DBRef, change.Runs)).Tokens;
-			if (targets.FirstOrDefault(target => !seen.Contains(target)) is not null) return change.Refuse("You can't see that token.");
-			var act = change.Act(TabletopVerbs.Target, found, string.Join(' ', targets));
-			if (await change.RefusedAsync(act) is { } refused) return change.Refuse(refused);
+			if (targets.Any(target => change.Stage.Token(target) is null)) return change.Refuse(NoToken);
+			var act = change.Act(TabletopVerbs.Target, found, ("targets", string.Join(' ', targets.Select(target => $"{change.Stage.Address}/{target}"))));
+			if (!change.Runs && await rules.RefusalAsync(act) is { } refused) return change.Refuse(refused);
 			change.Happened.Add(act);
-			return change.Game.With(found with { Targets = [.. targets.Distinct().Take(MostOfEach)] });
+			return change.Stage.With(found with { Targets = [.. targets.Distinct().Take(MostOfEach)] });
 		});
 
-	/// <summary>Sets a bar of a token, or takes it away when <paramref name="bar"/> has a most of 0. Its player may too.</summary>
-	public ValueTask<Result<TabletopGame>> BarAsync(AnySharpObject actor, string id, string token, TabletopBar bar) =>
-		WithTokenAsync(actor, id, token, true, (change, found) =>
+	/// <summary>Sets a bar of a token, or takes it away when <paramref name="bar"/> has a most of 0.</summary>
+	public ValueTask<Result<TabletopStage>> BarAsync(AnySharpObject actor, TabletopStage at, string token, TabletopBar bar) =>
+		WithTokenAsync(actor, at, token, false, (change, found) =>
 		{
 			var at = Array.FindIndex([.. found.Bars], each => each.Name.Equals(bar.Name, StringComparison.OrdinalIgnoreCase));
-			if (at < 0 && found.Bars.Length >= MostOfEach) return ValueTask.FromResult<Result<TabletopGame>>(change.Refuse($"A token has {MostOfEach} bars at most."));
+			if (at < 0 && found.Bars.Length >= MostOfEach) return ValueTask.FromResult<Result<TabletopStage>>(change.Refuse($"A token has {MostOfEach} bars at most."));
 			var bars = (at, bar.Max) switch
 			{
 				( < 0, <= 0) => found.Bars,
@@ -181,26 +222,26 @@ public sealed partial class TabletopService
 				(_, <= 0) => found.Bars.RemoveAt(at),
 				_ => found.Bars.SetItem(at, bar with { Tone = bar.Tone ?? found.Bars[at].Tone }),
 			};
-			return ValueTask.FromResult<Result<TabletopGame>>(change.Game.With(found with { Bars = bars }));
+			return ValueTask.FromResult<Result<TabletopStage>>(change.Stage.With(found with { Bars = bars }));
 		});
 
-	/// <summary>Gives a token a condition, or takes it away when it has it. Its player may too.</summary>
-	public ValueTask<Result<TabletopGame>> ConditionAsync(AnySharpObject actor, string id, string token, TabletopCondition condition) =>
-		WithTokenAsync(actor, id, token, true, (change, found) =>
+	/// <summary>Gives a token a condition, or with <paramref name="has"/> false takes it away.</summary>
+	public ValueTask<Result<TabletopStage>> ConditionAsync(AnySharpObject actor, TabletopStage at, string token, TabletopCondition condition, bool has) =>
+		WithTokenAsync(actor, at, token, false, (change, found) =>
 		{
 			var at = Array.FindIndex([.. found.Conditions], each => each.Name.Equals(condition.Name, StringComparison.OrdinalIgnoreCase));
-			if (at < 0 && found.Conditions.Length >= MostOfEach) return ValueTask.FromResult<Result<TabletopGame>>(change.Refuse($"A token has {MostOfEach} conditions at most."));
-			return ValueTask.FromResult<Result<TabletopGame>>(change.Game.With(found with { Conditions = at < 0 ? found.Conditions.Add(condition) : found.Conditions.RemoveAt(at) }));
+			if (has == at >= 0) return ValueTask.FromResult<Result<TabletopStage>>(change.Stage);
+			if (has && found.Conditions.Length >= MostOfEach) return ValueTask.FromResult<Result<TabletopStage>>(change.Refuse($"A token has {MostOfEach} conditions at most."));
+			return ValueTask.FromResult<Result<TabletopStage>>(change.Stage.With(found with { Conditions = has ? found.Conditions.Add(condition) : found.Conditions.RemoveAt(at) }));
 		});
 
-	/// <summary>What <see cref="SetTokenAsync"/> sets. Its player sets the first two, the storyteller all of them.</summary>
+	/// <summary>What <see cref="SetTokenAsync"/> sets.</summary>
 	public static readonly IReadOnlyList<string> TokenSettings = ["tone", "picture", "name", "hidden", "size", "speed", "sight", "order", "character"];
 
 	/// <summary>Sets one thing about a token; an empty value goes back to what the rules or the character say.</summary>
-	public ValueTask<Result<TabletopGame>> SetTokenAsync(AnySharpObject actor, string id, string token, string setting, string value, AnySharpObject? character = null) =>
-		WithTokenAsync(actor, id, token, true, async (change, found) =>
+	public ValueTask<Result<TabletopStage>> SetTokenAsync(AnySharpObject actor, TabletopStage at, string token, string setting, string value, AnySharpObject? character = null) =>
+		WithTokenAsync(actor, at, token, false, async (change, found) =>
 		{
-			if (!change.Runs && setting is not ("tone" or "picture")) return change.Refuse(NotYours);
 			var none = value.Length == 0;
 			double? number = double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var given) && double.IsFinite(given) ? given : null;
 			switch (setting)
@@ -208,68 +249,55 @@ public sealed partial class TabletopService
 				case "tone": found = found with { Tone = none ? null : value }; break;
 				case "picture" when none || TabletopJson.Picture(value) is not null: found = found with { Picture = TabletopJson.Picture(value) }; break;
 				case "picture": return change.Refuse("A picture is an address that begins with https:// or with /.");
-				case "name" when Typed(value) != value: return change.Refuse(BadTokenName);
+				case "name" when Unusable(value) is { } why: return change.Refuse(why);
 				case "name" when Name(value) is { } name:
-					if (change.Game.Tokens.Any(each => each.Id != found.Id && each.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return change.Refuse($"Another token is called {name}.");
+					if (change.Stage.Tokens.Any(each => each.Id != found.Id && each.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return change.Refuse($"Another token is called {name}.");
 					found = found with { Name = name };
 					break;
-				case "hidden" when value is "1" or "0" or "yes" or "no" or "on" or "off":
-					var hidden = value is "1" or "yes" or "on";
+				case "name": return change.Refuse("What is the token called?");
+				case "hidden" when Yes(value) is { } hidden:
 					change.Secret = found.Hidden && hidden;
 					found = found with { Hidden = hidden };
-					change.Game = change.Game.With(found);
+					change.Stage = change.Stage.With(found);
 					if (!hidden) await change.TellAsync($"{found.Name} is at {Text(found.X, found.Y)}.", found, drawn: true);
 					break;
-				case "hidden": return change.Refuse("A token is hidden, or it isn't: yes or no.");
+				case "hidden": return change.Refuse("A token is hidden, 1, or it isn't, 0.");
 				case "size" when none || number is >= 1 and <= TabletopJson.MostSize: found = found with { Size = (int?)number }; break;
 				case "size": return change.Refuse($"A token is 1 to {TabletopJson.MostSize} squares wide.");
 				case "speed" when none || number is >= 0: found = found with { Speed = number }; break;
 				case "sight" when none || number is >= 0 and <= TabletopBoard.FurthestSight: found = found with { Range = (int?)number }; break;
 				case "sight": return change.Refuse($"A token sees 0 to {TabletopBoard.FurthestSight} squares far.");
-				case "order" when !change.Game.InTurns: return change.Refuse("Nobody takes turns yet: @tabletop/turns starts them.");
-				case "order" when none && change.Game.Turn == found.Id: return change.Refuse($"It is {found.Name}'s turn. End it first.");
+				case "order" when !change.Stage.InTurns: return change.Refuse("Nobody takes turns yet.");
+				case "order" when none && change.Stage.Turn == found.Id: return change.Refuse($"It is {found.Name}'s turn. End it first.");
 				case "order" when none || number is not null: found = found with { Order = number }; break;
 				case "character" when none: found = found with { Character = null }; break;
-				case "character" when character is not null && change.Game.Tokens.FirstOrDefault(each => each.Id != found.Id && each.Character == character.Object().DBRef.ToString()) is { } there:
-					return change.Refuse($"{character.Object().Name} is already on this tabletop, as {there.Name}.");
-				case "character" when character is not null: found = found with { Character = character.Object().DBRef.ToString() }; break;
+				case "character" when character is not null && change.Stage.Tokens.FirstOrDefault(each => each.Id != found.Id && each.Character == character.Object().DBRef.ToString()) is { } there:
+					return change.Refuse($"{character.Object().Name} is already on this stage, as {there.Name}.");
+				case "character" when character is null: return change.Refuse("Which character?");
+				case "character": found = found with { Character = character.Object().DBRef.ToString() }; break;
 				case "speed" or "order": return change.Refuse($"Give the {setting} as a number.");
 				default: return change.Refuse($"A token has {string.Join(", ", TokenSettings.SkipLast(1))} and {TokenSettings[^1]} to set.");
 			}
-			rules.Forget(id, found.Id);
-			return change.Game.With(found);
+			rules.Forget(at.Tabletop, found.Id);
+			return change.Stage.With(found);
 		});
 
-	/// <summary>Whether <paramref name="actor"/> has a part in the tabletop: they run it, or have a token on it.</summary>
-	public async ValueTask<bool> TakesPartAsync(AnySharpObject actor, TabletopGame game)
+	/// <summary>Points at a square, for everyone on the stage and everyone who looks at it.</summary>
+	public async ValueTask<Result<TabletopStage>> PingAsync(AnySharpObject actor, TabletopStage at, int x, int y)
 	{
-		foreach (var token in game.Tokens)
-		{
-			if (await PlaysAsync(actor, token)) return true;
-		}
-		return await RunsAsync(actor, game);
-	}
-
-	/// <summary>Whether <paramref name="actor"/> may look at the tabletop: they have a part in it, or it is open to everyone.</summary>
-	public async ValueTask<bool> MayLookAsync(AnySharpObject actor, TabletopGame game) => game.Open || await TakesPartAsync(actor, game);
-
-	/// <summary>Points at a square, for everyone who looks at the tabletop.</summary>
-	public async ValueTask<Result<TabletopGame>> PingAsync(AnySharpObject actor, string id, int x, int y)
-	{
-		if (store.Get(id) is not { } game) return new Error<string>(Gone);
-		if (!await TakesPartAsync(actor, game)) return new Error<string>("You have no part in that tabletop.");
-		var objid = actor.Object().DBRef.ToString();
+		var who = actor.Object().DBRef.ToString();
+		if (store.Get(at.Tabletop) is not { } game || game.Stage(at.Id) is not { } stage) return new Error<string>(NoStage);
 		var looking = new HashSet<DBRef>();
-		foreach (var who in live.Watching(game.Id))
+		foreach (var each in live.Watching(stage.Address))
 		{
-			if (await rules.ObjectAsync(who.ToString()) is { } reader && await MayLookAsync(reader, game)) looking.Add(who);
+			if (await rules.ObjectAsync(each.ToString()) is { } reader && await MayLookAsync(reader, stage)) looking.Add(each);
 		}
-		await live.PingAsync(game.Id, x, y, actor.Object().Name, game.Tokens.FirstOrDefault(token => token.Character == objid)?.Tone, looking);
-		foreach (var who in game.Tokens.Select(token => token.Character).Append(game.Storyteller).OfType<string>().Distinct())
+		await live.PingAsync(stage.Address, x, y, actor.Object().Name, stage.Tokens.FirstOrDefault(token => token.Character == who)?.Tone, looking);
+		foreach (var each in On(game, stage))
 		{
-			if (who != objid && DBRef.TryParse(who, out var dbref)) await live.TellAsync(game.Id, dbref!.Value, $"{actor.Object().Name} points at {Text(x, y)}.", true);
+			if (each != who && DBRef.TryParse(each, out var dbref)) await live.TellAsync(stage.Address, dbref!.Value, TabletopNotice.Source(stage), $"{actor.Object().Name} points at {Text(x, y)}.", true);
 		}
-		return game;
+		return stage;
 	}
 
 	private static string Nowhere(int x, int y) => $"Nothing is painted at {Text(x, y)}.";

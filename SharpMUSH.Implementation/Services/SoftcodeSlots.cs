@@ -36,7 +36,7 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 	public ValueTask<IReadOnlyList<string>> PackagesAsync(string slot, CancellationToken cancellationToken = default) =>
 		Fillers(slot).PackagesAsync();
 
-	public async IAsyncEnumerable<SoftcodeSlotAnswer> RunAsync(string slot, AnySharpObject enactor, IReadOnlyList<string> arguments,
+	public async IAsyncEnumerable<SoftcodeSlotAnswer> RunAsync(string slot, AnySharpObject enactor, IReadOnlyList<SoftcodeArgument> arguments,
 		string? package = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
 	{
 		using var stop = CancellationTokenSource.CreateLinkedTokenSource(ExecutionBudget.Current?.CancelledBy ?? CancellationToken.None, cancellationToken);
@@ -49,7 +49,7 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 	}
 
 	public async Task<SoftcodeAnswer> RunAttributeAsync(AnySharpObject holder, string attribute, AnySharpObject enactor,
-		IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+		IReadOnlyList<SoftcodeArgument> arguments, CancellationToken cancellationToken = default)
 	{
 		if (await attributes.LazilyGetAttributeAsync(holder, holder, attribute, IAttributeService.AttributeMode.Execute) is not LazySharpAttribute[])
 			return new NotFound();
@@ -58,14 +58,14 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 		return await RunAsync(holder, attribute, enactor, arguments, budget);
 	}
 
-	public async ValueTask QueueAsync(string slot, AnySharpObject enactor, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+	public async ValueTask QueueAsync(string slot, AnySharpObject enactor, IReadOnlyList<SoftcodeArgument> arguments, CancellationToken cancellationToken = default)
 	{
 		foreach (var (_, holder, attribute) in await Fillers(slot).ListAsync(cancellationToken))
 			await QueueAttributeAsync(holder, attribute, enactor, arguments, cancellationToken);
 	}
 
 	public async ValueTask QueueAttributeAsync(AnySharpObject holder, string attribute, AnySharpObject enactor,
-		IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
+		IReadOnlyList<SoftcodeArgument> arguments, CancellationToken cancellationToken = default)
 	{
 		if (await attributes.GetAttributeAsync(holder, holder, attribute, IAttributeService.AttributeMode.Execute) is not SharpAttribute[] path
 			|| path[^1] is not { Value.Length: > 0 } code) return;
@@ -73,12 +73,20 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 		var executor = holder.Object().DBRef;
 		// As an event handler's attribute is queued: plain text, so stored markup can't get in the way of the commands.
 		var admission = await QueueHold.AdmitAsync(scheduler.Value, MarkupText.Plain(code.Value.ToPlainText()),
-			ParserState.RootFor(executor).ForAttributeArguments(ArgumentList.Of(arguments.Select(text => new CallState(text)).ToArray())) with
+			ParserState.RootFor(executor).ForAttributeArguments(ArgumentList.From(Named(arguments))) with
 			{
 				Enactor = enactor.Object().DBRef,
 				CurrentEvaluation = new DBAttribute(executor, attribute) { Dialect = SoftcodeDialects.Of(code) },
 			});
 		if (!admission.Accepted) logger.LogInformation("{Attribute} on {Holder} was not queued: {Why}", attribute, executor, admission.Reason);
+	}
+
+	/// <summary>Each argument by its place and by its name, as <c>uargs()</c> passes them.</summary>
+	private static Dictionary<string, CallState> Named(IReadOnlyList<SoftcodeArgument> arguments)
+	{
+		var named = new Dictionary<string, CallState>(StringComparer.OrdinalIgnoreCase);
+		foreach (var (place, (name, value)) in arguments.Index()) named[place.ToString(CultureInfo.InvariantCulture)] = named[name] = new CallState(value);
+		return named;
 	}
 
 	private ExecutionBudget NewBudget(CancellationToken cancellationToken)
@@ -90,7 +98,7 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 	}
 
 	private async Task<SoftcodeAnswer> RunAsync(AnySharpObject holder, string attribute, AnySharpObject enactor,
-		IReadOnlyList<string> arguments, ExecutionBudget budget)
+		IReadOnlyList<SoftcodeArgument> arguments, ExecutionBudget budget)
 	{
 		var executor = holder.Object().DBRef;
 		if (Depth.Value >= MaxDepth) return Failed("asks itself again and again");
@@ -107,8 +115,7 @@ public sealed class SoftcodeSlots(IPackageRegistryService registry, IMediator me
 				Caller = executor,
 				ExecutionBudget = budget,
 			});
-			var value = await attributes.EvaluateAttributeFunctionAsync(context, holder, holder, attribute,
-				arguments.Select((text, at) => (text, at)).ToDictionary(given => given.at.ToString(CultureInfo.InvariantCulture), given => new CallState(given.text)));
+			var value = await attributes.EvaluateAttributeFunctionAsync(context, holder, holder, attribute, Named(arguments));
 			budget.ThrowIfExceeded();
 			var answer = value.ToPlainText().Trim();
 			return answer.StartsWith("#-", StringComparison.Ordinal) ? Failed(answer) : answer;

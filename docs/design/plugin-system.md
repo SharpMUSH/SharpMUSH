@@ -140,7 +140,7 @@ interface assembly, `<plugin>.Abstractions`, beside its own DLL in its folder, r
 |---|---|
 | `SharpMUSH.Plugins.Scene.Abstractions` | the scene models, `ISceneService`, `ISceneServiceBehavior`, `ISceneSystemBuilder` |
 | `SharpMUSH.Plugins.World.Abstractions` | `IWorldMaps` (read a stored map, a place's cell and record, where a room stands), `IWorldGround` (the walls, shut ways and kinds of land on a level) and their records |
-| `SharpMUSH.Plugins.Tabletop.Abstractions` | `ITabletops` (read the tabletops and their tokens), `ITabletopRules` (add rules to them) and their records |
+| `SharpMUSH.Plugins.Tabletop.Abstractions` | `ITabletops` (read the tabletops, their stages and their tokens), `ITabletopRules` (add rules to them) and their records |
 | `SharpMUSH.Plugins.Discord.Abstractions` | `IDiscordClientHandler` (attach to the bot's gateway client), `IDiscordMessages`, `IDiscordLinkedAccounts` |
 
 `PluginAbstractionsTests` checks that each plugin registers these services from its interface assembly.
@@ -632,7 +632,8 @@ An overlay draws on the flat map, where a view replaces it. A plugin adds one th
 - **Trust and failure** are as for a view.
 
 `SharpMUSH.Plugins.Tabletop` is the shipped example. Its component is in an assembly of its own,
-`SharpMUSH.Plugins.Tabletop.View`, because the browser can't load what the server half refers to.
+`SharpMUSH.Plugins.Tabletop.View`, because the browser can't load what the server half refers to. It changes nothing by itself:
+every button and drag runs `+tabletop`, the softcode command of the `tabletop` package, through `api/commands`.
 
 ## A plugin's slots that softcode fills (`ISoftcodeSlots`)
 
@@ -646,7 +647,8 @@ ships, as the bundled `tabletop` package does.
 - `QueueAsync` and `QueueAttributeAsync` run them as commands, each a queue entry of its own, for what only hears that something
   happened.
 
-Code runs as the object that holds it, with the player as `%#`. All that is asked for answers shares the time of one queue entry.
+Code runs as the object that holds it, with the player as `%#`. A caller passes `SoftcodeArgument`s, which softcode reads by name
+(`%<token>`), so one more can be added without moving the others. All that is asked for answers shares the time of one queue entry.
 An answer that begins with `#-`, a halted object and running out of time are failures, which the plugin sees as `Error<string>`:
 it decides what a broken rule means. The tabletop refuses the move and shows the storyteller why.
 

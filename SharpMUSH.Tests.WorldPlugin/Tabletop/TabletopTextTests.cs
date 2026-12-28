@@ -43,8 +43,7 @@ public class TabletopTextTests
 	[Arguments("clsoed", false, null)]
 	[Arguments("1", false, null)]
 	[Arguments("", false, null)]
-	[Arguments(null, false, null)]
-	public async Task ADoorIsTakenAwayOnlyByName(string? word, bool known, TabletopDoorState? expected)
+	public async Task ADoorIsTakenAwayOnlyByName(string word, bool known, TabletopDoorState? expected)
 	{
 		await Assert.That(TabletopParts.Door(word, out var state)).IsEqualTo(known);
 		await Assert.That(state).IsEqualTo(expected);
@@ -96,10 +95,24 @@ public class TabletopTextTests
 	[Test]
 	public async Task TheHighestInOrderMovesFirstAndTiesGoToTheOlderToken()
 	{
-		var game = new TabletopGame("1", "#1:1", 0, "Crypt", "#2:2")
+		var stage = new TabletopStage("5", "2", "Crypt", "#1:1", 0, "#2:2")
 		{
 			Tokens = [new("2", "B", 0, 0) { Order = 12 }, new("10", "J", 0, 0) { Order = 12 }, new("3", "C", 0, 0) { Order = 20 }, new("4", "D", 0, 0)],
 		};
-		await Assert.That(game.Order().Select(token => token.Id)).IsEquivalentTo(["3", "2", "10"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+		await Assert.That(stage.Order().Select(token => token.Id)).IsEquivalentTo(["3", "2", "10"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 	}
+
+	[Test]
+	[Arguments("5", "5", null, null, "")]
+	[Arguments("5/2/7", "5", "2", "7", "")]
+	[Arguments("5/2/7/bar/HP", "5", "2", "7", "bar/HP")]
+	[Arguments("5/system", "5", null, null, "system")]
+	public async Task AnAddressIsNumbersAndWhatFollowsThem(string text, string game, string? stage, string? token, string rest) =>
+		await Assert.That(TabletopAddress.Parse(text)).IsEqualTo(new TabletopAddress(game, stage, token, rest));
+
+	[Test]
+	[Arguments("Crypt/2")]
+	[Arguments("/5")]
+	[Arguments("")]
+	public async Task WhatBeginsWithNoNumberIsNoAddress(string text) => await Assert.That(TabletopAddress.Parse(text)).IsNull();
 }

@@ -475,7 +475,7 @@ internal sealed class WorldMapApiHandler : HttpMessageHandler
 			"api/maps/overlays" => Json(Overlays),
 			"api/plugins/tabletop/ui/Tabletop.dll" when OverlayAssembly is { } assembly =>
 				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
-			"api/tabletop" => Json(new TabletopList([], true)),
+			"api/tabletops" => Json(new TabletopList([], null, true)),
 			"api/plugins/map-3d/ui/Map3D.dll" when ViewAssembly is { } assembly =>
 				new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(assembly) },
 			"api/maps/here" when Here is { } here => Json(here),

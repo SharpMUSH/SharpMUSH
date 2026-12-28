@@ -1,12 +1,51 @@
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 @implements IAsyncDisposable
 
 @* The tabletop on the World map: its ground (what is out of sight, where the chosen token can walk, doors, targets) is one
-   drawing in the map's own units, and each token is a button over it. What there is to read and set is in the panel beside the
-   map (TabletopPanel). tabletop.js drags the tokens. *@
+   drawing in the map's own units, and each token is a button over it. The bar over the map has the stages the reader may go to, with
+   who is on each. What there is to read and set is in the panel beside the map (TabletopPanel). tabletop.js drags the tokens. *@
 <style>@((MarkupString)TabletopWords.Style)</style>
 <div class="ttop" @ref="_root" lang="@CultureInfo.CurrentUICulture.Name">
-    @if (Table is { View: { } view, OnLevel: true } && Shapes is { } shapes && Box is var (left, top, width, height))
+    @if (Table.Game is { Stages.Count: > 0 } game)
+    {
+        <nav class="ttop-stages" aria-label="@Text("stages")">
+            @foreach (var stage in game.Stages)
+            {
+                var people = game.People.Where(person => person.Stage == stage.Id).ToList();
+                <span @key="stage.Id" class="ttop-stage">
+                    <button type="button" class="ttop-stage-go" aria-current="@(game.Stage == stage.Id ? "true" : null)" aria-pressed="@(Table.View?.Id == stage.Id ? "true" : "false")"
+                            title="@Text("goTo", stage.Name)" aria-label="@StageText(stage, people)" @onclick="() => GoAsync(stage)">
+                        <span class="ttop-stage-name">@stage.Name</span>
+                        @foreach (var person in people.Take(MostFaces))
+                        {
+                            <span @key="person.Id" class="ttop-person" title="@person.Name">
+                                @if (person.Picture is { } portrait)
+                                {
+                                    <img src="@portrait" alt="" />
+                                }
+                                else
+                                {
+                                    @Letters(person.Name)
+                                }
+                            </span>
+                        }
+                        @if (people.Count > MostFaces)
+                        {
+                            <span class="ttop-person">+@(people.Count - MostFaces)</span>
+                        }
+                    </button>
+                    @if (game.Runs)
+                    {
+                        <a class="ttop-stage-look" href="@LinkTo(stage)" target="_blank" title="@Text("look")" aria-label="@($"{stage.Name}: {Text("look")}")">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h5v2H7v10h10v-3h2v5H5z" /></svg>
+                        </a>
+                    }
+                </span>
+            }
+        </nav>
+    }
+    @if (Table is { View: { } view, OnShow: true } && Shapes is { } shapes && Box is var (left, top, width, height))
     {
         <svg class="ttop-ground" preserveAspectRatio="none" viewBox="@N(left) @N(top) @N(width) @N(height)" style="@At(left, top) width: calc(@N(width) * var(--map-unit)); height: calc(@N(height) * var(--map-unit));">
             @if (view.Seen is { } seen)
@@ -110,7 +149,7 @@
         }
     }
 </div>
-@if (Table.List is { } list && (Table.View is not null || list.MayCreate))
+@if (Table.List is { } list && (list.Tabletops.Count > 0 || list.MayUse))
 {
     <SectionContent SectionId="Host" ChildContent="_panel" />
 }
@@ -122,6 +161,9 @@
     private static readonly TimeSpan Reread = TimeSpan.FromSeconds(20);
 
     private static readonly TimeSpan PingShown = TimeSpan.FromSeconds(3);
+
+    /// <summary>How many of the people on a stage the bar shows, before it says how many more there are.</summary>
+    private const int MostFaces = 5;
 
     private sealed record Ping(int Key, int X, int Y, string Name, string? Tone);
 
@@ -183,6 +225,18 @@
         token.Hidden ? Text("hidden") : null,
     }.Concat(token.Bars.Select(bar => $"{bar.Name} {N(bar.Value)}/{N(bar.Max)}")).Concat(token.Conditions.Select(condition => condition.Name)).OfType<string>());
 
+    private static string StageText(StageEntry stage, IReadOnlyList<PersonView> people) =>
+        people.Count == 0 ? stage.Name : $"{stage.Name}: {string.Join(", ", people.Select(person => person.Name))}";
+
+    /// <summary>The address of the World map with a stage on it: whoever opens it looks at the stage, and stays on their own.</summary>
+    private static string LinkTo(StageEntry stage) => $"{TabletopTable.Page(stage.Map)}?{StageKey}={Uri.EscapeDataString(stage.Id)}";
+
+    private const string StageKey = "stage";
+
+    /// <summary>The stage the page's address asks for; null for the reader's own.</summary>
+    private string? Linked => new Uri(Nav.Uri).Query.TrimStart('?').Split('&').Select(pair => pair.Split('=', 2))
+        .FirstOrDefault(pair => pair[0] == StageKey && pair.Length == 2)?[1] is { Length: > 0 } stage ? Uri.UnescapeDataString(stage) : null;
+
     private string DoorText(DoorView door) => Text("door-" + door.State);
 
     protected override void OnInitialized()
@@ -193,16 +247,21 @@
         _table.Changed += OnTable;
         _panel = @<TabletopPanel Host="Host" Table="Table" Words="_words" />;
         Host.Changed += OnTable;
-        _heard = Host.Play.Subscribe(new PlaySubscription { Packages = ["tabletop.changed", "tabletop.ping"] }, HearAsync);
+        _heard = Host.Play.Subscribe(new PlaySubscription { Packages = ["tabletop.changed", "tabletop.called", "tabletop.ping"] }, HearAsync);
     }
 
     protected override async Task OnInitializedAsync()
     {
-        await Table.OpenAsync();
+        var link = Linked;
+        await Table.OpenAsync(link);
+        // Whoever follows a link to a stage, or is brought to one, sees it at once, whatever level the map opens on.
+        if (link is not null && Table.View is { } view && view.Id == link) await ShowLevelAsync();
         Table.Tell();
         _ = RereadAsync();
         await Host.Play.ConnectAsync();
     }
+
+    private Task ShowLevelAsync() => Table is { View: { } view, OnMap: true, OnShow: false } ? Host.ChooseLevelAsync(view.Level) : Task.CompletedTask;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -240,7 +299,7 @@
     private async Task ReadAsync()
     {
         // The list as well: a tabletop may have been started or ended.
-        await Table.OpenAsync();
+        await Table.ReadAsync();
         Table.Tell();
     }
 
@@ -252,17 +311,40 @@
             await ReadAsync();
             return;
         }
-        if (heard is PlayPackage { Package: "tabletop.changed" } && Table.View is null)
+        if (heard is not PlayPackage { Data.ValueKind: JsonValueKind.Object } package || !package.Data.TryGetProperty("id", out var named) || named.GetString() is not { } id) return;
+        switch (package.Package)
         {
-            // A tabletop the reader now has a part in.
-            await ReadAsync();
-            return;
+            case "tabletop.called" when !Table.Looking:
+                await Table.FollowAsync();
+                await FollowAsync();
+                break;
+            case "tabletop.changed" when id == Table.View?.Id: await Table.ReadStageAsync(); break;
+            case "tabletop.changed" when id == Table.Game?.Id: await Table.ReadGameAsync(); break;
+            // One the reader now has a part in.
+            case "tabletop.changed" when Table.Game is null: await Table.ReadAsync(); break;
+            case "tabletop.ping" when id == Table.View?.Id: Point(package.Data); break;
+            default: return;
         }
-        if (heard is not PlayPackage { Data.ValueKind: JsonValueKind.Object } package || Table.View is not { } view
-            || !package.Data.TryGetProperty("id", out var id) || id.GetString() != view.Id) return;
-        if (package.Package == "tabletop.changed") await Table.ShowAsync(view.Id);
-        else Point(package.Data);
         Table.Tell();
+    }
+
+    /// <summary>The reader goes to a stage, and the page with them.</summary>
+    private async Task GoAsync(StageEntry stage)
+    {
+        if (Table.Game?.Stage != stage.Id) await Table.DoAsync("go " + stage.Id, Table.FollowAsync);
+        else await Table.FollowAsync();
+        if (Table.View?.Id == stage.Id) await FollowAsync();
+        Table.Tell();
+    }
+
+    /// <summary>Shows the map, and the level, of the stage the reader is on.</summary>
+    private async Task FollowAsync()
+    {
+        _way = null;
+        if (Table.View is not { } view || Table.Game?.Stages.FirstOrDefault(stage => stage.Id == view.Id) is not { } stage) return;
+        if (Table.OnMap) await ShowLevelAsync();
+        // The address of the other map names the stage, for the page to open it on the right level.
+        if (!Table.OnMap || Linked is not null) Nav.NavigateTo(LinkTo(stage));
     }
 
     private void Point(JsonElement data)
@@ -313,32 +395,34 @@
             Table.Tell();
             return;
         }
-        await Table.AskAsync(new TabletopAsk("move", token.Id, x, y));
+        await Table.DoAsync($"move {Table.View!.Id}/{token.Id}={x},{y}");
         Table.Tell();
     }
 
     private async Task WallAsync(WallView wall)
     {
-        await Table.AskAsync(new TabletopAsk("set-door", X: wall.X, Y: wall.Y, Dx: wall.Dx, Dy: wall.Dy, Value: "closed"));
+        await Table.DoAsync($"door {Table.View!.Id}/{wall.X},{wall.Y},{wall.Side}=closed");
         Table.Tell();
     }
 
     /// <summary>
     /// With the door tool a door goes from one kind to the next, and at the end the one that was put there is taken away. Without it, the
-    /// chosen token opens or shuts it, or the reader's nearest.
+    /// chosen token opens or shuts it, or a player's nearest one.
     /// </summary>
     private async Task DoorAsync(DoorView door)
     {
         if (Table.Tool == TabletopTool.Doors)
         {
             var next = door.State switch { "closed" => "locked", "locked" => "secret", "secret" when !door.Map => "none", _ => "closed" };
-            await Table.AskAsync(new TabletopAsk("set-door", X: door.X, Y: door.Y, Dx: door.Dx, Dy: door.Dy, Value: next));
+            await Table.DoAsync($"door {Table.View!.Id}/{door.X},{door.Y},{door.Side}={next}");
         }
         else
         {
-            var by = Table.ChosenToken is { Yours: true } chosen ? chosen
-                : Table.View!.Tokens.Where(token => token.Yours).MinBy(token => Math.Abs(token.X - door.X) + Math.Abs(token.Y - door.Y));
-            await Table.AskAsync(new TabletopAsk("door", by?.Id, door.X, door.Y, door.Dx, door.Dy, door.State == "open" ? "closed" : "open"));
+            var by = Table.ChosenToken is { Yours: true } chosen ? chosen : Table.View!.Runs ? null
+                : Table.View.Tokens.Where(token => token.Yours).MinBy(token => Math.Abs(token.X - door.X) + Math.Abs(token.Y - door.Y));
+            var side = $"{door.X},{door.Y},{door.Side}";
+            var open = door.State == "open";
+            await Table.DoAsync(by is not null ? $"{(open ? "close" : "open")} {Table.View!.Id}/{by.Id}={side}" : $"door {Table.View!.Id}/{side}={(open ? "closed" : "open")}");
         }
         Table.Tell();
     }
@@ -385,11 +469,12 @@
         {
             case TabletopTool.Ping:
                 Table.Tool = TabletopTool.None;
-                await Table.AskAsync(new TabletopAsk("ping", X: at.X, Y: at.Y));
+                await Table.DoAsync($"ping {Table.View!.Id}/{at.X},{at.Y}");
                 break;
             case TabletopTool.Add:
                 Table.Tool = TabletopTool.None;
-                if (await Table.AskAsync(new TabletopAsk("add", X: at.X, Y: at.Y, Name: Table.NewName, Value: Table.NewHidden ? "hidden" : null))) Table.NewName = "";
+                await Table.DoAsync($"add{(Table.NewHidden ? "/hidden" : null)} {Table.View!.Id}/{Table.NewName.Trim()}={at.X},{at.Y}");
+                if (Table.Said.Count == 0 && Table.Refusal is null) Table.NewName = "";
                 break;
             case TabletopTool.None when Table.ChosenToken is { } token:
                 await WalkAsync(token, at.X, at.Y);

@@ -27,9 +27,9 @@ public class TabletopLiveTests
 		connections.Get(Ann).Returns(_ => new[] { Connection(1, "telnet"), Connection(2, "websocket", dropped) }.ToAsyncEnumerable());
 		var notify = Substitute.For<INotifyService>();
 		var live = new TabletopLive(connections, Substitute.For<IMessageBus>(), notify, TimeProvider.System, NullLogger<TabletopLive>.Instance);
-		live.Watches("1", Ann);
+		live.Watches("5/2", Ann);
 
-		await live.TellAsync("1", Ann, "Mira is at 2,1.", drawn: true);
+		await live.TellAsync("5/2", Ann, "The Old Crypt", "Mira is at 2,1.", drawn: true);
 
 		await Assert.That(notify.ReceivedCalls().Count()).IsEqualTo(lines);
 	}

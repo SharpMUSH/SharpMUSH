@@ -20,21 +20,27 @@ public enum TabletopTool
 	Doors,
 }
 
-/// <summary>The open tabletop as the overlay and its panel show it: what the server said last, the chosen token, and what to ask next.</summary>
+/// <summary>
+/// The tabletop the reader plays at and the stage on show, as the overlay and its panel show them. It reads them from the server, and changes them
+/// the way anyone does: with <c>+tabletop</c>, as the reader's character.
+/// </summary>
 public sealed class TabletopTable(IMapOverlayHost host)
 {
-	private const string Address = "api/tabletop";
+	private const string Address = "api/tabletops";
 	private int _asked;
 	private int _choices;
 
-	/// <summary>The tabletop that is open, or is being opened.</summary>
-	private string? _open;
+	/// <summary>The stage of the link the page was opened with; null when it shows the reader's own.</summary>
+	private string? _link;
 
-	/// <summary>The tabletops on the map; null until the server has said.</summary>
+	/// <summary>The tabletops the reader may look at; null until the server has said.</summary>
 	public TabletopList? List { get; private set; }
 
-	/// <summary>The one that is open; null when the map has none for this reader.</summary>
-	public TabletopView? View { get; private set; }
+	/// <summary>The tabletop the reader plays at, or the one of the stage they look at; null for none.</summary>
+	public TabletopGameView? Game { get; private set; }
+
+	/// <summary>The stage on show; null when the reader is on none.</summary>
+	public StageView? View { get; private set; }
 
 	/// <summary>What the chosen token can do; null when none is chosen, or the server has not said.</summary>
 	public ChoiceView? Choice { get; private set; }
@@ -42,10 +48,10 @@ public sealed class TabletopTable(IMapOverlayHost host)
 	/// <summary>The chosen token's id.</summary>
 	public string? Chosen { get; private set; }
 
-	/// <summary>Why the last thing asked for was refused; null when it wasn't.</summary>
-	public string? Refusal { get; set; }
+	/// <summary>Why the server did not run the last command; null when it did.</summary>
+	public string? Refusal { get; private set; }
 
-	/// <summary>What the last action said.</summary>
+	/// <summary>What the last command answered.</summary>
 	public IReadOnlyList<string> Said { get; private set; } = [];
 
 	/// <summary>Whether the server can't be reached.</summary>
@@ -62,78 +68,104 @@ public sealed class TabletopTable(IMapOverlayHost host)
 
 	public TokenView? Token(string? id) => View?.Tokens.FirstOrDefault(token => token.Id == id);
 
-	/// <summary>Whether the map shows the level the tabletop is on.</summary>
-	public bool OnLevel => View?.Level == host.State.Level;
+	/// <summary>Whether the page shows another stage than the one the reader is on.</summary>
+	public bool Looking => _link is not null;
+
+	/// <summary>Whether the map on show is the stage's.</summary>
+	public bool OnMap => View is { } view && Page(view.Map) == Page(host.State.Map.Map.Id);
+
+	/// <summary>The page of a map, from its dbref or objid.</summary>
+	public static string Page(string map) => "map/" + map.TrimStart('#').Split(':')[0];
+
+	/// <summary>Whether what is on show is the stage: its map, its level and its reality.</summary>
+	public bool OnShow => OnMap && View!.Level == host.State.Level && View.Reality == host.State.Map.Reality;
 
 	public event Action? Changed;
 
 	public void Tell() => Changed?.Invoke();
 
-	/// <summary>The open map, and the reality it is shown in.</summary>
-	private string Map => $"map={Uri.EscapeDataString(host.State.Map.Map.Id)}{(host.State.Map.Reality is { } layer ? $"&reality={Uri.EscapeDataString(layer)}" : "")}";
-
-	/// <summary>Reads the map's tabletops, and opens the one that was open, else one the reader has a part in, else the first.</summary>
-	public async Task OpenAsync()
+	/// <summary>Reads everything, and shows the stage of a link or, without one, the reader's own.</summary>
+	/// <param name="link">The address of a stage, <c>5/2</c>, that the page was opened to look at.</param>
+	public async Task OpenAsync(string? link)
 	{
-		var answer = await host.SendAsync("GET", $"{Address}?{Map}");
+		_link = link;
+		await ReadAsync();
+		// Whoever opens a link to their own stage is on it, and goes where they are brought from there.
+		if (_link is not null && _link == Game?.Stage) _link = null;
+	}
+
+	/// <summary>Reads everything again.</summary>
+	public async Task ReadAsync()
+	{
+		var answer = await host.SendAsync("GET", $"{Address}?map={Uri.EscapeDataString(host.State.Map.Map.Id)}");
 		Lost = answer.Status == 0;
 		if (!answer.Succeeded) return;
 		List = Read<TabletopList>(answer.Body);
-		var open = List?.Tabletops.FirstOrDefault(each => each.Id == _open) ?? List?.Tabletops.FirstOrDefault(each => each.Yours && each.Level == host.State.Level)
-			?? List?.Tabletops.FirstOrDefault(each => each.Yours) ?? List?.Tabletops.FirstOrDefault();
-		if (open is null) (_open, View, Chosen, Choice, Tool) = (null, null, null, null, TabletopTool.None);
-		else await ShowAsync(open.Id);
+		await ReadGameAsync();
 	}
 
-	/// <summary>Reads one tabletop again.</summary>
-	public async Task ShowAsync(string id)
+	/// <summary>Reads the tabletop and the stage on show again.</summary>
+	public async Task ReadGameAsync()
 	{
-		_open = id;
-		var turn = ++_asked;
+		if ((_link?.Split('/')[0] ?? List?.Playing) is not { } id)
+		{
+			(Game, View, Chosen, Choice, Tool) = (null, null, null, null, TabletopTool.None);
+			return;
+		}
 		var answer = await host.SendAsync("GET", $"{Address}/{Uri.EscapeDataString(id)}");
-		if (turn != _asked) return;
-		if (answer.Status == 0)
+		if (Unread(answer)) return;
+		Game = answer.Succeeded ? Read<TabletopGameView>(answer.Body) : null;
+		if (_link is not null && Game?.Stages.Any(stage => stage.Id == _link) != true)
 		{
-			Lost = true;
+			// The stage of the link is gone, or was closed.
+			_link = null;
+			await ReadGameAsync();
 			return;
 		}
-		if (answer.Status == 404)
+		await ReadStageAsync();
+	}
+
+	/// <summary>Reads the stage on show again.</summary>
+	public async Task ReadStageAsync()
+	{
+		var turn = ++_asked;
+		if ((_link ?? Game?.Stage)?.Split('/') is not [var game, var stage])
 		{
-			(_open, View) = (null, null);
-			await OpenAsync();
+			(View, Chosen, Choice, Tool) = (null, null, null, TabletopTool.None);
 			return;
 		}
-		if (Read<TabletopView>(answer.Body) is { } view) await TakeAsync(view);
+		var answer = await host.SendAsync("GET", $"{Address}/{Uri.EscapeDataString(game)}/stages/{Uri.EscapeDataString(stage)}");
+		if (turn != _asked || Unread(answer)) return;
+		var before = View?.Id;
+		View = answer.Succeeded ? Read<StageView>(answer.Body) : null;
+		if (View?.Id != before) Tool = TabletopTool.None;
+		if (View is not { Runs: true } && Tool is (TabletopTool.Doors or TabletopTool.Add)) Tool = TabletopTool.None;
+		if (Chosen is not null && ChosenToken is null) (Chosen, Choice) = (null, null);
+		if (Chosen is not null) await ChoiceAsync();
 	}
 
-	/// <summary>Asks for something to be done, and shows the tabletop as it is afterwards.</summary>
-	public async Task<bool> AskAsync(TabletopAsk ask)
+	private bool Unread(MapOverlayAnswer answer) => Lost = answer.Status == 0;
+
+	/// <summary>Shows the reader's own stage from now on, not the one of a link.</summary>
+	public Task FollowAsync()
 	{
-		if (View is not { } view) return false;
-		return await SendAsync($"{Address}/{Uri.EscapeDataString(view.Id)}", ask);
+		_link = null;
+		return ReadAsync();
 	}
 
-	/// <summary>Starts a tabletop on the level that is on show.</summary>
-	public async Task StartAsync(string name)
-	{
-		if (await SendAsync($"{Address}?{Map}&level={host.State.Level}", new TabletopAsk("start", Name: name))) await OpenAsync();
-	}
+	/// <summary>Runs <c>+tabletop</c> as the reader's character, and shows the stage as it is afterwards.</summary>
+	/// <param name="act">The switch and what it is given, <c>move 5/2/7=4,5</c>.</param>
+	/// <param name="read">What reads again whatever it changes; null for the stage alone.</param>
+	public Task DoAsync(string act, Func<Task>? read = null) => RunAsync("+tabletop/quiet/" + act, read);
 
-	private async Task<bool> SendAsync(string address, TabletopAsk ask)
+	/// <summary>Runs a command as the reader's character, and shows the stage as it is afterwards.</summary>
+	public async Task RunAsync(string command, Func<Task>? read = null)
 	{
 		(Refusal, Said) = (null, []);
-		var turn = ++_asked;
-		var answer = await host.SendAsync("POST", address, JsonSerializer.Serialize(ask, PlayPackage.ReadOptions));
-		Lost = answer.Status == 0;
-		if (!answer.Succeeded)
-		{
-			Refusal = answer.Status == 409 ? Reason(answer.Body) : answer.Status.ToString();
-			// What was asked may have been refused because the tabletop is not as it is shown.
-			if (!Lost && View is { } old) await ShowAsync(old.Id);
-			return false;
-		}
-		if (turn == _asked && Read<TabletopView>(answer.Body) is { } view) await TakeAsync(view);
-		return true;
+		var answer = await host.SendAsync("POST", "api/commands", JsonSerializer.Serialize(new PortalCommandRequest(command.ReplaceLineEndings(" ")), PlayPackage.ReadOptions));
+		if (answer.Succeeded) Said = Read<PortalCommandResponse>(answer.Body)?.Output ?? [];
+		else if (answer.Status != 0) Refusal = answer.Body is { Length: > 0 } body ? Reason(body) : answer.Status.ToString();
+		await (read ?? ReadStageAsync)();
 	}
 
 	/// <summary>A refusal is text, or text as JSON, as the server's settings have it.</summary>
@@ -142,14 +174,6 @@ public sealed class TabletopTable(IMapOverlayHost host)
 		if (!body.StartsWith('"')) return body;
 		using var document = JsonDocument.Parse(body);
 		return document.RootElement.GetString() ?? body;
-	}
-
-	private async Task TakeAsync(TabletopView view)
-	{
-		(_open, View, Lost) = (view.Id, view, false);
-		if (!view.Runs && Tool is (TabletopTool.Doors or TabletopTool.Add)) Tool = TabletopTool.None;
-		if (Chosen is not null && ChosenToken is null) (Chosen, Choice) = (null, null);
-		if (Chosen is not null) await ChoiceAsync();
 	}
 
 	/// <summary>Chooses a token, or none.</summary>
@@ -163,23 +187,13 @@ public sealed class TabletopTable(IMapOverlayHost host)
 	private async Task ChoiceAsync()
 	{
 		var turn = ++_choices;
-		if (View is not { } view || ChosenToken is not { Yours: true } token)
+		if (View is not { } view || view.Id.Split('/') is not [var game, var stage] || ChosenToken is not { Yours: true } token)
 		{
 			Choice = null;
 			return;
 		}
-		var answer = await host.SendAsync("GET", $"{Address}/{Uri.EscapeDataString(view.Id)}/tokens/{Uri.EscapeDataString(token.Id)}");
+		var answer = await host.SendAsync("GET", $"{Address}/{Uri.EscapeDataString(game)}/stages/{Uri.EscapeDataString(stage)}/tokens/{Uri.EscapeDataString(token.Id)}");
 		if (turn == _choices && Chosen == token.Id) Choice = answer.Succeeded ? Read<ChoiceView>(answer.Body) : null;
-	}
-
-	/// <summary>Runs an action's command as the reader's character.</summary>
-	public async Task RunAsync(ActionView action)
-	{
-		(Refusal, Said) = (null, []);
-		var answer = await host.SendAsync("POST", "api/commands", JsonSerializer.Serialize(new PortalCommandRequest(action.Command), PlayPackage.ReadOptions));
-		if (answer.Succeeded) Said = Read<PortalCommandResponse>(answer.Body)?.Output ?? [];
-		else Refusal = answer.Body is { Length: > 0 } body ? Reason(body) : answer.Status.ToString();
-		if (View is { } view) await ShowAsync(view.Id);
 	}
 
 	/// <summary>The squares on the way to one the chosen token can reach, its own first, and what the walk costs; null when it can't get there.</summary>

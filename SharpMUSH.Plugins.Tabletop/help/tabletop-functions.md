@@ -7,145 +7,196 @@
   "aliases": [],
   "listedIn": ["function list objects"],
   "sections": [
-    {"id": "tabletops", "heading": "tabletops()", "lookup": "tabletops()", "aliases": []},
+    {"id": "tabletops", "heading": "tabletops() and tabletopfind()", "lookup": "tabletops()", "aliases": ["tabletopfind()"]},
     {"id": "tabletop-function", "heading": "tabletop()", "lookup": "tabletop()", "aliases": []},
-    {"id": "tabletoken", "heading": "tabletoken()", "lookup": "tabletoken()", "aliases": []},
-    {"id": "tabletoken-json", "heading": "A token as JSON", "lookup": "tabletoken json", "aliases": []},
+    {"id": "tabletop-token-keys", "heading": "The keys of a token", "lookup": "tabletop token keys", "aliases": []},
+    {"id": "tabletopmembers", "heading": "tabletopmembers() and tabletopfocus()", "lookup": "tabletopmembers()", "aliases": ["tabletopfocus()"]},
+    {"id": "tabletopstages", "heading": "tabletopstages() and tabletoptokens()", "lookup": "tabletopstages()", "aliases": ["tabletoptokens()"]},
     {"id": "tabletopdistance", "heading": "tabletopdistance(), tabletopnear() and tabletopsees()", "lookup": "tabletopdistance()", "aliases": ["tabletopnear()", "tabletopsees()"]},
-    {"id": "tabletopdraw", "heading": "tabletopdraw()", "lookup": "tabletopdraw()", "aliases": []}
+    {"id": "tabletopdraw", "heading": "tabletopdraw()", "lookup": "tabletopdraw()", "aliases": []},
+    {"id": "tabletopcreate", "heading": "tabletopcreate(), tabletopaddstage() and tabletopaddtoken()", "lookup": "tabletopcreate()", "aliases": ["tabletopaddstage()", "tabletopaddtoken()"]}
   ]
 }
 -->
 # Tabletop Functions
 
-These functions read a [@tabletop]. Softcode changes one with the commands, [@tabletop] and [@token].
+These functions read a tabletop. They take addresses in numbers, `5` for a tabletop, `5/2` for a stage and `5/2/7` for a token, and return addresses in that form, so what one returns can go into the next.
 
-- [tabletops()]: the numbers of the tabletops on a map, or of a character
-- [tabletop()]: whose turn it is, the tokens, and the rest about a tabletop
-- [tabletoken()]: where a token is, how far it can go, whom it targets
-- [tabletoken json]: all about a token in one read
-- [tabletopdistance()]: how far apart two tokens are, which are near, and who sees whom
-- [tabletopdraw()]: the map drawn with letters
+- [tabletops()]: the tabletops, and `tabletopfind()`, the address of a name
+- [tabletop()]: one value of a tabletop, a stage or a token
+- [tabletopmembers()]: its people, and `tabletopfocus()`, the stage each is on
+- [tabletopstages()]: its stages, and `tabletoptokens()`, the tokens on one
+- [tabletopdistance()]: how far apart tokens are, which are near, and who sees whom
+- [tabletopdraw()]: a stage drawn with letters
+- [tabletopcreate()]: make a tabletop, a stage or a token
 
-A tabletop is given by its number. Left empty, it is the newest the object that asks runs or has a token on. A token is given by its number or its name.
+**What you get** is what a reader may see: a hidden token is `#-1 NO SUCH TOKEN` to a player. The reader is the object whose code asks. Code of a wizard asks for `%#`, or for the person in the last argument, `<reader>`, which only wizards may give.
 
-Each function answers for the object that asks: a token hidden from it is not there, and a tabletop it may not look at is `#-1 NO SUCH TABLETOP`. Without its package, `tabletops()` is empty and the others return the same.
+Without the `tabletop` package `tabletops()` and `tabletopfocus()` return nothing, and the others `#-1 NO SUCH TABLETOP`.
 
-See Also: [tabletop rules], [world functions]
+See Also: [@tabletop], [tabletop rules], [world functions]
 
-## tabletops()
+## tabletops() and tabletopfind()
 
-`tabletops([<object>])`
+`tabletops([<person>[, <reader>]])`<br>
+`tabletopfind(<within>, <name>[, <reader>])`
 
-The numbers of the tabletops on a map, or of those a character runs or has a token on, the newest first. Without an object, of every tabletop you may look at.
+`tabletops()` lists the tabletops the reader may look at, the newest first, or those of them that `<person>` belongs to.
+
+`tabletopfind()` turns what a player typed into an address. `<within>` is a stage, to find a token; a tabletop, to find a stage; or nothing, to find a tabletop. The name may be a number, or the beginning of a name when only one begins with it. On a stage, `me` is the reader's own token.
 
 ```sharp
-> think tabletops(Barrow)
+> think tabletops(Mira) [tabletopfind(5,The Old Crypt)] [tabletopfind(5/1,gho)]
 ```
 
 Output:
 ```
-5
+5 5/1 5/1/3
 ```
 
 ## tabletop()
 
-`tabletop(<tabletop>[, <field>])`
+`tabletop(<address>[, <key>[, <reader>]])`
 
-One thing about a tabletop. Without a field it is the name.
+One value. Without a key, the name. For the keys of a token see [tabletop token keys].
 
-- `id`, `name`, `map`, `level`, `reality`, `storyteller`
+A tabletop has `name`, `address`, `storytellers`, `system` (the package whose rules it uses), `rules` (the object with its house rules), `open` and `runs`, 1 when the reader is a storyteller of it.
+
+A stage has:
+
+- `name`, `address`, `tabletop`, `map`, `level`, `reality`
+- `storyteller`, and `people`, those who are on it
 - `round`: 0 while nobody takes turns
-- `turn`: the number of the token whose turn it is
+- `turn`: the token whose turn it is
 - `order`: the tokens in turn order
-- `tokens`: every token you see
-- `system`: the package whose rules it uses
-- `runs`: 1 when you run it
+- `sight`, `range`, `open`, `scene`: its settings
+- `runs`: 1 when the reader is a storyteller of it
 
 ```sharp
-> think tabletop(5,round) [tabletop(5,turn)] [tabletop(5,order)]
+> think tabletop(5/1,round) [tabletop(tabletop(5/1,turn))]
 ```
 
 Output:
 ```
-1 1 1 2 3
+1 Anna
 ```
 
-## tabletoken()
+## The keys of a token
 
-`tabletoken(<tabletop>, <token>[, <field>])`
+`tabletop(<token>[, <key>[, <reader>]])`
 
-One thing about a token.
-
-- `id`, `name`, `size`, `hidden`
-- `character`: whose it is; nothing for a foe
-- `place`: `<x>,<y>`; also `x` and `y`
-- `land`: the terrain type it stands on
+- `name`, `address`, `stage`, `hidden`, `size`, `tone`, `picture`
+- `character`: whose it is; nothing for the storyteller's
+- `yours`: 1 when the reader plays it
+- `place`: `<x>,<y>`, and `land`, the type of land there
 - `speed`: how far it goes in a turn, `moved` what it has spent, `left` what remains
-- `order`: its number in the turn order
-- `targets`: the numbers of its targets
-- `conditions`: those the storyteller gave it, with `|` between them
+- `range`: how many squares far it sees
+- `order`: its place in the turn order
+- `targets`: the addresses of its targets
+- `bars`: the names of its bars, with `|` between them
+- `bar/<name>`: how a bar stands, such as `7/12`
+- `conditions`: with `|` between them
+- `json`: all of it as a JSON object
 
 ```sharp
-> think tabletoken(5,Ghoul,place) [tabletoken(5,Ghoul,speed)]
+> think tabletop(5/1/3,place) [tabletop(5/1/3,bar/HP)]
 ```
 
 Output:
 ```
-5,2 4
+3,1 7/12
 ```
 
-## A token as JSON
+## tabletopmembers() and tabletopfocus()
 
-`tabletoken(<tabletop>, <token>)`
+`tabletopmembers(<tabletop>[, <part>[, <reader>]])`<br>
+`tabletopfocus(<person>[, <tabletop>[, <reader>]])`
 
-Without a field you get all of it as a JSON object, with the bars and conditions the game system adds. Read it with [json_query()].
+`tabletopmembers()` lists the people of a tabletop, or those who are `storyteller`, `player` or `watcher`.
+
+`tabletopfocus()` is the stage someone is on: at the tabletop they play at, or at another one. It is the tabletop alone when they are on no stage, or on one the reader may not open.
 
 ```sharp
-> think json_query(tabletoken(5,Ghoul),extract,$.bars%[0%].value)
+> think iter(tabletopmembers(5,player),name(##): [tabletopfocus(##)],,%r)
 ```
 
 Output:
 ```
-9
+Anna: 5/1
+Bob: 5/2
+```
+
+## tabletopstages() and tabletoptokens()
+
+`tabletopstages(<tabletop>[, <reader>])`<br>
+`tabletoptokens(<stage>[, <character>[, <reader>]])`
+
+The stages the reader may open, and the tokens they see on one, or those of one character.
+
+```sharp
+> think iter(tabletoptokens(5/1),tabletop(##),,|)
+```
+
+Output:
+```
+Anna|Bob|Ghoul
 ```
 
 ## tabletopdistance(), tabletopnear() and tabletopsees()
 
-`tabletopdistance(<tabletop>, <token>, <token>)`<br>
-`tabletopnear(<tabletop>, <token>, <squares>)`<br>
-`tabletopsees(<tabletop>, <token>, <token>)`
+`tabletopdistance(<token>, <token>[, <reader>])`<br>
+`tabletopnear(<token>, <squares>[, <reader>])`<br>
+`tabletopsees(<token>, <token>[, <reader>])`
 
-`tabletopdistance()` is how many squares apart two tokens are, whatever is between them. Corner steps count as the rules have them. `tabletopnear()` lists the other tokens within that many squares, the nearest first. `tabletopsees()` is 1 when the first token sees the second, past walls and shut doors.
+`tabletopdistance()` is how many squares apart two tokens of one stage are, whatever is between them. Corner steps count as the rules have them. `tabletopnear()` lists the other tokens within that many squares, the nearest first. `tabletopsees()` is 1 when the first token sees the second, past walls and shut doors.
 
 ```sharp
-> think tabletopdistance(5,Anna,Ghoul) [tabletopsees(5,Anna,Ghoul)]
-> think tabletopnear(5,Ghoul,3)
+> think tabletopdistance(5/1/1,5/1/3) [tabletopsees(5/1/1,5/1/3)]
+> think tabletopnear(5/1/3,3)
 ```
 
 Output:
 ```
-5 0
-3
+3 0
+5/1/2 5/1/1
 ```
 
 ## tabletopdraw()
 
-`tabletopdraw(<tabletop>[, <token or place>[, <radius>]])`
+`tabletopdraw(<stage>[, <token>[, <radius>[, <reader>]]])`
 
-Draws the map round a token, or round a place given as `<x>,<y>`, as you see it. The radius is 0 to 12 squares, 8 when left out. A number is a token, `|` and `--` are walls, `+` is a shut door, `'` an open one, and `S` a secret one, for the storyteller. Squares you don't see are blank.
+Draws the stage round a token, as the reader sees it. Without a token it is their own, or the first they see. The radius is 0 to 12 squares, 8 when left out. A number is a token, `|` and `--` are walls, `+` is a shut door, `'` an open one, and `S` a secret one, for the storyteller. Squares the reader doesn't see are blank.
 
 ```sharp
-> think tabletopdraw(5,4%,2,2)
+> think tabletopdraw(5/1,5/1/1,2)
 ```
 
 Output:
 ```
 .  .| .  .  3
 .  R| R  .  .
-.  .+ .  2  .
+.  1+ .  2  .
 .  .| .  .  .
 .  .| .  .  .
 
 . floor   R rubble
+```
+
+## tabletopcreate(), tabletopaddstage() and tabletopaddtoken()
+
+`tabletopcreate(<storyteller>, <name>)`<br>
+`tabletopaddstage(<tabletop>, <storyteller>, <map>, <level>[/<reality>], <name>)`<br>
+`tabletopaddtoken(<stage>, <who>, <character>, <x>, <y>[, <name>])`
+
+For wizards. Each makes what the [@tabletop] command of that name makes, and returns its address, or `#-1` and the reason there is none. A token without a character needs a name.
+
+```sharp
+> think setr(crypt,tabletopaddstage(tabletopcreate(Mira,Friday),Mira,#50,0,Crypt))
+> think tabletopaddtoken(%q<crypt>,Mira,,3,1,Ghoul)
+```
+
+Output:
+```
+6/1
+6/1/1
 ```

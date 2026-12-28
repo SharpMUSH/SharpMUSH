@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using SharpMUSH.Library;
 using SharpMUSH.Library.DiscriminatedUnions;
 using SharpMUSH.Library.Extensions;
 using SharpMUSH.Library.Models;
@@ -11,90 +12,102 @@ using SharpMUSH.Plugins.World;
 namespace SharpMUSH.Plugins.Tabletop.Game;
 
 /// <summary>
-/// Everything that can be done on a tabletop, for the commands and the browser alike: who may do it, what the ground and the rules say,
-/// and who hears of it. The changes to one tabletop go one after another.
+/// Everything that can be done on a tabletop: what the ground and the rules say of it, and who hears of it. Who may do it is for whoever
+/// asks to know: <c>@tabletop</c> is a wizard's command, and the softcode <c>+tabletop</c> checks before it uses that. The changes to one
+/// tabletop go one after another.
 /// </summary>
 public sealed partial class TabletopService(TabletopStore store, TabletopRuleBook rules, TabletopGrounds grounds, TabletopSight sight, TabletopLive live,
-	IWorldMaps maps, IPermissionService permissions, ILockService locks, IPackageRegistryService packages) : ITabletops
+	IWorldMaps maps, IPermissionService permissions, IPackageRegistryService packages) : ITabletops
 {
-	/// <summary>The lock on a map that says who else may run a tabletop there: <c>@lock/user:TABLETOP &lt;map&gt;=&lt;key&gt;</c>.</summary>
-	public const string StartLock = "TABLETOP";
-
 	/// <summary>The bundled package that turns the tabletop on, and whose slots other packages bring their rules to.</summary>
 	public const string PackageId = "tabletop";
 
-	/// <summary>The most tokens one tabletop holds.</summary>
+	/// <summary>The most tokens one stage holds.</summary>
 	public const int MostTokens = 200;
+
+	/// <summary>The most stages one tabletop has.</summary>
+	public const int MostStages = 100;
 
 	/// <summary>The most characters a name has.</summary>
 	public const int MostName = 60;
 
-	private const string NotYours = "Only the storyteller can do that.";
 	private const string Gone = "That tabletop is over.";
+	private const string NoStage = "There is no such stage any more.";
+	private const string NoToken = "There is no such token on this stage.";
 
 	/// <summary>Whether the game has the tabletop: its package is installed. The games in it are kept while it is not.</summary>
 	public async ValueTask<bool> IsOnAsync() => await packages.GetInstalledPackageAsync(PackageId) is InstalledPackageRecord;
 
 	public TabletopGame? Get(string id) => store.Get(id);
 
-	public IReadOnlyList<TabletopGame> List(DBRef? map = null) => [.. store.All().Where(game => map is null || game.Map == map.ToString())];
+	public IReadOnlyList<TabletopGame> List() => [.. store.All()];
+
+	/// <summary>The tabletop a stage belongs to, as it is now.</summary>
+	private TabletopGame Of(TabletopStage stage) => store.Get(stage.Tabletop) ?? new TabletopGame(stage.Tabletop, "");
 
 	/// <summary>What the rules say of every token of a tabletop may have changed: they are asked again.</summary>
 	public async ValueTask RefreshAsync(TabletopGame game, CancellationToken cancellationToken = default)
 	{
 		rules.Forget(game.Id);
-		await live.ChangedAsync(game.Id);
+		foreach (var stage in game.Stages) await live.ChangedAsync(stage.Address);
 	}
 
 	/// <summary>What the rules say of a character may have changed: they are asked again about each of its tokens.</summary>
 	public async ValueTask RefreshAsync(DBRef character, CancellationToken cancellationToken = default)
 	{
 		var who = character.ToString();
-		foreach (var game in store.All().Where(game => game.Tokens.Any(token => token.Character == who)).ToList())
+		foreach (var stage in store.All().SelectMany(game => game.Stages).Where(stage => stage.Tokens.Any(token => token.Character == who)).ToList())
 		{
-			foreach (var token in game.Tokens.Where(token => token.Character == who)) rules.Forget(game.Id, token.Id);
-			await live.ChangedAsync(game.Id);
+			foreach (var token in stage.Tokens.Where(token => token.Character == who)) rules.Forget(stage.Tabletop, token.Id);
+			await live.ChangedAsync(stage.Address);
 		}
 	}
 
-	/// <summary>Whether <paramref name="actor"/> runs the tabletop: its storyteller, whoever controls them, and whoever controls the map.</summary>
-	public async ValueTask<bool> RunsAsync(AnySharpObject actor, TabletopGame game) =>
-		actor.Object().DBRef.ToString() == game.Storyteller
-		|| (await rules.ObjectAsync(game.Storyteller) is { } storyteller && await permissions.Controls(actor, storyteller))
-		|| (await rules.ObjectAsync(game.Map) is { } map && await permissions.Controls(actor, map));
+	/// <summary>
+	/// Whether <paramref name="actor"/> runs the tabletop: a storyteller of it, and whoever controls one. One whose storytellers are all
+	/// gone is a wizard's to run.
+	/// </summary>
+	public async ValueTask<bool> RunsAsync(AnySharpObject actor, TabletopGame game)
+	{
+		var who = actor.Object().DBRef.ToString();
+		var storytellers = game.Storytellers.ToList();
+		if (storytellers.Contains(who)) return true;
+		foreach (var each in storytellers)
+		{
+			if (await rules.ObjectAsync(each) is { } storyteller && await permissions.Controls(actor, storyteller)) return true;
+		}
+		return storytellers.Count == 0 && (actor.IsGod() || await actor.IsWizard());
+	}
 
-	/// <summary>Whether a token is <paramref name="actor"/>'s to move: their character's, or that of one they control. A hidden token is the storyteller's alone.</summary>
+	/// <summary><inheritdoc cref="RunsAsync(AnySharpObject, TabletopGame)"/></summary>
+	public ValueTask<bool> RunsAsync(AnySharpObject actor, TabletopStage stage) => RunsAsync(actor, Of(stage));
+
+	/// <summary>Whether a token is <paramref name="actor"/>'s to move: their character's, or that of one they control. A hidden token is the storytellers' alone.</summary>
 	public async ValueTask<bool> PlaysAsync(AnySharpObject actor, TabletopToken token) =>
 		!token.Hidden && token.Character is { } character && (character == actor.Object().DBRef.ToString()
 			|| (await rules.ObjectAsync(character) is { } played && await permissions.Controls(actor, played)));
 
-	/// <summary>Whether <paramref name="actor"/> may start a tabletop on a map: they control it, or pass its <see cref="StartLock"/>.</summary>
-	public async ValueTask<bool> MayStartAsync(AnySharpObject actor, AnySharpObject map) =>
-		await permissions.Controls(actor, map)
-		|| (await locks.LookupAsync(map, StartLock) is ResolvedLock && await locks.EvaluateType(StartLock, map, actor));
+	/// <summary>Whether <paramref name="actor"/> may look at the tabletop: they belong to it or run it, or it is open to everyone.</summary>
+	public async ValueTask<bool> MayLookAsync(AnySharpObject actor, TabletopGame game) =>
+		game.Open || game.Part(actor.Object().DBRef.ToString()) is not null || await RunsAsync(actor, game);
 
-	/// <summary>Starts a tabletop on a level of a stored map, run by <paramref name="actor"/>.</summary>
-	public async ValueTask<Result<TabletopGame>> StartAsync(AnySharpObject actor, AnySharpObject map, int level, string? reality, string name)
+	/// <summary>
+	/// Whether <paramref name="actor"/> may look at a stage, and so go to it: they run it, or may look at the tabletop and are on the stage,
+	/// were brought to it, or have a token there that they see, or it is open.
+	/// </summary>
+	public async ValueTask<bool> MayLookAsync(AnySharpObject actor, TabletopStage stage)
 	{
-		if (!await MayStartAsync(actor, map)) return new Error<string>("You can't run a tabletop on that map. Its builder lets you with @lock/user:TABLETOP.");
-		if (maps.Map(map.Object().DBRef) is not { } record || record.Space == Library.API.MapSpaces.Graph)
-			return new Error<string>("A tabletop needs a map painted on a grid, and that one isn't.");
-		if (!record.Levels.Contains(level) && record.Realities?.Any(own => own.Layer == reality && own.Levels.Contains(level)) != true)
-			return new Error<string>($"Nothing is painted on level {level} of that map.");
-		var game = new TabletopGame(store.NewId(), map.Object().DBRef.ToString(), level, Name(name) ?? map.Object().Name, actor.Object().DBRef.ToString()) { Reality = reality };
-		await store.PutAsync(game);
-		return game;
+		var game = Of(stage);
+		if (await RunsAsync(actor, game)) return true;
+		var who = actor.Object().DBRef.ToString();
+		if (!game.Open && game.Part(who) is null) return false;
+		if (stage.Open || stage.Called.Contains(who) || game.Places.GetValueOrDefault(who) == stage.Id) return true;
+		foreach (var token in stage.Tokens)
+		{
+			if (await PlaysAsync(actor, token)) return true;
+		}
+		return false;
 	}
-
-	/// <summary>Ends a tabletop: it and its tokens are gone.</summary>
-	public async ValueTask<Result<TabletopGame>> EndAsync(AnySharpObject actor, string id) => await ChangeAsync(actor, id, async change =>
-	{
-		if (!change.Runs) return change.Refuse(NotYours);
-		await store.RemoveAsync(change.Game.Id);
-		change.Over = true;
-		await change.TellAsync($"{change.Game.Name} is over.");
-		return change.Game;
-	});
 
 	/// <summary>
 	/// What a token's name can't hold. A button types the names of its token and targets into a command as the player who presses it,
@@ -102,21 +115,36 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 	/// </summary>
 	private const string NotInTokenNames = @"[]{}()%\;$,=/";
 
-	private static readonly string BadTokenName = $"A token's name can't hold any of {string.Join(' ', NotInTokenNames.ToCharArray())}.";
+	private static readonly string BadTokenName = $"A name can't hold any of {string.Join(' ', NotInTokenNames.ToCharArray())}.";
 
 	/// <summary>A token's name as a button types it.</summary>
 	public static string Typed(string name) => string.Concat(name.Where(letter => !NotInTokenNames.Contains(letter) && !char.IsControl(letter)));
 
 	private static string? Name(string? text) => text?.Trim() is { Length: > 0 } name ? name.Length <= MostName ? name : name[..MostName] : null;
 
-	/// <summary>A change to a tabletop as it is being made.</summary>
-	private sealed class Change(TabletopService service, AnySharpObject actor, TabletopGame game, bool runs)
+	/// <summary>Why something can't be called <paramref name="name"/>; null when it can. A number names a token or a stage by its number, and <c>me</c> names one's own token.</summary>
+	private static string? Unusable(string name) =>
+		Typed(name) != name ? BadTokenName
+		: name.All(char.IsAsciiDigit) ? "A name can't be a number: that is how the number of a token or a stage is written."
+		: name.Equals("me", StringComparison.OrdinalIgnoreCase) ? "Nothing can be called me: that is how everyone writes their own token."
+		: null;
+
+	/// <summary>A change to a tabletop, or to one of its stages, as it is being made.</summary>
+	private sealed class Change(TabletopService service, AnySharpObject actor, TabletopGame game, string? stage, bool runs)
 	{
-		private readonly List<(DBRef Who, string Text, bool Drawn)> _lines = [];
+		private readonly List<Line> _lines = [];
 
 		public AnySharpObject Actor => actor;
+		public string Doer { get; } = actor.Object().DBRef.ToString();
 		public bool Runs => runs;
 		public TabletopGame Game { get; set; } = game;
+
+		/// <summary>The stage it is about.</summary>
+		public TabletopStage Stage
+		{
+			get => Game.Stage(stage)!;
+			set => Game = Game.With(value);
+		}
 
 		/// <summary>The tabletop is gone with this change, and is not stored again.</summary>
 		public bool Over { get; set; }
@@ -124,43 +152,73 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		/// <summary>What happened, for the rules to hear once it has.</summary>
 		public List<TabletopAct> Happened { get; } = [];
 
-		/// <summary>Only the storyteller can see that anything changed.</summary>
+		/// <summary>Who plays at this tabletop from now on.</summary>
+		public List<string> Playing { get; } = [];
+
+		/// <summary>Who plays at it from now on, unless they play at another.</summary>
+		public List<string> Joining { get; } = [];
+
+		/// <summary>Who no longer plays at it.</summary>
+		public List<string> Leaving { get; } = [];
+
+		/// <summary>Who is on which stage now, for their browsers to show it.</summary>
+		public List<(string Who, string Stage)> Shown { get; } = [];
+
+		/// <summary>Only the storytellers can see that anything changed.</summary>
 		public bool Secret { get; set; }
 
-		public IReadOnlyList<(DBRef Who, string Text, bool Drawn)> Lines => _lines;
+		public IReadOnlyList<Line> Lines => _lines;
 
 		public Error<string> Refuse(string why) => new(why);
 
 		/// <summary>The act the rules are asked about, and told of afterwards.</summary>
-		public TabletopAct Act(string verb, TabletopToken? token, params string[] details) => new(verb, Game, token, actor, details);
+		public TabletopAct Act(string verb, TabletopToken? token, params (string Name, string Value)[] details) =>
+			new(verb, Game, Game.Stage(stage), token, actor, [.. details.Select(detail => new TabletopDetail(detail.Name, detail.Value))]);
 
-		/// <summary>Why the rules don't let it happen; null when they do. Nobody asks when the storyteller does it.</summary>
-		public async ValueTask<string?> RefusedAsync(TabletopAct act) => runs ? null : await service.RefusedAsync(act);
+		/// <summary>Writes a line to one person.</summary>
+		public void Tell(string who, string text, TabletopStage? about = null)
+		{
+			if (DBRef.TryParse(who, out var dbref)) _lines.Add(new Line(dbref!.Value, about?.Address, about is null ? null : TabletopNotice.Source(about), text, false));
+		}
 
-		/// <summary>Writes a line to everyone in the game and to whoever does it; about a token, only to those who see it.</summary>
+		/// <summary>Writes a line to everyone on the stage and to whoever does it; about a token, only to those who see it.</summary>
 		/// <param name="text">The line.</param>
 		/// <param name="token">The token it is about.</param>
-		/// <param name="drawn">Whether the browser shows the same, so whoever looks at the tabletop there needs no line.</param>
-		public async ValueTask TellAsync(string text, TabletopToken? token = null, bool drawn = false)
+		/// <param name="drawn">Whether the browser shows the same, so whoever looks at the stage there needs no line.</param>
+		/// <param name="also">Someone who hears of it wherever they are.</param>
+		/// <param name="at">The stage, when it is another than the one the change is about.</param>
+		public async ValueTask TellAsync(string text, TabletopToken? token = null, bool drawn = false, string? also = null, TabletopStage? at = null)
 		{
-			var doer = actor.Object().DBRef.ToString();
-			foreach (var objid in Game.Tokens.Select(each => each.Character).Append(Game.Storyteller).Append(doer).OfType<string>().Distinct())
+			var on = at ?? Stage;
+			foreach (var objid in service.On(Game, on).Append(Doer).Append(also).OfType<string>().Distinct())
 			{
 				if (!DBRef.TryParse(objid, out var who)) continue;
 				// Whoever does it is answered by what they did it with.
-				if (drawn && objid == doer) continue;
-				if (token is not null && objid != Game.Storyteller && !(runs && objid == doer) && !(await service.Sees(Game, who!.Value, token))) continue;
-				_lines.Add((who!.Value, text, drawn));
+				if (drawn && objid == Doer) continue;
+				if (token is not null && !(runs && objid == Doer) && !(await service.Sees(Game, on, objid, token))) continue;
+				_lines.Add(new Line(who!.Value, on.Address, TabletopNotice.Source(on), text, drawn));
 			}
 		}
 	}
 
-	private ValueTask<string?> RefusedAsync(TabletopAct act) => rules.RefusalAsync(act);
+	/// <summary>A line someone is told.</summary>
+	/// <param name="Who">Who reads it.</param>
+	/// <param name="Stage">The address of the stage it is about; null for the tabletop.</param>
+	/// <param name="Source">What the line begins with; null for the tabletop's own.</param>
+	/// <param name="Text">What it says.</param>
+	/// <param name="Drawn">Whether a browser that shows the stage shows the same.</param>
+	private sealed record Line(DBRef Who, string? Stage, string? Source, string Text, bool Drawn);
 
-	private async ValueTask<bool> Sees(TabletopGame game, DBRef who, TabletopToken token) => (await sight.SeenAsync(game, who, false)).Tokens.Contains(token.Id);
+	/// <summary>Those who are on a stage, and play at its tabletop at the moment.</summary>
+	public IEnumerable<string> On(TabletopGame game, TabletopStage stage) =>
+		game.Places.Where(place => place.Value == stage.Id && store.Playing(place.Key) == game.Id).Select(place => place.Key);
+
+	private async ValueTask<bool> Sees(TabletopGame game, TabletopStage stage, string who, TabletopToken token) =>
+		game.Part(who) == TabletopPart.Storyteller
+		|| (await rules.ObjectAsync(who) is { } reader && (await sight.SeenAsync(stage, reader.Object().DBRef, await RunsAsync(reader, game))).Tokens.Contains(token.Id));
 
 	/// <summary>Makes one change, stores it, and tells everyone.</summary>
-	private async ValueTask<Result<TabletopGame>> ChangeAsync(AnySharpObject actor, string id, Func<Change, ValueTask<Result<TabletopGame>>> make)
+	private async ValueTask<Result<TabletopGame>> ChangeAsync(AnySharpObject actor, string id, string? stage, Func<Change, ValueTask<Error<string>?>> make)
 	{
 		if (store.Get(id) is not { } known) return new Error<string>(Gone);
 		// "01" names tabletop 1 as well, and its changes wait for the same ones.
@@ -171,39 +229,95 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		using (await store.HoldAsync(id))
 		{
 			if (store.Get(id) is not { } game) return new Error<string>(Gone);
+			if (stage is not null && game.Stage(stage) is null) return new Error<string>(NoStage);
 			before = game;
-			change = new Change(this, actor, game, await RunsAsync(actor, game));
+			change = new Change(this, actor, game, stage, await RunsAsync(actor, game));
+			if (await make(change) is { } error) return error;
+			if (change.Over) rules.Drop(id);
+			else if (change.Game != before)
+			{
+				await store.PutAsync(change.Game);
+				// Rules asked about a new token while it was put down found none: token() reads what is stored.
+				foreach (var each in change.Game.Stages)
+				{
+					foreach (var token in each.Tokens.Where(token => before.Stage(each.Id)?.Token(token.Id) is null)) rules.Forget(id, token.Id);
+				}
+			}
+			foreach (var who in change.Playing) await store.PlayAsync(who, id);
+			foreach (var who in change.Joining.Where(who => store.Playing(who) is null)) await store.PlayAsync(who, id);
+			foreach (var who in change.Leaving.Where(who => store.Playing(who) == id)) await store.PlayAsync(who, null);
+		}
+
+		await ShowAsync(before, change);
+		foreach (var line in change.Lines) await live.TellAsync(line.Stage ?? id, line.Who, line.Source, line.Text, line.Drawn);
+		foreach (var act in change.Happened)
+		{
+			var there = change.Game.Stage(act.Stage?.Id) ?? act.Stage;
+			await rules.HappenedAsync(act with { Game = change.Game, Stage = there, Token = there?.Token(act.Token?.Id) ?? act.Token });
+		}
+		return change.Game;
+	}
+
+	/// <summary>Tells the browsers which stages changed, and whether the tabletop itself did.</summary>
+	private async ValueTask ShowAsync(TabletopGame before, Change change)
+	{
+		var after = change.Over ? change.Game with { Stages = [] } : change.Game;
+		var only = change.Secret
+			? after.Storytellers.Append(change.Doer).Select(who => DBRef.TryParse(who, out var dbref) ? dbref : null).OfType<DBRef>().ToHashSet()
+			: null;
+		foreach (var stage in after.Stages.Where(stage => before.Stage(stage.Id) != stage).Concat(before.Stages.Where(stage => after.Stage(stage.Id) is null)))
+			await live.ChangedAsync(stage.Address, only);
+		if (change.Over || before with { Stages = after.Stages } != after || !before.Stages.Select(Outline).SequenceEqual(after.Stages.Select(Outline))) await live.ChangedAsync(after.Id, only);
+		foreach (var (who, stage) in change.Shown)
+		{
+			if (after.Stage(stage) is { } there && DBRef.TryParse(who, out var dbref)) await live.CalledAsync(dbref!.Value, there);
+		}
+
+		// What the list of stages shows of one, and what lets someone open it.
+		static string Outline(TabletopStage stage) => string.Join('\n', [stage.Id, stage.Name, stage.Storyteller, stage.Open.ToString(), .. stage.Called.Order(),
+			.. stage.Tokens.Where(token => token.Character is not null && !token.Hidden).Select(token => token.Character!)]);
+	}
+
+	/// <summary>Makes one change to the tabletop itself.</summary>
+	private ValueTask<Result<TabletopGame>> OnGameAsync(AnySharpObject actor, string id, Func<Change, ValueTask<Result<TabletopGame>>> make) =>
+		ChangeAsync(actor, id, null, async change =>
+		{
 			switch (await make(change))
 			{
 				case Error<string> error: return error;
 				case TabletopGame after: change.Game = after; break;
 			}
-			if (change.Over) rules.Drop(id);
-			else if (change.Game != before)
+			return null;
+		});
+
+	/// <summary>Makes one change to a stage, and answers with the stage as it is then.</summary>
+	private async ValueTask<Result<TabletopStage>> OnStageAsync(AnySharpObject actor, TabletopStage at, Func<Change, ValueTask<Result<TabletopStage>>> make) =>
+		await ChangeAsync(actor, at.Tabletop, at.Id, async change =>
+		{
+			switch (await make(change))
 			{
-				await store.PutAsync(change.Game);
-				// Rules asked about a new token while it was put down found none: tabletoken() reads what is stored.
-				foreach (var token in change.Game.Tokens.Where(token => before.Token(token.Id) is null)) rules.Forget(id, token.Id);
+				case Error<string> error: return error;
+				case TabletopStage after: change.Stage = after; break;
 			}
-		}
+			return null;
+		}) switch
+		{
+			Error<string> error => error,
+			TabletopGame game when game.Stage(at.Id) is { } after => after,
+			_ => new Error<string>(NoStage),
+		};
 
-		await live.ChangedAsync(id, change.Secret && DBRef.TryParse(change.Game.Storyteller, out var only) ? new HashSet<DBRef> { only!.Value } : null);
-		foreach (var (who, text, drawn) in change.Lines) await live.TellAsync(id, who, text, drawn);
-		foreach (var act in change.Happened) await rules.HappenedAsync(act with { Game = change.Game, Token = change.Game.Token(act.Token?.Id) ?? act.Token });
-		return change.Game;
-	}
-
-	/// <summary>
-	/// Makes one change with a token. A player uses their own, and while tokens take turns, only on its turn, unless
-	/// <paramref name="anytime"/>.
-	/// </summary>
-	private ValueTask<Result<TabletopGame>> WithTokenAsync(AnySharpObject actor, string id, string token, bool anytime,
-		Func<Change, TabletopToken, ValueTask<Result<TabletopGame>>> make) => ChangeAsync(actor, id, async change =>
+	/// <summary>Makes one change with a token.</summary>
+	/// <param name="actor">Who does it.</param>
+	/// <param name="at">The stage.</param>
+	/// <param name="token">The token's id.</param>
+	/// <param name="onTurn">Whether it has to be the token's turn while tokens take turns.</param>
+	/// <param name="make">Makes the change.</param>
+	private ValueTask<Result<TabletopStage>> WithTokenAsync(AnySharpObject actor, TabletopStage at, string token, bool onTurn,
+		Func<Change, TabletopToken, ValueTask<Result<TabletopStage>>> make) => OnStageAsync(actor, at, async change =>
 	{
-		if (change.Game.Token(token) is not { } found || (!change.Runs && !await PlaysAsync(actor, found) && !await Sees(change.Game, actor.Object().DBRef, found)))
-			return change.Refuse("There is no such token on this tabletop.");
-		if (!change.Runs && !await PlaysAsync(actor, found)) return change.Refuse($"{found.Name} isn't yours.");
-		if (!change.Runs && !anytime && change.Game.InTurns && change.Game.Turn != found.Id) return change.Refuse($"It isn't {found.Name}'s turn.");
+		if (change.Stage.Token(token) is not { } found) return change.Refuse(NoToken);
+		if (onTurn && change.Stage.InTurns && change.Stage.Turn != found.Id) return change.Refuse($"It isn't {found.Name}'s turn.");
 		change.Secret = found.Hidden;
 		return await make(change, found);
 	});

@@ -11,11 +11,13 @@ Two version numbers matter:
 
 ### Added
 
-- A tabletop on the World map. A storyteller starts one on a painted map and puts tokens on it for characters and foes. Players
-  move theirs by dragging, with the arrow keys or with `@token/move`, round walls and through doors, on their turn when there
-  are turns, and see what their characters can see. Install the bundled Tabletop package to have it. It has no rules of its own:
-  a game system's package, attributes on the map or a C# plugin bring speed, turn order, hit points, checks and buttons. See
-  `help @tabletop`, `help @token` and `help tabletop rules`.
+- A tabletop on the World map. A tabletop is a group that plays together, and its stages are maps set up for play. Each
+  storyteller calls their players to a stage, so two groups can play on different maps at once, and a stage can be copied for a
+  session. Players move their tokens by dragging, with the arrow keys or with `+tabletop/move`, round walls and through doors, on
+  their turn when there are turns, and see what their characters can see. Install the bundled Tabletop package to have it. It has no
+  rules of its own: a game system's package, attributes on the map, the tabletop's house rules or a C# plugin bring speed, turn
+  order, hit points, checks and buttons. Softcode runs it with `@tabletop` and reads it with functions such as `tabletop()`. See
+  `+help tabletop`, `help @tabletop` and `help tabletop rules`.
 - C# plugins: a plugin can draw on the flat World map, hear live messages there and ask its own addresses, through the slot
   `engine/map-overlay`. Plugin contract 4.4.0. See `docs/guides/writing-a-plugin.md`.
 - Packages: a plugin's slot can take softcode, with `accepts: attribute`, and the plugin runs it with `ISoftcodeSlots`. Package

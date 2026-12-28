@@ -3,13 +3,77 @@ using System.Text.Json.Serialization;
 
 namespace SharpMUSH.Plugins.Tabletop;
 
-/// <summary>A game played with tokens on one level of a stored map.</summary>
-/// <param name="Id">Its number, as commands and functions take it.</param>
+/// <summary>What someone is on a tabletop.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TabletopPart>))]
+public enum TabletopPart
+{
+	/// <summary>Runs its stages.</summary>
+	Storyteller,
+
+	/// <summary>Plays a character.</summary>
+	Player,
+
+	/// <summary>Looks on.</summary>
+	Watcher,
+}
+
+/// <summary>Someone who belongs to a tabletop.</summary>
+/// <param name="Character">Their objid.</param>
+/// <param name="Part">What they are there.</param>
+public sealed record TabletopSeat(string Character, TabletopPart Part);
+
+/// <summary>A group that plays together. What they play on are its <see cref="Stages"/>.</summary>
+/// <param name="Id">Its number, as commands and functions take it: <c>5</c>.</param>
+/// <param name="Name">What its people know it by.</param>
+public sealed record TabletopGame(string Id, string Name)
+{
+	/// <summary>Its people, in the order they came.</summary>
+	public ImmutableArray<TabletopSeat> Seats { get; init; } = [];
+
+	/// <summary>The package whose rules it is played with, of those that fill <c>tabletop/system</c>; null for the first of them.</summary>
+	public string? System { get; init; }
+
+	/// <summary>The objid of the object whose attributes hold its house rules; null for none.</summary>
+	public string? Rules { get; init; }
+
+	/// <summary>Whether anyone may look at it, and not only its people.</summary>
+	public bool Open { get; init; }
+
+	/// <summary>The stage each person is on: its number by their objid.</summary>
+	public ImmutableDictionary<string, string> Places { get; init; } = ImmutableDictionary<string, string>.Empty;
+
+	/// <summary>The number the last stage was given.</summary>
+	public int Staged { get; init; }
+
+	/// <summary>The number the last token was given, on whichever stage.</summary>
+	public int Numbered { get; init; }
+
+	/// <summary>The maps it has set up for play, in the order they were made.</summary>
+	[JsonIgnore]
+	public ImmutableArray<TabletopStage> Stages { get; init; } = [];
+
+	/// <summary>The stage with that number; null when there is none.</summary>
+	public TabletopStage? Stage(string? id) => id is null ? null : Stages.FirstOrDefault(stage => stage.Id == id);
+
+	/// <summary>What someone is here; null when they don't belong to it.</summary>
+	public TabletopPart? Part(string character) => Seats.FirstOrDefault(seat => seat.Character == character)?.Part;
+
+	/// <summary>The objids of those who run it.</summary>
+	[JsonIgnore]
+	public IEnumerable<string> Storytellers => Seats.Where(seat => seat.Part == TabletopPart.Storyteller).Select(seat => seat.Character);
+
+	/// <summary>The same tabletop with <paramref name="stage"/> in place of the one with its number.</summary>
+	public TabletopGame With(TabletopStage stage) => this with { Stages = [.. Stages.Select(each => each.Id == stage.Id ? stage : each)] };
+}
+
+/// <summary>One level of a stored map, set up for play. The same map can be used by several stages.</summary>
+/// <param name="Tabletop">The number of the tabletop it belongs to.</param>
+/// <param name="Id">Its number there.</param>
+/// <param name="Name">Its short name, which no other stage of the tabletop has.</param>
 /// <param name="Map">The map's objid.</param>
 /// <param name="Level">The level of the map the tokens stand on.</param>
-/// <param name="Name">What its players know it by.</param>
-/// <param name="Storyteller">The objid of the character who runs it.</param>
-public sealed record TabletopGame(string Id, string Map, int Level, string Name, string Storyteller)
+/// <param name="Storyteller">The objid of the storyteller who runs it.</param>
+public sealed record TabletopStage(string Tabletop, string Id, string Name, string Map, int Level, string Storyteller)
 {
 	/// <summary>The reality whose land it is played on; null for the ordinary land.</summary>
 	public string? Reality { get; init; }
@@ -20,17 +84,20 @@ public sealed record TabletopGame(string Id, string Map, int Level, string Name,
 	/// <summary>The id of the token whose turn it is; null while nobody takes turns.</summary>
 	public string? Turn { get; init; }
 
-	/// <summary>The package whose rules it is played with, of those that fill <c>tabletop/system</c>; null for the first of them.</summary>
-	public string? System { get; init; }
-
 	/// <summary>Whether players see only what a player's token sees.</summary>
 	public bool Sight { get; init; } = true;
 
 	/// <summary>How many squares far a token sees when the rules don't say.</summary>
 	public int Range { get; init; } = 20;
 
-	/// <summary>Whether anyone may look at it, and not only those with a part in it.</summary>
+	/// <summary>Whether everyone at the tabletop may go to it, and not only those who were brought there or have a token on it.</summary>
 	public bool Open { get; init; }
+
+	/// <summary>The number of the scene that is played on it; null for none.</summary>
+	public string? Scene { get; init; }
+
+	/// <summary>The objids of those who were brought to it, and may come back.</summary>
+	public ImmutableHashSet<string> Called { get; init; } = [];
 
 	/// <summary>The tokens, in the order they were added.</summary>
 	public ImmutableArray<TabletopToken> Tokens { get; init; } = [];
@@ -38,8 +105,9 @@ public sealed record TabletopGame(string Id, string Map, int Level, string Name,
 	/// <summary>The doors that are not as the map has them, and those the map knows nothing of.</summary>
 	public ImmutableArray<TabletopDoor> Doors { get; init; } = [];
 
-	/// <summary>The number the last token was given.</summary>
-	public int Numbered { get; init; }
+	/// <summary>Its full address, in numbers: <c>5/2</c>.</summary>
+	[JsonIgnore]
+	public string Address => $"{Tabletop}/{Id}";
 
 	/// <summary>Whether tokens take turns.</summary>
 	[JsonIgnore]
@@ -48,16 +116,19 @@ public sealed record TabletopGame(string Id, string Map, int Level, string Name,
 	/// <summary>The token with that id; null when there is none.</summary>
 	public TabletopToken? Token(string? id) => id is null ? null : Tokens.FirstOrDefault(token => token.Id == id);
 
+	/// <summary>The full address of a token on it: <c>5/2/7</c>.</summary>
+	public string AddressOf(TabletopToken token) => $"{Address}/{token.Id}";
+
 	/// <summary>The tokens that have a place in the turn order, the first to move first.</summary>
 	public IEnumerable<TabletopToken> Order() =>
 		Tokens.Where(token => token.Order is not null).OrderByDescending(token => token.Order).ThenBy(token => int.Parse(token.Id));
 
-	/// <summary>The same game with <paramref name="token"/> in place of the one with its id.</summary>
-	public TabletopGame With(TabletopToken token) => this with { Tokens = [.. Tokens.Select(each => each.Id == token.Id ? token : each)] };
+	/// <summary>The same stage with <paramref name="token"/> in place of the one with its id.</summary>
+	public TabletopStage With(TabletopToken token) => this with { Tokens = [.. Tokens.Select(each => each.Id == token.Id ? token : each)] };
 }
 
 /// <summary>A token: a character, a foe or a thing on the map.</summary>
-/// <param name="Id">Its number on this tabletop.</param>
+/// <param name="Id">Its number, which no other token of the tabletop has and which it keeps on another stage.</param>
 /// <param name="Name">What it is called.</param>
 /// <param name="X">The column of its place; for one of several squares, the one furthest west and south.</param>
 /// <param name="Y">The row of its place.</param>
@@ -130,7 +201,7 @@ public enum TabletopDoorState
 	/// <summary>Open: nothing is in the way there.</summary>
 	Open,
 
-	/// <summary>Shut, and only the storyteller or someone who passes the map's lock there opens it.</summary>
+	/// <summary>Shut, and only the storyteller opens it, or a character who passes the map's lock there.</summary>
 	Locked,
 
 	/// <summary>Shut, and players see a wall. Only the storyteller opens it.</summary>

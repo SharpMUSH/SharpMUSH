@@ -488,22 +488,22 @@ slots:
     kind: list
     accepts: attribute
     since: 1.0.0
-    description: "May refuse a claim. %0 the map, %1 the place. Returns the reason, or nothing."
+    description: "May refuse a claim of %<place> on %<map>. Returns the reason, or nothing."
 ```
 
 Then ask it with `ISoftcodeSlots` from the server's services (plugin contract 4.4.0):
 
 ```csharp
-await foreach (var answer in slots.RunAsync("my-claims/check", player, [map, place]))
+await foreach (var answer in slots.RunAsync("my-claims/check", player, [new("map", map), new("place", place)]))
 {
 	if (answer.Answer is string { Length: > 0 } reason) return reason;
 }
 ```
 
 `RunAsync` evaluates the attribute of each package that fills the slot, in the order the administrator gave them, with the
-player as `%#`. `RunAttributeAsync` asks one attribute of an object, such as the map. `QueueAsync` and `QueueAttributeAsync`
-run them as commands, for softcode that only hears what happened. An answer that begins with `#-` comes back as an
-`Error<string>`, so decide what your plugin does when a rule is broken.
+player as `%#`. Softcode reads each value by its name, `%<map>`. `RunAttributeAsync` asks one attribute of an object, such as
+the map. `QueueAsync` and `QueueAttributeAsync` run them as commands, for softcode that only hears what happened. An answer
+that begins with `#-` comes back as an `Error<string>`, so decide what your plugin does when a rule is broken.
 
 ### Rules for the tabletop
 
@@ -514,12 +514,20 @@ way. A plugin references `SharpMUSH.Plugins.Tabletop.Abstractions`, names `table
 ```csharp
 public sealed class HeavyArmour : ITabletopRules
 {
-	public ValueTask<string?> AnswerAsync(string question, TabletopGame game, TabletopToken? token, string? detail, CancellationToken cancellationToken) =>
+	public ValueTask<string?> AnswerAsync(string question, TabletopGame game, TabletopStage stage, TabletopToken? token, string? detail, CancellationToken cancellationToken) =>
 		ValueTask.FromResult(question == TabletopQuestions.Speed && token?.Name == "Knight" ? "4" : null);
 }
 ```
 
-`ITabletops` reads the tabletops and their tokens.
+`ITabletops` reads the tabletops, their stages and their tokens.
+
+### A command for wizards, and one for players
+
+`@tabletop` and `+tabletop` are a pattern to follow. The plugin's `@command` does exactly what it is told: it names who does it and
+the full address of what it is about, and only wizards may use it. The package beside the plugin has the `+command` that people
+type. That is softcode: it works out who and what is meant, checks who may, and runs the `@command`, so a game changes its rules
+without touching the plugin. The portal's buttons run the `+command` too, through `api/commands`, and the plugin's web addresses only
+read. `@scene` and `+scene` are made the same way.
 
 ### Experimental parts of the contract
 

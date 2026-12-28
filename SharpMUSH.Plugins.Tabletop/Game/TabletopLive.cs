@@ -10,15 +10,19 @@ using SharpMUSH.Messaging.Messages;
 namespace SharpMUSH.Plugins.Tabletop.Game;
 
 /// <summary>
-/// Tells people what happens on a tabletop as it happens. A browser that shows it hears only that it changed, and asks for what its
-/// reader may see; everyone else in the game reads a line.
+/// Tells people what happens on a tabletop as it happens. A browser that shows a stage hears only that it changed, and asks for what its
+/// reader may see; everyone else in the game reads a line. What a browser shows is named by its address: a stage, <c>5/2</c>, or a
+/// tabletop with its people and the list of its stages, <c>5</c>.
 /// </summary>
 public sealed class TabletopLive(IConnectionService connections, IMessageBus bus, INotifyService notify, TimeProvider clock, ILogger<TabletopLive> logger)
 {
-	/// <summary>The browser package that says a tabletop changed: <c>{"id": "3"}</c>.</summary>
+	/// <summary>The browser package that says a tabletop, or a stage of one, changed: <c>{"id": "5/2"}</c>.</summary>
 	public const string ChangedPackage = "tabletop.changed";
 
-	/// <summary>The browser package of a ping: <c>{"id": "3", "x": 4, "y": 7, "name": "Mira", "tone": "ok"}</c>.</summary>
+	/// <summary>The browser package that says its reader was brought to a stage: <c>{"id": "5/2", "map": "#50:1", "level": 0}</c>.</summary>
+	public const string CalledPackage = "tabletop.called";
+
+	/// <summary>The browser package of a ping: <c>{"id": "5/2", "x": 4, "y": 7, "name": "Mira", "tone": "ok"}</c>.</summary>
 	public const string PingPackage = "tabletop.ping";
 
 	/// <summary>How long after a browser last asked for a tabletop its reader counts as looking at it.</summary>
@@ -50,12 +54,19 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 
 	private async Task SendAsync(string game, string package, object data, IReadOnlySet<DBRef>? only)
 	{
-		var watching = Watching(game).Where(who => only?.Contains(who) ?? true).ToList();
-		if (watching.Count == 0) return;
+		await SendAsync(Watching(game).Where(who => only?.Contains(who) ?? true).ToList(), package, data);
+	}
+
+	/// <summary>Tells the browsers of <paramref name="who"/> that they are on another stage, whatever they show.</summary>
+	public Task CalledAsync(DBRef who, TabletopStage stage) => SendAsync([who], CalledPackage, new { id = stage.Address, map = stage.Map, level = stage.Level });
+
+	private async Task SendAsync(IReadOnlyCollection<DBRef> people, string package, object data)
+	{
+		if (people.Count == 0) return;
 		var frame = WebSocketOobEnvelope.Build(package, JsonSerializer.Serialize(data));
 		try
 		{
-			foreach (var who in watching)
+			foreach (var who in people)
 			{
 				await foreach (var connection in connections.Get(who))
 				{
@@ -71,10 +82,14 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 	}
 
 	/// <summary>Writes a line to someone in the game.</summary>
+	/// <param name="game">The address of the stage or tabletop it is about.</param>
+	/// <param name="who">Who reads it.</param>
+	/// <param name="source">What it begins with; null for the tabletop's own.</param>
+	/// <param name="text">What it says.</param>
 	/// <param name="drawn">Whether a browser that shows the tabletop shows this too, so whoever looks at one needs no line.</param>
-	public async ValueTask TellAsync(string game, DBRef who, string text, bool drawn)
+	public async ValueTask TellAsync(string game, DBRef who, string? source, string text, bool drawn)
 	{
-		if (!drawn || !IsWatching(game, who) || !await HearsAsync(who)) await notify.Notify(who, TabletopNotice.Of(text));
+		if (!drawn || !IsWatching(game, who) || !await HearsAsync(who)) await notify.Notify(who, TabletopNotice.Of(text, source: source));
 	}
 
 	/// <summary>Whether a browser of theirs is connected, and so shows at once what happens. One that isn't still reads the tabletop now and then.</summary>

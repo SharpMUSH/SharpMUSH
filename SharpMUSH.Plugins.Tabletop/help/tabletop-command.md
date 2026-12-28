@@ -4,116 +4,175 @@
   "id": "tabletop-command",
   "lookup": "@tabletop",
   "since": "unreleased",
-  "aliases": ["tabletop", "tabletops"],
-  "listedIn": ["commands with @"],
+  "aliases": ["tabletop"],
+  "listedIn": ["@-wizard"],
   "sections": [
-    {"id": "tabletop-new", "heading": "Starting and ending a tabletop", "lookup": "@tabletop new", "aliases": ["@tabletop/new", "@tabletop/end", "@tabletop/list"]},
-    {"id": "tabletop-turns", "heading": "Taking turns", "lookup": "@tabletop turns", "aliases": ["@tabletop/turns", "@tabletop/next", "@tabletop/stop"]},
-    {"id": "tabletop-door", "heading": "Doors", "lookup": "@tabletop door", "aliases": ["@tabletop/door"]},
-    {"id": "tabletop-set", "heading": "Settings of a tabletop", "lookup": "@tabletop set", "aliases": ["@tabletop/set"]}
+    {"id": "tabletop-reading", "heading": "Reading tabletops", "lookup": "@tabletop reading", "aliases": ["@tabletop/list", "@tabletop/show", "@tabletop/get"]},
+    {"id": "tabletop-creating", "heading": "Tabletops and their people", "lookup": "@tabletop creating", "aliases": ["@tabletop/create", "@tabletop/member", "@tabletop/unmember", "@tabletop/delete"]},
+    {"id": "tabletop-stages", "heading": "Stages", "lookup": "@tabletop stages", "aliases": ["@tabletop/addstage", "@tabletop/copystage", "@tabletop/door", "@tabletop/ping"]},
+    {"id": "tabletop-focus", "heading": "Where people are", "lookup": "@tabletop focus", "aliases": ["@tabletop/focus"]},
+    {"id": "tabletop-tokens", "heading": "Tokens", "lookup": "@tabletop tokens", "aliases": ["@tabletop/addtoken", "@tabletop/move", "@tabletop/place", "@tabletop/open", "@tabletop/close", "@tabletop/target", "@tabletop/bar", "@tabletop/condition"]},
+    {"id": "tabletop-turns", "heading": "Turns", "lookup": "@tabletop turns", "aliases": ["@tabletop/turns", "@tabletop/turn"]},
+    {"id": "tabletop-settings", "heading": "Settings", "lookup": "@tabletop settings", "aliases": ["@tabletop/set"]}
   ]
 }
 -->
 # @tabletop
 
-`@tabletop[/<switch>] [<tabletop>][=<value>]`
+`@tabletop[/<switch>][/quiet] <address>[=<who>,<value>]`
 
-A tabletop is a game with tokens on a painted map (see [@world]). The storyteller who starts it puts tokens on the map for characters and foes. Players move their own tokens round walls and through doors, and see what their characters can see. The World map in the portal draws it, and [@token] does the same by typing.
+A tabletop is a group that plays with tokens on painted maps (see [@world]). `@tabletop` reads and changes one directly. Only wizards may use it, and it doesn't check whether `<who>` may do what it does: the tabletop package's `+tabletop` decides that, then runs it. Players use `+tabletop`.
 
-`@tabletop` draws the tabletop round your token and lists the tokens you see. Without a number, a command is about the newest tabletop you run or have a token on.
+An address is written in numbers. `5` is a tabletop, `5/2` is a stage of it (a map set up for play), and `5/2/7` is a token on that stage. `<who>` is the player whose doing it is: rules hear of them (see [tabletop rules]).
 
-- [@tabletop new]: start one, list them, end one
-- [@tabletop turns]: tokens act one after another
-- [@tabletop door]: put doors on the map
-- [@tabletop set]: sight, name and storyteller
-- [@token]: add tokens, move them, open doors
-- [tabletop functions]: read a tabletop from softcode
-- [tabletop rules]: speed, costs, limits and buttons of a game system
+- [@tabletop reading]: `/list`, `/show` and `/get`
+- [@tabletop creating]: `/create`, `/member`, `/unmember` and `/delete`
+- [@tabletop stages]: `/addstage`, `/copystage`, `/door` and `/ping`
+- [@tabletop focus]: who is on which stage, with `/focus`
+- [@tabletop tokens]: put them down, move them, and the rest
+- [@tabletop turns]: `/turns` and `/turn`
+- [@tabletop settings]: `/set`
 
-The storyteller, anyone who controls them, and anyone who controls the map run the tabletop. A game has tabletops while its `tabletop` package is installed.
+Messages go to `%#`. `/quiet` leaves out all but the errors. What a command makes is its output, `%>`: the address of a new stage, say. After an error it begins with `#-1`.
 
-See Also: [@token], [@world], [tabletop functions], [tabletop rules]
+See Also: [tabletop functions], [tabletop rules]
 
-## Starting and ending a tabletop
+## Reading tabletops
 
-`@tabletop/new <map>[/<level>[/<reality>]]=<name>`<br>
-`@tabletop/list`<br>
-`@tabletop/end [<tabletop>]`
+- `@tabletop/list [<person>]`
+- `@tabletop <address>`
+- `@tabletop/show <address>=<person>`
+- `@tabletop/get <address>[/<key>]`
 
-`/new` starts a tabletop on one level of a map made with [@world], and says its number. You need control of the map, or have to pass its lock: `@lock/user:TABLETOP <map>=<key>`. A map can have several tabletops at once.
+`/list` shows every tabletop, or those `<person>` belongs to. An address alone shows all there is of a tabletop, a stage or a token. `/show` shows it to `<person>`, with only what they may see: a hidden token is left out, and so is what their tokens don't see.
 
-`/list` shows those you may look at. `/end` ends one: its tokens and doors are gone, and the map is as it was.
+`/get` shows one value, or all of them. The keys are those of [tabletop()].
 
 ```sharp
-> @tabletop/new Barrow=The Barrow
+> @tabletop/get 5/2/7/place
+```
+
+Output: `3,1`
+
+## Tabletops and their people
+
+- `@tabletop/create <storyteller>,<name>`
+- `@tabletop/member <tabletop>/<part>=<person>`
+- `@tabletop/unmember <tabletop>=<person>`
+- `@tabletop/delete <address>`
+
+`/create` makes a tabletop. Its number is the output.
+
+`<part>` is `storyteller`, `player` or `watcher`. A tabletop can have several storytellers. The last one can't leave: `/delete` ends the tabletop instead.
+
+`/delete` takes away what the address names: a tabletop with everything on it, a stage, or a token.
+
+```sharp
+> @tabletop/create Mira,Thursday
+> @tabletop/member 5/player=Anna
 ```
 
 Output:
 ```
-[TABLETOP] Done: The Barrow is tabletop 5. Put tokens down with @token/add
- <name>=<x>,<y>.
+[TABLETOP] Done: Thursday is tabletop 5.
+[TABLETOP] Done: Anna is a player at Thursday.
 ```
 
-## Taking turns
+## Stages
 
-`@tabletop/turns [<tabletop>]`<br>
-`@tabletop/next [<tabletop>][=<token>]`<br>
-`@tabletop/stop [<tabletop>]`
+- `@tabletop/addstage <tabletop>=<storyteller>,<map>,<level>[/<reality>],<name>`
+- `@tabletop/copystage[/all] <stage>=<storyteller>,[<tabletop>],[<name>]`
+- `@tabletop/door <stage>=<who>,<x>,<y>,<side>,<state>`
+- `@tabletop/ping <stage>=<who>,<x>,<y>`
 
-Until turns begin, every token moves freely. `/turns` gives each token its place in the order, as the game's rules roll it, or by 1d20. From then on a token moves only on its turn, and only as far as its speed allows: 6 squares when the rules say nothing.
+`/addstage` sets up one level of a map. Several stages can use the same map, and each has its own tokens, doors and turns.
 
-`/next` ends the turn of the token whose turn it is. With a token, the turn goes to that one, and back at the top of the order a new round begins. `/stop` ends the turns, and every token moves freely again.
+`/copystage` copies a stage, to another tabletop when one is given, with its doors, its settings and the storyteller's tokens. `/all` copies the players' tokens too. Nobody takes turns on the copy.
+
+`/door` puts a door on a side of a square. `<state>` is `closed`, `open`, `locked` or `secret`, which players see as a wall. `none` leaves what the map has there.
+
+`/ping` shows everyone on the stage a square for a moment.
 
 ```sharp
-> @tabletop/turns
-> @tabletop/next =Ghoul
+> @tabletop/addstage 5=Mira,#50,0,The Old Crypt
+> @tabletop/door 5/1=Mira,1,1,e,closed
 ```
 
 Output:
 ```
-[TABLETOP] Round 1. It is Anna's turn.
-[TABLETOP] Round 1. It is Ghoul's turn.
+[The Old Crypt] This is stage 5/1. Players don't see it yet.
+[The Old Crypt] The door is closed.
 ```
 
-## Doors
+## Where people are
 
-`@tabletop/door [<tabletop>/]<x>,<y>/<side>=closed|open|locked|secret|none`
+`@tabletop/focus[/later] <person>[=<stage or tabletop>]`
 
-Puts a door on one side of a square, or changes the one there. Sides are named as in [@world wall]: `n`, `e`, `s` and `w` on a square map. A shut door stops tokens and hides what is behind it.
+Each person is on one stage of each tabletop they belong to, and plays at one tabletop at a time. Two storytellers of a tabletop can be on different stages, and so can two players.
 
-- `closed`: a token beside it opens it with `@token/open <side>`
-- `open`: nothing is in the way, even where the map has a wall
-- `locked`: only the storyteller opens it
-- `secret`: players see a wall there. Put it on a side that is a wall
-- `none`: the side is again as the map has it
+`/focus` brings `<person>` to a stage, and has them play there. From then on they may open that stage. With a tabletop, they are back on the stage they were on there. Without either they are on no stage.
 
-A side the map locks with [@world lock] is a locked door already. A character who passes the lock opens it.
+`/later` leaves someone who plays at another tabletop there. They find themselves on the stage when they come back.
 
 ```sharp
-> @tabletop/door 3,2/e=closed
+> @tabletop/focus Anna=5/1
+```
+
+Output: `[TABLETOP] Done: Anna is on this stage.`
+
+## Tokens
+
+- `@tabletop/addtoken[/hidden] <stage>=<who>,[<character>],<x>,<y>,<name>`
+- `@tabletop/move <token>=<who>,<x>,<y>` or `<token>=<who>,<directions>`
+- `@tabletop/place <token>=<who>,<x>,<y>[,<stage>]`
+- `@tabletop/open <token>=<who>,<x>,<y>,<side>`, and `/close`
+- `@tabletop/target <token>=<who>,<tokens>`
+- `@tabletop/bar <token>/<bar>=<who>,<number>`
+- `@tabletop/condition <token>/<condition>=<who>,<1 or 0>`
+
+`/move` walks: walls, shut doors, other tokens and rules can stop it, and on its turn the token's speed. `/place` puts the token on a square whatever is between, also on another stage of the tabletop.
+
+`/open` and `/close` work a door beside the token. `/target` takes numbers with spaces between, and none takes the targets away. A bar is `7/12`, `7`, `+3` or `-3`; no number takes it away.
+
+```sharp
+> @tabletop/addtoken 5/1=Mira,,3,1,Ghoul
+> @tabletop/move 5/1/3=Mira,w w
+> @tabletop/bar 5/1/3/HP=Mira,7/12
 ```
 
 Output:
 ```
-[TABLETOP] Done: The door is closed.
+[The Old Crypt] Ghoul is at 3,1, token 5/1/3.
+[The Old Crypt] Ghoul moves to 1,1.
+[The Old Crypt] Ghoul has HP 7/12.
 ```
 
-## Settings of a tabletop
+## Turns
 
-`@tabletop/set [<tabletop>]=<setting>:<value>`
+- `@tabletop/turns <stage>=<who>,<start, next or stop>`
+- `@tabletop/turn <token>=<who>`
 
-- `sight`: `on`, and players see only what their tokens see; `off`, and they see all of the map and every token that isn't hidden
-- `range`: how many squares far a token sees when nothing else says, 0 to 40. It is 20 at first
-- `open`: `on` lets everyone look at the tabletop, not only those with a part in it
-- `name`: what it is called
-- `system`: the package whose rules it uses, when several bring some (see [tabletop rules])
-- `storyteller`: hands it to another character
+`start` asks the rules for each token's place in the order, and the highest acts first. Everyone on the stage is told whose turn it is. `next` ends that turn, and `stop` ends turns altogether: each token then moves freely. `/turn` gives the turn to one token, out of order.
 
 ```sharp
-> @tabletop/set =range:8
+> @tabletop/turns 5/1=Mira,start
 ```
 
 Output:
 ```
-[TABLETOP] Done: Set the range of The Barrow.
+[The Old Crypt] Round 1. It is Anna's turn.
 ```
+
+## Settings
+
+`@tabletop/set <address>/<setting>=<value>`
+
+- A tabletop has `name`, `open` (1 lets anyone look at it), `rules`, the object with its house rules, and `system`, the package whose rules it uses.
+- A stage has `name`, `storyteller`, `open` (1 lets its players come on their own), `sight` (0 shows players everything), `range` (how many squares far a token sees) and `scene`, the number of the scene played on it.
+- A token has `name`, `character`, `tone`, `picture`, `hidden`, `size`, `speed`, `sight` and `order`, its place in the turn order. An empty value leaves it to the rules.
+
+```sharp
+> @tabletop/set 5/1/sight=0
+```
+
+Output: `[The Old Crypt] The sight of this stage is 0.`
