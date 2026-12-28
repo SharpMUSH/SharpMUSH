@@ -442,9 +442,9 @@ a script inside its assembly.
 
 ### Experimental parts of the contract
 
-Some map types may still change in any release: the land and town makers, tile sets as the server reads them, and the pictures
-drawn with them (`IMapPicturesHost`). They carry .NET's `[Experimental]` attribute, so a plugin that uses one stops building
-with the error `SHARPMAP001`. To use them anyway, accept that in the plugin's project file:
+Some map types may still change in any release: the land and town makers, tile sets as the server reads them, a map's tile
+set settings (`MapDto.Tiles`), and the pictures drawn with them (`IMapPicturesHost`). They carry .NET's
+`[Experimental]` attribute, so a plugin that uses one stops building with the error `SHARPMAP001`. To use them anyway, accept that in the plugin's project file:
 
 ```xml
 <NoWarn>$(NoWarn);SHARPMAP001</NoWarn>

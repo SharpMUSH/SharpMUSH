@@ -9,7 +9,8 @@ public static class PluginContractDiagnostics
 {
 	/// <summary>
 	/// The land and town makers, tile sets as the server reads them, and the pictures drawn with them. What the slots
-	/// <c>engine/map-view</c> and <c>engine/map-effect-kind</c> need is not marked, except for the tile pictures a view may ask for.
+	/// <c>engine/map-view</c> and <c>engine/map-effect-kind</c> need is not marked, except for what a view
+	/// reads about tile sets: the map's settings in <c>MapDto.Tiles</c> and the pictures from <c>IMapPicturesHost</c>.
 	/// </summary>
 	public const string Maps = "SHARPMAP001";
 }
