@@ -375,6 +375,17 @@ public partial class TabletopOverlayTests : TrackingBunitContext
 	}
 
 	[Test]
+	public async Task TheCardOfAPlayersOnlyTokenWaitsUntilTheyPressIt()
+	{
+		var page = Open(Game(Crypt with { Tokens = [Ann with { Targets = [] }, Goblin] }));
+		await Assert.That(page.FindAll(".ttop-card[data-open=true]")).IsEmpty().Because("it would cover the squares they can walk to");
+		await page.Find("[data-token='1']").ClickAsync(new MouseEventArgs());
+		await Assert.That(page.FindAll(".ttop-card[data-open=true]")).HasSingleItem();
+		await page.Find("[data-token='1']").ClickAsync(new MouseEventArgs());
+		await Assert.That(page.FindAll(".ttop-card[data-open=true]")).IsEmpty();
+	}
+
+	[Test]
 	public async Task ABarAndAConditionOfTheRulesAreChangedWithTheirOwnCommands()
 	{
 		var ruled = Goblin with

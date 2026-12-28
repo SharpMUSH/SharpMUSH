@@ -361,7 +361,7 @@
         if (Table.Tool is TabletopTool.Ping or TabletopTool.Measure) await UseAsync(token.X, token.Y);
         else if (more) await Table.ToggleAsync(token.Id);
         else if (!token.Yours && Table.As is null && Table.ChosenToken is { Yours: true } mine) await Table.AimAsync(mine, token.Id);
-        else await Table.ChooseAsync(Table.Chosen == token.Id ? [] : [token.Id]);
+        else await Table.ChooseAsync(Table.Chosen == token.Id && !Table.Handed ? [] : [token.Id]);
         Table.Tell();
     }
 

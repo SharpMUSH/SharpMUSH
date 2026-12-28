@@ -69,6 +69,9 @@ public sealed partial class TabletopTable(IMapOverlayHost host)
 	/// <summary>The ids of the chosen tokens, the one chosen first in front.</summary>
 	public IReadOnlyList<string> Picked { get; private set; } = [];
 
+	/// <summary>Whether the token was chosen for the reader when they opened the stage, not by them. Its card then waits until there is something to do with it.</summary>
+	public bool Handed { get; private set; }
+
 	/// <summary>The chosen token's id; null while none or several are chosen.</summary>
 	public string? Chosen => Picked is [var only] ? only : null;
 
@@ -213,7 +216,7 @@ public sealed partial class TabletopTable(IMapOverlayHost host)
 		Picked = [.. Picked.Where(id => Token(id) is not null)];
 		if (Token(Dressed) is null) Dressed = null;
 		// Whoever plays one token here has it in hand.
-		if (Picked.Count == 0 && View is { Runs: false } && As is null && View.Id != before?.Id && View.Tokens.Where(token => token.Yours).ToList() is [var only]) Picked = [only.Id];
+		if (Picked.Count == 0 && View is { Runs: false } && As is null && View.Id != before?.Id && View.Tokens.Where(token => token.Yours).ToList() is [var only]) (Picked, Handed) = ([only.Id], true);
 		await ChoiceAsync();
 		if (before is not null && View?.Id == before.Id && View.Tokens.Select(token => (token.Id, Bar: token.Bars.FirstOrDefault(bar => Was(before, token.Id, bar.Name) is { } was && was != bar.Value))).Where(token => token.Bar is not null)
 			.Select(token => (token.Id, token.Bar!.Tone)).ToList() is { Count: > 0 } changed) BarsChanged?.Invoke(changed);
@@ -374,7 +377,7 @@ public sealed partial class TabletopTable(IMapOverlayHost host)
 	/// <summary>Chooses tokens, or none.</summary>
 	public async Task ChooseAsync(params IReadOnlyList<string> tokens)
 	{
-		(Picked, Choice, Refusal, Said) = (tokens, null, null, []);
+		(Picked, Handed, Choice, Refusal, Said) = (tokens, false, null, null, []);
 		if (Dressed is not null && !tokens.Contains(Dressed)) Dressed = null;
 		await ChoiceAsync();
 	}
