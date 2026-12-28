@@ -167,13 +167,15 @@ public class RhostDatabaseTranslatorTests
 				Object(database, dbref).Attributes.Add(new PennMUSHAttribute { Name = name, Value = "yes" });
 		Object(database, 3).Attributes.Add(new PennMUSHAttribute { Name = "VAULT.CODE", Value = "yes" });
 		Object(database, 3).Attributes.Add(new PennMUSHAttribute { Name = "SHEET.ONCE", Value = "yes" });
+		Object(database, 3).Attributes.Add(new PennMUSHAttribute { Name = "SHEET`OLD", SourceName = "SHEET/OLD", Value = "yes" });
 
 		RhostDatabaseTranslator.ProtectAttributes(database,
-			AttributePermissionDirectives.Read([("atrperms", "SHEET.:6:1 VAULT.:1:7 NOTES:5:5:12")]));
+			AttributePermissionDirectives.Read([("atrperms", "SHEET.:6:1 SHEET/:6:1 VAULT.:1:7 NOTES:5:5:12")]));
 
 		string[] Flags(string name) => [.. Object(database, 3).Attributes.First(a => a.Name == name).Flags];
 		await Assert.That(Flags("SHEET.APPROVED")).IsEmpty();
 		await Assert.That(Flags("SHEET.ONCE")).IsEquivalentTo(["wizard"]);
+		await Assert.That(Flags("SHEET`OLD")).IsEquivalentTo(["wizard"]);
 		await Assert.That(Flags("VAULT.CODE")).IsEquivalentTo(["wizard_dark"]);
 		await Assert.That(Flags("_SECRET")).IsEquivalentTo(["mortal_dark"]);
 		await Assert.That(Flags("NOTES")).IsEmpty();

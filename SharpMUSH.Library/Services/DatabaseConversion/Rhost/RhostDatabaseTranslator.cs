@@ -377,7 +377,7 @@ public static partial class RhostDatabaseTranslator
 		var report = new Report();
 		var held = database.Objects.SelectMany(o => o.Attributes)
 			.GroupBy(attribute => attribute.Name, StringComparer.OrdinalIgnoreCase)
-			.Select(group => (Name: group.Key, Copies: group.ToArray(), Rule: permissions.For(group.Key)))
+			.Select(group => (Name: group.Key, Copies: group.ToArray(), Rule: permissions.For(group.First().SourceName ?? group.Key)))
 			.Where(name => name.Rule is not null)
 			.GroupBy(name => name.Rule!.Prefix, StringComparer.Ordinal)
 			.OrderBy(group => group.Key, StringComparer.Ordinal);
@@ -839,6 +839,7 @@ public static partial class RhostDatabaseTranslator
 		}
 
 		string name;
+		string? sourceName = null;
 		uint definitionFlags = 0;
 		if (attribute.Number is (> 0 and < 256) or (>= RhostNameTables.InlineStart and < RhostNameTables.InlineEnd))
 		{
@@ -865,6 +866,7 @@ public static partial class RhostDatabaseTranslator
 				: Builtin(attribute.Number).ToUpperInvariant();
 			if (renamed is not null)
 			{
+				sourceName = Builtin(attribute.Number).ToUpperInvariant();
 				report.Note(ImportWarningKind.Attributes, $"Attribute {Builtin(attribute.Number)}: imported as {renamed}, SharpMUSH's name for it", source.DBRef);
 			}
 		}
@@ -883,6 +885,7 @@ public static partial class RhostDatabaseTranslator
 			}
 
 			name = report.Names.Name(definition.Name.ToUpperInvariant());
+			sourceName = definition.Name.ToUpperInvariant();
 			definitionFlags = definition.Flags;
 		}
 		else
@@ -901,6 +904,7 @@ public static partial class RhostDatabaseTranslator
 		return new PennMUSHAttribute
 		{
 			Name = name,
+			SourceName = sourceName == name ? null : sourceName,
 			Owner = attribute.Owner,
 			Flags = name == LiveWire.AttributeName
 				? [.. LiveWire.AttributeFlags]

@@ -194,12 +194,12 @@ public class RhostImportTests
 			player.Powers.Clear();
 		}
 		var (approved, applicant) = (staff[0], staff[1]);
-		foreach (var name in new[] { "SHEET.APPROVED", "_SECRET", "NOTES" })
+		foreach (var name in new[] { "SHEET.APPROVED", "_SECRET", "NOTES", "STARTUP" })
 		{
 			approved.Attributes.Add(new PennMUSHAttribute { Name = name, Value = "yes" });
 			database.Objects.First(o => o.DBRef == database.GodPlayer).Attributes.Add(new PennMUSHAttribute { Name = name, Value = "yes" });
 		}
-		RhostDatabaseTranslator.ProtectAttributes(database, AttributePermissionDirectives.Read([("atrperms", "SHEET.:6:0")]));
+		RhostDatabaseTranslator.ProtectAttributes(database, AttributePermissionDirectives.Read([("atrperms", "SHEET.:6:0 STARTUP:6:0")]));
 
 		var result = await world.Converter.ConvertDatabaseAsync(database);
 		await Assert.That(result.Errors).IsEmpty();
@@ -210,6 +210,7 @@ public class RhostImportTests
 		await Assert.That(await attributes.SetAttributeAsync(holder, holder, "SHEET.APPROVED", MarkupString.MarkupText.Plain("no")) is Error<string>).IsTrue();
 		await Assert.That(await attributes.SetAttributeAsync(other, other, "SHEET.APPROVED", MarkupString.MarkupText.Plain("yes")) is Error<string>).IsTrue();
 		await Assert.That(await attributes.SetAttributeAsync(other, other, "_SECRET", MarkupString.MarkupText.Plain("yes")) is Error<string>).IsTrue();
+		await Assert.That(await attributes.SetAttributeAsync(holder, holder, "STARTUP", MarkupString.MarkupText.Plain("yes")) is Error<string>).IsTrue();
 		await Assert.That(await attributes.SetAttributeAsync(other, other, "NOTES", MarkupString.MarkupText.Plain("yes")) is Success).IsTrue();
 		await Assert.That(await attributes.GetAttributeAsync(holder, holder, "SHEET.APPROVED", IAttributeService.AttributeMode.Read) is SharpAttribute[]).IsTrue();
 		await Assert.That(await attributes.GetAttributeAsync(holder, holder, "_SECRET", IAttributeService.AttributeMode.Read) is SharpAttribute[]).IsFalse();
