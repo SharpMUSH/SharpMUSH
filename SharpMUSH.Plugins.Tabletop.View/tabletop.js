@@ -12,6 +12,7 @@ export function open(root, dotNet) {
     let box = null;
     let press = null;
     let over = 0;
+    let menuKeyAt = 0;
 
     const on = (event, selector) => event.target instanceof Element ? event.target.closest(selector) : null;
     const menu = () => root.querySelector("[data-ttop-menu]");
@@ -199,7 +200,9 @@ export function open(root, dotNet) {
 
     /** With Shift the browser's own menu opens, as everywhere in the portal. */
     function context(event) {
-        if (event.shiftKey || !event.target.isConnected || on(event, "[popover]")) return;
+        const keyed = Date.now() - menuKeyAt < 1000;
+        menuKeyAt = 0;
+        if (event.shiftKey && !keyed || !event.target.isConnected || on(event, "[popover]")) return;
         const row = on(event, "[data-token-row]");
         if (!row && !frame.contains(event.target)) return;
         event.preventDefault();
@@ -210,6 +213,11 @@ export function open(root, dotNet) {
         giveUp();
         const token = on(event, "[data-token]");
         ask(event, row ? row.dataset.tokenRow : token ? token.dataset.token : null, on(event, "[data-door]")?.dataset.door ?? null);
+    }
+
+    /** The contextmenu that follows Shift+F10 can carry the Shift. */
+    function menuKey(event) {
+        if (event.key === "ContextMenu" || event.key === "F10" && event.shiftKey) menuKeyAt = Date.now();
     }
 
     function key(event) {
@@ -261,6 +269,7 @@ export function open(root, dotNet) {
     root.addEventListener("click", click);
     root.addEventListener("keydown", steer);
     document.addEventListener("contextmenu", context, { capture: true });
+    document.addEventListener("keydown", menuKey, { capture: true });
     window.addEventListener("keydown", shortcut);
 
     return {
@@ -297,6 +306,7 @@ export function open(root, dotNet) {
             root.removeEventListener("click", click);
             root.removeEventListener("keydown", steer);
             document.removeEventListener("contextmenu", context, { capture: true });
+            document.removeEventListener("keydown", menuKey, { capture: true });
             window.removeEventListener("keydown", shortcut);
         },
     };
