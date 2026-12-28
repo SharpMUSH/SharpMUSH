@@ -176,6 +176,25 @@ public class TabletopIntegrationTests
 	}
 
 	[Test]
+	public async Task AHiddenCharacterIsKeptFromTheirPlayerAndFromWhoeverLooksOn()
+	{
+		var table = await SetUpAsync();
+		await RunAsync(table.Storyteller, $"@tabletop/set {table.Id}=open:on");
+		await RunAsync(table.Storyteller, $"@token/remove {table.Id}/{table.Ann.Name}");
+		await Assert.That(await RunAsync(table.Ann, $"@tabletop {table.Id}")).Contains(table.Bob.Name).Because("someone without a token sees what the players' tokens see");
+
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/{table.Bob.Name}=hidden:yes");
+		await Assert.That(await RunAsync(table.Ann, $"@tabletop {table.Id}")).DoesNotContain(table.Bob.Name);
+		await Assert.That(await RunAsync(table.Bob, $"@tabletop {table.Id}")).DoesNotContain(table.Bob.Name);
+		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("You have no token on");
+		await Assert.That(await PlaceAsync(table, "2")).IsEqualTo("3,0");
+		await Assert.That(await RunAsync(table.Storyteller, $"@tabletop {table.Id}")).Contains(table.Bob.Name);
+
+		await RunAsync(table.Storyteller, $"@token/set {table.Id}/{table.Bob.Name}=hidden:no");
+		await Assert.That(await RunAsync(table.Bob, "@token/move 3,1")).Contains("is at 3,1.");
+	}
+
+	[Test]
 	public async Task OnlyWhoRunsTheMapOrPassesItsLockStartsATabletopThere()
 	{
 		var table = await SetUpAsync();

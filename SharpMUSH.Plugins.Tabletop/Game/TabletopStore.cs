@@ -15,7 +15,8 @@ namespace SharpMUSH.Plugins.Tabletop.Game;
 /// </summary>
 public sealed class TabletopStore : IFreedObjectCleanup
 {
-	private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault };
+	/// <summary>Leaves out nulls only: a setting such as sight begins as something else than its type's default, so "off" and 0 must be written.</summary>
+	private static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
 	private readonly ILightningStorageAccessor _store;
 	private readonly TableDef _table;

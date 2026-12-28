@@ -45,7 +45,7 @@ public static class TabletopParts
 
 	public static TabletopToken? Token(TabletopGame game, TabletopSeen seen, AnySharpObject reader, string name)
 	{
-		if (name.Length == 0 || name.Equals("me", StringComparison.OrdinalIgnoreCase)) return game.Tokens.FirstOrDefault(token => token.Character == reader.Object().DBRef.ToString());
+		if (name.Length == 0 || name.Equals("me", StringComparison.OrdinalIgnoreCase)) return game.Tokens.FirstOrDefault(token => seen.Tokens.Contains(token.Id) && token.Character == reader.Object().DBRef.ToString());
 		var shown = game.Tokens.Where(token => seen.Tokens.Contains(token.Id)).ToList();
 		return shown.FirstOrDefault(token => token.Id == name)
 			?? shown.FirstOrDefault(token => token.Name.Equals(name, StringComparison.OrdinalIgnoreCase))

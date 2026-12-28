@@ -21,13 +21,14 @@ public sealed class TabletopSight(TabletopGrounds grounds, TabletopRuleBook rule
 		var shown = game.Tokens.Where(token => !token.Hidden).ToList();
 		if (!game.Sight) return new TabletopSeen(null, shown.Select(token => token.Id).ToHashSet());
 
-		var played = game.Tokens.Where(token => token.Character is not null).ToList();
+		// A hidden token shows nobody anything, not even its own player.
+		var played = shown.Where(token => token.Character is not null).ToList();
 		var own = played.Where(token => token.Character == viewer?.ToString()).ToList();
 		var eyes = own.Count > 0 ? own : played;
 		var squares = new HashSet<(int X, int Y)>();
 		foreach (var token in eyes) squares.UnionWith(await FromAsync(game, token, cancellationToken));
 		return new TabletopSeen(squares, shown.Where(token => eyes.Contains(token) || token.Squares().Any(squares.Contains))
-			.Concat(eyes).Select(token => token.Id).ToHashSet());
+			.Select(token => token.Id).ToHashSet());
 	}
 
 	/// <summary>The squares one token sees.</summary>

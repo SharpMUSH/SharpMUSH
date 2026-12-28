@@ -72,9 +72,9 @@ public sealed partial class TabletopService(TabletopStore store, TabletopRuleBoo
 		|| (await rules.ObjectAsync(game.Storyteller) is { } storyteller && await permissions.Controls(actor, storyteller))
 		|| (await rules.ObjectAsync(game.Map) is { } map && await permissions.Controls(actor, map));
 
-	/// <summary>Whether a token is <paramref name="actor"/>'s to move: their character's, or that of one they control.</summary>
+	/// <summary>Whether a token is <paramref name="actor"/>'s to move: their character's, or that of one they control. A hidden token is the storyteller's alone.</summary>
 	public async ValueTask<bool> PlaysAsync(AnySharpObject actor, TabletopToken token) =>
-		token.Character is { } character && (character == actor.Object().DBRef.ToString()
+		!token.Hidden && token.Character is { } character && (character == actor.Object().DBRef.ToString()
 			|| (await rules.ObjectAsync(character) is { } played && await permissions.Controls(actor, played)));
 
 	/// <summary>Whether <paramref name="actor"/> may start a tabletop on a map: they control it, or pass its <see cref="StartLock"/>.</summary>

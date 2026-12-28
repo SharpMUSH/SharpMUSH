@@ -61,7 +61,7 @@ public sealed class TabletopLive(IConnectionService connections, IMessageBus bus
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			// What happened is stored: the browsers ask again on their own.
-			logger.LogWarning(exception, "Tabletop {Tabletop}: {Package} was not sent", game, package);
+			logger.LogWarning(exception, "{Package} was not sent to the browsers that show a tabletop", package);
 		}
 	}
 

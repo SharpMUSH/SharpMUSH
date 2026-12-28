@@ -81,7 +81,7 @@ Output:
 `@token/add[/hidden] [<tabletop>/]<name>=<x>,<y>`<br>
 `@token/remove [<tabletop>/]<token>`
 
-For the storyteller. A `*` before the name adds a player's character, who moves the token from then on. Any other name is a foe or a thing the storyteller plays. A second Ghoul becomes "Ghoul 2". A token added with `/hidden` is seen by the storyteller alone, until `@token/set <token>=hidden:no`.
+For the storyteller. A `*` before the name adds a player's character, who moves the token from then on. Any other name is a foe or a thing the storyteller plays. A second Ghoul becomes "Ghoul 2". A token added with `/hidden` is seen and moved by the storyteller alone, even a character's, until `@token/set <token>=hidden:no`.
 
 A name can't hold any of `[ ] { } ( ) % \ ; $ , = /`.
 
