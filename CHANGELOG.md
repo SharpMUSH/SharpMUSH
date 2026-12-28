@@ -16,6 +16,9 @@ Two version numbers matter:
   adds the ones an update needs. Nothing is installed until you apply the reviewed changes.
 - The check that protects C# plugins from breaking changes compares with 1.3.1. Parts of the plugin contract marked
   experimental in that release may change without failing it.
+- The Compose files let the game server use up to 1536 MB of memory, or what `SHARPMUSH_SERVER_MEMORY` in `.env` says, and every
+  CPU core. Docker used to stop it at 768 MB, however much the machine had free. The one-click installer sets the limit to half
+  of the machine's memory. The limits of NATS and Caddy are 512 MB each.
 
 ### Fixed
 

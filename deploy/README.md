@@ -576,6 +576,18 @@ The server does **not** need to stop for the nightly run: what restic reads is a
 and a copy still being written is named `.incoming-*` and excluded until it is moved into place
 complete.
 
+## Memory
+
+Docker stops a container that needs more memory than its limit, even when the host has plenty free. The game server's
+limit is `SHARPMUSH_SERVER_MEMORY` in `.env`, 1536 MB (`1536m`) unless you set it. Half of the host's memory is a good value: `4g`
+on an 8 GB host. Then run the `docker compose ... up -d` command you start the game with, which restarts the server.
+
+The one-click installer sets it to half of the machine's memory, and at least 1 GB. If the machine gets more memory later,
+run `sudo env SHARPMUSH_SERVER_MEMORY=4g sharpmush-configure` with the new value.
+
+Two signs that the limit is too low: a page in the portal answers with an error 500 and the server's log says
+`OutOfMemoryException`, or the server restarts by itself and `journalctl -k | grep -i oom` on the host names `dotnet`.
+
 ## Disk capacity
 
 Every Compose inspection, cleanup, compaction and restart command in this section explicitly selects the Caddy production file. For a Cloudflare deployment, replace each `-f docker-compose.prod.yml` with `-f docker-compose.cloudflare.yml`. Include enabled overlays after the base file in every invocation; `COMPOSE_FILE` cannot supply overlays omitted from explicit `-f` arguments.
