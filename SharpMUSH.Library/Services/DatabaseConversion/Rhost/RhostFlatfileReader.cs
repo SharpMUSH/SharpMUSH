@@ -468,6 +468,37 @@ public static class RhostFlatfileReader
 		public FormatException Error(string message)
 			=> new($"RhostMUSH flatfile, line {_lineNumber}: {message}.");
 
+		/// <summary>
+		/// Whether the value before <paramref name="position"/> ended in a <c>\r</c> of its own, so that the line here
+		/// is the file's and not the value's: an attribute's <c>&gt;number</c> with a value after it, or the <c>&lt;</c>
+		/// that closes an object with another object or the end of the dump after it. Were either the value's last
+		/// line, the next would be <c>&gt;number</c> or <c>&lt;</c>.
+		/// </summary>
+		private bool EndsValue(int position)
+		{
+			if (position >= text.Length || text[position] is not ('>' or '<'))
+			{
+				return false;
+			}
+
+			var (line, next) = RawLine(position);
+			var following = RawLine(next).Line;
+			return IsAttributeKey(line)
+				? next < text.Length && !IsAttributeKey(following) && following is not "<"
+				: line is "<" && (following.StartsWith("***END OF DUMP***", StringComparison.Ordinal) || IsNumbered(following, '!'));
+		}
+
+		private (string Line, int Next) RawLine(int position)
+		{
+			var newline = text.IndexOf('\n', position);
+			return newline < 0 ? (text[position..], text.Length) : (text[position..newline], newline + 1);
+		}
+
+		private static bool IsAttributeKey(string line) => IsNumbered(line, '>');
+
+		private static bool IsNumbered(string line, char mark)
+			=> line.Length > 1 && line[0] == mark && line.Skip(1).All(char.IsAsciiDigit);
+
 		private (string Line, int End) ReadAt(int start)
 		{
 			var builder = new StringBuilder();
@@ -483,6 +514,12 @@ public static class RhostFlatfileReader
 
 				if (newline > position && text[newline - 1] == '\r')
 				{
+					if (EndsValue(newline + 1))
+					{
+						builder.Append(text, position, newline - 1 - position);
+						return (builder.ToString(), newline + 1);
+					}
+
 					builder.Append(text, position, newline - 1 - position).Append('\n');
 					position = newline + 1;
 					_lineNumber++;
