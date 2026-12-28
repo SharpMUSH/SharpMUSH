@@ -147,12 +147,13 @@ public static class PackageBatchPlanner
 			proposals.TryAdd(Key(intent), new(intent, reason));
 			Block(intent.TargetId, "prerequisite-not-accepted", reason);
 		}
-		PackageBatchCandidate? Candidate(PackageBatchIntent intent)
+		PackageBatchCandidate? Candidate(PackageBatchIntent intent, PackageSourceHint? hint = null)
 		{
 			var matches = candidates.GetValueOrDefault(intent.TargetId)?.Where(c => intent.Source is null || c.Source == intent.Source).ToList() ?? [];
 			if (matches.Count == 1) return matches[0];
 			Block(intent.TargetId, "missing-source", matches.Count > 1
-				? $"Choose a source for {intent.TargetId}." : $"No available source for {intent.TargetId}.");
+				? $"Choose a source for {intent.TargetId}."
+				: $"No available source for {intent.TargetId}." + (hint is null ? "" : $" It comes from {hint.Repo}: check that this game has that remote."));
 			return null;
 		}
 		void VisitInstall(PackageBatchIntent intent)
@@ -178,14 +179,14 @@ public static class PackageBatchPlanner
 					Block(id, "contradictory-dependency", $"{id} requires {dependency.PackageId}, which is requested for uninstall.");
 					continue;
 				}
-				if (!Requested(dependency.PackageId, PackageBatchAction.Install)
-					&& installed.TryGetValue(dependency.PackageId, out var current)
+				var satisfied = installed.TryGetValue(dependency.PackageId, out var current)
 					&& PackageVersion.TryParse(current.Version, out var version)
-					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true)) continue;
-				needed.Add(dependency.PackageId);
+					&& dependency.Constraint.IsSatisfiedBy(version, includePrereleases: true);
+				if (!satisfied) needed.Add(dependency.PackageId);
+				else if (!Requested(dependency.PackageId, PackageBatchAction.Install)) continue;
 				var next = intents.GetValueOrDefault(Key(dependency.PackageId, PackageBatchAction.Install))
 					?? new(dependency.PackageId, PackageBatchAction.Install);
-				var found = Candidate(next);
+				var found = Candidate(next, dependency.Source);
 				if (found is null) continue;
 				next = next with { Source = found.Source };
 				if (!dependency.Constraint.IsSatisfiedBy(found.Manifest.Version, includePrereleases: true))

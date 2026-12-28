@@ -35,6 +35,15 @@ public class PackageBatchPlannerTests
 	}
 
 	[Test]
+	public async Task AnInstalledPackageThatFits_IsNotNeeded_EvenWhenItsUpdateIsQueued()
+	{
+		var plan = Plan([Install("a"), Install("b")], [Installed("b")], [], [Candidate("a", "b"), Candidate("b")]);
+		await Assert.That(plan.Needs["a"]).IsEmpty();
+		await Assert.That(plan.Steps.Select(s => s.Intent.TargetId)).IsEquivalentTo(["b", "a"],
+			TUnit.Assertions.Enums.CollectionOrdering.Matching);
+	}
+
+	[Test]
 	public async Task InstallingDependentWhileRemovingPrerequisite_IsRejected()
 	{
 		var plan = Plan([Install("a"), Remove("b")], [Installed("b")], [], [Candidate("a", "b")]);

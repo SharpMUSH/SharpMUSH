@@ -98,7 +98,13 @@ public sealed class PackageBatchDraft : IDisposable
 		var index = intents.FindIndex(i => SameTarget(i, intent));
 		var previous = index >= 0 ? intents[index] : null;
 		var next = intent with { ClientIntentId = previous?.ClientIntentId ?? intent.ClientIntentId ?? Guid.NewGuid().ToString("N") };
-		if (previous == next) return;
+		var chosen = neededBy.Remove(next.ClientIntentId!);
+		if (previous == next)
+		{
+			// Queued for another package, and now asked for itself: only the reason it is queued changes.
+			if (chosen) Changed?.Invoke();
+			return;
+		}
 		Revision++;
 		reviewedSteps.Clear();
 		if (Run?.State is not (PackageBatchRunState.Pending or PackageBatchRunState.Running)) Run = null;
@@ -107,7 +113,6 @@ public sealed class PackageBatchDraft : IDisposable
 		else intents.Add(next);
 		if (prerequisiteReason is not null) prerequisiteReasons[next.ClientIntentId!] = prerequisiteReason;
 		else prerequisiteReasons.Remove(next.ClientIntentId!);
-		neededBy.Remove(next.ClientIntentId!);
 		Plan = null;
 		Changed?.Invoke();
 	}
@@ -179,12 +184,16 @@ public sealed class PackageBatchDraft : IDisposable
 		return !before.SequenceEqual(intents);
 	}
 
-	/// <summary>An install queued only for packages that have left the queue, or null.</summary>
+	/// <summary>An install that no requested package needs, itself or through others, or null.</summary>
 	private PackageBatchIntent? NoLongerNeeded()
 	{
 		foreach (var dependents in neededBy.Values)
 			dependents.RemoveAll(id => !intents.Exists(i => i.Action == PackageBatchAction.Install && string.Equals(i.TargetId, id, StringComparison.OrdinalIgnoreCase)));
-		return intents.Find(i => neededBy.TryGetValue(i.ClientIntentId!, out var dependents) && dependents.Count == 0);
+		// Two packages can need each other, so having a dependent is not enough.
+		var kept = intents.Where(i => i.Action == PackageBatchAction.Install && !neededBy.ContainsKey(i.ClientIntentId!))
+			.Select(i => i.TargetId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		while (intents.Find(i => !kept.Contains(i.TargetId) && NeededBy(i.ClientIntentId).Any(kept.Contains)) is { } needed) kept.Add(needed.TargetId);
+		return intents.Find(i => neededBy.ContainsKey(i.ClientIntentId!) && !kept.Contains(i.TargetId));
 	}
 
 	public void ConfirmUninstall(string target, string version, int revision)

@@ -168,6 +168,28 @@ public class PackageBatchReviewTests : BunitContext, IAsyncDisposable
 	}
 
 	[Test]
+	public async Task Packages_that_need_each_other_leave_with_the_last_one_asked_for()
+	{
+		packages.Batch.Queue(new("land", PackageBatchAction.Install, new("official", "land")));
+		packages.Batch.QueueNeeded(new("rooms", PackageBatchAction.Install, new("official", "rooms")), "land");
+		packages.Batch.QueueNeeded(new("doors", PackageBatchAction.Install, new("official", "doors")), "rooms");
+		packages.Batch.QueueNeeded(packages.Batch.Intents[1], "doors");
+		packages.Batch.Remove(packages.Batch.Intents[0].ClientIntentId!);
+		await Assert.That(packages.Batch.Intents).IsEmpty();
+	}
+
+	[Test]
+	public async Task A_needed_package_somebody_then_chooses_stays()
+	{
+		var tiles = new PackageBatchIntent("tiles", PackageBatchAction.Install, new("official", "tiles", "1.0.0"));
+		packages.Batch.Queue(new("land", PackageBatchAction.Install, new("official", "land")));
+		packages.Batch.QueueNeeded(tiles, "land");
+		packages.Batch.Queue(tiles);
+		packages.Batch.Remove(packages.Batch.Intents[0].ClientIntentId!);
+		await Assert.That(packages.Batch.Intents.Select(i => i.TargetId)).IsEquivalentTo(["tiles"]);
+	}
+
+	[Test]
 	public async Task Proposed_prerequisite_is_added_only_after_the_admin_selects_it()
 	{
 		packages.Batch.Queue(new("dependent", PackageBatchAction.Uninstall));
