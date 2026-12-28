@@ -54,7 +54,7 @@ public abstract partial class TileDrawing
 	{
 		(_set, _lattice, _grid, _seed, _left, _top, _width, _height) = (set, lattice, grid, seed, left, top, width, height);
 		// A flower that reaches into the picture stands clear of cliffs, and the edge of the one it might touch is up to a tile further away.
-		(_side, _pad, _corners) = (set.Side, set.Side * (grid.Heights.Count > 0 ? 2 : 1) + 2, lattice.Hex ? 3 : 4);
+		(_side, _pad, _corners) = (set.Side, set.Side * (grid.Heights.Count > 0 ? 2 : 1) + 2, lattice.Group.Count);
 		(_w, _h, _x0, _y0) = (width + 2 * _pad, height + 2 * _pad, left - _pad, top - _pad);
 		_layer = new short[_w * _h];
 		_worn = !lattice.Hex && set.Layers.Any(layer => layer.Worn);
@@ -120,10 +120,8 @@ public abstract partial class TileDrawing
 	{
 		var (left, top) = lattice.Centre(x, y);
 		var drawing = Of(set, lattice, grid, seed, left - set.Side / 2, top - set.Side / 2, set.Side, set.Side);
-		var things = new List<Thing>();
 		var (firstX, firstY) = drawing.FirstOfGroup(x, y);
-		drawing.Stand(things, new(drawing), firstX, firstY);
-		return things is [var thing, ..] ? (thing.X - thing.Cover.Width / 2, thing.Y - thing.Cover.Height, thing.Cover.Width, thing.Cover.Height) : null;
+		return drawing.Stand(new(drawing), firstX, firstY).FirstOrDefault() is { Cover: not null } thing ? (thing.X - thing.Cover.Width / 2, thing.Y - thing.Cover.Height, thing.Cover.Width, thing.Cover.Height) : null;
 	}
 
 	/// <summary>
@@ -211,83 +209,70 @@ public abstract partial class TileDrawing
 	// ---- what each place is
 
 	/// <summary>The layer a place's ground is, its liquid's deep middle where everything around it is that liquid; -1 for none.</summary>
-	private int LayerAt(int x, int y)
-	{
-		var layer = BaseLayer(x, y);
-		if (layer < 0 || _set.Layers[layer].Deep is var deep && deep < 0) return layer;
-		foreach (var (dx, dy) in _lattice.Around)
-			if (BaseLayer(x + dx, y + dy) != layer) return layer;
-		return deep;
-	}
+	private int LayerAt(int x, int y) => BaseLayer(x, y) is >= 0 and var layer && _set.Layers[layer].Deep is >= 0 and var deep && _lattice.Around.All(step => BaseLayer(x + step.X, y + step.Y) == layer)
+		? deep : BaseLayer(x, y);
 
+	private readonly Dictionary<(int X, int Y), int> _baseLayers = [];
+
+	/// <summary>
+	/// The layer of a place's ground, before a liquid's deep middle is told apart; -1 for a place with nothing. It is the first of these that
+	/// the place has: the wall a door is in, the ground the map names for it, the one that what is there always has, and the one it takes from the places around it.
+	/// </summary>
 	private int BaseLayer(int x, int y)
 	{
-		var code = _grid[x, y];
-		if (code < 0) return -1;
-		if (_half > 0 && IsDoor(x, y) && (IsBuilt(x - 1, y) || IsBuilt(x + 1, y))) return _wall;
-		if (_grid.Under.TryGetValue((x, y), out var named) && named < _set.Grounds.Count && !_set.IsOwnGround(code)) return _set.Grounds[named].Layer;
-		if (code < _set.Grounds.Count) return _set.Grounds[code].Anywhere ? UnderWay(x, y) : _set.Grounds[code].Layer;
-		if (_set.IsWay(code)) return _set.WayKinds[code - _set.Grounds.Count].Select(way => _set.Ways[way].On).FirstOrDefault(on => on >= 0, -1) is >= 0 and var under ? under : UnderWay(x, y);
-		return _set.Loans[code - _set.FirstLoan].On is >= 0 and var on ? on : UnderWay(x, y);
+		if (_grid[x, y] is not (>= 0 and var code)) return -1;
+		if (_baseLayers.TryGetValue((x, y), out var known)) return known;
+		return _baseLayers[(x, y)] = WallOfDoor(x, y) ?? NamedUnder(x, y, code) ?? _set.LayerUnder(code) ?? UnderWay(x, y);
 	}
+
+	/// <summary>The layer of the wall that a door is in, where walls are thinner than their places.</summary>
+	private int? WallOfDoor(int x, int y) => _half > 0 && IsDoor(x, y) && (IsBuilt(x - 1, y) || IsBuilt(x + 1, y)) ? _wall : null;
+
+	/// <summary>The layer the map names for the ground under what a place is. A ground with tiles of its own has no other under it.</summary>
+	private int? NamedUnder(int x, int y, int code) => _grid.Under.TryGetValue((x, y), out var named) && !_set.IsOwnGround(code) ? _set.GroundAt(named)?.Layer : null;
 
 	/// <summary>
 	/// The ground a way crosses: a liquid with some on both sides of it, else the ground most of its neighbours have, else
 	/// the nearest past the places of a broad way, else the set's open ground. The same goes for a place with something of another set's on it.
 	/// </summary>
-	private int UnderWay(int x, int y)
-	{
-		int Beside((int X, int Y) step) => _grid[x + step.X, y + step.Y] is var code && code >= 0 && code < _set.Grounds.Count && !_set.Grounds[code].Anywhere ? _set.Grounds[code].Layer : -1;
-		var sides = _lattice.Sides;
-		Span<int> counts = stackalloc int[_set.Layers.Count];
-		for (var i = 0; i < _lattice.Around.Count; i++)
-		{
-			var (dx, dy) = _lattice.Around[i];
-			var layer = Beside((dx, dy));
-			if (layer < 0) continue;
-			if (i < sides && _set.Layers[layer].Liquid && Beside((-dx, -dy)) == layer) return layer;
-			// Across a side counts for more than across a corner.
-			counts[layer] += _set.Layers[layer].Liquid ? 0 : i < sides ? 3 : 1;
-		}
+	private int UnderWay(int x, int y) => Flanking(x, y) ?? Crossed(x, y) ?? Surrounding(x, y) ?? Nearest(x, y) ?? _set.Open;
 
-		if (Crossed(x, y) is >= 0 and var crossed) return crossed;
-		var most = -1;
-		for (var layer = 0; layer < counts.Length; layer++)
-			if (counts[layer] > 0 && (most < 0 || counts[layer] > counts[most])) most = layer;
-		if (most >= 0) return most;
-		return _lattice.Around.Take(sides).Select(step => Past(x, y, step.X, step.Y)).Where(past => past.Layer >= 0 && !_set.Layers[past.Layer].Liquid)
-			.OrderBy(past => past.Steps).Select(past => past.Layer).FirstOrDefault(_set.Open);
-	}
+	/// <summary>The steps to the places across the sides of one.</summary>
+	private IEnumerable<(int X, int Y)> Sides => _lattice.Around.Take(_lattice.Sides);
+
+	private bool IsLiquid(int? layer) => layer is { } of && _set.Layers[of].Liquid;
+
+	/// <summary>The liquid on two opposite sides of a place.</summary>
+	private int? Flanking(int x, int y) => Sides.Select(step => (One: _set.GroundLayer(_grid[x + step.X, y + step.Y]), Other: _set.GroundLayer(_grid[x - step.X, y - step.Y])))
+		.FirstOrDefault(beside => IsLiquid(beside.One) && beside.One == beside.Other).One;
+
+	/// <summary>The dry ground most of the places around one have. Across a side counts for more than across a corner.</summary>
+	private int? Surrounding(int x, int y) => _lattice.Around.Select((step, at) => (Layer: _set.GroundLayer(_grid[x + step.X, y + step.Y]), Weight: at < _lattice.Sides ? 3 : 1))
+		.Where(beside => beside.Layer is not null && !IsLiquid(beside.Layer)).GroupBy(beside => beside.Layer, beside => beside.Weight)
+		.OrderByDescending(layer => layer.Sum()).ThenBy(layer => layer.Key).Select(layer => layer.Key).FirstOrDefault();
+
+	/// <summary>The nearest dry ground past the places of ways around a place.</summary>
+	private int? Nearest(int x, int y) => Sides.Select(step => Past(x, y, step.X, step.Y)).Where(past => past.Layer is not null && !IsLiquid(past.Layer))
+		.OrderBy(past => past.Steps).Select(past => past.Layer).FirstOrDefault();
 
 	/// <summary>
 	/// The liquid that a way several places broad crosses: the one on both sides of it, past the places of the way beside this
-	/// one. -1 when there is none, or dry ground touches a side of this place, which is then on land.
+	/// one. Null when there is none, or dry ground touches a side of this place, which is then on land.
 	/// </summary>
-	private int Crossed(int x, int y)
+	private int? Crossed(int x, int y)
 	{
-		if (!_set.IsWay(_grid[x, y])) return -1;
-		var sides = _lattice.Around.Take(_lattice.Sides).ToArray();
-		if (sides.Any(step => _grid[x + step.X, y + step.Y] is >= 0 and var code && !_set.IsWay(code) && !(code < _set.Grounds.Count && _set.Layers[_set.Grounds[code].Layer].Liquid))) return -1;
-		foreach (var (dx, dy) in sides.Take(sides.Length / 2))
-		{
-			var (here, there) = (Past(x, y, dx, dy), Past(x, y, -dx, -dy));
-			if (here.Layer >= 0 && here.Layer == there.Layer && _set.Layers[here.Layer].Liquid && here.Steps + there.Steps <= Broadest + 1) return here.Layer;
-		}
+		if (!_set.IsWay(_grid[x, y]) || Sides.Any(step => IsDry(_grid[x + step.X, y + step.Y]))) return null;
+		return Sides.Take(_lattice.Sides / 2).Select(step => (Here: Past(x, y, step.X, step.Y), There: Past(x, y, -step.X, -step.Y)))
+			.FirstOrDefault(past => IsLiquid(past.Here.Layer) && past.Here.Layer == past.There.Layer && past.Here.Steps + past.There.Steps <= Broadest + 1).Here.Layer;
 
-		return -1;
+		bool IsDry(int code) => code >= 0 && !_set.IsWay(code) && !IsLiquid(_set.GroundAt(code)?.Layer);
 	}
 
-	/// <summary>The first ground on from a place in one direction, over the places of ways, and how many steps away it is; -1 for none.</summary>
-	private (int Layer, int Steps) Past(int x, int y, int dx, int dy)
+	/// <summary>The layer of the first ground on from a place in one direction, over the places of ways, and how many steps away it is; null for none.</summary>
+	private (int? Layer, int Steps) Past(int x, int y, int dx, int dy)
 	{
-		for (var steps = 1; steps <= Broadest; steps++)
-		{
-			var code = _grid[x + steps * dx, y + steps * dy];
-			if (_set.IsWay(code)) continue;
-			return (code >= 0 && code < _set.Grounds.Count && !_set.Grounds[code].Anywhere ? _set.Grounds[code].Layer : -1, steps);
-		}
-
-		return (-1, Broadest);
+		var steps = Enumerable.Range(1, Broadest).FirstOrDefault(step => !_set.IsWay(_grid[x + step * dx, y + step * dy]), Broadest);
+		return (_set.GroundLayer(_grid[x + steps * dx, y + steps * dy]), steps);
 	}
 
 	// ---- where the grounds meet
@@ -302,39 +287,34 @@ public abstract partial class TileDrawing
 		var (u, v) = _lattice.Place(_x0 + px + 0.5, _y0 + py + 0.5);
 		var (i, j) = ((int)Math.Floor(u), (int)Math.Floor(v));
 		var (fu, fv) = ((float)(u - i), (float)(v - j));
-		var at = (j - _placesBottom) * _placesAcross + i - _placesLeft;
-		var near = fu + fv < 1;
-		if (_lattice.Hex)
-		{
-			kinds[0] = near ? _places[at] : _places[at + _placesAcross + 1];
-			kinds[1] = _places[at + 1];
-			kinds[2] = _places[at + _placesAcross];
-			shares[0] = near ? 1 - fu - fv : fu + fv - 1;
-			shares[1] = near ? fu : 1 - fv;
-			shares[2] = near ? fv : 1 - fu;
-		}
-		else
-		{
-			(kinds[0], kinds[1], kinds[2], kinds[3]) = (_places[at], _places[at + 1], _places[at + _placesAcross], _places[at + _placesAcross + 1]);
-			(shares[0], shares[1], shares[2], shares[3]) = ((1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv);
-			if (_diagonal) Run(i, j, kinds, shares);
-		}
-
-		if (_heights is null)
-		{
-			End(kinds, shares);
-			if (_parts.Length > 0 && kinds[0] >= 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
-			return (fu, fv);
-		}
-
-		Span<int> heights = stackalloc int[kinds.Length];
-		(heights[0], heights[1], heights[2]) = (_heights[_lattice.Hex && !near ? at + _placesAcross + 1 : at], _heights[at + 1], _heights[at + _placesAcross]);
-		if (!_lattice.Hex) heights[3] = _heights[at + _placesAcross + 1];
-		for (var k = 0; k < kinds.Length; k++) if (kinds[k] < 0) heights[k] = Nowhere;
+		Span<int> places = stackalloc int[kinds.Length];
+		Surround((j - _placesBottom) * _placesAcross + i - _placesLeft, fu, fv, places, shares);
+		for (var k = 0; k < kinds.Length; k++) kinds[k] = _places[places[k]];
+		if (_diagonal) Run(i, j, kinds, shares);
+		Span<int> heights = stackalloc int[_heights is null ? 0 : kinds.Length];
+		for (var k = 0; k < heights.Length; k++) heights[k] = kinds[k] < 0 ? Nowhere : _heights![places[k]];
 		End(kinds, shares);
-		if (kinds[0] >= 0) _level = Terrace(px, py, kinds, shares, heights);
-		if (_parts.Length > 0 && kinds[0] >= 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
+		if (kinds[0] < 0) return (fu, fv);
+		if (_heights is not null) _level = Terrace(px, py, kinds, shares, heights);
+		if (_parts.Length > 0 && (kinds.Contains(_wall) || IsGap(i, j))) Narrow(u, v, kinds, shares);
 		return (fu, fv);
+	}
+
+	/// <summary>The places around a point, by their numbers in <see cref="_places"/>, and how much of it each has: the corners of the square between four middles, or of the half of it between three on a hex map.</summary>
+	/// <param name="at">The number of the place at the lower left of the point.</param>
+	private void Surround(int at, float across, float down, Span<int> places, Span<float> shares)
+	{
+		var (right, up, far) = (at + 1, at + _placesAcross, at + _placesAcross + 1);
+		if (!_lattice.Hex)
+		{
+			(places[0], places[1], places[2], places[3]) = (at, right, up, far);
+			(shares[0], shares[1], shares[2], shares[3]) = ((1 - across) * (1 - down), across * (1 - down), (1 - across) * down, across * down);
+			return;
+		}
+
+		var lower = across + down < 1;
+		(places[0], places[1], places[2]) = (lower ? at : far, right, up);
+		(shares[0], shares[1], shares[2]) = lower ? (1 - across - down, across, down) : (across + down - 1, 1 - down, 1 - across);
 	}
 
 	/// <summary>
@@ -641,9 +621,6 @@ public abstract partial class TileDrawing
 			if (_drawn.Values.Any(way => d._set.Ways[way].Spec.Wide)) Widen();
 		}
 
-		/// <summary>The ways across the corners between them, as steps from the first: four places of a square map, three of a hex one.</summary>
-		private static readonly (int X, int Y)[][] SquareBlocks = [[(0, 0), (1, 0), (1, 1), (0, 1)]], HexBlocks = [[(0, 0), (1, 0), (0, 1)], [(1, 0), (1, 1), (0, 1)]];
-
 		/// <summary>
 		/// Fills the middle of every block of places that a wide way has all of, and turns its tiles one way there. A single place with a
 		/// picture that the way leads to, such as a shrine on a square, is filled with it when the way is as wide beside it.
@@ -655,7 +632,7 @@ public abstract partial class TileDrawing
 			var sides = new HashSet<(int, int)>();
 			foreach (var (x, y) in _owners.SelectMany(place => ((int X, int Y)[])[place, (place.X - 1, place.Y), .. _d._spans.Count == 0 ? ((int X, int Y)[])[] : [(place.X, place.Y - 1), (place.X - 1, place.Y - 1)]]).Distinct())
 			{
-				foreach (var block in _d._lattice.Hex ? HexBlocks : SquareBlocks)
+				foreach (var block in _d._lattice.Blocks)
 				{
 					var places = Array.ConvertAll(block, step => (X: x + step.X, Y: y + step.Y));
 					var ways = Array.FindAll(places, place => _drawn.TryGetValue(place, out var way) && _d._set.Ways[way].Spec.Wide);
@@ -698,11 +675,7 @@ public abstract partial class TileDrawing
 		};
 
 		/// <summary>Whether a way leads to a place that has a picture on ground of another kind.</summary>
-		private bool Pictured(int way, (int X, int Y) place)
-		{
-			var code = _d._grid[place.X, place.Y];
-			return Joins(way, place.X, place.Y) && (code >= _d._set.Grounds.Count || !_d._set.Spec.Grounds[code].IsLand);
-		}
+		private bool Pictured(int way, (int X, int Y) place) => Joins(way, place.X, place.Y) && !_d._set.IsOwnGround(_d._grid[place.X, place.Y]);
 
 		/// <summary>Makes every pixel between the middles of a block's places the middle of the way, each as that of the nearest of <paramref name="owners"/>.</summary>
 		private void Fill(int x, int y, bool lower, int[] owners)
@@ -907,17 +880,11 @@ public abstract partial class TileDrawing
 		/// <summary>The way a place is drawn as: the one of its kind for the ground it crosses, else one for any; -1 when it is no way.</summary>
 		private int Which(int x, int y)
 		{
-			var kind = _d._grid[x, y] - _d._set.Grounds.Count;
-			if (kind < 0 || kind >= _d._set.WayKinds.Count) return -1;
+			if (_d._set.WaysAt(_d._grid[x, y]) is not { } kind) return -1;
 			var under = _d.BaseLayer(x, y);
-			var any = -1;
-			foreach (var way in _d._set.WayKinds[kind])
-			{
-				if (_d._set.Ways[way].Over.Contains(under) || _d._set.Ways[way].On == under) return way;
-				if (any < 0 && _d._set.Ways[way].Over.Count == 0) any = way;
-			}
-
-			return any >= 0 ? any : _d._set.WayKinds[kind][0];
+			var ways = kind.Select(way => (Number: way, Way: _d._set.Ways[way])).ToList();
+			var here = ways.Where(way => way.Way.Over.Contains(under) || way.Way.On == under);
+			return here.Concat(ways.Where(way => way.Way.Over.Count == 0)).Concat(ways).First().Number;
 		}
 
 		/// <summary>Whether a way at a place runs on to the one a step away.</summary>
@@ -927,10 +894,9 @@ public abstract partial class TileDrawing
 			if (code < 0) return false;
 			// A road goes through the gate of a wall, and past the wall itself.
 			if (_d._set.WallOf(code) is { } wall) return wall.Part == TileWallPart.Gate;
-			if (code < _d._set.Grounds.Count) return _d._set.Ways[way].Joins.Contains(code);
+			if (_d._set.GroundAt(code) is not null) return _d._set.Ways[way].Joins.Contains(code);
 			// A road leads to whatever another set brings.
-			if (!_d._set.IsWay(code)) return true;
-			return _d._set.WayKinds[code - _d._set.Grounds.Count].Any(other => _d._set.Ways[way].RunsOn.Contains(other) || _d._set.Ways[other].Spec.Types.Intersect(_d._set.Ways[way].Spec.Types).Any());
+			return _d._set.WaysAt(code) is not { } others || others.Any(other => _d._set.IsOneRoad(way, other));
 		}
 
 		/// <summary>Whether a place is one of several of its ground that touch.</summary>
@@ -1002,19 +968,18 @@ public abstract partial class TileDrawing
 				? _d._set.Ways[other].Spec.Width.CompareTo(_d._set.Ways[from].Spec.Width) : 0;
 
 			// Whether the way goes around a corner by this place: over it, or into what stands on it.
-			bool Turns(int atX, int atY) => _d._grid[atX, atY] is >= 0 and var code
-				&& (_d._set.IsWay(code) || code < _d._set.Grounds.Count && !_d._set.Spec.Grounds[code].IsLand && Joins(way, atX, atY));
+			bool Turns(int atX, int atY) => _d._set.IsWay(_d._grid[atX, atY]) || _d._set.GroundAt(_d._grid[atX, atY]) is { Spec.IsLand: false } && Joins(way, atX, atY);
 
 			// Whether a way for some grounds only, such as a garden path, comes to the straight edge of another, such as the floor of a house.
-			bool EndsAt(int atX, int atY) => _d._set.Ways[way].Over is { Count: > 0 } over && _d._grid[atX, atY] is >= 0 and var code && code < _d._set.Grounds.Count
-				&& _d._set.Spec.Grounds[code] is { On: null, Straight: true } && !over.Contains(_d._set.Grounds[code].Layer);
+			bool EndsAt(int atX, int atY) => _d._set.Ways[way].Over is { Count: > 0 } over
+				&& _d._set.GroundAt(_d._grid[atX, atY]) is { Spec: { On: null, Straight: true } } ground && !over.Contains(ground.Layer);
 
 			bool Leads(int dx, int dy) => _d.Onto((x, y), (dx, dy)) is not null || Joins(way, x + dx, y + dy) && !_d.Below((x, y), (dx, dy))
-				&& !(_d._grid[x + dx, y + dy] is >= 0 and var code && code < _d._set.Grounds.Count && _d._set.Spec.Grounds[code].IsLand && (slants || _d._set.Grounds[code].Layer == under));
+				&& !(_d._set.GroundAt(_d._grid[x + dx, y + dy]) is { Spec.IsLand: true } ground && (slants || ground.Layer == under));
 		}
 
 		/// <summary>Whether two ways are kinds of their own, as an alley and an avenue are, and not one kind on different ground.</summary>
-		private bool Apart(int one, int other) => !_d._set.Ways[one].Spec.Types.Intersect(_d._set.Ways[other].Spec.Types).Any();
+		private bool Apart(int one, int other) => !_d._set.IsOneKind(one, other);
 
 		/// <summary>Whether a pixel stays part of the wider way already there when a narrower one comes to it, <paramref name="distance"/> from its own middle.</summary>
 		private bool Stays(int at, int way, float distance)
@@ -1098,7 +1063,7 @@ public abstract partial class TileDrawing
 		if (!_set.Covers.Any()) return things;
 		var (left, bottom, right, top) = _lattice.Box(_left - _set.Reach, _top - _set.Reach, _width + 2 * _set.Reach, _height + 2 * _set.Reach);
 		for (var y = top; y >= bottom; y--)
-			for (var x = left; x <= right; x++) Stand(things, ways, x, y);
+			for (var x = left; x <= right; x++) things.AddRange(Stand(ways, x, y));
 		things.Sort((a, b) => (a.Y, a.X, a.Order, a.Cover.Width).CompareTo((b.Y, b.X, b.Order, b.Cover.Width)));
 		return things;
 	}
@@ -1190,7 +1155,7 @@ public abstract partial class TileDrawing
 				for (var x = 0; x < cover.Width; x++)
 				{
 					var at = y * cover.Picture.Width + variant * cover.Width + x;
-					if (_set.Smooth ? cover.Picture.Pixels[at] >>> 24 < 128 : cover.Picture.Pixels[at] == 0) continue;
+					if (!_set.IsSolid(cover.Picture.Pixels[at])) continue;
 					var back = cover.Back is null ? 0 : cover.Back.Pixels[at] - 1 - front;
 					yield return (x, back, Math.Max(0, cover.Height - 1 - y - back));
 				}
@@ -1203,57 +1168,59 @@ public abstract partial class TileDrawing
 		}
 	}
 
-	private void Stand(List<Thing> things, Ways ways, int x, int y)
+	/// <summary>What stands on a place: the item the map puts there, else the part of a wall that it is, else what grows or is built on its ground.</summary>
+	private IEnumerable<Thing> Stand(Ways ways, int x, int y) => Item(x, y) ?? WallPieces(x, y) ?? (IsKeptClear(ways, x, y) ? [] : Covers(x, y));
+
+	private IEnumerable<Thing>? Item(int x, int y)
 	{
-		var (cx, cy) = _lattice.Centre(x, y);
+		if (!_grid.Items.TryGetValue((x, y), out var item) || _grid[x, y] < 0 && !_grid.Open) return null;
+		var ((cx, cy), (across, down)) = (_lattice.Centre(x, y), _grid.Off.GetValueOrDefault((x, y)));
+		return [Placed(_set.Loans[item].Covers[0], 0, x, y, (x, y), cx + (int)Math.Round(across * _side), cy + Scaled(7) + (int)Math.Round(down * _side))];
+	}
+
+	private IEnumerable<Thing>? WallPieces(int x, int y) => Bare(x, y) >= 0 && _walls.At(x, y) is { } wall ? _walls.Pieces(wall, x, y) : null;
+
+	/// <summary>Whether nothing stands on a place whatever its ground has: one drawn bare, a way, and the opening of a door in a wall that runs up the screen.</summary>
+	private bool IsKeptClear(Ways ways, int x, int y) => Bare(x, y) < 0 || ways.At(x, y) || _half > 0 && IsDoor(x, y) && PartOf(x, y) >= Part.Along;
+
+	/// <summary>The picture of its ground that a place has, and the one between it and the next where there is one.</summary>
+	private IEnumerable<Thing> Covers(int x, int y)
+	{
 		var code = Bare(x, y);
-		if (_grid.Items.TryGetValue((x, y), out var item) && (_grid[x, y] >= 0 || _grid.Open))
+		if (Chosen(code, x, y) is not var (number, first) || first != (x, y)) yield break;
+		var (covers, (cx, cy)) = (_set.Standing(code), _lattice.Centre(x, y));
+		var cover = covers[number];
+		var (footX, footY) = cover.Spec.Group ? GroupBase(cx, cy) : (cx, cy + Scaled(7));
+		yield return Placed(cover, number, x, y, (x, y), footX, footY);
+		if (_lattice.Hex) yield break;
+		if (!cover.Spec.Group)
 		{
-			var (across, down) = _grid.Off.GetValueOrDefault((x, y));
-			Add(_set.Loans[item].Covers[0], 0, x, y, cx + (int)Math.Round(across * _side), cy + Scaled(7) + (int)Math.Round(down * _side));
-			return;
+			if (cover.Spec.Between && Bare(x + 1, y) == code && Bare(x, y - 1) == code && Bare(x + 1, y - 1) == code) yield return Placed(cover, number, x, y, (x + 7919, y), cx + Scaled(8), cy + Scaled(15));
+			yield break;
 		}
 
-		if (code >= 0 && _walls.At(x, y) is { } wall)
-		{
-			things.AddRange(_walls.Pieces(wall, x, y));
-			return;
-		}
+		// The gap between two groups side by side takes one of the pictures that stand alone.
+		var gap = Enumerable.Range(number + 1, covers.Count - number - 1).FirstOrDefault(other => covers[other].Spec.Between, -1);
+		if (gap >= 0 && GroupOf(cover, number, code, x + 2, y) is not null) yield return Placed(covers[gap], gap, x, y, (x, y), cx + Scaled(24), cy - Scaled(8));
+	}
 
-		if (code < 0 || ways.At(x, y)) return;
-		if (_half > 0 && IsDoor(x, y) && PartOf(x, y) >= Part.Along) return;
-		var cover = _set.Standing(code);
-		for (var i = 0; i < cover.Count; i++)
-		{
-			if (cover[i].Spec.Group)
-			{
-				if (GroupOf(cover[i], i, code, x, y) is not var (gx, gy)) continue;
-				if ((gx, gy) == (x, y))
-				{
-					var (bx, by) = GroupBase(cx, cy);
-					Add(cover[i], i, x, y, bx, by);
-				}
+	/// <summary>A picture whose foot is at <paramref name="footX"/>, <paramref name="footY"/>, in the look that chance gives it, and clear of the walls beside its place.</summary>
+	/// <param name="chance">The place whose chances it has, which is another for a second picture on one place.</param>
+	private Thing Placed(TileSet.Cover cover, int number, int x, int y, (int X, int Y) chance, int footX, int footY)
+	{
+		var variant = VariantOf(cover.Spec.Variants, cover.Spec.Kinds, cover.Spec.Clump, Bare(x, y), number, (footX, footY), TileNoise.At(_seed, chance.X, chance.Y, TileNoise.Variant + 100 * number));
+		// Neighbours move one after another, as wind goes through them.
+		var phase = TileNoise.Mod(x + TileNoise.At(_seed, chance.X, chance.Y, TileNoise.Phase) % 2, 4);
+		return Beside(new(cover, variant, footX + Stray(cover, chance.X, chance.Y, 0), footY + Stray(cover, chance.X, chance.Y, 1), phase, HeightAt(x, y)), x, y);
+	}
 
-				// The gap between two groups side by side takes one of the pictures that stand alone.
-				if (!_lattice.Hex && (gx, gy) == (x, y) && GroupOf(cover[i], i, code, x + 2, y) is not null
-					&& cover.Skip(i + 1).Select((other, at) => (other, at: at + i + 1)).FirstOrDefault(entry => entry.other.Spec.Between) is ({ } gap, var number))
-					Add(gap, number, x, y, cx + Scaled(24), cy - Scaled(8));
-				return;
-			}
-
-			if (!Stands(cover[i], i, code, x, y)) continue;
-			Add(cover[i], i, x, y, cx, cy + Scaled(7));
-			if (!_lattice.Hex && cover[i].Spec.Between && Same(x + 1, y) && Same(x, y - 1) && Same(x + 1, y - 1)) Add(cover[i], i, x + 7919, y, cx + Scaled(8), cy + Scaled(15));
-			return;
-		}
-
-		bool Same(int ox, int oy) => Bare(ox, oy) == code;
-
-		void Add(TileSet.Cover what, int number, int ox, int oy, int bx, int by) =>
-			things.Add(Beside(new(what, VariantOf(what.Spec.Variants, what.Spec.Kinds, what.Spec.Clump, code, number, (bx, by), TileNoise.At(_seed, ox, oy, TileNoise.Variant + 100 * number)),
-				bx + Stray(what, ox, oy, 0), by + Stray(what, ox, oy, 1),
-				// Neighbours move one after another, as wind goes through them.
-				TileNoise.Mod(x + TileNoise.At(_seed, ox, oy, TileNoise.Phase) % 2, 4), HeightAt(x, y)), x, y));
+	/// <summary>Which picture of its ground a place has, the first whose chance came up there, and the first place it takes; null for none.</summary>
+	private (int Number, (int X, int Y) First)? Chosen(int code, int x, int y)
+	{
+		var covers = _set.Standing(code);
+		for (var number = 0; number < covers.Count; number++)
+			if ((covers[number].Spec.Group ? GroupOf(covers[number], number, code, x, y) : Stands(covers[number], number, code, x, y) ? (x, y) : null) is { } first) return (number, first);
+		return null;
 	}
 
 	/// <summary>What a place is, or -1 for one that an item stands on or that is drawn as ground alone.</summary>
@@ -1285,8 +1252,6 @@ public abstract partial class TileDrawing
 	private int Stray(TileSet.Cover cover, int x, int y, int way) =>
 		cover.Spec.Stray == 0 ? 0 : (int)Math.Round((2 * TileNoise.Share(_seed, x, y, TileNoise.Stray + 100 * way) - 1) * cover.Spec.Stray);
 
-	private static readonly (int X, int Y)[] HexGroup = [(0, 0), (1, 0), (0, 1)], SquareGroup = [(0, 0), (1, 0), (0, 1), (1, 1)];
-
 	private bool Stands(TileSet.Cover cover, int number, int code, int x, int y) =>
 		(cover.Spec.Chance >= 1 || TileNoise.Share(_seed, x, y, TileNoise.Cover + number) < cover.Spec.Chance)
 			&& InClump(cover.Spec.Clump, code, number, _lattice.Centre(x, y)) && HasPlace(cover.Spec.Stands, code, x, y);
@@ -1296,7 +1261,7 @@ public abstract partial class TileDrawing
 	{
 		return stands switch
 		{
-			TileStanding.Wall => _grid[x, y + 1] != code && !_lattice.Around.Take(_lattice.Sides).Any(side => IsEntrance(_grid[x + side.X, y + side.Y])),
+			TileStanding.Wall => _grid[x, y + 1] != code && !Sides.Any(side => _set.GroundAt(_grid[x + side.X, y + side.Y])?.Spec.Tags.Contains("entrance") == true),
 			TileStanding.Apart => InRow(0, -1, y) && InRow(1, 0, x),
 			_ => true,
 		};
@@ -1311,8 +1276,6 @@ public abstract partial class TileDrawing
 
 			bool IsRoom(int steps) => _grid[x - steps * stepX, y - steps * stepY] == code;
 		}
-
-		bool IsEntrance(int other) => other >= 0 && other < _set.Grounds.Count && _set.Spec.Grounds[other].Tags.Contains("entrance");
 	}
 
 	/// <summary>The number that sets the clumps and kinds of one picture of a ground apart from those of every other. Small things are numbered after what stands.</summary>
@@ -1359,8 +1322,7 @@ public abstract partial class TileDrawing
 			for (var x = left; x <= right; x++)
 			{
 				var code = Bare(x, y);
-				if (code < 0 || code >= _set.Grounds.Count) continue;
-				for (var i = 0; i < _set.Grounds[code].Scatter.Count; i++) Scatter(all, ways, code, i, x, y);
+				for (var i = 0; i < _set.GroundAt(code)?.Scatter.Count; i++) Scatter(all, ways, code, i, x, y);
 			}
 		}
 
@@ -1425,56 +1387,22 @@ public abstract partial class TileDrawing
 	/// </summary>
 	private (int X, int Y)? GroupOf(TileSet.Cover cover, int number, int code, int x, int y)
 	{
-		var group = _lattice.Hex ? HexGroup : SquareGroup;
-		if (cover.Spec.Landmark)
-		{
-			foreach (var (dx, dy) in group)
-				if (Alone(x - dx, y - dy)) return Stands(cover, number, code, x - dx, y - dy) ? (x - dx, y - dy) : null;
-			return null;
-		}
+		var group = _lattice.Group;
+		var first = cover.Spec.Landmark
+			? group.Select(step => ((int X, int Y)?)(x - step.X, y - step.Y)).FirstOrDefault(at => IsAlone(at!.Value))
+			: _lattice.GroupOf(x, y) is var one && IsWhole(one) ? one : null;
+		return first is { } found && Stands(cover, number, code, found.X, found.Y) ? found : null;
 
-		(int X, int Y) first;
-		if (_lattice.Hex)
-		{
-			first = TileNoise.Mod(x - y, 3) switch
-			{
-				0 => (x, y),
-				1 => (x - 1, y),
-				_ => (x, y - 1),
-			};
-		}
-		else
-		{
-			// Two columns at a time, every other pair of columns set down by one, so groups do not stand in bands across the map.
-			var pair = (int)Math.Floor(x / 2.0);
-			var down = pair & 1;
-			first = (pair * 2, (int)Math.Floor((y + down) / 2.0) * 2 - down);
-		}
-
-		foreach (var (dx, dy) in group)
-			if (Bare(first.X + dx, first.Y + dy) != code || HeightAt(first.X + dx, first.Y + dy) != HeightAt(first.X, first.Y)) return null;
-		return Stands(cover, number, code, first.X, first.Y) ? first : null;
+		// Whether every place of a group is this ground, at one height.
+		bool IsWhole((int X, int Y) from) => group.All(at => Bare(from.X + at.X, from.Y + at.Y) == code && HeightAt(from.X + at.X, from.Y + at.Y) == HeightAt(from.X, from.Y));
 
 		// Whether a group is this ground and no place that touches a side of it is.
-		bool Alone(int left, int bottom) =>
-			group.All(at => Bare(left + at.X, bottom + at.Y) == code && HeightAt(left + at.X, bottom + at.Y) == HeightAt(left, bottom)
-				&& _lattice.Around.Take(_lattice.Sides).All(side =>
-					group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[left + at.X + side.X, bottom + at.Y + side.Y] != code));
+		bool IsAlone((int X, int Y) from) => IsWhole(from) && group.All(at => Sides.All(side =>
+			group.Contains((at.X + side.X, at.Y + side.Y)) || _grid[from.X + at.X + side.X, from.Y + at.Y + side.Y] != code));
 	}
 
 	/// <summary>The place that holds the picture standing on (<paramref name="x"/>, <paramref name="y"/>): the first of its group, or the place itself when its picture is not a group's.</summary>
-	private (int X, int Y) FirstOfGroup(int x, int y)
-	{
-		if (Bare(x, y) is not (>= 0 and var code)) return (x, y);
-		var cover = _set.Standing(code);
-		for (var i = 0; i < cover.Count; i++)
-		{
-			if (!cover[i].Spec.Group && Stands(cover[i], i, code, x, y)) return (x, y);
-			if (cover[i].Spec.Group && GroupOf(cover[i], i, code, x, y) is { } first) return first;
-		}
-
-		return (x, y);
-	}
+	private (int X, int Y) FirstOfGroup(int x, int y) => Chosen(Bare(x, y), x, y)?.First ?? (x, y);
 
 	/// <summary>Where a group's picture stands: under the middle of its places.</summary>
 	private (int X, int Y) GroupBase(int cx, int cy) => _lattice.Hex

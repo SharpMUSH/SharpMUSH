@@ -18,10 +18,9 @@ public abstract partial class TileDrawing
 	/// <summary>The layer of an indoor set's walls and the number of the ground around its buildings.</summary>
 	private static (int Wall, int Outside) Around(TileSet set)
 	{
-		if (set.Spec.Rooms is not { Indoors: true } rooms || Number(0) is not (>= 0 and var wall)) return (-1, -1);
-		return (set.Grounds[wall].Layer, Number(1));
-
-		int Number(int at) => at < rooms.Around.Count && set.Code(rooms.Around[at], null) is >= 0 and var code && code < set.Grounds.Count ? code : -1;
+		if (set.Spec.Rooms is not { Indoors: true } rooms) return (-1, -1);
+		int[] numbers = [.. rooms.Around.Select(type => set.Code(type)).Select(code => set.GroundAt(code) is null ? -1 : code), -1, -1];
+		return set.GroundAt(numbers[0]) is { } wall ? (wall.Layer, numbers[1]) : (-1, -1);
 	}
 
 	/// <summary>

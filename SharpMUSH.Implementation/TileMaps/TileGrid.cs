@@ -21,6 +21,13 @@ public sealed record TileGrid(int Left, int Bottom, int Width, int Height, short
 	/// <summary>How high the ground of single places is; 0 for one that is not listed. Only the differences between places show.</summary>
 	public Dictionary<(int X, int Y), int> Heights { get; } = [];
 
+	/// <summary>Gives a place a height. A place at 0 is not kept in <see cref="Heights"/>.</summary>
+	internal void Raise((int X, int Y) place, int height)
+	{
+		Heights.Remove(place);
+		if (height != 0) Heights[place] = height;
+	}
+
 	/// <summary>What has been taken off every one of <see cref="Heights"/>, so that level ground is drawn the same at any height.</summary>
 	public int Lowest { get; set; }
 

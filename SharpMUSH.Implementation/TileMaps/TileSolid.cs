@@ -114,29 +114,40 @@ internal sealed class TileSolid
 			var even = InLine(group, column => column[^1].Far);
 			if (even.Count < Alike * group.Length || even.Count + InLine(group, column => column[0].Near).Count < Straight * group.Length) return [];
 			var far = even.Max(column => column[^1].Far);
-			// The sides of a round tower are halfway back where its wall ends. A round table shows all of its top, so its back is where that ends.
-			var round = Math.Min(group[0][0].Near, group[^1][0].Near) * 2 >= far && 2 * even.Count(Level) <= even.Count;
-			// A keep behind the towers of its gate goes further back than twice their middle.
-			var behind = group.Where(column => column[^1].Far > 2 * far).ToArray();
-			if (3 * behind.Length >= group.Length) backs.AddRange([first, group.Length, InLine(behind, column => column[^1].Far).Max(column => column[^1].Far), 0]);
-			else if (round || 2 * even.Count(Slopes) > even.Count) backs.AddRange([first, group.Length, far, 1]);
-			else if (Ridge(group, far) is { } ridge) backs.AddRange([first, group.Length, ridge, 1]);
-			else backs.AddRange([first, group.Length, far, 0]);
+			var (end, ridge) = Keep(group, far) ?? Turned(group, even, far) ?? Ridge(group, far) ?? (far, 0);
+			backs.AddRange([first, group.Length, end, ridge]);
 			first = after;
 		}
 
 		return backs;
 	}
 
+	/// <summary>The straight back of a keep behind the towers of its gate, which goes further back than twice their middle; null for no keep.</summary>
+	private (int Far, int Ridge)? Keep(List<Part>[] group, int far)
+	{
+		var behind = group.Where(column => column[^1].Far > 2 * far).ToArray();
+		return 3 * behind.Length >= group.Length ? (InLine(behind, column => column[^1].Far).Max(column => column[^1].Far), 0) : null;
+	}
+
+	/// <summary>
+	/// The middle of a round tower, or the ridge of a roof that most columns slope up to; null for neither. The sides of a round tower are halfway back
+	/// where its wall ends. A round table shows all of its top, so its back is where that ends.
+	/// </summary>
+	private (int Far, int Ridge)? Turned(List<Part>[] group, List<List<Part>> even, int far)
+	{
+		var round = Math.Min(group[0][0].Near, group[^1][0].Near) * 2 >= far && 2 * even.Count(Level) <= even.Count;
+		return round || 2 * even.Count(Slopes) > even.Count ? (far, 1) : null;
+	}
+
 	/// <summary>
 	/// How far back the ridge is of a roof that slopes to all four sides, whose ends show how deep the house is: its highest columns slope up to about the middle. Null for any other roof.
 	/// </summary>
-	private int? Ridge(List<Part>[] group, int far)
+	private (int Far, int Ridge)? Ridge(List<Part>[] group, int far)
 	{
 		var highest = group.OrderByDescending(column => column[^1].To - column[^1].Far).Skip(group.Length / Spire).Take(Math.Max(1, group.Length / 4)).ToList();
 		if (4 * highest.Count(Slopes) < 3 * highest.Count) return null;
 		var ridge = highest.Select(column => column[^1].Far).Order().ElementAt(highest.Count / 2);
-		return Math.Abs(2.0 * ridge / far - 1) < Halfway ? ridge : null;
+		return Math.Abs(2.0 * ridge / far - 1) < Halfway ? (ridge, 1) : null;
 	}
 
 	/// <summary>

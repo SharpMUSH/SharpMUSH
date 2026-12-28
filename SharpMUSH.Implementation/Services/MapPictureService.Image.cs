@@ -69,10 +69,7 @@ public sealed partial class MapPictureService
 
 		var rooms = tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, level, area, ct, spec.Mark is null ? null : Changed);
 		var palettes = Palettes(map, set, rooms is null ? lending.Pages : rooms.Pages.UnionBy(lending.Pages, page => page.Key));
-		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
-		if (palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) is not { } colours) return new Error<string>(NoPalette);
-		// A palette that softcode names is used as it is; night effects change only the map's own.
-		if (spec.Palette is null) colours = MapNight.Over(colours, palettes, MapEffects.Of(effects, set, lattice, [], [], [], () => "", _ => null));
+		if (await ColoursAsync(spec, map, set, lattice, palettes, effects, viewer, level) is not { } colours) return new Error<string>(NoPalette);
 
 		var seed = map.Seed;
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
@@ -96,6 +93,18 @@ public sealed partial class MapPictureService
 			var shown = inside && spec.Change is { } change ? await change(place) : place;
 			return spec.Mark is { } mark && place.X == spec.Centre.X && place.Y == spec.Centre.Y ? (shown ?? place) with { Tile = mark, TileSize = null } : shown;
 		}
+	}
+
+	/// <summary>
+	/// The palette a picture is drawn in: the one it names as it is, or null when there is none of that name; else the map's own, with the night
+	/// effects of the map over it.
+	/// </summary>
+	private async Task<MapPaletteDto?> ColoursAsync(MapImageSpec spec, TiledMap map, TileSet set, TileLattice lattice, List<MapPaletteDto> palettes, IReadOnlyList<MapEffectSpec> effects, AnySharpObject viewer, int level)
+	{
+		if (spec.Palette is { } named) return Of(named);
+		return Of(await PaletteAsync(map, palettes, viewer, level)) is { } own ? MapNight.Over(own, palettes, MapEffects.Of(effects, set, lattice, [], [], [], () => "", _ => null)) : null;
+
+		MapPaletteDto? Of(string id) => palettes.Find(palette => string.Equals(palette.Id, id, StringComparison.OrdinalIgnoreCase));
 	}
 
 	/// <summary>A floor under the one a picture is of, in its colours.</summary>
@@ -141,9 +150,7 @@ public sealed partial class MapPictureService
 
 		var rooms = tiled.Inside is not { } inside ? null : await FurnishedAsync(inside, set, lattice, viewer, level, area, ct);
 		var palettes = Palettes(map, set, rooms is null ? lending.Pages : rooms.Pages.UnionBy(lending.Pages, page => page.Key));
-		var asked = spec.Palette ?? await PaletteAsync(map, palettes, viewer, level);
-		var colours = palettes.FirstOrDefault(palette => string.Equals(palette.Id, asked, StringComparison.OrdinalIgnoreCase)) ?? palettes[0];
-		if (spec.Palette is null) colours = MapNight.Over(colours, palettes, MapEffects.Of(effects, set, lattice, [], [], [], () => "", _ => null));
+		var colours = await ColoursAsync(spec, map, set, lattice, palettes, effects, viewer, level) ?? palettes[0];
 		var under = await UnderAsync(reader, viewer, number, spec, map, level, side, area, reality, depth + 1, ct);
 		var contents = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"|under|{level}|{fill}|{Named(colours)}{Named(unseen)}|"));
 		var recipe = Furnished(new(with, lattice, grid, map.Seed, 0, 0, false, null), rooms, area);

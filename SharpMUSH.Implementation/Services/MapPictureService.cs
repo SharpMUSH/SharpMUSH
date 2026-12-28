@@ -16,6 +16,7 @@ using SharpMUSH.Library.Models.Packages;
 using SharpMUSH.Library.ParserInterfaces;
 using SharpMUSH.Library.Services;
 using SharpMUSH.Library.Services.Interfaces;
+using static System.FormattableString;
 
 namespace SharpMUSH.Implementation.Services;
 
@@ -193,7 +194,7 @@ public sealed partial class MapPictureService(
 		var effects = await EffectsAsync(map, window.Level, viewer, ct);
 		// Where every level is drawn, the rock around the rooms of a cellar would show through the ground floor as a dark square.
 		var hollow = apart && plan is { IsBuried: true };
-		var edge = map.TriedEdge is not { } tried ? hollow ? MapEdge.Of(effects) : EdgeOf(map, effects) : MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
+		var edge = map.TriedEdge is { } tried ? await TriedEdgeAsync(tried) : hollow ? MapEdge.Of(effects) : EdgeOf(map, effects);
 		if (Fitted(found, map.Space.Kind, window, detail, edge?.Reach + 1 ?? 0) is not var (set, lattice, box)) return new NotFound();
 
 		var fill = Filled(map, set, lattice, edge);
@@ -494,6 +495,9 @@ public sealed partial class MapPictureService(
 	private static MapEdge? EdgeOf(TiledMap map, IReadOnlyList<MapEffectSpec> effects) =>
 		MapEdge.Of(effects) ?? (map.Land.Source is RoomMapSource { Edge: { } edge } ? new(edge, RoomsEdge) : null);
 
+	/// <summary>The ground past the map's edge that a builder is trying; null for none.</summary>
+	private async Task<MapEdge?> TriedEdgeAsync(string tried) => MapEffectSpec.Read(tried, await catalog.KindsAsync()) is MapEffectSpec trying ? MapEdge.Of([trying]) : null;
+
 	/// <summary>
 	/// The floor that shows through the empty places of <paramref name="level"/>: the next one down, for a level above the ground. Null for level 0
 	/// and those under it, where an empty place is the edge of the world and not the air above a floor.
@@ -645,8 +649,7 @@ public sealed partial class MapPictureService(
 			var code = await lending.CodeAsync(place.Type);
 			places.Add(new(place.X, place.Y, place.Type, code));
 			grid[place.X, place.Y] = code;
-			if (lending.Height(place) is not 0 and var height) grid.Heights[(place.X, place.Y)] = height;
-			else grid.Heights.Remove((place.X, place.Y));
+			grid.Raise((place.X, place.Y), lending.Height(place));
 			if (lending.Under(place) is >= 0 and var under) grid.Under[(place.X, place.Y)] = under;
 			var rooms = map.Land.Source as RoomMapSource;
 			var region = lending.RegionAt(place.X, place.Y);
@@ -657,9 +660,8 @@ public sealed partial class MapPictureService(
 				if (region is not null && code >= 0) regions?.Add(Over(region, lending.Item(item)));
 			}
 			else if (region is { Yields: true } && place.Tile is null && code >= 0) towns.Add(region);
-			else if (rooms?.Cleared(place.X, place.Y) == true) grid.Bare.Add((place.X, place.Y));
 			// A road has nothing of the set's standing on it, and a bare one would have no slopes and bridges.
-			else if (place.Bare && code >= 0 && !lending.Set.IsWay(code)) grid.Bare.Add((place.X, place.Y));
+			else if (rooms?.Cleared(place.X, place.Y) == true || place.Bare && code >= 0 && !lending.Set.IsWay(code)) grid.Bare.Add((place.X, place.Y));
 		}
 
 		var unseen = (seen.Explored?.Unexplored ?? []).SelectMany(run => Enumerable.Range(run.From, run.To - run.From + 1).Select(x => (X: x, run.Y))).ToHashSet();
@@ -711,8 +713,7 @@ public sealed partial class MapPictureService(
 			foreach (var (place, code, under, height) in next)
 			{
 				if (under >= 0) grid.Under[place] = under;
-				if (height != 0) grid.Heights[place] = height;
-				else grid.Heights.Remove(place);
+				grid.Raise(place, height);
 				grid[place.X, place.Y] = code;
 				unknown.Remove(place);
 				grid.Bare.Add(place);
@@ -730,7 +731,7 @@ public sealed partial class MapPictureService(
 	/// </summary>
 	private static (TileSet Set, TileGrid Grid)? Part(TileGrid land, TileSet set, TileSet composed, TileLattice lattice, Area area)
 	{
-		if (composed != set && Part(land, composed, lattice, area) is { } near && (near.Items.Count > 0 || near.Codes.Any(code => code >= set.FirstLoan)))
+		if (composed != set && Part(land, composed, lattice, area) is { } near && (near.Items.Count > 0 || near.Codes.Any(code => composed.LoanAt(code) is not null)))
 			return (composed, near);
 		return Part(land, set, lattice, area) is { } grid ? (set, grid) : null;
 	}
@@ -774,8 +775,24 @@ public sealed partial class MapPictureService(
 
 	private static byte[] Alone(Recipe recipe)
 	{
-		var head = Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture,
-			$"{DrawingVersion}|{recipe.Set.Version}|{recipe.Lattice}|{recipe.Seed}|{recipe.X},{recipe.Y}|{recipe.Grid.Left},{recipe.Grid.Bottom},{recipe.Grid.Width}|{(recipe.Apart ? "ground|" : "")}{(recipe.Grid.Open ? "open|" : "")}{(recipe.Cut is { } cut ? $"{cut}|" : "")}{(recipe.Grid.Bare.Count > 0 ? $"bare {string.Join('|', recipe.Grid.Bare.Order())}|" : "")}{(recipe.Grid.Off.Count > 0 ? $"off {string.Join('|', recipe.Grid.Off.OrderBy(place => place.Key).Select(place => FormattableString.Invariant($"{place.Key}{place.Value.Across},{place.Value.Down}")))}|" : "")}{(recipe.Grid.Under.Count > 0 ? $"under {string.Join('|', recipe.Grid.Under.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}{(recipe.Grid.Heights.Count > 0 ? $"heights {string.Join('|', recipe.Grid.Heights.OrderBy(place => place.Key).Select(place => $"{place.Key}{place.Value}"))}|" : "")}"));
+		var grid = recipe.Grid;
+		string?[] parts =
+		[
+			Invariant($"{DrawingVersion}"),
+			recipe.Set.Version,
+			Invariant($"{recipe.Lattice}"),
+			Invariant($"{recipe.Seed}"),
+			Invariant($"{recipe.X},{recipe.Y}"),
+			Invariant($"{grid.Left},{grid.Bottom},{grid.Width}"),
+			recipe.Apart ? "ground" : null,
+			grid.Open ? "open" : null,
+			recipe.Cut is { } cut ? Invariant($"{cut}") : null,
+			Listed("bare", grid.Bare.Order().Select(place => Invariant($"{place}"))),
+			Listed("off", grid.Off.OrderBy(place => place.Key).Select(place => Invariant($"{place.Key}{place.Value.Across},{place.Value.Down}"))),
+			Listed("under", grid.Under.OrderBy(place => place.Key).Select(place => Invariant($"{place.Key}{place.Value}"))),
+			Listed("heights", grid.Heights.OrderBy(place => place.Key).Select(place => Invariant($"{place.Key}{place.Value}"))),
+		];
+		var head = Encoding.UTF8.GetBytes(string.Concat(parts.OfType<string>().Select(part => $"{part}|")));
 		if (recipe.Set.Loans.Count == 0) return [.. head, .. MemoryMarshal.AsBytes<short>(recipe.Grid.Codes)];
 
 		// Which number a loan has depends on what else is in view, so those here are numbered again in the order they are met.
@@ -790,6 +807,8 @@ public sealed partial class MapPictureService(
 		short[] codes = [.. recipe.Grid.Codes.Select(code => code < first ? code : Met(code - first))];
 		var items = string.Join('|', recipe.Grid.Items.OrderBy(item => item.Key).Select(item => $"{item.Key}{Met(item.Value)}"));
 		return [.. head, .. MemoryMarshal.AsBytes<short>(codes), .. Encoding.UTF8.GetBytes($"|{items}|{string.Join('|', met.Select(loan => recipe.Set.Loans[loan].Key))}")];
+
+		static string? Listed(string name, IEnumerable<string> places) => string.Join('|', places) is { Length: > 0 } all ? $"{name} {all}" : null;
 	}
 
 	private static MapPaletteDto Palette(TilePalette palette) =>

@@ -132,32 +132,39 @@ public abstract partial class TileDrawing
 		{
 			var (cx, cy) = d._lattice.Centre(x, y);
 			var foot = cy + d._side / 2;
-			if (d._lattice.Hex)
-			{
-				// A set with no pictures for these hexes has a tower at each place.
-				if (Hex(wall) is not { } six) return [Piece(Picture(wall, wall.Spec.Tower) ?? Look(), 0)];
-				return Six(wall, x, y).Select(part => Piece(six, part.Number, part.Order));
-			}
+			// A set with no pictures for these hexes has a tower at each place.
+			if (d._lattice.Hex) return Hex(wall) is { } six ? Six(wall, x, y).Select(part => Piece(six, part.Number, part.Order)) : [Piece(Tower() ?? Look(), 0)];
 
 			var (sides, corners) = (Sides(wall, x, y), Corners(wall, x, y));
-			if (wall.Part == TileWallPart.Water && Picture(wall, wall.Spec.Water) is { } arch)
-				return sides == 0 && corners is 5 or 10 ? [Below(arch, corners == 5 ? 2 : 3)] : [.. Arms(), Below(arch, (sides & 10) != 0 ? 0 : 1)];
-			if (Slanted() is { } slanted && corners != 0)
+			// Through two corners across from each other, and nowhere else.
+			var slants = sides == 0 && corners is 5 or 10;
+			var slanted = Picture(wall, wall.Spec.Diagonal);
+			return WaterGate() ?? SlantingGate() ?? SlantingWall() ?? [.. Arms(), Gate() ?? Post() ?? Piece(Look(), sides)];
+
+			IEnumerable<Thing>? WaterGate()
 			{
-				if (wall.Part == TileWallPart.Gate && sides == 0 && corners is 5 or 10) return [Below(slanted, FirstGate + (IsRoadAcross(x, y) ? 2 : 0) + (corners == 5 ? 0 : 1))];
-				if (wall.Part == TileWallPart.Wall && Slant(sides, corners) is { } number && !(wall.Spec.Tower >= 0 && IsTower(wall, x, y, sides, corners))) return [Below(slanted, number)];
-				var post = wall.Part == TileWallPart.Gate && Picture(wall, wall.Spec.Gate) is { } house ? Piece(house, IsRoadAcross(x, y) ? 1 : 0) : Piece(Picture(wall, wall.Spec.Tower) ?? Look(), sides);
-				return [.. Arms(), post];
+				if (wall.Part != TileWallPart.Water || Picture(wall, wall.Spec.Water) is not { } arch) return null;
+				return slants ? [Below(arch, corners == 5 ? 2 : 3)] : [.. Arms(), Below(arch, (sides & 10) != 0 ? 0 : 1)];
 			}
 
-			if (wall.Part == TileWallPart.Gate && Picture(wall, wall.Spec.Gate) is { } gate) return [Piece(gate, (sides & 5) != 0 && (sides & 10) == 0 ? 1 : 0)];
-			if (Picture(wall, wall.Spec.Tower) is { } tower && IsTower(wall, x, y, sides, corners)) return [Piece(tower, sides)];
-			return [Piece(Look(), sides)];
+			IEnumerable<Thing>? SlantingGate() => slants && slanted is not null && wall.Part == TileWallPart.Gate
+				? [Below(slanted, FirstGate + (IsRoadAcross(x, y) ? 2 : 0) + (corners == 5 ? 0 : 1))] : null;
 
-			TileSet.Cover? Slanted() => Picture(wall, wall.Spec.Diagonal);
+			// One picture, where the wall has no tower.
+			IEnumerable<Thing>? SlantingWall() => corners != 0 && slanted is not null && wall.Part == TileWallPart.Wall && Slant(sides, corners) is { } number
+				&& !(Tower() is not null && IsTower(wall, x, y, sides, corners)) ? [Below(slanted, number)] : null;
 
 			// The wall from here through each corner where it goes on.
-			IEnumerable<Thing> Arms() => Slanted() is { } arms ? Enumerable.Range(0, Corner.Length).Where(corner => (corners & 1 << corner) != 0).Select(corner => Below(arms, corner)) : [];
+			IEnumerable<Thing> Arms() => slanted is null ? [] : Enumerable.Range(0, Corner.Length).Where(corner => (corners & 1 << corner) != 0).Select(corner => Below(slanted, corner));
+
+			// Where the wall goes on through a corner, the road tells which way the gate faces.
+			Thing? Gate() => wall.Part == TileWallPart.Gate && Picture(wall, wall.Spec.Gate) is { } gate
+				? Piece(gate, (corners != 0 ? IsRoadAcross(x, y) : (sides & 5) != 0 && (sides & 10) == 0) ? 1 : 0) : null;
+
+			// Every place that has parts of the wall through its corners has a tower to join them.
+			Thing? Post() => Tower() is { } tower && (corners != 0 || IsTower(wall, x, y, sides, corners)) ? Piece(tower, sides) : null;
+
+			TileSet.Cover? Tower() => Picture(wall, wall.Spec.Tower);
 
 			TileSet.Cover Look() => wall.Ground.Cover[TileNoise.At(d._seed, x, y, TileNoise.Variant) % wall.Spec.Looks];
 

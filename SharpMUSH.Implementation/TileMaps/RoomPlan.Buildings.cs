@@ -189,6 +189,7 @@ public sealed partial class RoomPlan
 	{
 		var (left, bottom, right, top) = roof;
 		var flue = right - left < 3 ? -1 : left + 1 + TileNoise.At(_seed, left, bottom, Flue) % (right - left - 1);
+		string?[] hasEnds = [spec.Front, spec.Roof, spec.Ridge, spec.Behind, spec.Back];
 		for (var y = bottom; y <= top; y++)
 		{
 			for (var x = left; x <= right; x++)
@@ -196,17 +197,27 @@ public sealed partial class RoomPlan
 				var end = x == left && !building.Places.Contains((x - 1, y)) ? 0 : x == right && !building.Places.Contains((x + 1, y)) ? 1 : -1;
 				// A wall with more of the building in front of it is behind that part's roof.
 				var front = y == bottom && !building.Places.Contains((x, y - 1));
-				var name = front ? end < 0 && building.Doors.Contains((x, y)) ? spec.Door ?? spec.Front : end < 0 && TileNoise.Mod(x - left, 2) == 0 ? spec.Window ?? spec.Front : spec.Front
-					: y == roof.Ridge ? x == flue ? spec.Chimney ?? spec.Ridge : spec.Ridge
-					: y < roof.Ridge ? spec.Roof
-					: y == top ? spec.Back : spec.Behind;
+				var name = front ? Face(x, y, end >= 0) : Slope(x, y);
 				if (Pictures([name]) is not [var cover]) continue;
 				var variants = cover.Spec.Variants;
 				var chance = TileNoise.At(_seed, x, y, front ? Wall : Tiles);
-				var ends = name == spec.Front || name == spec.Roof || name == spec.Ridge || name == spec.Behind || name == spec.Back;
-				_standing[(x, y)] = new(_key, TileSet.PictureOf(cover), !ends ? chance % variants + 1 : end >= 0 ? end + 1 : chance % (variants - 2) + 3);
+				// The first two looks of a picture with ends are its west and its east end.
+				var look = !hasEnds.Contains(name) ? chance % variants : end >= 0 ? end : chance % (variants - 2) + 2;
+				_standing[(x, y)] = new(_key, TileSet.PictureOf(cover), look + 1);
 			}
 		}
+
+		// The picture of the front wall at a place.
+		string Face(int x, int y, bool atEnd) =>
+			(atEnd ? null : building.Doors.Contains((x, y)) ? spec.Door : TileNoise.Mod(x - left, 2) == 0 ? spec.Window : null) ?? spec.Front;
+
+		// The picture of the roof at a place, from the front slope up to the ridge and down behind it.
+		string Slope(int x, int y) => y.CompareTo(roof.Ridge) switch
+		{
+			< 0 => spec.Roof,
+			0 => (x == flue ? spec.Chimney : null) ?? spec.Ridge,
+			_ => y == top ? spec.Back : spec.Behind,
+		};
 	}
 }
 

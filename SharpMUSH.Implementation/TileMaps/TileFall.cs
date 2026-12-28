@@ -41,7 +41,7 @@ internal sealed record TileFall(TileSet.Art Streaks, int Bright, int Frames, boo
 
 		return new(streaks, bright, Math.Max(1, set.Frames), false);
 
-		List<int> Sorted(ReadOnlySpan<int> pixels) => [.. pixels.ToArray().Where(pixel => set.Smooth ? pixel >>> 24 > 127 : pixel != 0).Select(pixel => set.Smooth ? pixel | 255 << 24 : pixel).OrderBy(Light)];
+		List<int> Sorted(ReadOnlySpan<int> pixels) => [.. pixels.ToArray().Where(set.IsSolid).Select(pixel => set.Smooth ? pixel | 255 << 24 : pixel).OrderBy(Light)];
 
 		float Light(int pixel) => SmoothDrawing.Channels(set.Smooth ? pixel : set.Palettes[0].Colours[pixel]) is var colour ? 0.299f * colour.X + 0.587f * colour.Y + 0.114f * colour.Z : 0;
 	}
@@ -91,13 +91,14 @@ internal sealed record TileFall(TileSet.Art Streaks, int Bright, int Frames, boo
 				var row = y < side ? 2 * side + y : 4 * side - spray + y - side;
 				for (var x = 0; x < side; x++)
 				{
-					strip.Pixels[(frame * (side + spray) + y) * side + x] = y < side ? At(x, row, 4 * side, frame)
-						: White(x, row, 4 * side, frame) is > 0 and var white ? Smooth ? Bright & 0xffffff | (int)(255 * white) << 24 : Bright : 0;
+					strip.Pixels[(frame * (side + spray) + y) * side + x] = y < side ? At(x, row, 4 * side, frame) : Sprayed(White(x, row, 4 * side, frame));
 				}
 			}
 		}
 
 		return new(new("fall") { Frames = frames }, strip);
+
+		int Sprayed(float white) => white <= 0 ? 0 : Smooth ? Bright & 0xffffff | (int)(255 * white) << 24 : Bright;
 	}
 
 	/// <summary>The pixel in a column, <paramref name="row"/> rows down a fall that is <paramref name="rows"/> high.</summary>

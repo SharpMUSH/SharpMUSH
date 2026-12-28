@@ -204,8 +204,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 						var above = d._layer[at - down * w];
 						if (above <= layer || layers[above].Liquid) continue;
 						if (d._set.Joined(layer, above) || !d.Level(at, at - down * w)) break;
-						var strip = wet ? layers[above].Bank ?? layers[above].Cliff : layers[above].Cliff;
-						if (strip is not null && down <= strip.Height)
+						if (d._set.Hanging(above, wet) is { } strip && down <= strip.Height)
 							Face[at] = strip.At(TileNoise.Mod(d._x0 + x, strip.Width), down - 1);
 						break;
 					}
@@ -249,11 +248,13 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 
 					bool Meets(int other, bool shaded, bool upright)
 					{
-						if (d._layer[other] == layer || (d._layer[other] < 0 ? d._grid.Open ? d._set.RimOf(layer) : null : d._set.RimOf(layer, d._layer[other])) is not { } edge) return false;
+						if (d._layer[other] == layer || (d._layer[other] < 0 ? AtAir() : d._set.RimOf(layer, d._layer[other])) is not { } edge) return false;
 						(depth[at], strips[at]) = (1, shaded ? edge.Shade : edge.Rim);
 						columns[at] = strips[at] == layers[layer].Rim || strips[at] == layers[layer].RimShade ? -1 : upright ? 1 : 0;
 						return true;
 					}
+
+					TileSet.Edge? AtAir() => d._grid.Open ? d._set.RimOf(layer) : null;
 				}
 			}
 
@@ -339,7 +340,7 @@ internal sealed class PixelDrawing(TileSet set, TileLattice lattice, TileGrid gr
 				var number = edges.Shallow[at] ? _set.Layers[_layer[at]].DeepOf : _layer[at];
 				var layer = _set.Layers[number];
 				var x = _x0 + px + _side / 2;
-				if (edges.Shore[at] is > 0 and var step && (layer.DeepOf < 0 ? layer : _set.Layers[layer.DeepOf]).Foam is { } foam
+				if (edges.Shore[at] is > 0 and var step && _set.FoamOf(number) is { } foam
 					&& foam.Height / layer.Frames is var rows && step <= rows
 					&& foam.At(TileNoise.Mod(x + 2 * y, foam.Width), frame % layer.Frames * rows + step - 1) is > 0 and var spray)
 				{

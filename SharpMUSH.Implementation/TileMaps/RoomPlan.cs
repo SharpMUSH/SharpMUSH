@@ -118,7 +118,7 @@ public sealed partial class RoomPlan
 	/// <summary>The rooms that say what ground their building stands on, by the building's place.</summary>
 	private readonly Dictionary<(int X, int Y), Room> _grounded = [];
 
-	/// <summary>The places at the edge of the town, away from its streets and houses, where the paving stops short.</summary>
+	/// <summary>The places at the edge of the town, away from its streets and houses, where the paving is worn away and any other land shows.</summary>
 	private readonly HashSet<(int X, int Y)> _fringe = [];
 
 	/// <summary>The places between two rooms that are one large room, where the wall would be, by one of the two.</summary>
@@ -152,14 +152,17 @@ public sealed partial class RoomPlan
 	/// <summary>The type of the rooms that stand on the land around the map.</summary>
 	private readonly string _open;
 
+	/// <summary>The open land behind the houses of a town, on a level with land around its rooms; null on another.</summary>
+	private string? Behind => Edge is null ? null : _open;
+
 	/// <summary>The rooms the plan is only of, for the inside of a building; null for the whole level.</summary>
 	private readonly IReadOnlySet<string>? _within;
 
 	/// <summary>The box of places the level takes.</summary>
 	public (int Left, int Bottom, int Right, int Top) Box { get; private set; }
 
-	/// <summary>The type of the ground past the edge of the level; null on a floor above the ground, which has none.</summary>
-	public string? Edge { get; }
+	/// <summary>The type of the land around the rooms of the level, which goes on past its edge; null on a floor above the ground, which has none.</summary>
+	public string? Edge => Raised ? null : _spec.Indoors && _level == _building.Ground ? _spec.Around[^1] : _spec.Around[0];
 
 	/// <summary>The floor under this one, which shows where this one has nothing; null on the ground floor and under it.</summary>
 	public int? Under { get; }
@@ -281,10 +284,9 @@ public sealed partial class RoomPlan
 		_liquids = [.. _set.Spec.Grounds.Where(ground => ground.Liquid).SelectMany(ground => ground.Types)];
 		_waters = [.. _set.Spec.Grounds.Where(TileSet.IsWater).SelectMany(ground => ground.Types)];
 		_outdoors = _spec.Indoors && _spec.Around.Count > 1 ? [.. _set.Spec.Grounds.FirstOrDefault(ground => ground.Types.Contains(_spec.Around[1]))?.Types ?? []] : [];
-		_built = _set.Code(_spec.Room, null) is >= 0 and var code && code < _set.Grounds.Count ? Word(_set.Spec.Grounds[code]) : _spec.Room;
+		_built = _set.GroundAt(_set.Code(_spec.Room)) is { } floor ? Word(floor.Spec) : _spec.Room;
 		_open = Ground(ground => ground.Types.Contains(_spec.Around[0])) ?? _spec.Around[0];
-		Edge = _spec.Around[0];
-		if (_spec.Indoors && _set.Code(_spec.Around[0], null) is >= 0 and var wall && wall < _set.Grounds.Count && _set.Layers[_set.Grounds[wall].Layer].Cliff is { } face)
+		if (_spec.Indoors && _set.GroundAt(_set.Code(_spec.Around[0])) is { } wall && _set.Layers[wall.Layer].Cliff is { } face)
 			(_tall, _ahead) = (face.Height * 2 > _set.Side, Math.Max(0, (float)face.Height / _set.Side - 0.62f));
 
 		foreach (var (room, x, y) in building.Rooms[level])
@@ -353,7 +355,6 @@ public sealed partial class RoomPlan
 		: this(Building.Of(map, set, key, legend, seed, without, open, within, (level, regions ?? [])), level)
 	{
 		if (_empty) return;
-		Edge = Raised ? null : _spec.Indoors && _level == _building.Ground ? _spec.Around[^1] : _spec.Around[0];
 		Under = Raised ? LookDown() : null;
 		if (!_spec.Indoors)
 		{
@@ -412,7 +413,7 @@ public sealed partial class RoomPlan
 			}
 
 			// A room that is a stairwell has these stairs instead of those of its type.
-			if (_spec.Indoors && room.Own is { } own && _set.Grounds[_set.Code(own, null)].Cover.Any(cover => TileSet.PictureOf(cover) == picture.Name.Picture)) _without.Add(room.Id);
+			if (_spec.Indoors && room.Own is { } own && StandingOn(own).Any(cover => TileSet.PictureOf(cover) == picture.Name.Picture)) _without.Add(room.Id);
 		}
 
 		_stairs.Add(new(room.Id, exit.Destination!, up, at));
@@ -474,14 +475,16 @@ public sealed partial class RoomPlan
 	/// the corridors are clear too, and a room's furniture is what <see cref="Arrange"/> put there. In a town, a building stands on
 	/// bare paving: no street lamp or tree is in its rooms while its roof is off.
 	/// </summary>
-	public bool Cleared(int x, int y)
+	public bool Cleared(int x, int y) => _covered.Contains((x, y)) || _spec.Indoors && (Floor(x, y) is { } room ? IsKeptClear(room, x, y) : HasClearCorridor(x, y));
+
+	private bool HasClearCorridor(int x, int y) => _spec.Door is not null && Corridor(x, y);
+
+	private bool IsKeptClear(Room room, int x, int y)
 	{
-		if (_covered.Contains((x, y))) return true;
-		if (!_spec.Indoors) return false;
-		var room = Floor(x, y);
-		if (room is not null && OwnAt(room) == (x, y)) return false;
-		if (_spec.Door is not null && (Corridor(x, y) || room is not null && !_outdoors.Contains(room.Land) && (Furniture(room) is not null || !HasSpace(room, x, y)))) return true;
-		return room is not null && (_streets.Contains((x, y)) || _between.ContainsKey((x, y)) || room.Holds(x, y) || _climbed.Contains((x, y + 1)) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5);
+		if (OwnAt(room) == (x, y)) return false;
+		var walked = _streets.Contains((x, y)) || _between.ContainsKey((x, y)) || room.Holds(x, y) || _climbed.Contains((x, y + 1));
+		var arranged = _spec.Door is not null && !_outdoors.Contains(room.Land) && (Furniture(room) is not null || !HasSpace(room, x, y));
+		return walked || arranged || HasClearCorridor(x, y) || y < room.Bottom && TileNoise.Share(_seed, x, y, Single) < 0.5;
 	}
 
 	/// <summary>
@@ -509,12 +512,12 @@ public sealed partial class RoomPlan
 		var on = Drawn(room, room.Environment, legend, x, y);
 		// A kitchen is its floor. A landmark the set has nothing for leaves the terrain as it is.
 		if (stands is { Own: null, Building: null }) return IsFloor(landmark, legend) ? stands : on;
+		var unknown = _set.Code(room.Environment, legend.GetValueOrDefault(room.Environment)) < 0;
 		// Nothing is built on water, so a building there keeps the ground of its own.
-		return _set.Code(room.Environment, legend.GetValueOrDefault(room.Environment)) < 0 || (stands.Building is not null && _liquids.Contains(on.Land))
-			// A study indoors, whose terrain is only a room, has the floor of a study.
-			|| (_spec.Indoors && on.Land == _built && stands.Own is not null && !_outdoors.Contains(stands.Land))
-			? stands
-			: stands with { Land = on.Land, Own = stands.Own ?? on.Own, Terrain = true };
+		var afloat = stands.Building is not null && _liquids.Contains(on.Land);
+		// A study indoors, whose terrain is only a room, has the floor of a study.
+		var furnished = _spec.Indoors && on.Land == _built && stands.Own is not null && !_outdoors.Contains(stands.Land);
+		return unknown || afloat || furnished ? stands : stands with { Land = on.Land, Own = stands.Own ?? on.Own, Terrain = true };
 	}
 
 	/// <summary>Whether the set draws <paramref name="landmark"/>, or a landmark near it, as a kind of ground, such as a kitchen by its floor.</summary>
@@ -536,16 +539,13 @@ public sealed partial class RoomPlan
 			return Of(on ?? _built, null, new(picture with { On = null }, 2, 2));
 		}
 
-		if (_set.Code(type, asked) is not (>= 0 and var code) || code >= _set.Grounds.Count) return Of(_built, null, null);
-		var ground = _set.Spec.Grounds[code];
-		if (ground.Types.Count == 0) return Of(_built, null, null);
-		if (_spec.Indoors && asked is null && Outside(ground, type)) return Of(_built, null, null);
+		if (_set.GroundAt(_set.Code(type, asked)) is not { Spec: { Types.Count: > 0 } ground, Cover: var covers } || _spec.Indoors && asked is null && Outside(ground, type)) return Of(_built, null, null);
 		// A gate is a part of its wall, and the street goes through it.
 		if (ground.Wall is not null) return Of(_built, Word(ground), null);
 		var shared = !Merges(ground, type) ? null : ground.Liquid ? ground.Id : Standard(type);
 		if (ground.On is null || _spec.Land.Contains(ground.Id)) return Of(Word(ground), null, null) with { Shared = shared };
 		var under = Ground(other => other.Id == ground.On) ?? _built;
-		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || _set.Grounds[code].Cover is not [var cover, ..]) return Of(under, Word(ground), null) with { Shared = shared };
+		if (_spec.Indoors || !_spec.Buildings.Contains(ground.Id) || covers is not [var cover, ..]) return Of(under, Word(ground), null) with { Shared = shared };
 		return Of(under, null, Named(cover, TileNoise.At(_seed, x, y, Look))) with { Housed = ground.Category is "homes" or "buildings", Shared = shared };
 
 		Room Of(string land, string? own, Standing? building) => new(room.Id, x, y, width, height, land, own, building, _spacing, Reach(0), Reach(1));
@@ -720,9 +720,9 @@ public sealed partial class RoomPlan
 	/// </summary>
 	private string? Street(MapExitDto exit)
 	{
-		if (_spec.Indoors || exit.Environment is not { } type || _set.Code(type, _legend.GetValueOrDefault(type)) is not (>= 0 and var code)) return null;
-		if (code >= _set.Grounds.Count) return _set.Spec.Ways.SelectMany(way => way.Types).Distinct(StringComparer.Ordinal).ElementAt(code - _set.Grounds.Count);
-		return _set.Spec.Grounds[code] is { Liquid: true, On: null } water ? Word(water) : null;
+		if (_spec.Indoors || exit.Environment is not { } type) return null;
+		var code = _set.Code(type, _legend.GetValueOrDefault(type));
+		return _set.WayType(code) ?? (_set.GroundAt(code) is { Spec: { Liquid: true, On: null } water } ? Word(water) : null);
 	}
 
 	/// <summary>The two rooms <paramref name="exit"/> joins, the same for the way back.</summary>
@@ -730,8 +730,7 @@ public sealed partial class RoomPlan
 		string.CompareOrdinal(exit.Source, exit.Destination) < 0 ? (exit.Source, exit.Destination ?? "") : (exit.Destination ?? "", exit.Source);
 
 	/// <summary>How wide a street of <paramref name="type"/> is, in pixels. A road crosses water on its way.</summary>
-	private int Width(string type) => _set.Code(type) is var code && code < _set.Grounds.Count ? 0
-		: _set.WayKinds[code - _set.Grounds.Count].Max(way => _set.Spec.Ways[way].Width);
+	private int Width(string type) => _set.WaysAt(_set.Code(type))?.Max(way => _set.Spec.Ways[way].Width) ?? 0;
 
 	/// <summary>Makes two rooms side by side one large room, or gives them one building, when the set says rooms of their type share it.</summary>
 	private void Merge(Room from, Room to)
@@ -787,25 +786,39 @@ public sealed partial class RoomPlan
 	// ---- the ground
 
 	/// <summary>The terrain type of a place; null for none.</summary>
-	private string? Type(int x, int y)
-	{
-		if (_spec.Indoors) return Inside(x, y);
-		if (RoomAt(x, y) is { Own: { } own } room && !_without.Contains(room.Id) && !_opened.Contains(room.Id)) return own;
-		return _streets.Contains((x, y)) ? _kinds.GetValueOrDefault((x, y), _spec.Exit) : _walled is not null && _wall.Contains((x, y)) ? _walled : _rows.Contains((x, y)) ? _row! : _yards.TryGetValue((x, y), out var yard) ? yard : _fringe.Contains((x, y)) ? Unpaved(x, y) : Outside(x, y);
-	}
+	private string? Type(int x, int y) => _spec.Indoors ? Inside(x, y) : Outdoors(x, y);
 
+	/// <summary>
+	/// The ground of a place on a map with streets. Each layer has a type for its own places and null for the others, where the
+	/// next layer shows.
+	/// </summary>
+	private string? Outdoors(int x, int y) =>
+		OwnGround(x, y)
+		?? (_streets.Contains((x, y)) ? _kinds.GetValueOrDefault((x, y), _spec.Exit) : null)
+		?? (_wall.Contains((x, y)) ? _walled : null)
+		?? (_rows.Contains((x, y)) ? _row : null)
+		?? _yards.GetValueOrDefault((x, y))
+		?? (_fringe.Contains((x, y)) ? Unpaved(x, y) : null)
+		?? Outside(x, y);
+
+	/// <summary>The ground a room has in its middle for what stands there; null where there is none.</summary>
+	private string? OwnGround(int x, int y) => RoomAt(x, y) is { } room && !_without.Contains(room.Id) && !_opened.Contains(room.Id) ? room.Own : null;
+
+	/// <summary>The ground of a place on a map of rooms with walls, in layers as <see cref="Outdoors"/> has them.</summary>
 	private string? Inside(int x, int y)
 	{
 		var room = Floor(x, y);
-		// What stands on a floor the room names itself has that floor under it.
-		if (room?.Own is { } own && OwnAt(room) == (x, y)) return room.Terrain && _standing.ContainsKey((x, y)) ? room.Land : own;
-		if (_closed.Contains((x, y))) return _spec.Around[0];
-		if (_paths.Contains((x, y)) && _set.Spec.Ways is [{ Types: [var path, ..] }, ..]) return path;
-		if (room is not null) return room.Land;
-		if (Corridor(x, y)) return _spec.Exit;
-		if (InBuilding(x, y)) return _spec.Around[0];
-		return Raised ? null : _level < _building.Ground ? _spec.Around[0] : _spec.Around[^1];
+		return (room is null ? null : OwnFloor(room, x, y))
+			?? (_closed.Contains((x, y)) ? _spec.Around[0] : null)
+			?? (_paths.Contains((x, y)) ? _set.Spec.Ways.FirstOrDefault()?.Types.FirstOrDefault() : null)
+			?? room?.Land
+			?? (Corridor(x, y) ? _spec.Exit : null)
+			?? (InBuilding(x, y) ? _spec.Around[0] : null)
+			?? Edge;
 	}
+
+	/// <summary>The ground at the place of an indoor room that is the room's own; null at the others. What stands on a floor the room names itself has that floor under it.</summary>
+	private string? OwnFloor(Room room, int x, int y) => OwnAt(room) != (x, y) ? null : room.Terrain && _standing.ContainsKey((x, y)) ? room.Land : room.Own;
 
 	/// <summary>Whether the level is an indoor one under the ground floor.</summary>
 	public bool IsBuried => _spec.Indoors && _level < _building.Ground;
@@ -855,19 +868,18 @@ public sealed partial class RoomPlan
 		if (near.Count > 0)
 		{
 			var lands = near.Select(room => room.Land).Distinct(StringComparer.Ordinal).ToList();
-			if (lands.Contains(_built)) return !Wide || NearStreet(x, y) ? _built : Raised ? null : _open;
-			if (near.Count < Owners(x, y) && !Raised) lands.Add(_spec.Around[0]);
+			if (lands.Contains(_built)) return !Wide || NearStreet(x, y) ? _built : Behind;
+			if (near.Count < Owners(x, y) && Edge is { } edge) lands.Add(edge);
 			return lands.Count == 1 || TileNoise.InPatch(_seed, x, y, 3, 0.5, Shared) ? lands[0] : lands[1];
 		}
 
-		if (Raised) return null;
-		return _spec.Around.Count > 1 && !_rooms.Any(room => room.Holds(x, y, _spacing + 1)) && TileNoise.InPatch(_seed, x, y, 5, 0.4, Woods) ? _spec.Around[1] : _spec.Around[0];
+		return Edge is not null && _spec.Around.Count > 1 && !_rooms.Any(room => room.Holds(x, y, _spacing + 1)) && TileNoise.InPatch(_seed, x, y, 5, 0.4, Woods) ? _spec.Around[1] : Edge;
 	}
 
 	private bool IsWet(int x, int y) => Outside(x, y) is { } land && _liquids.Contains(land);
 
-	/// <summary>The land of the rooms nearest a place, leaving out those of the town.</summary>
-	private string? Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? (Raised ? null : _spec.Around[0]);
+	/// <summary>The land of the rooms nearest a place, leaving out those of the town, else the land around the rooms.</summary>
+	private string? Unpaved(int x, int y) => Near(x, y).Select(room => room.Land).FirstOrDefault(land => land != _built) ?? Edge;
 
 	/// <summary>The cells a place on one axis belongs to: the nearest, or both when it is midway.</summary>
 	private (int First, int Last) Cells(int at)
@@ -926,12 +938,15 @@ public sealed partial class RoomPlan
 	/// when there are several, such as the tombs of a crypt. Null for a room with none, or with only a few pieces here and there.
 	/// </summary>
 	private TileSet.Cover? Furniture(Room room) =>
-		_set.Grounds[_set.Code(room.Land, null)].Cover.FirstOrDefault(cover => cover.Spec is { Chance: >= 1, Group: false })
+		StandingOn(room.Land).FirstOrDefault(cover => cover.Spec is { Chance: >= 1, Group: false })
 		?? (Purpose(room) is { Spec.Variants: > 1 } several ? several : null);
 
 	/// <summary>The picture of what a room is for that takes one place, such as an altar; null for none.</summary>
 	private TileSet.Cover? Purpose(Room room) => room.Own is null ? null
-		: _set.Grounds[_set.Code(room.Own, null)].Cover.FirstOrDefault(cover => cover.Spec is { Group: false, Landmark: false });
+		: StandingOn(room.Own).FirstOrDefault(cover => cover.Spec is { Group: false, Landmark: false });
+
+	/// <summary>The pictures that the set has for a terrain type.</summary>
+	private IReadOnlyList<TileSet.Cover> StandingOn(string type) => _set.Standing(_set.Code(type));
 
 	/// <summary>How far off the middle of its place something stands that is not in line with its neighbours.</summary>
 	private (float Across, float Down) Astray(int x, int y)
@@ -1121,10 +1136,9 @@ public sealed partial class RoomPlan
 					if (AtEdge(x, y)) _fringe.Add((x, y));
 
 		// Whether a place is two from the nearest street, with open land beyond it. More than half of those lose their paving, in runs.
-		// On a floor above the ground, a place with no other land to show keeps its paving: without it there would be a hole in the floor.
 		bool AtEdge(int x, int y)
 		{
-			if (Outside(x, y) != _built || TileNoise.InPatch(_seed, x, y, 2, 0.4, Fringe) || Unpaved(x, y) is null) return false;
+			if (Outside(x, y) != _built || TileNoise.InPatch(_seed, x, y, 2, 0.4, Fringe)) return false;
 			for (var dy = -1; dy <= 1; dy++)
 				for (var dx = -1; dx <= 1; dx++)
 					if (_streets.Contains((x + dx, y + dy)) || RoomAt(x + dx, y + dy) is not null) return false;

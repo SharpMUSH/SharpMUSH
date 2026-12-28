@@ -128,7 +128,7 @@ public abstract partial class TileDrawing
 	private void Down(int at, int edge, int step, int column, int row, int rows, bool shaded = false)
 	{
 		var (from, to) = (_layer[edge], _layer[edge + step]);
-		if (from >= 0 && to >= 0 && _set.Layers[from].Falls && _set.Layers[to] is { Liquid: true } or { Falls: true })
+		if (from >= 0 && to >= 0 && _set.Layers[from].Falls && _set.Layers[to].Catches)
 		{
 			if (_falls.Length == 0) _falls = new int[_layer.Length];
 			_falls[at] = _set.Whole(from) + 1 | rows << 8 | row << 16 | (Math.Abs(step) == 1 ? 1 << 24 : 0);

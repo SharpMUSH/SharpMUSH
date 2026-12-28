@@ -120,7 +120,7 @@ public abstract partial class TileDrawing
 				foreach (var (dx, dy) in _lattice.Around.Take(_lattice.Sides))
 				{
 					var to = (X: x + dx, Y: y + dy);
-					if (HeightAt(to.X, to.Y) < HeightAt(x, y) && BaseLayer(to.X, to.Y) is >= 0 and var below && _set.Layers[below] is { Liquid: true } or { Falls: true }) yield return ((x, y), to, layer);
+					if (HeightAt(to.X, to.Y) < HeightAt(x, y) && BaseLayer(to.X, to.Y) is >= 0 and var below && _set.Layers[below].Catches) yield return ((x, y), to, layer);
 				}
 			}
 		}

@@ -58,7 +58,7 @@ public static class TileSample
 
 	/// <summary>The ground <paramref name="code"/> stands on, when it stands on another.</summary>
 	private static int Bare(TileSet set, int code) =>
-		code < 0 || code >= set.Grounds.Count ? code : set.Grounds.TakeWhile(ground => ground.Layer != set.Grounds[code].Layer).Count();
+		set.GroundAt(code) is { Layer: var layer } ? set.Grounds.TakeWhile(ground => ground.Layer != layer).Count() : code;
 
 	/// <summary>Land for a picture whose bottom left corner is the middle of place 0, 0.</summary>
 	public static TileGrid Land(TileSet set, int width, int height)

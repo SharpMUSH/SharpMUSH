@@ -33,11 +33,11 @@ public static class MapEffects
 
 	/// <summary>The light of the grounds of <paramref name="set"/> at <paramref name="places"/>.</summary>
 	public static IEnumerable<(TileGlowSpec Glow, int X, int Y)> Lights(TileSet set, TileLattice lattice, IEnumerable<EffectPlace> places) =>
-		places.Where(place => place.Code >= 0 && place.Code < set.Spec.Grounds.Count && set.Spec.Grounds[place.Code].Light is not null).Select(place =>
-		{
-			var (x, y) = lattice.Centre(place.X, place.Y);
-			return (set.Spec.Grounds[place.Code].Light!, x, y);
-		});
+		from place in places
+		let light = set.GroundAt(place.Code)?.Spec.Light
+		where light is not null
+		let at = lattice.Centre(place.X, place.Y)
+		select (light, at.X, at.Y);
 
 	/// <summary>A name for what the effects say, whatever land they are over.</summary>
 	public static string Stamp(IEnumerable<MapEffectSpec> effects) =>

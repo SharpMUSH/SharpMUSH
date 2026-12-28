@@ -29,6 +29,22 @@ public sealed record TileLattice(int Ax, int Ay, int Bx, int By, bool Hex)
 	/// <summary>How many of <see cref="Around"/>, from the first, are across a side.</summary>
 	public int Sides { get; } = Hex ? 6 : 4;
 
+	/// <summary>The places that share a corner, as steps from the lower left one: also the places around any point between their middles, and those a picture for a group of places takes.</summary>
+	internal IReadOnlyList<(int X, int Y)> Group { get; } = Hex ? [(0, 0), (1, 0), (0, 1)] : [(0, 0), (1, 0), (0, 1), (1, 1)];
+
+	/// <summary>The blocks of places that all touch each other, in order around each, as steps from the lower left one. The first starts at that place.</summary>
+	internal IReadOnlyList<(int X, int Y)[]> Blocks { get; } = Hex ? [[(0, 0), (1, 0), (0, 1)], [(1, 0), (1, 1), (0, 1)]] : [[(0, 0), (1, 0), (1, 1), (0, 1)]];
+
+	/// <summary>The first place of the <see cref="Group"/> a place is in, when the map is divided into them.</summary>
+	internal (int X, int Y) GroupOf(int x, int y)
+	{
+		if (Hex) return TileNoise.Mod(x - y, 3) switch { 0 => (x, y), 1 => (x - 1, y), _ => (x, y - 1) };
+		// Two columns at a time, every other pair of columns set down by one, so groups do not stand in bands across the map.
+		var pair = (int)Math.Floor(x / 2.0);
+		var down = pair & 1;
+		return (pair * 2, (int)Math.Floor((y + down) / 2.0) * 2 - down);
+	}
+
 	/// <summary>How its rows and columns slant, which is different for each shape of place on tiles of one size.</summary>
 	public (int Row, int Column) Slant => (Ay, Bx);
 

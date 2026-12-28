@@ -147,6 +147,6 @@ internal sealed record TileSpans(TileGrid Ground, IReadOnlyDictionary<(int X, in
 		}
 
 		bool Liquid(int ground) => set.IsOwnGround(ground) && set.Layers[set.Grounds[ground].Layer].Liquid;
-		int Land(int other) => set.IsOwnGround(other) ? other : other >= 0 && other < set.Grounds.Count && !set.Grounds[other].Anywhere ? set.GroundOf(set.Grounds[other].Layer) : -1;
+		int Land(int other) => set.IsOwnGround(other) ? other : set.GroundLayer(other) is { } layer ? set.GroundOf(layer) : -1;
 	}
 }
